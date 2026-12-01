@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Filter, Plus, RotateCcw, Search, X } from 'lucide-react';
 import type { CompendiumFeat, CompendiumSpell } from '../lib/pf2eRulesCompendium';
 import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -280,9 +280,11 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
   }
 
   const pool = useMemo(() => (poolFilter ? listCompendiumFeats(poolFilter) : undefined), [poolFilter]);
+  // Defer filtering so typing stays responsive with thousands of feats.
+  const deferredQ = useDeferredValue(q);
   const results: FeatResult[] = useMemo(
-    () => filterFeats(q, context, { pool, slotLevel: maxLevel, ignoreDedicationLock }),
-    [q, context, pool, maxLevel, ignoreDedicationLock]
+    () => filterFeats(deferredQ, context, { pool, slotLevel: maxLevel, ignoreDedicationLock }),
+    [deferredQ, context, pool, maxLevel, ignoreDedicationLock]
   );
   const traitSuggestions = useMemo(() => topTraits(results.map((r) => r.feat), q.traits), [results, q.traits]);
   const pickedSet = useMemo(() => new Set(pickedNames.map(normalizeRulesName)), [pickedNames]);
@@ -656,7 +658,8 @@ export const SpellBrowser: React.FC<SpellBrowserProps> = ({
     SPELL_SOURCES = listSources(all);
   }
   const owned = useMemo(() => new Set(ownedNames.map(normalizeRulesName)), [ownedNames]);
-  const results = useMemo(() => filterSpells(q, owned), [q, owned]);
+  const deferredQ = useDeferredValue(q);
+  const results = useMemo(() => filterSpells(deferredQ, owned), [deferredQ, owned]);
   const traitSuggestions = useMemo(
     () => topTraits(results.map((r) => r.spell), [...q.traits, 'cantrip', 'focus', 'concentrate', 'manipulate']),
     [results, q.traits]

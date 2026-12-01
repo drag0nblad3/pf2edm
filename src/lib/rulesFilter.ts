@@ -327,6 +327,7 @@ function titleCase(s: string) {
   return s.replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
+const LOCK_CACHE = new WeakMap<CharacterFilterContext, string | null>();
 let ARCHETYPE_FEATS_CACHE: CompendiumFeat[] | null = null;
 function allArchetypeFeats() {
   if (!ARCHETYPE_FEATS_CACHE) ARCHETYPE_FEATS_CACHE = listCompendiumFeats((f) => f.t.includes('archetype'));
@@ -367,7 +368,11 @@ export function checkFeatEligibility(
     const arche = (featArchetype(f) ?? '').toLowerCase();
     if (arche === cls) reasons.push(`You're already a ${titleCase(cls)}`);
     if (!opts.ignoreDedicationLock && !owned) {
-      const lock = dedicationLock(ctx, allArchetypeFeats());
+      let lock = LOCK_CACHE.get(ctx);
+      if (lock === undefined) {
+        lock = dedicationLock(ctx, allArchetypeFeats());
+        LOCK_CACHE.set(ctx, lock);
+      }
       if (lock) reasons.push(lock);
     }
   }
