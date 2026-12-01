@@ -1,5 +1,6 @@
 import React from 'react';
-import { Compass, Users, ScrollText, Swords, Plus } from 'lucide-react';
+import { Compass, Users, ScrollText, Swords, Plus, Eye, EyeOff } from 'lucide-react';
+import { useDmMode } from '../lib/dmMode';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppView = 'lodge' | 'roster' | 'session' | 'arena';
@@ -21,6 +22,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   hideMobileBottomNav = false,
   onOpenImport,
 }) => {
+  const { dmMode, toggleDmMode } = useDmMode();
   const navItems: Array<{ id: AppView; label: string; mobileLabel: string; icon: React.ReactNode }> = [
     { id: 'lodge', label: 'Grand Lodge', mobileLabel: 'Lodge', icon: <Compass className="w-5 h-5 md:w-4 md:h-4" /> },
     { id: 'roster', label: 'Pathfinder Roster', mobileLabel: 'Roster', icon: <Users className="w-5 h-5 md:w-4 md:h-4" /> },
@@ -82,6 +84,25 @@ export const TopBar: React.FC<TopBarProps> = ({
           {/* Zone 3: Install App (when eligible) + Primary CTA */}
           <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton />
+            <button
+              type="button"
+              onClick={toggleDmMode}
+              aria-pressed={dmMode}
+              title={
+                dmMode
+                  ? 'DM Mode is ON: hidden info is shown dimmed. Tap to hide it again.'
+                  : 'Turn on DM Mode to see hidden info (future chapters, true enemy stats, secret rolls, hidden map areas)'
+              }
+              className={`inline-flex items-center gap-1.5 px-2 py-1 md:px-3 md:py-2 min-h-[32px] md:min-h-[40px] rounded-md border text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                dmMode
+                  ? 'bg-[#A78BFA]/20 border-[#A78BFA]/70 text-[#DDD6FE]'
+                  : 'bg-transparent border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6] hover:border-white/30'
+              }`}
+            >
+              {dmMode ? <Eye className="w-3.5 h-3.5 md:w-4 md:h-4" /> : <EyeOff className="w-3.5 h-3.5 md:w-4 md:h-4" />}
+              <span className="hidden sm:inline">{dmMode ? 'DM Mode On' : 'DM Mode'}</span>
+              <span className="sm:hidden">DM</span>
+            </button>
             <button
               type="button"
               onClick={onOpenImport}

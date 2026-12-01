@@ -44,6 +44,7 @@ import {
   rollD20,
   rollFormula,
   rollSecretCheck,
+  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
@@ -55,6 +56,7 @@ import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
+import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 interface XpLedgerEntry {
   id: string;
@@ -83,6 +85,8 @@ interface ConvLogEntry {
   npcId?: string;
   text: string;
   isSecret?: boolean;
+  /** Raw secret roll + DC (DM Mode only) */
+  gmDetail?: string;
   isNarrator?: boolean;
   isPc?: boolean;
   hubPrompt?: string;
@@ -300,6 +304,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 }) => {
   const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
+  const { dmMode } = useDmMode();
 
   const [currentNodeId, setCurrentNodeId] = useState<string>(
     () => savedProgress?.currentNodeId ?? session.startNodeId
@@ -345,6 +350,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
     () => savedProgress?.hotspotResults ?? {}
   );
+  // Behind-the-screen roll details for secret hotspot checks (DM Mode only, not saved)
+  const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
   );
@@ -744,7 +751,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (hs.skill && hs.dc) {
       const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
       if (hs.isSecret) {
-        const { degree } = rollSecretCheck(mod, hs.dc);
+        const secretRoll = rollSecretCheck(mod, hs.dc);
+        const { degree } = secretRoll;
+        const gmLine = `${actor.name} · ${hs.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
+        }`;
+        setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
         succeeded = degree === 'success' || degree === 'criticalSuccess';
         resultText =
           (degree === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -807,11 +819,16 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let text = opt.outcomes.success;
     let succeeded = true;
     const secret = Boolean(opt.isSecret);
+    let gmDetail: string | undefined;
 
     if (opt.skill && opt.dc) {
       const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
       if (opt.isSecret) {
-        const { degree } = rollSecretCheck(mod, opt.dc);
+        const secretRoll = rollSecretCheck(mod, opt.dc);
+        const { degree } = secretRoll;
+        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
+        }`;
         succeeded = degree === 'success' || degree === 'criticalSuccess';
         text =
           (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
@@ -853,6 +870,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         npcId: secret ? undefined : scene.npcId,
         text,
         isSecret: secret,
+        gmDetail,
       },
     ];
 
@@ -1439,6 +1457,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 onSelectPc={setSelectedPcId}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
+                hotspotGmDetails={hotspotGmDetails}
                 onInspectHotspot={(hsId) => handleInspectHotspot(currentNode, hsId)}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
                 resolveNpcPortrait={resolveNpcPortrait}
@@ -1585,6 +1604,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                         subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
                         badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
                         accent: res ? 'green' : 'gold',
+                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${hs.dc ?? '—'}`, dmOnly: true }] : undefined,
                         sections: [
                           { heading: 'Description', body: hs.description },
                           ...(res ? [{ heading: 'Findings', body: res }] : []),
@@ -1606,12 +1626,18 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             {hs.skill
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
                               : 'Inspect'}
+                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {hs.dc}]</span>}
                           </button>
                         )}
                       </div>
                       {res && (
                         <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded p-2 leading-relaxed">
                           {res}
+                        </div>
+                      )}
+                      {dmMode && hotspotGmDetails[hs.id] && (
+                        <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                          <DmTag /> {hotspotGmDetails[hs.id]}
                         </div>
                       )}
                     </div>
@@ -1932,6 +1958,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     <p className="text-xs md:text-sm leading-relaxed whitespace-pre-line">
                       {entry.text}
                     </p>
+                    {dmMode && entry.gmDetail && (
+                      <p className={`text-[11px] not-italic ${DM_DIM_TEXT_CLASS}`}>
+                        <DmTag /> {entry.gmDetail}
+                      </p>
+                    )}
                     {entry.hubPrompt && (
                       <p className="text-xs text-[#E5B85C]/90 italic pt-0.5">{entry.hubPrompt}</p>
                     )}
@@ -2008,6 +2039,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                                   ? [
                                       { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
+                                      ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
                                   : [{ label: 'Check', value: 'No roll required' }]),
                               ],
@@ -2059,6 +2091,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest && actor ? `${actor.name} · ` : ''}
                                 {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {dmMode && opt.isSecret && (
+                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                )}
                               </span>
                             )}
                           </button>

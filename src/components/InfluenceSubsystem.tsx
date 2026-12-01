@@ -19,7 +19,9 @@ import {
   getBestPcForSkill,
   rollD20,
   rollSecretCheck,
+  formatSecretRollText,
 } from '../lib/pf2eRules';
+import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 import { playSfx } from '../lib/sfx';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
@@ -43,6 +45,8 @@ interface InfluenceLog {
   target: string;
   text: string;
   isSecret?: boolean;
+  /** Raw secret roll + DC (DM Mode only) */
+  gmDetail?: string;
   degree?: DegreeOfSuccess;
   delta?: number;
 }
@@ -89,6 +93,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
 }) => {
   const saved = loadSavedInfluence(storageKey);
 
+  const { dmMode } = useDmMode();
   const [round, setRound] = useState<number>(() => saved?.round ?? 1);
   const [actedThisRound, setActedThisRound] = useState<string[]>(() => saved?.actedThisRound ?? []);
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
@@ -189,7 +194,8 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   ) => {
     if (!actor || !selectedNpc || actedThisRound.includes(actor.id) || finished || pendingReroll) return;
     const mod = actor.skills?.[disc.skill]?.modifier ?? 0;
-    const { degree } = rollSecretCheck(mod, disc.dc);
+    const secretRoll = rollSecretCheck(mod, disc.dc);
+    const { degree } = secretRoll;
     playSfx('click');
 
     let noteText = '';
@@ -219,6 +225,9 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
         target: selectedNpc.name,
         text: `Observed ${selectedNpc.name} (${disc.skill}): ${noteText}`,
         isSecret: true,
+        gmDetail: `${disc.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (this impression is FALSE)' : ''
+        }. True insight: ${disc.reveals}`,
       },
       ...prev,
     ]);
@@ -539,9 +548,16 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                             <strong className="text-[#62C38E]">{th.rewardTitle}:</strong> {th.rewardDescription}
                           </>
                         ) : (
-                          <span className="italic text-[#6B7280]">
-                            Trust Milestone {idx + 1} — Reach {th.points} pts to unlock
-                          </span>
+                          <>
+                            <span className="italic text-[#6B7280]">
+                              Trust Milestone {idx + 1} — Reach {th.points} pts to unlock
+                            </span>
+                            {dmMode && (
+                              <span className={`block ${DM_DIM_TEXT_CLASS}`}>
+                                <DmTag /> {th.rewardTitle}: {th.rewardDescription}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     );
@@ -585,6 +601,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
             <span className={latestLog.isSecret ? 'italic text-[#E5B85C]' : latestLog.degree ? degreeColorClass(latestLog.degree) : ''}>
               {latestLog.text}
             </span>
+            {dmMode && latestLog.gmDetail && (
+              <span className={`block mt-0.5 ${DM_DIM_TEXT_CLASS}`}>
+                <DmTag /> {latestLog.gmDetail}
+              </span>
+            )}
           </div>
           {logs.length > 1 && (
             <button
@@ -865,6 +886,11 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
               <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#B4BAC6]'}>
                 {l.text}
               </span>
+              {dmMode && l.gmDetail && (
+                <span className={`block ${DM_DIM_TEXT_CLASS}`}>
+                  <DmTag /> {l.gmDetail}
+                </span>
+              )}
             </div>
           ))}
         </div>

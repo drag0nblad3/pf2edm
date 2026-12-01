@@ -624,6 +624,8 @@ export interface CombatLogEntry {
   degree?: DegreeOfSuccess;
   rollSummary?: string;
   isSecret?: boolean;
+  /** Behind-the-screen detail (raw roll, DC, true outcome). Shown only in DM Mode. */
+  gmDetail?: string;
 }
 
 export interface FloatingText {
