@@ -9,6 +9,7 @@ import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '..
 import {
   CompendiumFeat,
   CompendiumSpell,
+  CORE_FEAT_SOURCES,
   listCompendiumFeats,
   listCompendiumSpells,
   lookupCompendiumFeat,
@@ -117,8 +118,8 @@ const ATTRIBUTE_NAMES: Record<string, AttributeKey> = {
 
 const RANK_VALUES: Record<string, ProficiencyRank> = { trained: 2, expert: 4, master: 6, legendary: 8 };
 
-/** Core rulebooks for the "core books only" filter. */
-export const CORE_SOURCES = new Set(['Pathfinder Player Core', 'Pathfinder Player Core 2', 'Pathfinder GM Core']);
+/** Core rulebooks for the "core books only" filter (same books the builder suggests by default). */
+export const CORE_SOURCES = CORE_FEAT_SOURCES;
 
 /** Source filter shared by feats and spells: 'all', 'core' (Player Core 1/2, GM Core), or one book title. */
 export type SourceFilter = 'all' | 'core' | string;

@@ -339,7 +339,7 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
 
       {/* Always-visible quick filters: feat type and eligibility */}
       <div className="flex flex-wrap items-center gap-1">
-        {(Object.keys(KIND_LABELS) as FeatKind[]).map((k) => (
+        {(Object.keys(KIND_LABELS) as FeatKind[]).filter((k) => k !== 'bonus' || kindCounts.get(k)).map((k) => (
           <FilterChip
             key={k}
             active={q.kinds.includes(k)}
@@ -354,8 +354,12 @@ export const FeatBrowser: React.FC<FeatBrowserProps> = ({
         ))}
         <FilterChip
           active={q.source === 'core'}
-          onClick={() => set({ source: q.source === 'core' ? 'all' : 'core' })}
-          title="Only Player Core, Player Core 2 and GM Core feats. Turn off to see every book."
+          onClick={() =>
+            q.source === 'core'
+              ? set({ source: 'all', rarities: q.rarities.join() === 'common' ? [] : q.rarities })
+              : set({ source: 'core' })
+          }
+          title="Only Player Core 1 & 2 (common feats in the builder). Turn off to see every book, uncommon and rare included."
         >
           Core books only
         </FilterChip>
@@ -589,7 +593,7 @@ const SourceSelect: React.FC<{
     className="px-2 py-1 min-h-[30px] max-w-[14rem] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
   >
     <option value="all">All books</option>
-    <option value="core">Core books (Player Core 1 & 2, GM Core)</option>
+    <option value="core">Core books (Player Core 1 & 2)</option>
     {sources.map(([s, n]) => (
       <option key={s} value={s}>
         {s.replace(/^Pathfinder /, '')} ({n})

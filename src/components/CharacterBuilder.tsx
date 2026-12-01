@@ -767,7 +767,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <FeatBrowser
                     title="Feat browser"
                     context={builderCtx}
-                    preset={{ source: 'core' }}
+                    preset={{ source: 'core', rarities: ['common'] }}
                     pickedNames={draft.selectedFeats}
                     onPick={(f) => handleAddCustomFeat(f.n)}
                     onClose={() => setShowFeatBrowser(false)}
@@ -829,7 +829,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                                 : `Free archetype slot, level ${(faFeats.length + 1) * 2}`
                             }
                             context={builderCtx}
-                            preset={{ kinds: ['archetype'] }}
+                            preset={{ kinds: ['archetype'], source: 'core', rarities: ['common'] }}
                             lockedKinds
                             slotLevel={(faFeats.length + 1) * 2}
                             ignoreDedicationLock={faFeats.length === 0}
