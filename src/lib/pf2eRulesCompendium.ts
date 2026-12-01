@@ -31,6 +31,7 @@ export interface CompendiumSpell {
   a: string; // casting time: '1' | '2' | '3' | 'reaction' | 'free' | '1 to 3' | '10 minutes' ...
   tr: string[]; // traditions
   t: string[]; // traits
+  ra?: string; // rarity when not common
   fo?: number; // focus spell
   rng?: string;
   ar?: { t: string; v: number };
@@ -102,6 +103,12 @@ export function getCompendiumStats() {
 /** All compendium feats, for builder pickers. */
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
   const all = Object.values(FEATS);
+  return filter ? all.filter(filter) : all;
+}
+
+/** All compendium spells, for spell browsers. */
+export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): CompendiumSpell[] {
+  const all = Object.values(SPELLS);
   return filter ? all.filter(filter) : all;
 }
 

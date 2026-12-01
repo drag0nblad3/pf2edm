@@ -156,6 +156,7 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
     a: s.time?.value || '2',
     tr: s.traits?.traditions ?? [],
     t: traits,
+    ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
     ...(isFocus ? { fo: 1 } : {}),
     ...(s.range?.value ? { rng: s.range.value } : {}),
     ...(s.area?.type ? { ar: { t: s.area.type, v: s.area.value } } : {}),

@@ -766,6 +766,7 @@ export default function App() {
                 session={activeSession}
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
+                onUpdateCharacter={handleUpdateCharacter}
                 onCompleteSession={handleCompleteSession}
                 onExitToLodge={() => setActiveView('lodge')}
               />
