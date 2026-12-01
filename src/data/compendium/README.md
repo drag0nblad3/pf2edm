@@ -4,8 +4,8 @@
 from the [Foundry VTT PF2e system](https://github.com/foundryvtt/pf2e) pack data.
 Don't edit them by hand; re-run the script to update.
 
-Current scope: every feat up to 6th level, every spell up to 3rd rank, all cantrips,
-and focus spells up to 3rd rank. Remastered printings win over legacy ones with the
+Current scope: every feat (levels 1–20) and every spell (cantrips, ranks 1–10 and
+focus spells), so any Pathbuilder export at any level resolves. Remastered printings win over legacy ones with the
 same name. Mythic feats, bonus feats (deity boons and adventure rewards) and rituals are left out.
 
 The rules text is Paizo game content published under the ORC License (remastered

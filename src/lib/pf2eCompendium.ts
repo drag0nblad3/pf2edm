@@ -471,13 +471,13 @@ export function resolveSpellEntry(
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'fey', description: `3◆ Conjures a Rank ${effRank} Fey Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };
   }
 
-  // Bundled compendium (all spells up to rank 3, all cantrips, low-rank focus spells)
+  // Bundled compendium (every spell, cantrip and focus spell)
   const compendiumHit = lookupCompendiumSpell(rawName);
   if (compendiumHit) {
     return spellFromCompendium(compendiumHit, base, effRank);
   }
 
-  // Unknown spell (homebrew or above the bundled ranks): keep it, but don't invent damage.
+  // Unknown spell (homebrew or from an unsupported source): keep it, but don't invent damage.
   // The GM adjudicates it or uses "Auto-Fill Rules" in the Roster.
   return {
     ...base,
