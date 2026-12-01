@@ -6,7 +6,7 @@ Don't edit them by hand; re-run the script to update.
 
 Current scope: every feat up to 6th level, every spell up to 3rd rank, all cantrips,
 and focus spells up to 3rd rank. Remastered printings win over legacy ones with the
-same name. Mythic feats and rituals are left out.
+same name. Mythic feats, bonus feats (deity boons and adventure rewards) and rituals are left out.
 
 The rules text is Paizo game content published under the ORC License (remastered
 books) and the Open Game License (legacy books), as distributed by the Foundry PF2e system.
