@@ -23,8 +23,8 @@ const flag = (name, def) => {
   const i = args.indexOf(name);
   return i >= 0 ? Number(args[i + 1]) : def;
 };
-const MAX_FEAT_LEVEL = flag('--max-feat-level', 6);
-const MAX_SPELL_RANK = flag('--max-spell-rank', 3);
+const MAX_FEAT_LEVEL = flag('--max-feat-level', 20);
+const MAX_SPELL_RANK = flag('--max-spell-rank', 10);
 const outDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../src/data/compendium');
 
 function walk(dir) {
