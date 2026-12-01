@@ -103,6 +103,10 @@ export interface DailyFeatChoice {
 }
 
 export interface DailyPrepOptions {
+  /** Index of the familiar in pc.companions, or -1. */
+  familiarIndex: number;
+  /** Familiar/master abilities to choose each day. */
+  familiarAbilityCount: number;
   preparedCasters: number[];
   spontaneousCasters: number[];
   featChoices: DailyFeatChoice[];
@@ -147,10 +151,11 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
   const reminders: string[] = ['Invest up to 10 worn magic items.'];
   if ((pc.focusPointsMax ?? 0) > 0) reminders.push('Focus Points refill to full.');
   if (preparedCasters.length || spontaneousCasters.length) reminders.push('All spell slots come back.');
-  if ((pc.companions ?? []).some((c) => c.kind === 'familiar') || hasAny(pc, ['familiar', 'enhanced familiar'])) {
-    reminders.push('Choose your familiar’s abilities for the day.');
+  const familiarIndex = (pc.companions ?? []).findIndex((c) => c.kind === 'familiar');
+  const familiarAbilityCount = familiarAbilityCountFor(pc);
+  if (familiarIndex < 0 && hasAny(pc, ['familiar', 'enhanced familiar'])) {
+    reminders.push('Choose your familiar’s abilities for the day (add the familiar on the roster to track them here).');
   }
-  if (cls === 'witch') reminders.push('Witch: your patron’s familiar can learn new spells only at level-up, but its daily abilities can change.');
   if (cls === 'wizard') reminders.push('Wizard: your arcane bond (Drain Bonded Item) is usable again.');
   if (cls === 'alchemist' || hasAny(pc, ['alchemist dedication'])) reminders.push('Alchemist: refill versatile vials and make your daily alchemical items.');
   if (cls === 'commander') reminders.push('Commander: choose which tactics from your folio are prepared.');
@@ -159,7 +164,18 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
   if ((pc.equipment ?? []).some((e) => /\bstaff\b/i.test(e))) reminders.push('Prepare a staff to give it charges for the day.');
   if ((pc.equipment ?? []).some((e) => /\bwand\b/i.test(e))) reminders.push('Wands can be cast once again today.');
 
-  return { preparedCasters, spontaneousCasters, featChoices, reminders };
+  return { familiarIndex, familiarAbilityCount, preparedCasters, spontaneousCasters, featChoices, reminders };
+}
+
+/**
+ * Familiar abilities chosen each day: 2, +2 with Enhanced Familiar, and a witch's familiar
+ * gets 1 more at 1st level and another at 6th, 12th and 18th.
+ */
+export function familiarAbilityCountFor(pc: CharacterSheet): number {
+  let n = 2;
+  if (hasAny(pc, ['enhanced familiar'])) n += 2;
+  if (pc.className.toLowerCase() === 'witch') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;
+  return n;
 }
 
 /** Swaps the feat held by a daily choice. Passing null removes it. */

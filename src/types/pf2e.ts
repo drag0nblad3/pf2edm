@@ -125,6 +125,8 @@ export interface SpellEntry {
 export interface PreparedSlot {
   spellName: string | null;
   expended: boolean;
+  /** Cleric Divine Font slot: holds only the font spell (heal or harm). */
+  font?: boolean;
 }
 
 export interface SpellcasterProfile {
@@ -145,6 +147,12 @@ export interface SpellcasterProfile {
   preparedSlots?: Record<number, PreparedSlot[]>;
   /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
   signatureSpells?: string[];
+  /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
+  preparedCantrips?: string[];
+  /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
+  fontSpell?: 'heal' | 'harm';
+  /** Number of Divine Font slots, included in slotsMax at the highest rank. */
+  fontSlots?: number;
 }
 
 export interface ImportedFeat {
@@ -263,6 +271,8 @@ export interface CompanionProfile {
   skills: Partial<Record<SkillKey, number>>;
   weapons: WeaponAttack[];
   specialAbilities?: string[];
+  /** Familiars: abilities chosen at today's daily preparations (familiar and master abilities). */
+  dailyAbilities?: string[];
   portraitColor: string;
   portraitUrl?: string;
 }

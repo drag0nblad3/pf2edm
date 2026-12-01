@@ -144,7 +144,7 @@ function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfil
   return fresh.map((sc, i) => {
     const old = saved?.[i];
     if (!old || old.name !== sc.name) return refreshSlots(sc);
-    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells };
+    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
   });
 }
 
@@ -829,7 +829,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const pc = party.find((p) => p.id === id);
       if (!pc || !onUpdateCharacter) continue;
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
-      onUpdateCharacter({ ...pc, spellcasters: patch.spellcasters.map(refreshSlots), feats: patch.feats });
+      onUpdateCharacter({
+        ...pc,
+        spellcasters: patch.spellcasters.map(refreshSlots),
+        feats: patch.feats,
+        companions: patch.companions ?? pc.companions,
+      });
     }
     setDailyPrep(null);
   };

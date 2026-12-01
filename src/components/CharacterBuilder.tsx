@@ -41,6 +41,8 @@ const SPELL_PICK_ROWS = [
   { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
   { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
   { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
+  { rank: 4, field: 'selectedRank4Spells', pool: null, max: 3 },
+  { rank: 5, field: 'selectedRank5Spells', pool: null, max: 3 },
 ] as const;
 
 const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
@@ -123,7 +125,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, selectedBackground]
   );
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
-  const maxSpellRank = Math.min(3, Math.ceil(draft.level / 2));
+  const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
   const handleClassChange = (newClassName: string) => {
     const rec = createRecommendedDraft(newClassName, draft.level);
@@ -940,8 +942,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
 
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
-                    const selected = draft[row.field];
-                    const pool = Array.from(new Set([...SPELL_POOL_BY_TRADITION[tradition][row.pool], ...selected]));
+                    const selected = draft[row.field] ?? [];
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected]));
                     return (
                       <div key={row.rank} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -964,7 +966,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                                 key={sp}
                                 type="button"
                                 onClick={() =>
-                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field], sp, row.max) }))
+                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp, row.max) }))
                                 }
                                 className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
                                   on
@@ -992,7 +994,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                             ownedNames={selected}
                             pickLabel={selected.length >= row.max ? 'Swap in' : 'Add'}
                             onPick={(sp) =>
-                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field], sp.n, row.max) }))
+                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field] ?? [], sp.n, row.max) }))
                             }
                             onClose={() => setSpellBrowserRank(null)}
                           />

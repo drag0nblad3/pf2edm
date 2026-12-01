@@ -10,7 +10,7 @@
  * - Cantrips are at will and heighten to half your level; focus spells cost a Focus Point;
  *   innate spells are tracked by the GM.
  */
-import type { SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
+import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
 import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
 
@@ -67,19 +67,22 @@ export function cantrips(sc: SpellcasterProfile): SpellEntry[] {
 export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile {
   if (!isPreparedCaster(sc)) return sc;
   const ranks = slotRanks(sc);
+  const top = ranks[ranks.length - 1];
   const known = rankedSpells(sc);
   const next: Record<number, PreparedSlot[]> = {};
   let changed = !sc.preparedSlots;
   for (const r of ranks) {
     const max = sc.slotsMax[r] ?? 0;
-    const existing = sc.preparedSlots?.[r] ?? [];
-    const slots: PreparedSlot[] = existing.slice(0, max).map((s) => ({ ...s }));
+    const font = r === top ? Math.min(max, sc.fontSlots ?? 0) : 0;
+    const normalMax = max - font;
+    const existing = (sc.preparedSlots?.[r] ?? []).filter((s) => !s.font);
+    const slots: PreparedSlot[] = existing.slice(0, normalMax).map((s) => ({ ...s }));
     if (slots.length !== existing.length) changed = true;
     const atRank = known.filter((s) => s.rank === r);
     const lower = known.filter((s) => s.rank < r).sort((a, b) => b.rank - a.rank);
     const pool = atRank.length ? atRank : lower;
     let i = 0;
-    while (slots.length < max) {
+    while (slots.length < normalMax) {
       changed = true;
       slots.push({ spellName: pool.length ? pool[i % pool.length].name : null, expended: false });
       i++;
@@ -94,10 +97,77 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
         toMark--;
       }
     }
+    // Divine Font slots always hold the font spell.
+    const oldFont = (sc.preparedSlots?.[r] ?? []).filter((s) => s.font);
+    const fontName = sc.fontSpell === 'harm' ? 'Harm' : 'Heal';
+    for (let f = 0; f < font; f++) {
+      const prev = oldFont[f];
+      if (!prev || prev.spellName !== fontName) changed = true;
+      slots.push({ spellName: fontName, expended: prev?.expended ?? false, font: true });
+    }
+    if (oldFont.length !== font) changed = true;
     next[r] = slots;
   }
+  let preparedCantrips = sc.preparedCantrips;
+  if (!preparedCantrips) {
+    preparedCantrips = cantrips(sc).slice(0, 5).map((c) => c.name);
+    changed = true;
+  }
   if (!changed) return sc;
-  return { ...sc, preparedSlots: next, slotsUsed: usedFromPrepared(next, sc.slotsUsed) };
+  return { ...sc, preparedSlots: next, preparedCantrips, slotsUsed: usedFromPrepared(next, sc.slotsUsed) };
+}
+
+/** Divine Font slots for a cleric of this level (remastered Player Core: 4, 5 at 5th, 6 at 15th). */
+export function divineFontCount(level: number): number {
+  return level >= 15 ? 6 : level >= 5 ? 5 : 4;
+}
+
+/** Standard slots at the highest rank for a full caster (2 at odd levels, when that rank is new). */
+function standardTopSlots(level: number): number {
+  return level % 2 === 1 && level < 19 ? 2 : 3;
+}
+
+/**
+ * Applies class rules the stored casters may be missing (older saves, builder characters):
+ * Divine Font slots for clerics. Pathbuilder includes font slots in its per-day counts;
+ * the builder and older saves don't, so they're added on top.
+ */
+export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
+  if (pc.className.toLowerCase() !== 'cleric') return pc;
+  const idx = pc.spellcasters.findIndex((sc) => sc.castingType === 'prepared' && sc.tradition === 'divine');
+  if (idx < 0 || pc.spellcasters[idx].fontSlots !== undefined) return pc;
+  const sc = pc.spellcasters[idx];
+  const ranks = slotRanks(sc);
+  if (!ranks.length) return pc;
+  const top = ranks[ranks.length - 1];
+  const have = sc.slotsMax[top] ?? 0;
+  const standard = standardTopSlots(pc.level);
+  // If the sheet already has extra slots at the top rank (Pathbuilder counts font slots
+  // in its per-day numbers), those extras are the font; otherwise add the font on top.
+  const included = have > standard;
+  const count = included ? have - standard : divineFontCount(pc.level);
+  const featNames = [...pc.feats.map((f) => f.name.toLowerCase()), ...pc.specials.map((x) => x.toLowerCase())];
+  const fontSpell: 'heal' | 'harm' =
+    sc.fontSpell ??
+    (featNames.some((n) => n.includes('harmful font') || n.includes('harm font')) || pc.sanctification === 'Unholy'
+      ? 'harm'
+      : 'heal');
+  const updated: SpellcasterProfile = {
+    ...sc,
+    fontSpell,
+    fontSlots: count,
+    slotsMax: included ? sc.slotsMax : { ...sc.slotsMax, [top]: have + count },
+  };
+  return {
+    ...pc,
+    spellcasters: pc.spellcasters.map((c, i) => (i === idx ? ensurePreparedSlots({ ...updated, preparedSlots: sc.preparedSlots }) : c)),
+  };
+}
+
+/** How many cantrips a prepared caster prepares each day (5, +1 per Cantrip Connection). */
+export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>): number {
+  const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
+  return 5 + ((fam?.dailyAbilities ?? []).some((a) => /cantrip connection/i.test(a)) ? 1 : 0);
 }
 
 function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<number, number> = {}) {
@@ -112,7 +182,7 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
   const known = sc.spells.find((s) => normalizeRulesName(s.name) === norm);
   if (known) return known;
   const hit = lookupCompendiumSpell(name);
-  const baseRank = hit ? Math.max(1, hit.r) : 1;
+  const baseRank = hit ? (hit.r === 0 || hit.t.includes('cantrip') ? 0 : hit.r) : 1;
   const tradition = sc.tradition === 'innate' ? 'innate' : sc.tradition;
   return resolveSpellEntry(hit?.n ?? name, baseRank, tradition, casterLevel);
 }
@@ -190,7 +260,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const seenCantrips = new Set<string>();
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
     const sc = ensurePreparedSlots(rawSc);
-    for (const sp of cantrips(sc)) {
+    const castableCantrips =
+      isPreparedCaster(sc) && sc.preparedCantrips
+        ? sc.preparedCantrips.map((n) => findOrResolveSpell(sc, n, pc.level))
+        : cantrips(sc);
+    for (const sp of castableCantrips) {
       const k = normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);

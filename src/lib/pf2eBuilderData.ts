@@ -732,6 +732,8 @@ export interface CharacterBuilderDraft {
   selectedRank1Spells: string[];
   selectedRank2Spells: string[];
   selectedRank3Spells: string[];
+  selectedRank4Spells?: string[];
+  selectedRank5Spells?: string[];
   attachCompanion: boolean;
   companionKind: CompanionKind;
   companionSubtype: string;
@@ -986,7 +988,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const spellMod = mods[draft.keyAbility];
 
   if (tradition && cls.castingType) {
-    const maxRank = Math.min(3, Math.ceil(lvl / 2));
+    const maxRank = Math.min(10, Math.ceil(lvl / 2));
     const slotsMax: Record<number, number> = {};
     const slotsUsed: Record<number, number> = {};
     if (cls.isBoundedCaster) {
@@ -1008,6 +1010,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
+      ...(maxRank >= 4 ? (draft.selectedRank4Spells ?? []).map((n) => resolveSpellEntry(n, 4, tradition, lvl)) : []),
+      ...(maxRank >= 5 ? (draft.selectedRank5Spells ?? []).map((n) => resolveSpellEntry(n, 5, tradition, lvl)) : []),
     ];
 
     spellcasters.push({
