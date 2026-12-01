@@ -32,11 +32,16 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
-import { listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import {
+  isCoreCommonFeat,
+  listCompendiumFeats,
+  lookupCompendiumFeat,
+  normalizeRulesName,
+} from '../lib/pf2eRulesCompendium';
 
-const ALL_FEAT_NAMES: string[] = listCompendiumFeats()
-  .map((f) => f.n)
-  .sort((a, b) => a.localeCompare(b));
+const byName = (a: string, b: string) => a.localeCompare(b);
+const ALL_FEAT_NAMES: string[] = listCompendiumFeats().map((f) => f.n).sort(byName);
+const CORE_FEAT_NAMES: string[] = listCompendiumFeats(isCoreCommonFeat).map((f) => f.n).sort(byName);
 const ARCHETYPE_FEATS = listCompendiumFeats((f) => f.t.includes('archetype'));
 
 interface CharacterBuilderProps {
@@ -80,6 +85,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
+  /** Off: suggest only common feats from Player Core 1 & 2. On: every feat in the compendium. */
+  const [showAllFeats, setShowAllFeats] = useState(false);
+  const featSuggestions = showAllFeats ? ALL_FEAT_NAMES : CORE_FEAT_NAMES;
 
   const selectedAncestry = useMemo(
     () => BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0],
@@ -220,6 +228,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     const nextSlotLevel = (faFeats.length + 1) * 2;
     const chosenLower = faDedications.map((d) => d.toLowerCase());
     return ARCHETYPE_FEATS.filter((f) => {
+      if (!showAllFeats && !isCoreCommonFeat(f)) return false;
       if (f.l > nextSlotLevel) return false;
       if (faFeats.includes(f.n)) return false;
       if (f.t.includes('dedication')) return true;
@@ -228,7 +237,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     })
       .map((f) => f.n)
       .sort((a, b) => a.localeCompare(b));
-  }, [faFeats, faDedications]);
+  }, [faFeats, faDedications, showAllFeats]);
 
   const handleAddFreeArchetypeFeat = () => {
     const clean = faInput.trim();
@@ -767,7 +776,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     className="flex-1 min-w-0 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                   />
                   <datalist id="builder-all-feats">
-                    {ALL_FEAT_NAMES.map((n) => (
+                    {featSuggestions.map((n) => (
                       <option key={n} value={n} />
                     ))}
                   </datalist>
@@ -780,6 +789,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <span>Add Feat</span>
                   </button>
                 </div>
+                <label className="inline-flex items-center gap-2 text-[11px] text-[#9CA3AF] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAllFeats}
+                    onChange={(e) => setShowAllFeats(e.target.checked)}
+                    className="rounded border-white/20 bg-[#1A1F2B] accent-[#D4A24C]"
+                  />
+                  <span>
+                    Suggest feats from all books, including uncommon and rare ({ALL_FEAT_NAMES.length.toLocaleString()} vs{' '}
+                    {CORE_FEAT_NAMES.length.toLocaleString()} common Player Core feats)
+                  </span>
+                </label>
               </div>
 
               {freeArchetype && (
