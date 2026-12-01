@@ -105,6 +105,13 @@ export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): Co
   return filter ? all.filter(filter) : all;
 }
 
+/** The core rulebooks. The builder suggests only common feats from these unless the player asks for everything. */
+export const CORE_FEAT_SOURCES = new Set(['Pathfinder Player Core', 'Pathfinder Player Core 2']);
+
+export function isCoreCommonFeat(f: CompendiumFeat): boolean {
+  return CORE_FEAT_SOURCES.has(f.src) && !f.ra;
+}
+
 /** First sentence or two of rules text, for compact list rows. */
 export function shortRulesSummary(text: string, maxLen = 220): string {
   const firstPara = text.split('\n')[0] ?? text;

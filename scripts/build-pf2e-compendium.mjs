@@ -93,6 +93,8 @@ for (const file of walk(path.join(packsDir, 'feats'))) {
   const category = s.category ?? 'class';
   if (level > MAX_FEAT_LEVEL) continue;
   if (category === 'mythic' || file.includes(`${path.sep}mythic${path.sep}`)) continue;
+  // Bonus feats are deity boons and adventure rewards, not character choices.
+  if (category === 'bonus') continue;
   const traits = s.traits?.value ?? [];
   const entry = {
     n: d.name,
