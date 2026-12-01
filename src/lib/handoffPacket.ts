@@ -1,0 +1,292 @@
+import {
+  CampaignState,
+  CharacterSheet,
+  CompletedSessionRecord,
+  SessionModule,
+} from '../types/pf2e';
+import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
+import { formatGpAmount } from './campaignEngine';
+
+/**
+ * Generates an exportable Party Dossier + Portrait Art Prompt Packet
+ * designed to paste back into chat to weave a created 4-PC party directly into
+ * the opening session and generate bespoke painted character portraits.
+ */
+export function buildOpeningPartyExportPacket(
+  party: CharacterSheet[],
+  campaignTitle = 'Chronicles of the Starstone Echoes'
+): string {
+  const lines: string[] = [
+    `# Wayfinder Chronicle — Created Party Export (Opening Session & Portrait Art)`,
+    ``,
+    `**Campaign:** ${campaignTitle}`,
+    `**Party Size:** ${party.length} Pathfinder Society Initiates`,
+    ``,
+    `## Instructions for Opening Session Weaving & Character Art Generation`,
+    `Please incorporate this created party directly into **Session 1 (The Absalom Confirmation)** and generate custom painted fantasy character portraits (1:1 painterly busts suitable for circular VTT tokens) for each hero below:`,
+    `1. Weave each character’s ancestry, class, faction, physical appearance, background, and personal story hooks into opening narration, Venture-Captain Ambrus Valsin’s remarks, and dialogue callbacks.`,
+    `2. Generate bespoke portrait artwork for each character (and any attached Animal Companion, Eidolon, or Familiar) matching their visual description and gear.`,
+    ``,
+    `## Party Dossier`,
+  ];
+
+  for (const pc of party) {
+    const primaryWeapons = pc.weapons.slice(0, 2).map((w) => w.name).join(', ') || 'Unarmed';
+    const topSkills = Object.entries(pc.skills)
+      .filter(([, v]) => v.profRank > 0)
+      .sort((a, b) => b[1].modifier - a[1].modifier)
+      .slice(0, 5)
+      .map(([k, v]) => `${k} +${v.modifier}`)
+      .join(', ');
+    const spells = [
+      ...pc.spellcasters.flatMap((s) => s.spells.map((sp) => sp.name)),
+      ...pc.focusSpells.map((sp) => sp.name),
+    ].slice(0, 6);
+
+    lines.push(
+      `### ${pc.name} — Level ${pc.level} ${pc.ancestry} (${pc.heritage}) ${pc.className}${pc.subclass ? ` · ${pc.subclass}` : ''}`,
+      `- **Faction:** ${pc.faction} | **Background:** ${pc.background} | **Vision:** ${pc.vision}`,
+      `- **Vitals:** HP ${pc.maxHp}, AC ${pc.ac}, Speed ${pc.speedFt} ft, Perception +${pc.perception}`,
+      `- **Signature Gear / Strikes:** ${primaryWeapons}${pc.shield ? `, ${pc.shield.name}` : ''}`,
+      `- **Trained Skills:** ${topSkills || 'Standard'}`,
+      ...(spells.length > 0 ? [`- **Signature Spells:** ${spells.join(', ')}`] : []),
+      `- **Physical Description:** ${pc.physicalDescription || 'Describe appearance in portrait generation based on ancestry and class.'}`,
+      `- **Background Summary:** ${pc.backgroundSummary || 'Fresh Pathfinder Society initiate arriving at the Grand Lodge of Absalom.'}`,
+      `- **Personal Story Hooks:** ${pc.personalHooks || 'Eager to earn full Field Agent Confirmation.'}`,
+      `- **Portrait Art Prompt:** Painterly Pathfinder 2e fantasy character bust portrait of ${pc.name}, a ${pc.ancestry} (${pc.heritage}) ${pc.className}${pc.subclass ? ` (${pc.subclass})` : ''}, carrying ${primaryWeapons}, wearing a bronze Pathfinder Wayfinder brooch. ${pc.physicalDescription || ''} Rich warm tavern/lodge rim lighting, dark obsidian-indigo atmospheric background, crisp silhouette readable inside a circular VTT token.`,
+    );
+
+    if (pc.companions && pc.companions.length > 0) {
+      for (const comp of pc.companions) {
+        lines.push(
+          `- **Attached ${comp.kind.replace('_', ' ')}:** ${comp.name} (${comp.subtype}, Size ${comp.size}, HP ${comp.maxHp}, AC ${comp.ac}) — *Generate matching VTT token portrait.*`
+        );
+      }
+    }
+    lines.push(``);
+  }
+
+  const compactJson = party.map((pc) => ({
+    id: pc.id,
+    name: pc.name,
+    level: pc.level,
+    ancestry: pc.ancestry,
+    heritage: pc.heritage,
+    className: pc.className,
+    subclass: pc.subclass ?? '',
+    background: pc.background,
+    faction: pc.faction,
+    vision: pc.vision,
+    ac: pc.ac,
+    maxHp: pc.maxHp,
+    physicalDescription: pc.physicalDescription,
+    backgroundSummary: pc.backgroundSummary,
+    personalHooks: pc.personalHooks,
+    companions: (pc.companions ?? []).map((c) => ({
+      name: c.name,
+      kind: c.kind,
+      subtype: c.subtype,
+    })),
+  }));
+
+  lines.push(
+    `## Machine-Readable Party Snapshot (JSON)`,
+    '```json',
+    JSON.stringify({ campaignTitle, party: compactJson }, null, 2),
+    '```'
+  );
+
+  return lines.join('\n');
+}
+
+/**
+ * Full portable JSON export of the active party (excluding large base64 images if omitted).
+ */
+export function buildPartyJsonExport(party: CharacterSheet[]): string {
+  return JSON.stringify(
+    {
+      format: 'wayfinder-chronicle-party-v1',
+      exportedAt: new Date().toISOString(),
+      party,
+    },
+    null,
+    2
+  );
+}
+
+/**
+ * Triggers a clean browser file download for Markdown or JSON exports.
+ */
+export function downloadTextFile(filename: string, content: string, mimeType = 'text/plain;charset=utf-8'): void {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Generates the comprehensive Markdown + JSON Chat Handoff Packet
+ * so the player can paste it back into chat to collaborate on the next session!
+ */
+export function buildChatHandoffPacket(
+  campaign: CampaignState,
+  latestRecord?: CompletedSessionRecord
+): string {
+  const rec = latestRecord ?? campaign.completedSessions[campaign.completedSessions.length - 1];
+  const deployed = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
+
+  const nextSessionNum = (rec?.sessionNumber ?? campaign.sessions.length) + 1;
+  const arc = campaign.campaignArc && campaign.campaignArc.length > 0
+    ? campaign.campaignArc
+    : STARSTONE_ECHOES_ROADMAP;
+  const nextChapter = arc
+    .flatMap((a) => a.chapters)
+    .find((ch) => ch.sessionNumber === nextSessionNum);
+  const activeVault = (campaign.vaultItems ?? []).filter((v) => !v.sold);
+
+  const lines: string[] = [
+    `# Wayfinder Chronicle — Next-Session Chat Handoff Packet`,
+    ``,
+    `**Campaign:** ${campaign.campaignTitle} (${campaign.arcTitle})`,
+    `**Overarching Plot:** ${campaign.overarchingPlot}`,
+    `**Next Session Number:** ${nextSessionNum}${nextChapter ? ` — Planned Chapter: *${nextChapter.title}* (${nextChapter.region}, Levels ${nextChapter.levelRange.min}–${nextChapter.levelRange.max})` : ''}`,
+    `**Campaign Treasury:** ${formatGpAmount(campaign.treasuryGp ?? 24)}`,
+    `**Party Vault Items:** ${activeVault.length ? activeVault.map((v) => `${v.name} (${v.gpValue} gp)`).join(', ') : 'None'}`,
+    `**World Flags Earned (${campaign.worldFlags.length}):** ${campaign.worldFlags.length ? campaign.worldFlags.join(', ') : 'None yet'}`,
+    ``,
+    ...(campaign.worldFlags.length > 0
+      ? [
+          `## Key World Consequences & Ripples`,
+          ...campaign.worldFlags.map((f) => {
+            const meta = describeWorldFlag(f);
+            return `- **${meta.title}** (\`${f}\`): ${meta.rippleEffect}`;
+          }),
+          ``,
+        ]
+      : []),
+    ...(nextChapter
+      ? [
+          `## Planned Next Chapter Hook (Campaign Roadmap)`,
+          `- **Chapter:** Session ${nextChapter.sessionNumber} — ${nextChapter.title}`,
+          `- **Region & Venture-Captain:** ${nextChapter.region} · ${nextChapter.ventureCaptain}`,
+          `- **Premise:** ${nextChapter.premise}`,
+          ...nextChapter.continuityHooks.map((h) => `- **Continuity Hook:** ${h}`),
+          ``,
+        ]
+      : []),
+    `## Active 4-Character Party (Include Descriptions, Backgrounds & Personal Hooks)`,
+  ];
+
+  for (const pc of deployed) {
+    lines.push(
+      `- **${pc.name}** — Level ${pc.level} ${pc.ancestry} ${pc.className} (${pc.faction}, ${pc.vision} vision)`
+    );
+    if (pc.physicalDescription) lines.push(`  - *Appearance:* ${pc.physicalDescription}`);
+    if (pc.backgroundSummary) lines.push(`  - *Background:* ${pc.backgroundSummary}`);
+    if (pc.personalHooks) lines.push(`  - *Personal Hooks:* ${pc.personalHooks}`);
+  }
+
+  if (campaign.roster.length > deployed.length) {
+    lines.push(``, `## Lodge Reserve Agents (Swappable Between Sessions)`);
+    for (const r of campaign.roster.filter((c) => !campaign.activePartyIds.includes(c.id))) {
+      lines.push(`- **${r.name}** — Level ${r.level} ${r.ancestry} ${r.className} (${r.faction})`);
+    }
+  }
+
+  if (rec) {
+    lines.push(
+      ``,
+      `## Last Completed Session (#${rec.sessionNumber}: ${rec.title})`,
+      `- **Party Present:** ${rec.partyNames.join(', ')}`,
+      `- **Visited Nodes:** ${rec.visitedNodes.join(', ')}`,
+      `- **Skipped / Unexplored Surplus Leads:** ${rec.skippedLeads.length ? rec.skippedLeads.join(', ') : 'None'}`,
+      `- **Chronicle Summary:** ${rec.chronicleSummary}`,
+      ``
+    );
+
+    if (rec.perCharacterDeltas.length > 0) {
+      lines.push(`### Per-Character Post-Session Changes (For Pathbuilder 2e Sync)`);
+      for (const d of rec.perCharacterDeltas) {
+        lines.push(
+          `- **${d.characterName}**: +${d.xpGained} XP${d.leveledUp ? ` (LEVEL UP ${d.previousLevel} → ${d.newLevel}!)` : ''}, +${d.goldGained} gp, Loot: ${d.lootClaimed.length ? d.lootClaimed.join(', ') : 'None'}, Expended: ${d.consumablesUsed.length ? d.consumablesUsed.join(', ') : 'None'}, Rep: ${d.reputationChange}`
+        );
+      }
+      lines.push(``);
+    }
+
+    if (rec.adjudicationNotes.length > 0) {
+      lines.push(`### Table Adjudications / Edge-Case Rulings Logged`);
+      for (const note of rec.adjudicationNotes) {
+        lines.push(`- ${note}`);
+      }
+      lines.push(``);
+    }
+  }
+
+  lines.push(`## Foreshadowing & Mystery Seeds Ledger`);
+  for (const seed of campaign.foreshadowingLedger) {
+    lines.push(`- **[${seed.status.toUpperCase()}] ${seed.title}** (Session ${seed.originSession}): ${seed.hintText}`);
+  }
+
+  lines.push(
+    ``,
+    `## Instructions for Preparing Next Session`,
+    `Please author the next **Wayfinder Chronicle** \`SessionModule\` JSON (schemaVersion: 6) for our Golarion Pathfinder Society campaign:`,
+    `1. Target **~2 hours of solo play content** and award **500 XP per session (2 sessions per level, 1,000 XP to level up)** with an enforced \`levelRange: { min, max }\` matching the active squad.`,
+    `2. Provide **rich, atmospheric prose**, **explorable map spaces** (\`mapConfig\` with a condensed single Party Token walking between conversations, events, skill checks, and exits on \`exploration\` and \`hub\` scenes), and **surplus non-linear leads** (e.g. a \`hub\` with 5–6 leads and 3 time segments) including a mix of **multi-topic hub conversations** (\`stayOnTurn: true\`) and **direct urgent conversations**, secret Sense Motive checks, character background callbacks, an Influence or Chase subsystem, and 1–2 optional skirmishes.`,
+    `3. Match combat grid dimensions to the map artwork's exact aspect ratio (e.g. 24×32 portrait or 26×15 landscape) with **2.5-ft granular elevation** (\`elevationFt\`), **per-square lighting** only where localized sources/tall obstacles (\`blocksLight: true\`) exist, and \`falseRecallFact\` on every enemy for behind-the-screen Secret Recall Knowledge.`,
+    `4. Gently weave in or pay off our Foreshadowing Seeds and introduce 1–2 subtle new hooks for future sessions.`
+  );
+
+  return lines.join('\n');
+}
+
+/**
+ * Validates an imported next-session JSON module before adding it to the Campaign State.
+ */
+export function parseImportedSessionJson(rawText: string): SessionModule {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/, '');
+
+  const parsed = JSON.parse(cleaned) as Partial<SessionModule>;
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('JSON must be a valid SessionModule object.');
+  }
+  if (!parsed.title || !parsed.startNodeId || !parsed.nodes || typeof parsed.nodes !== 'object') {
+    throw new Error('Session JSON is missing required fields ("title", "startNodeId", or "nodes").');
+  }
+  if (!parsed.nodes[parsed.startNodeId]) {
+    throw new Error(`startNodeId "${parsed.startNodeId}" does not match any node in "nodes".`);
+  }
+  const levelRange = parsed.levelRange ?? { min: 1, max: 3 };
+  if (typeof levelRange.min !== 'number' || typeof levelRange.max !== 'number') {
+    throw new Error('Session JSON must specify numeric levelRange { min, max }.');
+  }
+
+  return {
+    id: parsed.id || `session-imported-${Date.now()}`,
+    schemaVersion: parsed.schemaVersion ?? 6,
+    sessionNumber: typeof parsed.sessionNumber === 'number' ? parsed.sessionNumber : 2,
+    title: parsed.title,
+    subtitle: parsed.subtitle || 'Imported Pathfinder Society Expedition',
+    golarionRegion: parsed.golarionRegion || 'Absalom & The Inner Sea',
+    levelRange,
+    subtierSplit: parsed.subtierSplit,
+    ventureCaptain: parsed.ventureCaptain || 'Venture-Captain Ambrus Valsin',
+    summary: parsed.summary || 'Custom imported Pathfinder Society session.',
+    continuityNotes: parsed.continuityNotes || '',
+    foreshadowingSeeds: Array.isArray(parsed.foreshadowingSeeds) ? parsed.foreshadowingSeeds : [],
+    startNodeId: parsed.startNodeId,
+    nodes: parsed.nodes,
+    authoredBy: 'imported',
+    createdAt: new Date().toISOString(),
+  };
+}

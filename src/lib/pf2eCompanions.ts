@@ -1,0 +1,543 @@
+import {
+  Combatant,
+  CompanionProfile,
+  SupportEffectKey,
+  VisionType,
+  WeaponAttack,
+} from '../types/pf2e';
+
+export interface AnimalPresetDef {
+  subtype: string;
+  defaultName: string;
+  size: CompanionProfile['size'];
+  isMount: boolean;
+  speedFt: number;
+  baseHp: number;
+  strMod: number;
+  dexMod: number;
+  conMod: number;
+  wisMod: number;
+  vision: VisionType;
+  supportEffectKey: SupportEffectKey;
+  supportBenefit: string;
+  primaryWeapon: { name: string; die: number; damageType: string; traits: string[] };
+  secondaryWeapon?: { name: string; die: number; damageType: string; traits: string[] };
+  color: string;
+}
+
+export const ANIMAL_COMPANION_PRESETS: AnimalPresetDef[] = [
+  {
+    subtype: 'Wolf',
+    defaultName: 'Fang',
+    size: 'Medium',
+    isMount: false,
+    speedFt: 40,
+    baseHp: 6,
+    strMod: 2,
+    dexMod: 3,
+    conMod: 2,
+    wisMod: 2,
+    vision: 'low-light',
+    supportEffectKey: 'wolf_offguard',
+    supportBenefit: 'Master’s melee Strikes make the target Off-Guard (and -5 ft Speed) until next turn.',
+    primaryWeapon: { name: 'Jaws', die: 8, damageType: 'piercing', traits: [] },
+    color: '#7A8B99',
+  },
+  {
+    subtype: 'Bear',
+    defaultName: 'Koda',
+    size: 'Medium',
+    isMount: false,
+    speedFt: 35,
+    baseHp: 8,
+    strMod: 3,
+    dexMod: 2,
+    conMod: 2,
+    wisMod: 1,
+    vision: 'low-light',
+    supportEffectKey: 'bear_bonus_damage',
+    supportBenefit: 'Master’s Strikes against foes in the Bear’s reach deal +1d8 slashing damage.',
+    primaryWeapon: { name: 'Jaws', die: 8, damageType: 'piercing', traits: [] },
+    secondaryWeapon: { name: 'Claw', die: 6, damageType: 'slashing', traits: ['Agile'] },
+    color: '#8C6244',
+  },
+  {
+    subtype: 'Badger',
+    defaultName: 'Bramble',
+    size: 'Small',
+    isMount: false,
+    speedFt: 25,
+    baseHp: 8,
+    strMod: 2,
+    dexMod: 2,
+    conMod: 3,
+    wisMod: 2,
+    vision: 'low-light',
+    supportEffectKey: 'badger_rage_damage',
+    supportBenefit: 'Badger digs in and interferes: target cannot Step away and takes +1d4 piercing on master’s hits.',
+    primaryWeapon: { name: 'Jaws', die: 8, damageType: 'piercing', traits: [] },
+    secondaryWeapon: { name: 'Claw', die: 6, damageType: 'slashing', traits: ['Agile'] },
+    color: '#9C8265',
+  },
+  {
+    subtype: 'Horse',
+    defaultName: 'Gale',
+    size: 'Large',
+    isMount: true,
+    speedFt: 40,
+    baseHp: 8,
+    strMod: 3,
+    dexMod: 2,
+    conMod: 2,
+    wisMod: 2,
+    vision: 'low-light',
+    supportEffectKey: 'horse_charge_bonus',
+    supportBenefit: 'Mount: After moving 10+ ft, master’s melee Strikes gain +2 circumstance damage per weapon die.',
+    primaryWeapon: { name: 'Hoof', die: 6, damageType: 'bludgeoning', traits: [] },
+    color: '#A6784B',
+  },
+  {
+    subtype: 'Cat',
+    defaultName: 'Shadow',
+    size: 'Medium',
+    isMount: false,
+    speedFt: 35,
+    baseHp: 4,
+    strMod: 2,
+    dexMod: 3,
+    conMod: 1,
+    wisMod: 2,
+    vision: 'low-light',
+    supportEffectKey: 'cat_offguard',
+    supportBenefit: 'Target within Cat’s reach becomes Off-Guard until end of master’s next turn on hit.',
+    primaryWeapon: { name: 'Jaws', die: 6, damageType: 'piercing', traits: ['Finesse'] },
+    secondaryWeapon: { name: 'Claw', die: 4, damageType: 'slashing', traits: ['Agile', 'Finesse'] },
+    color: '#B58E4A',
+  },
+  {
+    subtype: 'Bird',
+    defaultName: 'Talon',
+    size: 'Small',
+    isMount: false,
+    speedFt: 45,
+    baseHp: 4,
+    strMod: 1,
+    dexMod: 3,
+    conMod: 1,
+    wisMod: 2,
+    vision: 'low-light',
+    supportEffectKey: 'bird_dazzle_bleed',
+    supportBenefit: 'Master’s Strikes inflict 1d4 persistent bleed and Dazzled on foes in the Bird’s reach.',
+    primaryWeapon: { name: 'Beak', die: 6, damageType: 'piercing', traits: ['Finesse'] },
+    secondaryWeapon: { name: 'Talon', die: 4, damageType: 'slashing', traits: ['Agile', 'Finesse'] },
+    color: '#5B92B3',
+  },
+  {
+    subtype: 'Riding Drake',
+    defaultName: 'Cinder',
+    size: 'Large',
+    isMount: true,
+    speedFt: 45,
+    baseHp: 8,
+    strMod: 3,
+    dexMod: 2,
+    conMod: 2,
+    wisMod: 1,
+    vision: 'darkvision',
+    supportEffectKey: 'bear_bonus_damage',
+    supportBenefit: 'Mount: Master’s melee Strikes deal +1d4 fire damage to foes adjacent to the Riding Drake.',
+    primaryWeapon: { name: 'Jaws', die: 8, damageType: 'piercing', traits: [] },
+    color: '#C75D38',
+  },
+];
+
+export interface EidolonPresetDef {
+  subtype: string;
+  defaultName: string;
+  tradition: 'arcane' | 'divine' | 'occult' | 'primal';
+  size: CompanionProfile['size'];
+  speedFt: number;
+  strMod: number;
+  dexMod: number;
+  conMod: number;
+  wisMod: number;
+  acBase: number;
+  vision: VisionType;
+  primaryWeapon: { name: string; die: number; damageType: string; traits: string[] };
+  secondaryWeapon: { name: string; die: number; damageType: string; traits: string[] };
+  specialAbilities: string[];
+  color: string;
+}
+
+export const EIDOLON_PRESETS: EidolonPresetDef[] = [
+  {
+    subtype: 'Dragon Eidolon',
+    defaultName: 'Aurex',
+    tradition: 'arcane',
+    size: 'Medium',
+    speedFt: 25,
+    strMod: 4,
+    dexMod: 2,
+    conMod: 3,
+    wisMod: 1,
+    acBase: 14,
+    vision: 'darkvision',
+    primaryWeapon: { name: 'Draconic Jaws', die: 8, damageType: 'piercing', traits: ['Deadly d8'] },
+    secondaryWeapon: { name: 'Dragon Claw', die: 6, damageType: 'slashing', traits: ['Agile', 'Finesse'] },
+    specialAbilities: ['Shared HP Pool with Summoner', 'Act Together (1/rd)', 'Breath Weapon (Draconic Frenzy)'],
+    color: '#C87B36',
+  },
+  {
+    subtype: 'Beast Eidolon',
+    defaultName: 'Vael',
+    tradition: 'primal',
+    size: 'Medium',
+    speedFt: 30,
+    strMod: 4,
+    dexMod: 2,
+    conMod: 3,
+    wisMod: 2,
+    acBase: 14,
+    vision: 'low-light',
+    primaryWeapon: { name: 'Primal Fangs', die: 8, damageType: 'piercing', traits: ['Trip'] },
+    secondaryWeapon: { name: 'Rending Claw', die: 6, damageType: 'slashing', traits: ['Agile'] },
+    specialAbilities: ['Shared HP Pool with Summoner', 'Act Together (1/rd)', 'Beast’s Charge'],
+    color: '#5C946B',
+  },
+  {
+    subtype: 'Angel Eidolon',
+    defaultName: 'Seraphiel',
+    tradition: 'divine',
+    size: 'Medium',
+    speedFt: 25,
+    strMod: 4,
+    dexMod: 2,
+    conMod: 2,
+    wisMod: 2,
+    acBase: 14,
+    vision: 'darkvision',
+    primaryWeapon: { name: 'Hallowed Blade', die: 8, damageType: 'slashing', traits: ['Versatile P'] },
+    secondaryWeapon: { name: 'Radiant Wing', die: 6, damageType: 'bludgeoning', traits: ['Agile', 'Finesse'] },
+    specialAbilities: ['Shared HP Pool with Summoner', 'Act Together (1/rd)', 'Hallowed Strikes'],
+    color: '#D4A24C',
+  },
+  {
+    subtype: 'Devotion Phantom',
+    defaultName: 'Vesper',
+    tradition: 'occult',
+    size: 'Medium',
+    speedFt: 25,
+    strMod: 3,
+    dexMod: 3,
+    conMod: 2,
+    wisMod: 2,
+    acBase: 14,
+    vision: 'darkvision',
+    primaryWeapon: { name: 'Spectral Lash', die: 8, damageType: 'bludgeoning', traits: ['Reach'] },
+    secondaryWeapon: { name: 'Ghostly Touch', die: 6, damageType: 'void', traits: ['Agile', 'Finesse'] },
+    specialAbilities: ['Shared HP Pool with Summoner', 'Act Together (1/rd)', 'Dutiful Retaliation'],
+    color: '#7D68A8',
+  },
+  {
+    subtype: 'Construct Eidolon',
+    defaultName: 'Aegis-IV',
+    tradition: 'arcane',
+    size: 'Medium',
+    speedFt: 25,
+    strMod: 4,
+    dexMod: 1,
+    conMod: 3,
+    wisMod: 1,
+    acBase: 15,
+    vision: 'darkvision',
+    primaryWeapon: { name: 'Piston Fist', die: 8, damageType: 'bludgeoning', traits: ['Shove'] },
+    secondaryWeapon: { name: 'Servo Blade', die: 6, damageType: 'slashing', traits: ['Agile'] },
+    specialAbilities: ['Shared HP Pool with Summoner', 'Act Together (1/rd)', 'Construct Heart'],
+    color: '#6C849C',
+  },
+];
+
+/**
+ * Exact PF2e Remastered Level-Scaled Animal Companion Builder
+ */
+export function createAnimalCompanion(
+  subtype: string,
+  masterLevel: number,
+  options?: { name?: string; isMature?: boolean; isMount?: boolean }
+): CompanionProfile {
+  const preset =
+    ANIMAL_COMPANION_PRESETS.find((p) => p.subtype.toLowerCase() === subtype.toLowerCase()) ??
+    ANIMAL_COMPANION_PRESETS[0];
+  const lvl = Math.max(1, Math.min(20, masterLevel));
+  const isMature = options?.isMature ?? lvl >= 4;
+  const matureBump = isMature ? 1 : 0;
+  const prof = lvl + (lvl >= 8 ? 4 : 2); // Trained -> Expert at Nimble/Savage
+  const dex = preset.dexMod + matureBump;
+  const str = preset.strMod + matureBump;
+  const con = preset.conMod + matureBump;
+  const wis = preset.wisMod + matureBump;
+
+  const maxHp = preset.baseHp + (6 + con) * lvl;
+  const ac = 10 + dex + prof + (isMature ? 1 : 0);
+  const dmgDice = isMature ? 2 : 1;
+
+  const makeWeapon = (
+    id: string,
+    w: { name: string; die: number; damageType: string; traits: string[] }
+  ): WeaponAttack => {
+    const fin = w.traits.some((t) => t.toLowerCase().includes('finesse'));
+    const atkMod = fin ? Math.max(str, dex) : str;
+    return {
+      id,
+      name: w.name,
+      group: 'brawling',
+      attackBonus: atkMod + prof,
+      damageDice: dmgDice,
+      damageDie: w.die,
+      damageBonus: str + (isMature ? 2 : 0),
+      damageType: w.damageType,
+      propertyRunes: [],
+      isRanged: false,
+      reachFt: 5,
+      reload: 0,
+      loaded: true,
+      traits: w.traits,
+    };
+  };
+
+  const weapons: WeaponAttack[] = [makeWeapon(`ac-${preset.subtype.toLowerCase()}-1`, preset.primaryWeapon)];
+  if (preset.secondaryWeapon) {
+    weapons.push(makeWeapon(`ac-${preset.subtype.toLowerCase()}-2`, preset.secondaryWeapon));
+  }
+
+  return {
+    id: `comp-ac-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name: options?.name?.trim() || preset.defaultName,
+    kind: 'animal_companion',
+    subtype: preset.subtype,
+    size: isMature && preset.size === 'Small' ? 'Medium' : preset.size,
+    isMature,
+    isMount: options?.isMount ?? preset.isMount,
+    supportBenefit: preset.supportBenefit,
+    supportEffectKey: preset.supportEffectKey,
+    maxHp,
+    ac,
+    speedFt: preset.speedFt,
+    perception: wis + prof,
+    vision: preset.vision,
+    saves: {
+      fortitude: con + prof,
+      reflex: dex + prof,
+      will: wis + prof,
+    },
+    skills: {
+      acrobatics: dex + prof,
+      athletics: str + prof,
+      stealth: dex + prof,
+      survival: wis + prof,
+    },
+    weapons,
+    specialAbilities: [
+      isMature ? 'Mature Companion (1 free Stride/Strike if not Commanded)' : 'Young Companion (2 actions when Commanded)',
+      `Support: ${preset.supportBenefit}`,
+    ],
+    portraitColor: preset.color,
+  };
+}
+
+/**
+ * Exact PF2e Remastered Level-Scaled Summoner Eidolon Builder (Shares HP Pool with Summoner)
+ */
+export function createEidolon(
+  subtype: string,
+  summonerLevel: number,
+  summonerMaxHp: number,
+  name?: string
+): CompanionProfile {
+  const preset =
+    EIDOLON_PRESETS.find((p) => p.subtype.toLowerCase() === subtype.toLowerCase()) ??
+    EIDOLON_PRESETS[0];
+  const lvl = Math.max(1, Math.min(20, summonerLevel));
+  const atkProf = lvl + (lvl >= 13 ? 6 : lvl >= 5 ? 4 : 2);
+  const defProf = lvl + (lvl >= 11 ? 4 : 2);
+  const potency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
+  const striking = lvl >= 12 ? 3 : lvl >= 4 ? 2 : 1;
+
+  const ac = preset.acBase + defProf + potency;
+  const makeStrike = (
+    id: string,
+    w: { name: string; die: number; damageType: string; traits: string[] }
+  ): WeaponAttack => ({
+    id,
+    name: w.name,
+    group: 'brawling',
+    attackBonus: preset.strMod + atkProf + potency,
+    damageDice: striking,
+    damageDie: w.die,
+    damageBonus: preset.strMod + (lvl >= 7 ? 2 : 0),
+    damageType: w.damageType,
+    propertyRunes: [],
+    isRanged: false,
+    reachFt: w.traits.some((t) => t.toLowerCase().includes('reach')) ? 10 : 5,
+    reload: 0,
+    loaded: true,
+    traits: w.traits,
+  });
+
+  return {
+    id: `comp-eid-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name: name?.trim() || preset.defaultName,
+    kind: 'eidolon',
+    subtype: preset.subtype,
+    size: preset.size,
+    maxHp: summonerMaxHp,
+    ac,
+    speedFt: preset.speedFt,
+    perception: preset.wisMod + defProf,
+    vision: preset.vision,
+    saves: {
+      fortitude: preset.conMod + defProf,
+      reflex: preset.dexMod + defProf,
+      will: preset.wisMod + defProf,
+    },
+    skills: {
+      athletics: preset.strMod + defProf,
+      acrobatics: preset.dexMod + defProf,
+      intimidation: 2 + defProf,
+    },
+    weapons: [
+      makeStrike(`eid-${preset.subtype.toLowerCase()}-1`, preset.primaryWeapon),
+      makeStrike(`eid-${preset.subtype.toLowerCase()}-2`, preset.secondaryWeapon),
+    ],
+    specialAbilities: preset.specialAbilities,
+    portraitColor: preset.color,
+  };
+}
+
+/**
+ * Exact PF2e Remastered Familiar Minion Builder
+ */
+export function createFamiliar(masterLevel: number, masterAc: number, name = 'Pip'): CompanionProfile {
+  const lvl = Math.max(1, Math.min(20, masterLevel));
+  return {
+    id: `comp-fam-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name,
+    kind: 'familiar',
+    subtype: 'Familiar',
+    size: 'Tiny',
+    maxHp: lvl * 5,
+    ac: masterAc,
+    speedFt: 25,
+    perception: lvl + 3,
+    vision: 'low-light',
+    saves: {
+      fortitude: lvl + 3,
+      reflex: lvl + 4,
+      will: lvl + 4,
+    },
+    skills: {
+      acrobatics: lvl + 3,
+      stealth: lvl + 4,
+    },
+    weapons: [],
+    specialAbilities: ['Tiny Minion (2 actions when Commanded, does not flank)', 'Touch Spell Delivery / Scout'],
+    portraitColor: '#6997B8',
+  };
+}
+
+/**
+ * Dynamically spawns a live PF2e Remastered Summoned Minion token on the Flip-Mat!
+ * Scales creature level by Spell Rank (Rank 1 = Lvl -1, Rank 2 = Lvl 1, Rank 3 = Lvl 2, Rank 4 = Lvl 3, etc.)
+ */
+export function createSummonedMinionCombatant(
+  summonSubtype: 'animal' | 'elemental' | 'construct' | 'undead' | 'fey',
+  spellRank: number,
+  master: Combatant,
+  spawnX: number,
+  spawnY: number,
+  zFt: number
+): Combatant {
+  const rank = Math.max(1, Math.min(10, spellRank));
+  const creatureLevel = rank === 1 ? 0 : rank === 2 ? 1 : rank === 3 ? 2 : rank * 2 - 3;
+  const scaleAtk = 7 + Math.max(0, creatureLevel) * 2;
+  const scaleAc = 15 + Math.max(0, creatureLevel) * 2;
+  const scaleHp = 14 + Math.max(0, creatureLevel) * 14;
+  const scaleSave = 5 + Math.max(0, creatureLevel) * 2;
+  const dmgDice = rank >= 4 ? 2 : 1;
+
+  const templates: Record<
+    typeof summonSubtype,
+    { name: string; speed: number; vision: VisionType; wpnName: string; die: number; dmgType: string; color: string }
+  > = {
+    animal: { name: rank >= 3 ? 'Summoned Dire Wolf' : 'Summoned Guard Wolf', speed: 35, vision: 'low-light', wpnName: 'Jaws', die: 8, dmgType: 'piercing', color: '#6E9A74' },
+    elemental: { name: rank >= 3 ? 'Summoned Living Wildfire' : 'Summoned Ember Wisp', speed: 30, vision: 'darkvision', wpnName: 'Flame Tendril', die: 6, dmgType: 'fire', color: '#D46B3C' },
+    construct: { name: rank >= 3 ? 'Summoned Clockwork Soldier' : 'Summoned Animated Broom', speed: 25, vision: 'darkvision', wpnName: 'Brass Slam', die: 8, dmgType: 'bludgeoning', color: '#8A96A8' },
+    undead: { name: rank >= 3 ? 'Summoned Skeletal Champion' : 'Summoned Skeletal Guard', speed: 25, vision: 'darkvision', wpnName: 'Scimitar', die: 6, dmgType: 'slashing', color: '#8C7BA6' },
+    fey: { name: rank >= 3 ? 'Summoned Dryad Warden' : 'Summoned Sprite Skirmisher', speed: 30, vision: 'low-light', wpnName: 'Thorn Dart', die: 6, dmgType: 'piercing', color: '#58A89A' },
+  };
+
+  const tpl = templates[summonSubtype];
+
+  return {
+    id: `comb-sum-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name: tpl.name,
+    side: 'pc',
+    level: creatureLevel,
+    vision: tpl.vision,
+    size: 'Medium',
+    x: spawnX,
+    y: spawnY,
+    zFt,
+    maxHp: scaleHp,
+    currentHp: scaleHp,
+    tempHp: 0,
+    ac: scaleAc,
+    speedFt: tpl.speed,
+    perception: scaleSave,
+    initiative: master.initiative,
+    saves: { fortitude: scaleSave + 1, reflex: scaleSave, will: scaleSave - 1 },
+    skills: { athletics: scaleAtk, acrobatics: scaleSave },
+    weapons: [
+      {
+        id: `sum-wpn-${Date.now()}`,
+        name: tpl.wpnName,
+        group: 'brawling',
+        attackBonus: scaleAtk,
+        damageDice: dmgDice,
+        damageDie: tpl.die,
+        damageBonus: 2 + Math.max(0, creatureLevel),
+        damageType: tpl.dmgType,
+        propertyRunes: [],
+        isRanged: summonSubtype === 'fey',
+        rangeIncrementFt: summonSubtype === 'fey' ? 30 : undefined,
+        reachFt: 5,
+        reload: 0,
+        loaded: true,
+        traits: [],
+      },
+    ],
+    hasReactiveStrike: false,
+    hasShieldBlock: false,
+    hasNimbleDodge: false,
+    hasChampionsReaction: false,
+    hasBattleMedicine: false,
+    hasGangUp: false,
+    hasCatFall: false,
+    hasBravery: false,
+    battleMedicineUsedOn: [],
+    sneakAttackDice: 0,
+    actionsRemaining: 2, // Summoned Minions immediately gain 2 actions when conjured!
+    reactionAvailable: false, // Minions cannot use reactions per RAW!
+    attacksThisTurn: 0,
+    conditions: [],
+    heroPoints: 0,
+    tokenColor: tpl.color,
+    subtitle: `Summoned Minion (R${rank})`,
+    defeated: false,
+    companionKind: 'minion',
+    masterCombatantId: master.id,
+    isSummoned: true,
+    sustainedThisTurn: true,
+    commandedThisTurn: true,
+  };
+}

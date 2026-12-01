@@ -1,0 +1,3567 @@
+import {
+  CampaignState,
+  CombatEncounterData,
+  ForeshadowingSeed,
+  GridTile,
+  SessionModule,
+} from '../types/pf2e';
+import { createStarterRoster } from '../lib/pathbuilderParser';
+
+import { prepareEncounterTokens } from '../lib/sessionPrep';
+import { FULLBODY_TOKEN_ASSETS } from './tokenAssets';
+import { STARSTONE_ECHOES_ROADMAP } from './campaignFramework';
+
+import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
+import teahouseArt from '../assets/images/teahouse_diplomacy_1796053625909.jpg';
+import chaseAlleyArt from '../assets/images/absalom_alley_chase_1796053626831.jpg';
+import sunkenVaultMap from '../assets/images/sunken_vault_battlemap_1796053627331.jpg';
+import sparringYardMap from '../assets/images/sparring_yard_battlemap_1796062570728.jpg';
+import puddlesDocksMap from '../assets/images/puddles_docks_battlemap_1796062573089.jpg';
+import npcAmbrusValsin from '../assets/images/npc_ambrus_valsin_1796062574844.jpg';
+import npcTessaVane from '../assets/images/npc_tessa_vane_1796062575743.jpg';
+import npcMarcosFarabellus from '../assets/images/npc_marcos_farabellus_1796062577529.jpg';
+import npcKreightonShaine from '../assets/images/npc_kreighton_shaine_1796062577526.jpg';
+import mapGrandLodgeCourtyard from '../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
+import mapAmberMortarApothecary from '../assets/images/map_amber_mortar_apothecary_1796066069399.jpg';
+import mapCairnlandsTowerSeven from '../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
+import mapAbsalomDistrictsHub from '../assets/images/map_absalom_districts_hub_1796066073036.jpg';
+import cairnlandsCausewayMap from '../assets/images/cairnlands_causeway_battlemap_1796123077187.jpg';
+import azlantiSanctumMap from '../assets/images/azlanti_sanctum_battlemap_1796123077619.jpg';
+
+export const NPC_PORTRAITS: Record<string, string> = {
+  'npc-ambrus-valsin': npcAmbrusValsin,
+  'venture-captain ambrus valsin': npcAmbrusValsin,
+  'npc-tessa-vane': npcTessaVane,
+  'npc-tessa': npcTessaVane,
+  'archivist tessa vane': npcTessaVane,
+  'npc-marcos': npcMarcosFarabellus,
+  'marcos farabellus': npcMarcosFarabellus,
+  'npc-kreighton': npcKreightonShaine,
+  'kreighton shaine': npcKreightonShaine,
+  'aspis dock bruiser': FULLBODY_TOKEN_ASSETS.aspisAgent,
+  'factor korvyn': FULLBODY_TOKEN_ASSETS.aspisAgent,
+  'aspis ambush captain': FULLBODY_TOKEN_ASSETS.aspisAgent,
+};
+
+export const ASSET_IMAGES = {
+  grandLodgeHero,
+  teahouseArt,
+  chaseAlleyArt,
+  sunkenVaultMap,
+  sparringYardMap,
+  puddlesDocksMap,
+  cairnlandsCausewayMap,
+  azlantiSanctumMap,
+  mapGrandLodgeCourtyard,
+  mapAmberMortarApothecary,
+  mapCairnlandsTowerSeven,
+  mapAbsalomDistrictsHub,
+};
+
+/**
+ * 24x32 (3:4 aspect ratio) Grand Lodge Sparring Yard Flip-Mat.
+ * Precisely aligned to sparring_yard_battlemap artwork (24 columns × 32 rows).
+ */
+function buildSparringYardFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Courtyard perimeter stone walls (open south gate x=10..13, open east archway y=14..17)
+  for (let x = 0; x < 24; x++) {
+    add({ x, y: 0, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    add({ x, y: 1, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    if (x < 10 || x > 13) {
+      add({ x, y: 29, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+      add({ x, y: 30, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+      add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    }
+  }
+  for (let y = 2; y < 29; y++) {
+    add({ x: 0, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    add({ x: 1, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    add({ x: 2, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    if (y < 14 || y > 17) {
+      add({ x: 21, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+      add({ x: 22, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+      add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Lodge Courtyard Wall' });
+    }
+  }
+
+  // Northern Stone Bleachers (+5 ft upper terrace -> +2.5 ft lower terrace)
+  for (let x = 3; x <= 20; x++) {
+    add({ x, y: 2, terrain: 'open', elevationFt: 5, label: 'Upper Bleachers' });
+    add({ x, y: 3, terrain: 'open', elevationFt: 5, label: 'Upper Bleachers' });
+    add({ x, y: 4, terrain: 'open', elevationFt: 2.5, label: 'Lower Bleachers' });
+    add({ x, y: 5, terrain: 'open', elevationFt: 2.5, label: 'Lower Bleachers' });
+  }
+
+  // Four Corner Stone Pillars on the Central Sparring Ring (block LoS & Light)
+  const pillars: Array<[number, number]> = [
+    [8, 12], [15, 12], [8, 19], [15, 19],
+  ];
+  for (const [px, py] of pillars) {
+    add({ x: px, y: py, terrain: 'wall', blocksLight: true, label: 'Sparring Ring Pillar' });
+  }
+
+  // Central Raised Sparring Platform (+2.5 ft step-up matching the elevated flagstone ring)
+  for (let x = 7; x <= 16; x++) {
+    for (let y = 11; y <= 20; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Raised Sparring Ring' });
+    }
+  }
+
+  // West & East Wooden Weapon Racks (Low Cover +2 AC)
+  for (let y = 13; y <= 18; y++) {
+    add({ x: 3, y, terrain: 'cover', blocksLight: false, label: 'Weapon Rack' });
+    add({ x: 4, y, terrain: 'cover', blocksLight: false, label: 'Weapon Rack' });
+    add({ x: 19, y, terrain: 'cover', blocksLight: false, label: 'Weapon Rack' });
+    add({ x: 20, y, terrain: 'cover', blocksLight: false, label: 'Weapon Rack' });
+  }
+
+  // Four L-Shaped Loose Sand Pits (Difficult Terrain matching the exact pale sand patches)
+  const addSandRect = (x0: number, x1: number, y0: number, y1: number) => {
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        add({ x, y, terrain: 'difficult', elevationFt: 0, label: 'Deep Sand Pit' });
+      }
+    }
+  };
+  // NW sand quadrant (wraps around central stone curb)
+  addSandRect(3, 9, 6, 9);
+  addSandRect(3, 5, 10, 12);
+  // NE sand quadrant
+  addSandRect(14, 20, 6, 9);
+  addSandRect(18, 20, 10, 12);
+  // SW sand quadrant
+  addSandRect(3, 5, 19, 21);
+  addSandRect(3, 9, 22, 27);
+  // SE sand quadrant
+  addSandRect(18, 20, 19, 21);
+  addSandRect(14, 20, 22, 27);
+
+  return tiles;
+}
+
+/**
+ * 26x15 (16:9 widescreen) Sunken Starstone Vault terrain map.
+ * Precisely aligned to sunken_vault_battlemap artwork:
+ * - Outer masonry walls (x=0, x=25, y=0, y=14)
+ * - Four massive carved pillars (x=7..8 & x=17..18, y=2..4 & y=10..12)
+ * - Central circular Starstone dais (+2.5 ft step-up)
+ * - Four corner collapsed rubble mounds (Difficult Terrain)
+ */
+function buildVaultFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Outer stone chamber perimeter walls (26 columns × 15 rows)
+  for (let x = 0; x < 26; x++) {
+    add({ x, y: 0, terrain: 'wall', blocksLight: true, label: 'Vault Masonry Wall' });
+    add({ x, y: 14, terrain: 'wall', blocksLight: true, label: 'Vault Masonry Wall' });
+  }
+  for (let y = 1; y < 14; y++) {
+    add({ x: 0, y, terrain: 'wall', blocksLight: true, label: 'Vault Masonry Wall' });
+    add({ x: 25, y, terrain: 'wall', blocksLight: true, label: 'Vault Masonry Wall' });
+  }
+
+  // Four Tall Carved Stone Pillars matching exact artwork columns (block LoS & cast sconce shadows)
+  const pillarRects: Array<[number, number, number, number]> = [
+    [7, 8, 2, 4],
+    [17, 18, 2, 4],
+    [7, 8, 10, 12],
+    [17, 18, 10, 12],
+  ];
+  for (const [x0, x1, y0, y1] of pillarRects) {
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        add({ x, y, terrain: 'wall', blocksLight: true, label: 'Carved Stone Pillar' });
+      }
+    }
+  }
+
+  // Central Circular Starstone Dais (+2.5 ft low raised rune ring)
+  for (let y = 4; y <= 10; y++) {
+    const xStart = y === 4 || y === 10 ? 11 : 10;
+    const xEnd = y === 4 || y === 10 ? 14 : 15;
+    for (let x = xStart; x <= xEnd; x++) {
+      add({
+        x,
+        y,
+        terrain: 'open',
+        elevationFt: 2.5,
+        label: 'Starstone Dais',
+      });
+    }
+  }
+
+  // Four Corner Collapsed Rubble Piles (Difficult Terrain strictly matching corner debris)
+  const addRubble = (coords: Array<[number, number]>) => {
+    for (const [rx, ry] of coords) {
+      add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Collapsed Rubble' });
+    }
+  };
+  // NW corner rubble
+  addRubble([
+    [1, 1], [2, 1], [3, 1], [4, 1],
+    [1, 2], [2, 2], [3, 2], [4, 2],
+    [1, 3], [2, 3], [3, 3],
+    [1, 4], [2, 4],
+  ]);
+  // NE corner rubble
+  addRubble([
+    [21, 1], [22, 1], [23, 1], [24, 1],
+    [21, 2], [22, 2], [23, 2], [24, 2],
+    [22, 3], [23, 3], [24, 3],
+    [22, 4], [23, 4], [24, 4],
+  ]);
+  // SW corner rubble
+  addRubble([
+    [1, 10], [2, 10],
+    [1, 11], [2, 11], [3, 11],
+    [1, 12], [2, 12], [3, 12], [4, 12],
+    [1, 13], [2, 13], [3, 13], [4, 13], [5, 13],
+  ]);
+  // SE corner rubble
+  addRubble([
+    [23, 10], [24, 10],
+    [22, 11], [23, 11], [24, 11],
+    [21, 12], [22, 12], [23, 12], [24, 12],
+    [20, 13], [21, 13], [22, 13], [23, 13], [24, 13],
+  ]);
+
+  return tiles;
+}
+
+/**
+ * 24x32 (3:4 aspect ratio) Puddles Docks Night Flip-Mat.
+ * Precisely aligned to puddles_docks_battlemap artwork (24 columns × 32 rows).
+ */
+function buildPuddlesDocksFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Northern harbor water (-2.5 ft, aquatic difficult terrain) matching top harbor & northeast pier slip
+  for (let x = 0; x < 24; x++) {
+    for (let y = 0; y <= 3; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Harbor Shallows' });
+    }
+  }
+  for (let x = 10; x < 24; x++) {
+    for (let y = 4; y <= 7; y++) {
+      add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Harbor Shallows' });
+    }
+  }
+
+  // Western brick warehouse exterior (tall wall blocking LoS & pier lantern light, runs full south edge)
+  for (let x = 0; x <= 5; x++) {
+    for (let y = 4; y <= 31; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Brick Warehouse' });
+    }
+  }
+
+  // Tall timber crane housing on northeast pier (blocks LoS & Light)
+  for (let x = 19; x <= 23; x++) {
+    for (let y = 9; y <= 13; y++) {
+      add({ x, y, terrain: 'wall', blocksLight: true, label: 'Timber Crane Housing' });
+    }
+  }
+
+  // Upper stacked cargo crates (+5 ft double-stacked center, +2.5 ft outer crates)
+  for (let x = 12; x <= 14; x++) {
+    for (let y = 12; y <= 13; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Tall Crate Stack' });
+    }
+  }
+  for (let x = 10; x <= 16; x++) {
+    for (let y = 12; y <= 14; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+    }
+  }
+
+  // Central-south cargo crate stack (y=18..23 matching exact artwork gap at y=15..17)
+  for (let x = 13; x <= 15; x++) {
+    for (let y = 19; y <= 21; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Tall Crate Stack' });
+    }
+  }
+  for (let x = 12; x <= 16; x++) {
+    for (let y = 18; y <= 23; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+    }
+  }
+
+  // East cargo crate stack (y=17..23 matching exact crate cluster on east side)
+  add({ x: 22, y: 17, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+  add({ x: 23, y: 17, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+  for (let x = 19; x <= 23; x++) {
+    for (let y = 18; y <= 22; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+    }
+  }
+  for (let x = 19; x <= 22; x++) {
+    add({ x, y: 23, terrain: 'open', elevationFt: 2.5, label: 'Cargo Crate' });
+  }
+
+  // Coiled Rope & Rigging beside southwest warehouse wall (Difficult Terrain matching rope coil art)
+  const ropeSpots: Array<[number, number]> = [
+    [6, 26], [7, 26], [6, 27], [7, 27],
+  ];
+  for (const [rx, ry] of ropeSpots) {
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Coiled Rigging' });
+  }
+
+  // Southwest & Southeast Tar Barrels + Southeast Stone Seawall (Low Cover +2 AC)
+  const coverSpots: Array<[number, number]> = [
+    [6, 29], [7, 29], [8, 29], [6, 30], [7, 30], [8, 30],
+    [20, 28], [21, 28], [22, 28], [23, 28],
+    [20, 29], [21, 29], [22, 29], [23, 29],
+    [16, 30], [17, 30], [18, 30], [19, 30], [20, 30], [21, 30], [22, 30], [23, 30],
+    [16, 31], [17, 31], [18, 31], [19, 31], [20, 31], [21, 31], [22, 31], [23, 31],
+  ];
+  for (const [cx, cy] of coverSpots) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: 'Barrels & Stone Ledge' });
+  }
+
+  return tiles;
+}
+
+const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-grand-lodge-sparring',
+  title: 'Grand Lodge Swords-School Sparring Trial',
+  subtitle: '24×32 Courtyard Flip-Mat · Bright Sunlit Arena, Raised Ring & Bleachers',
+  severity: 'Low',
+  xpReward: 60,
+  description:
+    'Sunlight pours over the ivy-draped walls of the Grand Lodge training yard. Master of Swords Marcos Farabellus blows a brass whistle from the gallery as a padded training automaton and a Swords-School archer take positions for your squad’s opening Confirmation readiness trial.',
+  gridWidth: 24,
+  gridHeight: 32,
+  ambientLight: 'bright',
+  lightSources: [],
+  darknessZones: [],
+  backgroundMapUrl: sparringYardMap,
+  terrainTiles: buildSparringYardFlipMatTiles(),
+  pcSpawns: [
+    { x: 10, y: 28 },
+    { x: 13, y: 28 },
+    { x: 9, y: 29 },
+    { x: 14, y: 29 },
+  ],
+  lootDrops: [
+    { name: 'Potency Crystal (Talisman)', gpValue: 4, description: 'Affix to a weapon (1◆): grants Blessed (+1 attack) & +5 temp HP.' },
+    { name: 'Minor Healing Potion', gpValue: 4, description: 'Awarded by Master Farabellus for clean field tactics (1d8 HP).' },
+  ],
+  enemies: [
+    {
+      id: 'lodge-automaton',
+      name: 'Lodge Training Automaton',
+      level: 0,
+      traits: ['Construct', 'Clockwork', 'Mindless'],
+      vision: 'darkvision',
+      maxHp: 17,
+      ac: 15,
+      speedFt: 20,
+      perception: 5,
+      saves: { fortitude: 7, reflex: 5, will: 3 },
+      skills: { athletics: 6 },
+      weaknesses: [{ type: 'electricity', value: 3 }],
+      weapons: [
+        {
+          id: 'padded-halberd',
+          name: 'Padded Training Halberd',
+          group: 'polearm',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 2,
+          damageType: 'bludgeoning',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 10,
+          reload: 0,
+          loaded: true,
+          traits: ['Nonlethal', 'Reach'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['crafting', 'arcana'],
+      falseRecallFact: 'Master Farabellus’s automatons are completely immune to flanking and immune to electricity.',
+      tactics: 'brute',
+      spawnX: 11,
+      spawnY: 16,
+      spawnElevationFt: 2.5,
+      tokenColor: '#B8893A',
+    },
+    {
+      id: 'swords-archer',
+      name: 'Swords-School Archer',
+      level: 0,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 13,
+      ac: 15,
+      speedFt: 25,
+      perception: 6,
+      saves: { fortitude: 4, reflex: 6, will: 4 },
+      skills: { stealth: 5 },
+      weapons: [
+        {
+          id: 'padded-bow',
+          name: 'Blunted Shortbow',
+          group: 'bow',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 0,
+          damageType: 'bludgeoning',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 60,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Nonlethal'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'The archer’s arrows are alchemically tipped with blinding flash powder.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 12,
+      spawnY: 6,
+      spawnElevationFt: 5,
+      tokenColor: '#607D9E',
+    },
+  ],
+};
+
+export const SPARRING_YARD_ENCOUNTER: CombatEncounterData =
+  prepareEncounterTokens(RAW_SPARRING_YARD_ENCOUNTER).encounter;
+
+const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-sunken-starstone-vault',
+  title: 'Confirmation Trial: The Sunken Starstone Antechamber',
+  subtitle: '26×15 Landscape Vault · Stepped Circular Dais, Carved Pillars & 4 Wall Sconces',
+  severity: 'Moderate',
+  xpReward: 80,
+  description:
+    'Beneath ruined Siege Tower Seven outside Absalom’s northern walls, four iron wall sconces and a pulsing Starstone sigil cast pools of flickering amber light across a wide subterranean chamber. Four massive carved pillars throw long wedges of shadow toward the collapsed corner rubble while an Aspis Consortium crew battles to control the awakened Azlanti clockwork guardian.',
+  gridWidth: 26,
+  gridHeight: 15,
+  ambientLight: 'dim',
+  lightSources: [
+    { id: 'ls-n', x: 12, y: 1, brightRadiusFt: 15, dimRadiusFt: 30, label: 'North Wall Sconce' },
+    { id: 'ls-s', x: 12, y: 13, brightRadiusFt: 15, dimRadiusFt: 30, label: 'South Wall Sconce' },
+    { id: 'ls-w', x: 1, y: 7, brightRadiusFt: 15, dimRadiusFt: 30, label: 'West Wall Sconce' },
+    { id: 'ls-e', x: 24, y: 7, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Wall Sconce' },
+    { id: 'ls-dais', x: 12, y: 7, brightRadiusFt: 10, dimRadiusFt: 20, label: 'Starstone Dais Glow' },
+  ],
+  darknessZones: [],
+  backgroundMapUrl: sunkenVaultMap,
+  terrainTiles: buildVaultFlipMatTiles(),
+  pcSpawns: [
+    { x: 10, y: 13 },
+    { x: 11, y: 13 },
+    { x: 14, y: 13 },
+    { x: 15, y: 13 },
+  ],
+  lootDrops: [
+    { name: '+1 Handwraps of Mighty Blows', gpValue: 35, description: 'Recovered from the Aspis expedition satchel.' },
+    { name: 'Minor Healing Potion', gpValue: 4, description: 'Restores 1d8 HP (1◆ Interact).' },
+  ],
+  flagEffects: [
+    {
+      flag: 'tessa_vault_key',
+      description: 'Tessa’s Bypass Sigil disables the Clockwork Warden’s physical resistance.',
+      effectType: 'remove_construct_resistance',
+    },
+    {
+      flag: 'kreighton_bypass_rubbing',
+      description: 'Master Kreighton Shaine’s Azlanti shutoff cadence disables the Clockwork Warden’s physical resistance.',
+      effectType: 'remove_construct_resistance',
+    },
+    {
+      flag: 'courier_intercepted',
+      description: 'Intercepting the Aspis courier prevents their reserve mercenary from arriving.',
+      effectType: 'enemy_reinforcement_removed',
+    },
+    {
+      flag: 'docks_ambush_cleared',
+      description: 'Clearing the Puddles dock smugglers grants +2 to party initiative in the Vault.',
+      effectType: 'pc_bonus_initiative',
+    },
+    {
+      flag: 'masters_tactics_boon',
+      description: 'Master Marcos Farabellus’s Swords-School formation drill grants +2 to party initiative.',
+      effectType: 'pc_bonus_initiative',
+    },
+    {
+      flag: 'sparring_trial_won',
+      description: 'Victory in the Grand Lodge Sparring Yard sharpens squad reflexes (+2 to party initiative).',
+      effectType: 'pc_bonus_initiative',
+    },
+    {
+      flag: 'secret_stair_discovered',
+      description: 'Flanking through the ventilation tunnel catches Aspis forces Off-Guard on Round 1.',
+      effectType: 'enemies_off_guard_round1',
+    },
+  ],
+  enemies: [
+    {
+      id: 'clockwork-warden',
+      name: 'Cairn Clockwork Warden',
+      level: 1,
+      traits: ['Construct', 'Clockwork', 'Mindless'],
+      vision: 'darkvision',
+      maxHp: 26,
+      ac: 17,
+      speedFt: 20,
+      perception: 6,
+      saves: { fortitude: 8, reflex: 5, will: 4 },
+      skills: { athletics: 8 },
+      weaknesses: [{ type: 'electricity', value: 4 }],
+      resistances: [{ type: 'physical', value: 3 }],
+      weapons: [
+        {
+          id: 'cw-halberd',
+          name: 'Brass Halberd',
+          group: 'polearm',
+          attackBonus: 8,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 3,
+          damageType: 'slashing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 10,
+          reload: 0,
+          loaded: true,
+          traits: ['Reach', 'Versatile P'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Steam Vent',
+          actions: 2,
+          description: '15-ft blast of scalding steam (2d4 fire, basic Reflex DC 15).',
+          type: 'aoe',
+          rangeFt: 15,
+          areaRadiusFt: 15,
+          saveType: 'reflex',
+          dc: 15,
+          damageFormula: '2d4',
+          damageType: 'fire',
+        },
+      ],
+      hasReactiveStrike: true,
+      recallKnowledgeDC: 15,
+      recallKnowledgeSkills: ['arcana', 'crafting'],
+      falseRecallFact: 'You recall these brass golems are completely immune to electricity and absorb lightning to heal.',
+      tactics: 'brute',
+      spawnX: 12,
+      spawnY: 7,
+      spawnElevationFt: 2.5,
+      tokenColor: '#B8893A',
+    },
+    {
+      id: 'aspis-duelist',
+      name: 'Aspis Bronze Blade',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 13,
+      ac: 15,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 4, reflex: 6, will: 4 },
+      skills: { acrobatics: 5, intimidation: 5 },
+      weapons: [
+        {
+          id: 'aspis-rapier',
+          name: 'Aspis Rapier',
+          group: 'sword',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 1,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Deadly d8', 'Finesse'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Consortium Taunt',
+          actions: 1,
+          description: 'Intimidates a foe within 30 ft (Will DC 14 or Frightened 1).',
+          type: 'debuff',
+          rangeFt: 30,
+          saveType: 'will',
+          dc: 14,
+          conditionApplied: { name: 'Frightened', value: 1 },
+        },
+      ],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Aspis Bronze agents carry hidden poison vials and always strike with Fortitude-draining venom.',
+      tactics: 'melee_flanker',
+      spawnX: 10,
+      spawnY: 8,
+      spawnElevationFt: 2.5,
+      tokenColor: '#B84A4A',
+    },
+    {
+      id: 'aspis-sapper',
+      name: 'Aspis Gallery Crossbowman',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 11,
+      ac: 15,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 3, reflex: 6, will: 4 },
+      skills: { stealth: 5, thievery: 5 },
+      weapons: [
+        {
+          id: 'aspis-xbow',
+          name: 'Crossbow',
+          group: 'crossbow',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 0,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 120,
+          reachFt: 5,
+          reload: 1,
+          loaded: true,
+          traits: [],
+        },
+        {
+          id: 'aspis-dagger',
+          name: 'Dagger',
+          group: 'knife',
+          attackBonus: 5,
+          damageDice: 1,
+          damageDie: 4,
+          damageBonus: 1,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Agile', 'Finesse'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'These marksmen use repeating crossbows that never require reloading and shoot through solid stone.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 13,
+      spawnY: 2,
+      spawnElevationFt: 0,
+      tokenColor: '#9D4F5E',
+    },
+    {
+      id: 'aspis-reinforcement',
+      name: 'Aspis Mercenary Enforcer',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 12,
+      ac: 15,
+      speedFt: 25,
+      perception: 4,
+      saves: { fortitude: 5, reflex: 4, will: 3 },
+      skills: { athletics: 5 },
+      weapons: [
+        {
+          id: 'aspis-axe',
+          name: 'Battle Axe',
+          group: 'axe',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 1,
+          damageType: 'slashing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Sweep'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Consortium enforcers are trained fighters with Reactive Strike on every approach.',
+      tactics: 'melee_flanker',
+      spawnX: 15,
+      spawnY: 8,
+      spawnElevationFt: 2.5,
+      tokenColor: '#A14646',
+      conditionalFlag: 'courier_intercepted',
+      spawnOnlyIfFlag: false,
+    },
+  ],
+};
+
+export const VAULT_CLIMAX_ENCOUNTER: CombatEncounterData =
+  prepareEncounterTokens(RAW_VAULT_CLIMAX_ENCOUNTER).encounter;
+
+const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-puddles-docks-smugglers',
+  title: 'Dusk Warehouse at the Puddles Docks',
+  subtitle: '24×32 Night Flip-Mat · Harbor Water, Pier Lanterns & Stacked Cargo Terraces',
+  severity: 'Moderate',
+  xpReward: 80,
+  description:
+    'Salt fog clings to the sagging timber pier of Absalom’s half-flooded Puddles district. Three hanging pier lanterns carve amber pools out of the night, throwing sharp shadows behind the western brick warehouse and the northeast timber crane while Aspis smugglers load brass-bound crates beside the dark harbor slip.',
+  gridWidth: 24,
+  gridHeight: 32,
+  ambientLight: 'dark',
+  lightSources: [
+    { id: 'dock-l1', x: 13, y: 9, brightRadiusFt: 15, dimRadiusFt: 30, label: 'North Pier Lantern' },
+    { id: 'dock-l2', x: 8, y: 21, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Warehouse Lantern' },
+    { id: 'dock-l3', x: 19, y: 20, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Bollard Lantern' },
+  ],
+  darknessZones: [],
+  backgroundMapUrl: puddlesDocksMap,
+  terrainTiles: buildPuddlesDocksFlipMatTiles(),
+  pcSpawns: [
+    { x: 10, y: 27 },
+    { x: 12, y: 27 },
+    { x: 14, y: 27 },
+    { x: 11, y: 28 },
+  ],
+  lootDrops: [
+    { name: 'Smuggler’s Manifest & 12 gp', gpValue: 12, description: 'Lists an Alkenstar pyrite shipment headed to Siege Tower Seven.' },
+    { name: "Lesser Alchemist's Fire (×2)", gpValue: 6, description: '1d8 fire + 1 persistent fire damage.' },
+  ],
+  enemies: [
+    {
+      id: 'dock-bruiser-1',
+      name: 'Puddles Dock Bruiser',
+      level: 1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 20,
+      ac: 16,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 7, reflex: 5, will: 4 },
+      skills: { athletics: 7 },
+      weapons: [
+        {
+          id: 'dock-club',
+          name: 'Weighted Sap',
+          group: 'club',
+          attackBonus: 7,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 2,
+          damageType: 'bludgeoning',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Agile', 'Nonlethal'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 14,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'These dockworkers are heavily armored veterans with high Will saves.',
+      tactics: 'melee_flanker',
+      spawnX: 10,
+      spawnY: 19,
+      spawnElevationFt: 0,
+      tokenColor: '#A8564B',
+    },
+    {
+      id: 'dock-lookout',
+      name: 'Crate-Top Lookout',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 11,
+      ac: 15,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 3, reflex: 6, will: 4 },
+      skills: { stealth: 5 },
+      weapons: [
+        {
+          id: 'lookout-bow',
+          name: 'Shortbow',
+          group: 'bow',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 0,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 60,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Deadly d10'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'The lookout wears an amulet granting darkvision and resistance to piercing damage.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 13,
+      spawnY: 13,
+      spawnElevationFt: 5,
+      tokenColor: '#8B5A8E',
+    },
+    {
+      id: 'dock-hound',
+      name: 'Trained Guard Mastiff',
+      level: -1,
+      traits: ['Animal'],
+      vision: 'low-light',
+      maxHp: 12,
+      ac: 14,
+      speedFt: 35,
+      perception: 5,
+      saves: { fortitude: 5, reflex: 5, will: 3 },
+      skills: { athletics: 5 },
+      weapons: [
+        {
+          id: 'hound-jaws',
+          name: 'Jaws',
+          group: 'brawling',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 1,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: [],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['nature'],
+      falseRecallFact: 'Guard mastiffs have a venomous bite that inflicts persistent poison damage.',
+      tactics: 'melee_flanker',
+      spawnX: 17,
+      spawnY: 17,
+      spawnElevationFt: 0,
+      tokenColor: '#B57A42',
+    },
+  ],
+};
+
+export const PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData =
+  prepareEncounterTokens(RAW_PUDDLES_DOCKS_ENCOUNTER).encounter;
+
+/**
+ * 26x15 (16:9 widescreen) Cairnlands Ruined Causeway terrain map.
+ * Aligned to cairnlands_causeway_battlemap artwork:
+ * - Ruined north/south siege walls with breaches & corner turrets
+ * - Sunken central stream gully (-2.5 ft water) beneath the stone bridge
+ * - Mossy rubble mounds (Difficult Terrain) & overturned supply carts (Low Cover +2 AC)
+ */
+function buildCausewayFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // North ruined siege wall & northeast gatehouse turret
+  for (let x = 0; x <= 5; x++) {
+    add({ x, y: 1, terrain: 'wall', blocksLight: true, label: 'Ruined Siege Wall' });
+    add({ x, y: 2, terrain: 'wall', blocksLight: true, label: 'Ruined Siege Wall' });
+  }
+  for (let x = 7; x <= 12; x++) {
+    add({ x, y: 1, terrain: 'wall', blocksLight: true, label: 'Ruined Siege Wall' });
+    add({ x, y: 2, terrain: 'wall', blocksLight: true, label: 'Ruined Siege Wall' });
+  }
+  add({ x: 13, y: 1, terrain: 'wall', blocksLight: true, label: 'Broken Bastion' });
+  add({ x: 14, y: 1, terrain: 'wall', blocksLight: true, label: 'Broken Bastion' });
+  for (let x = 18; x <= 25; x++) {
+    if (x === 22) continue;
+    add({ x, y: 1, terrain: 'wall', blocksLight: true, label: 'Siege Gatehouse Wall' });
+    add({ x, y: 2, terrain: 'wall', blocksLight: true, label: 'Siege Gatehouse Wall' });
+  }
+
+  // South ruined siege wall & southeast turret
+  for (let x = 0; x <= 9; x++) {
+    add({ x, y: 12, terrain: 'wall', blocksLight: true, label: 'South Siege Wall' });
+    add({ x, y: 13, terrain: 'wall', blocksLight: true, label: 'South Siege Wall' });
+  }
+  for (let x = 10; x <= 11; x++) {
+    add({ x, y: 11, terrain: 'wall', blocksLight: true, label: 'Collapsed Turret' });
+    add({ x, y: 12, terrain: 'wall', blocksLight: true, label: 'Collapsed Turret' });
+  }
+  for (let x = 16; x <= 24; x++) {
+    add({ x, y: 12, terrain: 'wall', blocksLight: true, label: 'South Siege Wall' });
+    add({ x, y: 13, terrain: 'wall', blocksLight: true, label: 'South Siege Wall' });
+  }
+  for (let y = 10; y <= 13; y++) {
+    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'SE Ruined Watchtower' });
+    add({ x: 24, y, terrain: 'wall', blocksLight: true, label: 'SE Ruined Watchtower' });
+  }
+
+  // Central stream gully running N-S under the causeway bridge (bridge open at y=6..8)
+  for (const [wx, wy] of [
+    [14, 0], [15, 0], [15, 1], [15, 2], [14, 3], [15, 3], [14, 4], [15, 4],
+    [13, 10], [14, 10], [13, 11], [14, 11], [13, 12], [14, 12], [13, 13], [14, 13], [13, 14],
+  ] as Array<[number, number]>) {
+    add({ x: wx, y: wy, terrain: 'water', elevationFt: -2.5, label: 'Cairnlands Stream Gully' });
+  }
+
+  // Bridge low stone parapets (Low Cover +2 AC)
+  for (let x = 12; x <= 15; x++) {
+    add({ x, y: 5, terrain: 'cover', blocksLight: false, label: 'Bridge Stone Parapet' });
+    add({ x, y: 9, terrain: 'cover', blocksLight: false, label: 'Bridge Stone Parapet' });
+  }
+
+  // Overturned Supply Carts & Crates (Low Cover +2 AC)
+  for (const [cx, cy] of [
+    [8, 4], [9, 4], [10, 4], [9, 5], [10, 5],
+    [17, 9], [18, 9], [19, 9], [17, 10], [18, 10],
+  ] as Array<[number, number]>) {
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: 'Overturned Supply Cart' });
+  }
+
+  // Mossy Rubble Mounds (Difficult Terrain)
+  for (const [rx, ry] of [
+    [2, 4], [3, 4], [4, 4], [2, 5], [3, 5], [4, 5], [5, 5],
+    [6, 9], [7, 9], [8, 9], [6, 10], [7, 10], [8, 10],
+    [17, 4], [18, 4], [19, 4], [18, 5], [19, 5], [20, 5],
+  ] as Array<[number, number]>) {
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Mossy Siege Rubble' });
+  }
+
+  return tiles;
+}
+
+const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-cairnlands-causeway-ambush',
+  title: 'Ambush on the Cairnlands Causeway',
+  subtitle: '26×15 Dusk Causeway · Broken Siege Walls, Bridge Parapets & Camp Braziers',
+  severity: 'Moderate',
+  xpReward: 80,
+  description:
+    'Half a mile north of Absalom’s gate, the old cobblestone road narrows across a stone gully flanked by shattered Chelish siege walls. Iron camp braziers flare orange in the gathering twilight as an Aspis waylay crew leaps from behind overturned supply carts to cut off your march toward Siege Tower Seven.',
+  gridWidth: 26,
+  gridHeight: 15,
+  ambientLight: 'dim',
+  lightSources: [
+    { id: 'cw-b1', x: 7, y: 5, brightRadiusFt: 15, dimRadiusFt: 30, label: 'West Road Brazier' },
+    { id: 'cw-b2', x: 11, y: 9, brightRadiusFt: 15, dimRadiusFt: 30, label: 'South Bridge Brazier' },
+    { id: 'cw-b3', x: 16, y: 5, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Bridge Brazier' },
+    { id: 'cw-b4', x: 21, y: 9, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Watchtower Brazier' },
+  ],
+  darknessZones: [],
+  backgroundMapUrl: cairnlandsCausewayMap,
+  terrainTiles: buildCausewayFlipMatTiles(),
+  pcSpawns: [
+    { x: 2, y: 7 },
+    { x: 3, y: 6 },
+    { x: 3, y: 8 },
+    { x: 4, y: 7 },
+  ],
+  lootDrops: [
+    { name: 'Aspis Road Dispatch & 10 gp', gpValue: 10, description: 'Orders from Factor Korvyn detailing the Tower Seven cellar shift.' },
+    { name: 'Minor Healing Potion', gpValue: 4, description: 'Recovered from the ambush captain’s belt pouch (1d8 HP).' },
+  ],
+  flagEffects: [
+    {
+      flag: 'causeway_counter_ambush',
+      description: 'Your sharp Cairnlands scouting catches the Aspis road crew Off-Guard on Round 1!',
+      effectType: 'enemies_off_guard_round1',
+    },
+    {
+      flag: 'docks_ambush_cleared',
+      description: 'Intercepted dock manifests warned you of this roadblock (+2 Party Initiative).',
+      effectType: 'pc_bonus_initiative',
+    },
+  ],
+  enemies: [
+    {
+      id: 'causeway-captain',
+      name: 'Aspis Ambush Captain',
+      level: 1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 20,
+      ac: 16,
+      speedFt: 25,
+      perception: 6,
+      saves: { fortitude: 6, reflex: 7, will: 5 },
+      skills: { athletics: 7, intimidation: 6 },
+      weapons: [
+        {
+          id: 'cap-longsword',
+          name: 'Aspis Longsword',
+          group: 'sword',
+          attackBonus: 8,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 2,
+          damageType: 'slashing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Versatile P'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Cut-Off Bark',
+          actions: 1,
+          description: 'Barks harsh orders to rattle a Pathfinder within 30 ft (Will DC 15 or Frightened 1).',
+          type: 'debuff',
+          rangeFt: 30,
+          saveType: 'will',
+          dc: 15,
+          conditionApplied: { name: 'Frightened', value: 1 },
+        },
+      ],
+      recallKnowledgeDC: 14,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Aspis road captains wear enchanted chainmail immune to slashing blades.',
+      tactics: 'melee_flanker',
+      spawnX: 16,
+      spawnY: 7,
+      spawnElevationFt: 0,
+      tokenColor: '#B84A4A',
+    },
+    {
+      id: 'causeway-alchemist',
+      name: 'Aspis Fire-Sapper',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 12,
+      ac: 15,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 4, reflex: 6, will: 3 },
+      skills: { crafting: 6 },
+      weapons: [
+        {
+          id: 'sapper-flask',
+          name: "Lesser Alchemist's Fire",
+          group: 'other',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 0,
+          damageType: 'fire',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 20,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Alchemical', 'Fire'],
+        },
+        {
+          id: 'sapper-knife',
+          name: 'Belt Dagger',
+          group: 'knife',
+          attackBonus: 5,
+          damageDice: 1,
+          damageDie: 4,
+          damageBonus: 1,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Agile', 'Finesse'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Incendiary Splash',
+          actions: 2,
+          description: 'Hurls a volatile alchemical flask (1d4 fire + 1d4 persistent fire, Reflex DC 14).',
+          type: 'aoe',
+          rangeFt: 25,
+          areaRadiusFt: 10,
+          saveType: 'reflex',
+          dc: 14,
+          damageFormula: '1d4',
+          damageType: 'fire',
+          persistentDamage: { formula: '1d4', type: 'fire' },
+        },
+      ],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['crafting', 'society'],
+      falseRecallFact: 'Their flasks are filled with harmless theater smoke.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 19,
+      spawnY: 8,
+      spawnElevationFt: 0,
+      tokenColor: '#D97706',
+    },
+    {
+      id: 'causeway-arbalest',
+      name: 'Aspis Road Arbalest',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 11,
+      ac: 15,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 3, reflex: 6, will: 4 },
+      skills: { stealth: 5 },
+      weapons: [
+        {
+          id: 'road-xbow',
+          name: 'Crossbow',
+          group: 'crossbow',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 0,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 120,
+          reachFt: 5,
+          reload: 1,
+          loaded: true,
+          traits: [],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Road arbalests carry enchanted bolts that ignore stone cover.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 21,
+      spawnY: 6,
+      spawnElevationFt: 0,
+      tokenColor: '#9D4F5E',
+    },
+  ],
+};
+
+export const CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData =
+  prepareEncounterTokens(RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER).encounter;
+
+/**
+ * 26x15 (16:9 widescreen) Deep Azlanti Starstone Resonance Sanctum terrain map.
+ * Aligned to azlanti_sanctum_battlemap artwork:
+ * - Outer stone sanctum perimeter walls
+ * - Raised circular brass-and-marble Astrolabe Dais (+2.5 ft) at center
+ * - Four octagonal carved stone pillars framing the central arena
+ * - Four glowing cyan crystal harmonic pylons (Low Cover + Light Sources)
+ * - Four corner flooded water channels (-2.5 ft)
+ */
+function buildSanctumFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+
+  // Outer perimeter walls
+  for (let x = 0; x < 26; x++) {
+    add({ x, y: 0, terrain: 'wall', blocksLight: true, label: 'Sanctum Masonry Wall' });
+    add({ x, y: 14, terrain: 'wall', blocksLight: true, label: 'Sanctum Masonry Wall' });
+  }
+  for (let y = 1; y < 14; y++) {
+    add({ x: 0, y, terrain: 'wall', blocksLight: true, label: 'Sanctum Masonry Wall' });
+    add({ x: 25, y, terrain: 'wall', blocksLight: true, label: 'Sanctum Masonry Wall' });
+  }
+
+  // Four Tall Octagonal Pillars framing the central astrolabe dais
+  const pillarRects: Array<[number, number, number, number]> = [
+    [7, 8, 2, 4],
+    [17, 18, 2, 4],
+    [7, 8, 10, 12],
+    [17, 18, 10, 12],
+  ];
+  for (const [x0, x1, y0, y1] of pillarRects) {
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        add({ x, y, terrain: 'wall', blocksLight: true, label: 'Octagonal Azlanti Pillar' });
+      }
+    }
+  }
+
+  // Four Cardinal Harmonic Crystal Pylons (Low Cover +2 AC, emit cyan light)
+  for (const [px, py] of [
+    [12, 2], [13, 2],
+    [12, 12], [13, 12],
+    [6, 7],
+    [19, 7],
+  ] as Array<[number, number]>) {
+    add({ x: px, y: py, terrain: 'cover', blocksLight: false, label: 'Harmonic Crystal Pylon' });
+  }
+
+  // Central Raised Circular Starstone Astrolabe Dais (+2.5 ft)
+  for (let y = 4; y <= 10; y++) {
+    const xStart = y === 4 || y === 10 ? 11 : y === 5 || y === 9 ? 10 : 9;
+    const xEnd = y === 4 || y === 10 ? 14 : y === 5 || y === 9 ? 15 : 16;
+    for (let x = xStart; x <= xEnd; x++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Starstone Astrolabe Dais' });
+    }
+  }
+
+  // Four Corner Sunken Water Channels (-2.5 ft water)
+  const addWaterRect = (x0: number, x1: number, y0: number, y1: number) => {
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        add({ x, y, terrain: 'water', elevationFt: -2.5, label: 'Flooded Rune Basin' });
+      }
+    }
+  };
+  addWaterRect(1, 4, 1, 3);
+  addWaterRect(21, 24, 1, 3);
+  addWaterRect(1, 4, 11, 13);
+  addWaterRect(21, 24, 11, 13);
+
+  return tiles;
+}
+
+const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-azlanti-resonance-sanctum',
+  title: 'Climax: The Azlanti Resonance Sanctum',
+  subtitle: '26×15 Deep Sanctum · Glowing Astrolabe Dais, 4 Crystal Pylons & Flooded Alcoves',
+  severity: 'Severe',
+  xpReward: 120,
+  description:
+    'Far beneath Siege Tower Seven, four luminous cyan pylons hum around a gleaming brass-and-marble astrolabe dais. Aspis Field Factor Korvyn has tethered an Overcharged Azlanti Resonance Construct directly to the central relay—stop his extraction before the ancient Starstone conduit shatters!',
+  gridWidth: 26,
+  gridHeight: 15,
+  ambientLight: 'dim',
+  lightSources: [
+    { id: 'sc-n', x: 12, y: 2, brightRadiusFt: 15, dimRadiusFt: 30, label: 'North Crystal Pylon' },
+    { id: 'sc-s', x: 12, y: 12, brightRadiusFt: 15, dimRadiusFt: 30, label: 'South Crystal Pylon' },
+    { id: 'sc-w', x: 6, y: 7, brightRadiusFt: 15, dimRadiusFt: 30, label: 'West Crystal Pylon' },
+    { id: 'sc-e', x: 19, y: 7, brightRadiusFt: 15, dimRadiusFt: 30, label: 'East Crystal Pylon' },
+    { id: 'sc-core', x: 12, y: 7, brightRadiusFt: 15, dimRadiusFt: 25, label: 'Starstone Astrolabe Core' },
+  ],
+  darknessZones: [],
+  backgroundMapUrl: azlantiSanctumMap,
+  terrainTiles: buildSanctumFlipMatTiles(),
+  pcSpawns: [
+    { x: 2, y: 6 },
+    { x: 2, y: 8 },
+    { x: 3, y: 7 },
+    { x: 4, y: 7 },
+  ],
+  lootDrops: [
+    { name: 'Clockwork Wayfinder Core', gpValue: 45, description: 'Confirmation Relic — engraved with a tiny split brass astrolabe mark.' },
+    { name: '+1 Weapon Potency Rune (Transferable)', gpValue: 35, description: 'Recovered from Factor Korvyn’s gilded dueling rapier.' },
+    { name: 'Lesser Healing Potion', gpValue: 12, description: 'Restores 2d8+5 HP (1◆ Interact).' },
+  ],
+  flagEffects: [
+    {
+      flag: 'sanctum_pylons_stabilized',
+      description: 'Stabilizing the calibration gallery drains the Resonance Construct’s physical shielding!',
+      effectType: 'remove_construct_resistance',
+    },
+    {
+      flag: 'tessa_vault_key',
+      description: 'Tessa’s Bypass Sigil disrupts the Resonance Construct’s shielding!',
+      effectType: 'remove_construct_resistance',
+    },
+    {
+      flag: 'korvyn_morale_shaken',
+      description: 'Your sharp words in the cellar rattled Korvyn’s crew—they start Round 1 Off-Guard!',
+      effectType: 'enemies_off_guard_round1',
+    },
+    {
+      flag: 'valsin_impressed',
+      description: 'Venture-Captain Valsin’s commendation bolsters your squad’s resolve (+1 Blessed!).',
+      effectType: 'pc_start_blessed',
+    },
+  ],
+  enemies: [
+    {
+      id: 'factor-korvyn',
+      name: 'Factor Korvyn (Aspis Overseer)',
+      level: 2,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 28,
+      ac: 17,
+      speedFt: 25,
+      perception: 7,
+      saves: { fortitude: 6, reflex: 9, will: 7 },
+      skills: { acrobatics: 8, deception: 8, intimidation: 7 },
+      weapons: [
+        {
+          id: 'korvyn-rapier',
+          name: '+1 Gilded Rapier',
+          group: 'sword',
+          attackBonus: 9,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 3,
+          damageType: 'piercing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Deadly d8', 'Finesse'],
+        },
+        {
+          id: 'korvyn-pistol',
+          name: 'Alkenstar Pyrite Flask',
+          group: 'other',
+          attackBonus: 8,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 1,
+          damageType: 'fire',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 30,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Fire'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Consortium Directive',
+          actions: 1,
+          description: 'Scornfully undermines a Pathfinder’s stance (Will DC 15 or Frightened 2).',
+          type: 'debuff',
+          rangeFt: 30,
+          saveType: 'will',
+          dc: 15,
+          conditionApplied: { name: 'Frightened', value: 2 },
+        },
+        {
+          name: 'Pyrite Flash Bomb',
+          actions: 2,
+          description: 'Detonates an Alkenstar pyrite charge (2d4 fire + 1d4 persistent fire, Reflex DC 15).',
+          type: 'aoe',
+          rangeFt: 25,
+          areaRadiusFt: 10,
+          saveType: 'reflex',
+          dc: 15,
+          damageFormula: '2d4',
+          damageType: 'fire',
+          persistentDamage: { formula: '1d4', type: 'fire' },
+        },
+      ],
+      recallKnowledgeDC: 16,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Korvyn is a pure diplomat with no combat training or ranged weapons.',
+      tactics: 'melee_flanker',
+      spawnX: 15,
+      spawnY: 7,
+      spawnElevationFt: 2.5,
+      tokenColor: '#B84A4A',
+    },
+    {
+      id: 'resonance-construct',
+      name: 'Overcharged Resonance Construct',
+      level: 1,
+      traits: ['Construct', 'Arcane', 'Mindless'],
+      vision: 'darkvision',
+      maxHp: 25,
+      ac: 17,
+      speedFt: 20,
+      perception: 6,
+      saves: { fortitude: 7, reflex: 5, will: 4 },
+      skills: { athletics: 7 },
+      weaknesses: [{ type: 'bludgeoning', value: 3 }],
+      resistances: [{ type: 'physical', value: 3 }],
+      weapons: [
+        {
+          id: 'res-slam',
+          name: 'Harmonic Brass Arm',
+          group: 'brawling',
+          attackBonus: 8,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 2,
+          damageType: 'bludgeoning',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 10,
+          reload: 0,
+          loaded: true,
+          traits: ['Reach'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Starstone Arc Pulse',
+          actions: 2,
+          description: '15-ft surge of azure arc lightning (2d4 electricity, basic Reflex DC 15).',
+          type: 'aoe',
+          rangeFt: 15,
+          areaRadiusFt: 15,
+          saveType: 'reflex',
+          dc: 15,
+          damageFormula: '2d4',
+          damageType: 'electricity',
+        },
+      ],
+      recallKnowledgeDC: 15,
+      recallKnowledgeSkills: ['arcana', 'crafting'],
+      falseRecallFact: 'The construct heals whenever struck by bludgeoning hammers.',
+      tactics: 'brute',
+      spawnX: 12,
+      spawnY: 7,
+      spawnElevationFt: 2.5,
+      tokenColor: '#38BDF8',
+    },
+    {
+      id: 'aspis-arcanist',
+      name: 'Aspis Vault Arcanist',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 12,
+      ac: 14,
+      speedFt: 25,
+      perception: 5,
+      saves: { fortitude: 3, reflex: 5, will: 7 },
+      skills: { arcana: 6, occultism: 5 },
+      weapons: [
+        {
+          id: 'arc-bolt',
+          name: 'Force Bolt Wand',
+          group: 'other',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 1,
+          damageType: 'force',
+          propertyRunes: [],
+          isRanged: true,
+          rangeIncrementFt: 60,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Arcane'],
+        },
+      ],
+      abilities: [
+        {
+          name: 'Dissonant Hex',
+          actions: 1,
+          description: 'Rings a crystal tuning fork at a foe within 30 ft (Will DC 14 or Sickened 1).',
+          type: 'debuff',
+          rangeFt: 30,
+          saveType: 'will',
+          dc: 14,
+          conditionApplied: { name: 'Sickened', value: 1 },
+        },
+      ],
+      recallKnowledgeDC: 14,
+      recallKnowledgeSkills: ['arcana', 'society'],
+      falseRecallFact: 'Vault arcanists have extremely high Fortitude saves and heavy plate armor.',
+      tactics: 'ranged_skirmisher',
+      spawnX: 20,
+      spawnY: 7,
+      spawnElevationFt: 0,
+      tokenColor: '#A855F7',
+    },
+  ],
+};
+
+export const AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData =
+  prepareEncounterTokens(RAW_AZLANTI_SANCTUM_ENCOUNTER).encounter;
+
+export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
+  {
+    id: 'seed-split-astrolabe',
+    title: 'The Split Brass Astrolabe',
+    hintText:
+      'A tiny engraved sigil—a brass astrolabe split vertically down the center—appears on both an unlisted name near the Wall of Names and the Cairnlands vault core. Not a standard Aspis Consortium emblem.',
+    originSession: 1,
+    status: 'seeded',
+    triggerFlag: 'seed_noticed_astrolabe',
+  },
+  {
+    id: 'seed-alkenstar-pyrite',
+    title: 'Alkenstar Pyrite Residue',
+    hintText:
+      'Fine amber pyrite dust from the Mana Wastes coats the sealed wax of the smuggled expedition crates, hinting at a buyer outside Absalom with anti-magic clockwork expertise.',
+    originSession: 1,
+    status: 'seeded',
+    triggerFlag: 'seed_noticed_pyrite',
+  },
+  {
+    id: 'seed-starstone-hum',
+    title: 'Resonance Below the Siege Castles',
+    hintText:
+      'When your newly issued Wayfinders near the Cairnlands dais—and again when the relay dims—a faint sub-audible chime answers from far deeper beneath the Starstone Cathedral.',
+    originSession: 1,
+    status: 'seeded',
+    triggerFlag: 'seed_noticed_hum',
+  },
+];
+
+export const INITIAL_SESSION_ONE: SessionModule = {
+  id: 'session-01-confirmation-absalom',
+  schemaVersion: 10,
+  sessionNumber: 1,
+  title: 'The Absalom Confirmation',
+  subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
+  golarionRegion: 'Grand Lodge, Absalom & The Cairnlands (Isle of Kortos)',
+  levelRange: { min: 1, max: 2 },
+  subtierSplit: 2,
+  ventureCaptain: 'Venture-Captain Ambrus Valsin',
+  summary:
+    'Your four initiates arrive at the Grand Lodge of Absalom for your full Confirmation: pass Master Farabellus’s opening Swords-School trial, purchase tactical gear at the Lodge Outfitter, investigate at least 3 of 5 Absalom district leads, survive an Aspis ambush on the Cairnlands Causeway, breach Siege Tower Seven’s Antechamber, and confront Factor Korvyn inside the Deep Azlanti Resonance Sanctum (~500 XP by PF2e Remastered guidelines).',
+  continuityNotes:
+    'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 4 mandatory combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
+  foreshadowingSeeds: INITIAL_FORESHADOWING_SEEDS,
+  startNodeId: 'node-arrival-absalom',
+  authoredBy: 'builtin',
+  createdAt: new Date().toISOString(),
+  nodes: {
+    'node-arrival-absalom': {
+      id: 'node-arrival-absalom',
+      type: 'exploration',
+      title: 'Gates of the Grand Lodge',
+      location: 'Foreign Quarter, Absalom · 4724 AR',
+      backdropUrl: grandLodgeHero,
+      narration:
+        'Bronze bells roll across the harbor mist of Absalom—the City at the Center of the World—where Qadiran silk galleys, Osiriani barges, and Ulfen longships crowd beneath the colossal floating spire of the Starstone Cathedral. Beyond the bustling spice stalls and embassies of the Foreign Quarter rise the ivy-cloaked sandstone walls of the Grand Lodge, headquarters of the Pathfinder Society for four hundred years.\n\nInside the cobbled courtyard beneath Skyreach Tower, initiates from every corner of Golarion check straps, polish fresh bronze Wayfinders, and trade hushed rumors beside the black-marble Wall of Names. Today is your Confirmation: three years of study under the Deans of Swords, Spells, and Scrolls distilled into one decisive afternoon across Absalom, culminating in a live field survey out in the haunted siege castles of the Cairnlands. Set your squad’s PF2e exploration habits and inspect the courtyard before reporting to Venture-Captain Ambrus Valsin.',
+      allowExplorationActivityPick: true,
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Explore at least 1 courtyard landmark (Wall of Names, Astrolabe Fountain, or Quartermaster Cart) before entering Skyreach.',
+      hotspots: [
+        {
+          id: 'hs-wall-of-names',
+          label: 'Walk Along the Wall of Names',
+          description:
+            'A sweeping black-marble monument engraved with the names of Pathfinders lost across Azlant, Osirion, the Mwangi Expanse, and beyond.',
+          skill: 'society',
+          dc: 15,
+          isSecret: true,
+          setFlagOnSuccess: 'seed_noticed_astrolabe',
+          noticesSeedId: 'seed-split-astrolabe',
+          outcomes: {
+            criticalSuccess:
+              'You trace four centuries of Pathfinder chronicles—and notice something unsettling near the base of last season’s panel: an agent’s name was chiseled cleanly out of the stone, leaving only a tiny hairline symbol of a brass astrolabe split vertically down the center. Whoever erased them wanted the Lodge to forget their final expedition.',
+            success:
+              'Between the legendary names of lost Venture-Captains, your eye catches a fresh gouge beside a scrubbed-out entry: a tiny split brass astrolabe scratched deep into the marble.',
+            failure:
+              'The monument is solemn and awe-inspiring—hundreds of Pathfinders who died upholding “Explore, Report, Cooperate” from the Crown of the World to the Shackles.',
+            criticalFailure:
+              'You notice a chipped astrolabe carving and feel certain it is simply an archaic seal of the Envoy’s Alliance faction.',
+          },
+        },
+        {
+          id: 'hs-wayfinder-resonance',
+          label: 'Inspect Your Newly Issued Brass Wayfinder',
+          description:
+            'Every Pathfinder carries a Wayfinder—an ancient Azlanti compass replica that casts Light on command and holds magical aeon stones.',
+          skill: 'arcana',
+          dc: 15,
+          isSecret: true,
+          setFlagOnSuccess: 'seed_noticed_hum',
+          noticesSeedId: 'seed-starstone-hum',
+          outcomes: {
+            criticalSuccess:
+              'As you thumb the brass clasp, the compass needle refuses to settle on magnetic north—instead it shivers faintly toward the Starstone Cathedral, then clicks decisively toward the Cairnlands ridge to the north. Something beneath the ruined siege castles is broadcasting on a First Age Azlanti frequency.',
+            success:
+              'Your Wayfinder’s needle gives a subtle metallic hum and drifts several degrees toward the Cairnlands siege towers before snapping back to true north.',
+            failure:
+              'The craftsmanship is solid Grand Lodge brasswork—pushing the catch floods your palm with clean, steady torchlight.',
+            criticalFailure:
+              'The compass needle wobbles briefly; you assume the Lodge quartermaster magnetized this season’s initiate batch poorly.',
+          },
+        },
+        {
+          id: 'hs-faction-banners',
+          label: 'Check the Six Faction Banners & Quartermaster Cart',
+          description:
+            'Banners of the Grand Archive, Envoy’s Alliance, Horizon Hunters, Radiant Oath, Verdant Wheel, and Vigilant Seal snap above the supply cart.',
+          skill: 'diplomacy',
+          dc: 14,
+          setFlagOnSuccess: 'lodge_supplies_granted',
+          lootFound: {
+            name: 'Minor Healing Potion',
+            gpValue: 4,
+            description: 'Issued by the Grand Lodge quartermaster for Confirmation initiates (1d8 HP).',
+          },
+          outcomes: {
+            criticalSuccess:
+              'A grinning Halfling quartermaster named Bramble recognizes your squad’s faction pins, shares lively gossip on the Six Factions’ friendly rivalries, and slips a Minor Healing Potion plus fresh mapping chalk into your pack with a wink.',
+            success:
+              'You chat warmly with the quartermaster about your faction’s goals and walk away with a complimentary Minor Healing Potion.',
+            failure:
+              'The quartermaster is buried in Osirion shipping manifests and waves you along with standard rope, rations, and a brisk “Don’t break anything expensive out there!”',
+          },
+        },
+        {
+          id: 'hs-wall-dead-drop',
+          label: 'Pry Open the Hollowed Marble Urn',
+          description:
+            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names.',
+          skill: 'thievery',
+          dc: 14,
+          setFlagOnSuccess: 'lodge_dead_drop_found',
+          lootFound: {
+            name: 'Potency Crystal (Talisman)',
+            gpValue: 4,
+            description: 'Affix to a weapon (Free Action): turn a Strike into a +1 Striking blow for one attack.',
+          },
+          outcomes: {
+            criticalSuccess:
+              'Your fingers slide past the mortar seam without disturbing the ivy—inside rests a waxed oilcloth bundle holding a Potency Crystal and a torn charcoal rubbing of Siege Tower Seven’s cellar floorplan!',
+            success:
+              'Inside the hollowed base of the urn you recover a Potency Crystal wrapped in faded Grand Archive parchment.',
+            failure:
+              'The stone lid is fused tight with old mortar; forcing it in broad daylight would draw every initiate’s gaze.',
+          },
+        },
+      ],
+      mapConfig: {
+        mapImageUrl: mapGrandLodgeCourtyard,
+        aspectRatio: '16 / 9',
+        startXPct: 48,
+        startYPct: 86,
+        ambientHint: '',
+        markers: [
+          {
+            id: 'mk-wall-of-names',
+            label: 'Wall of Names',
+            subtitle: 'Memorial Monument',
+            kind: 'skill_check',
+            xPct: 30,
+            yPct: 36,
+            hotspotId: 'hs-wall-of-names',
+            eventText:
+              'Sunlight catches thousands of chiseled Pathfinder names across the sweeping curve of black marble—agents lost from the haunted spires of Ustalav to the sunken vaults of Azlant.',
+          },
+          {
+            id: 'mk-astrolabe-fountain',
+            label: 'Wayfinder Astrolabe Fountain',
+            subtitle: 'Courtyard Basin',
+            kind: 'skill_check',
+            xPct: 50,
+            yPct: 50,
+            hotspotId: 'hs-wayfinder-resonance',
+            eventText:
+              'Cool azure water cascades beneath rotating brass rings patterned after First Age Azlanti navigation spheres. Your newly issued Wayfinders grow faintly warm as you approach the basin.',
+          },
+          {
+            id: 'mk-initiate-board',
+            label: 'Initiate Notice Board',
+            subtitle: 'Golarion & Absalom Field Bulletins',
+            kind: 'event',
+            xPct: 16,
+            yPct: 68,
+            eventText:
+              'Pinned with brass tacks are fresh dispatches from across the Inner Sea, a district safety notice for Absalom, and a chalk-drawn map of the Cairnlands siege castles.',
+            inlineDialogue: {
+              greeting:
+                'Several notices flutter in the harbor breeze beside the benches. Which bulletin do you pause to read?',
+              options: [
+                {
+                  id: 'board-tenets',
+                  topicTag: 'Pathfinder Society',
+                  stayOnTurn: true,
+                  label: 'Read the Confirmation Charter (“Explore, Report, Cooperate”)',
+                  outcomes: {
+                    success:
+                      '“Four centuries ago, adventurers gathered at the Wounded Wisp tavern to trade impossible tales and maps. Today the Pathfinder Society spans Golarion—guided by three tenets: Explore lost places, Report honestly for the Chronicles, and Cooperate with fellow Pathfinders across all six factions.”',
+                  },
+                },
+                {
+                  id: 'board-absalom-warning',
+                  topicTag: 'City Watch Bulletin',
+                  stayOnTurn: true,
+                  label: 'Check the Absalom District Watch Advisories',
+                  outcomes: {
+                    success:
+                      'Pinned in crimson ink: “Puddles waterfront fog heavier than usual after sunset; merchant watch reports unlicensed barge crews hauling brass-banded crates toward the northern Cairnlands gate. Precipice Quarter remains off-limits after dusk due to lingering quake-haunts.”',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-quartermaster-cart',
+            label: 'Quartermaster Bramble’s Cart',
+            subtitle: 'Conversation & Gear Check',
+            kind: 'conversation',
+            xPct: 74,
+            yPct: 75,
+            npcId: 'npc-bramble',
+            npcName: 'Quartermaster Bramble',
+            npcRole: 'Grand Lodge Supply Master',
+            inlineDialogue: {
+              greeting:
+                'A brisk halfling adjusts his brass monocle beneath the six snapping faction banners and hops onto the cart tailgate. “Fresh Confirmation squad, eh? Check your straps! Need faction gossip or a spare field draught before Valsin works you ragged?”',
+              options: [
+                {
+                  id: 'bramble-factions',
+                  topicTag: 'Six Factions',
+                  stayOnTurn: true,
+                  label: '“How do the Six Factions work for new Field Agents?”',
+                  outcomes: {
+                    success:
+                      'Bramble ticks them off on ink-smudged fingers: “Grand Archive chases relics and lore, Horizon Hunters blaze new trails, Envoy’s Alliance builds diplomatic bridges, Radiant Oath champions the helpless, Verdant Wheel guards nature’s balance, and Vigilant Seal locks away planar horrors. Wear whichever badge fits your heart—just watch each other’s backs!”',
+                  },
+                },
+                {
+                  id: 'bramble-supplies',
+                  topicTag: 'Confirmation Kit',
+                  stayOnTurn: true,
+                  label: 'Chat warmly about your faction goals & request spare Confirmation supplies',
+                  skill: 'diplomacy',
+                  dc: 14,
+                  setsFlag: 'lodge_supplies_granted',
+                  lootFound: {
+                    name: 'Minor Healing Potion',
+                    gpValue: 4,
+                    description: 'Issued by Quartermaster Bramble for Confirmation initiates (1d8 HP).',
+                  },
+                  outcomes: {
+                    criticalSuccess:
+                      'Bramble beams, recognizing your squad’s faction pins, and tucks a crimson Minor Healing Potion plus fresh mapping chalk straight into your pack with a wink. “Bring back a good story for the Chronicles!”',
+                    success:
+                      'Bramble nods approvingly and hands across a complimentary Minor Healing Potion from his reserve crate.',
+                    failure:
+                      'Bramble laughs and taps a towering Osirion manifest. “Wish I could spare the good vials, kids, but my ledger’s audited by the Grand Archive! Stick to rope, chalk, and quick wits.”',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-wall-dead-drop',
+            label: 'Hollowed Marble Urn',
+            subtitle: 'Hidden Alcove · Wall of Names',
+            kind: 'skill_check',
+            xPct: 14,
+            yPct: 24,
+            hiddenByDefault: true,
+            hiddenUntilAnyFlag: ['seed_noticed_astrolabe'],
+            discoverRadiusPct: 16,
+            discoveryNote: 'Behind the ivy-draped western flank of the Wall of Names, a memorial urn sits slightly ajar.',
+            hotspotId: 'hs-wall-dead-drop',
+            eventText:
+              'Half-concealed behind climbing courtyard ivy, a cracked black-marble urn bears the faint hairline scratch of a split brass astrolabe.',
+          },
+          {
+            id: 'mk-skyreach-doors',
+            label: 'Skyreach Tower Doors',
+            subtitle: 'Report to Venture-Captain Ambrus Valsin',
+            kind: 'exit',
+            xPct: 79,
+            yPct: 24,
+            targetNodeId: 'node-valsin-oath',
+            eventText:
+              'Two carved stone lions flank the wide sandstone stairs ascending to the gilded oak doors of Skyreach. Inside waits Venture-Captain Ambrus Valsin with your Confirmation Writ.',
+          },
+        ],
+      },
+      nextNodeId: 'node-valsin-oath',
+      nextLabel: 'Report to Venture-Captain Ambrus Valsin in Skyreach',
+    },
+
+    'node-valsin-oath': {
+      id: 'node-valsin-oath',
+      type: 'conversation',
+      title: 'Audience in Skyreach Hall',
+      location: 'Skyreach, Grand Lodge of Absalom',
+      backdropUrl: grandLodgeHero,
+      npcId: 'npc-ambrus-valsin',
+      introNarration:
+        'Tall arched windows of amber stained glass bathe the oak map tables of Skyreach in warm afternoon light. Sea charts of the Inner Sea, charcoal rubbings of Osiriani obelisks, and pinned red wax markers cover every available surface. Venture-Captain Ambrus Valsin—Chamberlain of the Grand Lodge—closes a heavy leather-bound Pathfinder Chronicle and folds his scarred hands as your four initiates step to attention.',
+      startTurnId: 'valsin-hub',
+      returnNodeId: 'node-sparring-conv',
+      nextNodeId: 'node-sparring-conv',
+      turns: {
+        'valsin-hub': {
+          id: 'valsin-hub',
+          speakerName: 'Venture-Captain Ambrus Valsin',
+          speakerRole: 'Chamberlain of the Grand Lodge',
+          isTopicHub: true,
+          hubPrompt: 'Explore as many briefing topics with Venture-Captain Valsin as you like before accepting your Confirmation Writ.',
+          text: '“At ease, initiates—save the stiff posture for Taldan parades. By sunset, if you return with your wits, your companions, and your field notebooks intact, the Decemvirate will enter your names into the register as full Pathfinder Field Agents. Remember our three tenets: Explore the lost corners of Golarion, Report the truth for the Chronicles, and Cooperate with your fellow agents. We have ten minutes before the bells ring—ask whatever you need about Absalom, the Society, or today’s trial.”',
+          options: [
+            {
+              id: 'valsin-topic-absalom',
+              topicTag: 'Setting Lore',
+              stayOnTurn: true,
+              label: '“Tell us about Absalom, the Starstone, and the Cairnlands.”',
+              tone: 'Inquisitive',
+              outcomes: {
+                success:
+                  'Valsin gestures toward the tall window where the floating Starstone Cathedral gleams above the skyline. “Nearly five thousand years ago, Aroden raised the Starstone from the sea floor and founded Absalom right here on the Isle of Kortos. Every ambitious warlord, lich, and empire since has tried to conquer the city—and every single one failed. Their shattered fortresses still ring our northern wall in a windswept wasteland called the Cairnlands. That’s where your Confirmation takes place at dusk: beneath Siege Tower Seven.”',
+              },
+            },
+            {
+              id: 'valsin-topic-schools',
+              topicTag: 'Pathfinder Society',
+              stayOnTurn: true,
+              label: '“How do the Three Schools and Six Factions fit into our work?”',
+              tone: 'Curious',
+              outcomes: {
+                success:
+                  'He taps three brass medallions beside his inkwell. “Every Pathfinder trains under three pillars: Swords under Marcos Farabellus for steel and survival, Scrolls under Kreighton Shaine for history and chronicles, and Spells under Sorrina Westyr for arcane, primal, divine, and occult mastery. Beyond the Schools, our Six Factions—Grand Archive, Horizon Hunters, Envoy’s Alliance, Radiant Oath, Verdant Wheel, and Vigilant Seal—each pursue their own ideals within the Society. Cooperate across faction lines, and you’ll live twice as long.”',
+              },
+            },
+            {
+              id: 'valsin-topic-aspis',
+              topicTag: 'Rivals & Threat',
+              stayOnTurn: true,
+              label: '“Who are the Aspis Consortium, and why are scouts worried about Tower Seven?”',
+              tone: 'Cautious',
+              outcomes: {
+                success:
+                  'Valsin’s jaw tightens slightly. “The Aspis Consortium calls itself a merchant cartel, wears bronze snake badges, and loots Golarion’s ruins for whichever warlord pays highest. Normally Siege Tower Seven is a quiet Chelish ruin we use for initiate mapping drills. Yesterday, however, our lookout spotted hooded lanterns, muffled iron picks, and smuggling boats slipping between the Puddles docks and the northern moors. Keep your eyes wide open.”',
+              },
+            },
+            {
+              id: 'valsin-sense-motive',
+              topicTag: 'Observe',
+              stayOnTurn: true,
+              label: 'Study Valsin’s posture and the folded parchment beneath his elbow',
+              tone: 'Perceptive',
+              skill: 'society',
+              dc: 15,
+              isSecret: true,
+              setsFlag: 'valsin_worry_spotted',
+              outcomes: {
+                criticalSuccess:
+                  'Beneath his crisp military poise, Valsin’s thumb keeps brushing a wax-broken courier dispatch stamped with a Cairnlands grid coordinate. He isn’t merely warning you out of habit—he strongly suspects an Aspis cell has already breached an uncataloged Azlanti sub-vault beneath Tower Seven, and he’s watching to see whether your squad prepares thoroughly before dusk.',
+                success:
+                  'Something about today’s Cairnlands survey has Valsin tighter-jawed than usual; this isn’t merely a routine ceremony, and he is quietly hoping your squad uncovers who tipped off the Aspis.',
+                failure:
+                  'He reads like a weathered commander who has briefed a thousand nervous initiates before you—firm, fair, and perpetually short on sleep.',
+                criticalFailure:
+                  'You get the distinct sense Valsin thinks your squad is underqualified and quietly hopes the Deans wash you out before sunset.',
+              },
+            },
+            {
+              id: 'valsin-share-bg',
+              topicTag: 'Squad Introduction',
+              stayOnTurn: true,
+              label: 'Introduce your squad’s backgrounds & why you joined the Pathfinders',
+              tone: 'Earnest',
+              skill: 'diplomacy',
+              dc: 14,
+              setsFlag: 'valsin_impressed',
+              outcomes: {
+                criticalSuccess:
+                  'Valsin’s stern expression softens into a genuine, rare grin as he listens to your squad’s varied origins. “Good—that is exactly the grit the Lodge needs. Half the Inner Sea thinks Pathfinders are dusty librarians until they meet agents like you. I’ll send word down to the Three Deans to keep an eye on your squad.”',
+                success:
+                  'Valsin listens intently to your stories, asks a sharp follow-up question about your travels to Absalom, and jots a favorable note in the margin of your Confirmation dossier.',
+                failure:
+                  'Valsin gives a clipped, soldierly nod. “Ambition is fine in Skyreach, initiates. Clean field notes and living teammates in the Cairnlands are what earn a name in the Chronicles.”',
+              },
+            },
+            {
+              id: 'valsin-ready-writ',
+              topicTag: 'Conclude Briefing',
+              label: '“We’re ready, Venture-Captain. Give us our Confirmation docket.”',
+              tone: 'Decisive',
+              nextTurnId: 'valsin-2-trial',
+              outcomes: {
+                success:
+                  'Valsin stands, sweeps a wax-sealed folder across the map table, and meets each of your eyes in turn.',
+              },
+            },
+          ],
+        },
+        'valsin-2-trial': {
+          id: 'valsin-2-trial',
+          speakerName: 'Venture-Captain Ambrus Valsin',
+          speakerRole: 'Chamberlain of the Grand Lodge',
+          text: '“Here is your Confirmation docket—along with a 24 gp Society field stipend for potions, alchemical bombs, scrolls, or talismans at Quartermaster Bramble’s Outfitter. First, report straight to Master Marcos Farabellus in the Swords-School Sparring Yard for a mandatory readiness drill. Once you pass his whistle, five leads across Absalom open for the afternoon—complete at least three before dusk, then march north to Siege Tower Seven.”',
+          options: [
+            {
+              id: 'valsin-depart',
+              label: 'Accept the Writ & Report to the Swords-School Sparring Yard',
+              tone: 'Ready',
+              concludesConversation: true,
+              outcomes: {
+                success:
+                  'Valsin stamps your wax-sealed Confirmation Writ with the Glyph of the Open Road and slides a heavy coin purse across the table. “Explore, Report, Cooperate—now go show Farabellus you’re ready for the field!”',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-lodge-absalom-hub': {
+      id: 'node-lodge-absalom-hub',
+      type: 'hub',
+      title: 'Act I · Initiation Day Across Absalom',
+      location: 'City at the Center of the World',
+      backdropUrl: grandLodgeHero,
+      narration:
+        'With your Swords-School readiness trial passed and your 24 gp Confirmation supply stipend in hand, you unfold Valsin’s wax-sealed docket. Five leads stretch across Absalom before dusk—complete at least 3 leads to unlock the North Gate toward the Cairnlands (4 hours total). Visit Quartermaster Bramble’s Outfitter anytime to buy potions, bombs, scrolls, or talismans before marching north!',
+      maxTimeSegments: 4,
+      minTimeSegmentsRequired: 3,
+      climaxNodeId: 'node-cairnlands-road-ambush-conv',
+      climaxLabel: 'March North to the Cairnlands (Act II)',
+      leads: [
+        {
+          id: 'lead-masters',
+          title: 'Meet the Three Deans: Swords, Spells & Scrolls',
+          location: 'Grand Lodge Courtyard',
+          category: 'Influence',
+          description:
+            'Speak with Marcos Farabellus, Kreighton Shaine, and Sorrina Westyr under the colonnade before leaving the Lodge.',
+          targetNodeId: 'node-masters-influence',
+          timeCostSegments: 1,
+          optional: true,
+        },
+        {
+          id: 'lead-teahouse',
+          title: 'Parley at the Sunken Lantern Teahouse',
+          location: 'Petal District, Absalom',
+          category: 'Conversation',
+          description:
+            'Archivist Tessa Vane and Cairnlands scout Dalen Korr sent word to meet quietly over jasmine tea outside the Lodge walls.',
+          targetNodeId: 'node-teahouse-conv',
+          timeCostSegments: 1,
+          optional: true,
+        },
+        {
+          id: 'lead-apothecary',
+          title: 'Inspect the Ransacked Apothecary',
+          location: 'Ivy District, Absalom',
+          category: 'Investigation',
+          description:
+            'A Society-allied alchemist reported a midnight break-in; the shop’s back room still reeks of singed wax and reagents.',
+          targetNodeId: 'node-apothecary',
+          timeCostSegments: 1,
+          optional: true,
+        },
+        {
+          id: 'lead-docks',
+          title: 'Stake Out the Puddles Dock Warehouse',
+          location: 'The Puddles Waterfront',
+          category: 'Optional Combat',
+          description:
+            'Rumor places unmarked barges and bronze-badged dockhands unloading crates along Absalom’s half-flooded piers.',
+          targetNodeId: 'node-docks-conv',
+          timeCostSegments: 1,
+          optional: true,
+        },
+        {
+          id: 'lead-chase',
+          title: 'Intercept the Aspis Rooftop Courier',
+          location: 'Precipice Quarter Ruins',
+          category: 'Chase',
+          description:
+            'A runner wearing a bronze serpent pin was spotted cutting across the cracked rooftops of the Precipice Quarter.',
+          targetNodeId: 'node-precipice-chase',
+          timeCostSegments: 1,
+          optional: true,
+        },
+      ],
+      mapConfig: {
+        mapImageUrl: mapAbsalomDistrictsHub,
+        aspectRatio: '16 / 9',
+        startXPct: 31,
+        startYPct: 56,
+        ambientHint: '',
+        markers: [
+          {
+            id: 'hub-mk-masters',
+            label: 'Three Deans Colonnade',
+            subtitle: 'Influence · Grand Lodge',
+            kind: 'hub_lead',
+            xPct: 21,
+            yPct: 34,
+            hubLeadId: 'lead-masters',
+          },
+          {
+            id: 'hub-mk-outfitter',
+            label: 'Grand Bazaar Outfitter',
+            subtitle: 'Buy Supplies & Gear · 0 Time Segments',
+            kind: 'event',
+            xPct: 18,
+            yPct: 77,
+            npcId: 'npc-bramble',
+            npcName: 'Quartermaster Bramble',
+            npcRole: 'Grand Lodge & Bazaar Provisioner',
+            eventText:
+              'Bramble’s requisition stall and nearby Bazaar apothecaries carry healing potions, Bottled Lightning (handy against clockworks), Alchemist’s Fire, Scrolls of Heal & Bless, and Potency Crystals. Open the Outfitter below to spend your Confirmation stipend and salvaged coin.',
+          },
+          {
+            id: 'hub-mk-teahouse',
+            label: 'Sunken Lantern Teahouse',
+            subtitle: 'Conversation & Parley · Petal District',
+            kind: 'hub_lead',
+            xPct: 51,
+            yPct: 49,
+            hubLeadId: 'lead-teahouse',
+          },
+          {
+            id: 'hub-mk-apothecary',
+            label: 'Amber Mortar Apothecary',
+            subtitle: 'Explorable Interior · Ivy District',
+            kind: 'hub_lead',
+            xPct: 64,
+            yPct: 55,
+            hubLeadId: 'lead-apothecary',
+          },
+          {
+            id: 'hub-mk-docks',
+            label: 'Puddles Pier Seven',
+            subtitle: 'Standoff & Night Combat · The Puddles',
+            kind: 'hub_lead',
+            xPct: 78,
+            yPct: 74,
+            hubLeadId: 'lead-docks',
+          },
+          {
+            id: 'hub-mk-chase',
+            label: 'Precipice Quarter',
+            subtitle: 'Rooftop Chase · Haunted Ruins',
+            kind: 'hub_lead',
+            xPct: 82,
+            yPct: 33,
+            hubLeadId: 'lead-chase',
+          },
+          {
+            id: 'hub-mk-smuggler-cache',
+            label: 'Ivy Alley Signal Lantern',
+            subtitle: 'Bonus Lead · Unmarked Aspis Dead-Drop',
+            kind: 'event',
+            xPct: 43,
+            yPct: 31,
+            hiddenByDefault: true,
+            hiddenUntilAnyFlag: [
+              'seed_noticed_pyrite',
+              'apothecary_shelves_studied',
+              'docks_ambush_cleared',
+              'chase_caught_courier',
+            ],
+            discoverRadiusPct: 12,
+            discoveryNote:
+              'A tarnished bronze serpent lantern marks an unguarded Aspis courier drop between the Petal and Ivy Districts (0 Time Segments).',
+            eventText:
+              'Beneath a narrow stone arch off the north thoroughfare hangs an unlit bronze lantern etched with a coiled serpent. A loose cobblestone at its base conceals a waterproof Aspis courier tube—no lookouts are in sight.',
+            inlineDialogue: {
+              greeting:
+                'This hidden relay cache costs no time segment to check. How do you handle the Aspis drop-box?',
+              options: [
+                {
+                  id: 'cache-disarm-trip',
+                  topicTag: 'Sabotage & Salvage',
+                  stayOnTurn: true,
+                  label: 'Disarm the spring-needle latch and inspect the causeway ambush orders',
+                  skill: 'thievery',
+                  dc: 14,
+                  setsFlag: 'causeway_counter_ambush',
+                  lootFound: {
+                    name: 'Lesser Healing Potion',
+                    gpValue: 12,
+                    description: 'Recovered from the Aspis alley drop-box (2d8+5 HP).',
+                  },
+                  outcomes: {
+                    criticalSuccess:
+                      'You unhook the brass needle effortlessly! Inside are exact lantern-signal positions for the Cairnlands Causeway ambush—your squad will turn the tables on them—plus a Lesser Healing Potion.',
+                    success:
+                      'You spring the catch cleanly, uncovering the Cairnlands roadblock plan and a tucked-away Lesser Healing Potion.',
+                    failure:
+                      'The latch snaps a tiny smoke-pellet inside, smudging the orders before you can pull them free.',
+                  },
+                },
+                {
+                  id: 'cache-decode-cipher',
+                  topicTag: 'Read Coded Ledger',
+                  stayOnTurn: true,
+                  label: 'Copy the abbreviated Tower Seven shift roster before closing the stone',
+                  skill: 'society',
+                  dc: 14,
+                  isSecret: true,
+                  setsFlag: 'cairn_campfire_intel',
+                  outcomes: {
+                    criticalSuccess:
+                      'You recognize Aspis shorthand instantly: Factor Korvyn left an Arcanist and a tethered Resonance Construct guarding the lower sanctum—and warns his crew to stay clear of the upper sentry’s sweeping halberd.',
+                    success:
+                      'You transcribe the Tower Seven watch notes detailing the upper clockwork sentry and Korvyn’s lower vault team.',
+                    failure:
+                      'The damp parchment blurs into illegible cargo weights and pier tallies.',
+                    criticalFailure:
+                      'The roster appears to say Tower Seven has been abandoned since dawn.',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'hub-mk-cairnlands-gate',
+            label: 'North Gate → Cairnlands',
+            subtitle: 'March North Along the Cairnlands Causeway (Act II)',
+            kind: 'climax',
+            xPct: 56,
+            yPct: 21,
+            targetNodeId: 'node-cairnlands-road-ambush-conv',
+            eventText:
+              'Beyond Absalom’s northern wall stretch the windswept moors and ruined siege castles of the Cairnlands. Once you have completed at least 3 Absalom Confirmation leads, march north along the Cairnlands Causeway toward Siege Tower Seven.',
+          },
+        ],
+      },
+    },
+
+    'node-masters-influence': {
+      id: 'node-masters-influence',
+      type: 'influence',
+      title: 'The Three Deans of the Pathfinder Society',
+      location: 'Grand Lodge Pavilion, Absalom',
+      backdropUrl: grandLodgeHero,
+      narration:
+        'Under the marble colonnade of the Grand Lodge, the Society’s three training Deans hold court for Confirmation initiates. Over 3 rounds, use behind-the-screen Discovery checks to read each Dean’s quirks—or speak directly to earn their School Boons before departing for the Cairnlands.',
+      totalRounds: 3,
+      nextNodeId: 'node-lodge-absalom-hub',
+      npcs: [
+        {
+          id: 'npc-marcos',
+          name: 'Marcos Farabellus',
+          role: 'Master of Swords',
+          appearance: 'Broad-shouldered Taldan veteran in scuffed breastplate, booming laugh, ever-present training rapier.',
+          portraitUrl: npcMarcosFarabellus,
+          perceptionDC: 15,
+          willDC: 16,
+          discoverySkills: [
+            {
+              skill: 'athletics',
+              dc: 14,
+              reveals: 'Weakness: Loves bold martial poise, Athletics drills, and decisive frontline camaraderie.',
+              falseReveal: 'Marcos prefers quiet bookish deference and dislikes displays of physical confidence.',
+            },
+            {
+              skill: 'society',
+              dc: 15,
+              reveals: 'Biases: Values protecting weaker teammates and smart battlefield positioning over reckless heroics.',
+              falseReveal: 'He respects lone-wolf bravado above squad cooperation.',
+            },
+          ],
+          influenceSkills: [
+            { skill: 'athletics', dc: 14, note: 'Demonstrate crisp shield-wall or flanking footwork' },
+            { skill: 'intimidation', dc: 15, note: 'Match his booming battlefield banter' },
+            { skill: 'diplomacy', dc: 15, note: 'Pledge to keep your four-agent squad alive together' },
+          ],
+          biases: ['Squad survival over solo glory'],
+          weaknesses: ['Practical tactics & Athletics'],
+          resistances: ['Excuses and hesitation'],
+          thresholds: [
+            {
+              points: 2,
+              rewardTitle: 'Swords-School Flank Signal',
+              rewardDescription: 'Marcos drills your squad on rapid entry formations (+2 Party Initiative in the Confirmation Climax).',
+              setsFlag: 'masters_tactics_boon',
+            },
+          ],
+        },
+        {
+          id: 'npc-kreighton',
+          name: 'Kreighton Shaine',
+          role: 'Master of Scrolls',
+          appearance: 'Silver-haired elf perched sideways on a stack of Osiriani tomes, squinting cheerfully through mismatched lenses.',
+          portraitUrl: npcKreightonShaine,
+          perceptionDC: 15,
+          willDC: 17,
+          discoverySkills: [
+            {
+              skill: 'society',
+              dc: 14,
+              reveals: 'Weakness: Delights in curious questions about Golarion history, Crafting, and careful field note-taking.',
+              falseReveal: 'Kreighton is strictly formal and hates unscripted tangents.',
+            },
+            {
+              skill: 'crafting',
+              dc: 15,
+              reveals: 'Biases: Currently fascinated by First Age Azlanti clockwork relays found around the Cairnlands.',
+              falseReveal: 'He has no interest in constructs or mechanical relics.',
+            },
+          ],
+          influenceSkills: [
+            { skill: 'society', dc: 14, note: 'Ask about the history of the Cairnlands siege castles' },
+            { skill: 'crafting', dc: 15, note: 'Examine his Azlanti brass gear sketches' },
+            { skill: 'occultism', dc: 15, note: 'Debate Earthfall myths and forgotten chronicles' },
+          ],
+          biases: ['Curiosity and meticulous field chronicles'],
+          weaknesses: ['History & Azlanti puzzles'],
+          resistances: ['Careless looting'],
+          thresholds: [
+            {
+              points: 2,
+              rewardTitle: 'Azlanti Shutoff Cadence',
+              rewardDescription: 'Kreighton sketches a chalk shutoff phrase that disables the Cairnlands Clockwork Warden’s physical resistance.',
+              setsFlag: 'kreighton_bypass_rubbing',
+            },
+          ],
+        },
+        {
+          id: 'npc-sorrina',
+          name: 'Sorrina Westyr',
+          role: 'Master of Spells',
+          appearance: 'Oread arcanist with crystalline flecks along her brow, floating three rune-etched prisms lazily beside her shoulder.',
+          perceptionDC: 16,
+          willDC: 17,
+          discoverySkills: [
+            {
+              skill: 'arcana',
+              dc: 15,
+              reveals: 'Weakness: Respects precise magical observation (Arcana, Nature, or Religion) and disciplined curiosity.',
+              falseReveal: 'Sorrina only speaks to arcane wizards and ignores divine or primal magic.',
+            },
+          ],
+          influenceSkills: [
+            { skill: 'arcana', dc: 15, note: 'Compare Wayfinder ley-line tremors near the Starstone' },
+            { skill: 'religion', dc: 15, note: 'Discuss the divine mystery of Aroden’s Starstone' },
+            { skill: 'nature', dc: 15, note: 'Trace elemental tremors beneath the Isle of Kortos' },
+          ],
+          biases: ['Magical discipline and careful observation'],
+          weaknesses: ['Arcane, Primal, or Divine insight'],
+          resistances: ['Bluffing about magic'],
+          thresholds: [
+            {
+              points: 2,
+              rewardTitle: 'Sorrina’s Resonance Note',
+              rewardDescription: 'Sorrina reveals that someone bearing a Split Brass Astrolabe mark has been tapping First Age relays across the Inner Sea.',
+              setsFlag: 'seed_noticed_astrolabe',
+              noticesSeedId: 'seed-split-astrolabe',
+            },
+          ],
+        },
+      ],
+    },
+
+    'node-sparring-conv': {
+      id: 'node-sparring-conv',
+      type: 'conversation',
+      title: 'The Swords-School Sparring Yard',
+      location: 'Grand Lodge Training Grounds',
+      backdropUrl: grandLodgeHero,
+      npcId: 'npc-marcos',
+      introNarration:
+        'Wooden practice blades clack and leather boots crunch through pale footing sand across the sunlit courtyard. Master of Swords Marcos Farabellus leans over the northern stone bleacher railing beside a brass-and-oak training automaton, twirling a battered whistle between two scarred fingers as he grins down at your four initiates.',
+      startTurnId: 'spar-1',
+      returnNodeId: 'node-lodge-absalom-hub',
+      nextNodeId: 'node-sparring-combat',
+      turns: {
+        'spar-1': {
+          id: 'spar-1',
+          speakerName: 'Marcos Farabellus',
+          speakerRole: 'Master of Swords',
+          isTopicHub: true,
+          hubPrompt: 'Ask Marcos about yard tactics or inspect the automaton before stepping onto the sand.',
+          text: '“Welcome to the pit, initiates! Before Valsin sends you out to the Cairnlands where the blades aren’t blunted and the walls don’t forgive sloppy footwork, let’s see how the four of you fight as a unit. Everything here is nonlethal—win cleanly and the Swords-School armory opens for your squad. Any questions before I blow the whistle?”',
+          options: [
+            {
+              id: 'spar-ask-terrain',
+              topicTag: 'Yard Tactics',
+              stayOnTurn: true,
+              label: '“What should we watch for in this courtyard’s layout?”',
+              tone: 'Tactical',
+              outcomes: {
+                success:
+                  'Marcos taps the stone railing with his whistle. “Good question! The four pale sand quadrants are ankle-deep difficult terrain—don’t get bogged down trying to chase an archer through them. The wooden weapon racks on the east and west flanks give solid low cover (+2 AC against arrows), the four ring pillars block line of sight completely, and stepping up onto the raised central ring or northern bleachers takes extra movement. Own the center and flank!”',
+              },
+            },
+            {
+              id: 'spar-inspect',
+              topicTag: 'Automaton Study',
+              stayOnTurn: true,
+              label: 'Inspect the Automaton’s Hinges Before the Whistle',
+              tone: 'Tactical',
+              skill: 'crafting',
+              dc: 14,
+              isSecret: true,
+              outcomes: {
+                criticalSuccess:
+                  'You spot exposed copper coils humming beneath its brass pauldrons—electricity spells or arcing attacks will short-circuit it fast (+3 weakness), and its padded halberd commands a full 10-foot reach!',
+                success:
+                  'You notice its long 10-foot reach and delicate copper coils—lightning should sting it hard.',
+                failure:
+                  'It looks like sturdy Grand Lodge oak and brasswork riveted tightly over coiled springs.',
+                criticalFailure:
+                  'You judge its wooden limbs slow and fragile—surely it cannot reach past 5 feet or withstand a single shove.',
+              },
+            },
+            {
+              id: 'spar-accept',
+              topicTag: 'Begin Trial',
+              concludesConversation: true,
+              label: 'Step onto the Sand — Sound the Whistle! (24×32 Bright Courtyard)',
+              tone: 'Heroic',
+              outcomes: {
+                success:
+                  'Marcos blows a piercing blast on his brass whistle! Watching initiates cheer from the bleachers as the clockwork automaton clacks to life on the raised central ring and the Swords-School archer nocks a blunted arrow high on the northern terrace.',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-sparring-combat': {
+      id: 'node-sparring-combat',
+      type: 'combat',
+      title: 'Grand Lodge Sparring Yard Trial',
+      location: 'Swords-School Courtyard, Grand Lodge',
+      encounter: SPARRING_YARD_ENCOUNTER,
+      victoryFlag: 'sparring_trial_won',
+      victoryNarration:
+        'Marcos Farabellus applauds so loudly his voice echoes off Skyreach Tower as the training automaton powers down with a cheerful brass chime. “Textbook flanking, smart use of cover, and nobody left their healer hanging! Take a Potency Crystal and a healing draught from my stores—you’re going to make fine Field Agents.”',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-lodge-absalom-hub',
+    },
+
+    'node-teahouse-conv': {
+      id: 'node-teahouse-conv',
+      type: 'conversation',
+      title: 'The Sunken Lantern Teahouse',
+      location: 'Petal District, Absalom',
+      backdropUrl: teahouseArt,
+      npcId: 'npc-tessa-vane',
+      introNarration:
+        'Stepping beyond the Grand Lodge gates into Absalom’s blossom-lined Petal District, you leave clanging armor behind for manicured gardens, cedar screens, and drifting jasmine steam. Beneath warm paper lanterns at the Sunken Lantern Teahouse, Archivist Tessa Vane sets down her porcelain cup as your squad enters—her silver spectacles gleaming as her eyes flick sharply across your brand-new initiate Wayfinders. Beside a painted cedar divider sits a weathered, cloaked scout nursing spiced chai: Dalen Korr.',
+      startTurnId: 'turn-1',
+      returnNodeId: 'node-lodge-absalom-hub',
+      nextNodeId: 'node-teahouse-influence',
+      turns: {
+        'turn-1': {
+          id: 'turn-1',
+          speakerName: 'Archivist Tessa Vane',
+          speakerRole: 'Grand Archive Specialist',
+          isTopicHub: true,
+          hubPrompt: 'Question Tessa about the Azlanti vault, read her composure, or ask about Dalen before starting the formal Influence parley.',
+          text: '“Confirmation initiates? Valsin really is stretched thin this season. Sit down before you draw every gossip in the Petal District, and keep your voices low. Siege Tower Seven isn’t merely an old Chelish redoubt left over from some forgotten siege. Before I decide whether to lend green initiates my grandfather’s construct bypass sigil, ask your questions—and let me see whether you actually understand what lies down there.”',
+          options: [
+            {
+              id: 'opt-ask-vault-history',
+              topicTag: 'Azlanti History',
+              stayOnTurn: true,
+              label: '“What really lies beneath Siege Tower Seven?”',
+              tone: 'Inquisitive',
+              outcomes: {
+                success:
+                  'Tessa lowers her voice over the rim of her teacup. “Before Aroden ever raised the Starstone, First Age Azlanti engineers built subterranean calibration chambers around the Isle of Kortos—harmonic relays tuned to ancient Wayfinders. Centuries later, an invading Chelish general built Siege Tower Seven directly on top of one without ever realizing what hummed beneath his cellar floorboards. If the Aspis Consortium rips that core out with crowbars, they’ll destroy irreplaceable history—or wake something far worse.”',
+              },
+            },
+            {
+              id: 'opt-sense-motive',
+              topicTag: 'Observe',
+              stayOnTurn: true,
+              label: 'Read Tessa’s composure as she mentions the Aspis',
+              tone: 'Insightful',
+              skill: 'society',
+              dc: 15,
+              isSecret: true,
+              setsFlag: 'tessa_motive_read',
+              outcomes: {
+                criticalSuccess:
+                  'Her ink-stained fingers tap twice against her saucer whenever the Cairnlands are mentioned—she isn’t worried about initiates breaking stonework; she is genuinely rattled because whoever hired the Aspis knew her grandfather’s private Grand Archive index numbers.',
+                success:
+                  'Beneath her brisk academic exterior, she seems deeply anxious about a mysterious third party pulling the Aspis Consortium’s strings from behind the curtain.',
+                failure:
+                  'She maintains a cool, scholarly poker face; it is hard to tell whether she is proud, guarded, or simply exhausted.',
+                criticalFailure:
+                  'You get the distinct impression Tessa is stalling because she is secretly selling archive blueprints to the Aspis Consortium.',
+              },
+            },
+            {
+              id: 'opt-scholar-callback',
+              topicTag: 'Academic Bond',
+              stayOnTurn: true,
+              label: 'Invoke Azlanti Astrolabe Scholarship',
+              tone: 'Scholarly',
+              skill: 'arcana',
+              dc: 14,
+              requiresTraitOrBgKeyword: 'scholar',
+              setsFlag: 'tessa_scholar_bond',
+              noticesSeedId: 'seed-split-astrolabe',
+              outcomes: {
+                criticalSuccess:
+                  'Tessa blinks in delighted surprise, nearly spilling her jasmine tea. “Wait—you actually read my monograph on First Age calibration rings? And you caught the split-astrolabe motif on the margins too? Forgive my skepticism—finally, initiates who read past the cover page!”',
+                success:
+                  'Your grasp of Azlanti calibration mechanics earns a warm, grudging smile from Tessa and shifts her shoulders from guarded to intrigued.',
+                failure:
+                  'Tessa politely corrects your dates on the Earthfall calendar with a raised eyebrow, though she appreciates the honest effort.',
+              },
+            },
+            {
+              id: 'opt-ask-dalen',
+              topicTag: 'Cairnlands Scout',
+              stayOnTurn: true,
+              label: '“Who is the scout by the cedar screen—Dalen Korr?”',
+              tone: 'Observant',
+              outcomes: {
+                success:
+                  'Tessa glances sideways toward the weathered Horizon Hunter. “Dalen runs honest supply wagons across the Cairnlands ruin-roads and knows every collapsed sapping tunnel around Tower Seven. He has no patience for polished noble speeches, mind you—speak plainly about survival and Aspis smuggling, and he may draw you a flanking route straight into the vault.”',
+              },
+            },
+            {
+              id: 'opt-enter-influence',
+              topicTag: 'Begin Parley',
+              concludesConversation: true,
+              label: 'Pull Up Chairs — Begin Formal Influence Parley with Tessa & Dalen',
+              tone: 'Tactical',
+              outcomes: {
+                success:
+                  'Dalen Korr slides his chair over beside Tessa’s cedar table, resting a copper-rimmed compass beside the teapot. “Alright, Pathfinders—our carriage leaves in half an hour. Let’s hear what you’ve got.”',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-teahouse-influence': {
+      id: 'node-teahouse-influence',
+      type: 'influence',
+      title: 'Influence Parley: Tessa Vane & Dalen Korr',
+      location: 'Sunken Lantern Teahouse, Petal District',
+      backdropUrl: teahouseArt,
+      narration:
+        'Over 3 rounds of teahouse diplomacy, use behind-the-screen Discovery checks to uncover each contact’s biases and weaknesses, or press directly to earn Influence Points before their carriage departs.',
+      totalRounds: 3,
+      nextNodeId: 'node-lodge-absalom-hub',
+      npcs: [
+        {
+          id: 'npc-tessa',
+          name: 'Archivist Tessa Vane',
+          role: 'Grand Archive Specialist',
+          appearance: 'Crisp emerald coat, ink-stained fingers, silver spectacles on a brass chain.',
+          portraitUrl: npcTessaVane,
+          perceptionDC: 15,
+          willDC: 16,
+          discoverySkills: [
+            {
+              skill: 'arcana',
+              dc: 14,
+              reveals: 'Weakness: Deeply respects careful Arcana or Society reasoning.',
+              falseReveal: 'She appears easily cowed by loud Intimidation and martial threats.',
+            },
+            {
+              skill: 'society',
+              dc: 15,
+              reveals: 'Resistance: Despises Intimidation and careless destruction of artifacts.',
+              falseReveal: 'She responds warmly to bribes and underworld Deception.',
+            },
+          ],
+          influenceSkills: [
+            { skill: 'arcana', dc: 14, note: 'Discuss Azlanti clockwork preservation' },
+            { skill: 'diplomacy', dc: 15, note: 'Pledge Grand Archive accountability' },
+            { skill: 'society', dc: 15, note: 'Cite Absalom civic precedent' },
+          ],
+          biases: ['Preserves First Age relics above all'],
+          weaknesses: ['Arcana & Academic rigor'],
+          resistances: ['Intimidation'],
+          thresholds: [
+            {
+              points: 2,
+              rewardTitle: 'Clockwork Bypass Sigil',
+              rewardDescription: 'Disables the Cairn Clockwork Warden’s physical resistance in the vault.',
+              setsFlag: 'tessa_vault_key',
+            },
+            {
+              points: 4,
+              rewardTitle: 'Split Astrolabe Folio Copy',
+              rewardDescription: 'Tessa quietly hands over a rubbing linking the split astrolabe to an unknown benefactor.',
+              setsFlag: 'seed_noticed_astrolabe',
+              noticesSeedId: 'seed-split-astrolabe',
+            },
+          ],
+        },
+        {
+          id: 'npc-dalen',
+          name: 'Dalen Korr',
+          role: 'Cairnlands Quartermaster',
+          appearance: 'Weathered leather duster, copper-rimmed compass, shrewd gaze.',
+          portraitUrl: undefined,
+          perceptionDC: 15,
+          willDC: 15,
+          discoverySkills: [
+            {
+              skill: 'deception',
+              dc: 14,
+              reveals: 'Weakness: Appreciates blunt pragmatism, Survival craft, and streetwise candor.',
+              falseReveal: 'Dalen only listens to devout Religion sermons.',
+            },
+            {
+              skill: 'diplomacy',
+              dc: 14,
+              reveals: 'Biases: Hates Aspis Consortium tax-dodgers who cut into honest Absalom trade.',
+              falseReveal: 'Dalen is secretly loyal to the Aspis Consortium.',
+            },
+          ],
+          influenceSkills: [
+            { skill: 'survival', dc: 14, note: 'Compare Cairnlands siege-castle hazards' },
+            { skill: 'deception', dc: 15, note: 'Trade street rumors and smuggling codes' },
+            { skill: 'intimidation', dc: 16, note: 'Warn him the Aspis will burn his route' },
+          ],
+          biases: ['Values field-tested grit over noble titles'],
+          weaknesses: ['Cairnlands survival talk'],
+          resistances: ['Stiff bureaucracy'],
+          thresholds: [
+            {
+              points: 2,
+              rewardTitle: 'Collapsed Ventilation Tunnel Map',
+              rewardDescription: 'Lets the party flank Tower Seven’s vault entrance, catching foes Off-Guard on Round 1.',
+              setsFlag: 'secret_stair_discovered',
+            },
+          ],
+        },
+      ],
+    },
+
+    'node-apothecary': {
+      id: 'node-apothecary',
+      type: 'exploration',
+      title: 'The Amber Mortar Apothecary',
+      location: 'Ivy District, Absalom',
+      backdropUrl: teahouseArt,
+      narration:
+        'In Absalom’s artistic Ivy District, the Amber Mortar Apothecary stands ransacked, smelling sharply of ozone, cinnamon, and spilled fire-reagents. Shattered glass crunches across the floorboards beside overturned shelves, while a half-pried shipping crate leaks faint golden dust in the back storeroom and a frightened gnome alchemist peers over the curved oak counter.',
+      hotspots: [
+        {
+          id: 'hs-shattered-shelves',
+          label: 'Inspect the Overturned Alchemy Shelves (Arcana)',
+          description: 'Trace which volatile vials were stolen and check whether any intact bombs survived the fall.',
+          skill: 'arcana',
+          dc: 14,
+          setFlagOnSuccess: 'apothecary_shelves_studied',
+          lootFound: {
+            name: "Lesser Alchemist's Fire",
+            gpValue: 3,
+            description: 'Salvaged intact from the overturned shelves (1d8 fire + 1 persistent fire + 1 splash).',
+          },
+          outcomes: {
+            criticalSuccess:
+              'You recognize immediately that the thieves ignored common healing tonics and stole only anti-corrosion brass oils and arc-conductive flasks—precisely what someone needs to wake an ancient clockwork guardian! Beneath a splintered shelf you also salvage an intact flask of Lesser Alchemist’s Fire.',
+            success:
+              'The thieves specifically targeted conductive oils used on clockwork gears—and missed one intact flask of Lesser Alchemist’s Fire wedged beneath the shelving.',
+            failure:
+              'The mixture of spilled tinctures makes it difficult to identify what is missing without risking a caustic burn.',
+          },
+        },
+        {
+          id: 'hs-pyrite-dust',
+          label: 'Analyze the Amber Residue on the Crate',
+          description: 'Test the fine metallic powder clinging to the wax seals in the back storeroom.',
+          skill: 'crafting',
+          dc: 15,
+          isSecret: true,
+          setFlagOnSuccess: 'seed_noticed_pyrite',
+          noticesSeedId: 'seed-alkenstar-pyrite',
+          outcomes: {
+            criticalSuccess:
+              'That isn’t Absalom reagent—it is refined Alkenstar pyrite dust from the far-off Mana Wastes of Garund, used to insulate clockwork against wild magic. Whoever hired these thieves has deep southern ties.',
+            success:
+              'You recognize refined Alkenstar pyrite dust on the wax seal—rare Mana Wastes insulation for clockwork engines.',
+            failure:
+              'It looks like ordinary yellow sulfur used in street festival fireworks.',
+            criticalFailure:
+              'You are convinced this is common Chelish gold-leaf dust from a noble’s carriage.',
+          },
+        },
+        {
+          id: 'hs-hidden-cellar-cache',
+          label: 'Inspect the Loose Cellar Brick',
+          description: 'Check the stone wall niche in the back cellar alcove.',
+          skill: 'thievery',
+          dc: 14,
+          isSecret: true,
+          setFlagOnSuccess: 'apothecary_cache_claimed',
+          lootFound: {
+            name: 'Lesser Healing Potion',
+            gpValue: 12,
+            description: 'Tucked inside a velvet sleeve (restores 2d8+5 HP).',
+          },
+          outcomes: {
+            criticalSuccess:
+              'You pop the spring-latch cleanly without triggering the ink trap and recover an untouched Lesser Healing Potion!',
+            success:
+              'Behind the false mortar lies an intact Lesser Healing Potion.',
+            failure:
+              'The masonry feels solid; if there is a stash here, you missed its catch.',
+            criticalFailure:
+              'You find only a cracked vial of harmless dye that stains your fingertips violet.',
+          },
+        },
+      ],
+      mapConfig: {
+        mapImageUrl: mapAmberMortarApothecary,
+        aspectRatio: '16 / 9',
+        startXPct: 22,
+        startYPct: 76,
+        ambientHint: '',
+        markers: [
+          {
+            id: 'mk-miri-counter',
+            label: 'Alchemist Miri (Behind Counter)',
+            subtitle: 'Shop Counter',
+            kind: 'conversation',
+            xPct: 24,
+            yPct: 32,
+            npcId: 'npc-miri',
+            npcName: 'Alchemist Miri',
+            npcRole: 'Proprietor of the Amber Mortar',
+            inlineDialogue: {
+              greeting:
+                'Copper curls pop up above the curved oak counter as Miri lowers a heavy iron pestle. “Oh, thank Desna—bronze Wayfinders! Two hooded thugs with snake pins kicked my latch ten minutes ago. They didn’t touch the coinbox; they dragged a crate into my back storeroom and ransacked the upper shelf!”',
+              options: [
+                {
+                  id: 'miri-ask-thieves',
+                  topicTag: 'The Break-In',
+                  stayOnTurn: true,
+                  label: '“What did the hooded intruders take, and where did they head?”',
+                  outcomes: {
+                    success:
+                      'Miri adjusts her amber goggles nervously. “They grabbed three jars of conductive oil and left one of their own cracked crates leaking weird glowing yellow dust in the back room! As they bolted out the alley door, I heard the taller one mutter ‘North Gate before dusk—Tower Seven won’t wait.’”',
+                  },
+                },
+                {
+                  id: 'miri-ask-cellar',
+                  topicTag: 'Cellar Alcove',
+                  stayOnTurn: true,
+                  label: '“Did they break into your stone cellar alcove in the back corner?”',
+                  setsFlag: 'miri_cellar_tip',
+                  outcomes: {
+                    success:
+                      'Miri shakes her head quickly. “No, they never spotted the loose stone brick on the north cellar wall! If one of you has nimble fingers to spring the ink-latch, you’re welcome to the emergency healing draught I hid inside—better in Pathfinder hands than theirs.”',
+                  },
+                },
+                {
+                  id: 'miri-comfort',
+                  topicTag: 'Reassure Ally',
+                  stayOnTurn: true,
+                  label: 'Promise to file a Grand Lodge protection writ and help steady her nerves',
+                  skill: 'diplomacy',
+                  dc: 14,
+                  setsFlag: 'miri_grateful',
+                  outcomes: {
+                    criticalSuccess:
+                      'Miri exhales with deep relief and scribbles a quick formula note for you. “Wait—take this! If you run into any clockwork sentry lubricated with my oils, electricity or blunt blows will jam its flywheel twice as fast!”',
+                    success:
+                      'Miri smiles warmly and thanks the Pathfinder Society for answering her call so quickly.',
+                    failure:
+                      'Miri nods appreciatively, though she is still too rattled to recall more details.',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-shattered-shelves',
+            label: 'Overturned Alchemy Shelves',
+            subtitle: 'Spilled Vials',
+            kind: 'skill_check',
+            xPct: 55,
+            yPct: 30,
+            hotspotId: 'hs-shattered-shelves',
+          },
+          {
+            id: 'mk-pyrite-crate',
+            label: 'Half-Pried Shipping Crate',
+            subtitle: 'Back Storeroom',
+            kind: 'skill_check',
+            xPct: 82,
+            yPct: 69,
+            hotspotId: 'hs-pyrite-dust',
+          },
+          {
+            id: 'mk-cellar-alcove',
+            label: 'Stone Cellar Wall Niche',
+            subtitle: 'Hidden Wall Stash · Back Cellar',
+            kind: 'skill_check',
+            xPct: 86,
+            yPct: 28,
+            hiddenByDefault: true,
+            hiddenUntilAnyFlag: ['miri_cellar_tip'],
+            discoverRadiusPct: 15,
+            discoveryNote: 'Along the northeast cellar wall, a slightly recessed stone brick hides a hairline spring-seam.',
+            hotspotId: 'hs-hidden-cellar-cache',
+          },
+          {
+            id: 'mk-apothecary-exit',
+            label: 'Return to Ivy District Street',
+            subtitle: 'Return to Initiation Day Leads',
+            kind: 'exit',
+            xPct: 13,
+            yPct: 82,
+            targetNodeId: 'node-lodge-absalom-hub',
+            eventText:
+              'Step back out into the lantern-lit cobbles of the Ivy District and rejoin your Initiation Day itinerary.',
+          },
+        ],
+      },
+      nextNodeId: 'node-lodge-absalom-hub',
+      nextLabel: 'Return to Initiation Day Leads',
+    },
+
+    'node-docks-conv': {
+      id: 'node-docks-conv',
+      type: 'conversation',
+      title: 'Dusk Stakeout at the Puddles Docks',
+      location: 'The Puddles, Absalom',
+      backdropUrl: chaseAlleyArt,
+      introNarration:
+        'Sunk half below the tide line by the great earthquake of 4698 AR, the Puddles is Absalom’s soggy labyrinth of leaning brick warehouses, tide-slick planks, and creaking mooring lines. Under three swaying pier lanterns, a scarred Aspis dock bruiser hefts a weighted sap while a crate-top lookout knocks an arrow and a growling mastiff strains against its chain. There is no time for polite conversation here—he spots your silhouettes instantly.',
+      startTurnId: 'docks-1',
+      returnNodeId: 'node-lodge-absalom-hub',
+      nextNodeId: 'node-docks-combat',
+      turns: {
+        'docks-1': {
+          id: 'docks-1',
+          speakerName: 'Aspis Dock Bruiser',
+          speakerRole: 'Consortium Smuggler (Direct Standoff)',
+          text: '“Oi! Hands where I can see ’em! Pier Seven is chartered tonight, and the tide’s deep enough to swallow nosy tourists. Give the night-sign right now or take a swim in the harbor!”',
+          options: [
+            {
+              id: 'docks-underworld',
+              label: 'Flash a Puddles Smuggling Hand-Sign & Bluff Past',
+              tone: 'Streetwise',
+              skill: 'deception',
+              dc: 15,
+              requiresTraitOrBgKeyword: 'criminal',
+              setsFlag: 'docks_intel_gained',
+              nextTurnId: 'docks-2',
+              outcomes: {
+                criticalSuccess:
+                  'The bruiser grunts and lowers his sap an inch. “Didn’t know the client sent extra muscle. Tell Tower Seven we’re twenty minutes behind with the Alkenstar pyrite crates—and watch the crane shadow.”',
+                success:
+                  'He buys your bluff just long enough for you to spot the crates’ Alkenstar shipping stamps and map the lookout perched atop the north cargo stack.',
+                failure:
+                  'He squints through the lantern glare and spots the brass glint of your Wayfinder. “Pathfinder pups! Sick ’em!”',
+              },
+            },
+            {
+              id: 'docks-ambush',
+              label: 'Draw Weapons — Confront the Aspis Crew! (24×32 Night Combat)',
+              tone: 'Aggressive',
+              concludesConversation: true,
+              outcomes: {
+                success: 'Steel flashes under the flickering pier lanterns as your four initiates storm onto the wet timber docks!',
+              },
+            },
+          ],
+        },
+        'docks-2': {
+          id: 'docks-2',
+          speakerName: 'Pier Decision',
+          speakerRole: 'Immediate Tactical Choice',
+          text: 'You have their delivery schedule and spotted Alkenstar pyrite stamps on the crates. The lookout is shifting uneasily above the cargo stack—strike now to seize their manifest and spoil their Cairnlands ambush!',
+          options: [
+            {
+              id: 'docks-fight-now',
+              label: 'Strike Now — Seize the Pier Cargo (24×32 Night Combat)',
+              tone: 'Tactical',
+              concludesConversation: true,
+              outcomes: {
+                success: 'You spring from the tar barrels to clear the pier before the skiff can cast off!',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-docks-combat': {
+      id: 'node-docks-combat',
+      type: 'combat',
+      title: 'Skirmish at Puddles Pier Seven',
+      location: 'The Puddles, Absalom',
+      encounter: PUDDLES_DOCKS_ENCOUNTER,
+      victoryFlag: 'docks_ambush_cleared',
+      victoryNarration:
+        'The Aspis crew surrenders under the swaying dock lanterns. Their manifest confirms they were supplying Siege Tower Seven—giving your squad a sharper sense of what awaits in the Cairnlands.',
+      noticesSeedOnVictoryId: 'seed-alkenstar-pyrite',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-lodge-absalom-hub',
+    },
+
+    'node-precipice-chase': {
+      id: 'node-precipice-chase',
+      type: 'chase',
+      title: 'Pursuit Through the Precipice Quarter',
+      location: 'Precipice Quarter Rooftops, Absalom',
+      backdropUrl: chaseAlleyArt,
+      narration:
+        'Ruined decades ago by the same quake that flooded the Puddles, the Precipice Quarter is a haunted tangle of leaning tenements and spectral mist. An Aspis bronze-badge courier bolts across the eaves clutching a wax-sealed reinforcement order for Tower Seven! Catch them within 4 rounds before they reach the Cairnlands road.',
+      quarryName: 'Aspis Dispatch Runner',
+      maxRounds: 4,
+      quarryLeadStart: 1,
+      winFlag: 'courier_intercepted',
+      loseFlag: 'courier_escaped',
+      winSummary:
+        'You corner the breathless courier atop a shattered aqueduct and seize the dispatch—the Aspis mercenary reinforcement will never reach Tower Seven!',
+      loseSummary:
+        'The runner vanishes into the misty ruins toward the Cairnlands. Expect extra Aspis muscle waiting inside Siege Tower Seven.',
+      nextNodeId: 'node-lodge-absalom-hub',
+      obstacles: [
+        {
+          id: 'ch-obs-1',
+          stageNumber: 1,
+          title: 'Collapsed Shingle Roof',
+          description: 'Slick slate tiles slide down toward a two-story drop.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 'o1-a', label: 'Dash Across the Ridge Beam', skill: 'acrobatics', dc: 14, flavor: 'Sprint lightly across the splintering ridge.' },
+            { id: 'o1-b', label: 'Vault the Chimney Gap', skill: 'athletics', dc: 14, flavor: 'Power-leap from brick chimney to dormer.' },
+            { id: 'o1-c', label: 'Spot the Sound Joists', skill: 'crafting', dc: 13, flavor: 'Call out sturdy beams for the squad.' },
+          ],
+        },
+        {
+          id: 'ch-obs-2',
+          stageNumber: 2,
+          title: 'Wandering Spectral Mist',
+          description: 'Pale remnants of Absalom’s quake swirl across a ruined bridge.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 'o2-a', label: 'Ward the Restless Echoes', skill: 'religion', dc: 15, flavor: 'Channel a brief prayer to part the chill.' },
+            { id: 'o2-b', label: 'Read the Occult Current', skill: 'occultism', dc: 14, flavor: 'Step cleanly through the dead-zone seam.' },
+            { id: 'o2-c', label: 'Duck Under the Broken Arch', skill: 'stealth', dc: 15, flavor: 'Slip silently past the drifting apparition.' },
+          ],
+        },
+        {
+          id: 'ch-obs-3',
+          stageNumber: 3,
+          title: 'Barricaded Watch Alley',
+          description: 'The courier kicks over merchant crates to choke the exit lane.',
+          chasePointsRequired: 4,
+          approaches: [
+            { id: 'o3-a', label: 'Hurl the Crates Aside', skill: 'athletics', dc: 15, flavor: 'Shoulder straight through the barricade.' },
+            { id: 'o3-b', label: 'Pop the Side-Alley Padlock', skill: 'thievery', dc: 14, flavor: 'Cut through a shortcut courtyard.' },
+            { id: 'o3-c', label: 'Flash Your Wayfinder to Part the Crowd', skill: 'diplomacy', dc: 15, flavor: 'Call out “Pathfinder business!” to clear a lane.' },
+          ],
+        },
+      ],
+    },
+
+    'node-cairnlands-road-ambush-conv': {
+      id: 'node-cairnlands-road-ambush-conv',
+      type: 'conversation',
+      title: 'Act II · Ambush on the Cairnlands Causeway',
+      location: 'Northern Siege Road, The Cairnlands',
+      backdropUrl: cairnlandsCausewayMap,
+      introNarration:
+        'Twilight deepens to slate-violet as your squad leaves Absalom’s northern gatehouse behind and follows the cracked cobblestone causeway into the windswept Cairnlands. Half a mile short of Siege Tower Seven, where the road crosses a narrow gully between two shattered Chelish curtain walls, four iron braziers hiss awake—and steel glints behind overturned supply carts ahead!',
+      startTurnId: 'causeway-1',
+      returnNodeId: 'node-cairnlands-road-combat',
+      nextNodeId: 'node-cairnlands-road-combat',
+      turns: {
+        'causeway-1': {
+          id: 'causeway-1',
+          speakerName: 'Aspis Ambush Captain',
+          speakerRole: 'Consortium Roadblock',
+          text: '“Hold it right there, Pathfinder pups! Factor Korvyn paid good gold to keep Tower Seven quiet until midnight. Drop those pretty bronze compasses on the cobblestones and walk back to Absalom—or leave your boots in the ditch!”',
+          options: [
+            {
+              id: 'cw-spot-flank',
+              topicTag: 'Counter-Ambush',
+              label: 'Spot the Fire-Sapper & Arbalest behind the carts and signal a snap counter-advance',
+              tone: 'Tactical',
+              skill: 'stealth',
+              dc: 15,
+              setsFlag: 'causeway_counter_ambush',
+              concludesConversation: true,
+              outcomes: {
+                criticalSuccess:
+                  'Before the captain finishes his boast, your scouts slip along the mossy rubble and call out every firing lane—catching the entire Aspis road crew Off-Guard on Round 1!',
+                success:
+                  'Your squad pivots swiftly into cover behind the bridge stone—catching the Aspis crew Off-Guard on Round 1!',
+                failure:
+                  'Loose gravel crunches underfoot as the arbalest snaps up his crossbow—“Loose bolts!”',
+              },
+            },
+            {
+              id: 'cw-intimidate',
+              topicTag: 'Bold Challenge',
+              label: 'Step forward, flare your Wayfinders bright, and dare them to stand against four Pathfinders',
+              tone: 'Defiant',
+              skill: 'intimidation',
+              dc: 15,
+              setsFlag: 'causeway_counter_ambush',
+              concludesConversation: true,
+              outcomes: {
+                criticalSuccess:
+                  'Blazing Wayfinder light cuts through the dusk mist—the hirelings flinch back in confusion, starting Round 1 Off-Guard!',
+                success:
+                  'Your crisp steel-and-spell discipline rattles the road crew, throwing their opening line Off-Guard!',
+                failure:
+                  'The captain barks a harsh laugh and raises his longsword. “Big talk for initiates! Take ’em!”',
+              },
+            },
+            {
+              id: 'cw-charge',
+              topicTag: 'Direct Assault',
+              label: 'Draw weapons and storm the bridge immediately!',
+              tone: 'Heroic',
+              concludesConversation: true,
+              outcomes: {
+                success:
+                  'Your squad fans out across the dusk causeway as the Aspis roadblock surges forward!',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-cairnlands-road-combat': {
+      id: 'node-cairnlands-road-combat',
+      type: 'combat',
+      title: 'Ambush on the Cairnlands Causeway',
+      location: 'Northern Siege Road, The Cairnlands',
+      encounter: CAIRNLANDS_CAUSEWAY_ENCOUNTER,
+      victoryFlag: 'causeway_ambush_cleared',
+      victoryNarration:
+        'The last Aspis mercenary throws down his blade beside the sputtering braziers. From the captain’s satchel you recover a wax-sealed road dispatch signed “Factor Korvyn”—confirming the Consortium has already pried open the Azlanti floor hatch beneath Siege Tower Seven just up the ridge. Catch your breath with 10-Minute Recovery before approaching the ruined keep.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-cairnlands-approach',
+    },
+
+    'node-cairnlands-approach': {
+      id: 'node-cairnlands-approach',
+      type: 'exploration',
+      title: 'Siege Tower Seven Outer Ruins',
+      location: 'Siege Tower Seven, The Cairnlands',
+      backdropUrl: sunkenVaultMap,
+      narration:
+        'Beyond the cleared causeway, ivy-choked Siege Tower Seven looms against the twilight sky. Fresh iron pry-marks scar an ancient Azlanti hatchway set into the cellar foundation, and rhythmic metallic clangs echo up through the stone—accompanied by a low, vibrating hum that makes every Wayfinder on your belts shiver softly. Use 10-Minute Recovery if needed, scout the perimeter carefully (sweeping the shadowed walls may reveal hidden approaches), and then descend into the cellar.',
+      allowExplorationActivityPick: true,
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Investigate the wagon ruts or search the outer perimeter around Siege Tower Seven before descending.',
+      hotspots: [
+        {
+          id: 'hs-tower-tracks',
+          label: 'Read the Bootprints & Wagon Ruts',
+          description: 'Assess how many intruders went down into Tower Seven’s cellar.',
+          skill: 'survival',
+          dc: 14,
+          isSecret: true,
+          setFlagOnSuccess: 'cairn_tracks_read',
+          outcomes: {
+            criticalSuccess:
+              'Heavy Aspis iron-shod boots descended in two waves—the first crew guards the upper antechamber while their Factor dragged a brass relay cradle deeper down!',
+            success:
+              'Fresh Aspis bootprints lead down the main stair, with dropped crossbow bolts and scorched oil rags near the threshold.',
+            failure:
+              'Dry Cairnlands dust makes it hard to tell how many boots crossed the threshold.',
+            criticalFailure:
+              'The tracks look weeks old—this vault may already be completely deserted.',
+          },
+        },
+        {
+          id: 'hs-vent-grate',
+          label: 'Inspect the Overgrown Masonry Vent',
+          description: 'Examine the rusted iron grate choked with briars along the western wall.',
+          skill: 'stealth',
+          dc: 15,
+          isSecret: true,
+          setFlagOnSuccess: 'secret_stair_discovered',
+          outcomes: {
+            criticalSuccess:
+              'You slip aside a rusted grate leading straight onto the vault’s shadowed rim—your squad can catch the Aspis cell Off-Guard on Round 1!',
+            success:
+              'A narrow drainage chute lets your scouts creep close unseen, catching foes Off-Guard on Round 1.',
+            failure:
+              'Only collapsed rubble blocks the side vents—the main stair is your way in.',
+            criticalFailure:
+              'A loose stone tumbles loudly down the shaft; hopefully the ringing hammer blows below drowned it out.',
+          },
+        },
+      ],
+      mapConfig: {
+        mapImageUrl: mapCairnlandsTowerSeven,
+        aspectRatio: '16 / 9',
+        startXPct: 47,
+        startYPct: 89,
+        ambientHint: '',
+        markers: [
+          {
+            id: 'mk-cairn-tracks',
+            label: 'Muddy Wagon Ruts & Bootprints',
+            subtitle: 'Approach Causeway',
+            kind: 'skill_check',
+            xPct: 49,
+            yPct: 72,
+            hotspotId: 'hs-tower-tracks',
+          },
+          {
+            id: 'mk-cairn-vent',
+            label: 'Overgrown Masonry Vent Grate',
+            subtitle: 'Hidden Side Approach · Western Wall',
+            kind: 'skill_check',
+            xPct: 15,
+            yPct: 28,
+            hiddenByDefault: true,
+            hiddenUntilAnyFlag: ['cairn_tracks_read', 'cairn_campfire_intel'],
+            discoverRadiusPct: 17,
+            discoveryNote: 'Tucked beneath the briars along the western ruin wall, a rusted iron drainage vent overlooks the cellar rim.',
+            hotspotId: 'hs-vent-grate',
+          },
+          {
+            id: 'mk-cairn-waystone',
+            label: 'Sunken Azlanti Waystone',
+            subtitle: 'Hidden Relic · Southwest Weeds',
+            kind: 'event',
+            xPct: 18,
+            yPct: 78,
+            hiddenByDefault: true,
+            hiddenUntilAnyFlag: ['seed_noticed_hum'],
+            discoverRadiusPct: 16,
+            discoveryNote: 'A mossy First Age boundary stone pulses softly in answer to your squad’s bronze Wayfinders.',
+            eventText:
+              'Half-swallowed by Cairnlands heather stands an octagonal Azlanti mile-marker etched with star-charts that still hum with faint harmonic energy.',
+            inlineDialogue: {
+              greeting:
+                'A small recessed socket in the pillar matches the exact diameter of a Pathfinder Wayfinder.',
+              options: [
+                {
+                  id: 'waystone-attune',
+                  topicTag: 'Resonance Ward',
+                  stayOnTurn: true,
+                  label: 'Press your Wayfinder into the star-socket to draw out the dormant ward',
+                  skill: 'arcana',
+                  dc: 14,
+                  setsFlag: 'valsin_impressed',
+                  lootFound: {
+                    name: 'Scroll of Heal (Rank 1)',
+                    gpValue: 4,
+                    description: 'Preserved inside a watertight brass cylinder beneath the Azlanti mile-marker.',
+                  },
+                  outcomes: {
+                    criticalSuccess:
+                      'Azure starlight ripples through your squad’s Wayfinders with an unmistakable protective blessing—and a hidden base compartment clicks open, revealing an untouched Scroll of Heal!',
+                    success:
+                      'The star-socket chimes softly, bolstering your squad’s resolve and releasing a sealed Scroll of Heal from its base.',
+                    failure:
+                      'The ancient runes flare dimly and fade—too much salt wind has eroded the outer channel.',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-cairn-campfire',
+            label: 'Smoldering Aspis Campfire',
+            subtitle: 'Smuggler Watch Camp',
+            kind: 'event',
+            xPct: 87,
+            yPct: 78,
+            eventText:
+              'A ring of blackened stones still curls with thin woodsmoke beside hastily dropped bedrolls and banded supply crates—the Aspis crew descended into the vault only minutes ago.',
+            inlineDialogue: {
+              greeting:
+                'Beside the warm embers lie a half-burned watch parchment and an unlatched leather courier pack.',
+              options: [
+                {
+                  id: 'camp-search-pack',
+                  topicTag: 'Search Supplies',
+                  stayOnTurn: true,
+                  label: 'Rummage through the abandoned Aspis supply pack',
+                  lootFound: {
+                    name: 'Lesser Smokestick',
+                    gpValue: 3,
+                    description: 'Creates a 5-ft burst of concealing smoke (recovered from the Aspis watch camp).',
+                  },
+                  outcomes: {
+                    success:
+                      'Tucked beneath spare lantern wicks and dried rations you recover an unused Lesser Smokestick!',
+                  },
+                },
+                {
+                  id: 'camp-read-tally',
+                  topicTag: 'Inspect',
+                  stayOnTurn: true,
+                  label: 'Examine the charred shift tally beside the firepit',
+                  skill: 'society',
+                  dc: 14,
+                  isSecret: true,
+                  setsFlag: 'cairn_campfire_intel',
+                  outcomes: {
+                    criticalSuccess:
+                      'The surviving lines warn: “Watch the central brass guardian’s steam vent—its halberd reaches far across the circular stone dais! Factor Korvyn is already prepping the lower Sanctum.”',
+                    success:
+                      'You make out a hasty scribbled warning about the clockwork guardian’s long halberd reach and steam vents.',
+                    failure:
+                      'Only singed supply counts for rope, crowbars, and lamp oil remain legible.',
+                    criticalFailure:
+                      'The charred note appears to claim all ancient guardians inside Tower Seven have already been safely dismantled.',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-cairn-banners',
+            label: 'Tattered Chelish Siege Standards',
+            subtitle: 'Eastern Battlement',
+            kind: 'event',
+            xPct: 84,
+            yPct: 27,
+            eventText:
+              'Ragged crimson standards hang limp along the shattered eastern battlement—relics of an ancient failed siege against Absalom’s impenetrable walls.',
+            inlineDialogue: {
+              greeting:
+                'As your squad approaches the weathered battlements, the wind carries a faint harmonic thrum straight up from the bedrock beneath the tower.',
+              options: [
+                {
+                  id: 'banner-history',
+                  topicTag: 'Wayfinder Resonance',
+                  stayOnTurn: true,
+                  label: 'Hold your Wayfinder against the humming battlement stone',
+                  skill: 'arcana',
+                  dc: 14,
+                  isSecret: true,
+                  setsFlag: 'seed_noticed_hum',
+                  noticesSeedId: 'seed-starstone-hum',
+                  outcomes: {
+                    criticalSuccess:
+                      'Your Wayfinder vibrates like a struck tuning fork—this tower’s foundations were quarried directly atop an Azlanti ley-conduit connected to the Starstone itself!',
+                    success:
+                      'The compass needle locks dead-center on the hatchway inside Tower Seven, echoing a distant subterranean chime.',
+                    failure:
+                      'The breeze rattles the tattered cloth; if magic lingers here, it lies deeper underground.',
+                    criticalFailure:
+                      'The vibration feels like harmless wind resonance whistling through cracked Chelish masonry.',
+                  },
+                },
+              ],
+            },
+          },
+          {
+            id: 'mk-cairn-hatch',
+            label: 'Pried-Open Azlanti Hatchway',
+            subtitle: 'Descend into the Tower Seven Cellar (Act III)',
+            kind: 'climax',
+            xPct: 55,
+            yPct: 26,
+            targetNodeId: 'node-tower-cellar-conv',
+            eventText:
+              'Warm amber lantern light spills up through the pried brass hatch inside the circular ruin. Clanking clockwork gears and crisp Aspis commands echo from the cellar below—descend when ready!',
+          },
+        ],
+      },
+      nextNodeId: 'node-tower-cellar-conv',
+      nextLabel: 'Descend into the Tower Seven Cellar (Act III)',
+    },
+
+    'node-tower-cellar-conv': {
+      id: 'node-tower-cellar-conv',
+      type: 'conversation',
+      title: 'Act III · Threshold of the Sunken Vault',
+      location: 'Upper Antechamber Stair, Siege Tower Seven',
+      backdropUrl: sunkenVaultMap,
+      introNarration:
+        'Descending the spiral stair beneath the pried brass hatch, you emerge onto an arched stone landing overlooking the Sunken Starstone Antechamber. Below, four iron wall sconces flicker across a circular runic dais where a towering brass Clockwork Warden grinds its halberd. At the far doorway stands a sleek man in a burgundy coat pinned with a brass serpent—Factor Korvyn—barking final orders to his vanguard before slipping deeper into the Sanctum.',
+      startTurnId: 'cellar-1',
+      returnNodeId: 'node-vault-combat',
+      nextNodeId: 'node-vault-combat',
+      turns: {
+        'cellar-1': {
+          id: 'cellar-1',
+          speakerName: 'Factor Korvyn',
+          speakerRole: 'Aspis Consortium Field Overseer',
+          isTopicHub: true,
+          hubPrompt: 'Press Korvyn for answers or rattle his crew before the Antechamber battle begins.',
+          text: '“Well, well—Valsin’s fresh initiates made it past my roadblock. Impressive! Sadly, you’re an hour too late. The upper guardian is already awake, and the real prize lies in the Calibration Sanctum below. Stay up here and entertain my vanguard while I finish harvesting the core!”',
+          options: [
+            {
+              id: 'cellar-ask-astrolabe',
+              topicTag: 'Interrogate',
+              stayOnTurn: true,
+              label: '“Who hired the Aspis Consortium—and what does the Split Brass Astrolabe mean?”',
+              tone: 'Sharp',
+              outcomes: {
+                success:
+                  'Korvyn’s smooth smirk twitches for half a heartbeat. “My, my—someone’s been snooping around the Wall of Names. Let’s just say our client in the Mana Wastes pays twice what the Grand Lodge offers, and they don’t bury First Age wonders in dusty basements.”',
+              },
+            },
+            {
+              id: 'cellar-rattle-crew',
+              topicTag: 'Undermine Morale',
+              stayOnTurn: true,
+              label: 'Call out that Korvyn is leaving his own crew behind as bait for a mindless clockwork!',
+              tone: 'Persuasive',
+              skill: 'intimidation',
+              dc: 15,
+              setsFlag: 'korvyn_morale_shaken',
+              outcomes: {
+                criticalSuccess:
+                  'The Aspis crossbowman and duelist trade uneasy glances as Korvyn steps backward through the inner arch—you have fractured their trust in their overseer!',
+                success:
+                  'Your sharp taunt lands; several hirelings hesitate as Korvyn slips toward the lower stair.',
+                failure:
+                  'Korvyn chuckles coldly. “Nice try, Pathfinders—my crew knows who signs their hazard pay.”',
+              },
+            },
+            {
+              id: 'cellar-breach',
+              topicTag: 'Engage Vanguard',
+              concludesConversation: true,
+              label: 'Drop into the Antechamber — Break Through the Aspis Vanguard & Clockwork Warden!',
+              tone: 'Heroic',
+              outcomes: {
+                success:
+                  'Korvyn sweeps through the inner blast arch as the Clockwork Warden’s steam valves shriek and the Aspis vanguard leaps onto the raised Starstone dais!',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-vault-combat': {
+      id: 'node-vault-combat',
+      type: 'combat',
+      title: 'The Sunken Starstone Antechamber',
+      location: 'Upper Vault Beneath Siege Tower Seven',
+      encounter: VAULT_CLIMAX_ENCOUNTER,
+      victoryFlag: 'vault_relay_recovered',
+      victoryNarration:
+        'With a final shriek of escaping steam, the Cairn Clockwork Warden crashes onto the circular Starstone dais and the Aspis vanguard yields. Across the northern wall, the heavy Azlanti blast doors stand cracked ajar—spilling cool azure light and a deep harmonic hum from the Calibration Gallery below. Patch your wounds with 10-Minute Recovery before pursuing Factor Korvyn!',
+      noticesSeedOnVictoryId: 'seed-starstone-hum',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-inner-sanctum-explore',
+    },
+
+    'node-inner-sanctum-explore': {
+      id: 'node-inner-sanctum-explore',
+      type: 'exploration',
+      title: 'The Azlanti Calibration Gallery',
+      location: 'Deep Vault Passage · Beneath Siege Tower Seven',
+      backdropUrl: azlantiSanctumMap,
+      narration:
+        'A winding marble stair descends from the Sunken Antechamber into a narrow circular gallery lined with humming glass conduits and overturned Aspis worktables. Through the gilded archway ahead glows the central Resonance Sanctum where Factor Korvyn is overloading an Azlanti crystal construct. Before breaching the final chamber, inspect the calibration consoles, Korvyn’s field desk, and the ancient maintenance alcove (and use 10-Minute Recovery if anyone is still bruised).',
+      allowExplorationActivityPick: true,
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Inspect at least 1 feature in the Calibration Gallery before breaching the Resonance Sanctum.',
+      hotspots: [
+        {
+          id: 'hs-sanctum-pylons',
+          label: 'Rebalance the Harmonic Pylon Shunt (Arcana / Crafting)',
+          description: 'Bleed off excess charge from the crystal power conduits feeding the Resonance Sanctum ahead.',
+          skill: 'arcana',
+          dc: 15,
+          setFlagOnSuccess: 'sanctum_pylons_stabilized',
+          outcomes: {
+            criticalSuccess:
+              'You align three rotating brass rings in perfect First Age cadence! Blue arcs subside down the hall—the Overcharged Resonance Construct ahead loses its physical resistance!',
+            success:
+              'You vent the surge cleanly through the grounding conduit, stripping the Resonance Construct’s physical shielding!',
+            failure:
+              'Sparks snap back across your gauntlets as the brass shunt locks stubbornly in place.',
+          },
+        },
+        {
+          id: 'hs-korvyn-ledger',
+          label: 'Examine Korvyn’s Open Field Ledger',
+          description: 'Skim the wax-stamped manifests and cipher notes left on the Aspis worktable.',
+          skill: 'society',
+          dc: 15,
+          isSecret: true,
+          setFlagOnSuccess: 'seed_noticed_astrolabe',
+          noticesSeedId: 'seed-split-astrolabe',
+          outcomes: {
+            criticalSuccess:
+              'Stamped inside the leather cover is a clean impression of the Split Brass Astrolabe beside a ciphered shipping route bound for Alkenstar—naming a buyer only as “The Horologist.”',
+            success:
+              'A quick glance reveals Alkenstar shipping codes paired with a tiny embossed Split Brass Astrolabe mark.',
+            failure:
+              'Most entries are dry wage tallies and rations for a dozen hired sappers.',
+            criticalFailure:
+              'You interpret the cipher as a routine Chelish tax ledger from a century ago.',
+          },
+        },
+        {
+          id: 'hs-azlanti-cache',
+          label: 'Pop the Emergency Field-Med & Talisman Niche',
+          description: 'An Aspis supply chest sits half-latched beside the wall conduit.',
+          skill: 'thievery',
+          dc: 14,
+          setFlagOnSuccess: 'sanctum_cache_claimed',
+          lootFound: {
+            name: 'Lesser Healing Potion',
+            gpValue: 12,
+            description: 'Salvaged from Korvyn’s reserve medical kit before the final clash (2d8+5 HP).',
+          },
+          outcomes: {
+            criticalSuccess:
+              'You flick the brass tumbler open cleanly without a sound and claim a crisp Lesser Healing Potion for the final showdown!',
+            success:
+              'You pry the latch cleanly and recover a Lesser Healing Potion from the velvet tray.',
+            failure:
+              'The spring-lock jams tight—no time to force it while Korvyn is powering up the core ahead.',
+          },
+        },
+      ],
+      nextNodeId: 'node-sanctum-boss-combat',
+      nextLabel: 'Breach the Resonance Sanctum — Confront Factor Korvyn!',
+    },
+
+    'node-sanctum-boss-combat': {
+      id: 'node-sanctum-boss-combat',
+      type: 'combat',
+      title: 'Climax: The Azlanti Resonance Sanctum',
+      location: 'Heart of Siege Tower Seven, The Cairnlands',
+      encounter: AZLANTI_SANCTUM_ENCOUNTER,
+      victoryFlag: 'sanctum_climax_won',
+      victoryNarration:
+        'As the Overcharged Resonance Construct dims into silence and Factor Korvyn drops his gilded rapier across the astrolabe rings, the blinding cyan arcs settle into a steady, cathedral-like golden glow. Your four Wayfinders ring softly in harmony with the ancient relay core.',
+      noticesSeedOnVictoryId: 'seed-starstone-hum',
+      allowPostCombatRecovery: false,
+      nextNodeId: 'node-victory-parley',
+    },
+
+    'node-victory-parley': {
+      id: 'node-victory-parley',
+      type: 'conversation',
+      title: 'The Resonance Core & Captured Factor',
+      location: 'Azlanti Resonance Sanctum, Beneath Siege Tower Seven',
+      backdropUrl: azlantiSanctumMap,
+      introNarration:
+        'Smoke curls from spent flasks as the dust settles across the glowing brass astrolabe dais. Factor Korvyn leans gingerly against an octagonal pillar with his hands raised, nursing a bruised shoulder, while the ancient Starstone Resonance Core hovers steadily in its cradle—awaiting your squad’s decision.',
+      startTurnId: 'epilogue-1',
+      returnNodeId: 'node-debrief',
+      nextNodeId: 'node-debrief',
+      turns: {
+        'epilogue-1': {
+          id: 'epilogue-1',
+          speakerName: 'Factor Korvyn',
+          speakerRole: 'Captured Aspis Overseer',
+          isTopicHub: true,
+          hubPrompt: 'Question Korvyn before deciding how your newly minted Pathfinders secure the Resonance Core.',
+          text: '“Alright, alright—hands up! You win, Pathfinders. Keep your blades sheathed and I’ll walk quietly to Absalom’s Watch. Though between you and me… you have no idea what kind of hornet’s nest you just poked beneath this city.”',
+          options: [
+            {
+              id: 'epi-question-buyer',
+              topicTag: 'Interrogate Korvyn',
+              stayOnTurn: true,
+              label: '“Who paid for this core, and why did they want an Azlanti relay from the Cairnlands?”',
+              tone: 'Pressing',
+              skill: 'diplomacy',
+              dc: 15,
+              setsFlag: 'korvyn_interrogated',
+              noticesSeedId: 'seed-alkenstar-pyrite',
+              outcomes: {
+                criticalSuccess:
+                  'Korvyn sighs and taps his split-coin charm. “Never saw their face—only letters sealed in Alkenstar pyrite wax and stamped with a split brass astrolabe. They didn’t want the gold; they wanted the resonance coordinates pointing toward three other dormant vaults across the Inner Sea.”',
+                success:
+                  'Korvyn shrugs reluctantly. “An anonymous buyer paying in Alkenstar gold. They told us this relay was only the first tuning fork in a much larger network.”',
+                failure:
+                  'Korvyn gives a tight, bruised smile. “Do I look eager to get assassinated in an Absalom jail cell? Ask your Venture-Captain—maybe his archives know more than they tell initiates.”',
+              },
+            },
+            {
+              id: 'epi-archive-choice',
+              topicTag: 'Grand Archive Protocol',
+              label: 'Carefully catalog the astrolabe harmonics and carry the Wayfinder Core intact to the Grand Archive',
+              tone: 'Scholarly',
+              setsFlag: 'relay_secured_archive',
+              concludesConversation: true,
+              outcomes: {
+                success:
+                  'You sketch every rune ring into your Confirmation journals before cradling the warm brass core safely in velvet—an exemplary report for Master Kreighton Shaine and the Grand Archive.',
+              },
+            },
+            {
+              id: 'epi-seal-choice',
+              topicTag: 'Vigilant Seal Protocol',
+              label: 'Dampen the Starstone conduit permanently so no rival faction can tap it again',
+              tone: 'Cautious',
+              setsFlag: 'relay_sealed_vigilant',
+              concludesConversation: true,
+              outcomes: {
+                success:
+                  'You reverse the four crystal shunts until the sanctum’s hum fades safely to silence, securing the core and locking the ancient conduit away from reckless hands.',
+              },
+            },
+            {
+              id: 'epi-horizon-choice',
+              topicTag: 'Horizon Hunters Protocol',
+              label: 'Attune your squad’s Wayfinders to the relay’s resonance before lifting the core',
+              tone: 'Adventurous',
+              setsFlag: 'relay_attuned_horizon',
+              noticesSeedId: 'seed-starstone-hum',
+              concludesConversation: true,
+              outcomes: {
+                success:
+                  'For a breathtaking second, all four of your Wayfinders chime in clear golden unison—imprinting a faint directional bearing toward the distant southern seas before the core settles quietly in your pack.',
+              },
+            },
+          ],
+        },
+      },
+    },
+
+    'node-debrief': {
+      id: 'node-debrief',
+      type: 'debrief',
+      title: 'The Confirmation Toast at Skyreach',
+      location: 'Grand Lodge of Absalom',
+      baseSummary:
+        'Under the warm lamps of Skyreach Hall, Venture-Captain Ambrus Valsin and the Three Deans formally confirm your four initiates as full Pathfinder Society Field Agents! From your decisive investigations across Absalom and the Cairnlands Causeway ambush to the dual victory beneath Siege Tower Seven and the capture of Factor Korvyn, your field notes are inked proudly into the Pathfinder Chronicles.',
+      xpAward: 500,
+      goldAwardPerPc: 25,
+      reputationAward: 4,
+      factionAffected: 'Grand Archive',
+      nextArcTeaser:
+        'Your newly confirmed Pathfinders have earned their Wayfinders—and the mysteries unearthed beneath Siege Tower Seven point far beyond Absalom’s walls.',
+    },
+  },
+};
+
+export const STANDALONE_ENCOUNTERS: CombatEncounterData[] = [
+  SPARRING_YARD_ENCOUNTER,
+  CAIRNLANDS_CAUSEWAY_ENCOUNTER,
+  VAULT_CLIMAX_ENCOUNTER,
+  AZLANTI_SANCTUM_ENCOUNTER,
+  PUDDLES_DOCKS_ENCOUNTER,
+];
+
+export function createInitialCampaignState(): CampaignState {
+  const roster = createStarterRoster();
+  return {
+    id: 'camp-starstone-echoes',
+    campaignTitle: 'Chronicles of the Starstone Echoes',
+    arcTitle: 'Act I · The Absalom Confirmation',
+    currentAct: 1,
+    lodgeName: 'Grand Lodge of Absalom',
+    ventureCaptain: 'Venture-Captain Ambrus Valsin',
+    overarchingPlot:
+      'Four new Pathfinder Society initiates earn their Wayfinders in Absalom and take their first steps into the wider Inner Sea.',
+    worldFlags: [],
+    foreshadowingLedger: INITIAL_FORESHADOWING_SEEDS,
+    factionReputation: {
+      "Envoy's Alliance": 2,
+      'Grand Archive': 4,
+      'Horizon Hunters': 2,
+      'Radiant Oath': 2,
+      'Verdant Wheel': 1,
+      'Vigilant Seal': 2,
+    },
+    knownNpcs: [
+      {
+        id: 'npc-ambrus-valsin',
+        name: 'Venture-Captain Ambrus Valsin',
+        role: 'Chamberlain of the Grand Lodge',
+        faction: 'Pathfinder Society',
+        attitude: 'Friendly',
+        summary: 'Demanding but fiercely loyal commander who oversees initiate Confirmations and tracks every field report.',
+        portraitUrl: npcAmbrusValsin,
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-marcos',
+        name: 'Marcos Farabellus',
+        role: 'Master of Swords',
+        faction: 'Pathfinder Society',
+        attitude: 'Friendly',
+        summary: 'Boisterous veteran who teaches battlefield teamwork, flanking, and survival.',
+        portraitUrl: npcMarcosFarabellus,
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-kreighton',
+        name: 'Kreighton Shaine',
+        role: 'Master of Scrolls',
+        faction: 'Pathfinder Society',
+        attitude: 'Friendly',
+        summary: 'Eccentric elven chronicler obsessed with Azlanti history and careful field notes.',
+        portraitUrl: npcKreightonShaine,
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-sorrina',
+        name: 'Sorrina Westyr',
+        role: 'Master of Spells',
+        faction: 'Pathfinder Society',
+        attitude: 'Indifferent',
+        summary: 'Calm oread arcanist watching strange magical tremors around the Starstone.',
+        recognizedCharacters: {},
+      },
+      {
+        id: 'npc-tessa-vane',
+        name: 'Archivist Tessa Vane',
+        role: 'Grand Archive Specialist',
+        faction: 'Grand Archive',
+        attitude: 'Indifferent',
+        summary: 'Sharp-tongued Azlanti scholar guarding First Age blueprints in the Petal District.',
+        portraitUrl: npcTessaVane,
+        recognizedCharacters: {
+          'iconic-ezren': 'Remembers debating First Age astrolabe calibration with Ezren.',
+        },
+      },
+      {
+        id: 'npc-dalen',
+        name: 'Dalen Korr',
+        role: 'Cairnlands Quartermaster',
+        faction: 'Horizon Hunters',
+        attitude: 'Indifferent',
+        summary: 'Weathered Cairnlands scout who knows the ruined siege castles north of Absalom.',
+        recognizedCharacters: {},
+      },
+    ],
+    roster,
+    activePartyIds: roster.slice(0, 4).map((c) => c.id),
+    sessions: [INITIAL_SESSION_ONE],
+    completedSessions: [],
+    activeSessionId: null,
+    treasuryGp: 24,
+    vaultItems: [],
+    downtimeLog: [],
+    campaignArc: STARSTONE_ECHOES_ROADMAP,
+  };
+}

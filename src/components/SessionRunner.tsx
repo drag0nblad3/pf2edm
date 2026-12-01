@@ -1,0 +1,2415 @@
+import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Award,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Coins,
+  Compass,
+  Copy,
+  Heart,
+  MessageSquare,
+  Package,
+  RotateCcw,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
+import {
+  CampaignState,
+  CharacterSheet,
+  CompletedSessionRecord,
+  ConsumableItem,
+  ConversationScene,
+  DebriefScene,
+  ExplorationActivity,
+  ExplorationScene,
+  HubLead,
+  HubScene,
+  PerCharacterSessionDelta,
+  SessionCompletionExtras,
+  SessionModule,
+  SkillKey,
+} from '../types/pf2e';
+import {
+  degreeLabel,
+  evaluateDegreeOfSuccess,
+  formatMod,
+  getBestPcForSkill,
+  rollD20,
+  rollFormula,
+  rollSecretCheck,
+} from '../lib/pf2eRules';
+import { playSfx } from '../lib/sfx';
+import { InfluenceSubsystem } from './InfluenceSubsystem';
+import { ChaseSubsystem } from './ChaseSubsystem';
+import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
+import { ExplorationMapBoard } from './ExplorationMapBoard';
+import { buildChatHandoffPacket } from '../lib/handoffPacket';
+import { NPC_PORTRAITS } from '../data/initialCampaign';
+import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
+import { getCharacterInitials } from '../lib/portraitRenderer';
+import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
+
+interface XpLedgerEntry {
+  id: string;
+  label: string;
+  xp: number;
+  category: 'combat' | 'accomplishment' | 'discovery';
+}
+
+const STARTING_STIPEND_GP = 24;
+const OUTFITTER_NODE_IDS = new Set([
+  'node-arrival-absalom',
+  'node-valsin-oath',
+  'node-sparring-conv',
+  'node-lodge-absalom-hub',
+  'node-masters-influence',
+  'node-teahouse-conv',
+  'node-teahouse-influence',
+  'node-apothecary',
+  'node-docks-conv',
+  'node-precipice-chase',
+]);
+
+interface ConvLogEntry {
+  speaker: string;
+  speakerRole?: string;
+  npcId?: string;
+  text: string;
+  isSecret?: boolean;
+  isNarrator?: boolean;
+  isPc?: boolean;
+  hubPrompt?: string;
+}
+
+const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {
+  const entries: ConvLogEntry[] = [];
+  if (node.introNarration?.trim()) {
+    entries.push({ speaker: 'Scene', text: node.introNarration, isNarrator: true });
+  }
+  const startTurn = node.turns[node.startTurnId];
+  if (startTurn) {
+    entries.push({
+      speaker: startTurn.speakerName,
+      speakerRole: startTurn.speakerRole,
+      npcId: node.npcId,
+      text: startTurn.text,
+      hubPrompt: startTurn.isTopicHub ? startTurn.hubPrompt : undefined,
+    });
+  }
+  return entries;
+};
+
+interface SessionRunnerProps {
+  campaign: CampaignState;
+  session: SessionModule;
+  party: CharacterSheet[];
+  onUpdateExplorationActivity: (pcId: string, activity: ExplorationActivity) => void;
+  onCompleteSession: (
+    record: CompletedSessionRecord,
+    newFlags: string[],
+    noticedSeedIds: string[],
+    reputationGain: { faction: DebriefScene['factionAffected']; amount: number },
+    survivingHp: Record<string, number>,
+    extras: SessionCompletionExtras
+  ) => void;
+  onExitToLodge: () => void;
+}
+
+const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
+  'Scout',
+  'Avoid Notice',
+  'Detect Magic',
+  'Investigate',
+  'Search',
+  'Defend',
+];
+
+const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
+
+interface SavedSessionProgress {
+  schemaVersion?: number;
+  currentNodeId: string;
+  visitedNodes: string[];
+  visitedLeadIds: string[];
+  timeSegmentsUsed: number;
+  sessionFlags: string[];
+  noticedSeeds: string[];
+  adjudicationNotes: string[];
+  consumablesUsedByPc: Record<string, string[]>;
+  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string }>;
+  partyHp: Record<string, number>;
+  partyFocus: Record<string, number>;
+  hotspotResults: Record<string, string>;
+  convTurnId: string | null;
+  convTranscript: ConvLogEntry[];
+  convCompleted: boolean;
+  askedOptionIds: string[];
+  discoveredMarkerIds?: string[];
+  xpLedger?: XpLedgerEntry[];
+  goldPurseGp?: number;
+  purchasedConsumablesByPc?: Record<string, ConsumableItem[]>;
+}
+
+function sessionProgressKey(campaignId: string, sessionId: string): string {
+  return `${SESSION_PROGRESS_PREFIX}${campaignId}:${sessionId}`;
+}
+
+function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
+  try {
+    const scopedRaw = localStorage.getItem(sessionProgressKey(campaignId, session.id));
+    const raw =
+      scopedRaw ??
+      (campaignId === 'camp-starstone-echoes'
+        ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)
+        : null);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedSessionProgress;
+    if (
+      parsed &&
+      (parsed.schemaVersion ?? 0) === (session.schemaVersion ?? 0) &&
+      parsed.currentNodeId &&
+      session.nodes[parsed.currentNodeId]
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function clearSessionProgress(campaignId: string, sessionId: string) {
+  try {
+    const scopedKey = sessionProgressKey(campaignId, sessionId);
+    localStorage.removeItem(scopedKey);
+    if (campaignId === 'camp-starstone-echoes') {
+      localStorage.removeItem(`${SESSION_PROGRESS_PREFIX}${sessionId}`);
+    }
+    const subPrefix = `${scopedKey}:`;
+    const legacyPrefix = campaignId === 'camp-starstone-echoes' ? `${SESSION_PROGRESS_PREFIX}${sessionId}:` : null;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(subPrefix) || (legacyPrefix && k.startsWith(legacyPrefix)))) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+interface SceneErrorBoundaryProps {
+  sceneKey: string;
+  onRecoverToHub?: () => void;
+  children: ReactNode;
+}
+
+interface SceneErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBoundaryState> {
+  constructor(props: SceneErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error): SceneErrorBoundaryState {
+    return { hasError: true, message: error?.message || 'An unexpected scene error occurred.' };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Prevent scene render errors from bubbling up and wiping the active session
+  }
+
+  componentDidUpdate(prevProps: SceneErrorBoundaryProps) {
+    if (prevProps.sceneKey !== this.props.sceneKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl bg-[#1A1F2B] border border-[#E26A66]/45 p-5 space-y-3">
+          <div className="flex items-center gap-2 text-[#E26A66] font-display font-bold text-base">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Scene Interrupted — Progress Preserved</span>
+          </div>
+          <p className="text-xs text-[#B4BAC6]">
+            {this.state.message} Your session progress and earned flags are safely saved.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false, message: '' })}
+              className="px-3.5 py-2 rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
+            >
+              Retry Scene
+            </button>
+            {this.props.onRecoverToHub && (
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false, message: '' });
+                  this.props.onRecoverToHub?.();
+                }}
+                className="px-3.5 py-2 rounded-md bg-white/10 text-[#F3F4F6] text-xs font-semibold cursor-pointer"
+              >
+                Return to District Hub
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export const SessionRunner: React.FC<SessionRunnerProps> = ({
+  campaign,
+  session,
+  party,
+  onUpdateExplorationActivity,
+  onCompleteSession,
+  onExitToLodge,
+}) => {
+  const savedProgress = loadSessionProgress(campaign.id, session);
+  const { longPressProps } = useInspect();
+
+  const [currentNodeId, setCurrentNodeId] = useState<string>(
+    () => savedProgress?.currentNodeId ?? session.startNodeId
+  );
+  const [visitedNodes, setVisitedNodes] = useState<string[]>(
+    () => savedProgress?.visitedNodes ?? [session.startNodeId]
+  );
+  const [visitedLeadIds, setVisitedLeadIds] = useState<string[]>(
+    () => savedProgress?.visitedLeadIds ?? []
+  );
+  const [timeSegmentsUsed, setTimeSegmentsUsed] = useState<number>(
+    () => savedProgress?.timeSegmentsUsed ?? 0
+  );
+  const [sessionFlags, setSessionFlags] = useState<string[]>(
+    () => savedProgress?.sessionFlags ?? [...campaign.worldFlags]
+  );
+  const [noticedSeeds, setNoticedSeeds] = useState<string[]>(
+    () => savedProgress?.noticedSeeds ?? []
+  );
+  const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>(
+    () => savedProgress?.adjudicationNotes ?? []
+  );
+  const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>(
+    () => savedProgress?.consumablesUsedByPc ?? {}
+  );
+  const [lootFound, setLootFound] = useState<
+    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string }>
+  >(() => savedProgress?.lootFound ?? []);
+  const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
+    const defaults = Object.fromEntries(party.map((p) => [p.id, p.maxHp]));
+    return savedProgress?.partyHp ? { ...defaults, ...savedProgress.partyHp } : defaults;
+  });
+  const [partyFocus, setPartyFocus] = useState<Record<string, number>>(() => {
+    const defaults = Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax]));
+    return savedProgress?.partyFocus ? { ...defaults, ...savedProgress.partyFocus } : defaults;
+  });
+  const [showRecoveryBar, setShowRecoveryBar] = useState(false);
+  const [recoveryLog, setRecoveryLog] = useState<string[]>([]);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+
+  // Exploration & Conversation Agent Selection ('auto' defaults to highest skill bonus)
+  const [selectedPcId, setSelectedPcId] = useState<string>('auto');
+  const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
+    () => savedProgress?.hotspotResults ?? {}
+  );
+  const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
+    () => savedProgress?.discoveredMarkerIds ?? []
+  );
+  const [xpLedger, setXpLedger] = useState<XpLedgerEntry[]>(
+    () => savedProgress?.xpLedger ?? []
+  );
+  const [goldPurseGp, setGoldPurseGp] = useState<number>(
+    () => savedProgress?.goldPurseGp ?? campaign.treasuryGp ?? STARTING_STIPEND_GP
+  );
+  const [purchasedConsumablesByPc, setPurchasedConsumablesByPc] = useState<
+    Record<string, ConsumableItem[]>
+  >(() => savedProgress?.purchasedConsumablesByPc ?? {});
+  const [showOutfitter, setShowOutfitter] = useState(false);
+  const [outfitterPcId, setOutfitterPcId] = useState<string>(() => party[0]?.id ?? '');
+  const [showXpDrawer, setShowXpDrawer] = useState(false);
+
+  const awardXp = (entry: XpLedgerEntry) => {
+    setXpLedger((prev) => (prev.some((e) => e.id === entry.id) ? prev : [...prev, entry]));
+  };
+
+  const totalEarnedXp = xpLedger.reduce((sum, e) => sum + e.xp, 0);
+
+  const handleDiscoverMarker = (markerId: string) => {
+    setDiscoveredMarkerIds((prev) => {
+      if (prev.includes(markerId)) return prev;
+      awardXp({
+        id: `xp-discover-${markerId}`,
+        label: 'Hidden Waypoint Discovered',
+        xp: 10,
+        category: 'discovery',
+      });
+      return [...prev, markerId];
+    });
+  };
+
+  const handleBuySupply = (item: OutfitterSupplyItem, targetPcId: string) => {
+    if (goldPurseGp < item.priceGp) return;
+    setGoldPurseGp((g) => g - item.priceGp);
+    setPurchasedConsumablesByPc((prev) => {
+      const existing = prev[targetPcId] ?? [];
+      const newConsumable: ConsumableItem = {
+        id: `bought-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        quantity: 1,
+        usedThisSession: 0,
+        ...item.template,
+      };
+      return {
+        ...prev,
+        [targetPcId]: [...existing, newConsumable],
+      };
+    });
+    playSfx('click');
+  };
+
+  const handleRefundSupply = (targetPcId: string, consumableId: string) => {
+    const existing = purchasedConsumablesByPc[targetPcId] ?? [];
+    const target = existing.find((c) => c.id === consumableId);
+    if (!target) return;
+    const refund = target.priceGp ?? 0;
+    setGoldPurseGp((g) => g + refund);
+    setPurchasedConsumablesByPc((prev) => ({
+      ...prev,
+      [targetPcId]: (prev[targetPcId] ?? []).filter((c) => c.id !== consumableId),
+    }));
+    playSfx('click');
+  };
+
+  // Multi-Turn & Multi-Topic Conversation State (Unified Chat Log)
+  const [convTurnId, setConvTurnId] = useState<string | null>(() => {
+    if (savedProgress) return savedProgress.convTurnId;
+    const startNode = session.nodes[session.startNodeId];
+    return startNode?.type === 'conversation' ? startNode.startTurnId : null;
+  });
+  const [convTranscript, setConvTranscript] = useState<ConvLogEntry[]>(() => {
+    if (savedProgress) return savedProgress.convTranscript;
+    const startNode = session.nodes[session.startNodeId];
+    return startNode?.type === 'conversation' ? buildInitialConvLog(startNode) : [];
+  });
+  const [convCompleted, setConvCompleted] = useState<boolean>(
+    () => savedProgress?.convCompleted ?? false
+  );
+  const [askedOptionIds, setAskedOptionIds] = useState<string[]>(
+    () => savedProgress?.askedOptionIds ?? []
+  );
+  const convLogEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Collapsible UI Sections (compact defaults to reduce scrolling)
+  const [showSquadDossier, setShowSquadDossier] = useState(false);
+  const [showExplorationBar, setShowExplorationBar] = useState(false);
+  const [showDebriefDeltas, setShowDebriefDeltas] = useState(true);
+  const [showHubLeadCards, setShowHubLeadCards] = useState(true);
+  const [showSceneProse, setShowSceneProse] = useState(true);
+
+  // Debrief Copy feedback
+  const [copiedHandoff, setCopiedHandoff] = useState(false);
+
+  // Auto-save active session progress so switching tabs, pausing, or refreshing never restarts the session
+  useEffect(() => {
+    try {
+      const payload: SavedSessionProgress = {
+        schemaVersion: session.schemaVersion ?? 0,
+        currentNodeId,
+        visitedNodes,
+        visitedLeadIds,
+        timeSegmentsUsed,
+        sessionFlags,
+        noticedSeeds,
+        adjudicationNotes,
+        consumablesUsedByPc,
+        lootFound,
+        partyHp,
+        partyFocus,
+        hotspotResults,
+        convTurnId,
+        convTranscript,
+        convCompleted,
+        askedOptionIds,
+        discoveredMarkerIds,
+        xpLedger,
+        goldPurseGp,
+        purchasedConsumablesByPc,
+      };
+      localStorage.setItem(sessionProgressKey(campaign.id, session.id), JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    campaign.id,
+    session.id,
+    session.schemaVersion,
+    currentNodeId,
+    visitedNodes,
+    visitedLeadIds,
+    timeSegmentsUsed,
+    sessionFlags,
+    noticedSeeds,
+    adjudicationNotes,
+    consumablesUsedByPc,
+    lootFound,
+    partyHp,
+    partyFocus,
+    hotspotResults,
+    convTurnId,
+    convTranscript,
+    convCompleted,
+    askedOptionIds,
+    discoveredMarkerIds,
+    xpLedger,
+    goldPurseGp,
+    purchasedConsumablesByPc,
+  ]);
+
+  const handleRestartSession = () => {
+    clearSessionProgress(campaign.id, session.id);
+    const startNode = session.nodes[session.startNodeId];
+    setCurrentNodeId(session.startNodeId);
+    setVisitedNodes([session.startNodeId]);
+    setVisitedLeadIds([]);
+    setTimeSegmentsUsed(0);
+    setSessionFlags([...campaign.worldFlags]);
+    setNoticedSeeds([]);
+    setAdjudicationNotes([]);
+    setConsumablesUsedByPc({});
+    setLootFound([]);
+    setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.maxHp])));
+    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+    setHotspotResults({});
+    setDiscoveredMarkerIds([]);
+    setXpLedger([]);
+    setGoldPurseGp(campaign.treasuryGp ?? STARTING_STIPEND_GP);
+    setPurchasedConsumablesByPc({});
+    setShowOutfitter(false);
+    setShowXpDrawer(false);
+    setConvTurnId(startNode?.type === 'conversation' ? startNode.startTurnId : null);
+    setConvTranscript(startNode?.type === 'conversation' ? buildInitialConvLog(startNode) : []);
+    setConvCompleted(false);
+    setAskedOptionIds([]);
+    setShowRecoveryBar(false);
+    setConfirmRestart(false);
+  };
+
+  const currentNode = session.nodes[currentNodeId];
+  const isAutoBest = selectedPcId === 'auto';
+  const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
+
+  const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
+    if (isAutoBest) {
+      if (skill) return getBestPcForSkill(party, skill) ?? party[0];
+      if (bgKeyword) {
+        const kw = bgKeyword.toLowerCase();
+        const match = party.find((pc) =>
+          `${pc.background} ${pc.backgroundSummary} ${pc.personalHooks} ${pc.className}`
+            .toLowerCase()
+            .includes(kw)
+        );
+        if (match) return match;
+      }
+      return party[0];
+    }
+    return activePc;
+  };
+
+  useEffect(() => {
+    if (currentNode?.type === 'conversation') {
+      convLogEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [convTranscript.length, currentNode?.type]);
+
+  const renderAvatar = (
+    src: string | null | undefined,
+    name: string,
+    color: string,
+    className: string
+  ) =>
+    src ? (
+      <img
+        src={src}
+        alt={name}
+        referrerPolicy="no-referrer"
+        className={`${className} object-cover object-top bg-[#1A1F2B]`}
+      />
+    ) : (
+      <div
+        className={`${className} flex items-center justify-center font-display font-bold text-[10px] text-[#F3F4F6]`}
+        style={{ backgroundColor: color || '#2A3347' }}
+      >
+        {getCharacterInitials(name)}
+      </div>
+    );
+
+  const resolveNpcPortrait = (npcId?: string, speakerName?: string): string | null => {
+    const cleanName = speakerName?.trim().toLowerCase() ?? '';
+    if (npcId) {
+      const fromKnown = campaign.knownNpcs.find((n) => n.id === npcId)?.portraitUrl;
+      if (fromKnown) return fromKnown;
+      if (NPC_PORTRAITS[npcId]) return NPC_PORTRAITS[npcId];
+    }
+    if (cleanName) {
+      const byName = campaign.knownNpcs.find(
+        (n) => n.name.toLowerCase() === cleanName || cleanName.includes(n.name.toLowerCase())
+      )?.portraitUrl;
+      if (byName) return byName;
+      if (NPC_PORTRAITS[cleanName]) return NPC_PORTRAITS[cleanName];
+      const partialKey = Object.keys(NPC_PORTRAITS).find((k) => cleanName.includes(k));
+      if (partialKey) return NPC_PORTRAITS[partialKey];
+    }
+    return null;
+  };
+
+  // Subtier scaling based on average level vs session.subtierSplit
+  const avgLevel = party.reduce((s, p) => s + p.level, 0) / Math.max(1, party.length);
+  const subtierTemplate: 'none' | 'weak' | 'elite' =
+    session.subtierSplit && avgLevel < session.subtierSplit
+      ? 'weak'
+      : session.subtierSplit && avgLevel > session.subtierSplit
+      ? 'elite'
+      : 'none';
+
+  const navigateToNode = (targetId: string) => {
+    const target = session.nodes[targetId];
+    if (!target) return;
+
+    // Award PF2e Remastered Accomplishment XP when completing milestone exploration/conversation scenes
+    if (currentNodeId === 'node-valsin-oath' && targetId !== 'node-arrival-absalom') {
+      awardXp({
+        id: 'xp-milestone-valsin',
+        label: 'Confirmation Writ & Briefing (Minor)',
+        xp: 10,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-apothecary' && targetId === 'node-lodge-absalom-hub') {
+      awardXp({
+        id: 'xp-lead-apothecary',
+        label: 'Amber Mortar Investigation (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-teahouse-conv' && targetId === 'node-lodge-absalom-hub') {
+      awardXp({
+        id: 'xp-lead-teahouse',
+        label: 'Sunken Lantern Parley (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-cairnlands-approach' && targetId === 'node-tower-cellar-conv') {
+      awardXp({
+        id: 'xp-milestone-tower-recon',
+        label: 'Siege Tower Seven Perimeter Recon (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-inner-sanctum-explore' && targetId === 'node-sanctum-boss-combat') {
+      awardXp({
+        id: 'xp-milestone-calibration',
+        label: 'Azlanti Calibration Gallery (Minor)',
+        xp: 10,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-victory-parley' && targetId === 'node-debrief') {
+      awardXp({
+        id: 'xp-milestone-core-secured',
+        label: 'Resonance Core Secured & Factor Captured (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (session.sessionNumber > 1 && currentNode) {
+      if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
+        awardXp({
+          id: `xp-explore-${currentNode.id}`,
+          label: `${currentNode.title} (Moderate)`,
+          xp: 30,
+          category: 'accomplishment',
+        });
+      } else if (target.type === 'debrief' && currentNode.type !== 'combat') {
+        awardXp({
+          id: `xp-climax-resolve-${currentNode.id}`,
+          label: `${currentNode.title} (Moderate)`,
+          xp: 30,
+          category: 'accomplishment',
+        });
+      }
+    }
+
+    setCurrentNodeId(targetId);
+    setVisitedNodes((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
+    setShowRecoveryBar(false);
+    setShowOutfitter(false);
+    if (target.type === 'conversation') {
+      setConvTurnId(target.startTurnId);
+      setConvTranscript(buildInitialConvLog(target));
+      setConvCompleted(false);
+      setAskedOptionIds([]);
+    }
+  };
+
+  const addFlagsAndSeeds = (flags: string[], seeds: string[]) => {
+    if (flags.length > 0) {
+      setSessionFlags((prev) => Array.from(new Set([...prev, ...flags])));
+    }
+    if (seeds.length > 0) {
+      setNoticedSeeds((prev) => Array.from(new Set([...prev, ...seeds])));
+    }
+  };
+
+  const handleGrantExplorationExtras = (payload: {
+    flags?: string[];
+    seeds?: string[];
+    loot?: { name: string; gpValue: number; description: string; assignedToPcId: string };
+  }) => {
+    addFlagsAndSeeds(payload.flags ?? [], payload.seeds ?? []);
+    if (payload.loot) {
+      setLootFound((prev) => [
+        ...prev,
+        { id: `map-loot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...payload.loot! },
+      ]);
+    }
+  };
+
+  /**
+   * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
+   */
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+    const mod = medic.skills?.medicine?.modifier ?? 0;
+    const nat = rollD20();
+    const deg = evaluateDegreeOfSuccess(nat, nat + mod, 15);
+    let heal = 0;
+    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total;
+    else if (deg === 'success') heal = rollFormula('2d8').total;
+    else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
+
+    setPartyHp((prev) => ({
+      ...prev,
+      [patient.id]: Math.max(1, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
+    }));
+    playSfx(heal > 0 ? 'heal' : 'miss');
+    setRecoveryLog((prev) => [
+      `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC 15 → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP.`,
+      ...prev.slice(0, 12),
+    ]);
+  };
+
+  const handleRefocusAll = () => {
+    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+    playSfx('heal');
+    setRecoveryLog((prev) => ['10-Minute Rest: Casters Refocused (+1 Focus Point) & Shields Repaired.', ...prev.slice(0, 12)]);
+  };
+
+  // ---------- Exploration Node Handlers ----------
+  const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
+    const hs = scene.hotspots.find((h) => h.id === hsId);
+    const actor = hs ? resolveSkillActor(hs.skill) : undefined;
+    if (!hs || !actor || hotspotResults[hsId]) return;
+
+    let resultText = hs.outcomes.success;
+    let succeeded = true;
+
+    if (hs.skill && hs.dc) {
+      const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
+      if (hs.isSecret) {
+        const { degree } = rollSecretCheck(mod, hs.dc);
+        succeeded = degree === 'success' || degree === 'criticalSuccess';
+        resultText =
+          (degree === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
+          (degree === 'success' && hs.outcomes.success) ||
+          (degree === 'criticalFailure' && hs.outcomes.criticalFailure) ||
+          hs.outcomes.failure ||
+          hs.outcomes.success;
+      } else {
+        const nat = rollD20();
+        const deg = evaluateDegreeOfSuccess(nat, nat + mod, hs.dc);
+        succeeded = deg === 'success' || deg === 'criticalSuccess';
+        const narrative =
+          (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
+          (deg === 'success' && hs.outcomes.success) ||
+          (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
+          hs.outcomes.failure ||
+          hs.outcomes.success;
+        resultText = `${actor.name} rolled ${nat + mod} (${hs.skill} vs DC ${hs.dc}, ${degreeLabel(deg)}): ${narrative}`;
+      }
+    }
+
+    if (succeeded) {
+      playSfx('hit');
+      addFlagsAndSeeds(
+        hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [],
+        hs.noticesSeedId ? [hs.noticesSeedId] : []
+      );
+      if (hs.lootFound) {
+        setLootFound((prev) => [
+          ...prev,
+          { id: `loot-${Date.now()}`, ...hs.lootFound!, assignedToPcId: actor.id },
+        ]);
+      }
+    } else {
+      playSfx('miss');
+    }
+
+    setHotspotResults((prev) => ({ ...prev, [hsId]: resultText }));
+  };
+
+  // ---------- Hub Lead Launch ----------
+  const handleSelectLead = (hub: HubScene, lead: HubLead) => {
+    const alreadyVisited = visitedLeadIds.includes(lead.id);
+    if (!alreadyVisited && timeSegmentsUsed + lead.timeCostSegments > hub.maxTimeSegments) return;
+    if (!alreadyVisited) {
+      setVisitedLeadIds((prev) => [...prev, lead.id]);
+      setTimeSegmentsUsed((t) => t + lead.timeCostSegments);
+    }
+    navigateToNode(lead.targetNodeId);
+  };
+
+  // ---------- Multi-Turn & Multi-Topic Conversation Option ----------
+  const handleDialogueOption = (scene: ConversationScene, optId: string) => {
+    const turn = convTurnId ? scene.turns[convTurnId] : null;
+    const opt = turn?.options.find((o) => o.id === optId);
+    const actor = opt ? resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword) : undefined;
+    if (!turn || !opt || !actor) return;
+    if (askedOptionIds.includes(opt.id)) return;
+
+    let text = opt.outcomes.success;
+    let succeeded = true;
+    const secret = Boolean(opt.isSecret);
+
+    if (opt.skill && opt.dc) {
+      const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
+      if (opt.isSecret) {
+        const { degree } = rollSecretCheck(mod, opt.dc);
+        succeeded = degree === 'success' || degree === 'criticalSuccess';
+        text =
+          (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
+          (degree === 'success' && opt.outcomes.success) ||
+          (degree === 'criticalFailure' && opt.outcomes.criticalFailure) ||
+          opt.outcomes.failure ||
+          opt.outcomes.success;
+      } else {
+        const nat = rollD20();
+        const deg = evaluateDegreeOfSuccess(nat, nat + mod, opt.dc);
+        succeeded = deg === 'success' || deg === 'criticalSuccess';
+        const narrative =
+          (deg === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
+          (deg === 'success' && opt.outcomes.success) ||
+          (deg === 'criticalFailure' && opt.outcomes.criticalFailure) ||
+          opt.outcomes.failure ||
+          opt.outcomes.success;
+        text = `[${actor.name}: ${opt.skill} ${nat + mod} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
+      }
+    }
+
+    if (succeeded) {
+      addFlagsAndSeeds(
+        opt.setsFlag ? [opt.setsFlag] : [],
+        opt.noticesSeedId ? [opt.noticesSeedId] : []
+      );
+      playSfx('hit');
+    } else {
+      playSfx('miss');
+    }
+
+    setAskedOptionIds((prev) => (prev.includes(opt.id) ? prev : [...prev, opt.id]));
+
+    const nextEntries: ConvLogEntry[] = [
+      { speaker: actor.name, text: opt.label, isPc: true },
+      {
+        speaker: secret ? 'Impression' : turn.speakerName,
+        speakerRole: secret ? undefined : turn.speakerRole,
+        npcId: secret ? undefined : scene.npcId,
+        text,
+        isSecret: secret,
+      },
+    ];
+
+    if (opt.stayOnTurn) {
+      setConvCompleted(false);
+    } else if (opt.nextTurnId && scene.turns[opt.nextTurnId]) {
+      const nextTurn = scene.turns[opt.nextTurnId];
+      setConvTurnId(opt.nextTurnId);
+      nextEntries.push({
+        speaker: nextTurn.speakerName,
+        speakerRole: nextTurn.speakerRole,
+        npcId: scene.npcId,
+        text: nextTurn.text,
+        hubPrompt: nextTurn.isTopicHub ? nextTurn.hubPrompt : undefined,
+      });
+    } else {
+      setConvCompleted(true);
+    }
+
+    setConvTranscript((prev) => [...prev, ...nextEntries]);
+  };
+
+  // ---------- Build Debrief Record & Per-Character Changes ----------
+  const buildCompletedRecord = (debrief: DebriefScene): CompletedSessionRecord => {
+    const hubNode = Object.values(session.nodes).find((n): n is HubScene => n.type === 'hub');
+    const skippedLeads = hubNode
+      ? hubNode.leads.filter((l) => !visitedLeadIds.includes(l.id)).map((l) => l.title)
+      : [];
+
+    const allSeedIds = session.foreshadowingSeeds.map((s) => s.id);
+    const missedSeeds = allSeedIds.filter((id) => !noticedSeeds.includes(id));
+
+    const earnedXpFinal = totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward;
+
+    const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
+      const nextXp = pc.xp + earnedXpFinal;
+      const leveledUp = nextXp >= 1000;
+      const newLevel = leveledUp ? pc.level + 1 : pc.level;
+      const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
+      const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
+      const used = consumablesUsedByPc[pc.id] ?? [];
+      const ties: string[] = [];
+      if (sessionFlags.includes('valsin_impressed') || session.sessionNumber === 1) {
+        ties.push('Venture-Captain Ambrus Valsin (Friendly)');
+      }
+      if (sessionFlags.includes('masters_tactics_boon') || sessionFlags.includes('sparring_trial_won')) {
+        ties.push('Master Marcos Farabellus (Impressed)');
+      }
+      if (sessionFlags.includes('kreighton_bypass_rubbing')) {
+        ties.push('Master Kreighton Shaine (Friendly)');
+      }
+      if (sessionFlags.includes('tessa_vault_key') || sessionFlags.includes('tessa_scholar_bond')) {
+        ties.push('Archivist Tessa Vane (Friendly)');
+      }
+      if (sessionFlags.includes('secret_stair_discovered')) {
+        ties.push('Dalen Korr (Helpful)');
+      }
+
+      return {
+        characterId: pc.id,
+        characterName: pc.name,
+        previousLevel: pc.level,
+        newLevel,
+        leveledUp,
+        xpGained: earnedXpFinal,
+        goldGained: debrief.goldAwardPerPc,
+        lootClaimed: [...claimed, ...bought],
+        consumablesUsed: used,
+        reputationChange: `+${debrief.reputationAward} ${debrief.factionAffected}`,
+        newNpcTies: ties,
+      };
+    });
+
+    return {
+      sessionId: session.id,
+      sessionNumber: session.sessionNumber,
+      title: session.title,
+      completedAt: new Date().toISOString(),
+      partyIds: party.map((p) => p.id),
+      partyNames: party.map((p) => p.name),
+      visitedNodes,
+      skippedLeads,
+      flagsEarned: sessionFlags.filter((f) => !campaign.worldFlags.includes(f)),
+      noticedSeeds,
+      missedSeeds,
+      adjudicationNotes,
+      chronicleSummary: debrief.baseSummary,
+      perCharacterDeltas,
+    };
+  };
+
+  if (!currentNode) {
+    return (
+      <div className="max-w-3xl mx-auto p-6 text-center space-y-3">
+        <p className="text-sm text-[#9CA3AF]">Scene node not found.</p>
+        <button type="button" onClick={onExitToLodge} className="px-4 py-2 rounded-md bg-[#D4A24C] text-[#11141B] text-sm font-semibold">
+          Return to Grand Lodge
+        </button>
+      </div>
+    );
+  }
+
+  const isCombatScene = currentNode.type === 'combat';
+  const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
+  const canAccessOutfitter =
+    OUTFITTER_NODE_IDS.has(currentNode.id) ||
+    (session.sessionNumber > 1 && (currentNode.type === 'hub' || currentNode.type === 'conversation'));
+
+  return (
+    <div
+      className={
+        isCombatScene
+          ? 'max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5 space-y-1.5'
+          : 'max-w-[1440px] mx-auto px-2.5 md:px-5 py-2 pb-4 space-y-2.5'
+      }
+    >
+      {/* Slim Single-Row Session Context Bar */}
+      <div className="flex items-center justify-between gap-2 text-xs text-[#9CA3AF] pb-1 border-b border-white/10 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="font-display font-bold text-[#F3F4F6] whitespace-nowrap">
+            S{session.sessionNumber}: <span className="hidden sm:inline">{session.title}</span>
+            <span className="sm:hidden">{session.title.split(' ').slice(0, 2).join(' ')}</span>
+          </span>
+          <span className="hidden md:inline whitespace-nowrap">
+            · Lvl {session.levelRange.min}–{session.levelRange.max}
+          </span>
+          {subtierTemplate !== 'none' && (
+            <span className="text-[#E5B85C] capitalize whitespace-nowrap">· {subtierTemplate}</span>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            {...longPressProps(() => ({
+              title: 'Expedition XP Progress',
+              subtitle: 'PF2e Remastered Advancement',
+              badge: `${totalEarnedXp} / 500 XP`,
+              accent: 'gold',
+              stats: [
+                { label: 'Earned', value: `${totalEarnedXp} XP` },
+                { label: 'Target', value: '500 XP' },
+                { label: 'Entries', value: `${xpLedger.length}` },
+              ],
+              sections: [
+                {
+                  heading: 'Earned Milestones',
+                  body:
+                    xpLedger.length > 0
+                      ? xpLedger.map((e) => `• +${e.xp} XP — ${e.label}`).join('\n')
+                      : 'Complete briefings, encounters, investigations, and discoveries to earn XP.',
+                },
+              ],
+            }))}
+            onClick={() => setShowXpDrawer((v) => !v)}
+            className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-[#D4A24C]/35 text-[#E5B85C] font-mono tabular-nums text-[11px] whitespace-nowrap cursor-pointer"
+            title="View PF2e Remastered XP breakdown earned so far"
+          >
+            <Award className="w-3 h-3 shrink-0" />
+            <span>{totalEarnedXp}/500</span>
+          </button>
+          {canAccessOutfitter && (
+            <button
+              type="button"
+              {...longPressProps(() => ({
+                title: 'Quartermaster & Outfitter',
+                subtitle: 'Absalom Expedition Supplies',
+                badge: `${goldPurseGp} gp`,
+                accent: 'gold',
+                sections: [
+                  {
+                    heading: 'Supply Stipend',
+                    body: `Your squad currently holds ${goldPurseGp} gp for Level 1–2 potions, alchemical bombs, scrolls, and talismans. Purchased items appear immediately inside combat.`,
+                  },
+                ],
+              }))}
+              onClick={() => {
+                setShowOutfitter((v) => !v);
+                setShowRecoveryBar(false);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/45 text-[#E5B85C] font-semibold text-[11px] whitespace-nowrap cursor-pointer"
+              title="Buy potions, bombs, scrolls, and talismans for your squad"
+            >
+              <ShoppingBag className="w-3 h-3 shrink-0" />
+              <span className="font-mono tabular-nums">
+                <span className="hidden sm:inline">Outfitter </span>
+                {goldPurseGp} gp
+              </span>
+            </button>
+          )}
+          {currentNode.type !== 'combat' && currentNode.type !== 'debrief' && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowRecoveryBar((v) => !v);
+                setShowOutfitter(false);
+              }}
+              className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-white/15 text-[#62C38E] text-[11px] whitespace-nowrap cursor-pointer"
+            >
+              <Heart className="w-3 h-3 shrink-0" />
+              <span className="hidden sm:inline">10-Min Recovery</span>
+              <span className="sm:hidden">Rest</span>
+            </button>
+          )}
+          {confirmRestart ? (
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleRestartSession}
+                className="px-2 py-1 min-h-[28px] rounded bg-[#E26A66]/20 border border-[#E26A66]/50 text-[#E26A66] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRestart(false)}
+                className="px-2 py-1 min-h-[28px] rounded bg-white/5 text-[#9CA3AF] text-[11px] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmRestart(true)}
+              className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-white/5 hover:bg-white/10 text-[#9CA3AF] text-[11px] whitespace-nowrap cursor-pointer"
+              title="Reset this session back to the beginning"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              <span className="hidden sm:inline">Restart</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onExitToLodge}
+            className="px-2 py-1 min-h-[28px] rounded bg-white/5 hover:bg-white/10 text-[#B4BAC6] text-[11px] whitespace-nowrap cursor-pointer"
+          >
+            <span className="hidden sm:inline">Pause to Lodge</span>
+            <span className="sm:hidden">Lodge</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Collapsible PF2e Remastered Live XP Ledger */}
+      {showXpDrawer && (
+        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-3.5 space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#E5B85C]">
+                Expedition XP Ledger (PF2e Remastered)
+              </h3>
+              <p className="text-[11px] text-[#9CA3AF]">
+                Earned from combats (60 Low · 80 Moderate · 120 Severe), accomplishments (10 Minor · 30 Moderate), and hidden discoveries (10 XP).
+              </p>
+            </div>
+            <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
+              {totalEarnedXp} / 500 XP
+            </span>
+          </div>
+          {xpLedger.length === 0 ? (
+            <p className="text-[#9CA3AF]">
+              No XP logged yet—complete briefings, combats, Absalom leads, and discoveries to earn XP toward your Confirmation.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+              {xpLedger.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="rounded bg-[#11141B] border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2"
+                >
+                  <span className="text-[#D1D5DB] truncate">{entry.label}</span>
+                  <span className="font-mono tabular-nums font-semibold text-[#62C38E] shrink-0">
+                    +{entry.xp} XP
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Quartermaster Bramble & Grand Bazaar Outfitter Shop */}
+      {showOutfitter && (
+        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#E5B85C] flex items-center gap-1.5">
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span>Quartermaster Bramble &amp; Grand Bazaar Outfitter</span>
+              </h3>
+              <p className="text-xs text-[#B4BAC6]">
+                Stock up on PF2e Level 1–2 potions, alchemical bombs, scrolls, and talismans. Purchased items appear immediately in that agent’s combat action bar.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/45 text-xs font-mono tabular-nums text-[#E5B85C]">
+              <Coins className="w-3.5 h-3.5 shrink-0" />
+              <span>Party Purse: {goldPurseGp} gp</span>
+            </div>
+          </div>
+
+          {/* Recipient Agent Selector */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span className="text-[11px] font-semibold text-[#9CA3AF] shrink-0">Equip:</span>
+            {party.map((pc) => {
+              const targetId = outfitterPcId || party[0]?.id || '';
+              const isSelected = targetId === pc.id;
+              const boughtCount = (purchasedConsumablesByPc[pc.id] ?? []).length;
+              return (
+                <button
+                  key={pc.id}
+                  type="button"
+                  {...longPressProps(() => buildCharacterInspect(pc))}
+                  onClick={() => setOutfitterPcId(pc.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[32px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'bg-[#D4A24C] text-[#11141B]'
+                      : 'bg-[#11141B] text-[#F3F4F6] border border-white/15 hover:bg-white/5'
+                  }`}
+                >
+                  <span>{pc.name}</span>
+                  <span className={`font-mono text-[10px] ${isSelected ? 'text-[#11141B]/80' : 'text-[#9CA3AF]'}`}>
+                    ({pc.className}{boughtCount > 0 ? ` · +${boughtCount}` : ''})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Curated PF2e Supply Catalog Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {ABSALOM_OUTFITTER_CATALOG.filter((item) => (item.minLevel ?? 1) <= highestPartyLevel + 1).map((item) => {
+              const recipientId = outfitterPcId || party[0]?.id || '';
+              const canAfford = goldPurseGp >= item.priceGp;
+              return (
+                <div
+                  key={item.catalogId}
+                  {...longPressProps(() => ({
+                    title: item.name,
+                    subtitle: `${item.shortTag} · Outfitter Supply`,
+                    badge: `${item.priceGp} gp`,
+                    accent: item.template.damageFormula ? 'red' : 'green',
+                    stats: [
+                      { label: 'Price', value: `${item.priceGp} gp` },
+                      { label: 'Category', value: item.template.category },
+                      ...(item.template.damageFormula
+                        ? [{ label: 'Damage', value: `${item.template.damageFormula} ${item.template.damageType ?? ''}` }]
+                        : []),
+                      ...(item.template.healFormula
+                        ? [{ label: 'Healing', value: `${item.template.healFormula} HP` }]
+                        : []),
+                    ],
+                    sections: [
+                      { heading: 'Item Rules', body: item.description },
+                      { heading: 'Tactical Tip', body: item.tacticalTip },
+                    ],
+                  }))}
+                  className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 flex flex-col justify-between gap-2 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
+                      <span className="font-mono tabular-nums text-[#E5B85C] font-semibold shrink-0">
+                        {item.priceGp} gp
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#67D5E8] font-medium">{item.shortTag}</div>
+                    <p className="text-[11px] text-[#B4BAC6] leading-snug">{item.description}</p>
+                    <p className="text-[10px] text-[#9CA3AF] italic">{item.tacticalTip}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canAfford || !recipientId}
+                    onClick={() => handleBuySupply(item, recipientId)}
+                    className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] disabled:bg-white/5 disabled:text-[#6B7280] disabled:cursor-not-allowed border border-[#D4A24C]/40 text-[#E5B85C] text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    {canAfford
+                      ? `Buy for ${party.find((p) => p.id === recipientId)?.name ?? 'Agent'} (${item.priceGp} gp)`
+                      : `Need ${item.priceGp} gp`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Squad Purchased Pack Summary with Refund Option */}
+          {Object.values(purchasedConsumablesByPc).some((list) => list.length > 0) && (
+            <div className="pt-2 border-t border-white/10 space-y-1.5">
+              <div className="text-xs font-semibold text-[#62C38E]">
+                Purchased Expedition Supplies (Ready for Combat)
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {party.flatMap((pc) =>
+                  (purchasedConsumablesByPc[pc.id] ?? []).map((bought) => (
+                    <div
+                      key={bought.id}
+                      {...longPressProps(() => buildConsumableInspect(bought))}
+                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#11141B] border border-white/10 text-[11px] text-[#D1D5DB]"
+                    >
+                      <span>
+                        <strong className="text-[#F3F4F6]">{pc.name}:</strong> {bought.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRefundSupply(pc.id, bought.id)}
+                        className="text-[#E5B85C] hover:underline font-medium cursor-pointer"
+                      >
+                        Refund +{bought.priceGp ?? 0} gp
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 10-Minute Between-Combat Recovery & Loot Drawer */}
+      {showRecoveryBar && (
+        <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#62C38E]">
+                10-Minute Exploration Recovery &amp; Loot Assignment
+              </h3>
+              <p className="text-xs text-[#9CA3AF]">
+                Roll Medicine Treat Wounds (DC 15), Refocus spellcasters, or assign recovered items before your next encounter.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefocusAll}
+              className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E]"
+            >
+              Refocus &amp; Repair Shields (10 min)
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            {party.map((pc) => {
+              const hp = partyHp[pc.id] ?? pc.maxHp;
+              const bestMedic = [...party].sort(
+                (a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0)
+              )[0];
+              return (
+                <div
+                  key={pc.id}
+                  {...longPressProps(() => buildCharacterInspect({ ...pc, currentHp: hp }))}
+                  className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 space-y-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-semibold text-[#F3F4F6] truncate">{pc.name}</span>
+                    <span className="font-mono tabular-nums text-[#62C38E] shrink-0">
+                      {hp}/{pc.maxHp}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[#9CA3AF]">
+                    Focus: {partyFocus[pc.id] ?? pc.focusPointsMax}/{pc.focusPointsMax}
+                  </div>
+                  {hp < pc.maxHp && bestMedic && (
+                    <button
+                      type="button"
+                      onClick={() => handleTreatWounds(bestMedic, pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer"
+                    >
+                      Treat ({bestMedic.name} {formatMod(bestMedic.skills?.medicine?.modifier ?? 0)})
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {lootFound.length > 0 && (
+            <div className="space-y-1.5 pt-2 border-t border-white/10">
+              <div className="text-xs font-semibold text-[#E5B85C] flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5" /> Recovered Expedition Loot
+              </div>
+              {lootFound.map((item) => (
+                <div
+                  key={item.id}
+                  {...longPressProps(() => ({
+                    title: item.name,
+                    subtitle: 'Recovered Expedition Loot',
+                    badge: `${item.gpValue} gp`,
+                    accent: 'gold',
+                    stats: [
+                      { label: 'Value', value: `${item.gpValue} gp` },
+                      {
+                        label: 'Assigned To',
+                        value: party.find((p) => p.id === item.assignedToPcId)?.name ?? 'Unassigned',
+                      },
+                    ],
+                    sections: [{ heading: 'Description', body: item.description }],
+                  }))}
+                  className="flex flex-wrap items-center justify-between gap-2 text-xs bg-[#11141B] px-3 py-2 rounded"
+                >
+                  <span>
+                    <strong className="text-[#F3F4F6]">{item.name}</strong> ({item.gpValue} gp) — <span className="text-[#9CA3AF]">{item.description}</span>
+                  </span>
+                  <select
+                    value={item.assignedToPcId}
+                    onChange={(e) =>
+                      setLootFound((prev) =>
+                        prev.map((l) => (l.id === item.id ? { ...l, assignedToPcId: e.target.value } : l))
+                      )
+                    }
+                    className="px-2 py-1 rounded bg-[#1A1F2B] border border-white/15 text-[#E5B85C]"
+                  >
+                    {party.map((p) => (
+                      <option key={p.id} value={p.id}>Claimed by {p.name}</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {recoveryLog.length > 0 && (
+            <div className="text-xs text-[#B4BAC6] space-y-0.5">
+              {recoveryLog.slice(0, 4).map((l, i) => (
+                <div key={i}>• {l}</div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ==================== NODE TYPE: EXPLORATION ==================== */}
+      {currentNode.type === 'exploration' && (
+        <div className="space-y-3">
+          {/* Scene Narrative Card (Collapsible when Explorable Map is present) */}
+          <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10">
+            {currentNode.backdropUrl && !currentNode.mapConfig && (
+              <div className="h-28 md:h-36 relative">
+                <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-80" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/35 to-transparent" />
+                <div className="absolute bottom-2.5 left-3.5 right-3.5">
+                  <div className="text-[11px] uppercase tracking-wider text-[#E5B85C]">{currentNode.location}</div>
+                  <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+                </div>
+              </div>
+            )}
+            {currentNode.mapConfig ? (
+              <div className="px-3.5 py-2.5 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowSceneProse((v) => !v)}
+                  className="w-full flex items-center justify-between gap-2 text-left"
+                >
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                    {showSceneProse ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+                    <span>Scene Narration · {currentNode.location}</span>
+                  </span>
+                  <span className="text-[11px] text-[#9CA3AF]">{showSceneProse ? 'Collapse' : 'Expand'}</span>
+                </button>
+                {showSceneProse && (
+                  <p className="text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+                )}
+              </div>
+            ) : (
+              <p className="p-3.5 text-xs md:text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+            )}
+          </div>
+
+          {/* Interactive Single-Party-Token Explorable Map */}
+          {currentNode.mapConfig && activePc && (() => {
+            const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+            const reqHotspots = currentNode.minHotspotsRequired ?? 0;
+            const lockReason =
+              reqHotspots > 0 && resolvedHere < reqHotspots
+                ? currentNode.minHotspotsHint ||
+                  `Investigate at least ${reqHotspots} location(s) here before proceeding (${resolvedHere}/${reqHotspots} complete).`
+                : null;
+            return (
+              <ExplorationMapBoard
+                key={currentNode.id}
+                sceneId={currentNode.id}
+                sceneTitle={currentNode.title}
+                location={currentNode.location}
+                mapConfig={currentNode.mapConfig}
+                party={party}
+                activePc={activePc}
+                selectedPcId={selectedPcId}
+                onSelectPc={setSelectedPcId}
+                hotspots={currentNode.hotspots}
+                hotspotResults={hotspotResults}
+                onInspectHotspot={(hsId) => handleInspectHotspot(currentNode, hsId)}
+                onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                resolveNpcPortrait={resolveNpcPortrait}
+                onNavigateNode={navigateToNode}
+                climaxLockedReason={lockReason}
+                exitLockedReason={lockReason}
+                sessionFlags={sessionFlags}
+                discoveredMarkerIds={discoveredMarkerIds}
+                onDiscoverMarker={handleDiscoverMarker}
+                partyGoldGp={goldPurseGp}
+                onOpenOutfitter={
+                  canAccessOutfitter
+                    ? () => {
+                        setShowOutfitter(true);
+                        setShowRecoveryBar(false);
+                      }
+                    : undefined
+                }
+              />
+            );
+          })()}
+
+          {/* Squad Story & Background Weave on Opening Scene */}
+          {currentNode.id === session.startNodeId && (
+            <div className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/25 px-3.5 py-2.5 space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowSquadDossier((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left"
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                  {showSquadDossier ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+                  <span>Your Squad · {session.golarionRegion}</span>
+                </span>
+                <span className="text-[11px] text-[#9CA3AF]">{showSquadDossier ? 'Hide' : `${party.length} Agents`}</span>
+              </button>
+              {showSquadDossier && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs pt-0.5">
+                  {party.map((pc) => (
+                    <div key={pc.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 flex items-start gap-2.5">
+                      {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-10 h-10 rounded-full ring-1 ring-[#D4A24C]/60 shrink-0')}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-semibold text-[#F3F4F6]">
+                          {pc.name}{' '}
+                          <span className="font-normal text-[#9CA3AF]">
+                            · {pc.ancestry} {pc.className} ({pc.faction})
+                          </span>
+                        </div>
+                        {pc.physicalDescription && (
+                          <p className="text-[#B4BAC6] leading-snug">{pc.physicalDescription}</p>
+                        )}
+                        {pc.backgroundSummary && (
+                          <p className="text-[#9CA3AF] leading-snug">{pc.backgroundSummary}</p>
+                        )}
+                        {pc.personalHooks && (
+                          <p className="text-[#E5B85C]/90 italic">Hook: {pc.personalHooks}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Exploration Activity Picker */}
+          {currentNode.allowExplorationActivityPick && (
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3.5 py-2.5 space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowExplorationBar((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left"
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5">
+                  {showExplorationBar ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />}
+                  <span>Exploration Activities ({party.map((p) => `${p.name}: ${p.explorationActivity}`).join(' · ')})</span>
+                </span>
+                <span className="text-[11px] text-[#9CA3AF] shrink-0">{showExplorationBar ? 'Hide' : 'Edit'}</span>
+              </button>
+              {showExplorationBar && (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                  {party.map((pc) => (
+                    <div key={pc.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2 space-y-1">
+                      <div className="text-xs font-semibold text-[#F3F4F6] truncate">{pc.name}</div>
+                      <select
+                        value={pc.explorationActivity}
+                        onChange={(e) => onUpdateExplorationActivity(pc.id, e.target.value as ExplorationActivity)}
+                        className="w-full px-2 py-1.5 min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#E5B85C]"
+                      >
+                        {EXPLORATION_ACTIVITIES.map((act) => (
+                          <option key={act} value={act}>{act}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Classic Hotspot List (when scene has no spatial map) + Always-Available Continue Bar */}
+          {!currentNode.mapConfig ? (
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF] shrink-0">
+                  Agent:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPcId('auto')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-[32px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                    isAutoBest ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-[#11141B] text-[#F3F4F6] border border-white/10'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Auto</span>
+                </button>
+                {party.map((pc) => (
+                  <button
+                    key={pc.id}
+                    type="button"
+                    {...longPressProps(() => buildCharacterInspect(pc))}
+                    onClick={() => setSelectedPcId(pc.id)}
+                    className={`px-2.5 py-1 min-h-[32px] rounded-md text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                      !isAutoBest && activePc?.id === pc.id ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-[#11141B] text-[#F3F4F6] border border-white/10'
+                    }`}
+                  >
+                    {pc.name}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                {currentNode.hotspots.map((hs) => {
+                  const res = hotspotResults[hs.id];
+                  const actor = resolveSkillActor(hs.skill);
+                  const mod = hs.skill && actor ? actor.skills?.[hs.skill]?.modifier ?? 0 : 0;
+                  return (
+                    <div
+                      key={hs.id}
+                      {...longPressProps(() => ({
+                        title: hs.label,
+                        subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
+                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
+                        accent: res ? 'green' : 'gold',
+                        sections: [
+                          { heading: 'Description', body: hs.description },
+                          ...(res ? [{ heading: 'Findings', body: res }] : []),
+                        ],
+                      }))}
+                      className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-1.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label}</div>
+                          <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
+                        </div>
+                        {!res && (
+                          <button
+                            type="button"
+                            onClick={() => handleInspectHotspot(currentNode, hs.id)}
+                            className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
+                          >
+                            {hs.skill
+                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
+                              : 'Inspect'}
+                          </button>
+                        )}
+                      </div>
+                      {res && (
+                        <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded p-2 leading-relaxed">
+                          {res}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {(() => {
+                const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+                const reqHotspots = currentNode.minHotspotsRequired ?? 0;
+                const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+                return (
+                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
+                    {locked ? (
+                      <span className="text-xs text-[#E5B85C]">
+                        {currentNode.minHotspotsHint ||
+                          `Investigate at least ${reqHotspots} clue(s) before proceeding (${resolvedHere}/${reqHotspots}).`}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => navigateToNode(currentNode.nextNodeId)}
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold"
+                    >
+                      <span>{currentNode.nextLabel || 'Continue'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (() => {
+            const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
+            const reqHotspots = currentNode.minHotspotsRequired ?? 0;
+            const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {locked ? (
+                  <span className="text-xs text-[#E5B85C]">
+                    {currentNode.minHotspotsHint ||
+                      `Investigate at least ${reqHotspots} clue(s) on the map before advancing (${resolvedHere}/${reqHotspots}).`}
+                  </span>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() => navigateToNode(currentNode.nextNodeId)}
+                  className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  <span>{currentNode.nextLabel || 'Continue'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ==================== NODE TYPE: NON-LINEAR HUB ==================== */}
+      {currentNode.type === 'hub' && (
+        <div className="space-y-3">
+          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider text-[#E5B85C]">{currentNode.location}</div>
+                <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+              </div>
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/40 text-xs font-mono tabular-nums text-[#E5B85C]">
+                <Clock className="w-3.5 h-3.5" />
+                <span>
+                  Time: {Math.max(0, currentNode.maxTimeSegments - timeSegmentsUsed)} / {currentNode.maxTimeSegments} Segments
+                </span>
+              </div>
+            </div>
+            <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed whitespace-pre-line">{currentNode.narration}</p>
+          </div>
+
+          {/* Interactive Single-Party-Token Absalom District Exploration Map */}
+          {currentNode.mapConfig && activePc && (() => {
+            const minReq = currentNode.minTimeSegmentsRequired ?? 0;
+            const remainingReq = Math.max(0, minReq - timeSegmentsUsed);
+            const climaxLockReason =
+              remainingReq > 0
+                ? `Complete at least ${remainingReq} more Absalom Confirmation lead${remainingReq === 1 ? '' : 's'} before marching north (${timeSegmentsUsed}/${minReq} required).`
+                : null;
+            return (
+              <ExplorationMapBoard
+                key={currentNode.id}
+                sceneId={currentNode.id}
+                sceneTitle={currentNode.title}
+                location={currentNode.location}
+                mapConfig={currentNode.mapConfig}
+                party={party}
+                activePc={activePc}
+                selectedPcId={selectedPcId}
+                onSelectPc={setSelectedPcId}
+                onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                resolveNpcPortrait={resolveNpcPortrait}
+                hubLeads={currentNode.leads}
+                visitedLeadIds={visitedLeadIds}
+                timeRemaining={Math.max(0, currentNode.maxTimeSegments - timeSegmentsUsed)}
+                onSelectHubLead={(lead) => handleSelectLead(currentNode, lead)}
+                onNavigateNode={navigateToNode}
+                climaxLockedReason={climaxLockReason}
+                sessionFlags={sessionFlags}
+                discoveredMarkerIds={discoveredMarkerIds}
+                onDiscoverMarker={handleDiscoverMarker}
+                partyGoldGp={goldPurseGp}
+                onOpenOutfitter={() => {
+                  setShowOutfitter(true);
+                  setShowRecoveryBar(false);
+                }}
+              />
+            );
+          })()}
+
+          {/* Collapsible Leads Grid */}
+          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3.5 py-2.5 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowHubLeadCards((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                {showHubLeadCards ? <ChevronDown className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
+                <span>Confirmation Docket Leads ({visitedLeadIds.length}/{currentNode.leads.length} Visited)</span>
+              </span>
+              <span className="text-[11px] text-[#9CA3AF]">{showHubLeadCards ? 'Collapse' : 'Expand List'}</span>
+            </button>
+
+            {showHubLeadCards && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {currentNode.leads.map((lead) => {
+                  const visited = visitedLeadIds.includes(lead.id);
+                  const outOfTime = !visited && timeSegmentsUsed + lead.timeCostSegments > currentNode.maxTimeSegments;
+                  return (
+                    <div
+                      key={lead.id}
+                      {...longPressProps(() => ({
+                        title: lead.title,
+                        subtitle: `${lead.category} · ${lead.location}`,
+                        badge: visited ? 'Completed' : `${lead.timeCostSegments} Seg`,
+                        accent: visited ? 'green' : 'gold',
+                        stats: [
+                          { label: 'Category', value: lead.category },
+                          { label: 'Location', value: lead.location },
+                          { label: 'Time Cost', value: `${lead.timeCostSegments} Segment` },
+                        ],
+                        sections: [{ heading: 'Docket Brief', body: lead.description }],
+                      }))}
+                      className={`rounded-lg p-3 border flex flex-col justify-between gap-2.5 ${
+                        visited
+                          ? 'bg-[#11141B]/70 border-[#62C38E]/35'
+                          : outOfTime
+                          ? 'bg-[#11141B]/40 border-white/5 opacity-60'
+                          : 'bg-[#11141B] border-white/15 hover:border-[#D4A24C]/50'
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between text-[11px] text-[#E5B85C]">
+                          <span>{lead.category} · {lead.location}</span>
+                          <span className="font-mono tabular-nums">
+                            {visited ? 'Completed' : `${lead.timeCostSegments} Segment`}
+                          </span>
+                        </div>
+                        <h3 className="font-display text-sm md:text-base font-bold text-[#F3F4F6]">{lead.title}</h3>
+                        <p className="text-xs text-[#B4BAC6] leading-snug">{lead.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={outOfTime}
+                        onClick={() => handleSelectLead(currentNode, lead)}
+                        className={`w-full py-2 min-h-[36px] rounded-md text-xs font-semibold transition-colors ${
+                          visited
+                            ? 'bg-white/5 text-[#62C38E]'
+                            : outOfTime
+                            ? 'bg-white/5 text-[#6B7280] cursor-not-allowed'
+                            : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/40 text-[#E5B85C]'
+                        }`}
+                      >
+                        {visited ? 'Revisit Lead' : outOfTime ? 'No Time Remaining' : 'Pursue Lead'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Act II Expedition Launch Banner (Unlocked once minimum leads completed) */}
+          {(() => {
+            const minReq = currentNode.minTimeSegmentsRequired ?? 0;
+            const remainingReq = Math.max(0, minReq - timeSegmentsUsed);
+            const climaxLocked = remainingReq > 0;
+            return (
+              <div
+                className={`rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                  climaxLocked
+                    ? 'bg-[#161B26] border-white/15'
+                    : 'bg-[#1F2636] border-[#D4A24C]/55'
+                }`}
+              >
+                <div className="space-y-0.5">
+                  <div className="text-xs uppercase tracking-wider text-[#E5B85C] font-semibold flex items-center gap-1.5">
+                    <Swords className="w-3.5 h-3.5" />
+                    <span>
+                      {climaxLocked
+                        ? `Act II Locked · Complete ${remainingReq} More Lead${remainingReq === 1 ? '' : 's'} (${timeSegmentsUsed}/${minReq})`
+                        : 'Cairnlands Expedition Ready'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#D1D5DB]">
+                    {climaxLocked
+                      ? `Pursue at least ${minReq} Absalom Confirmation leads before dusk unlocks the North Gate—you have ${currentNode.maxTimeSegments} total hours before marching into the Cairnlands.`
+                      : timeSegmentsUsed >= currentNode.maxTimeSegments
+                      ? `All ${currentNode.maxTimeSegments} Absalom hours have elapsed—march north along the Cairnlands Causeway!`
+                      : `North Gate is open! March into the Cairnlands now, or spend your final hour (${currentNode.maxTimeSegments - timeSegmentsUsed} left) on one last Absalom lead.`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={climaxLocked}
+                  onClick={() => navigateToNode(currentNode.climaxNodeId)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold shrink-0"
+                >
+                  <span>{currentNode.climaxLabel}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
+      {currentNode.type === 'conversation' && (
+        <div className="rounded-xl overflow-hidden bg-[#1A1F2B] border border-white/10 h-[calc(100dvh-100px)] sm:h-[calc(100dvh-124px)] min-h-[400px] flex flex-col">
+          {currentNode.backdropUrl && (
+            <div className="h-14 sm:h-24 relative shrink-0">
+              <img src={currentNode.backdropUrl} alt={currentNode.title} referrerPolicy="no-referrer" className="w-full h-full object-cover opacity-75" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1A1F2B] via-[#1A1F2B]/55 to-transparent" />
+              <div className="absolute bottom-1.5 sm:bottom-2.5 left-3 right-3">
+                <div className="text-[10px] sm:text-[11px] uppercase tracking-wider text-[#E5B85C] truncate">{currentNode.location}</div>
+                <h2 className="font-display text-base sm:text-xl font-bold text-[#F3F4F6] truncate">{currentNode.title}</h2>
+              </div>
+            </div>
+          )}
+
+          {/* Unified Conversation Chat Log (Scrolls independently inside the viewport card) */}
+          <div className="flex-1 min-h-0 p-2.5 sm:p-3.5 space-y-2 overflow-y-auto border-b border-white/10">
+            {convTranscript.map((entry, idx) => {
+              if (entry.isNarrator) {
+                return (
+                  <p key={idx} className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed italic px-1 pb-1 border-b border-white/5 whitespace-pre-line">
+                    {entry.text}
+                  </p>
+                );
+              }
+              if (entry.isPc) {
+                const speakingPc = party.find((p) => p.name === entry.speaker);
+                return (
+                  <div key={idx} className="flex items-start justify-end gap-2">
+                    <div
+                      {...(speakingPc ? longPressProps(() => buildCharacterInspect(speakingPc)) : {})}
+                      className="rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/30 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs md:text-sm text-[#F3F4F6] max-w-[85%] leading-relaxed"
+                    >
+                      <div className="text-[10px] uppercase tracking-wider text-[#E5B85C] font-semibold mb-0.5">
+                        {entry.speaker}
+                      </div>
+                      {entry.text}
+                    </div>
+                    {speakingPc &&
+                      renderAvatar(
+                        speakingPc.portraitUrl,
+                        speakingPc.name,
+                        speakingPc.portraitColor,
+                        'w-7 h-7 rounded-full ring-1 ring-[#D4A24C]/60 shrink-0 mt-0.5'
+                      )}
+                  </div>
+                );
+              }
+
+              const npcSrc = entry.isSecret ? null : resolveNpcPortrait(entry.npcId, entry.speaker);
+              return (
+                <div
+                  key={idx}
+                  {...longPressProps(() => ({
+                    title: entry.speaker,
+                    subtitle: entry.speakerRole || (entry.isSecret ? 'Secret Impression' : currentNode.location),
+                    accent: entry.isSecret ? 'gold' : 'blue',
+                    sections: [{ heading: 'Dialogue Entry', body: entry.text }],
+                  }))}
+                  className={`rounded-lg p-2.5 sm:p-3 flex items-start gap-2.5 ${
+                    entry.isSecret
+                      ? 'bg-[#D4A24C]/10 border border-[#D4A24C]/30 text-[#E5B85C] italic'
+                      : 'bg-[#11141B] border border-white/10 text-[#F3F4F6]'
+                  }`}
+                >
+                  {!entry.isSecret &&
+                    renderAvatar(
+                      npcSrc,
+                      entry.speaker,
+                      '#3B4A66',
+                      'w-9 h-9 sm:w-10 sm:h-10 rounded-full ring-1 ring-[#D4A24C]/65 shrink-0 mt-0.5'
+                    )}
+                  <div className="min-w-0 space-y-1 flex-1">
+                    <div className="text-[11px] font-semibold text-[#E5B85C]">
+                      {entry.speaker}
+                      {entry.speakerRole && (
+                        <span className="text-[#9CA3AF] font-normal"> · {entry.speakerRole}</span>
+                      )}
+                    </div>
+                    <p className="text-xs md:text-sm leading-relaxed whitespace-pre-line">
+                      {entry.text}
+                    </p>
+                    {entry.hubPrompt && (
+                      <p className="text-xs text-[#E5B85C]/90 italic pt-0.5">{entry.hubPrompt}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={convLogEndRef} />
+          </div>
+
+          {/* Pinned Bottom Decisions & PC Speaker Picker */}
+          <div className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
+            {(() => {
+              const activeTurn = !convCompleted && convTurnId ? currentNode.turns[convTurnId] : null;
+              const remainingOptions = activeTurn
+                ? activeTurn.options.filter((opt) => !askedOptionIds.includes(opt.id))
+                : [];
+
+              if (activeTurn && remainingOptions.length > 0) {
+                return (
+                  <>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      <span className="text-[11px] text-[#9CA3AF] shrink-0">Speaker:</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPcId('auto')}
+                        className={`inline-flex items-center gap-1 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                          isAutoBest ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-[#11141B] text-[#F3F4F6] border border-white/10'
+                        }`}
+                        title="Automatically pick the party member with the highest bonus for each skill check"
+                      >
+                        <Sparkles className="w-3 h-3 shrink-0" />
+                        <span>Auto</span>
+                      </button>
+                      {party.map((pc) => (
+                        <button
+                          key={pc.id}
+                          type="button"
+                          {...longPressProps(() => buildCharacterInspect(pc))}
+                          onClick={() => setSelectedPcId(pc.id)}
+                          className={`inline-flex items-center gap-1.5 px-2 py-1 min-h-[30px] rounded-md text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                            !isAutoBest && activePc?.id === pc.id ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-[#11141B] text-[#F3F4F6] border border-white/10'
+                          }`}
+                        >
+                          {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-4 h-4 rounded-full shrink-0')}
+                          <span>{pc.name}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {remainingOptions.map((opt) => {
+                        const actor = resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword);
+                        const bgMatch =
+                          opt.requiresTraitOrBgKeyword &&
+                          actor &&
+                          `${actor.background} ${actor.backgroundSummary} ${actor.personalHooks} ${actor.className}`
+                            .toLowerCase()
+                            .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
+                        const mod = opt.skill && actor ? actor.skills?.[opt.skill]?.modifier ?? 0 : 0;
+
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            {...longPressProps(() => ({
+                              title: opt.label,
+                              subtitle: `${activeTurn.speakerName}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
+                              badge: opt.skill ? formatMod(mod) : opt.concludesConversation ? 'Conclude' : 'Free',
+                              accent: 'gold',
+                              stats: [
+                                { label: 'Speaker', value: actor?.name ?? 'Party' },
+                                ...(opt.skill
+                                  ? [
+                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
+                                      { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
+                                    ]
+                                  : [{ label: 'Check', value: 'No roll required' }]),
+                              ],
+                              sections: [
+                                {
+                                  heading: 'Dialogue Option',
+                                  body: opt.skill
+                                    ? opt.isSecret
+                                      ? `Secret ${opt.skill} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
+                                      : `Open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                    : 'Direct dialogue reply with no roll required.',
+                                },
+                                ...(bgMatch
+                                  ? [
+                                      {
+                                        heading: 'Background Tie-In',
+                                        body: `${actor?.name} has a personal or background connection to this topic!`,
+                                      },
+                                    ]
+                                  : []),
+                              ],
+                            }))}
+                            onClick={() => handleDialogueOption(currentNode, opt.id)}
+                            className={`w-full text-left px-3 py-2 min-h-[38px] rounded-lg border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-1 cursor-pointer ${
+                              opt.concludesConversation
+                                ? 'bg-[#D4A24C]/12 hover:bg-[#D4A24C]/22 border-[#D4A24C]/55 text-[#F3F4F6]'
+                                : bgMatch
+                                ? 'bg-[#D4A24C]/15 border-[#D4A24C]/55 text-[#F3F4F6]'
+                                : 'bg-[#11141B] hover:bg-white/5 border-white/10 text-[#F3F4F6]'
+                            }`}
+                          >
+                            <div className="text-xs sm:text-sm font-semibold flex items-center gap-1.5 flex-wrap">
+                              {opt.concludesConversation ? (
+                                <ArrowRight className="w-3.5 h-3.5 text-[#E5B85C] shrink-0" />
+                              ) : (
+                                <MessageSquare className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
+                              )}
+                              {opt.topicTag && (
+                                <span className="text-[11px] font-medium text-[#E5B85C]">
+                                  {opt.topicTag} ·
+                                </span>
+                              )}
+                              <span>{opt.label}</span>
+                              {bgMatch && (
+                                <span className="text-[11px] text-[#E5B85C]">· {actor?.name} Tie</span>
+                              )}
+                            </div>
+                            {opt.skill && (
+                              <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
+                                {isAutoBest && actor ? `${actor.name} · ` : ''}
+                                {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              }
+
+              return (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {currentNode.returnNodeId && currentNode.returnNodeId !== currentNode.nextNodeId && (
+                    <button
+                      type="button"
+                      onClick={() => navigateToNode(currentNode.returnNodeId)}
+                      className="px-3.5 py-2 min-h-[38px] rounded-md bg-white/10 text-xs font-semibold text-[#F3F4F6] cursor-pointer"
+                    >
+                      Return to {session.nodes[currentNode.returnNodeId]?.title ?? 'Hub'}
+                    </button>
+                  )}
+                  {currentNode.nextNodeId && (
+                    <button
+                      type="button"
+                      onClick={() => navigateToNode(currentNode.nextNodeId!)}
+                      className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
+                    >
+                      <span>Proceed to {session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== NODE TYPE: INFLUENCE ==================== */}
+      {currentNode.type === 'influence' && (
+        <SceneErrorBoundary
+          sceneKey={currentNode.id}
+          onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
+        >
+          <InfluenceSubsystem
+            key={currentNode.id}
+            scene={currentNode}
+            party={party}
+            storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
+            onComplete={(res) => {
+              addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
+              awardXp({
+                id:
+                  currentNode.id === 'node-teahouse-influence'
+                    ? 'xp-lead-teahouse'
+                    : `xp-influence-${currentNode.id}`,
+                label: `${currentNode.title} (Moderate)`,
+                xp: 30,
+                category: 'accomplishment',
+              });
+              navigateToNode(currentNode.nextNodeId);
+            }}
+          />
+        </SceneErrorBoundary>
+      )}
+
+      {/* ==================== NODE TYPE: CHASE ==================== */}
+      {currentNode.type === 'chase' && (
+        <SceneErrorBoundary
+          sceneKey={currentNode.id}
+          onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
+        >
+          <ChaseSubsystem
+            key={currentNode.id}
+            scene={currentNode}
+            party={party}
+            storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
+            onComplete={(res) => {
+              addFlagsAndSeeds([res.flagEarned], []);
+              awardXp({
+                id: `xp-chase-${currentNode.id}`,
+                label: `${currentNode.title} (Moderate)`,
+                xp: 30,
+                category: 'accomplishment',
+              });
+              navigateToNode(currentNode.nextNodeId);
+            }}
+          />
+        </SceneErrorBoundary>
+      )}
+
+      {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
+      {currentNode.type === 'combat' && (
+        <SceneErrorBoundary
+          sceneKey={currentNode.id}
+          onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
+        >
+          <TacticalCombatBoard
+            key={currentNode.id}
+            encounter={currentNode.encounter}
+            party={party.map((p) => {
+              const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
+              const lootConsumables = lootFound
+                .filter((l) => l.assignedToPcId === p.id)
+                .map((l) => matchLootToConsumable(l.name, l.id))
+                .filter((c): c is ConsumableItem => Boolean(c));
+              const combinedConsumables: ConsumableItem[] = [
+                ...(p.consumables ?? []),
+                ...(purchasedConsumablesByPc[p.id] ?? []),
+                ...lootConsumables,
+              ].map((ci) => {
+                let alreadyUsed = ci.usedThisSession;
+                for (let u = usedNames.length - 1; u >= 0; u--) {
+                  if (usedNames[u] === ci.name && alreadyUsed < ci.quantity) {
+                    alreadyUsed += 1;
+                    usedNames.splice(u, 1);
+                  }
+                }
+                return { ...ci, usedThisSession: alreadyUsed };
+              });
+              return {
+                ...p,
+                currentHp: partyHp[p.id] ?? p.maxHp,
+                focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
+                consumables: combinedConsumables,
+              };
+            })}
+            worldFlags={sessionFlags}
+            subtierTemplate={subtierTemplate}
+            onComplete={(payload: CombatCompletionPayload) => {
+              setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
+              if (payload.adjudicationNotes.length > 0) {
+                setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
+              }
+              for (const [pcId, items] of Object.entries(payload.consumablesUsedByPc)) {
+                setConsumablesUsedByPc((prev) => ({
+                  ...prev,
+                  [pcId]: [...(prev[pcId] ?? []), ...items],
+                }));
+              }
+              if (payload.victory) {
+                const extraReinforcementXp =
+                  currentNode.id === 'node-vault-combat' && !sessionFlags.includes('courier_intercepted')
+                    ? 20
+                    : 0;
+                awardXp({
+                  id: `xp-combat-${currentNode.id}`,
+                  label: `${currentNode.encounter.title} (${currentNode.encounter.severity})`,
+                  xp: currentNode.encounter.xpReward + extraReinforcementXp,
+                  category: 'combat',
+                });
+                addFlagsAndSeeds(
+                  [currentNode.victoryFlag],
+                  currentNode.noticesSeedOnVictoryId ? [currentNode.noticesSeedOnVictoryId] : []
+                );
+                if (currentNode.encounter.lootDrops) {
+                  let coinGain = 0;
+                  const newDrops = currentNode.encounter.lootDrops.map((d, idx) => {
+                    const gpMatch = d.name.match(/(\d+)\s*gp/i);
+                    if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
+                    return {
+                      id: `drop-${Date.now()}-${idx}`,
+                      ...d,
+                      assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
+                    };
+                  });
+                  if (coinGain > 0) {
+                    setGoldPurseGp((g) => g + coinGain);
+                  }
+                  setLootFound((prev) => [...prev, ...newDrops]);
+                }
+              }
+              navigateToNode(currentNode.nextNodeId);
+              if (currentNode.allowPostCombatRecovery && session.nodes[currentNode.nextNodeId]?.type !== 'debrief') {
+                setShowRecoveryBar(true);
+              }
+            }}
+          />
+        </SceneErrorBoundary>
+      )}
+
+      {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
+      {currentNode.type === 'debrief' && (() => {
+        const record = buildCompletedRecord(currentNode);
+        const handoffText = buildChatHandoffPacket(
+          {
+            ...campaign,
+            worldFlags: Array.from(new Set([...campaign.worldFlags, ...sessionFlags])),
+            foreshadowingLedger: campaign.foreshadowingLedger.map((s) =>
+              noticedSeeds.includes(s.id) ? { ...s, status: 'noticed' } : s
+            ),
+          },
+          record
+        );
+
+        return (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/45 p-5 space-y-3">
+              <div className="text-xs uppercase tracking-wider text-[#E5B85C] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" /> Chronicle Complete · {currentNode.location}
+              </div>
+              <h2 className="font-display text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
+              <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.baseSummary}</p>
+            </div>
+
+            {/* PF2e Remastered Earned XP Ledger Breakdown */}
+            {xpLedger.length > 0 && (
+              <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-[#E5B85C] flex items-center gap-1.5">
+                    <Award className="w-4 h-4 shrink-0" />
+                    <span>PF2e Remastered XP Earned This Session</span>
+                  </h3>
+                  <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
+                    Total: +{totalEarnedXp} XP per Agent
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+                  {xpLedger.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded bg-[#11141B] border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="text-[#D1D5DB] truncate">{entry.label}</span>
+                      <span className="font-mono tabular-nums font-semibold text-[#62C38E] shrink-0">
+                        +{entry.xp} XP
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Per-Character Post-Session Changes (Pathbuilder Sync Card!) */}
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 md:p-5 space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowDebriefDeltas((v) => !v)}
+                className="w-full flex items-center justify-between flex-wrap gap-2 text-left"
+              >
+                <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
+                  {showDebriefDeltas ? <ChevronDown className="w-4 h-4 text-[#D4A24C]" /> : <ChevronRight className="w-4 h-4 text-[#D4A24C]" />}
+                  <Shield className="w-4 h-4 text-[#D4A24C]" />
+                  <span>Per-Character Summary of Changes (Update in Pathbuilder 2e)</span>
+                </h3>
+                <span className="text-xs text-[#9CA3AF]">{showDebriefDeltas ? 'Collapse' : `${record.perCharacterDeltas.length} Agents`}</span>
+              </button>
+              {showDebriefDeltas && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {record.perCharacterDeltas.map((d) => {
+                    const pcObj = party.find((p) => p.id === d.characterId);
+                    const totalXpNow = (pcObj?.xp ?? 0) + d.xpGained;
+                    return (
+                    <div key={d.characterId} className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-[#F3F4F6]">{d.characterName}</span>
+                        <span className="font-mono text-[#62C38E] tabular-nums">
+                          +{d.xpGained} XP ({Math.min(1000, totalXpNow)}/1000) · +{d.goldGained} gp
+                        </span>
+                      </div>
+                      {d.leveledUp && (
+                        <div className="text-[#E5B85C] font-semibold">
+                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Update in Pathbuilder &amp; re-import)
+                        </div>
+                      )}
+                      <div className="text-[#B4BAC6]">
+                        <strong>Loot Claimed:</strong> {d.lootClaimed.length ? d.lootClaimed.join(', ') : 'None'}
+                      </div>
+                      <div className="text-[#B4BAC6]">
+                        <strong>Consumables Expended:</strong> {d.consumablesUsed.length ? d.consumablesUsed.join(', ') : 'None'}
+                      </div>
+                      <div className="text-[#9CA3AF]">
+                        <strong>Faction Reputation:</strong> {d.reputationChange}
+                        {d.newNpcTies.length > 0 ? ` · Ties: ${d.newNpcTies.join(', ')}` : ''}
+                      </div>
+                    </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Uncovered Clues & Unvisited District Leads (Spoiler-Free) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-1.5 text-xs">
+                <div className="font-semibold text-[#E5B85C] uppercase tracking-wider">Field Notes &amp; Clues</div>
+                {(() => {
+                  const uncovered = session.foreshadowingSeeds.filter((s) => noticedSeeds.includes(s.id));
+                  if (uncovered.length === 0) {
+                    return (
+                      <p className="text-[#9CA3AF]">
+                        Your squad completed the assignment cleanly; no unusual extra clues were logged in your field journal.
+                      </p>
+                    );
+                  }
+                  return uncovered.map((seed) => (
+                    <div key={seed.id} className="text-[#D1D5DB]">
+                      <strong className="text-[#62C38E]">{seed.title}</strong>
+                      <p className="text-[#9CA3AF] mt-0.5">{seed.hintText}</p>
+                    </div>
+                  ));
+                })()}
+              </div>
+              <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-1.5 text-xs">
+                <div className="font-semibold text-[#E5B85C] uppercase tracking-wider">District Leads</div>
+                <p className="text-[#9CA3AF]">
+                  {record.skippedLeads.length > 0
+                    ? `Unvisited today: ${record.skippedLeads.join(' · ')}.`
+                    : 'Your squad visited every lead in this district.'}
+                </p>
+                {adjudicationNotes.length > 0 && (
+                  <div className="pt-1.5 border-t border-white/10">
+                    <div className="font-semibold text-[#F3F4F6] mb-1">Table Rulings:</div>
+                    {adjudicationNotes.map((n, i) => (
+                      <div key={i} className="text-[#9CA3AF]">• {n}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Copy Chat Handoff Packet & Finish */}
+            <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
+              <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(handoffText);
+                    setCopiedHandoff(true);
+                    setTimeout(() => setCopiedHandoff(false), 2500);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md bg-white/10 hover:bg-white/15 border border-white/15 text-xs md:text-sm font-semibold text-[#E5B85C]"
+                >
+                  {copiedHandoff ? <Check className="w-4 h-4 text-[#62C38E]" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedHandoff ? 'Copied Chat Handoff Packet!' : 'Copy Chat Handoff Packet'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSessionProgress(campaign.id, session.id);
+                    onCompleteSession(
+                      record,
+                      sessionFlags,
+                      noticedSeeds,
+                      { faction: currentNode.factionAffected, amount: currentNode.reputationAward },
+                      partyHp,
+                      {
+                        remainingGoldGp: goldPurseGp,
+                        debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
+                        lootFound,
+                        purchasedConsumablesByPc,
+                        consumablesUsedByPc,
+                      }
+                    );
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold"
+                >
+                  <Compass className="w-4 h-4" />
+                  <span>Record Chronicle &amp; Return to Lodge</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+    </div>
+  );
+};
