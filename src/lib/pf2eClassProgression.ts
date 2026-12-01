@@ -509,3 +509,60 @@ export function estimatePathbuilderGearValueGp(build: Record<string, unknown>): 
   };
 }
 
+
+/**
+ * Sneak attack from the Rogue class or the Rogue archetype's Sneak Attacker feat.
+ * Rogue: 1d6, 2d6 at 5th, 3d6 at 11th, 4d6 at 17th.
+ * Sneak Attacker (archetype): 1d4, becoming 1d6 at 6th level. It never gains extra dice.
+ */
+export function computeSneakAttack(
+  className: string,
+  featureNames: string[],
+  level: number
+): { dice: number; die: number } {
+  if (className.toLowerCase().includes('rogue')) {
+    return { dice: level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1, die: 6 };
+  }
+  const lower = featureNames.map((f) => f.trim().toLowerCase());
+  if (lower.some((f) => f === 'sneak attacker' || f.startsWith('sneak attacker '))) {
+    return { dice: 1, die: level >= 6 ? 6 : 4 };
+  }
+  if (lower.some((f) => f === 'sneak attack')) {
+    return { dice: level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1, die: 6 };
+  }
+  return { dice: 0, die: 6 };
+}
+
+/**
+ * Spell slots granted by an archetype's multiclass spellcasting feats
+ * (Basic / Expert / Master Spellcasting benefits, GM Core / Player Core rules).
+ * Basic: one slot of 1st rank at 4th level, 2nd at 6th, 3rd at 8th.
+ * Expert (12th+): 4th rank at 12th, 5th at 14th, 6th at 16th.
+ * Master (18th+): 7th rank at 18th, 8th at 20th.
+ * Ranks are only granted when the matching spellcasting feat is present.
+ */
+export function getArchetypeSlotsForRankAtLevel(
+  level: number,
+  rank: number,
+  tiers: { basic: boolean; expert: boolean; master: boolean }
+): number {
+  const unlocks: Array<[number, number, boolean]> = [
+    [1, 4, tiers.basic],
+    [2, 6, tiers.basic],
+    [3, 8, tiers.basic],
+    [4, 12, tiers.expert],
+    [5, 14, tiers.expert],
+    [6, 16, tiers.expert],
+    [7, 18, tiers.master],
+    [8, 20, tiers.master],
+  ];
+  const entry = unlocks.find(([r]) => r === rank);
+  if (!entry) return 0;
+  const [, unlockLevel, hasTier] = entry;
+  return hasTier && level >= unlockLevel ? 1 : 0;
+}
+
+/** Number of free archetype feat slots a character has at a level (one per even level). */
+export function getFreeArchetypeSlotCount(level: number): number {
+  return Math.floor(Math.max(0, level) / 2);
+}

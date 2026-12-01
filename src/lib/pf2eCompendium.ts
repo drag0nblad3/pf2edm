@@ -5,6 +5,12 @@ import {
   VisionType,
   WeaponGroup,
 } from '../types/pf2e';
+import {
+  featFromCompendium,
+  lookupCompendiumFeat,
+  lookupCompendiumSpell,
+  spellFromCompendium,
+} from './pf2eRulesCompendium';
 
 const RESOLVED_CACHE_KEY = 'wayfinder_resolved_rules_cache_v1';
 
@@ -206,6 +212,7 @@ export function classifyImportedFeat(
     'familiar': { actions: 1, summary: 'Command your Tiny Familiar Minion (1◆) for 2 actions.' },
   };
 
+  const compendiumHit = lookupCompendiumFeat(name);
   const match = knownMap[norm];
   if (match) {
     return {
@@ -216,9 +223,17 @@ export function classifyImportedFeat(
       extra,
       actions: match.actions,
       summary: match.summary,
+      rulesText: compendiumHit?.d,
+      traits: compendiumHit?.t,
+      prerequisites: compendiumHit?.pre,
+      sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
       ruleStatus: 'automated',
     };
+  }
+
+  if (compendiumHit) {
+    return featFromCompendium(compendiumHit, { id, name, category, level, extra });
   }
 
   return {
@@ -456,16 +471,20 @@ export function resolveSpellEntry(
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'fey', description: `3◆ Conjures a Rank ${effRank} Fey Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };
   }
 
-  // Preserves EVERY official rulebook spell (even obscure splatbook/utility spells) with option to Auto-Fill via server rules resolver!
+  // Bundled compendium (all spells up to rank 3, all cantrips, low-rank focus spells)
+  const compendiumHit = lookupCompendiumSpell(rawName);
+  if (compendiumHit) {
+    return spellFromCompendium(compendiumHit, base, effRank);
+  }
+
+  // Unknown spell (homebrew or above the bundled ranks): keep it, but don't invent damage.
+  // The GM adjudicates it or uses "Auto-Fill Rules" in the Roster.
   return {
     ...base,
     actions: 2,
-    targetType: 'singleEnemy',
+    targetType: 'utility',
     rangeFt: 30,
-    saveType: tradition === 'occult' ? 'will' : 'reflex',
-    damageFormula: `${Math.max(1, effRank * 2)}d6`,
-    damageType: tradition === 'divine' ? 'spirit' : tradition === 'occult' ? 'mental' : tradition === 'primal' ? 'acid' : 'force',
-    description: `Imported Pathbuilder spell (${tradition}, rank ${effRank}). Tap "Auto-Fill Rules" in Roster for exact Paizo stats.`,
+    description: `Imported spell (${tradition}, rank ${effRank}) with no built-in rules. Tap "Auto-Fill Rules" in Roster, or adjudicate at the table.`,
     ruleStatus: 'custom',
   };
 }

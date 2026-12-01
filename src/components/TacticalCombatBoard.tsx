@@ -1622,7 +1622,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Sneak attack if target is Off-Guard
     if (attacker.sneakAttackDice > 0 && isOffGuard) {
-      baseDmg += rollFormula(`${attacker.sneakAttackDice}d6`).total;
+      baseDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
     if (options?.bonusPrecisionDice) {
       baseDmg += rollFormula(`${options.bonusPrecisionDice}d6`).total;

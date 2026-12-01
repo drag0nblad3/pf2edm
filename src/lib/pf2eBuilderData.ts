@@ -722,6 +722,8 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl5: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
+  freeArchetypeFeats?: string[];
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -872,6 +874,17 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const feats: ImportedFeat[] = allFeatNames.map((fn, idx) =>
     classifyImportedFeat(fn, idx < cls.autoFeats.length ? 'Feature' : 'Class', idx === 0 ? 1 : Math.min(lvl, 2))
   );
+  // Free Archetype variant rule: slot N is gained at level 2N.
+  (draft.freeArchetypeFeats ?? [])
+    .slice(0, Math.floor(lvl / 2))
+    .forEach((fn, idx) => {
+      const slotLevel = (idx + 1) * 2;
+      const feat = classifyImportedFeat(fn, 'Archetype', slotLevel);
+      feat.id = `${feat.id}-fa${slotLevel}`;
+      feat.slot = `Free Archetype ${slotLevel}`;
+      feat.isFreeArchetype = true;
+      feats.push(feat);
+    });
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 

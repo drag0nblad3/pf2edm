@@ -71,6 +71,8 @@ interface RosterManagerProps {
   activePartyIds: string[];
   campaignTitle?: string;
   targetPartyLevel?: number;
+  /** Campaign uses the Free Archetype variant rule. */
+  freeArchetype?: boolean;
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (char: CharacterSheet) => void;
@@ -121,6 +123,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   activePartyIds,
   campaignTitle,
   targetPartyLevel = 2,
+  freeArchetype = false,
   defaultShowImport = false,
   onCloseDefaultImport,
   onAddCharacter,
@@ -342,6 +345,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
           targetLevel: autoScaleToPartyLevel ? targetPartyLevel : undefined,
           autoSyncLevel: autoScaleToPartyLevel,
           auditEquipmentWealth: true,
+          freeArchetype,
         }
       );
       parsed.faction = newFaction;
@@ -355,6 +359,18 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       }
       if (parsed.equipmentResetNote) {
         notes.push(parsed.equipmentResetNote);
+      }
+      const rep = parsed.importReport;
+      if (rep) {
+        if (rep.needsAdjudication.length > 0) {
+          notes.push(
+            `${rep.needsAdjudication.length} choice${rep.needsAdjudication.length === 1 ? ' has' : 's have'} no built-in rules and need Auto-Fill or GM review: ${rep.needsAdjudication.join(', ')}.`
+          );
+        }
+        if (rep.skipped.length > 0) {
+          notes.push(`${rep.skipped.length} unreadable entr${rep.skipped.length === 1 ? 'y was' : 'ies were'} skipped.`);
+        }
+        notes.push(...rep.warnings);
       }
       if (notes.length > 0) {
         setImportNotice(notes.join(' '));
@@ -420,8 +436,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               targetLevel: selected.level,
               autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
               auditEquipmentWealth: false,
+              freeArchetype,
             }
-          : { auditEquipmentWealth: false }
+          : { auditEquipmentWealth: false, freeArchetype }
       );
       const preview = computePathbuilderUpdateMerge(selected, incoming);
       setPendingMerge(preview);
@@ -802,6 +819,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             setShowBuilder(false);
           }}
           onCancel={() => setShowBuilder(false)}
+          freeArchetype={freeArchetype}
         />
       )}
 
@@ -1829,6 +1847,26 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Tab 3: 100% Feats & Specials Inspector */}
             {sheetTab === 'feats' && (
               <div className="space-y-2">
+                {selected.importReport &&
+                  (selected.importReport.warnings.length > 0 ||
+                    selected.importReport.skipped.length > 0 ||
+                    selected.importReport.needsAdjudication.length > 0) && (
+                    <div className="rounded-lg border border-[#E5B85C]/40 bg-[#E5B85C]/10 p-3 text-xs space-y-1">
+                      <div className="font-semibold text-[#E5B85C]">Import check</div>
+                      {selected.importReport.warnings.map((w) => (
+                        <p key={w} className="text-[#D1D5DB]">{w}</p>
+                      ))}
+                      {selected.importReport.needsAdjudication.length > 0 && (
+                        <p className="text-[#D1D5DB]">
+                          No built-in rules (use Auto-Fill or decide at the table):{' '}
+                          {selected.importReport.needsAdjudication.join(', ')}
+                        </p>
+                      )}
+                      {selected.importReport.skipped.length > 0 && (
+                        <p className="text-[#D1D5DB]">Skipped: {selected.importReport.skipped.join('; ')}</p>
+                      )}
+                    </div>
+                  )}
                 {selected.feats.map((ft) => (
                   <div
                     key={ft.id}
@@ -1842,8 +1880,21 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                           {ft.category} · Lvl {ft.level}
                           {ft.actions && ft.actions !== 'passive' ? ` · ${ft.actions}` : ''}
                         </span>
+                        {ft.isFreeArchetype && (
+                          <span className="px-1.5 py-0.5 rounded-full border border-[#D4A24C]/50 text-[10px] text-[#E5B85C]">
+                            Free Archetype
+                          </span>
+                        )}
                         <span className={ft.ruleStatus === 'custom' ? 'text-[#E5B85C]' : 'text-[#62C38E]'}>
-                          · {ft.ruleStatus === 'custom' ? 'Needs Auto-Fill / Adjudication' : ft.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
+                          · {ft.ruleStatus === 'custom'
+                            ? 'Needs Auto-Fill / Adjudication'
+                            : ft.ruleStatus === 'automated'
+                            ? 'Automated RAW'
+                            : ft.rulesText
+                            ? ft.actions && ft.actions !== 'passive'
+                              ? 'Rules text · Usable in combat'
+                              : 'Rules text'
+                            : 'Resolved'}
                         </span>
                       </div>
                       <p className="text-[#9CA3AF]">{ft.summary}</p>

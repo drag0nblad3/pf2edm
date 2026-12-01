@@ -611,9 +611,22 @@ export function buildSpellInspect(sp: SpellEntry): InspectDetail {
 }
 
 export function buildFeatInspect(ft: ImportedFeat): InspectDetail {
+  const stats: Array<{ label: string; value: string }> = [{ label: 'Level', value: String(ft.level) }];
+  if (ft.slot) stats.push({ label: 'Slot', value: ft.slot });
+  if (ft.frequency) stats.push({ label: 'Frequency', value: ft.frequency });
+  const sections: Array<{ heading?: string; body: string }> = [];
+  if (ft.prerequisites) sections.push({ heading: 'Prerequisites', body: ft.prerequisites });
+  if (ft.trigger) sections.push({ heading: 'Trigger', body: ft.trigger });
+  sections.push({ heading: ft.rulesText ? 'Rules Text' : 'Rules Effect', body: ft.rulesText ?? ft.summary });
+  if (ft.rulesText && ft.ruleStatus === 'automated') {
+    sections.push({ heading: 'In-App Automation', body: ft.summary });
+  }
   return {
     title: ft.name,
-    subtitle: `PF2e ${ft.category} Feat`,
+    subtitle: `PF2e ${ft.category} Feat${ft.isFreeArchetype ? ' · Free Archetype' : ''}${ft.extra ? ` · ${ft.extra}` : ''}`,
+    stats,
+    traits: ft.traits,
+    footer: ft.sourceBook,
     badge:
       ft.actions !== undefined
         ? typeof ft.actions === 'number'
@@ -621,9 +634,7 @@ export function buildFeatInspect(ft: ImportedFeat): InspectDetail {
           : ft.actions
         : undefined,
     accent: 'gold',
-    sections: [
-      { heading: 'Rules Effect', body: ft.summary },
-    ],
+    sections,
   };
 }
 
