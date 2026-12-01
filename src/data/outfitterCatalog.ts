@@ -1,0 +1,353 @@
+import { ConsumableItem } from '../types/pf2e';
+
+export interface OutfitterSupplyItem {
+  catalogId: string;
+  name: string;
+  priceGp: number;
+  minLevel?: number;
+  category: ConsumableItem['category'];
+  shortTag: string;
+  description: string;
+  tacticalTip: string;
+  template: Omit<ConsumableItem, 'id' | 'quantity' | 'usedThisSession'>;
+}
+
+export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
+  {
+    catalogId: 'shop-minor-healing-potion',
+    name: 'Minor Healing Potion',
+    priceGp: 4,
+    category: 'potion',
+    shortTag: 'Heal · 1d8 HP',
+    description: 'Drink (1◆) to restore 1d8 Hit Points immediately during combat.',
+    tacticalTip: 'Essential emergency healing for frontliners.',
+    template: {
+      name: 'Minor Healing Potion',
+      category: 'potion',
+      priceGp: 4,
+      healFormula: '1d8',
+      effectNote: 'Restores 1d8 HP (1◆ Interact).',
+    },
+  },
+  {
+    catalogId: 'shop-minor-elixir-life',
+    name: 'Minor Elixir of Life',
+    priceGp: 3,
+    category: 'elixir',
+    shortTag: 'Heal · 1d6 HP',
+    description: 'Alchemical restorative (1◆): heals 1d6 HP and clears Sickened.',
+    tacticalTip: 'Affordable backup healing that also settles alchemical nausea.',
+    template: {
+      name: 'Minor Elixir of Life',
+      category: 'elixir',
+      priceGp: 3,
+      healFormula: '1d6',
+      removesConditions: ['Sickened'],
+      effectNote: 'Restores 1d6 HP and clears Sickened (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-lesser-healing-potion',
+    name: 'Lesser Healing Potion',
+    priceGp: 12,
+    category: 'potion',
+    shortTag: 'Heal · 2d8+5 HP',
+    description: 'Potent crimson draught (1◆) restoring 2d8+5 HP in a single action.',
+    tacticalTip: 'Best saved for the Siege Tower Seven boss clash.',
+    template: {
+      name: 'Lesser Healing Potion',
+      category: 'potion',
+      priceGp: 12,
+      healFormula: '2d8+5',
+      effectNote: 'Restores 2d8+5 HP (1◆ Interact).',
+    },
+  },
+  {
+    catalogId: 'shop-bottled-lightning',
+    name: 'Lesser Bottled Lightning',
+    priceGp: 3,
+    category: 'bomb',
+    shortTag: 'Bomb · 1d6 Elec + Off-Guard',
+    description: 'Throw (1◆) at a foe within 25 ft: 1d6 electricity damage + 1 splash and renders the target Off-Guard for 1 round.',
+    tacticalTip: 'Triggers Clockwork electricity weakness and opens foes to Sneak Attack!',
+    template: {
+      name: 'Lesser Bottled Lightning',
+      category: 'bomb',
+      priceGp: 3,
+      damageFormula: '1d6',
+      damageType: 'electricity',
+      splashDamage: 1,
+      appliesConditionToTarget: { name: 'Off-Guard', durationRounds: 1 },
+      effectNote: '1d6 electricity + 1 splash & Off-Guard (1◆ Strike).',
+    },
+  },
+  {
+    catalogId: 'shop-alchemists-fire',
+    name: "Lesser Alchemist's Fire",
+    priceGp: 3,
+    category: 'bomb',
+    shortTag: 'Bomb · 1d8 Fire + Persist',
+    description: 'Throw (1◆) at a foe within 25 ft: 1d8 fire + 1 splash + 1 persistent fire damage.',
+    tacticalTip: 'Burns down tough foes over multiple rounds.',
+    template: {
+      name: "Lesser Alchemist's Fire",
+      category: 'bomb',
+      priceGp: 3,
+      damageFormula: '1d8',
+      damageType: 'fire',
+      splashDamage: 1,
+      persistentDamage: { formula: '1', type: 'fire' },
+      effectNote: '1d8 fire + 1 splash + 1 persistent fire (1◆ Strike).',
+    },
+  },
+  {
+    catalogId: 'shop-acid-flask',
+    name: 'Lesser Acid Flask',
+    priceGp: 3,
+    category: 'bomb',
+    shortTag: 'Bomb · 1d6 Persist Acid',
+    description: 'Throw (1◆) at a foe within 25 ft: 1 acid + 1 splash + 1d6 persistent acid damage.',
+    tacticalTip: 'Bypasses physical resistance on armored constructs.',
+    template: {
+      name: 'Lesser Acid Flask',
+      category: 'bomb',
+      priceGp: 3,
+      damageFormula: '1',
+      damageType: 'acid',
+      splashDamage: 1,
+      persistentDamage: { formula: '1d6', type: 'acid' },
+      effectNote: '1 acid + 1 splash + 1d6 persistent acid (1◆ Strike).',
+    },
+  },
+  {
+    catalogId: 'shop-potency-crystal',
+    name: 'Potency Crystal (Talisman)',
+    priceGp: 4,
+    category: 'talisman',
+    shortTag: 'Buff · +1 Atk & Surge',
+    description: 'Activate (1◆) to infuse your weapon with +1 status attack (Blessed) for 2 rounds and +5 temporary HP.',
+    tacticalTip: 'Great opener for martial strikers before closing in.',
+    template: {
+      name: 'Potency Crystal',
+      category: 'talisman',
+      priceGp: 4,
+      appliesConditionToSelf: { name: 'Blessed', durationRounds: 2 },
+      effectNote: 'Grants Blessed (+1 attack) for 2 rounds & sharpens strikes (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-smokestick',
+    name: 'Lesser Smokestick',
+    priceGp: 3,
+    category: 'other',
+    shortTag: 'Defense · Concealed',
+    description: 'Snap (1◆) to shroud yourself in thick concealing smoke (Concealed for 2 rounds).',
+    tacticalTip: 'Forces enemy crossbowmen & arcanists to pass a flat check to hit you.',
+    template: {
+      name: 'Lesser Smokestick',
+      category: 'other',
+      priceGp: 3,
+      appliesConditionToSelf: { name: 'Concealed', durationRounds: 2 },
+      effectNote: 'Shrouds user in Concealed smoke for 2 rounds (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-scroll-heal',
+    name: 'Scroll of Heal (Rank 1)',
+    priceGp: 4,
+    category: 'scroll',
+    shortTag: 'Scroll · 1d8+8 HP',
+    description: 'Invoke (1◆) to restore 1d8+8 HP to yourself.',
+    tacticalTip: 'High-efficiency healing at a fraction of a Lesser Potion’s cost.',
+    template: {
+      name: 'Scroll of Heal (Rank 1)',
+      category: 'scroll',
+      priceGp: 4,
+      healFormula: '1d8+8',
+      effectNote: 'Restores 1d8+8 HP (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-scroll-force-barrage',
+    name: 'Scroll of Force Barrage (Rank 1)',
+    priceGp: 4,
+    category: 'scroll',
+    shortTag: 'Scroll · Auto 2d4+2 Force',
+    description: 'Unleash (1◆) two unerring force darts dealing 2d4+2 automatic force damage to a foe within 60 ft.',
+    tacticalTip: 'Never misses — ideal for finishing high-AC bosses or constructs.',
+    template: {
+      name: 'Scroll of Force Barrage',
+      category: 'scroll',
+      priceGp: 4,
+      damageFormula: '2d4+2',
+      damageType: 'force',
+      autoHit: true,
+      effectNote: 'Auto-hit 2d4+2 force damage (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-scroll-bless',
+    name: 'Scroll of Bless (Rank 1)',
+    priceGp: 4,
+    category: 'scroll',
+    shortTag: 'Scroll · Party +1 Atk',
+    description: 'Read (1◆) to grant Blessed (+1 status bonus to attack rolls) to every ally for 3 rounds.',
+    tacticalTip: 'Huge party-wide accuracy boost for multi-enemy fights.',
+    template: {
+      name: 'Scroll of Bless',
+      category: 'scroll',
+      priceGp: 4,
+      partyBuffCondition: { name: 'Blessed', durationRounds: 3 },
+      effectNote: 'Grants Blessed (+1 attack) to all allies for 3 rounds (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-smelling-salts',
+    name: 'Smelling Salts & Tonic',
+    priceGp: 3,
+    minLevel: 1,
+    category: 'elixir',
+    shortTag: 'Cleanse · Clear Debuffs',
+    description: 'Inhale (1◆) to shake off Frightened and Sickened immediately and regain 2 HP.',
+    tacticalTip: 'Counters Factor Korvyn’s Frightened 2 Directive and Arcanist hexes.',
+    template: {
+      name: 'Smelling Salts & Tonic',
+      category: 'elixir',
+      priceGp: 3,
+      healFormula: '2',
+      removesConditions: ['Frightened', 'Sickened', 'Dazzled'],
+      effectNote: 'Clears Frightened, Sickened & Dazzled and restores 2 HP (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-oil-of-potency',
+    name: 'Oil of Potency',
+    priceGp: 7,
+    minLevel: 2,
+    category: 'talisman',
+    shortTag: 'Buff · +1 Atk (4 Rds)',
+    description: 'Coat a weapon (1◆) to infuse it with temporary +1 Striking potency (Blessed for 4 rounds).',
+    tacticalTip: 'Sustained martial accuracy boost across long boss fights.',
+    template: {
+      name: 'Oil of Potency',
+      category: 'talisman',
+      priceGp: 7,
+      appliesConditionToSelf: { name: 'Blessed', durationRounds: 4 },
+      effectNote: 'Grants Blessed (+1 attack) for 4 rounds (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-moderate-bottled-lightning',
+    name: 'Moderate Bottled Lightning',
+    priceGp: 10,
+    minLevel: 2,
+    category: 'bomb',
+    shortTag: 'Bomb · 2d6 Elec + Off-Guard',
+    description: 'Throw (1◆) at a foe within 25 ft: 2d6 electricity damage + 2 splash and Off-Guard for 1 round.',
+    tacticalTip: 'Devastating against mid-tier clockworks and armored guardians.',
+    template: {
+      name: 'Moderate Bottled Lightning',
+      category: 'bomb',
+      priceGp: 10,
+      damageFormula: '2d6',
+      damageType: 'electricity',
+      splashDamage: 2,
+      appliesConditionToTarget: { name: 'Off-Guard', durationRounds: 1 },
+      effectNote: '2d6 electricity + 2 splash & Off-Guard (1◆ Strike).',
+    },
+  },
+  {
+    catalogId: 'shop-moderate-alchemists-fire',
+    name: "Moderate Alchemist's Fire",
+    priceGp: 10,
+    minLevel: 2,
+    category: 'bomb',
+    shortTag: 'Bomb · 2d8 Fire + 2 Persist',
+    description: 'Throw (1◆) at a foe within 25 ft: 2d8 fire + 2 splash + 2 persistent fire damage.',
+    tacticalTip: 'High sustained burn for Level 2–4 expeditions.',
+    template: {
+      name: "Moderate Alchemist's Fire",
+      category: 'bomb',
+      priceGp: 10,
+      damageFormula: '2d8',
+      damageType: 'fire',
+      splashDamage: 2,
+      persistentDamage: { formula: '2', type: 'fire' },
+      effectNote: '2d8 fire + 2 splash + 2 persistent fire (1◆ Strike).',
+    },
+  },
+  {
+    catalogId: 'shop-scroll-heal-2',
+    name: 'Scroll of Heal (Rank 2)',
+    priceGp: 12,
+    minLevel: 2,
+    category: 'scroll',
+    shortTag: 'Scroll · 2d8+16 HP',
+    description: 'Invoke (1◆) a heightened healing scroll restoring 2d8+16 HP immediately.',
+    tacticalTip: 'Massive swing heal for Level 2–4 bosses.',
+    template: {
+      name: 'Scroll of Heal (Rank 2)',
+      category: 'scroll',
+      priceGp: 12,
+      healFormula: '2d8+16',
+      effectNote: 'Restores 2d8+16 HP (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-mistform-elixir',
+    name: 'Lesser Mistform Elixir',
+    priceGp: 18,
+    minLevel: 3,
+    category: 'elixir',
+    shortTag: 'Defense · Concealed (3 Rds)',
+    description: 'Drink (1◆) to dissolve your silhouette in swirling mist (Concealed for 3 rounds).',
+    tacticalTip: 'Flat-check protection for frontliners holding chokepoints.',
+    template: {
+      name: 'Lesser Mistform Elixir',
+      category: 'elixir',
+      priceGp: 18,
+      appliesConditionToSelf: { name: 'Concealed', durationRounds: 3 },
+      effectNote: 'Grants Concealed for 3 rounds (1◆).',
+    },
+  },
+  {
+    catalogId: 'shop-moderate-healing-potion',
+    name: 'Moderate Healing Potion',
+    priceGp: 50,
+    minLevel: 3,
+    category: 'potion',
+    shortTag: 'Heal · 3d8+10 HP',
+    description: 'Potent Society reserve potion (1◆) restoring 3d8+10 HP.',
+    tacticalTip: 'Lifesaving reserve draught for Act II–IV climax fights.',
+    template: {
+      name: 'Moderate Healing Potion',
+      category: 'potion',
+      priceGp: 50,
+      healFormula: '3d8+10',
+      effectNote: 'Restores 3d8+10 HP (1◆ Interact).',
+    },
+  },
+];
+
+/**
+ * Matches narrative loot drops (from exploration/combat) to a playable ConsumableItem
+ * so recovered potions, bombs, talismans, and scrolls automatically become usable in combat!
+ */
+export function matchLootToConsumable(lootName: string, idPrefix: string): ConsumableItem | null {
+  const lower = lootName.toLowerCase();
+  const qtyMatch = lootName.match(/[×x](\d+)/i);
+  const quantity = qtyMatch ? Math.max(1, parseInt(qtyMatch[1], 10)) : 1;
+
+  for (const entry of ABSALOM_OUTFITTER_CATALOG) {
+    const key = entry.name.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
+    if (lower.includes(key)) {
+      return {
+        id: `${idPrefix}-${entry.catalogId}`,
+        quantity,
+        usedThisSession: 0,
+        ...entry.template,
+      };
+    }
+  }
+  return null;
+}

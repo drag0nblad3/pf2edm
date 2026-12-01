@@ -1,0 +1,260 @@
+import React, { useMemo, useState } from 'react';
+import { BookOpen, Check, EyeOff, Lock, X } from 'lucide-react';
+import { Combatant, RecallQuestionKey } from '../types/pf2e';
+import {
+  getEnemyKnowledge,
+  getRecallEscalationInfo,
+  getRecallSkillOptions,
+  hasDubiousKnowledge,
+  RECALL_QUESTIONS,
+  RecallSkillOption,
+} from '../lib/enemyIntel';
+import { formatMod } from '../lib/pf2eRules';
+
+interface RecallKnowledgeModalProps {
+  actor: Combatant;
+  target: Combatant;
+  onCancel: () => void;
+  onConfirm: (
+    primaryQuestion: RecallQuestionKey,
+    bonusQuestion: RecallQuestionKey | null,
+    skillOption: RecallSkillOption
+  ) => void;
+}
+
+export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
+  actor,
+  target,
+  onCancel,
+  onConfirm,
+}) => {
+  const intel = getEnemyKnowledge(target);
+  const esc = getRecallEscalationInfo(intel);
+  const skillOptions = useMemo(() => getRecallSkillOptions(actor, target), [actor, target]);
+  const pcFailedAlready = intel.rkFailedPcIds.includes(actor.id);
+  const dubious = hasDubiousKnowledge(actor);
+
+  const defaultPrimary =
+    RECALL_QUESTIONS.find((q) => !intel.rkAskedQuestions.includes(q.key))?.key ?? 'lowest_save';
+  const defaultBonus =
+    RECALL_QUESTIONS.find(
+      (q) => q.key !== defaultPrimary && !intel.rkAskedQuestions.includes(q.key)
+    )?.key ??
+    RECALL_QUESTIONS.find((q) => q.key !== defaultPrimary)?.key ??
+    null;
+
+  const [primaryQuestion, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
+  const [bonusQuestion, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
+  const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
+
+  const selectedSkill =
+    skillOptions.find((s) => s.id === selectedSkillId) ?? skillOptions[0];
+
+  const handleSelectPrimary = (key: RecallQuestionKey) => {
+    setPrimaryQuestion(key);
+    if (bonusQuestion === key) {
+      const nextBonus =
+        RECALL_QUESTIONS.find((q) => q.key !== key && !intel.rkAskedQuestions.includes(q.key))?.key ??
+        RECALL_QUESTIONS.find((q) => q.key !== key)?.key ??
+        null;
+      setBonusQuestion(nextBonus);
+    }
+  };
+
+  const blocked = esc.exhausted || pcFailedAlready || !selectedSkill;
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4"
+      onClick={onCancel}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg max-h-[88dvh] flex flex-col rounded-xl bg-[#161B26] border border-[#D4A24C]/45 shadow-2xl overflow-hidden"
+      >
+        {/* Header */}
+        <div className="px-4 py-3 border-b border-white/10 flex items-start justify-between gap-3 bg-[#11141B]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
+              <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              <span>Secret Check (1◆) · Organized Play Rules</span>
+            </div>
+            <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
+              Recall Knowledge: {target.name}
+            </h2>
+            <p className="text-[11px] text-[#9CA3AF] mt-0.5">
+              {actor.name} · Check #{intel.rkStage + 1} · Difficulty: <span className="text-[#F3F4F6] font-medium">{esc.label}</span>
+              {dubious ? ' · Dubious Knowledge active' : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Close Recall Knowledge"
+            className="w-8 h-8 rounded-md bg-white/5 hover:bg-white/10 text-[#9CA3AF] hover:text-[#F3F4F6] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="p-4 space-y-4 overflow-y-auto flex-1">
+          {blocked ? (
+            <div className="rounded-lg bg-[#11141B] border border-[#E26A66]/40 p-3.5 flex items-start gap-2.5 text-xs text-[#FCA5A5]">
+              <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#E26A66]" />
+              <div>
+                <div className="font-semibold text-[#F3F4F6]">
+                  {esc.exhausted
+                    ? 'No Further Recall Knowledge Possible'
+                    : `${actor.name} Cannot Retry on ${target.name}`}
+                </div>
+                <p className="text-[#B4BAC6] mt-1">
+                  {esc.exhausted
+                    ? 'The party has already exhausted all escalating Recall Knowledge tiers (Standard → Hard → Very Hard → Incredibly Hard) on this creature type.'
+                    : 'Under PF2e Remastered rules, once a character fails to Recall Knowledge on a creature, they cannot attempt again on that creature. Another party member may still try.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* 1. Skill / Lore Selection */}
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-[#D1D5DB]">
+                  1. Knowledge Skill or Applicable Lore
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {skillOptions.map((opt) => {
+                    const active = selectedSkill?.id === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSelectedSkillId(opt.id)}
+                        className={`text-left px-3 py-2 min-h-[42px] rounded-lg border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#D4A24C]/18 border-[#D4A24C]/65 text-[#F3F4F6]'
+                            : 'bg-[#11141B] border-white/10 hover:border-white/25 text-[#D1D5DB]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                          <span className="truncate">{opt.label}</span>
+                          <span className="font-mono tabular-nums text-[#E5B85C] shrink-0">
+                            {formatMod(opt.modifier)}
+                          </span>
+                        </div>
+                        {opt.notes && (
+                          <div className="text-[10px] text-[#62C38E] mt-0.5 truncate">{opt.notes}</div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. Primary Question Picker */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#D1D5DB]">
+                    2. Choose Your Question
+                  </span>
+                  <span className="text-[11px] text-[#9CA3AF]">Success answers 1 · Crit answers 2</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {RECALL_QUESTIONS.map((q) => {
+                    const selected = primaryQuestion === q.key;
+                    const alreadyAsked = intel.rkAskedQuestions.includes(q.key);
+                    return (
+                      <button
+                        key={q.key}
+                        type="button"
+                        onClick={() => handleSelectPrimary(q.key)}
+                        className={`text-left px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
+                          selected
+                            ? 'bg-[#D4A24C]/18 border-[#D4A24C]/70 text-[#F3F4F6]'
+                            : 'bg-[#11141B] border-white/10 hover:border-white/25 text-[#D1D5DB]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-semibold truncate">{q.label}</span>
+                          {alreadyAsked && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-[#62C38E] shrink-0">
+                              <Check className="w-3 h-3" /> Known
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#9CA3AF] mt-0.5 leading-snug">
+                          {q.shortPrompt}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. Bonus Question on Critical Success */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="rk-bonus-question"
+                  className="block text-xs font-semibold text-[#D1D5DB]"
+                >
+                  3. Bonus Follow-Up Question (if Critical Success)
+                </label>
+                <select
+                  id="rk-bonus-question"
+                  value={bonusQuestion ?? ''}
+                  onChange={(e) =>
+                    setBonusQuestion((e.target.value as RecallQuestionKey) || null)
+                  }
+                  className="w-full px-3 py-2 min-h-[40px] rounded-lg bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                >
+                  {RECALL_QUESTIONS.filter((q) => q.key !== primaryQuestion).map((q) => (
+                    <option key={q.key} value={q.key}>
+                      {q.label} — {q.shortPrompt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+
+          {/* Previous Recalled Facts */}
+          {intel.recalledFacts.length > 0 && (
+            <div className="pt-2 border-t border-white/10 space-y-1">
+              <div className="text-[11px] font-semibold text-[#9CA3AF]">
+                Previously Recalled on {target.name}
+              </div>
+              <div className="space-y-1 text-xs text-[#D1D5DB]">
+                {intel.recalledFacts.map((f) => (
+                  <div key={f.id} className="text-[11px] leading-snug text-[#B4BAC6]">
+                    <span className="text-[#E5B85C] font-medium">{f.questionLabel}:</span> {f.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 py-3 border-t border-white/10 bg-[#11141B] flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3.5 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs font-medium text-[#D1D5DB] whitespace-nowrap cursor-pointer"
+          >
+            Cancel
+          </button>
+          {!blocked && selectedSkill && (
+            <button
+              type="button"
+              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Ask &amp; Roll Secret Check (1◆)</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

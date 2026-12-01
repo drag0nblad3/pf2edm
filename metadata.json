@@ -1,0 +1,8 @@
+{
+  "name": "Wayfinder Chronicle",
+  "description": "Pathfinder Second Edition Remastered campaign engine with Pathbuilder 2e character import, grid-based 3-action tactical combat, Influence and Chase subsystems, and AI-authored Pathfinder Society sessions on Golarion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

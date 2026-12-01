@@ -1,0 +1,10 @@
+{
+  "name": "Wayfinder Chronicle — PF2e Remastered",
+  "short_name": "Wayfinder",
+  "description": "Pathfinder Second Edition Remastered tactical combat & Pathfinder Society campaign runner with Pathbuilder 2e import.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#11141B",
+  "theme_color": "#11141B",
+  "orientation": "any"
+}

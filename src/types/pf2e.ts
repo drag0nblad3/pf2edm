@@ -1,0 +1,1104 @@
+export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+
+export type SkillKey =
+  | 'acrobatics'
+  | 'arcana'
+  | 'athletics'
+  | 'crafting'
+  | 'deception'
+  | 'diplomacy'
+  | 'intimidation'
+  | 'medicine'
+  | 'nature'
+  | 'occultism'
+  | 'performance'
+  | 'religion'
+  | 'society'
+  | 'stealth'
+  | 'survival'
+  | 'thievery';
+
+export type SaveKey = 'fortitude' | 'reflex' | 'will';
+
+export type ProficiencyRank = 0 | 2 | 4 | 6 | 8; // U / T / E / M / L
+
+export type DegreeOfSuccess = 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess';
+
+export type VisionType = 'normal' | 'low-light' | 'darkvision';
+
+export type LightLevel = 'bright' | 'dim' | 'dark';
+
+export type PfsFaction =
+  | "Envoy's Alliance"
+  | 'Grand Archive'
+  | 'Horizon Hunters'
+  | 'Radiant Oath'
+  | 'Verdant Wheel'
+  | 'Vigilant Seal';
+
+export type ExplorationActivity =
+  | 'Scout'
+  | 'Avoid Notice'
+  | 'Detect Magic'
+  | 'Investigate'
+  | 'Search'
+  | 'Defend'
+  | 'Repeat a Spell';
+
+export type WeaponGroup =
+  | 'sword'
+  | 'axe'
+  | 'hammer'
+  | 'flail'
+  | 'knife'
+  | 'bow'
+  | 'spear'
+  | 'polearm'
+  | 'pick'
+  | 'brawling'
+  | 'club'
+  | 'firearm'
+  | 'sling'
+  | 'crossbow'
+  | 'other';
+
+export interface WeaponAttack {
+  id: string;
+  name: string;
+  group: WeaponGroup;
+  attackBonus: number;
+  damageDice: number;
+  damageDie: number;
+  damageBonus: number;
+  damageType: string;
+  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName }>;
+  isRanged: boolean;
+  rangeIncrementFt?: number;
+  reachFt: number;
+  reload: number; // 0, 1, or 2
+  loaded?: boolean;
+  traits: string[];
+}
+
+export interface SpellEntry {
+  id: string;
+  name: string;
+  rank: number; // 0 = cantrip
+  actions: 1 | 2 | 3 | 'variable' | 'reaction' | 'free';
+  tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'focus' | 'innate' | 'ritual';
+  isFocus?: boolean;
+  isCantrip?: boolean;
+  isInnate?: boolean;
+  targetType:
+    | 'singleEnemy'
+    | 'singleAlly'
+    | 'self'
+    | 'aoeBurst'
+    | 'aoeCone'
+    | 'aoeLine'
+    | 'multiEnemy'
+    | 'emanation'
+    | 'utility';
+  rangeFt: number;
+  areaRadiusFt?: number;
+  saveType?: SaveKey;
+  isSpellAttack?: boolean;
+  damageFormula?: string;
+  healFormula?: string;
+  damageType?: string;
+  persistentDamage?: { formula: string; type: string };
+  conditionApplied?: {
+    name: ConditionName;
+    value?: number;
+    durationRounds?: number;
+    onSuccess?: boolean;
+  };
+  lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
+  summonSubtype?: 'animal' | 'elemental' | 'construct' | 'undead' | 'fey';
+  description: string;
+  sourceBook?: string;
+  ruleStatus: 'automated' | 'resolved' | 'custom';
+}
+
+export interface SpellcasterProfile {
+  name: string;
+  tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
+  castingType: 'prepared' | 'spontaneous' | 'innate';
+  ability: AttributeKey;
+  attackBonus: number;
+  spellDC: number;
+  slotsMax: Record<number, number>;
+  slotsUsed: Record<number, number>;
+  spells: SpellEntry[];
+}
+
+export interface ImportedFeat {
+  id: string;
+  name: string;
+  category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';
+  level: number;
+  extra?: string;
+  actions?: 1 | 2 | 3 | 'reaction' | 'free' | 'passive';
+  summary: string;
+  combatActionKey?:
+    | 'sudden_charge'
+    | 'vicious_swing'
+    | 'double_slice'
+    | 'slam_down'
+    | 'intimidating_strike'
+    | 'rage'
+    | 'hunt_prey'
+    | 'hunted_shot'
+    | 'flurry_of_blows'
+    | 'confident_finisher'
+    | 'spellstrike'
+    | 'elemental_blast'
+    | 'exploit_vulnerability'
+    | 'devise_stratagem'
+    | 'battle_medicine'
+    | 'lay_on_hands'
+    | 'reactive_strike'
+    | 'shield_block'
+    | 'nimble_dodge'
+    | 'champions_reaction'
+    | 'reach_spell'
+    | 'custom_active';
+  customRule?: {
+    actions: 1 | 2 | 3 | 'reaction' | 'free';
+    rollType: 'none' | 'strike' | 'skill' | 'save';
+    skillOrSave?: SkillKey | SaveKey;
+    damageFormula?: string;
+    damageType?: string;
+    healFormula?: string;
+    conditionName?: ConditionName;
+    conditionValue?: number;
+    notes: string;
+  };
+  ruleStatus: 'automated' | 'resolved' | 'custom';
+}
+
+export interface ConsumableItem {
+  id: string;
+  name: string;
+  quantity: number;
+  usedThisSession: number;
+  category: 'potion' | 'elixir' | 'scroll' | 'bomb' | 'talisman' | 'other';
+  priceGp?: number;
+  healFormula?: string;
+  damageFormula?: string;
+  damageType?: string;
+  splashDamage?: number;
+  autoHit?: boolean;
+  persistentDamage?: { formula: string; type: string };
+  appliesConditionToTarget?: { name: ConditionName; value?: number; durationRounds?: number };
+  appliesConditionToSelf?: { name: ConditionName; value?: number; durationRounds?: number };
+  partyBuffCondition?: { name: ConditionName; value?: number; durationRounds?: number };
+  removesConditions?: ConditionName[];
+  effectNote?: string;
+}
+
+export interface ShieldProfile {
+  name: string;
+  acBonus: number;
+  hardness: number;
+  maxHp: number;
+  currentHp: number;
+}
+
+export type CompanionKind = 'animal_companion' | 'eidolon' | 'minion' | 'familiar';
+
+export type SupportEffectKey =
+  | 'wolf_offguard'
+  | 'bear_bonus_damage'
+  | 'cat_offguard'
+  | 'bird_dazzle_bleed'
+  | 'horse_charge_bonus'
+  | 'badger_rage_damage'
+  | 'generic_support';
+
+export interface CompanionProfile {
+  id: string;
+  name: string;
+  kind: CompanionKind;
+  subtype: string;
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  isMature?: boolean;
+  isMount?: boolean;
+  supportBenefit?: string;
+  supportEffectKey?: SupportEffectKey;
+  maxHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  vision: VisionType;
+  saves: Record<SaveKey, number>;
+  skills: Partial<Record<SkillKey, number>>;
+  weapons: WeaponAttack[];
+  specialAbilities?: string[];
+  portraitColor: string;
+  portraitUrl?: string;
+}
+
+export interface CharacterSheet {
+  id: string;
+  source: 'pathbuilder' | 'iconic' | 'builder';
+  pathbuilderId?: string;
+  lastUpdatedAt: string;
+  name: string;
+  ancestry: string;
+  heritage: string;
+  background: string;
+  className: string;
+  subclass?: string;
+  level: number;
+  xp: number;
+  faction: PfsFaction;
+  sanctification?: 'None' | 'Holy' | 'Unholy';
+  vision: VisionType;
+  keyAbility: AttributeKey;
+  attributes: Record<AttributeKey, number>;
+  maxHp: number;
+  currentHp: number;
+  tempHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  classDC: number;
+  saves: Record<SaveKey, number>;
+  skills: Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
+  lores: Array<{ name: string; modifier: number; profRank: ProficiencyRank }>;
+  weapons: WeaponAttack[];
+  shield?: ShieldProfile;
+  spellcasters: SpellcasterProfile[];
+  focusPointsMax: number;
+  focusPointsCurrent: number;
+  focusSpells: SpellEntry[];
+  rituals: string[];
+  feats: ImportedFeat[];
+  specials: string[];
+  languages: string[];
+  equipment: string[];
+  consumables: ConsumableItem[];
+  heroPoints: number;
+  hasReactiveStrike: boolean;
+  hasShieldBlock: boolean;
+  hasNimbleDodge: boolean;
+  hasChampionsReaction: boolean;
+  hasBattleMedicine: boolean;
+  hasGangUp: boolean;
+  hasCatFall: boolean;
+  hasBravery: boolean;
+  sneakAttackDice: number;
+  rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  explorationActivity: ExplorationActivity;
+  portraitColor: string;
+  portraitUrl?: string;
+  // Player-authored story identity (preserved across Pathbuilder re-imports!)
+  physicalDescription: string;
+  backgroundSummary: string;
+  personalHooks: string;
+  companions?: CompanionProfile[];
+  sessionsPlayed: number[];
+  pendingLevelUp?: boolean;
+  downtimeCompletedSession?: number;
+}
+
+export interface CharacterDiffItem {
+  field: string;
+  before: string;
+  after: string;
+}
+
+// ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
+
+export type ConditionName =
+  | 'Off-Guard'
+  | 'Frightened'
+  | 'Prone'
+  | 'Grabbed'
+  | 'Restrained'
+  | 'Sickened'
+  | 'Slowed'
+  | 'Quickened'
+  | 'Stunned'
+  | 'Clumsy'
+  | 'Enfeebled'
+  | 'Dazzled'
+  | 'Concealed'
+  | 'Hidden'
+  | 'Blessed'
+  | 'Courageous'
+  | 'Sure Strike'
+  | 'Panache'
+  | 'Raging'
+  | 'Flying'
+  | 'Hunted Prey'
+  | 'Exploited Vulnerability'
+  | 'Dying'
+  | 'Wounded'
+  | 'Persistent Damage'
+  | 'Shield Raised'
+  | 'Taking Cover'
+  | 'Immobilized'
+  | 'Boosted';
+
+export interface ConditionInstance {
+  name: ConditionName;
+  value?: number;
+  durationRounds?: number;
+  sourceId?: string;
+  damageFormula?: string;
+  damageType?: string;
+}
+
+export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
+
+export interface GridTile {
+  x: number;
+  y: number;
+  terrain: TerrainType;
+  elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
+  lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
+  blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
+  label?: string;
+  hazardDC?: number;
+  hazardDamage?: string;
+}
+
+export interface MapLightSource {
+  id: string;
+  x: number;
+  y: number;
+  brightRadiusFt: number;
+  dimRadiusFt: number;
+  label?: string;
+  attachedToCombatantId?: string;
+}
+
+export interface DarknessZone {
+  id: string;
+  x: number;
+  y: number;
+  radiusFt: number;
+  level: 'dim' | 'dark';
+}
+
+export interface EnemyAbility {
+  name: string;
+  actions: 1 | 2 | 3 | 'reaction' | 'free';
+  description: string;
+  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive';
+  rangeFt?: number;
+  areaRadiusFt?: number;
+  saveType?: SaveKey;
+  dc?: number;
+  damageFormula?: string;
+  damageType?: string;
+  persistentDamage?: { formula: string; type: string };
+  conditionApplied?: { name: ConditionName; value?: number };
+}
+
+export interface EnemyStatblock {
+  id: string;
+  name: string;
+  level: number;
+  traits: string[];
+  vision?: VisionType;
+  maxHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  saves: Record<SaveKey, number>;
+  skills: Partial<Record<SkillKey, number>>;
+  weaknesses?: Array<{ type: string; value: number }>;
+  resistances?: Array<{ type: string; value: number }>;
+  immunities?: string[];
+  weapons: WeaponAttack[];
+  abilities: EnemyAbility[];
+  hasReactiveStrike?: boolean;
+  recallKnowledgeDC: number;
+  recallKnowledgeSkills: SkillKey[];
+  falseRecallFact?: string; // Plausible RAW misinformation on secret Crit Failure!
+  tactics: 'melee_flanker' | 'ranged_skirmisher' | 'brute' | 'caster_support';
+  spawnX: number;
+  spawnY: number;
+  spawnElevationFt?: number;
+  tokenColor: string;
+  portraitUrl?: string;
+  conditionalFlag?: string;
+  spawnOnlyIfFlag?: boolean;
+}
+
+export interface NumericBound {
+  min?: number;
+  max?: number;
+  exact?: number;
+}
+
+export type RecallQuestionKey =
+  | 'lowest_save'
+  | 'highest_save'
+  | 'weaknesses'
+  | 'resistances_immunities'
+  | 'special_abilities'
+  | 'defenses_ac'
+  | 'attacks_tactics'
+  | 'speed_senses';
+
+export interface RecalledFactEntry {
+  id: string;
+  question: RecallQuestionKey;
+  questionLabel: string;
+  askedByName: string;
+  skillUsed: string;
+  text: string;
+  /** Internal only — never displayed in player UI */
+  isFalse?: boolean;
+}
+
+export interface EnemyKnowledge {
+  baseAc: NumericBound;
+  saves: Record<SaveKey, NumericBound>;
+  perception: NumericBound;
+  damageTaken: number;
+  maxHp: NumericBound;
+  observedSpeedFt?: number;
+  knownSpeedExact?: boolean;
+  observedWeapons: string[];
+  observedAbilities: string[];
+  knownWeaknesses: Array<{ type: string; value?: number; exact: boolean }>;
+  knownResistances: Array<{ type: string; value?: number; exact: boolean }>;
+  knownImmunities: string[];
+  noWeaknessesKnown?: boolean;
+  noResistancesKnown?: boolean;
+  knownLowestSave?: SaveKey;
+  knownHighestSave?: SaveKey;
+  knownTraits?: string[];
+  knownVision?: boolean;
+  knownLevel?: boolean;
+  knownReactiveStrike?: boolean;
+  /** PF2e Remastered / PFS escalation stage: 0 (+0), 1 (+2), 2 (+5), 3 (+10), 4+ exhausted */
+  rkStage: number;
+  /** PCs visibly locked out after a normal Failure */
+  rkFailedPcIds: string[];
+  /** PCs secretly locked out after a Critical Failure (so they don't know they crit-failed until a retry) */
+  rkSecretFailedPcIds: string[];
+  rkAskedQuestions: RecallQuestionKey[];
+  recalledFacts: RecalledFactEntry[];
+}
+
+export interface Combatant {
+  id: string;
+  sourceCharacterId?: string;
+  sourceEnemyId?: string;
+  name: string;
+  side: 'pc' | 'enemy' | 'ally';
+  level: number;
+  traits?: string[];
+  vision: VisionType;
+  x: number;
+  y: number;
+  zFt: number; // Granular 2.5-ft elevation
+  maxHp: number;
+  currentHp: number;
+  tempHp: number;
+  ac: number;
+  speedFt: number;
+  perception: number;
+  initiative: number;
+  saves: Record<SaveKey, number>;
+  skills: Partial<Record<SkillKey, number>>;
+  lores?: Array<{ name: string; modifier: number }>;
+  weapons: WeaponAttack[];
+  shield?: ShieldProfile;
+  spellcasters?: SpellcasterProfile[];
+  focusPointsMax?: number;
+  focusPointsCurrent?: number;
+  focusSpells?: SpellEntry[];
+  feats?: ImportedFeat[];
+  consumables?: ConsumableItem[];
+  abilities?: EnemyAbility[];
+  weaknesses?: Array<{ type: string; value: number }>;
+  resistances?: Array<{ type: string; value: number }>;
+  immunities?: string[];
+  recallKnowledgeDC?: number;
+  recallKnowledgeSkills?: SkillKey[];
+  falseRecallFact?: string;
+  recalledIntel?: string[]; // Legacy fallback list
+  intel?: EnemyKnowledge; // Deduced + Organized Play Recall Knowledge dossier
+  hasReactiveStrike: boolean;
+  hasShieldBlock: boolean;
+  hasNimbleDodge: boolean;
+  hasChampionsReaction: boolean;
+  hasBattleMedicine: boolean;
+  hasGangUp: boolean;
+  hasCatFall: boolean;
+  hasBravery: boolean;
+  battleMedicineUsedOn: string[];
+  sneakAttackDice: number;
+  rangerEdge?: 'flurry' | 'precision' | 'outwit';
+  huntedPreyId?: string;
+  devisedRoll?: number | null;
+  actionsRemaining: number;
+  reactionAvailable: boolean;
+  attacksThisTurn: number;
+  conditions: ConditionInstance[];
+  heroPoints: number;
+  tokenColor: string;
+  portraitUrl?: string;
+  tactics?: EnemyStatblock['tactics'];
+  subtitle: string;
+  defeated: boolean;
+  // Minion, Eidolon & Animal Companion RAW fields
+  companionKind?: CompanionKind;
+  masterCombatantId?: string;
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  isMature?: boolean;
+  isMount?: boolean;
+  mountedOnId?: string;
+  mountedRiderId?: string;
+  commandedThisTurn?: boolean;
+  matureFreeActionUsed?: boolean;
+  actTogetherUsedThisTurn?: boolean;
+  tandemBonusAction?: boolean;
+  supportBenefitActive?: boolean;
+  supportEffectKey?: SupportEffectKey;
+  supportBenefitText?: string;
+  isSummoned?: boolean;
+  sustainedThisTurn?: boolean;
+}
+
+export interface CombatEncounterData {
+  id: string;
+  title: string;
+  subtitle: string;
+  severity: 'Low' | 'Moderate' | 'Severe';
+  xpReward: number;
+  description: string;
+  gridWidth: number; // Standard Paizo Flip-Mat portrait = 24
+  gridHeight: number; // Standard Paizo Flip-Mat portrait = 30
+  ambientLight: LightLevel;
+  lightSources?: MapLightSource[];
+  darknessZones?: DarknessZone[];
+  backgroundMapUrl?: string;
+  terrainTiles: GridTile[];
+  pcSpawns: Array<{ x: number; y: number }>;
+  enemies: EnemyStatblock[];
+  lootDrops?: Array<{ name: string; gpValue: number; description: string }>;
+  flagEffects?: Array<{
+    flag: string;
+    description: string;
+    effectType:
+      | 'enemies_off_guard_round1'
+      | 'pc_bonus_initiative'
+      | 'remove_construct_resistance'
+      | 'pc_start_blessed'
+      | 'enemy_reinforcement_removed';
+  }>;
+}
+
+export interface CombatLogEntry {
+  id: string;
+  round: number;
+  actorName: string;
+  side: 'pc' | 'enemy' | 'ally' | 'system';
+  action: string;
+  detail: string;
+  degree?: DegreeOfSuccess;
+  rollSummary?: string;
+  isSecret?: boolean;
+}
+
+export interface FloatingText {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  tone: 'hit' | 'crit' | 'miss' | 'heal' | 'condition' | 'info';
+}
+
+export interface PendingReaction {
+  type: 'reactive_strike' | 'shield_block' | 'nimble_dodge' | 'champions_reaction';
+  reactorId: string;
+  triggerActorId: string;
+  allyProtectedId?: string;
+  triggerActionLabel: string;
+  incomingDamage?: number;
+  damageType?: string;
+  attackTotal?: number;
+  targetAC?: number;
+  isCrit?: boolean;
+  degree?: DegreeOfSuccess;
+  attackSummary?: string;
+}
+
+export interface PendingHeroReroll {
+  pcId: string;
+  pcName: string;
+  label: string;
+  previousTotal: number;
+  previousNat: number;
+  dc: number;
+  onReroll: () => void;
+}
+
+// ---------- Non-Linear Branching Session Graph Types ----------
+
+export interface ForeshadowingSeed {
+  id: string;
+  title: string;
+  hintText: string;
+  originSession: number;
+  status: 'seeded' | 'noticed' | 'missed' | 'paidOff';
+  triggerFlag?: string;
+}
+
+export interface HubLead {
+  id: string;
+  title: string;
+  location: string;
+  category: 'Conversation' | 'Investigation' | 'Influence' | 'Chase' | 'Optional Combat' | 'Climax';
+  description: string;
+  targetNodeId: string;
+  timeCostSegments: number; // e.g., 1 time segment; 0 for free/climax
+  requiresFlag?: string;
+  hiddenUntilFlag?: string;
+  optional?: boolean;
+}
+
+export type ExplorationMarkerKind =
+  | 'skill_check'
+  | 'conversation'
+  | 'event'
+  | 'loot'
+  | 'exit'
+  | 'hub_lead'
+  | 'climax';
+
+export interface ExplorationInlineDialogueOption {
+  id: string;
+  label: string;
+  topicTag?: string;
+  stayOnTurn?: boolean;
+  skill?: SkillKey;
+  dc?: number;
+  isSecret?: boolean;
+  setsFlag?: string;
+  noticesSeedId?: string;
+  lootFound?: { name: string; gpValue: number; description: string };
+  outcomes: {
+    criticalSuccess?: string;
+    success: string;
+    failure?: string;
+    criticalFailure?: string;
+  };
+}
+
+export interface ExplorationMapMarker {
+  id: string;
+  label: string;
+  subtitle?: string;
+  kind: ExplorationMarkerKind;
+  xPct: number; // 0..100 horizontal percentage on map image
+  yPct: number; // 0..100 vertical percentage on map image
+  triggerRadiusPct?: number;
+  /** Starts hidden on the map until discovered by proximity or unlocked via flags */
+  hiddenByDefault?: boolean;
+  /** Automatically reveals this waypoint once any of these session flags is set */
+  hiddenUntilAnyFlag?: string[];
+  /** Automatically reveals this waypoint when the party token moves within this % map distance */
+  discoverRadiusPct?: number;
+  /** Flavor note displayed when this waypoint is discovered or unlocked */
+  discoveryNote?: string;
+  hotspotId?: string;
+  hubLeadId?: string;
+  targetNodeId?: string;
+  npcId?: string;
+  npcName?: string;
+  npcRole?: string;
+  eventText?: string;
+  inlineDialogue?: {
+    greeting: string;
+    options: ExplorationInlineDialogueOption[];
+  };
+}
+
+export interface ExplorationMapConfig {
+  mapImageUrl: string;
+  aspectRatio?: string;
+  startXPct: number;
+  startYPct: number;
+  ambientHint?: string;
+  markers: ExplorationMapMarker[];
+}
+
+export interface HubScene {
+  id: string;
+  type: 'hub';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  maxTimeSegments: number; // Creates meaningful choice over which surplus leads to pursue!
+  minTimeSegmentsRequired?: number; // Minimum leads/segments required before the climax unlocks
+  leads: HubLead[];
+  climaxNodeId: string;
+  climaxLabel: string;
+  mapConfig?: ExplorationMapConfig;
+}
+
+export interface DialogueOption {
+  id: string;
+  label: string;
+  tone?: string;
+  topicTag?: string;
+  stayOnTurn?: boolean; // Multi-topic hub option: logs reply & stays on current turn so player can ask more topics
+  concludesConversation?: boolean; // Explicitly concludes a multi-topic conversation
+  skill?: SkillKey;
+  dc?: number;
+  isSecret?: boolean; // Behind-the-DM-screen Sense Motive / Recall Knowledge!
+  requiresFlag?: string;
+  requiresTraitOrBgKeyword?: string; // Highlights if a PC's background/description/class matches!
+  setsFlag?: string;
+  noticesSeedId?: string;
+  nextTurnId?: string; // Multi-turn branching within the conversation
+  outcomes: {
+    criticalSuccess?: string;
+    success: string;
+    failure?: string;
+    criticalFailure?: string; // Used for plausible misinformation on secret checks!
+  };
+}
+
+export interface DialogueTurn {
+  id: string;
+  speakerName: string;
+  speakerRole: string;
+  text: string;
+  isTopicHub?: boolean;
+  hubPrompt?: string;
+  options: DialogueOption[];
+}
+
+export interface ConversationScene {
+  id: string;
+  type: 'conversation';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  npcId?: string;
+  introNarration: string;
+  startTurnId: string;
+  turns: Record<string, DialogueTurn>;
+  returnNodeId: string;
+  nextNodeId?: string;
+}
+
+export interface ExplorationHotspot {
+  id: string;
+  label: string;
+  description: string;
+  skill?: SkillKey;
+  dc?: number;
+  isSecret?: boolean;
+  setFlagOnSuccess?: string;
+  noticesSeedId?: string;
+  lootFound?: { name: string; gpValue: number; description: string };
+  outcomes: {
+    criticalSuccess?: string;
+    success: string;
+    failure?: string;
+    criticalFailure?: string;
+  };
+}
+
+export interface ExplorationScene {
+  id: string;
+  type: 'exploration';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  allowExplorationActivityPick?: boolean;
+  hotspots: ExplorationHotspot[];
+  minHotspotsRequired?: number;
+  minHotspotsHint?: string;
+  mapConfig?: ExplorationMapConfig;
+  returnNodeId?: string;
+  nextNodeId: string;
+  nextLabel?: string;
+}
+
+export interface InfluenceNpc {
+  id: string;
+  name: string;
+  role: string;
+  appearance: string;
+  portraitUrl?: string;
+  perceptionDC: number;
+  willDC: number;
+  discoverySkills: Array<{ skill: SkillKey; dc: number; reveals: string; falseReveal?: string }>;
+  influenceSkills: Array<{ skill: SkillKey; dc: number; note?: string }>;
+  biases: string[];
+  weaknesses: string[];
+  resistances: string[];
+  thresholds: Array<{
+    points: number;
+    rewardTitle: string;
+    rewardDescription: string;
+    setsFlag: string;
+    noticesSeedId?: string;
+  }>;
+}
+
+export interface InfluenceScene {
+  id: string;
+  type: 'influence';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  totalRounds: number;
+  npcs: InfluenceNpc[];
+  nextNodeId: string;
+}
+
+export interface ChaseObstacle {
+  id: string;
+  stageNumber: number;
+  title: string;
+  description: string;
+  chasePointsRequired: number;
+  approaches: Array<{
+    id: string;
+    label: string;
+    skill: SkillKey;
+    dc: number;
+    flavor: string;
+  }>;
+}
+
+export interface ChaseScene {
+  id: string;
+  type: 'chase';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  quarryName: string;
+  maxRounds: number;
+  quarryLeadStart: number;
+  obstacles: ChaseObstacle[];
+  winFlag: string;
+  loseFlag: string;
+  winSummary: string;
+  loseSummary: string;
+  nextNodeId: string;
+}
+
+export interface CombatScene {
+  id: string;
+  type: 'combat';
+  title: string;
+  location: string;
+  encounter: CombatEncounterData;
+  victoryFlag: string;
+  victoryNarration: string;
+  noticesSeedOnVictoryId?: string;
+  allowPostCombatRecovery?: boolean;
+  nextNodeId: string;
+}
+
+export interface DebriefScene {
+  id: string;
+  type: 'debrief';
+  title: string;
+  location: string;
+  baseSummary: string;
+  xpAward: number;
+  goldAwardPerPc: number;
+  reputationAward: number;
+  factionAffected: PfsFaction;
+  nextArcTeaser: string;
+}
+
+export type SessionNode =
+  | HubScene
+  | ConversationScene
+  | ExplorationScene
+  | InfluenceScene
+  | ChaseScene
+  | CombatScene
+  | DebriefScene;
+
+export interface SessionModule {
+  id: string;
+  schemaVersion?: number;
+  sessionNumber: number;
+  title: string;
+  subtitle: string;
+  golarionRegion: string;
+  levelRange: { min: number; max: number }; // Enforced on launch!
+  subtierSplit?: number; // e.g., avg level >= subtierSplit uses High Subtier (Elite adjustments)
+  ventureCaptain: string;
+  summary: string;
+  continuityNotes: string;
+  foreshadowingSeeds: ForeshadowingSeed[];
+  startNodeId: string;
+  nodes: Record<string, SessionNode>;
+  authoredBy: 'builtin' | 'imported';
+  createdAt: string;
+  tokensPreparedAt?: string;
+}
+
+export interface PerCharacterSessionDelta {
+  characterId: string;
+  characterName: string;
+  previousLevel: number;
+  newLevel: number;
+  leveledUp: boolean;
+  xpGained: number;
+  goldGained: number;
+  lootClaimed: string[];
+  consumablesUsed: string[];
+  reputationChange: string;
+  newNpcTies: string[];
+}
+
+export interface KnownNpcRecord {
+  id: string;
+  name: string;
+  role: string;
+  faction: string;
+  attitude: 'Hostile' | 'Unfriendly' | 'Indifferent' | 'Friendly' | 'Helpful';
+  summary: string;
+  portraitUrl?: string;
+  recognizedCharacters: Record<string, string>;
+}
+
+export interface CompletedSessionRecord {
+  sessionId: string;
+  sessionNumber: number;
+  title: string;
+  completedAt: string;
+  partyIds: string[];
+  partyNames: string[];
+  visitedNodes: string[];
+  skippedLeads: string[];
+  flagsEarned: string[];
+  noticedSeeds: string[];
+  missedSeeds: string[];
+  adjudicationNotes: string[];
+  chronicleSummary: string;
+  perCharacterDeltas: PerCharacterSessionDelta[];
+}
+
+export interface CampaignChapterSlot {
+  chapterNumber: number;
+  sessionNumber: number;
+  title: string;
+  levelRange: { min: number; max: number };
+  region: string;
+  ventureCaptain: string;
+  premise: string;
+  continuityHooks: string[];
+  linkedSessionId?: string;
+}
+
+export interface CampaignActPlan {
+  actNumber: number;
+  title: string;
+  levelBand: string;
+  region: string;
+  summary: string;
+  chapters: CampaignChapterSlot[];
+}
+
+export interface CampaignVaultItem {
+  id: string;
+  name: string;
+  gpValue: number;
+  description: string;
+  originSession: number;
+  assignedToPcId?: string;
+  sold?: boolean;
+  isConsumable?: boolean;
+}
+
+export interface DowntimeActivityRecord {
+  id: string;
+  timestamp: string;
+  afterSessionNumber: number;
+  characterId: string;
+  characterName: string;
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale';
+  summary: string;
+  goldDeltaGp?: number;
+}
+
+export interface WorldFlagMetadata {
+  flag: string;
+  title: string;
+  category: 'alliance' | 'faction' | 'intel' | 'combat' | 'relic';
+  summary: string;
+  rippleEffect: string;
+  npcUpdates?: Array<{
+    npcId: string;
+    newAttitude?: KnownNpcRecord['attitude'];
+    note?: string;
+    addNpcIfMissing?: Omit<KnownNpcRecord, 'recognizedCharacters'>;
+  }>;
+}
+
+export interface SessionValidationReport {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  stats: {
+    nodeCount: number;
+    reachableNodes: number;
+    combatCount: number;
+    challengeCount: number;
+    debriefFound: boolean;
+    estimatedXp: number;
+  };
+}
+
+export interface SessionCompletionExtras {
+  remainingGoldGp: number;
+  debriefGoldAwardPerPc: number;
+  lootFound: Array<{
+    id: string;
+    name: string;
+    gpValue: number;
+    description: string;
+    assignedToPcId: string;
+  }>;
+  purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
+  consumablesUsedByPc: Record<string, string[]>;
+}
+
+export interface CampaignState {
+  id: string;
+  campaignTitle: string;
+  arcTitle: string;
+  currentAct: number;
+  lodgeName: string;
+  ventureCaptain: string;
+  overarchingPlot: string;
+  worldFlags: string[];
+  foreshadowingLedger: ForeshadowingSeed[];
+  factionReputation: Record<PfsFaction, number>;
+  knownNpcs: KnownNpcRecord[];
+  roster: CharacterSheet[];
+  activePartyIds: string[]; // Strictly 4 characters required for mission launch
+  sessions: SessionModule[];
+  completedSessions: CompletedSessionRecord[];
+  activeSessionId: string | null;
+  treasuryGp?: number;
+  vaultItems?: CampaignVaultItem[];
+  downtimeLog?: DowntimeActivityRecord[];
+  campaignArc?: CampaignActPlan[];
+  partyName?: string;
+  lastPlayedAt?: string;
+}

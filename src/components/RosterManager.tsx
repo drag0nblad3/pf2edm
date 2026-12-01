@@ -1,0 +1,1831 @@
+import React, { useState } from 'react';
+import {
+  AlertCircle,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
+  Edit3,
+  Eye,
+  FileJson,
+  FileText,
+  Hammer,
+  ImagePlus,
+  Link2,
+  RefreshCw,
+  Shield,
+  Sparkles,
+  Swords,
+  Trash2,
+  Upload,
+  UserPlus,
+  Wand2,
+} from 'lucide-react';
+import { CharacterBuilder } from './CharacterBuilder';
+import {
+  CharacterDiffItem,
+  CharacterSheet,
+  CompanionKind,
+  ImportedFeat,
+  PfsFaction,
+  SpellEntry,
+} from '../types/pf2e';
+import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
+import { computePathbuilderUpdateMerge, createStarterRoster, parsePathbuilderJson } from '../lib/pathbuilderParser';
+import { saveResolvedFeatRule, saveResolvedSpellRule } from '../lib/pf2eCompendium';
+import {
+  ANIMAL_COMPANION_PRESETS,
+  EIDOLON_PRESETS,
+  createAnimalCompanion,
+  createEidolon,
+  createFamiliar,
+} from '../lib/pf2eCompanions';
+import {
+  compressUploadedPortraitFile,
+  getCharacterInitials,
+  removeBackdropToTransparentPng,
+  useTransparentTokenSrc,
+} from '../lib/portraitRenderer';
+import {
+  buildOpeningPartyExportPacket,
+  buildPartyJsonExport,
+  downloadTextFile,
+} from '../lib/handoffPacket';
+import {
+  buildCharacterInspect,
+  buildFeatInspect,
+  buildSpellInspect,
+  buildWeaponInspect,
+  useInspect,
+} from './InspectOverlay';
+
+interface RosterManagerProps {
+  roster: CharacterSheet[];
+  activePartyIds: string[];
+  campaignTitle?: string;
+  defaultShowImport?: boolean;
+  onCloseDefaultImport?: () => void;
+  onAddCharacter: (char: CharacterSheet) => void;
+  onUpdateCharacter: (char: CharacterSheet) => void;
+  onDeleteCharacter: (id: string) => void;
+  onTogglePartyMember: (id: string) => void;
+}
+
+const FACTIONS: PfsFaction[] = [
+  "Envoy's Alliance",
+  'Grand Archive',
+  'Horizon Hunters',
+  'Radiant Oath',
+  'Verdant Wheel',
+  'Vigilant Seal',
+];
+
+const FullBodyStandeePreview: React.FC<{ src?: string; name: string; color: string }> = ({
+  src,
+  name,
+  color,
+}) => {
+  const transparentSrc = useTransparentTokenSrc(src);
+  if (!transparentSrc) {
+    return (
+      <div
+        className="w-16 h-20 rounded-lg border border-white/10 flex items-center justify-center font-display font-bold text-base text-[#F3F4F6] shrink-0"
+        style={{ backgroundColor: color || '#1F2636' }}
+      >
+        {getCharacterInitials(name)}
+      </div>
+    );
+  }
+  return (
+    <div className="w-16 h-20 rounded-lg border border-[#D4A24C]/40 bg-[#11141B] flex items-end justify-center p-1 overflow-hidden shrink-0">
+      <img
+        src={transparentSrc}
+        alt={`${name} combat token`}
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-contain object-bottom drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+      />
+    </div>
+  );
+};
+
+export const RosterManager: React.FC<RosterManagerProps> = ({
+  roster,
+  activePartyIds,
+  campaignTitle,
+  defaultShowImport = false,
+  onCloseDefaultImport,
+  onAddCharacter,
+  onUpdateCharacter,
+  onDeleteCharacter,
+  onTogglePartyMember,
+}) => {
+  const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
+  const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  const { longPressProps } = useInspect();
+
+  // Companion / Eidolon / Familiar Builder State
+  const [compKind, setCompKind] = useState<CompanionKind>('animal_companion');
+  const [compSubtype, setCompSubtype] = useState<string>('Wolf');
+  const [compName, setCompName] = useState<string>('');
+  const [compMature, setCompMature] = useState<boolean>(false);
+  const [compMount, setCompMount] = useState<boolean>(false);
+
+  // New Character Builder, Iconic Recruiter & Import Drawers
+  const [showBuilder, setShowBuilder] = useState<boolean>(false);
+  const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
+  const [showImport, setShowImport] = useState<boolean>(defaultShowImport);
+  const [importMethod, setImportMethod] = useState<'id' | 'json'>('id');
+  const [pbIdInput, setPbIdInput] = useState('');
+  const [rawJsonInput, setRawJsonInput] = useState('');
+  const [newFaction, setNewFaction] = useState<PfsFaction>('Grand Archive');
+  const [newDescription, setNewDescription] = useState('');
+  const [newBackground, setNewBackground] = useState('');
+  const [newHooks, setNewHooks] = useState('');
+  const [importBusy, setImportBusy] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  // Update Existing Character from Pathbuilder
+  const [showUpdateMerge, setShowUpdateMerge] = useState(false);
+  const [updatePbId, setUpdatePbId] = useState('');
+  const [updateRawJson, setUpdateRawJson] = useState('');
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [pendingMerge, setPendingMerge] = useState<{
+    merged: CharacterSheet;
+    diffs: CharacterDiffItem[];
+  } | null>(null);
+
+  // Bio Inline Editor
+  const [editingBio, setEditingBio] = useState(false);
+  const [bioDesc, setBioDesc] = useState('');
+  const [bioBg, setBioBg] = useState('');
+  const [bioHooks, setBioHooks] = useState('');
+
+  // On-Demand Rules Auto-Fill State
+  const [resolvingKey, setResolvingKey] = useState<string | null>(null);
+  const [resolveNote, setResolveNote] = useState<string | null>(null);
+
+  // Portrait Studio State (AI Portrait + Local Upload + Direct URL Import)
+  const [portraitBusy, setPortraitBusy] = useState(false);
+  const [portraitNote, setPortraitNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [showPortraitUrlBox, setShowPortraitUrlBox] = useState(false);
+  const [portraitUrlDraft, setPortraitUrlDraft] = useState('');
+
+  // Party Export Drawer & Collapsible Inspector Sections
+  const [showPartyExport, setShowPartyExport] = useState(false);
+  const [copiedPartyExport, setCopiedPartyExport] = useState(false);
+  const [showPortraitStudio, setShowPortraitStudio] = useState(true);
+  const [showStrikesSection, setShowStrikesSection] = useState(true);
+  const [showSkillsSection, setShowSkillsSection] = useState(true);
+
+  const selected = roster.find((c) => c.id === selectedId) ?? roster[0];
+  const deployedParty = roster.filter((c) => activePartyIds.includes(c.id));
+  const exportableParty = deployedParty.length > 0 ? deployedParty : roster.slice(0, 4);
+
+  const handleCopyPartyExport = () => {
+    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle);
+    navigator.clipboard?.writeText(packet);
+    setCopiedPartyExport(true);
+    setTimeout(() => setCopiedPartyExport(false), 2500);
+  };
+
+  const handleDownloadPartyMd = () => {
+    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle);
+    downloadTextFile('wayfinder-party-opening-export.md', packet, 'text/markdown;charset=utf-8');
+  };
+
+  const handleDownloadPartyJson = () => {
+    const json = buildPartyJsonExport(exportableParty);
+    downloadTextFile('wayfinder-party-export.json', json, 'application/json;charset=utf-8');
+  };
+
+  const handleGenerateAiPortrait = async () => {
+    if (!selected) return;
+    setPortraitBusy(true);
+    setPortraitNote(null);
+    try {
+      const resp = await fetch('/api/portraits/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: selected.name,
+          ancestry: selected.ancestry,
+          heritage: selected.heritage,
+          className: selected.className,
+          subclass: selected.subclass,
+          faction: selected.faction,
+          physicalDescription: selected.physicalDescription,
+          backgroundSummary: selected.backgroundSummary,
+        }),
+      });
+      const payload = await resp.json();
+      if (!resp.ok || payload.error || !payload.imageDataUrl) {
+        throw new Error(
+          payload.error ||
+            'AI image generation is currently unavailable. You can import a custom transparent PNG token instead.'
+        );
+      }
+      const transparentPng = await removeBackdropToTransparentPng(payload.imageDataUrl);
+      onUpdateCharacter({ ...selected, portraitUrl: transparentPng });
+      setPortraitNote({
+        tone: 'ok',
+        text: `Full-body transparent combat token forged for ${selected.name}.`,
+      });
+    } catch (err) {
+      setPortraitNote({
+        tone: 'err',
+        text: err instanceof Error ? err.message : 'AI image generation failed.',
+      });
+    } finally {
+      setPortraitBusy(false);
+    }
+  };
+
+  const handleUploadPortraitFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selected) return;
+    setPortraitNote(null);
+    try {
+      const compressed = await compressUploadedPortraitFile(file);
+      onUpdateCharacter({ ...selected, portraitUrl: compressed });
+      setPortraitNote({ tone: 'ok', text: `Imported custom portrait for ${selected.name}.` });
+    } catch (err) {
+      setPortraitNote({
+        tone: 'err',
+        text: err instanceof Error ? err.message : 'Unable to import portrait image.',
+      });
+    }
+  };
+
+  const handleApplyPortraitUrl = () => {
+    if (!selected) return;
+    const clean = portraitUrlDraft.trim();
+    if (!clean) return;
+    if (!/^https?:\/\/|^data:image\//i.test(clean)) {
+      setPortraitNote({ tone: 'err', text: 'Enter a valid https:// image URL or upload a local image file.' });
+      return;
+    }
+    onUpdateCharacter({ ...selected, portraitUrl: clean });
+    setPortraitUrlDraft('');
+    setShowPortraitUrlBox(false);
+    setPortraitNote({ tone: 'ok', text: `Linked portrait URL for ${selected.name}.` });
+  };
+
+  const handleUploadCompanionPortrait = async (compId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selected) return;
+    try {
+      const compressed = await compressUploadedPortraitFile(file);
+      onUpdateCharacter({
+        ...selected,
+        companions: (selected.companions ?? []).map((c) =>
+          c.id === compId ? { ...c, portraitUrl: compressed } : c
+        ),
+      });
+    } catch (err) {
+      setPortraitNote({
+        tone: 'err',
+        text: err instanceof Error ? err.message : 'Could not import companion portrait.',
+      });
+    }
+  };
+
+  const fetchPathbuilderJson = async (idStr: string) => {
+    const clean = idStr.trim();
+    if (!/^\d+$/.test(clean)) {
+      throw new Error('Enter a numeric Pathbuilder 2e Export JSON ID (digits only).');
+    }
+    const resp = await fetch(`/api/pathbuilder/${clean}`);
+    const payload = await resp.json();
+    if (!resp.ok || payload.error) {
+      throw new Error(payload.error || 'Unable to fetch build from Pathbuilder 2e.');
+    }
+    return payload;
+  };
+
+  const handleImportNew = async () => {
+    setImportError(null);
+    setImportBusy(true);
+    try {
+      let rawObj: unknown;
+      let cleanId: string | undefined;
+      if (importMethod === 'id') {
+        cleanId = pbIdInput.trim();
+        rawObj = await fetchPathbuilderJson(cleanId);
+      } else {
+        if (!rawJsonInput.trim()) throw new Error('Paste Pathbuilder 2e JSON or choose a .json file.');
+        rawObj = JSON.parse(rawJsonInput);
+      }
+      const parsed = parsePathbuilderJson(rawObj, cleanId, {
+        physicalDescription: newDescription,
+        backgroundSummary: newBackground,
+        personalHooks: newHooks,
+      });
+      parsed.faction = newFaction;
+      onAddCharacter(parsed);
+      setSelectedId(parsed.id);
+      setShowImport(false);
+      onCloseDefaultImport?.();
+      setPbIdInput('');
+      setRawJsonInput('');
+      setNewDescription('');
+      setNewBackground('');
+      setNewHooks('');
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Failed to parse Pathbuilder character.');
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'new' | 'update') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '');
+      if (target === 'new') {
+        setRawJsonInput(text);
+        setImportMethod('json');
+      } else {
+        setUpdateRawJson(text);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handlePreviewUpdateMerge = async () => {
+    if (!selected) return;
+    setUpdateError(null);
+    setUpdateBusy(true);
+    try {
+      let rawObj: unknown;
+      let cleanId = updatePbId.trim() || selected.pathbuilderId;
+      if (updateRawJson.trim()) {
+        rawObj = JSON.parse(updateRawJson);
+      } else if (cleanId) {
+        rawObj = await fetchPathbuilderJson(cleanId);
+      } else {
+        throw new Error('Provide a Pathbuilder ID or upload/paste updated JSON.');
+      }
+      const incoming = parsePathbuilderJson(rawObj, cleanId);
+      const preview = computePathbuilderUpdateMerge(selected, incoming);
+      setPendingMerge(preview);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Failed to compute Pathbuilder update.');
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const handleConfirmUpdateMerge = () => {
+    if (!pendingMerge) return;
+    onUpdateCharacter(pendingMerge.merged);
+    setPendingMerge(null);
+    setShowUpdateMerge(false);
+    setUpdatePbId('');
+    setUpdateRawJson('');
+  };
+
+  const handleAutoFillRule = async (
+    kind: 'spell' | 'feat',
+    item: SpellEntry | ImportedFeat
+  ) => {
+    if (!selected) return;
+    const key = `${kind}:${item.id}`;
+    setResolvingKey(key);
+    setResolveNote(null);
+    try {
+      const resp = await fetch('/api/rules/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind,
+          name: item.name,
+          level: kind === 'feat' ? (item as ImportedFeat).level : selected.level,
+          tradition: kind === 'spell' ? (item as SpellEntry).tradition : undefined,
+        }),
+      });
+      const rawData = await resp.json();
+      if (!resp.ok || rawData.error) {
+        throw new Error(rawData.error || 'Could not resolve PF2e rule.');
+      }
+      const data = rawData.resolved ?? rawData;
+
+      if (kind === 'spell') {
+        const sp = item as SpellEntry;
+        const patch: Partial<SpellEntry> = {
+          actions:
+            data.actions === 'reaction' || data.actions === 'free' || data.actions === 'variable'
+              ? data.actions
+              : Number(data.actions) === 1
+              ? 1
+              : Number(data.actions) === 3
+              ? 3
+              : 2,
+          targetType: data.targetType || sp.targetType,
+          rangeFt: typeof data.rangeFt === 'number' ? data.rangeFt : sp.rangeFt,
+          areaRadiusFt: typeof data.areaRadiusFt === 'number' && data.areaRadiusFt > 0 ? data.areaRadiusFt : undefined,
+          saveType: data.saveType || undefined,
+          isSpellAttack: Boolean(data.isSpellAttack),
+          damageFormula: data.damageFormula || undefined,
+          healFormula: data.healFormula || undefined,
+          damageType: data.damageType || undefined,
+          conditionApplied: data.conditionApplied
+            ? data.conditionApplied
+            : data.conditionName
+            ? { name: data.conditionName, value: data.conditionValue || 1 }
+            : undefined,
+          description: data.description || data.summary || sp.description,
+          ruleStatus: 'resolved',
+        };
+        saveResolvedSpellRule(sp.name, patch);
+        const updated: CharacterSheet = {
+          ...selected,
+          spellcasters: selected.spellcasters.map((sc) => ({
+            ...sc,
+            spells: sc.spells.map((s) => (s.id === sp.id ? { ...s, ...patch } : s)),
+          })),
+          focusSpells: selected.focusSpells.map((s) => (s.id === sp.id ? { ...s, ...patch } : s)),
+        };
+        onUpdateCharacter(updated);
+        setResolveNote(`${sp.name} resolved and cached for tactical play.`);
+      } else {
+        const ft = item as ImportedFeat;
+        const actVal: NonNullable<ImportedFeat['actions']> =
+          data.actions === 'reaction' || data.actions === 'free' || data.actions === 'passive'
+            ? data.actions
+            : Number(data.actions) === 1
+            ? 1
+            : Number(data.actions) === 2
+            ? 2
+            : Number(data.actions) === 3
+            ? 3
+            : 'passive';
+        const patch: Partial<ImportedFeat> = {
+          actions: actVal,
+          summary: data.summary || ft.summary,
+          combatActionKey: data.combatActionKey ?? (actVal !== 'passive' ? 'custom_active' : undefined),
+          customRule:
+            data.customRule ??
+            (actVal !== 'passive'
+              ? {
+                  actions: actVal,
+                  rollType: data.isSpellAttack ? 'strike' : data.saveType ? 'save' : 'none',
+                  skillOrSave: data.saveType || undefined,
+                  damageFormula: data.damageFormula || undefined,
+                  damageType: data.damageType || undefined,
+                  healFormula: data.healFormula || undefined,
+                  conditionName: data.conditionName || undefined,
+                  conditionValue: data.conditionValue || undefined,
+                  notes: data.summary || ft.name,
+                }
+              : undefined),
+          ruleStatus: 'resolved',
+        };
+        saveResolvedFeatRule(ft.name, patch);
+        const updated: CharacterSheet = {
+          ...selected,
+          feats: selected.feats.map((f) => (f.id === ft.id ? { ...f, ...patch } : f)),
+        };
+        onUpdateCharacter(updated);
+        setResolveNote(`${ft.name} resolved and cached for tactical play.`);
+      }
+    } catch (err) {
+      setResolveNote(err instanceof Error ? err.message : 'Auto-fill failed.');
+    } finally {
+      setResolvingKey(null);
+    }
+  };
+
+  const startEditBio = () => {
+    if (!selected) return;
+    setBioDesc(selected.physicalDescription);
+    setBioBg(selected.backgroundSummary);
+    setBioHooks(selected.personalHooks);
+    setEditingBio(true);
+  };
+
+  const saveBio = () => {
+    if (!selected) return;
+    onUpdateCharacter({
+      ...selected,
+      physicalDescription: bioDesc.trim(),
+      backgroundSummary: bioBg.trim(),
+      personalHooks: bioHooks.trim(),
+    });
+    setEditingBio(false);
+  };
+
+  const handleAddCompanion = () => {
+    if (!selected) return;
+    const created =
+      compKind === 'eidolon'
+        ? createEidolon(compSubtype, selected.level, selected.maxHp, compName)
+        : compKind === 'familiar'
+        ? createFamiliar(selected.level, selected.ac, compName.trim() || 'Pip')
+        : createAnimalCompanion(compSubtype, selected.level, {
+            name: compName,
+            isMature: compMature,
+            isMount: compMount,
+          });
+    onUpdateCharacter({
+      ...selected,
+      companions: [...(selected.companions ?? []), created],
+    });
+    setCompName('');
+  };
+
+  const handleRemoveCompanion = (compId: string) => {
+    if (!selected) return;
+    onUpdateCharacter({
+      ...selected,
+      companions: (selected.companions ?? []).filter((c) => c.id !== compId),
+    });
+  };
+
+  const allSpells = selected
+    ? [...selected.spellcasters.flatMap((sc) => sc.spells), ...selected.focusSpells]
+    : [];
+
+  return (
+    <div className="max-w-[1440px] mx-auto px-3 md:px-5 py-3 pb-16 md:pb-8 space-y-3.5">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+        <div>
+          <h1 className="font-display text-lg md:text-2xl font-bold text-[#F3F4F6]">
+            Pathfinder Lodge Roster
+          </h1>
+          <p className="text-xs text-[#9CA3AF] mt-0.5 tabular-nums">
+            Deployed Squad: <span className={activePartyIds.length === 4 ? 'text-[#62C38E] font-semibold' : 'text-[#E5B85C] font-semibold'}>{activePartyIds.length} / 4</span> agents · {roster.length} in Lodge
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowBuilder((v) => !v);
+              setShowImport(false);
+              setShowIconicPicker(false);
+              onCloseDefaultImport?.();
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Hammer className="w-3.5 h-3.5 shrink-0" />
+            <span>{showBuilder ? 'Close Builder' : 'Build Character'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowIconicPicker((v) => !v);
+              setShowBuilder(false);
+              setShowImport(false);
+              setShowPartyExport(false);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[38px] rounded-md bg-white/5 hover:bg-white/10 border border-[#D4A24C]/40 text-xs md:text-sm font-semibold text-[#E5B85C] whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+            <span>{showIconicPicker ? 'Close Iconics' : 'Recruit Iconic'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowImport((v) => !v);
+              setShowBuilder(false);
+              setShowIconicPicker(false);
+              setShowPartyExport(false);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#1A1F2B] hover:bg-white/10 border border-[#D4A24C]/45 text-[#E5B85C] text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5 shrink-0" />
+            <span>{showImport ? 'Close Import' : 'Import Pathbuilder 2e'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowPartyExport((v) => !v);
+              setShowBuilder(false);
+              setShowImport(false);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#1A1F2B] hover:bg-white/10 border border-white/15 text-[#F3F4F6] text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
+            <span>{showPartyExport ? 'Close Export' : 'Export Party'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Recruit Iconic Pregen Drawer (14 PF2e Heroes) */}
+      {showIconicPicker && (() => {
+        const existingNames = new Set(roster.map((r) => r.name.toLowerCase()));
+        const existingIds = new Set(roster.map((r) => r.id));
+        const availableIconics = createStarterRoster().filter(
+          (ic) => !existingIds.has(ic.id) && !existingNames.has(ic.name.toLowerCase())
+        );
+        return (
+          <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 md:p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base md:text-lg font-bold text-[#F3F4F6]">
+                  Recruit Iconic Pregen ({availableIconics.length} available)
+                </h2>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  Add any PF2e Remastered Level 1 Iconic agent to this campaign’s Lodge roster. Long-press any hero to inspect their full stats.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIconicPicker(false)}
+                className="px-2.5 py-1.5 rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#D1D5DB] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            {availableIconics.length === 0 ? (
+              <p className="text-xs text-[#9CA3AF]">
+                All 14 PF2e Iconic pregenerated characters are already in this campaign’s Lodge roster.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {availableIconics.map((ic) => (
+                  <div
+                    key={ic.id}
+                    {...longPressProps(() => buildCharacterInspect(ic))}
+                    className="rounded-lg bg-[#11141B] border border-white/10 hover:border-[#D4A24C]/45 p-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#F3F4F6] truncate">{ic.name}</div>
+                      <div className="text-[11px] text-[#9CA3AF] truncate">
+                        Lvl {ic.level} · {ic.ancestry} {ic.className}
+                        {ic.subclass ? ` · ${ic.subclass}` : ''}
+                      </div>
+                      <div className="text-[10px] text-[#6B7280] font-mono tabular-nums mt-0.5">
+                        HP {ic.maxHp} · AC {ic.ac} · {ic.faction}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onAddCharacter(ic);
+                        setSelectedId(ic.id);
+                      }}
+                      className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold shrink-0 whitespace-nowrap cursor-pointer"
+                    >
+                      Recruit
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
+      {/* Export Created Party for Opening Session & Art Generation */}
+      {showPartyExport && (
+        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/40 p-4 md:p-5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base md:text-lg font-bold text-[#F3F4F6]">
+                Export Party for Opening Session &amp; Custom Portrait Art
+              </h2>
+              <p className="text-xs text-[#9CA3AF] mt-0.5">
+                Includes all {exportableParty.length} deployed agents ({exportableParty.map((p) => p.name).join(', ')}), their stories, hooks, companions, and ready-to-use portrait art prompts.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyPartyExport}
+              className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer"
+            >
+              {copiedPartyExport ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedPartyExport ? 'Copied Party Dossier!' : 'Copy Party Dossier & Art Prompts'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPartyMd}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs md:text-sm font-medium text-[#E5B85C] whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-4 h-4 shrink-0" />
+              <span>Download Markdown (.md)</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPartyJson}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs md:text-sm font-medium text-[#F3F4F6] whitespace-nowrap cursor-pointer"
+            >
+              <FileJson className="w-4 h-4 text-[#D4A24C] shrink-0" />
+              <span>Download Party JSON (.json)</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Built-in PF2e Remastered Character Builder */}
+      {showBuilder && (
+        <CharacterBuilder
+          onCreate={(builtChar) => {
+            onAddCharacter(builtChar);
+            setSelectedId(builtChar.id);
+            setShowBuilder(false);
+          }}
+          onCancel={() => setShowBuilder(false)}
+        />
+      )}
+
+      {/* Import New Character Panel */}
+      {showImport && (
+        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-4 md:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base md:text-lg font-semibold text-[#F3F4F6]">
+                Import Pathbuilder 2e Character (All Rulebooks)
+              </h2>
+              <p className="text-xs text-[#9CA3AF]">
+                Imports 100% of spells, focus spells, rituals, feats, runes, vision &amp; consumables. Add your character’s look &amp; story so sessions can weave them in.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setImportMethod('id')}
+                className={`px-3 py-1.5 min-h-[36px] rounded-md font-medium ${
+                  importMethod === 'id' ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-white/5 text-[#B4BAC6]'
+                }`}
+              >
+                Export JSON ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportMethod('json')}
+                className={`px-3 py-1.5 min-h-[36px] rounded-md font-medium ${
+                  importMethod === 'json' ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-white/5 text-[#B4BAC6]'
+                }`}
+              >
+                File / Paste JSON
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="space-y-3">
+              {importMethod === 'id' ? (
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
+                    Pathbuilder 2e Export JSON ID (Menu → Export Character → Export JSON)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={pbIdInput}
+                    onChange={(e) => setPbIdInput(e.target.value)}
+                    placeholder="e.g. 123456"
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <label className="inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#E5B85C] cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    <span>Upload .json File</span>
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={(e) => handleFileUpload(e, 'new')}
+                      className="hidden"
+                    />
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={rawJsonInput}
+                    onChange={(e) => setRawJsonInput(e.target.value)}
+                    placeholder='Paste raw Pathbuilder 2e JSON here ({"success":true,"build":{...}})'
+                    className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs font-mono text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
+                  Pathfinder Society Faction
+                </label>
+                <select
+                  value={newFaction}
+                  onChange={(e) => setNewFaction(e.target.value as PfsFaction)}
+                  className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                >
+                  {FACTIONS.map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Player-Authored Story Identity */}
+            <div className="space-y-2.5">
+              <div>
+                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
+                  Physical Description (incorporated into story &amp; NPC reactions)
+                </label>
+                <input
+                  type="text"
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  placeholder="Appearance, armor, distinctive gear, mannerisms..."
+                  className="w-full px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
+                  Short Background Summary
+                </label>
+                <textarea
+                  rows={2}
+                  value={newBackground}
+                  onChange={(e) => setNewBackground(e.target.value)}
+                  placeholder="Where they came from on Golarion and why they joined the Pathfinder Society..."
+                  className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
+                  Personal Story Hooks (optional)
+                </label>
+                <input
+                  type="text"
+                  value={newHooks}
+                  onChange={(e) => setNewHooks(e.target.value)}
+                  placeholder="Rivals, mentors, unanswered mysteries..."
+                  className="w-full px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {importError && (
+            <div className="flex items-center gap-2 text-xs text-[#E26A66] bg-[#E26A66]/10 border border-[#E26A66]/30 rounded-md px-3 py-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{importError}</span>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowImport(false);
+                onCloseDefaultImport?.();
+              }}
+              className="px-4 py-2 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 text-xs font-medium text-[#B4BAC6]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={importBusy}
+              onClick={handleImportNew}
+              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              <span>{importBusy ? 'Importing…' : 'Add Agent to Lodge'}</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Main Split: Agent Strip / Grid + Selected Character Sheet */}
+      {roster.length === 0 ? (
+        <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-6 text-center space-y-3">
+          <h2 className="font-display text-lg font-bold text-[#F3F4F6]">
+            Your Lodge Roster is Empty
+          </h2>
+          <p className="text-xs text-[#9CA3AF] max-w-md mx-auto">
+            Build custom PF2e characters, import agents from Pathbuilder 2e, or recruit from the 14 PF2e Remastered Iconics to assemble your 4-agent squad.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setShowIconicPicker(true);
+                setShowBuilder(false);
+                setShowImport(false);
+              }}
+              className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
+            >
+              Recruit Iconics
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowBuilder(true);
+                setShowIconicPicker(false);
+                setShowImport(false);
+              }}
+              className="px-4 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-[#F3F4F6] cursor-pointer"
+            >
+              Build Custom Hero
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowImport(true);
+                setShowIconicPicker(false);
+                setShowBuilder(false);
+              }}
+              className="px-4 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-[#E5B85C] cursor-pointer"
+            >
+              Import Pathbuilder 2e
+            </button>
+          </div>
+        </div>
+      ) : (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        {/* Roster List */}
+        <div className="lg:col-span-4 space-y-2">
+          {roster.map((pc) => {
+            const isDeployed = activePartyIds.includes(pc.id);
+            const isSelected = selected?.id === pc.id;
+            const cannotAddMore = !isDeployed && activePartyIds.length >= 4;
+
+            return (
+              <div
+                key={pc.id}
+                {...longPressProps(() => buildCharacterInspect(pc))}
+                onClick={() => {
+                  setSelectedId(pc.id);
+                  setShowUpdateMerge(false);
+                  setPendingMerge(null);
+                  setEditingBio(false);
+                  setPortraitNote(null);
+                  setShowPortraitUrlBox(false);
+                }}
+                className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#1F2636] border-[#D4A24C]/60'
+                    : 'bg-[#1A1F2B] border-white/10 hover:border-white/20'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {pc.portraitUrl ? (
+                      <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-[#D4A24C]/50 shrink-0 bg-[#11141B]">
+                        <img
+                          src={pc.portraitUrl}
+                          alt={pc.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#F3F4F6] ring-2 ring-[#D4A24C]/50 shrink-0"
+                        style={{ backgroundColor: pc.portraitColor || '#2A3347' }}
+                      >
+                        {getCharacterInitials(pc.name)}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm text-[#F3F4F6] truncate">{pc.name}</div>
+                      <div className="text-[11px] text-[#9CA3AF] truncate tabular-nums">
+                        Lvl {pc.level} {pc.ancestry} {pc.className} · AC {pc.ac} · {pc.maxHp} HP
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={cannotAddMore}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePartyMember(pc.id);
+                    }}
+                    className={`px-2.5 py-1 min-h-[32px] rounded-md text-xs font-semibold shrink-0 transition-colors ${
+                      isDeployed
+                        ? 'bg-[#62C38E]/20 text-[#62C38E] border border-[#62C38E]/40'
+                        : cannotAddMore
+                        ? 'bg-white/5 text-[#6B7280] cursor-not-allowed'
+                        : 'bg-white/10 text-[#F3F4F6] hover:bg-[#D4A24C] hover:text-[#11141B]'
+                    }`}
+                  >
+                    {isDeployed ? 'Deployed' : 'Deploy'}
+                  </button>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#9CA3AF]">
+                  <span>{pc.faction} · {pc.vision}</span>
+                  <span className="tabular-nums">
+                    {pc.feats.length} feats · {pc.spellcasters.reduce((n, s) => n + s.spells.length, 0) + pc.focusSpells.length} spells
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Selected Character Inspector */}
+        {selected && (
+          <div className="lg:col-span-8 rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 md:p-4 space-y-3">
+            {/* Character Top Summary + Portrait Studio */}
+            <div className="flex flex-col gap-2.5 pb-3 border-b border-white/10">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <FullBodyStandeePreview
+                    src={selected.portraitUrl}
+                    name={selected.name}
+                    color={selected.portraitColor}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6]">{selected.name}</h2>
+                      <span className="text-xs text-[#E5B85C] font-medium tabular-nums">
+                        Level {selected.level} · {selected.xp} XP
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#B4BAC6] mt-0.5">
+                      {selected.ancestry} ({selected.heritage}) · {selected.className}
+                      {selected.subclass ? ` — ${selected.subclass}` : ''} · {selected.background} · {selected.faction}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUpdateMerge((v) => !v);
+                      setUpdatePbId(selected.pathbuilderId ?? '');
+                      setPendingMerge(null);
+                      setUpdateError(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium text-[#E5B85C] whitespace-nowrap"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    <span>Update Pathbuilder</span>
+                  </button>
+                  {roster.length > 4 && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteCharacter(selected.id)}
+                      className="inline-flex items-center gap-1 px-2 py-1.5 min-h-[34px] rounded-md bg-white/5 hover:bg-[#E26A66]/20 text-xs text-[#9CA3AF] hover:text-[#E26A66]"
+                      title="Remove agent from Lodge"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Collapsible Portrait & Full-Body Token Studio */}
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowPortraitStudio((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-semibold text-[#9CA3AF] hover:text-[#E5B85C]"
+                >
+                  {showPortraitStudio ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
+                  <span>Full-Body Token &amp; Portrait Studio</span>
+                </button>
+
+                {showPortraitStudio && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={portraitBusy}
+                        onClick={handleGenerateAiPortrait}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
+                      >
+                        <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{portraitBusy ? 'Generating Full-Body Token…' : 'Generate AI Token'}</span>
+                      </button>
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs font-medium text-[#F3F4F6] whitespace-nowrap cursor-pointer transition-colors">
+                        <ImagePlus className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />
+                        <span>Import Token / Portrait</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          onChange={handleUploadPortraitFile}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowPortraitUrlBox((v) => !v)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs font-medium text-[#B4BAC6] whitespace-nowrap cursor-pointer"
+                      >
+                        <Link2 className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                        <span>Paste Image URL</span>
+                      </button>
+                    </div>
+
+                    {showPortraitUrlBox && (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="url"
+                          value={portraitUrlDraft}
+                          onChange={(e) => setPortraitUrlDraft(e.target.value)}
+                          placeholder="https://example.com/character-token.png"
+                          className="flex-1 px-3 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyPortraitUrl}
+                          className="px-3.5 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap"
+                        >
+                          Use Image URL
+                        </button>
+                      </div>
+                    )}
+
+                    {portraitNote && (
+                      <div
+                        className={`text-xs rounded-md px-3 py-1.5 border ${
+                          portraitNote.tone === 'ok'
+                            ? 'text-[#62C38E] bg-[#62C38E]/10 border-[#62C38E]/30'
+                            : 'text-[#E26A66] bg-[#E26A66]/10 border-[#E26A66]/30'
+                        }`}
+                      >
+                        {portraitNote.text}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Update-Merge from Pathbuilder Panel */}
+            {showUpdateMerge && (
+              <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/40 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-[#E5B85C]">
+                    Update {selected.name} from Pathbuilder 2e (Preserves Bio &amp; History)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowUpdateMerge(false)}
+                    className="text-xs text-[#9CA3AF] hover:text-white"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {!pendingMerge ? (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={updatePbId}
+                        onChange={(e) => setUpdatePbId(e.target.value)}
+                        placeholder="Pathbuilder Export ID (e.g. 123456)"
+                        className="px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
+                      />
+                      <label className="inline-flex items-center justify-center gap-2 px-3 py-2 min-h-[42px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#B4BAC6] cursor-pointer">
+                        <FileJson className="w-4 h-4 text-[#D4A24C]" />
+                        <span>Or Upload Updated .json</span>
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          onChange={(e) => handleFileUpload(e, 'update')}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={updateRawJson}
+                      onChange={(e) => setUpdateRawJson(e.target.value)}
+                      placeholder="Or paste updated Pathbuilder JSON..."
+                      className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-xs font-mono text-[#F3F4F6]"
+                    />
+                    {updateError && <p className="text-xs text-[#E26A66]">{updateError}</p>}
+                    <button
+                      type="button"
+                      disabled={updateBusy}
+                      onClick={handlePreviewUpdateMerge}
+                      className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
+                    >
+                      {updateBusy ? 'Comparing…' : 'Preview Before → After Diff'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      {pendingMerge.diffs.map((d, i) => (
+                        <div key={i} className="flex flex-wrap items-center justify-between text-xs bg-[#1A1F2B] px-3 py-2 rounded border border-white/10">
+                          <span className="font-medium text-[#B4BAC6]">{d.field}</span>
+                          <span className="tabular-nums">
+                            <span className="text-[#9CA3AF]">{d.before}</span>
+                            <span className="mx-2 text-[#D4A24C]">→</span>
+                            <span className="text-[#62C38E] font-semibold">{d.after}</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-[#9CA3AF]">
+                      Physical description, background, personal hooks, faction, and campaign history will remain intact.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleConfirmUpdateMerge}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#62C38E] text-[#11141B] text-xs font-semibold"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>Apply Merged Update</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingMerge(null)}
+                        className="px-3 py-2 min-h-[40px] rounded-md bg-white/5 text-xs text-[#B4BAC6]"
+                      >
+                        Back
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Vital Strip */}
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+              {[
+                { label: 'HP', value: `${selected.currentHp}/${selected.maxHp}` },
+                { label: 'AC', value: `${selected.ac}` },
+                { label: 'Perception', value: formatMod(selected.perception) },
+                { label: 'Fort', value: formatMod(selected.saves.fortitude) },
+                { label: 'Ref', value: formatMod(selected.saves.reflex) },
+                { label: 'Will', value: formatMod(selected.saves.will) },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-lg bg-[#11141B] border border-white/10 py-2 px-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">{stat.label}</div>
+                  <div className="text-sm md:text-base font-bold text-[#F3F4F6] tabular-nums mt-0.5">
+                    {stat.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Sub-Tabs */}
+            <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
+              {[
+                { id: 'overview', label: 'Combat & Skills' },
+                { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
+                { id: 'spells', label: `All Spells (${allSpells.length})` },
+                { id: 'feats', label: `All Feats (${selected.feats.length})` },
+                { id: 'bio', label: 'Story & Description' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSheetTab(t.id as typeof sheetTab)}
+                  className={`px-3.5 py-2.5 text-xs md:text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                    sheetTab === t.id
+                      ? 'border-[#D4A24C] text-[#E5B85C]'
+                      : 'border-transparent text-[#9CA3AF] hover:text-[#F3F4F6]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {resolveNote && (
+              <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/30 rounded-md px-3 py-2">
+                {resolveNote}
+              </div>
+            )}
+
+            {/* Tab 1: Overview */}
+            {sheetTab === 'overview' && (
+              <div className="space-y-4">
+                {/* Weapons & Shield */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowStrikesSection((v) => !v)}
+                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] hover:text-[#F3F4F6] mb-2"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {showStrikesSection ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
+                      <Swords className="w-3.5 h-3.5 text-[#D4A24C]" />
+                      <span>Strikes, Vision &amp; Defenses</span>
+                    </span>
+                    <span className="text-[11px] font-normal">{showStrikesSection ? 'Hide' : `${selected.weapons.length} weapons`}</span>
+                  </button>
+                  {showStrikesSection && (
+                    <div className="space-y-2">
+                      {selected.weapons.map((w) => (
+                        <div
+                          key={w.id}
+                          {...longPressProps(() =>
+                            buildWeaponInspect(w, w.attackBonus, [`Base ${formatMod(w.attackBonus)}`])
+                          )}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 px-3 py-2.5 text-xs"
+                        >
+                          <div>
+                            <span className="font-semibold text-[#F3F4F6]">{w.name}</span>
+                            <span className="text-[#9CA3AF] ml-2">
+                              {w.group} · {w.isRanged ? `Range ${w.rangeIncrementFt ?? 60} ft` : `Reach ${w.reachFt} ft`}
+                              {w.reload > 0 ? ` · Reload ${w.reload}` : ''}
+                            </span>
+                            {w.traits.length > 0 && (
+                              <div className="text-[11px] text-[#9CA3AF] mt-0.5">{w.traits.join(' · ')}</div>
+                            )}
+                          </div>
+                          <div className="font-mono text-[#E5B85C] tabular-nums">
+                            {formatMod(w.attackBonus)} · {w.damageDice}d{w.damageDie}
+                            {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-[#B4BAC6] pt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="w-3.5 h-3.5 text-[#D4A24C]" /> Vision: <strong className="text-[#F3F4F6] capitalize">{selected.vision}</strong>
+                        </span>
+                        <span>Speed: <strong className="text-[#F3F4F6] tabular-nums">{selected.speedFt} ft</strong></span>
+                        {selected.shield && (
+                          <span className="inline-flex items-center gap-1">
+                            <Shield className="w-3.5 h-3.5 text-[#D4A24C]" /> {selected.shield.name} (+{selected.shield.acBonus} AC, H{selected.shield.hardness}, {selected.shield.currentHp}/{selected.shield.maxHp} HP)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Skills Grid */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSkillsSection((v) => !v)}
+                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] hover:text-[#F3F4F6] mb-2"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {showSkillsSection ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C]" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C]" />}
+                      <span>Skills &amp; Lores</span>
+                    </span>
+                    <span className="text-[11px] font-normal">{showSkillsSection ? 'Hide' : `${ALL_SKILLS.length} skills`}</span>
+                  </button>
+                  {showSkillsSection && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+                      {ALL_SKILLS.map((sk) => {
+                        const entry = selected.skills[sk.key];
+                        return (
+                          <div
+                            key={sk.key}
+                            {...longPressProps(() => ({
+                              title: `${sk.label} (${selected.name})`,
+                              subtitle: `PF2e Skill · ${profRankLabel(entry.profRank)}`,
+                              badge: formatMod(entry.modifier),
+                              accent: 'gold',
+                              stats: [
+                                { label: 'Modifier', value: formatMod(entry.modifier) },
+                                { label: 'Proficiency', value: profRankLabel(entry.profRank) },
+                              ],
+                              sections: [
+                                {
+                                  heading: 'Skill Usage',
+                                  body: `Used for ${sk.label} checks during Exploration, Influence, Chases, and Tactical Combat actions.`,
+                                },
+                              ],
+                            }))}
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded bg-[#11141B] border border-white/5"
+                          >
+                            <span className={entry.profRank > 0 ? 'text-[#F3F4F6]' : 'text-[#6B7280]'}>
+                              {sk.label}
+                            </span>
+                            <span className="font-mono tabular-nums text-[#E5B85C]">
+                              {formatMod(entry.modifier)}{' '}
+                              <span className="text-[10px] text-[#9CA3AF]">{profRankLabel(entry.profRank)}</span>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 1B: Companions, Eidolons & Familiars */}
+            {sheetTab === 'companions' && (
+              <div className="space-y-4">
+                {(selected.companions ?? []).length === 0 ? (
+                  <p className="text-xs md:text-sm text-[#9CA3AF]">
+                    No Animal Companion, Eidolon, or Familiar attached yet. Add one below—Pathbuilder exports with pets or Summoner/Beastmaster feats auto-attach here too!
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {(selected.companions ?? []).map((comp) => (
+                      <div
+                        key={comp.id}
+                        className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {comp.portraitUrl ? (
+                              <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-[#62C38E]/50 shrink-0 bg-[#1A1F2B]">
+                                <img
+                                  src={comp.portraitUrl}
+                                  alt={comp.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover object-top"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-xs text-[#F3F4F6] ring-2 ring-[#62C38E]/50 shrink-0"
+                                style={{ backgroundColor: comp.portraitColor || '#264438' }}
+                              >
+                                {getCharacterInitials(comp.name)}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-display text-sm font-bold text-[#F3F4F6]">
+                                {comp.name}{' '}
+                                <span className="font-sans text-xs font-normal text-[#E5B85C]">
+                                  · {comp.subtype} ({comp.kind === 'eidolon' ? 'Eidolon · Shared HP' : comp.kind === 'familiar' ? 'Familiar Minion' : 'Animal Companion'})
+                                </span>
+                              </div>
+                              <div className="text-[#9CA3AF] tabular-nums mt-0.5">
+                                Size {comp.size} · {comp.kind === 'eidolon' ? `Shared HP ${selected.maxHp}` : `HP ${comp.maxHp}`} · AC {comp.ac} · Speed {comp.speedFt} ft · {comp.vision} vision
+                                {comp.isMature ? ' · Mature (Free Action)' : ''}
+                                {comp.isMount ? ' · Mount' : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <label
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#E5B85C] cursor-pointer whitespace-nowrap"
+                              title="Import companion art token"
+                            >
+                              <ImagePlus className="w-3.5 h-3.5" />
+                              <span>Art</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={(e) => handleUploadCompanionPortrait(comp.id, e)}
+                                className="hidden"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCompanion(comp.id)}
+                              className="p-2 rounded bg-white/5 hover:bg-[#E26A66]/20 text-[#9CA3AF] hover:text-[#E26A66]"
+                              title="Remove companion"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {comp.weapons.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {comp.weapons.map((w) => (
+                              <span key={w.id} className="font-mono text-[11px] text-[#E5B85C] bg-[#1A1F2B] px-2 py-1 rounded">
+                                {w.name} {formatMod(w.attackBonus)} ({w.damageDice}d{w.damageDie}+{w.damageBonus} {w.damageType})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {comp.supportBenefit && (
+                          <p className="text-[#62C38E]">
+                            <strong>Support Benefit (1◆):</strong> {comp.supportBenefit}
+                          </p>
+                        )}
+                        {comp.specialAbilities && comp.specialAbilities.length > 0 && (
+                          <div className="text-[11px] text-[#9CA3AF]">
+                            {comp.specialAbilities.join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add Companion / Eidolon / Familiar Form */}
+                <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/35 p-3.5 space-y-3">
+                  <div className="text-xs font-semibold text-[#E5B85C]">
+                    Attach Animal Companion, Eidolon, or Familiar (Auto-Scaled to Level {selected.level})
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <select
+                      value={compKind}
+                      onChange={(e) => {
+                        const k = e.target.value as CompanionKind;
+                        setCompKind(k);
+                        if (k === 'eidolon') setCompSubtype(EIDOLON_PRESETS[0].subtype);
+                        else if (k === 'animal_companion') setCompSubtype(ANIMAL_COMPANION_PRESETS[0].subtype);
+                      }}
+                      className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
+                    >
+                      <option value="animal_companion">Animal Companion</option>
+                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="familiar">Familiar (Tiny Minion)</option>
+                    </select>
+
+                    {compKind !== 'familiar' && (
+                      <select
+                        value={compSubtype}
+                        onChange={(e) => {
+                          setCompSubtype(e.target.value);
+                          const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === e.target.value);
+                          if (preset) setCompMount(preset.isMount);
+                        }}
+                        className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
+                      >
+                        {(compKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS).map((p) => (
+                          <option key={p.subtype} value={p.subtype}>{p.subtype}</option>
+                        ))}
+                      </select>
+                    )}
+
+                    <input
+                      type="text"
+                      value={compName}
+                      onChange={(e) => setCompName(e.target.value)}
+                      placeholder="Custom name (optional)"
+                      className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
+                    />
+                  </div>
+
+                  {compKind === 'animal_companion' && (
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#B4BAC6]">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={compMature}
+                          onChange={(e) => setCompMature(e.target.checked)}
+                          className="accent-[#D4A24C]"
+                        />
+                        <span>Mature Companion (1 free Stride/Strike if not Commanded)</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={compMount}
+                          onChange={(e) => setCompMount(e.target.checked)}
+                          className="accent-[#D4A24C]"
+                        />
+                        <span>Mount Trait (Rideable)</span>
+                      </label>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleAddCompanion}
+                    className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
+                  >
+                    Attach to {selected.name}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: 100% Spells Inspector */}
+            {sheetTab === 'spells' && (
+              <div className="space-y-3">
+                {allSpells.length === 0 && selected.rituals.length === 0 ? (
+                  <p className="text-sm text-[#9CA3AF]">This character has no spellcasting entries or rituals.</p>
+                ) : (
+                  <>
+                    {selected.spellcasters.map((sc, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between text-xs text-[#B4BAC6]">
+                          <span className="font-semibold text-[#F3F4F6]">
+                            {sc.name} ({sc.tradition} · {sc.castingType})
+                          </span>
+                          <span className="font-mono tabular-nums text-[#E5B85C]">
+                            Spell Attack {formatMod(sc.attackBonus)} · DC {sc.spellDC}
+                          </span>
+                        </div>
+                        <div className="space-y-1.5">
+                          {sc.spells.map((sp) => (
+                            <div
+                              key={sp.id}
+                              {...longPressProps(() => buildSpellInspect(sp))}
+                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+                            >
+                              <div className="space-y-0.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-semibold text-[#F3F4F6]">{sp.name}</span>
+                                  <span className="text-[#9CA3AF]">
+                                    {sp.isCantrip ? 'Cantrip' : `Rank ${sp.rank}`} · {sp.actions}◆ · {sp.rangeFt} ft
+                                  </span>
+                                  <span
+                                    className={
+                                      sp.ruleStatus === 'custom'
+                                        ? 'text-[#E5B85C]'
+                                        : 'text-[#62C38E]'
+                                    }
+                                  >
+                                    · {sp.ruleStatus === 'custom' ? 'Needs Auto-Fill / Adjudication' : sp.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
+                                  </span>
+                                </div>
+                                <p className="text-[#9CA3AF]">{sp.description}</p>
+                              </div>
+                              {sp.ruleStatus === 'custom' && (
+                                <button
+                                  type="button"
+                                  disabled={resolvingKey === `spell:${sp.id}`}
+                                  onClick={() => handleAutoFillRule('spell', sp)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5" />
+                                  <span>{resolvingKey === `spell:${sp.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+
+                    {selected.focusSpells.length > 0 && (
+                      <div className="space-y-1.5 pt-2">
+                        <div className="text-xs font-semibold text-[#E5B85C]">
+                          Focus Spells ({selected.focusPointsCurrent}/{selected.focusPointsMax} Focus Points)
+                        </div>
+                        {selected.focusSpells.map((sp) => (
+                          <div
+                            key={sp.id}
+                            {...longPressProps(() => buildSpellInspect(sp))}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+                          >
+                            <div>
+                              <span className="font-semibold text-[#F3F4F6]">{sp.name}</span>
+                              <span className="text-[#9CA3AF] ml-2">Rank {sp.rank} · {sp.actions}◆</span>
+                              <p className="text-[#9CA3AF] mt-0.5">{sp.description}</p>
+                            </div>
+                            {sp.ruleStatus === 'custom' && (
+                              <button
+                                type="button"
+                                disabled={resolvingKey === `spell:${sp.id}`}
+                                onClick={() => handleAutoFillRule('spell', sp)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
+                              >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>{resolvingKey === `spell:${sp.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {selected.rituals.length > 0 && (
+                      <div className="text-xs text-[#B4BAC6] pt-2">
+                        <strong className="text-[#F3F4F6]">Rituals (Adjudicated in Exploration):</strong>{' '}
+                        {selected.rituals.join(' · ')}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Tab 3: 100% Feats & Specials Inspector */}
+            {sheetTab === 'feats' && (
+              <div className="space-y-2">
+                {selected.feats.map((ft) => (
+                  <div
+                    key={ft.id}
+                    {...longPressProps(() => buildFeatInspect(ft))}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-[#11141B] border border-white/10 p-3 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-semibold text-[#F3F4F6]">{ft.name}</span>
+                        <span className="text-[#9CA3AF]">
+                          {ft.category} · Lvl {ft.level}
+                          {ft.actions && ft.actions !== 'passive' ? ` · ${ft.actions}` : ''}
+                        </span>
+                        <span className={ft.ruleStatus === 'custom' ? 'text-[#E5B85C]' : 'text-[#62C38E]'}>
+                          · {ft.ruleStatus === 'custom' ? 'Needs Auto-Fill / Adjudication' : ft.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
+                        </span>
+                      </div>
+                      <p className="text-[#9CA3AF]">{ft.summary}</p>
+                    </div>
+                    {ft.ruleStatus === 'custom' && (
+                      <button
+                        type="button"
+                        disabled={resolvingKey === `feat:${ft.id}`}
+                        onClick={() => handleAutoFillRule('feat', ft)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{resolvingKey === `feat:${ft.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {selected.specials.length > 0 && (
+                  <div className="pt-2 text-xs text-[#9CA3AF]">
+                    <span className="text-[#F3F4F6] font-semibold">Class Features &amp; Specials:</span>{' '}
+                    {selected.specials.join(' · ')}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Tab 4: Story Bio & Physical Description */}
+            {sheetTab === 'bio' && (
+              <div className="space-y-3">
+                {!editingBio ? (
+                  <div className="space-y-3 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[#D4A24C]" />
+                        <span>Character Identity (Used in Story Callbacks &amp; Session Handoffs)</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={startEditBio}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#E5B85C]"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit Story Bio</span>
+                      </button>
+                    </div>
+                    <div className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2.5 text-xs md:text-sm">
+                      <div>
+                        <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Physical Description</div>
+                        <p className="text-[#F3F4F6] mt-0.5">
+                          {selected.physicalDescription || 'No physical description added yet.'}
+                        </p>
+                      </div>
+                      <div>
+                        <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Short Background</div>
+                        <p className="text-[#F3F4F6] mt-0.5">
+                          {selected.backgroundSummary || 'No background summary added yet.'}
+                        </p>
+                      </div>
+                      <div>
+                        <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">Personal Hooks</div>
+                        <p className="text-[#E5B85C] mt-0.5">
+                          {selected.personalHooks || 'No personal story hooks listed.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-xs text-[#B4BAC6] mb-1">Physical Description</label>
+                      <textarea
+                        rows={2}
+                        value={bioDesc}
+                        onChange={(e) => setBioDesc(e.target.value)}
+                        className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#B4BAC6] mb-1">Short Background</label>
+                      <textarea
+                        rows={3}
+                        value={bioBg}
+                        onChange={(e) => setBioBg(e.target.value)}
+                        className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-[#B4BAC6] mb-1">Personal Hooks</label>
+                      <input
+                        type="text"
+                        value={bioHooks}
+                        onChange={(e) => setBioHooks(e.target.value)}
+                        className="w-full px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={saveBio}
+                        className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold"
+                      >
+                        Save Character Identity
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingBio(false)}
+                        className="px-3 py-2 min-h-[40px] rounded-md bg-white/5 text-xs text-[#B4BAC6]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      )}
+    </div>
+  );
+};

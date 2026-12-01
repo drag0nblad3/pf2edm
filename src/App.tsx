@@ -1,0 +1,707 @@
+import React, { useEffect, useState } from 'react';
+import {
+  CampaignState,
+  CharacterSheet,
+  CompletedSessionRecord,
+  ConsumableItem,
+  DebriefScene,
+  DowntimeActivityRecord,
+  ExplorationActivity,
+  SessionCompletionExtras,
+  SessionModule,
+  SkillKey,
+} from './types/pf2e';
+import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
+import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
+import {
+  applyPf2eLevelUp,
+  EarnIncomeResult,
+  formatGpAmount,
+  migrateCampaignState,
+  runEarnIncomeCheck,
+  settleCompletedSession,
+} from './lib/campaignEngine';
+import { prepareSessionAndPartyTokens } from './lib/sessionPrep';
+import { AppView, TopBar } from './components/TopBar';
+import { CampaignHub, NewCampaignSlotOptions } from './components/CampaignHub';
+import { RosterManager } from './components/RosterManager';
+import { SessionRunner } from './components/SessionRunner';
+import { StandaloneArena } from './components/StandaloneArena';
+import { InspectProvider } from './components/InspectOverlay';
+import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from './data/tokenAssets';
+
+const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
+const SLOTS_STORAGE_KEY = 'wayfinder_chronicle_slots_v1';
+const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
+
+interface CampaignSlotStore {
+  activeCampaignId: string;
+  campaigns: CampaignState[];
+}
+
+function deriveDefaultPartyName(campaign: CampaignState, index: number): string {
+  if (campaign.partyName?.trim()) return campaign.partyName.trim();
+  const active = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
+  const names = active.map((c) => c.name.split(' ')[0]);
+  if (
+    names.length === 4 &&
+    names.includes('Valeros') &&
+    names.includes('Kyra') &&
+    names.includes('Merisiel') &&
+    names.includes('Ezren')
+  ) {
+    return index === 0 ? 'Pathfinder Iconics' : `Pathfinder Iconics #${index + 1}`;
+  }
+  return names.length > 0 ? `${names[0]}’s Squad` : `Campaign Slot ${index + 1}`;
+}
+
+function sanitizeAndMigrateSlot(parsed: CampaignState, index: number): CampaignState {
+  const freshDefaults = createInitialCampaignState();
+
+  const sanitizedRoster = parsed.roster.map((pc) => {
+    const def = freshDefaults.roster.find((d) => d.id === pc.id);
+    const cleanUrl = isLegacyCodeArtUrl(pc.portraitUrl) ? undefined : pc.portraitUrl;
+    const nextPortrait =
+      cleanUrl ||
+      def?.portraitUrl ||
+      resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
+    const nextCompanions = pc.companions?.map((c) => ({
+      ...c,
+      portraitUrl: isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl,
+    }));
+    return {
+      ...pc,
+      portraitUrl: nextPortrait,
+      companions: nextCompanions,
+    };
+  });
+
+  const mergedNpcs: CampaignState['knownNpcs'] = [...(parsed.knownNpcs ?? [])].map((existing) => {
+    const def = freshDefaults.knownNpcs.find((n) => n.id === existing.id);
+    const cleanUrl = isLegacyCodeArtUrl(existing.portraitUrl) ? undefined : existing.portraitUrl;
+    return {
+      ...existing,
+      portraitUrl: cleanUrl || def?.portraitUrl,
+    };
+  });
+  for (const npc of freshDefaults.knownNpcs) {
+    if (!mergedNpcs.some((existing) => existing.id === npc.id)) {
+      mergedNpcs.push(npc);
+    }
+  }
+
+  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
+  const upgradedSessions =
+    s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
+      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
+      : parsed.sessions;
+
+  const activeSessionId =
+    s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
+
+  return migrateCampaignState({
+    ...parsed,
+    partyName: deriveDefaultPartyName(parsed, index),
+    lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
+    roster: sanitizedRoster,
+    arcTitle: parsed.completedSessions?.length ? parsed.arcTitle : freshDefaults.arcTitle,
+    overarchingPlot: freshDefaults.overarchingPlot,
+    knownNpcs: mergedNpcs,
+    sessions: upgradedSessions,
+    activeSessionId,
+  });
+}
+
+function loadCampaignStore(): CampaignSlotStore {
+  // 1. Load multi-slot store if available
+  try {
+    const rawSlots = localStorage.getItem(SLOTS_STORAGE_KEY);
+    if (rawSlots) {
+      const parsed = JSON.parse(rawSlots) as CampaignSlotStore;
+      if (parsed && Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0) {
+        const migrated = parsed.campaigns
+          .filter((c) => c && Array.isArray(c.roster) && Array.isArray(c.sessions))
+          .map((c, idx) => sanitizeAndMigrateSlot(c, idx));
+        if (migrated.length > 0) {
+          const activeExists = migrated.some((c) => c.id === parsed.activeCampaignId);
+          return {
+            activeCampaignId: activeExists ? parsed.activeCampaignId : migrated[0].id,
+            campaigns: migrated,
+          };
+        }
+      }
+    }
+  } catch {
+    // fall through to legacy migration
+  }
+
+  // 2. Losslessly migrate single-campaign legacy save into Save Slot #1
+  try {
+    const rawLegacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (rawLegacy) {
+      const parsed = JSON.parse(rawLegacy) as CampaignState;
+      if (parsed && Array.isArray(parsed.roster) && parsed.roster.length >= 4 && Array.isArray(parsed.sessions)) {
+        const slotOne = sanitizeAndMigrateSlot(parsed, 0);
+        return {
+          activeCampaignId: slotOne.id,
+          campaigns: [slotOne],
+        };
+      }
+    }
+  } catch {
+    // fallback to clean initial campaign
+  }
+
+  const initial: CampaignState = {
+    ...createInitialCampaignState(),
+    partyName: 'Pathfinder Iconics',
+    lastPlayedAt: new Date().toISOString(),
+  };
+  return {
+    activeCampaignId: initial.id,
+    campaigns: [initial],
+  };
+}
+
+function clearCampaignScopedSessionStorage(campaignId: string) {
+  try {
+    const prefix = `${SESSION_PROGRESS_PREFIX}${campaignId}:`;
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) toRemove.push(k);
+    }
+    toRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export default function App() {
+  const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
+  const [activeView, setActiveView] = useState<AppView>('lodge');
+  const [openImportModal, setOpenImportModal] = useState(false);
+
+  const campaign =
+    store.campaigns.find((c) => c.id === store.activeCampaignId) ?? store.campaigns[0];
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(store));
+      if (campaign) {
+        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(campaign));
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [store, campaign]);
+
+  const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
+    setStore((prevStore) => {
+      const targetId = prevStore.activeCampaignId;
+      return {
+        ...prevStore,
+        campaigns: prevStore.campaigns.map((slot) => {
+          if (slot.id !== targetId) return slot;
+          const next = updater(slot);
+          return {
+            ...next,
+            lastPlayedAt: new Date().toISOString(),
+          };
+        }),
+      };
+    });
+  };
+
+  const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
+  const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
+
+  // ---------- Multi-Slot Campaign Management ----------
+
+  const handleSelectCampaignSlot = (campaignId: string) => {
+    setStore((prev) => {
+      if (!prev.campaigns.some((c) => c.id === campaignId)) return prev;
+      return {
+        ...prev,
+        activeCampaignId: campaignId,
+      };
+    });
+  };
+
+  const handleCreateCampaignSlot = (options: NewCampaignSlotOptions) => {
+    const fresh = createInitialCampaignState();
+    const allIconics = fresh.roster;
+    const slotNum = store.campaigns.length + 1;
+    const cleanName =
+      options.partyName.trim() ||
+      (options.mode === 'custom_empty'
+        ? `Custom Party #${slotNum}`
+        : options.mode === 'clone_roster'
+        ? `${campaign.partyName || 'Pathfinder Squad'} (New Run)`
+        : `Pathfinder Party #${slotNum}`);
+
+    let nextRoster: CharacterSheet[] = [];
+    let nextActiveIds: string[] = [];
+
+    if (options.mode === 'pick_iconics') {
+      const pickedIds = (options.selectedIconicIds ?? []).slice(0, 4);
+      const pickedSet = new Set(pickedIds);
+      nextActiveIds = pickedIds;
+      nextRoster = options.includeReserveIconics
+        ? allIconics
+        : allIconics.filter((c) => pickedSet.has(c.id));
+    } else if (options.mode === 'custom_empty') {
+      nextRoster = options.includeReserveIconics ? allIconics : [];
+      nextActiveIds = [];
+    } else {
+      // clone_roster: copy current slot's heroes reset for a fresh Session 1 chronicle
+      nextRoster = campaign.roster.map((pc) => ({
+        ...pc,
+        currentHp: pc.maxHp,
+        focusPointsCurrent: pc.focusPointsMax,
+        sessionsPlayed: [],
+        downtimeCompletedSession: undefined,
+      }));
+      nextActiveIds = [...campaign.activePartyIds];
+    }
+
+    const newSlot: CampaignState = {
+      ...fresh,
+      id: `camp-slot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      partyName: cleanName,
+      lastPlayedAt: new Date().toISOString(),
+      roster: nextRoster,
+      activePartyIds: nextActiveIds,
+    };
+
+    setStore((prev) => ({
+      activeCampaignId: newSlot.id,
+      campaigns: [newSlot, ...prev.campaigns],
+    }));
+
+    if (options.mode === 'custom_empty') {
+      setOpenImportModal(true);
+      setActiveView('roster');
+    } else if (options.mode === 'pick_iconics' && nextActiveIds.length < 4) {
+      setActiveView('roster');
+    }
+  };
+
+  const handleRenameCampaignSlot = (campaignId: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setStore((prev) => ({
+      ...prev,
+      campaigns: prev.campaigns.map((slot) =>
+        slot.id === campaignId ? { ...slot, partyName: trimmed } : slot
+      ),
+    }));
+  };
+
+  const handleDeleteCampaignSlot = (campaignId: string) => {
+    clearCampaignScopedSessionStorage(campaignId);
+    setStore((prev) => {
+      const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
+      if (remaining.length === 0) {
+        const fresh: CampaignState = {
+          ...createInitialCampaignState(),
+          partyName: 'Pathfinder Iconics',
+          lastPlayedAt: new Date().toISOString(),
+        };
+        return { activeCampaignId: fresh.id, campaigns: [fresh] };
+      }
+      const nextActiveId =
+        prev.activeCampaignId === campaignId ? remaining[0].id : prev.activeCampaignId;
+      return {
+        activeCampaignId: nextActiveId,
+        campaigns: remaining,
+      };
+    });
+  };
+
+  const handleRestoreCampaignBackup = (restored: CampaignState) => {
+    const migrated = sanitizeAndMigrateSlot(restored, store.campaigns.length);
+    setStore((prev) => {
+      const existsIdx = prev.campaigns.findIndex((c) => c.id === migrated.id);
+      if (existsIdx >= 0) {
+        const nextList = [...prev.campaigns];
+        nextList[existsIdx] = { ...migrated, lastPlayedAt: new Date().toISOString() };
+        return {
+          activeCampaignId: migrated.id,
+          campaigns: nextList,
+        };
+      }
+      return {
+        activeCampaignId: migrated.id,
+        campaigns: [{ ...migrated, lastPlayedAt: new Date().toISOString() }, ...prev.campaigns],
+      };
+    });
+  };
+
+  // ---------- Roster & Party Handlers ----------
+
+  const handleAddCharacter = (char: CharacterSheet) => {
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      roster: [...prev.roster, char],
+      activePartyIds:
+        prev.activePartyIds.length < 4 ? [...prev.activePartyIds, char.id] : prev.activePartyIds,
+    }));
+  };
+
+  const handleUpdateCharacter = (updated: CharacterSheet) => {
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      roster: prev.roster.map((c) => (c.id === updated.id ? updated : c)),
+    }));
+  };
+
+  const handleDeleteCharacter = (id: string) => {
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      roster: prev.roster.filter((c) => c.id !== id),
+      activePartyIds: prev.activePartyIds.filter((pid) => pid !== id),
+    }));
+  };
+
+  const handleTogglePartyMember = (id: string) => {
+    updateActiveCampaign((prev) => {
+      const isIn = prev.activePartyIds.includes(id);
+      if (isIn) {
+        return { ...prev, activePartyIds: prev.activePartyIds.filter((pid) => pid !== id) };
+      }
+      if (prev.activePartyIds.length >= 4) return prev;
+      return { ...prev, activePartyIds: [...prev.activePartyIds, id] };
+    });
+  };
+
+  // ---------- Session Launch, Import & Settlement ----------
+
+  const handlePrepareSessionTokens = (sessionId: string): { totalTokens: number; newlyGenerated: number } => {
+    const targetSession = campaign.sessions.find((s) => s.id === sessionId);
+    if (!targetSession) return { totalTokens: 0, newlyGenerated: 0 };
+
+    const result = prepareSessionAndPartyTokens(activeParty, targetSession);
+    const updatedById = new Map(result.updatedParty.map((pc) => [pc.id, pc]));
+
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
+      sessions: prev.sessions.map((s) => (s.id === sessionId ? result.preparedSession : s)),
+    }));
+
+    return {
+      totalTokens: result.totalTokens,
+      newlyGenerated: result.newlyGenerated,
+    };
+  };
+
+  const handleStartSession = (sessionId: string) => {
+    const targetSession = campaign.sessions.find((s) => s.id === sessionId);
+    if (targetSession) {
+      const result = prepareSessionAndPartyTokens(activeParty, targetSession);
+      const updatedById = new Map(result.updatedParty.map((pc) => [pc.id, pc]));
+      updateActiveCampaign((prev) => ({
+        ...prev,
+        roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
+        sessions: prev.sessions.map((s) => (s.id === sessionId ? result.preparedSession : s)),
+        activeSessionId: sessionId,
+      }));
+    } else {
+      updateActiveCampaign((prev) => ({ ...prev, activeSessionId: sessionId }));
+    }
+    setActiveView('session');
+  };
+
+  const handleImportNextSession = (newSession: SessionModule) => {
+    const prepped = prepareSessionAndPartyTokens(activeParty, newSession);
+    const updatedById = new Map(prepped.updatedParty.map((pc) => [pc.id, pc]));
+    updateActiveCampaign((prev) => {
+      const nextSessions = [
+        ...prev.sessions.filter((s) => s.id !== newSession.id),
+        prepped.preparedSession,
+      ].sort((a, b) => a.sessionNumber - b.sessionNumber);
+      return migrateCampaignState({
+        ...prev,
+        roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
+        sessions: nextSessions,
+        foreshadowingLedger: [
+          ...prev.foreshadowingLedger,
+          ...newSession.foreshadowingSeeds.filter(
+            (ns) => !prev.foreshadowingLedger.some((existing) => existing.id === ns.id)
+          ),
+        ],
+      });
+    });
+  };
+
+  const handleUpdateExplorationActivity = (pcId: string, activity: ExplorationActivity) => {
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      roster: prev.roster.map((c) => (c.id === pcId ? { ...c, explorationActivity: activity } : c)),
+    }));
+  };
+
+  const handleCompleteSession = (
+    record: CompletedSessionRecord,
+    newFlags: string[],
+    noticedSeedIds: string[],
+    reputationGain: { faction: DebriefScene['factionAffected']; amount: number },
+    survivingHp: Record<string, number>,
+    extras?: SessionCompletionExtras
+  ) => {
+    updateActiveCampaign((prev) => {
+      const settled = settleCompletedSession(
+        prev,
+        record,
+        newFlags,
+        noticedSeedIds,
+        reputationGain,
+        survivingHp,
+        extras
+      );
+      return {
+        ...settled,
+        foreshadowingLedger: settled.foreshadowingLedger.map((seed) => {
+          if (noticedSeedIds.includes(seed.id)) {
+            return { ...seed, status: 'noticed' as const };
+          }
+          if (record.missedSeeds.includes(seed.id) && seed.status === 'seeded') {
+            return { ...seed, status: 'missed' as const };
+          }
+          return seed;
+        }),
+      };
+    });
+    setActiveView('lodge');
+  };
+
+  // ---------- Downtime, Advancement & Vault Handlers ----------
+
+  const handleEarnIncome = (
+    pcId: string,
+    skill: SkillKey,
+    taskLevel: number,
+    days: number
+  ): EarnIncomeResult | null => {
+    const pc = campaign.roster.find((c) => c.id === pcId);
+    if (!pc) return null;
+    const afterSessionNumber = campaign.completedSessions.length;
+    if (pc.downtimeCompletedSession === afterSessionNumber) return null;
+
+    const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      treasuryGp: Math.round(((prev.treasuryGp ?? 24) + result.totalGp) * 100) / 100,
+      roster: prev.roster.map((c) =>
+        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber } : c
+      ),
+      downtimeLog: [result.record, ...(prev.downtimeLog ?? [])].slice(0, 40),
+    }));
+    return result;
+  };
+
+  const handleLevelUpCharacter = (pcId: string) => {
+    updateActiveCampaign((prev) => {
+      const target = prev.roster.find((c) => c.id === pcId);
+      if (!target) return prev;
+      const upgraded = applyPf2eLevelUp(target);
+      const entry: DowntimeActivityRecord = {
+        id: `dt-lvl-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        afterSessionNumber: prev.completedSessions.length,
+        characterId: upgraded.id,
+        characterName: upgraded.name,
+        activityType: 'level_up',
+        summary: `${upgraded.name} advanced to Level ${upgraded.level} (Max HP ${upgraded.maxHp}, AC ${upgraded.ac}).`,
+      };
+      return {
+        ...prev,
+        roster: prev.roster.map((c) => (c.id === pcId ? upgraded : c)),
+        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
+      };
+    });
+  };
+
+  const handleBuyLodgeSupply = (item: OutfitterSupplyItem, targetPcId: string) => {
+    updateActiveCampaign((prev) => {
+      const treasury = prev.treasuryGp ?? 24;
+      if (treasury < item.priceGp) return prev;
+      const targetPc = prev.roster.find((c) => c.id === targetPcId);
+      if (!targetPc) return prev;
+
+      const newConsumable: ConsumableItem = {
+        id: `lodge-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        quantity: 1,
+        usedThisSession: 0,
+        ...item.template,
+      };
+      const entry: DowntimeActivityRecord = {
+        id: `dt-buy-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        afterSessionNumber: prev.completedSessions.length,
+        characterId: targetPc.id,
+        characterName: targetPc.name,
+        activityType: 'lodge_purchase',
+        summary: `Requisitioned ${item.name} for ${targetPc.name}.`,
+        goldDeltaGp: -item.priceGp,
+      };
+
+      return {
+        ...prev,
+        treasuryGp: Math.round((treasury - item.priceGp) * 100) / 100,
+        roster: prev.roster.map((c) =>
+          c.id === targetPcId
+            ? { ...c, consumables: [...(c.consumables ?? []), newConsumable] }
+            : c
+        ),
+        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
+      };
+    });
+  };
+
+  const handleSellVaultItem = (itemId: string) => {
+    updateActiveCampaign((prev) => {
+      const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
+      if (!item) return prev;
+      const saleGp = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const entry: DowntimeActivityRecord = {
+        id: `dt-sell-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        afterSessionNumber: prev.completedSessions.length,
+        characterId: 'party',
+        characterName: 'Party Vault',
+        activityType: 'vault_sale',
+        summary: `Sold ${item.name} from the Party Vault for ${formatGpAmount(saleGp)}.`,
+        goldDeltaGp: saleGp,
+      };
+      return {
+        ...prev,
+        treasuryGp: Math.round(((prev.treasuryGp ?? 24) + saleGp) * 100) / 100,
+        vaultItems: (prev.vaultItems ?? []).map((v) =>
+          v.id === itemId ? { ...v, sold: true } : v
+        ),
+        downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40),
+      };
+    });
+  };
+
+  const handleAssignVaultItem = (itemId: string, pcId: string) => {
+    updateActiveCampaign((prev) => ({
+      ...prev,
+      vaultItems: (prev.vaultItems ?? []).map((v) =>
+        v.id === itemId ? { ...v, assignedToPcId: pcId || undefined } : v
+      ),
+    }));
+  };
+
+  const handlePackVaultConsumable = (itemId: string, pcId: string) => {
+    updateActiveCampaign((prev) => {
+      const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
+      if (!item) return prev;
+      const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
+      if (!targetPc) return prev;
+      const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
+      if (!consumable) return prev;
+
+      return {
+        ...prev,
+        vaultItems: (prev.vaultItems ?? []).map((v) =>
+          v.id === itemId ? { ...v, sold: true } : v
+        ),
+        roster: prev.roster.map((c) =>
+          c.id === targetPc.id
+            ? { ...c, consumables: [...(c.consumables ?? []), consumable] }
+            : c
+        ),
+      };
+    });
+  };
+
+  return (
+    <InspectProvider>
+      <div className="min-h-screen bg-[#11141B] text-[#F3F4F6] font-sans">
+        <TopBar
+          activeView={activeView}
+          onNavigate={setActiveView}
+          hasActiveSession={Boolean(activeSession)}
+          activeSlotName={campaign.partyName}
+          hideMobileBottomNav={activeView === 'session' || activeView === 'arena'}
+          onOpenImport={() => {
+            setOpenImportModal(true);
+            setActiveView('roster');
+          }}
+        />
+
+        <main>
+          {activeView === 'lodge' && (
+            <CampaignHub
+              campaign={campaign}
+              allCampaigns={store.campaigns}
+              activeParty={activeParty}
+              onSelectCampaignSlot={handleSelectCampaignSlot}
+              onCreateCampaignSlot={handleCreateCampaignSlot}
+              onRenameCampaignSlot={handleRenameCampaignSlot}
+              onDeleteCampaignSlot={handleDeleteCampaignSlot}
+              onStartSession={handleStartSession}
+              onPrepareSessionTokens={handlePrepareSessionTokens}
+              onImportNextSession={handleImportNextSession}
+              onGoToRoster={() => setActiveView('roster')}
+              onEarnIncome={handleEarnIncome}
+              onLevelUpCharacter={handleLevelUpCharacter}
+              onBuyLodgeSupply={handleBuyLodgeSupply}
+              onSellVaultItem={handleSellVaultItem}
+              onAssignVaultItem={handleAssignVaultItem}
+              onPackVaultConsumable={handlePackVaultConsumable}
+              onRestoreCampaignBackup={handleRestoreCampaignBackup}
+            />
+          )}
+
+          {activeView === 'roster' && (
+            <RosterManager
+              key={campaign.id}
+              roster={campaign.roster}
+              activePartyIds={campaign.activePartyIds}
+              campaignTitle={`${campaign.partyName || campaign.campaignTitle}`}
+              defaultShowImport={openImportModal}
+              onCloseDefaultImport={() => setOpenImportModal(false)}
+              onAddCharacter={handleAddCharacter}
+              onUpdateCharacter={handleUpdateCharacter}
+              onDeleteCharacter={handleDeleteCharacter}
+              onTogglePartyMember={handleTogglePartyMember}
+            />
+          )}
+
+          {activeView === 'session' &&
+            (activeSession ? (
+              <SessionRunner
+                key={`${campaign.id}:${activeSession.id}`}
+                campaign={campaign}
+                session={activeSession}
+                party={activeParty}
+                onUpdateExplorationActivity={handleUpdateExplorationActivity}
+                onCompleteSession={handleCompleteSession}
+                onExitToLodge={() => setActiveView('lodge')}
+              />
+            ) : (
+              <div className="max-w-xl mx-auto px-4 py-12 text-center space-y-3">
+                <h2 className="font-display text-xl font-bold text-[#F3F4F6]">No Active Expedition</h2>
+                <p className="text-sm text-[#9CA3AF]">
+                  Select a campaign save slot from the Grand Lodge and launch a session with your 4-character party.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('lodge')}
+                  className="px-4 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] text-[#11141B] text-sm font-semibold cursor-pointer"
+                >
+                  Go to Grand Lodge
+                </button>
+              </div>
+            ))}
+
+          {activeView === 'arena' && <StandaloneArena party={activeParty} />}
+        </main>
+      </div>
+    </InspectProvider>
+  );
+}
