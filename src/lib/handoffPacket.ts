@@ -1,3 +1,4 @@
+import { choiceFlag, isChoiceFlag, summarizeTraits } from './storyChoices';
 import {
   CampaignState,
   CharacterSheet,
@@ -160,10 +161,10 @@ export function buildChatHandoffPacket(
     `**Party Vault Items:** ${activeVault.length ? activeVault.map((v) => `${v.name} (${v.gpValue} gp)`).join(', ') : 'None'}`,
     `**World Flags Earned (${campaign.worldFlags.length}):** ${campaign.worldFlags.length ? campaign.worldFlags.join(', ') : 'None yet'}`,
     ``,
-    ...(campaign.worldFlags.length > 0
+    ...(campaign.worldFlags.filter((f) => !isChoiceFlag(f)).length > 0
       ? [
           `## Key World Consequences & Ripples`,
-          ...campaign.worldFlags.map((f) => {
+          ...campaign.worldFlags.filter((f) => !isChoiceFlag(f)).map((f) => {
             const meta = describeWorldFlag(f);
             return `- **${meta.title}** (\`${f}\`): ${meta.rippleEffect}`;
           }),
@@ -194,6 +195,25 @@ export function buildChatHandoffPacket(
     if (pc.physicalDescription) lines.push(`  - *Appearance:* ${pc.physicalDescription}`);
     if (pc.backgroundSummary) lines.push(`  - *Background:* ${pc.backgroundSummary}`);
     if (pc.personalHooks) lines.push(`  - *Personal Hooks:* ${pc.personalHooks}`);
+    const pcChoices = (campaign.choiceLog ?? []).filter((c) => c.characterId === pc.id && c.scope === 'character');
+    const traits = summarizeTraits((campaign.choiceLog ?? []).filter((c) => c.characterId === pc.id));
+    if (traits.length) lines.push(`  - *Shown in play:* ${traits.map((t) => `${t.trait}${t.count > 1 ? ` ×${t.count}` : ''}`).join(', ')}`);
+    for (const c of pcChoices) lines.push(`  - *Personal choice (S${c.sessionNumber}):* ${c.summary}`);
+    for (const n of (campaign.characterNotes ?? []).filter((note) => note.characterId === pc.id)) {
+      lines.push(
+        `  - *${n.kind === 'reflection' ? 'Reflection' : n.kind === 'downtime' ? 'Downtime' : 'Note'} (S${n.sessionNumber}${n.source ? `, ${n.source}` : ''}):* ${n.prompt ? `Asked “${n.prompt}” → ` : ''}“${n.text}”`
+      );
+    }
+  }
+
+  const partyChoices = (campaign.choiceLog ?? []).filter((c) => c.scope === 'party');
+  if (partyChoices.length > 0) {
+    lines.push(``, `## Role-Play Choices the Party Has Made (Pay These Off)`);
+    for (const c of partyChoices) {
+      lines.push(
+        `- **S${c.sessionNumber} · ${c.sceneTitle}:** ${c.summary}${c.characterName ? ` (voiced by ${c.characterName})` : ''} — flag \`${choiceFlag(c.choiceId, c.value)}\`${c.dmHook ? `. GM hook: ${c.dmHook}` : ''}`
+      );
+    }
   }
 
   if (campaign.roster.length > deployed.length) {
@@ -245,7 +265,9 @@ export function buildChatHandoffPacket(
     `1. Target **~2 hours of solo play content** and award **500 XP per session (2 sessions per level, 1,000 XP to level up)** with a specific enforced level \`levelRange: { min: L, max: L }\` matching the active squad.`,
     `2. Provide **rich, atmospheric prose**, **explorable map spaces** (\`mapConfig\` with a condensed single Party Token walking between conversations, events, skill checks, and exits on \`exploration\` and \`hub\` scenes), and **surplus non-linear leads** (e.g. a \`hub\` with 5–6 leads and 3 time segments) including a mix of **multi-topic hub conversations** (\`stayOnTurn: true\`) and **direct urgent conversations**, secret Sense Motive checks, character background callbacks, an Influence or Chase subsystem, and 1–2 optional skirmishes.`,
     `3. Match combat grid dimensions to the map artwork's exact aspect ratio (e.g. 24×32 portrait or 26×15 landscape) with **2.5-ft granular elevation** (\`elevationFt\`), **per-square lighting** only where localized sources/tall obstacles (\`blocksLight: true\`) exist, and \`falseRecallFact\` on every enemy for behind-the-screen Secret Recall Knowledge.`,
-    `4. Gently weave in or pay off our Foreshadowing Seeds and introduce 1–2 subtle new hooks for future sessions.`
+    `4. Gently weave in or pay off our Foreshadowing Seeds and introduce 1–2 subtle new hooks for future sessions.`,
+    `5. **Respond to the players.** Have NPCs remember the role-play choices above, gate dialogue on them (\`requiresFlag: "choice:<id>:<value>"\`, \`requiresAnyFlag\`, \`hiddenIfAnyFlag\`), and reference each character's reflections and downtime notes. Include at least 6 new role-play decisions as \`choice: { id, value, summary, scope, traits, note, dmHook }\` on dialogue options (options sharing a choice id are mutually exclusive).`,
+    `6. End with a \`downtime\` node (NPC vignettes, one per character, with \`responses\` that carry \`choice\` objects using \`scope: "character"\`) before the \`debrief\`, and add 3–4 \`reflectionQuestions\` gated on this session's flags plus one ungated fallback.`
   );
 
   return lines.join('\n');
@@ -289,6 +311,7 @@ export function parseImportedSessionJson(rawText: string): SessionModule {
     summary: parsed.summary || 'Custom imported Pathfinder Society session.',
     continuityNotes: parsed.continuityNotes || '',
     foreshadowingSeeds: Array.isArray(parsed.foreshadowingSeeds) ? parsed.foreshadowingSeeds : [],
+    reflectionQuestions: Array.isArray(parsed.reflectionQuestions) ? parsed.reflectionQuestions : undefined,
     startNodeId: parsed.startNodeId,
     nodes: parsed.nodes,
     authoredBy: 'imported',

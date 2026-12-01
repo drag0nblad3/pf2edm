@@ -741,6 +741,8 @@ export default function App() {
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
               onTogglePartyMember={handleTogglePartyMember}
+              characterNotes={campaign.characterNotes ?? []}
+              choiceLog={campaign.choiceLog ?? []}
             />
           )}
 
