@@ -1,6 +1,6 @@
 /**
- * Bundled PF2e rules compendium: every feat up to 6th level and every spell up to
- * 3rd rank (plus all cantrips and low-rank focus spells), generated from the
+ * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
+ * ranks 1–10 and focus spells), generated from the
  * Foundry VTT PF2e system's ORC/OGL pack data by scripts/build-pf2e-compendium.mjs.
  *
  * Remastered printings win over legacy printings that share a name.
