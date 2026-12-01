@@ -1557,7 +1557,7 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 11,
+  schemaVersion: 12,
   sessionNumber: 1,
   title: 'The Absalom Confirmation',
   subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
@@ -1570,6 +1570,51 @@ export const INITIAL_SESSION_ONE: SessionModule = {
   continuityNotes:
     'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 4 mandatory combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
   foreshadowingSeeds: INITIAL_FORESHADOWING_SEEDS,
+  reflectionQuestions: [
+    {
+      id: 'reflect-korvyn-released',
+      requiresFlag: 'choice:s1_korvyn_fate:released',
+      priority: 40,
+      question: 'You let Factor Korvyn walk free in exchange for a courier route. Was that justice, or just a good trade?',
+      dmNote: 'Answers tell you how each character will react when Korvyn turns up again.',
+    },
+    {
+      id: 'reflect-dalen-told',
+      requiresFlag: 'choice:s1_dalen_secret:told_tessa',
+      priority: 30,
+      question: 'You told Tessa what Dalen did, and it cost him his license. What does your character believe they owe a friend who has done something wrong?',
+    },
+    {
+      id: 'reflect-dalen-kept',
+      requiresFlag: 'choice:s1_dalen_secret:kept',
+      priority: 30,
+      question: 'You kept Dalen’s secret, even though the Society’s tenet is to report the truth. Where does your character draw the line between loyalty and honesty?',
+    },
+    {
+      id: 'reflect-doctrine-broken',
+      requiresAllFlags: ['choice:s1_aspis_doctrine:alive'],
+      hiddenIfAnyFlag: ['choice:s1_korvyn_fate:watch', 'choice:s1_korvyn_fate:society'],
+      priority: 25,
+      question: 'You promised Valsin you would bring Aspis agents back alive. Did your character keep that promise today, and does it matter to them?',
+    },
+    {
+      id: 'reflect-attuned',
+      requiresFlag: 'choice:s1_relay_protocol:attuned',
+      priority: 20,
+      question: 'Your Wayfinder now hums toward the southern seas. Is your character eager to follow it, or uneasy about what is calling?',
+    },
+    {
+      id: 'reflect-kid-spared',
+      requiresFlag: 'docks_kid_spared',
+      priority: 15,
+      question: 'On the Puddles pier you gave up surprise so a child could run. What did your character think, watching that kid disappear into the fog?',
+    },
+    {
+      id: 'reflect-default',
+      priority: 0,
+      question: 'Valsin says a Pathfinder’s name is earned, not given. What did your character do today that they want remembered, or hope everyone forgets?',
+    },
+  ],
   startNodeId: 'node-arrival-absalom',
   authoredBy: 'builtin',
   createdAt: new Date().toISOString(),
@@ -1788,6 +1833,99 @@ export const INITIAL_SESSION_ONE: SessionModule = {
             },
           },
           {
+            id: 'mk-stonecutter-hesk',
+            label: 'Stonecutter Hesk',
+            subtitle: 'Role-Play · Carver of the Wall of Names',
+            kind: 'conversation',
+            xPct: 42,
+            yPct: 40,
+            npcId: 'npc-hesk',
+            npcName: 'Stonecutter Hesk',
+            npcRole: 'Carver of the Wall of Names',
+            inlineDialogue: {
+              greeting:
+                'A stooped dwarf in a dust-white apron sets down her chisel beside a fresh, unlettered panel. “Confirmation day. I ask every initiate the same question, because one day I may have to carve the answer. If your name goes up on this wall, what should the line beneath it say you gave your life for?” (Each character answers once. Switch the agent to answer for someone else.)',
+              options: [
+                {
+                  id: 'hesk-epitaph-companions',
+                  topicTag: 'Epitaph',
+                  stayOnTurn: true,
+                  label: '“For the people standing next to me.”',
+                  choice: {
+                    id: 's1_wall_epitaph',
+                    value: 'companions',
+                    scope: 'character',
+                    summary: '{pc} told Hesk their epitaph should read: “For the people standing next to me.”',
+                    traits: ['loyal'],
+                    note: '{pc} would want to be remembered for dying for their companions.',
+                    dmHook: 'Put a squadmate of {pc} in real danger in a later chapter and give them the chance to live up to it.',
+                  },
+                  outcomes: {
+                    success:
+                      'Hesk nods slowly and runs a thumb over the blank stone. “Most of the names on this wall would say the same. Keep them alive, and I never have to pick up the chisel.”',
+                  },
+                },
+                {
+                  id: 'hesk-epitaph-truth',
+                  topicTag: 'Epitaph',
+                  stayOnTurn: true,
+                  label: '“For the truth, so it wasn’t lost.”',
+                  choice: {
+                    id: 's1_wall_epitaph',
+                    value: 'truth',
+                    scope: 'character',
+                    summary: '{pc} told Hesk their epitaph should read: “For the truth, so it wasn’t lost.”',
+                    traits: ['principled'],
+                    note: '{pc} would want to be remembered for protecting the truth.',
+                    dmHook: 'Offer {pc} a moment where reporting honestly costs the squad something.',
+                  },
+                  outcomes: {
+                    success:
+                      '“Report,” Hesk murmurs, tapping the middle tenet carved above the wall. “The one people forget is the hardest. Good answer.”',
+                  },
+                },
+                {
+                  id: 'hesk-epitaph-discovery',
+                  topicTag: 'Epitaph',
+                  stayOnTurn: true,
+                  label: '“For finding something no one had seen in a thousand years.”',
+                  choice: {
+                    id: 's1_wall_epitaph',
+                    value: 'discovery',
+                    scope: 'character',
+                    summary: '{pc} told Hesk their epitaph should read: “For finding something no one had seen in a thousand years.”',
+                    traits: ['curious'],
+                    note: '{pc} would want to be remembered for a great discovery.',
+                    dmHook: 'Tempt {pc} with a discovery that is dangerous to claim.',
+                  },
+                  outcomes: {
+                    success:
+                      'Hesk chuckles, a sound like gravel. “Explorers. You always want the first line and never the last. Find it, then come back and tell me about it.”',
+                  },
+                },
+                {
+                  id: 'hesk-epitaph-none',
+                  topicTag: 'Epitaph',
+                  stayOnTurn: true,
+                  label: '“Save your chisel. I don’t plan to end up on that wall.”',
+                  choice: {
+                    id: 's1_wall_epitaph',
+                    value: 'not_dying',
+                    scope: 'character',
+                    summary: '{pc} told Hesk they have no plans to end up on the Wall of Names.',
+                    traits: ['defiant'],
+                    note: '{pc} refused to imagine their own epitaph.',
+                    dmHook: 'Hesk remembers. If {pc} ever drops to dying, she can send a dry note afterwards.',
+                  },
+                  outcomes: {
+                    success:
+                      'Hesk snorts. “Every name on here said that too.” Then, more softly: “I hope you’re right. I’ve got enough to carve.”',
+                  },
+                },
+              ],
+            },
+          },
+          {
             id: 'mk-wall-dead-drop',
             label: 'Hollowed Marble Urn',
             subtitle: 'Hidden Alcove · Wall of Names',
@@ -1929,16 +2067,63 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           id: 'valsin-2-trial',
           speakerName: 'Venture-Captain Ambrus Valsin',
           speakerRole: 'Chamberlain of the Grand Lodge',
-          text: '“Here is your Confirmation docket—along with a 24 gp Society field stipend for potions, alchemical bombs, scrolls, or talismans at Quartermaster Bramble’s Outfitter. First, report straight to Master Marcos Farabellus in the Swords-School Sparring Yard for a mandatory readiness drill. Once you pass his whistle, five leads across Absalom open for the afternoon—complete at least three before dusk, then march north to Siege Tower Seven.”',
+          text: '“Here is your Confirmation docket—along with a 24 gp Society field stipend for potions, alchemical bombs, scrolls, or talismans at Quartermaster Bramble’s Outfitter. First, report straight to Master Marcos Farabellus in the Swords-School Sparring Yard for a mandatory readiness drill. Once you pass his whistle, five leads across Absalom open for the afternoon—complete at least three before dusk, then march north to Siege Tower Seven.”\n\nHe holds the writ a moment longer before letting go. “One more thing. If you find Aspis agents under that tower, what do I tell the Watch to expect from my squad?”',
           options: [
             {
-              id: 'valsin-depart',
-              label: 'Accept the Writ & Report to the Swords-School Sparring Yard',
-              tone: 'Ready',
+              id: 'valsin-doctrine-alive',
+              topicTag: 'Your Answer',
+              label: '“Prisoners. We bring them back alive to answer for it.”',
+              tone: 'Principled',
               concludesConversation: true,
+              choice: {
+                id: 's1_aspis_doctrine',
+                value: 'alive',
+                summary: 'Promised Valsin the squad would bring Aspis agents back alive.',
+                traits: ['merciful', 'lawful'],
+                note: '{pc} promised Valsin the squad would take Aspis agents alive.',
+                dmHook: 'Valsin will check whether the squad kept its word. A captured Korvyn fits; a released one does not.',
+              },
               outcomes: {
                 success:
-                  'Valsin stamps your wax-sealed Confirmation Writ with the Glyph of the Open Road and slides a heavy coin purse across the table. “Explore, Report, Cooperate—now go show Farabellus you’re ready for the field!”',
+                  'Valsin’s mouth twitches toward approval. “Good. A live prisoner tells the Chronicles more than a dead one.” He stamps your writ with the Glyph of the Open Road and slides a heavy coin purse across the table. “Explore, Report, Cooperate. Go.”',
+              },
+            },
+            {
+              id: 'valsin-doctrine-answers',
+              topicTag: 'Your Answer',
+              label: '“Answers first. The Watch can have whatever’s left.”',
+              tone: 'Pragmatic',
+              concludesConversation: true,
+              choice: {
+                id: 's1_aspis_doctrine',
+                value: 'answers',
+                summary: 'Told Valsin the squad would put answers ahead of handing Aspis agents to the Watch.',
+                traits: ['pragmatic'],
+                note: '{pc} told Valsin that answers come before the Watch.',
+                dmHook: 'Valsin quietly flags the squad as willing to bend procedure. Good candidates for deniable work later.',
+              },
+              outcomes: {
+                success:
+                  'Valsin studies you for a long moment. “Honest, at least. Just remember whose name is on the writ.” He stamps it and slides the coin purse across. “Explore, Report, Cooperate. Go.”',
+              },
+            },
+            {
+              id: 'valsin-doctrine-squad',
+              topicTag: 'Your Answer',
+              label: '“Whatever brings all four of us home.”',
+              tone: 'Protective',
+              concludesConversation: true,
+              choice: {
+                id: 's1_aspis_doctrine',
+                value: 'squad_first',
+                summary: 'Told Valsin the squad’s first duty is bringing all four of its agents home.',
+                traits: ['protective'],
+                note: '{pc} told Valsin that bringing the squad home comes first.',
+                dmHook: 'Farabellus hears about this and approves. Test it later with a mission objective that competes with squad safety.',
+              },
+              outcomes: {
+                success:
+                  '“Farabellus will like you,” Valsin says dryly, and stamps the writ. “So do I, as it happens. Explore, Report, Cooperate. Go.”',
               },
             },
           ],
@@ -2454,6 +2639,78 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               },
             },
             {
+              id: 'opt-dalen-aside',
+              topicTag: 'A Quiet Word',
+              stayOnTurn: true,
+              label: 'Dalen catches your eye and nods toward the garden. Step outside with him',
+              tone: 'Discreet',
+              setsFlag: 'dalen_confessed',
+              outcomes: {
+                success:
+                  'Out among the dripping wisteria, Dalen keeps his voice low. “Before Tessa hands you anything, you should know. Last month I sold a copy of my Tower Seven survey to a stranger. My sister Lira is debt-bonded to a Puddles moneylender and I needed the coin. I didn’t know it would end up in Aspis hands. If Tessa finds out, the Archive pulls my license and Lira stays bonded. So. What are you going to do with that?”',
+              },
+            },
+            {
+              id: 'opt-dalen-keep-secret',
+              topicTag: 'Dalen’s Secret',
+              stayOnTurn: true,
+              requiresFlag: 'dalen_confessed',
+              label: '“It stays between us. Help us stop them and we’re square.”',
+              tone: 'Loyal',
+              choice: {
+                id: 's1_dalen_secret',
+                value: 'kept',
+                summary: 'Kept Dalen’s secret: he sold his Tower Seven survey to an Aspis buyer.',
+                traits: ['loyal'],
+                note: '{pc} promised Dalen his secret would stay with the squad.',
+                dmHook: 'Dalen owes the squad. Tessa may discover the sale later and ask why they hid it.',
+              },
+              outcomes: {
+                success:
+                  'Dalen lets out a breath he has clearly been holding all afternoon. “I won’t forget that.” He presses a folded strip of oilcloth into your hand: a sketch of a collapsed sapping tunnel on the tower’s east side.',
+              },
+            },
+            {
+              id: 'opt-dalen-urge-confession',
+              topicTag: 'Dalen’s Secret',
+              stayOnTurn: true,
+              requiresFlag: 'dalen_confessed',
+              label: '“Tell her yourself, before tonight. We’ll stand with you when you do.”',
+              tone: 'Earnest',
+              choice: {
+                id: 's1_dalen_secret',
+                value: 'urged_confession',
+                summary: 'Urged Dalen to confess the survey sale to Tessa himself, and offered to stand with him.',
+                traits: ['honest', 'compassionate'],
+                note: '{pc} pushed Dalen to own up to Tessa and promised to back him.',
+                dmHook: 'Whether Dalen actually tells Tessa is open. Decide by the squad’s Influence with him at the teahouse.',
+              },
+              outcomes: {
+                success:
+                  'Dalen stares at the wet flagstones, then nods once. “After the tower. If we live, I’ll tell her.” He sounds like a man who means it and hates that he means it.',
+              },
+            },
+            {
+              id: 'opt-dalen-tell-tessa',
+              topicTag: 'Dalen’s Secret',
+              stayOnTurn: true,
+              requiresFlag: 'dalen_confessed',
+              label: 'Walk back inside and tell Tessa what Dalen did',
+              tone: 'Principled',
+              choice: {
+                id: 's1_dalen_secret',
+                value: 'told_tessa',
+                summary: 'Told Tessa that Dalen sold his Tower Seven survey to an Aspis buyer.',
+                traits: ['principled', 'honest'],
+                note: '{pc} chose the Society’s tenet to report the truth over Dalen’s trust.',
+                dmHook: 'Dalen is Unfriendly toward the squad until they help Lira. Tessa trusts them more.',
+              },
+              outcomes: {
+                success:
+                  'Tessa’s teacup stops halfway to her lips. She looks past you at Dalen in the doorway for a long, cold moment. “Thank you for telling me,” she says to you, and it is not warm. Dalen turns and walks out into the rain.',
+              },
+            },
+            {
               id: 'opt-enter-influence',
               topicTag: 'Begin Parley',
               concludesConversation: true,
@@ -2804,13 +3061,39 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           id: 'docks-2',
           speakerName: 'Pier Decision',
           speakerRole: 'Immediate Tactical Choice',
-          text: 'You have their delivery schedule and spotted Alkenstar pyrite stamps on the crates. The lookout is shifting uneasily above the cargo stack—strike now to seize their manifest and spoil their Cairnlands ambush!',
+          text: 'You have their delivery schedule and spotted Alkenstar pyrite stamps on the crates. The lookout is shifting uneasily above the cargo stack—strike now to seize their manifest and spoil their Cairnlands ambush!\n\nBetween the crates, a barefoot Puddles kid of maybe twelve is hauling rope for the crew, close enough to get hurt when the steel comes out.',
           options: [
+            {
+              id: 'docks-warn-kid',
+              label: 'Catch the kid’s eye and jerk your head toward the alley: run. Then strike (24×32 Night Combat)',
+              tone: 'Merciful',
+              concludesConversation: true,
+              setsFlag: 'docks_kid_spared',
+              choice: {
+                id: 's1_docks_runner',
+                value: 'spared',
+                summary: 'Warned a Puddles rope-runner to flee before the pier fight, giving up a moment of surprise.',
+                traits: ['merciful'],
+                note: '{pc} made sure a child got clear before the fighting started.',
+                dmHook: 'The kid (Pim) remembers the squad’s faces. Use Pim as a Puddles informant in a later Absalom chapter.',
+              },
+              outcomes: {
+                success:
+                  'The kid freezes, then bolts barefoot into the fog. The lookout turns at the sound, too late to matter. You spring from the tar barrels to clear the pier!',
+              },
+            },
             {
               id: 'docks-fight-now',
               label: 'Strike Now — Seize the Pier Cargo (24×32 Night Combat)',
               tone: 'Tactical',
               concludesConversation: true,
+              choice: {
+                id: 's1_docks_runner',
+                value: 'ignored',
+                summary: 'Struck the pier crew at once without waiting for the rope-runner to clear out.',
+                traits: ['decisive'],
+                dmHook: 'The kid got clear on their own but tells the Puddles that Pathfinders do not look before they swing.',
+              },
               outcomes: {
                 success: 'You spring from the tar barrels to clear the pier before the skiff can cast off!',
               },
@@ -3378,15 +3661,15 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       introNarration:
         'Smoke curls from spent flasks as the dust settles across the glowing brass astrolabe dais. Factor Korvyn leans gingerly against an octagonal pillar with his hands raised, nursing a bruised shoulder, while the ancient Starstone Resonance Core hovers steadily in its cradle—awaiting your squad’s decision.',
       startTurnId: 'epilogue-1',
-      returnNodeId: 'node-debrief',
-      nextNodeId: 'node-debrief',
+      returnNodeId: 'node-confirmation-eve',
+      nextNodeId: 'node-confirmation-eve',
       turns: {
         'epilogue-1': {
           id: 'epilogue-1',
           speakerName: 'Factor Korvyn',
           speakerRole: 'Captured Aspis Overseer',
           isTopicHub: true,
-          hubPrompt: 'Question Korvyn before deciding how your newly minted Pathfinders secure the Resonance Core.',
+          hubPrompt: 'Question Korvyn, decide what happens to him, then decide how your newly minted Pathfinders secure the Resonance Core.',
           text: '“Alright, alright—hands up! You win, Pathfinders. Keep your blades sheathed and I’ll walk quietly to Absalom’s Watch. Though between you and me… you have no idea what kind of hornet’s nest you just poked beneath this city.”',
           options: [
             {
@@ -3409,11 +3692,74 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               },
             },
             {
+              id: 'epi-fate-watch',
+              topicTag: 'Korvyn’s Fate',
+              stayOnTurn: true,
+              label: 'Bind Korvyn’s wrists and march him to the Absalom Watch',
+              tone: 'Lawful',
+              choice: {
+                id: 's1_korvyn_fate',
+                value: 'watch',
+                summary: 'Handed Factor Korvyn over to the Absalom Watch.',
+                traits: ['lawful'],
+                dmHook: 'Korvyn sits in a Watch cell. The Aspis may buy his release, or silence him, before the squad can question him again.',
+              },
+              outcomes: {
+                success:
+                  'Korvyn sighs theatrically as the cord bites. “The Watch. How wonderfully dull. Do give the night sergeant my regards; we’ve met.”',
+              },
+            },
+            {
+              id: 'epi-fate-society',
+              topicTag: 'Korvyn’s Fate',
+              stayOnTurn: true,
+              label: 'Bring Korvyn to Valsin for quiet Society questioning instead',
+              tone: 'Shrewd',
+              choice: {
+                id: 's1_korvyn_fate',
+                value: 'society',
+                summary: 'Brought Factor Korvyn back to the Grand Lodge for Society questioning instead of the Watch.',
+                traits: ['shrewd'],
+                dmHook: 'Korvyn is held under the Lodge. Whoever inside the Society tipped off the Aspis now knows he is there.',
+              },
+              outcomes: {
+                success:
+                  'Korvyn’s eyebrows rise. “Not the Watch? Now that is interesting. Your Venture-Captain must want answers he doesn’t want written down.”',
+              },
+            },
+            {
+              id: 'epi-fate-released',
+              topicTag: 'Korvyn’s Fate',
+              stayOnTurn: true,
+              label: 'Let Korvyn walk, in exchange for his buyer’s courier route',
+              tone: 'Pragmatic',
+              setsFlag: 'korvyn_released',
+              choice: {
+                id: 's1_korvyn_fate',
+                value: 'released',
+                summary: 'Let Factor Korvyn go free in exchange for his buyer’s courier route.',
+                traits: ['pragmatic'],
+                dmHook: 'Korvyn owes the squad and resents it. He returns as a reluctant informant or a rival. Valsin will ask where the prisoner went.',
+              },
+              outcomes: {
+                success:
+                  'Korvyn scratches three words and a harbor berth number onto the back of a cargo tag and flicks it to you. “Pleasure doing business, Pathfinders.” He is gone up the stair before the dust settles.',
+              },
+            },
+            {
               id: 'epi-archive-choice',
               topicTag: 'Grand Archive Protocol',
               label: 'Carefully catalog the astrolabe harmonics and carry the Wayfinder Core intact to the Grand Archive',
               tone: 'Scholarly',
               setsFlag: 'relay_secured_archive',
+              requiresAnyFlag: ['choice:s1_korvyn_fate:watch', 'choice:s1_korvyn_fate:society', 'choice:s1_korvyn_fate:released'],
+              choice: {
+                id: 's1_relay_protocol',
+                value: 'archive',
+                summary: 'Carried the Resonance Core intact to the Grand Archive.',
+                traits: ['scholarly'],
+                dmHook: 'The core is in the Grand Archive vaults. Someone inside the Lodge may try to study or steal it.',
+              },
               concludesConversation: true,
               outcomes: {
                 success:
@@ -3426,6 +3772,14 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               label: 'Dampen the Starstone conduit permanently so no rival faction can tap it again',
               tone: 'Cautious',
               setsFlag: 'relay_sealed_vigilant',
+              requiresAnyFlag: ['choice:s1_korvyn_fate:watch', 'choice:s1_korvyn_fate:society', 'choice:s1_korvyn_fate:released'],
+              choice: {
+                id: 's1_relay_protocol',
+                value: 'sealed',
+                summary: 'Permanently dampened the Starstone conduit so no one can tap it again.',
+                traits: ['cautious'],
+                dmHook: 'The relay network has one dead node. The buyer must find another route, which buys time.',
+              },
               concludesConversation: true,
               outcomes: {
                 success:
@@ -3439,6 +3793,14 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               tone: 'Adventurous',
               setsFlag: 'relay_attuned_horizon',
               noticesSeedId: 'seed-starstone-hum',
+              requiresAnyFlag: ['choice:s1_korvyn_fate:watch', 'choice:s1_korvyn_fate:society', 'choice:s1_korvyn_fate:released'],
+              choice: {
+                id: 's1_relay_protocol',
+                value: 'attuned',
+                summary: 'Attuned the squad’s Wayfinders to the relay’s resonance before lifting the core.',
+                traits: ['adventurous'],
+                dmHook: 'The squad’s Wayfinders now point toward the southern seas, and anything else tuned to the network can sense them.',
+              },
               concludesConversation: true,
               outcomes: {
                 success:
@@ -3450,13 +3812,518 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       },
     },
 
+    'node-confirmation-eve': {
+      id: 'node-confirmation-eve',
+      type: 'downtime',
+      title: 'The Eve of Confirmation',
+      location: 'Grand Lodge of Absalom, After Dark',
+      backdropUrl: grandLodgeHero,
+      narration:
+        'It is near midnight by the time you limp back through the Grand Lodge gates. The toast in Skyreach is not until the bells ring, and for one quiet hour nobody needs anything from you. Lamps burn in the Archive windows, someone is still in the sparring yard, and Bramble is packing up his cart. Each of you drifts somewhere, and someone is waiting there with a question.',
+      nextNodeId: 'node-debrief',
+      nextLabel: 'Ring the Bells for the Confirmation Toast',
+      vignettes: [
+        {
+          id: 'dt-valsin-balcony',
+          title: 'The Balcony Above Skyreach',
+          npcId: 'npc-ambrus-valsin',
+          npcName: 'Venture-Captain Ambrus Valsin',
+          npcRole: 'Chamberlain of the Grand Lodge',
+          location: 'Skyreach Balcony',
+          setup:
+            'Valsin leans on the stone rail with his collar open, watching the Starstone Cathedral glow over the harbor. He does not turn around when you step out.',
+          prompt:
+            '“Every initiate gives me the recruiting-hall answer when I ask why they joined. You’re a Field Agent in an hour, so give me the true one. Why are you here?”',
+          responses: [
+            {
+              id: 'dt-valsin-someone-lost',
+              label: '“To find someone the Society lost.”',
+              tone: 'Devoted',
+              reply:
+                'Valsin is quiet for a moment. “Give me a name some evening, and I’ll pull the expedition logs myself. No promises about what’s in them.”',
+              choice: {
+                id: 's1_dt_why_joined',
+                value: 'someone_lost',
+                scope: 'character',
+                summary: '{pc} told Valsin they joined to find someone the Society lost.',
+                traits: ['devoted'],
+                note: '{pc} joined the Pathfinders to find someone the Society lost.',
+                dmHook: 'Ask the player who. Valsin’s offer to pull the expedition logs is a ready-made personal side story.',
+              },
+            },
+            {
+              id: 'dt-valsin-bigger-world',
+              label: '“Because the world is bigger than where I started.”',
+              tone: 'Curious',
+              reply:
+                'He smiles at the harbor. “It is. Much bigger, and most of it is trying to kill you. Enjoy it anyway. I did.”',
+              choice: {
+                id: 's1_dt_why_joined',
+                value: 'bigger_world',
+                scope: 'character',
+                summary: '{pc} told Valsin they joined because the world is bigger than where they started.',
+                traits: ['curious'],
+                note: '{pc} joined the Pathfinders to see a bigger world than the one they grew up in.',
+                dmHook: 'Give {pc} the first look at somewhere new in a later chapter.',
+              },
+            },
+            {
+              id: 'dt-valsin-debt',
+              label: '“I owe a debt. This is how I pay it.”',
+              tone: 'Haunted',
+              reply:
+                '“Then pay it carefully,” Valsin says, finally turning to look at you. “Debts have a way of growing when you’re not watching. If it ever comes due here, come to me first.”',
+              choice: {
+                id: 's1_dt_why_joined',
+                value: 'debt',
+                scope: 'character',
+                summary: '{pc} told Valsin they joined the Society to pay off a debt.',
+                traits: ['dutiful'],
+                note: '{pc} joined the Pathfinders to pay off a debt.',
+                dmHook: 'Ask the player what the debt is and to whom. Let it come due in Act I or II.',
+              },
+            },
+            {
+              id: 'dt-valsin-turn-it-around',
+              requiresFlag: 'valsin_worry_spotted',
+              label: '“You were worried this morning, about that dispatch. Why?”',
+              tone: 'Perceptive',
+              reply:
+                'Valsin’s jaw works. “Because the Aspis knew which tower to dig under before my own scouts did. Someone inside these walls is selling us. Keep that to yourself.”',
+              choice: {
+                id: 's1_dt_why_joined',
+                value: 'pressed_valsin',
+                scope: 'character',
+                summary: '{pc} turned Valsin’s question around and learned he suspects a traitor inside the Lodge.',
+                traits: ['perceptive'],
+                note: '{pc} learned from Valsin that he suspects someone inside the Grand Lodge is selling secrets to the Aspis.',
+                dmHook: 'Valsin now treats {pc} as a confidant on the mole hunt.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-dalen-stables',
+          title: 'Mending Tack in the Stable Yard',
+          npcId: 'npc-dalen',
+          npcName: 'Dalen Korr',
+          npcRole: 'Cairnlands Quartermaster',
+          location: 'Grand Lodge Stable Yard',
+          setup:
+            'Dalen sits on an upturned bucket under a lantern, stitching a torn harness strap with more force than it needs. He came to deliver his wagon report and has not gone home.',
+          prompt: '“Couldn’t sleep either? Hold this end. Talk if you want, or don’t.”',
+          responses: [
+            {
+              id: 'dt-dalen-kept',
+              requiresFlag: 'choice:s1_dalen_secret:kept',
+              label: '“Your secret’s still safe with us.”',
+              tone: 'Loyal',
+              reply:
+                'Dalen’s needle stops. “I know. That’s what keeps me up.” He pulls the stitch tight. “When Lira’s free, I’ll tell Tessa myself. I owe you that much honesty, at least.”',
+              choice: {
+                id: 's1_dt_dalen',
+                value: 'reassured',
+                scope: 'character',
+                summary: '{pc} reassured Dalen that his secret was safe.',
+                traits: ['loyal'],
+                note: '{pc} reassured Dalen in the stable yard that his secret was safe with them.',
+                dmHook: 'Dalen plans to confess once his sister Lira is free. Helping free her pays off two threads.',
+              },
+            },
+            {
+              id: 'dt-dalen-told',
+              requiresFlag: 'choice:s1_dalen_secret:told_tessa',
+              label: '“I’d tell Tessa again, Dalen. But I’m sorry it cost you.”',
+              tone: 'Principled',
+              reply:
+                'He doesn’t look up. “Archive suspended my license an hour ago. Lira’s still bonded.” A long pause. “You did what Pathfinders do. Doesn’t mean I have to like you for it.”',
+              choice: {
+                id: 's1_dt_dalen',
+                value: 'stood_by_it',
+                scope: 'character',
+                summary: '{pc} stood by telling Tessa, and apologized to Dalen for the cost.',
+                traits: ['principled'],
+                note: '{pc} apologized to Dalen without taking back what they told Tessa.',
+                dmHook: 'Dalen’s license is suspended. He is bitter but not an enemy, and helping Lira could win him back.',
+              },
+            },
+            {
+              id: 'dt-dalen-urged',
+              requiresFlag: 'choice:s1_dalen_secret:urged_confession',
+              label: '“Are you still going to tell her?”',
+              tone: 'Earnest',
+              reply:
+                '“Tomorrow,” Dalen says, then laughs at himself. “Gods, listen to me. Yes. Tomorrow. Will you come?”',
+              choice: {
+                id: 's1_dt_dalen',
+                value: 'will_go_with_him',
+                scope: 'character',
+                summary: '{pc} agreed to stand with Dalen when he confesses to Tessa.',
+                traits: ['compassionate'],
+                note: '{pc} promised to be there when Dalen confesses to Tessa.',
+                dmHook: 'Open Session 2 with Dalen’s confession to Tessa, and {pc} beside him.',
+              },
+            },
+            {
+              id: 'dt-dalen-lira',
+              requiresFlag: 'dalen_confessed',
+              label: '“Tell me about your sister.”',
+              tone: 'Compassionate',
+              reply:
+                'Some of the tension leaves his shoulders. “Lira. Younger than me, smarter than me. She signed the bond to pay for our mother’s healer. The moneylender’s a man called Oszkar Venn, down in the Puddles. Bronze rings on every finger.”',
+              choice: {
+                id: 's1_dt_dalen',
+                value: 'asked_about_lira',
+                scope: 'character',
+                summary: '{pc} asked Dalen about his sister Lira and learned the name of her moneylender, Oszkar Venn.',
+                traits: ['compassionate'],
+                note: '{pc} knows Dalen’s sister Lira is debt-bonded to Oszkar Venn in the Puddles.',
+                dmHook: 'Oszkar Venn wears bronze rings; he is an Aspis money-launderer. Natural side-story hook in Absalom.',
+              },
+            },
+            {
+              id: 'dt-dalen-stories',
+              label: 'Swap road stories until the lantern burns low',
+              tone: 'Easygoing',
+              reply:
+                'Dalen turns out to have a terrible story about a gelatinous cube and a wagon of pickled eggs, and he tells it very badly. It is the best you have felt all day.',
+              choice: {
+                id: 's1_dt_dalen',
+                value: 'road_stories',
+                scope: 'character',
+                summary: '{pc} swapped road stories with Dalen in the stable yard.',
+                traits: ['sociable'],
+                note: '{pc} spent the evening trading road stories with Dalen Korr.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-tessa-archive',
+          title: 'The Archive Reading Room',
+          npcId: 'npc-tessa-vane',
+          npcName: 'Archivist Tessa Vane',
+          npcRole: 'Grand Archive Specialist',
+          location: 'Grand Archive Reading Room',
+          setup:
+            'Tessa sits alone at a long table under a green-shaded lamp, a fresh report half-written in front of her. She waves you into the chair opposite without looking up.',
+          prompt:
+            '“I’m drafting the official account of today for the Decemvirate. Every word goes into the Chronicles, permanently. Is there anything you’d rather I left out?”',
+          responses: [
+            {
+              id: 'dt-tessa-everything',
+              label: '“Leave nothing out. Report the truth.”',
+              tone: 'Honest',
+              reply:
+                'Tessa finally looks up, and something in her face eases. “Good. You would be surprised how rarely I hear that.” She dips her pen.',
+              choice: {
+                id: 's1_dt_report',
+                value: 'everything',
+                scope: 'character',
+                summary: '{pc} told Tessa to leave nothing out of the official report.',
+                traits: ['honest'],
+                note: '{pc} asked that the Chronicle record everything, good and bad.',
+                dmHook: 'Tessa trusts {pc}’s field reports from now on.',
+              },
+            },
+            {
+              id: 'dt-tessa-close-call',
+              label: '“Leave out how close we came to losing.”',
+              tone: 'Proud',
+              reply:
+                '“Vanity,” Tessa says, but not unkindly. “I’ll say you prevailed. I won’t say it was easy, because nobody would believe me.”',
+              choice: {
+                id: 's1_dt_report',
+                value: 'hide_close_call',
+                scope: 'character',
+                summary: '{pc} asked Tessa to leave out how close the squad came to losing.',
+                traits: ['proud'],
+                note: '{pc} would rather the Chronicle not record how close they came to failing.',
+              },
+            },
+            {
+              id: 'dt-tessa-attuned',
+              requiresFlag: 'choice:s1_relay_protocol:attuned',
+              label: '“Don’t mention that we attuned our Wayfinders to the relay.”',
+              tone: 'Secretive',
+              reply:
+                'Her pen stops. “You did what?” A long breath. “I didn’t hear that. But if those compasses start pulling you somewhere, you come to me before anyone else.”',
+              choice: {
+                id: 's1_dt_report',
+                value: 'hide_attunement',
+                scope: 'character',
+                summary: '{pc} asked Tessa to keep the Wayfinder attunement out of the official report.',
+                traits: ['secretive'],
+                note: '{pc} asked Tessa to hide the squad’s Wayfinder attunement from the Decemvirate.',
+                dmHook: 'Tessa is now complicit. If the attunement is discovered, she is exposed too.',
+              },
+            },
+            {
+              id: 'dt-tessa-korvyn',
+              requiresFlag: 'choice:s1_korvyn_fate:released',
+              label: '“Leave out that we let Korvyn walk.”',
+              tone: 'Secretive',
+              reply:
+                'Tessa sets the pen down very carefully. “Valsin will ask where your prisoner is. I won’t lie to him for you. I just won’t volunteer it.”',
+              choice: {
+                id: 's1_dt_report',
+                value: 'hide_korvyn',
+                scope: 'character',
+                summary: '{pc} asked Tessa to leave Korvyn’s release out of the report.',
+                traits: ['secretive'],
+                note: '{pc} tried to keep Korvyn’s release out of the official record.',
+                dmHook: 'Valsin finds out within a session or two. How {pc} handles that conversation matters.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-marcos-yard',
+          title: 'The Sparring Yard After Dark',
+          npcId: 'npc-marcos',
+          npcName: 'Marcos Farabellus',
+          npcRole: 'Master of Swords',
+          location: 'Swords-School Sparring Yard',
+          setup:
+            'Marcos sits on the bleacher rail with a bottle of Taldan red, the powered-down training automaton slumped in the sand below him like a tired dog.',
+          prompt:
+            '“You walked past the Wall of Names this morning. Everybody does on Confirmation day. Tell me straight, initiate: are you afraid of ending up on it?”',
+          responses: [
+            {
+              id: 'dt-marcos-yes',
+              label: '“Yes. Every day.”',
+              tone: 'Honest',
+              reply:
+                'Marcos hands you the bottle. “Good. Keep it. Fear is what makes you check the corner twice. The ones who aren’t afraid are the ones Hesk carves.”',
+              choice: {
+                id: 's1_dt_fear',
+                value: 'afraid',
+                scope: 'character',
+                summary: '{pc} admitted to Marcos that they fear dying in the field.',
+                traits: ['cautious'],
+                note: '{pc} admitted they are afraid of dying in the field.',
+              },
+            },
+            {
+              id: 'dt-marcos-others',
+              label: '“No. I’m afraid of someone else ending up on it because of me.”',
+              tone: 'Protective',
+              reply:
+                'Marcos is quiet for a long time. “That one doesn’t go away,” he says at last. “Mine is the third name from the left on the second panel. Come train with me on rest days.”',
+              choice: {
+                id: 's1_dt_fear',
+                value: 'afraid_for_others',
+                scope: 'character',
+                summary: '{pc} told Marcos they fear getting someone else killed.',
+                traits: ['protective'],
+                note: '{pc} is more afraid of getting a companion killed than of dying.',
+                dmHook: 'Marcos offers {pc} extra training. He also lost a squadmate, which is a story he will tell if asked.',
+              },
+            },
+            {
+              id: 'dt-marcos-bold',
+              label: '“Fear is for people who plan to lose.”',
+              tone: 'Bold',
+              reply:
+                'Marcos laughs so loudly the automaton’s eyes flicker. “Ha! I said that once.” He stops laughing. “Then I learned better. Hope you learn it cheaper than I did.”',
+              choice: {
+                id: 's1_dt_fear',
+                value: 'fearless',
+                scope: 'character',
+                summary: '{pc} told Marcos that fear is for people who plan to lose.',
+                traits: ['bold'],
+                note: '{pc} insists they do not fear death.',
+                dmHook: 'Give {pc} a fight they should retreat from and see what they do.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-bramble-cart',
+          title: 'Packing Up the Quartermaster’s Cart',
+          npcId: 'npc-bramble',
+          npcName: 'Quartermaster Bramble',
+          npcRole: 'Grand Lodge Supply Master',
+          location: 'Grand Lodge Courtyard',
+          setup:
+            'Bramble is lashing a tarp over his cart by lamplight, humming something off-key. He brightens when he sees you.',
+          prompt:
+            '“Every new agent gets one thing from my cart, free, to mark their Confirmation. Not a potion, something to remember the day by. Rope, chalk, a blank journal, a tin whistle. What’ll it be, and why?”',
+          responses: [
+            {
+              id: 'dt-bramble-journal',
+              label: '“The blank journal. I want to write today down while I still remember it.”',
+              tone: 'Reflective',
+              reply: '“A chronicler! Kreighton will be thrilled.” He presses a soft leather journal into your hands. “First page is the hardest.”',
+              choice: {
+                id: 's1_dt_keepsake',
+                value: 'journal',
+                scope: 'character',
+                summary: '{pc} chose a blank journal from Bramble’s cart as their Confirmation keepsake.',
+                traits: ['reflective'],
+                note: '{pc} keeps a journal, starting with Confirmation day.',
+              },
+            },
+            {
+              id: 'dt-bramble-whistle',
+              label: '“The tin whistle, so my squad can always find me.”',
+              tone: 'Loyal',
+              reply: 'Bramble beams and hands it over. “Three short blasts means come running. Everyone forgets that, so you remember it.”',
+              choice: {
+                id: 's1_dt_keepsake',
+                value: 'whistle',
+                scope: 'character',
+                summary: '{pc} chose a tin whistle from Bramble’s cart so their squad can always find them.',
+                traits: ['loyal'],
+                note: '{pc} carries a tin whistle from Bramble: three short blasts means come running.',
+              },
+            },
+            {
+              id: 'dt-bramble-give',
+              label: '“Nothing. Give it to the next initiate who needs it more.”',
+              tone: 'Generous',
+              reply: 'Bramble pauses, then tucks something into your pocket anyway: a stub of mapping chalk. “That one’s not from the cart. That one’s from me.”',
+              choice: {
+                id: 's1_dt_keepsake',
+                value: 'gave_it_away',
+                scope: 'character',
+                summary: '{pc} turned down a Confirmation keepsake so the next initiate could have it.',
+                traits: ['generous'],
+                note: '{pc} gave up their keepsake for the next initiate. Bramble slipped them a stub of chalk anyway.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-miri-shop',
+          requiresAnyFlag: ['miri_grateful', 'miri_cellar_tip', 'apothecary_shelves_studied'],
+          title: 'Closing Time at the Amber Mortar',
+          npcId: 'npc-miri',
+          npcName: 'Alchemist Miri',
+          npcRole: 'Proprietor of the Amber Mortar',
+          location: 'Amber Mortar Apothecary, Ivy District',
+          setup:
+            'Miri sent a runner to the Lodge with a note: “Come by if you can.” You find her sweeping broken glass by candlelight, the door now fitted with three new locks.',
+          prompt:
+            '“I keep thinking about those thugs. Half of me wants to sell the shop and leave Absalom. You’ve seen worse than me today. Would you stay?”',
+          responses: [
+            {
+              id: 'dt-miri-stay',
+              label: '“Stay. Absalom needs people who don’t run.”',
+              tone: 'Steadfast',
+              reply: 'Miri looks around the wrecked shop, then nods, slowly. “Somebody has to sell you idiots healing draughts.”',
+              choice: {
+                id: 's1_dt_miri',
+                value: 'stay',
+                scope: 'character',
+                summary: '{pc} convinced Miri to stay in Absalom and keep the Amber Mortar open.',
+                traits: ['steadfast'],
+                note: '{pc} told Miri that Absalom needs people who do not run.',
+                dmHook: 'Miri stays and becomes a friendly provisioner for the squad in later Absalom chapters.',
+              },
+            },
+            {
+              id: 'dt-miri-go',
+              label: '“Go, if it keeps you safe. Nothing in that shop is worth your life.”',
+              tone: 'Caring',
+              reply: 'Miri lets out a shaky laugh. “Nobody’s ever told me I was allowed to leave.” She sets the broom down. “I’ll think about it. Thank you.”',
+              choice: {
+                id: 's1_dt_miri',
+                value: 'go',
+                scope: 'character',
+                summary: '{pc} told Miri it was all right to leave Absalom if it kept her safe.',
+                traits: ['compassionate'],
+                note: '{pc} told Miri her safety matters more than her shop.',
+                dmHook: 'Miri may sell the shop and move to Diobel. A letter from her can find {pc} later.',
+              },
+            },
+            {
+              id: 'dt-miri-promise',
+              label: '“Stay, and I’ll check on you whenever I’m in the city.”',
+              tone: 'Protective',
+              reply: 'Miri smiles properly for the first time all day. “I’m holding you to that, Pathfinder.”',
+              choice: {
+                id: 's1_dt_miri',
+                value: 'promised_to_visit',
+                scope: 'character',
+                summary: '{pc} promised to check on Miri whenever they are in Absalom.',
+                traits: ['protective'],
+                note: '{pc} promised Miri they would check on her whenever they are in Absalom.',
+                dmHook: 'Hold {pc} to the promise: the next time the squad is in Absalom, Miri needs help.',
+              },
+            },
+          ],
+        },
+        {
+          id: 'dt-korvyn-cell',
+          requiresAnyFlag: ['choice:s1_korvyn_fate:watch', 'choice:s1_korvyn_fate:society'],
+          title: 'The Holding Cell',
+          npcName: 'Factor Korvyn',
+          npcRole: 'Captured Aspis Overseer',
+          location: 'Holding Cells Beneath the Lodge',
+          setup:
+            'Before he is moved for the night, Korvyn is kept in a whitewashed cell with a single candle. He is lounging on the cot as if it were a chaise.',
+          prompt:
+            '“Come to gloat? Fine, let’s play a game. You tell me one true thing about yourself, and I’ll tell you one true thing about my buyer.”',
+          responses: [
+            {
+              id: 'dt-korvyn-truth',
+              label: 'Tell him something true about yourself',
+              tone: 'Candid',
+              reply:
+                'Korvyn listens with unsettling attention, then nods as if filing it away. “Fair trade. My buyer pays in Alkenstar pyrite and signs with a split astrolabe. And they knew your names before you passed the sparring trial. Think about who could have told them.”',
+              setsFlag: 'korvyn_traded_truth',
+              choice: {
+                id: 's1_dt_korvyn',
+                value: 'told_truth',
+                scope: 'character',
+                summary: '{pc} traded Korvyn a personal truth for a hint that the buyer knew the squad’s names in advance.',
+                traits: ['candid'],
+                note: '{pc} told Factor Korvyn something true about themselves in exchange for information.',
+                dmHook: 'Korvyn now knows something personal about {pc} and will use it if he is ever free.',
+              },
+            },
+            {
+              id: 'dt-korvyn-refuse',
+              label: '“I’m not playing games with you.”',
+              tone: 'Guarded',
+              reply: '“Pity.” Korvyn closes his eyes. “It was going to be a good one.”',
+              choice: {
+                id: 's1_dt_korvyn',
+                value: 'refused',
+                scope: 'character',
+                summary: '{pc} refused to play Korvyn’s game.',
+                traits: ['guarded'],
+              },
+            },
+            {
+              id: 'dt-korvyn-lie',
+              label: 'Tell him a convincing lie',
+              tone: 'Cunning',
+              reply:
+                'Korvyn grins. “Liar. I like you.” He tells you something anyway: “The buyer has someone inside your Lodge.” Whether that is true is anyone’s guess.',
+              choice: {
+                id: 's1_dt_korvyn',
+                value: 'lied',
+                scope: 'character',
+                summary: '{pc} lied to Korvyn and got a claim about a traitor inside the Lodge in return.',
+                traits: ['cunning'],
+                note: '{pc} lied to Korvyn without blinking.',
+                dmHook: 'Korvyn respects {pc} for the lie. He will seek them out specifically if he wants to deal.',
+              },
+            },
+          ],
+        },
+      ],
+    },
+
     'node-debrief': {
       id: 'node-debrief',
       type: 'debrief',
       title: 'The Confirmation Toast at Skyreach',
       location: 'Grand Lodge of Absalom',
       baseSummary:
-        'Under the warm lamps of Skyreach Hall, Venture-Captain Ambrus Valsin and the Three Deans formally confirm your four initiates as full Pathfinder Society Field Agents! From your decisive investigations across Absalom and the Cairnlands Causeway ambush to the dual victory beneath Siege Tower Seven and the capture of Factor Korvyn, your field notes are inked proudly into the Pathfinder Chronicles.',
+        'Under the warm lamps of Skyreach Hall, Venture-Captain Ambrus Valsin and the Three Deans formally confirm your four initiates as full Pathfinder Society Field Agents! From your decisive investigations across Absalom and the Cairnlands Causeway ambush to the dual victory beneath Siege Tower Seven and the showdown with Factor Korvyn, your field notes are inked proudly into the Pathfinder Chronicles.',
       xpAward: 500,
       goldAwardPerPc: 25,
       reputationAward: 4,
