@@ -203,7 +203,23 @@ export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acro
 }
 
 /**
- * Validates strict 4-character party AND enforced session level range!
+ * Formats a session level range cleanly: "Level 2" when single-level (min === max),
+ * or "Levels 2–3" when a range is provided.
+ */
+export function formatSessionLevelLabel(
+  levelRange: { min: number; max: number },
+  short = false
+): string {
+  if (levelRange.min === levelRange.max) {
+    return short ? `Lvl ${levelRange.min}` : `Level ${levelRange.min}`;
+  }
+  return short
+    ? `Lvl ${levelRange.min}–${levelRange.max}`
+    : `Levels ${levelRange.min}–${levelRange.max}`;
+}
+
+/**
+ * Validates strict 4-character party AND enforced session level requirement!
  */
 export function validatePartyForSession(
   deployedParty: CharacterSheet[],
@@ -221,11 +237,14 @@ export function validatePartyForSession(
     reasons.push(`Exactly 4 Pathfinder agents are required (${deployedParty.length}/4 currently deployed).`);
   }
 
+  const singleLevel = levelRange.min === levelRange.max;
   for (const pc of deployedParty) {
     if (pc.level < levelRange.min || pc.level > levelRange.max) {
       outOfRangeIds.push(pc.id);
       reasons.push(
-        `${pc.name} (Level ${pc.level}) is outside this session’s enforced level range (Levels ${levelRange.min}–${levelRange.max}).`
+        singleLevel
+          ? `${pc.name} (Level ${pc.level}) does not match this session’s required level (Level ${levelRange.min}).`
+          : `${pc.name} (Level ${pc.level}) is outside this session’s enforced level range (Levels ${levelRange.min}–${levelRange.max}).`
       );
     }
   }
@@ -244,20 +263,70 @@ export function validatePartyForSession(
 }
 
 /**
- * Applies PF2e Remastered Weak or Elite template for Subtier scaling
+ * Adjusts a dice formula string (e.g. "2d6", "1d8+2", "3d4-1") by a flat delta for Elite (+2) / Weak (-2) templates.
+ */
+function adjustDamageFormula(formula: string, delta: number): string {
+  const trimmed = formula.trim();
+  const match = trimmed.match(/^(\d+d\d+)([+-]\d+)?$/i);
+  if (!match) return trimmed;
+  const dicePart = match[1];
+  const existingBonus = match[2] ? parseInt(match[2], 10) : 0;
+  const nextBonus = existingBonus + delta;
+  if (nextBonus === 0) return dicePart;
+  return nextBonus > 0 ? `${dicePart}+${nextBonus}` : `${dicePart}${nextBonus}`;
+}
+
+/**
+ * Applies PF2e Remastered Weak or Elite template for Subtier scaling (GM Core RAW):
+ * - Level +1/-1 (Level 0 Weak -> -1, Level -1 Elite -> 0)
+ * - HP adjustment by level bracket: <=1 (±10), 2-4 (±15), 5-19 (±20), 20+ (±30)
+ * - AC, Perception, Saves, Skills, Weapon Attacks & Damage, Ability DCs & Ability Damage all adjusted by ±2
+ * - Recall Knowledge DC scaled cleanly by level-based DC shift
  */
 export function applySubtierTemplate(
   enemy: EnemyStatblock,
   template: 'none' | 'weak' | 'elite'
 ): EnemyStatblock {
   if (template === 'none') return enemy;
-  const delta = template === 'elite' ? 2 : -2;
-  const hpDelta = enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : 20;
+  const isElite = template === 'elite';
+  const delta = isElite ? 2 : -2;
+  const newLevel = isElite ? enemy.level + 1 : enemy.level - 1;
+  const hpDelta =
+    enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30;
+
+  const scaledSkills: Partial<Record<SkillKey, number>> = {};
+  for (const [k, v] of Object.entries(enemy.skills ?? {})) {
+    if (typeof v === 'number') {
+      scaledSkills[k as SkillKey] = v + delta;
+    }
+  }
+
+  const scaledAbilities = (enemy.abilities ?? []).map((ab) => {
+    const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
+    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, delta) : undefined;
+    const nextDesc =
+      typeof nextDc === 'number'
+        ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)
+        : ab.description;
+    return {
+      ...ab,
+      dc: nextDc,
+      damageFormula: nextDmg,
+      description: nextDesc,
+    };
+  });
+
+  // Preserve creature's rarity/difficulty offset above/below standard level DC
+  const baseLevelDc = getLevelDC(enemy.level);
+  const newLevelDc = getLevelDC(newLevel);
+  const rkOffset = enemy.recallKnowledgeDC - baseLevelDc;
+  const nextRkDc = Math.max(10, newLevelDc + rkOffset);
+
   return {
     ...enemy,
-    name: `${template === 'elite' ? 'Elite ' : 'Weak '}${enemy.name}`,
-    level: enemy.level + (template === 'elite' ? 1 : -1),
-    maxHp: Math.max(6, enemy.maxHp + (template === 'elite' ? hpDelta : -hpDelta)),
+    name: `${isElite ? 'Elite ' : 'Weak '}${enemy.name}`,
+    level: newLevel,
+    maxHp: Math.max(4, enemy.maxHp + (isElite ? hpDelta : -hpDelta)),
     ac: enemy.ac + delta,
     perception: enemy.perception + delta,
     saves: {
@@ -265,11 +334,13 @@ export function applySubtierTemplate(
       reflex: enemy.saves.reflex + delta,
       will: enemy.saves.will + delta,
     },
+    skills: scaledSkills,
     weapons: enemy.weapons.map((w) => ({
       ...w,
       attackBonus: w.attackBonus + delta,
       damageBonus: w.damageBonus + delta,
     })),
-    recallKnowledgeDC: enemy.recallKnowledgeDC + (template === 'elite' ? 1 : -1),
+    abilities: scaledAbilities,
+    recallKnowledgeDC: nextRkDc,
   };
 }

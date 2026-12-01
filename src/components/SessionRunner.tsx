@@ -39,6 +39,7 @@ import {
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
+  formatSessionLevelLabel,
   getBestPcForSkill,
   rollD20,
   rollFormula,
@@ -124,11 +125,24 @@ interface SessionRunnerProps {
 const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
   'Scout',
   'Avoid Notice',
-  'Detect Magic',
+  'Defend',
   'Investigate',
   'Search',
-  'Defend',
+  'Detect Magic',
+  'Repeat a Spell',
+  'Follow the Expert',
 ];
+
+const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
+  Scout: '+1 circ Initiative to whole party',
+  'Avoid Notice': 'Roll Stealth for Init; start Hidden if >= enemy Perc DC',
+  Defend: 'Start combat Shield Raised (or Taking Cover)',
+  Investigate: 'Free Round-0 Organized Play Recall Knowledge check',
+  Search: 'Expose hidden ambushes, traps & enemy armament',
+  'Detect Magic': 'Sense & reveal magical traits/auras at combat start',
+  'Repeat a Spell': 'Sustain Shield, Anthem, Bless, or Light into R1',
+  'Follow the Expert': 'Match squad Stealth/Scout lead with +1/+2 circ',
+};
 
 const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
 
@@ -963,7 +977,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             <span className="sm:hidden">{session.title.split(' ').slice(0, 2).join(' ')}</span>
           </span>
           <span className="hidden md:inline whitespace-nowrap">
-            · Lvl {session.levelRange.min}–{session.levelRange.max}
+            · {formatSessionLevelLabel(session.levelRange, true)}
           </span>
           {subtierTemplate !== 'none' && (
             <span className="text-[#E5B85C] capitalize whitespace-nowrap">· {subtierTemplate}</span>
@@ -1490,40 +1504,41 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             </div>
           )}
 
-          {/* Exploration Activity Picker */}
-          {currentNode.allowExplorationActivityPick && (
-            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3.5 py-2.5 space-y-2">
-              <button
-                type="button"
-                onClick={() => setShowExplorationBar((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 text-left"
-              >
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5">
-                  {showExplorationBar ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />}
-                  <span>Exploration Activities ({party.map((p) => `${p.name}: ${p.explorationActivity}`).join(' · ')})</span>
-                </span>
-                <span className="text-[11px] text-[#9CA3AF] shrink-0">{showExplorationBar ? 'Hide' : 'Edit'}</span>
-              </button>
-              {showExplorationBar && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                  {party.map((pc) => (
-                    <div key={pc.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2 space-y-1">
-                      <div className="text-xs font-semibold text-[#F3F4F6] truncate">{pc.name}</div>
-                      <select
-                        value={pc.explorationActivity}
-                        onChange={(e) => onUpdateExplorationActivity(pc.id, e.target.value as ExplorationActivity)}
-                        className="w-full px-2 py-1.5 min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#E5B85C]"
-                      >
-                        {EXPLORATION_ACTIVITIES.map((act) => (
-                          <option key={act} value={act}>{act}</option>
-                        ))}
-                      </select>
+          {/* Exploration Activity Picker (available on every exploration scene!) */}
+          <div className="rounded-xl bg-[#1A1F2B] border border-white/10 px-3.5 py-2.5 space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowExplorationBar((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF] flex items-center gap-1.5 min-w-0">
+                {showExplorationBar ? <ChevronDown className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />}
+                <span className="truncate">Exploration Activities ({party.map((p) => `${p.name}: ${p.explorationActivity}`).join(' · ')})</span>
+              </span>
+              <span className="text-[11px] text-[#9CA3AF] shrink-0">{showExplorationBar ? 'Hide' : 'Edit'}</span>
+            </button>
+            {showExplorationBar && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {party.map((pc) => (
+                  <div key={pc.id} className="rounded-lg bg-[#11141B] border border-white/10 p-2 space-y-1">
+                    <div className="text-xs font-semibold text-[#F3F4F6] truncate">{pc.name}</div>
+                    <select
+                      value={pc.explorationActivity}
+                      onChange={(e) => onUpdateExplorationActivity(pc.id, e.target.value as ExplorationActivity)}
+                      className="w-full px-2 py-1.5 min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#E5B85C]"
+                    >
+                      {EXPLORATION_ACTIVITIES.map((act) => (
+                        <option key={act} value={act}>{act}</option>
+                      ))}
+                    </select>
+                    <div className="text-[10px] text-[#9CA3AF] leading-snug">
+                      {EXPLORATION_ACTIVITY_HINTS[pc.explorationActivity]}
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Classic Hotspot List (when scene has no spatial map) + Always-Available Continue Bar */}
           {!currentNode.mapConfig ? (

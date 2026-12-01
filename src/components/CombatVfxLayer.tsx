@@ -25,6 +25,7 @@ export type CombatVfxKind =
   | 'arrow'
   | 'spell_bolt'
   | 'spell_burst'
+  | 'spell_cone'
   | 'spell_line'
   | 'heal_aura'
   | 'buff_aura'
@@ -236,6 +237,29 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
                 strokeWidth={2.5}
                 strokeDasharray="6 4"
                 className="vfx-ring-expand"
+              />
+            </g>
+          );
+        }
+
+        if (fx.kind === 'spell_cone') {
+          const coneR = fx.radiusFt ? Math.max(tilePx * 1.4, (fx.radiusFt / 5) * tilePx) : rBase * 2.2;
+          const aimRad = Math.atan2(y2 - y1, x2 - x1);
+          const half = Math.PI / 4;
+          const p1x = x1 + Math.cos(aimRad - half) * coneR;
+          const p1y = y1 + Math.sin(aimRad - half) * coneR;
+          const p2x = x1 + Math.cos(aimRad + half) * coneR;
+          const p2y = y1 + Math.sin(aimRad + half) * coneR;
+          const wedgePath = `M ${x1} ${y1} L ${p1x} ${p1y} A ${coneR} ${coneR} 0 0 1 ${p2x} ${p2y} Z`;
+          return (
+            <g key={fx.id} filter="url(#vfx-glow)" className="vfx-beam-flash">
+              <path d={wedgePath} fill={fx.color} fillOpacity={0.28} stroke={fx.color} strokeWidth={3.5} />
+              <path
+                d={wedgePath}
+                fill="none"
+                stroke={fx.secondaryColor ?? '#FFFFFF'}
+                strokeWidth={1.8}
+                strokeDasharray="6 4"
               />
             </g>
           );

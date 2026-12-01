@@ -43,7 +43,8 @@ export type ExplorationActivity =
   | 'Investigate'
   | 'Search'
   | 'Defend'
-  | 'Repeat a Spell';
+  | 'Repeat a Spell'
+  | 'Follow the Expert';
 
 export type WeaponGroup =
   | 'sword'
@@ -239,10 +240,17 @@ export interface CompanionProfile {
   portraitUrl?: string;
 }
 
+export interface PathbuilderBlueprint {
+  rawBuild: Record<string, unknown>;
+  sourceLevel: number;
+  autoSyncLevel?: boolean;
+}
+
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
   pathbuilderId?: string;
+  pathbuilderBlueprint?: PathbuilderBlueprint;
   lastUpdatedAt: string;
   name: string;
   ancestry: string;
@@ -301,6 +309,8 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
+  startingWealthStipendGp?: number;
+  equipmentResetNote?: string;
 }
 
 export interface CharacterDiffItem {
@@ -340,7 +350,9 @@ export type ConditionName =
   | 'Shield Raised'
   | 'Taking Cover'
   | 'Immobilized'
-  | 'Boosted';
+  | 'Boosted'
+  | 'Disarmed'
+  | 'Aided';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -388,6 +400,7 @@ export interface EnemyAbility {
   actions: 1 | 2 | 3 | 'reaction' | 'free';
   description: string;
   type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive';
+  areaShape?: 'burst' | 'cone' | 'line' | 'emanation';
   rangeFt?: number;
   areaRadiusFt?: number;
   saveType?: SaveKey;
@@ -566,6 +579,10 @@ export interface Combatant {
   supportBenefitText?: string;
   isSummoned?: boolean;
   sustainedThisTurn?: boolean;
+  explorationActivity?: ExplorationActivity;
+  demoralizedTargetIds?: string[];
+  escapeLockedThisTurn?: boolean;
+  aidBonus?: number;
 }
 
 export interface CombatEncounterData {
@@ -997,6 +1014,8 @@ export interface CampaignChapterSlot {
   chapterNumber: number;
   sessionNumber: number;
   title: string;
+  chapterKind?: 'main' | 'side';
+  sideStoryTag?: string;
   levelRange: { min: number; max: number };
   region: string;
   ventureCaptain: string;

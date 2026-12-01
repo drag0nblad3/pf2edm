@@ -25,7 +25,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { CampaignState, CharacterSheet, SessionModule, SkillKey } from '../types/pf2e';
-import { validatePartyForSession } from '../lib/pf2eRules';
+import { formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
 import {
   buildChatHandoffPacket,
   buildOpeningPartyExportPacket,
@@ -79,6 +79,7 @@ interface CampaignHubProps {
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
   onRestoreCampaignBackup: (restored: CampaignState) => void;
+  onSyncBlueprintsToLevel?: (targetLevel: number) => void;
 }
 
 export const CampaignHub: React.FC<CampaignHubProps> = ({
@@ -100,6 +101,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onAssignVaultItem,
   onPackVaultConsumable,
   onRestoreCampaignBackup,
+  onSyncBlueprintsToLevel,
 }) => {
   const [lodgeTab, setLodgeTab] = useState<LodgeTab>('desk');
   const [selectedSessionId, setSelectedSessionId] = useState<string>(
@@ -916,7 +918,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold tabular-nums">
-                        Session {activeSession.sessionNumber} · Levels {activeSession.levelRange.min}–{activeSession.levelRange.max}
+                        Session {activeSession.sessionNumber} · {formatSessionLevelLabel(activeSession.levelRange)}
                       </div>
                       <h3 className="font-display text-lg md:text-xl font-bold text-[#F3F4F6] mt-0.5">
                         {activeSession.title}
@@ -934,7 +936,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       >
                         {campaign.sessions.map((s) => (
                           <option key={s.id} value={s.id}>
-                            Session {s.sessionNumber}: {s.title} (Lvl {s.levelRange.min}–{s.levelRange.max})
+                            Session {s.sessionNumber}: {s.title} ({formatSessionLevelLabel(s.levelRange, true)})
                           </option>
                         ))}
                       </select>
@@ -946,17 +948,40 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                   </p>
 
                   {/* Level-Range / 4-PC Validation Alert */}
-                  {!gate.valid && (
-                    <div className="rounded-lg bg-[#E26A66]/10 border border-[#E26A66]/40 p-2.5 space-y-1 text-xs text-[#E26A66]">
-                      <div className="font-semibold flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4 shrink-0" />
-                        <span>Cannot Deploy Squad Yet</span>
+                  {!gate.valid && (() => {
+                    const syncableCount = activeParty.filter(
+                      (pc) =>
+                        gate.outOfRangeIds.includes(pc.id) &&
+                        pc.pathbuilderBlueprint &&
+                        activeSession.levelRange.min >= 1 &&
+                        activeSession.levelRange.min <= pc.pathbuilderBlueprint.sourceLevel
+                    ).length;
+                    return (
+                      <div className="rounded-lg bg-[#E26A66]/10 border border-[#E26A66]/40 p-2.5 space-y-1.5 text-xs text-[#E26A66]">
+                        <div className="font-semibold flex items-center gap-1.5">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>Cannot Deploy Squad Yet</span>
+                        </div>
+                        {gate.reasons.map((r, i) => (
+                          <div key={i}>• {r}</div>
+                        ))}
+                        {syncableCount > 0 && onSyncBlueprintsToLevel && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() => onSyncBlueprintsToLevel(activeSession.levelRange.min)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer transition-colors"
+                            >
+                              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                Auto-Sync {syncableCount === 1 ? 'Pathbuilder Hero' : `${syncableCount} Pathbuilder Heroes`} to Level {activeSession.levelRange.min}
+                              </span>
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      {gate.reasons.map((r, i) => (
-                        <div key={i}>• {r}</div>
-                      ))}
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Session Preparation: Token Readiness */}
                   {tokenStatus && (
@@ -1183,8 +1208,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         {importPreview ? (
                           <div className="rounded bg-[#1F2636] border border-[#62C38E]/40 p-3 space-y-2 text-xs">
                             <div className="font-semibold text-[#62C38E]">
-                              Validated: Session {importPreview.sessionNumber} — {importPreview.title} (Levels{' '}
-                              {importPreview.levelRange.min}–{importPreview.levelRange.max})
+                              Validated: Session {importPreview.sessionNumber} — {importPreview.title} (
+                              {formatSessionLevelLabel(importPreview.levelRange)})
                             </div>
                             <p className="text-[#B4BAC6]">{importPreview.summary}</p>
                             <button

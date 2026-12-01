@@ -38,9 +38,9 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'marcos farabellus': npcMarcosFarabellus,
   'npc-kreighton': npcKreightonShaine,
   'kreighton shaine': npcKreightonShaine,
-  'aspis dock bruiser': FULLBODY_TOKEN_ASSETS.aspisAgent,
-  'factor korvyn': FULLBODY_TOKEN_ASSETS.aspisAgent,
-  'aspis ambush captain': FULLBODY_TOKEN_ASSETS.aspisAgent,
+  'aspis dock bruiser': FULLBODY_TOKEN_ASSETS.dockBruiser,
+  'factor korvyn': FULLBODY_TOKEN_ASSETS.factorKorvyn,
+  'aspis ambush captain': FULLBODY_TOKEN_ASSETS.ambushCaptain,
 };
 
 export const ASSET_IMAGES = {
@@ -562,8 +562,9 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
         {
           name: 'Steam Vent',
           actions: 2,
-          description: '15-ft blast of scalding steam (2d4 fire, basic Reflex DC 15).',
+          description: '15-ft cone of scalding steam (2d4 fire, basic Reflex DC 15).',
           type: 'aoe',
+          areaShape: 'cone',
           rangeFt: 15,
           areaRadiusFt: 15,
           saveType: 'reflex',
@@ -1126,8 +1127,9 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
         {
           name: 'Incendiary Splash',
           actions: 2,
-          description: 'Hurls a volatile alchemical flask (1d4 fire + 1d4 persistent fire, Reflex DC 14).',
+          description: 'Hurls a volatile alchemical flask in a 10-ft burst (1d4 fire + 1d4 persistent fire, Reflex DC 14).',
           type: 'aoe',
+          areaShape: 'burst',
           rangeFt: 25,
           areaRadiusFt: 10,
           saveType: 'reflex',
@@ -1388,8 +1390,9 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
         {
           name: 'Pyrite Flash Bomb',
           actions: 2,
-          description: 'Detonates an Alkenstar pyrite charge (2d4 fire + 1d4 persistent fire, Reflex DC 15).',
+          description: 'Detonates an Alkenstar pyrite charge in a 10-ft burst (2d4 fire + 1d4 persistent fire, Reflex DC 15).',
           type: 'aoe',
+          areaShape: 'burst',
           rangeFt: 25,
           areaRadiusFt: 10,
           saveType: 'reflex',
@@ -1444,8 +1447,9 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
         {
           name: 'Starstone Arc Pulse',
           actions: 2,
-          description: '15-ft surge of azure arc lightning (2d4 electricity, basic Reflex DC 15).',
+          description: '15-ft emanation of azure arc lightning (2d4 electricity, basic Reflex DC 15).',
           type: 'aoe',
+          areaShape: 'emanation',
           rangeFt: 15,
           areaRadiusFt: 15,
           saveType: 'reflex',
@@ -1553,12 +1557,12 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 10,
+  schemaVersion: 11,
   sessionNumber: 1,
   title: 'The Absalom Confirmation',
   subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
   golarionRegion: 'Grand Lodge, Absalom & The Cairnlands (Isle of Kortos)',
-  levelRange: { min: 1, max: 2 },
+  levelRange: { min: 2, max: 2 },
   subtierSplit: 2,
   ventureCaptain: 'Venture-Captain Ambrus Valsin',
   summary:

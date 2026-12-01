@@ -28,7 +28,9 @@ import { RosterManager } from './components/RosterManager';
 import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
 import { InspectProvider } from './components/InspectOverlay';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from './data/tokenAssets';
+import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
 const SLOTS_STORAGE_KEY = 'wayfinder_chronicle_slots_v1';
@@ -215,6 +217,10 @@ export default function App() {
 
   const activeParty = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
   const activeSession = campaign.sessions.find((s) => s.id === campaign.activeSessionId) ?? null;
+  const latestSession = activeSession ?? campaign.sessions[campaign.sessions.length - 1] ?? null;
+  const targetCampaignLevel =
+    latestSession?.levelRange.min ??
+    (activeParty.length > 0 ? Math.max(...activeParty.map((p) => p.level)) : 2);
 
   // ---------- Multi-Slot Campaign Management ----------
 
@@ -341,11 +347,63 @@ export default function App() {
   // ---------- Roster & Party Handlers ----------
 
   const handleAddCharacter = (char: CharacterSheet) => {
+    const stipendGp =
+      typeof char.startingWealthStipendGp === 'number' && char.startingWealthStipendGp > 0
+        ? char.startingWealthStipendGp
+        : 0;
+    const persistedChar: CharacterSheet =
+      stipendGp > 0 ? { ...char, startingWealthStipendGp: undefined } : char;
+
+    updateActiveCampaign((prev) => {
+      const nextTreasury =
+        stipendGp > 0
+          ? Math.round(((prev.treasuryGp ?? 24) + stipendGp) * 100) / 100
+          : prev.treasuryGp;
+      const nextDowntimeLog =
+        stipendGp > 0
+          ? [
+              {
+                id: `dt-stipend-${Date.now()}`,
+                timestamp: new Date().toISOString(),
+                afterSessionNumber: prev.completedSessions.length,
+                characterId: persistedChar.id,
+                characterName: persistedChar.name,
+                activityType: 'vault_sale' as const,
+                summary: `${persistedChar.name} imported with out-of-band gear cleared; credited +${formatGpAmount(stipendGp)} Level ${persistedChar.level} starting wealth stipend to Campaign Treasury.`,
+                goldDeltaGp: stipendGp,
+              },
+              ...(prev.downtimeLog ?? []),
+            ].slice(0, 40)
+          : prev.downtimeLog;
+
+      return {
+        ...prev,
+        treasuryGp: nextTreasury,
+        downtimeLog: nextDowntimeLog,
+        roster: [...prev.roster, persistedChar],
+        activePartyIds:
+          prev.activePartyIds.length < 4
+            ? [...prev.activePartyIds, persistedChar.id]
+            : prev.activePartyIds,
+      };
+    });
+  };
+
+  const handleSyncPartyBlueprintsToLevel = (targetLevel: number) => {
     updateActiveCampaign((prev) => ({
       ...prev,
-      roster: [...prev.roster, char],
-      activePartyIds:
-        prev.activePartyIds.length < 4 ? [...prev.activePartyIds, char.id] : prev.activePartyIds,
+      roster: prev.roster.map((c) => {
+        if (
+          prev.activePartyIds.includes(c.id) &&
+          c.pathbuilderBlueprint &&
+          targetLevel >= 1 &&
+          targetLevel <= c.pathbuilderBlueprint.sourceLevel &&
+          c.level !== targetLevel
+        ) {
+          return sliceCharacterFromBlueprint(c, targetLevel);
+        }
+        return c;
+      }),
     }));
   };
 
@@ -399,7 +457,19 @@ export default function App() {
   const handleStartSession = (sessionId: string) => {
     const targetSession = campaign.sessions.find((s) => s.id === sessionId);
     if (targetSession) {
-      const result = prepareSessionAndPartyTokens(activeParty, targetSession);
+      const targetLevel = targetSession.levelRange.min;
+      const syncedParty = activeParty.map((pc) => {
+        if (
+          pc.pathbuilderBlueprint?.autoSyncLevel &&
+          pc.level !== targetLevel &&
+          targetLevel >= 1 &&
+          targetLevel <= pc.pathbuilderBlueprint.sourceLevel
+        ) {
+          return sliceCharacterFromBlueprint(pc, targetLevel);
+        }
+        return pc;
+      });
+      const result = prepareSessionAndPartyTokens(syncedParty, targetSession);
       const updatedById = new Map(result.updatedParty.map((pc) => [pc.id, pc]));
       updateActiveCampaign((prev) => ({
         ...prev,
@@ -654,6 +724,7 @@ export default function App() {
               onAssignVaultItem={handleAssignVaultItem}
               onPackVaultConsumable={handlePackVaultConsumable}
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
+              onSyncBlueprintsToLevel={handleSyncPartyBlueprintsToLevel}
             />
           )}
 
@@ -663,6 +734,7 @@ export default function App() {
               roster={campaign.roster}
               activePartyIds={campaign.activePartyIds}
               campaignTitle={`${campaign.partyName || campaign.campaignTitle}`}
+              targetPartyLevel={targetCampaignLevel}
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}
@@ -701,6 +773,7 @@ export default function App() {
 
           {activeView === 'arena' && <StandaloneArena party={activeParty} />}
         </main>
+        <OfflineIndicator />
       </div>
     </InspectProvider>
   );
