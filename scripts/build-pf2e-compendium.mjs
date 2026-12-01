@@ -5,10 +5,10 @@
  *
  * Usage:
  *   git clone --depth 1 --filter=blob:none --sparse https://github.com/foundryvtt/pf2e foundry-pf2e
- *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells)
+ *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells packs/pf2e/familiar-abilities)
  *   node scripts/build-pf2e-compendium.mjs foundry-pf2e/packs/pf2e [--max-feat-level 6] [--max-spell-rank 3]
  *
- * Output: src/data/compendium/feats.json and src/data/compendium/spells.json
+ * Output: src/data/compendium/feats.json, spells.json and familiar-abilities.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -181,6 +181,29 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'feats.json'), JSON.stringify(feats));
 fs.writeFileSync(path.join(outDir, 'spells.json'), JSON.stringify(spells));
+// ---------- Familiar abilities (general ones; familiar-specific folders are skipped) ----------
+const MASTER_ABILITIES = new Set(['cantrip connection', 'extra reagents', 'familiar focus', 'innate surge', 'lifelink', 'spell battery', 'spell delivery']);
+const famDir = path.join(packsDir, 'familiar-abilities');
+if (fs.existsSync(famDir)) {
+  const fam = {};
+  for (const file of walk(famDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (d.type !== 'action' || d.folder) continue;
+    const s = d.system;
+    const key = d.name.trim().toLowerCase();
+    fam[key] = preferEntry(fam[key], {
+      n: d.name,
+      ...(MASTER_ABILITIES.has(key) ? { m: 1 } : {}),
+      ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
+      d: cleanText(s.description?.value),
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'familiar-abilities.json'), JSON.stringify(fam));
+  console.log(`familiar abilities: ${Object.keys(fam).length}`);
+}
+
 const size = (f) => (fs.statSync(path.join(outDir, f)).size / 1024).toFixed(0);
 console.log(`feats: ${Object.keys(feats).length} (level <= ${MAX_FEAT_LEVEL}), ${size('feats.json')} KB`);
 console.log(`spells: ${Object.keys(spells).length} (rank <= ${MAX_SPELL_RANK} + cantrips/focus), ${size('spells.json')} KB`);

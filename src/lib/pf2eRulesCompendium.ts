@@ -7,6 +7,7 @@
  */
 import featsData from '../data/compendium/feats.json';
 import spellsData from '../data/compendium/spells.json';
+import familiarData from '../data/compendium/familiar-abilities.json';
 import type { ImportedFeat, SpellEntry } from '../types/pf2e';
 
 export interface CompendiumFeat {
@@ -104,6 +105,22 @@ export function getCompendiumStats() {
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
   const all = Object.values(FEATS);
   return filter ? all.filter(filter) : all;
+}
+
+export interface CompendiumFamiliarAbility {
+  n: string;
+  m?: number; // 1 = master ability
+  ra?: string;
+  d: string;
+  src: string;
+  rm: number;
+}
+
+/** General familiar and master abilities (familiar-specific ones are left out). */
+export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
+  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
+    a.n.localeCompare(b.n)
+  );
 }
 
 /** All compendium spells, for spell browsers. */

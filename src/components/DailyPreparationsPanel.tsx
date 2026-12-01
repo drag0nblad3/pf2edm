@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
-import type { CharacterSheet, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
+import type { CharacterSheet, CompanionProfile, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
 import {
+  cantripLimit,
+  cantrips as listCantrips,
   ensurePreparedSlots,
   preparesFromFullList,
   rankedSpells,
@@ -9,14 +11,17 @@ import {
 } from '../lib/spellcasting';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
-import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { listFamiliarAbilities, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 export interface DailyPrepPatch {
   spellcasters: SpellcasterProfile[];
   feats: ImportedFeat[];
+  companions?: CompanionProfile[];
 }
+
+const FAMILIAR_ABILITIES = listFamiliarAbilities();
 
 interface DailyPreparationsPanelProps {
   characters: CharacterSheet[];
@@ -39,7 +44,10 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 }) => {
   const [drafts, setDrafts] = useState<Record<string, DailyPrepPatch>>(() =>
     Object.fromEntries(
-      characters.map((pc) => [pc.id, { spellcasters: pc.spellcasters.map(ensurePreparedSlots), feats: pc.feats }])
+      characters.map((pc) => [
+        pc.id,
+        { spellcasters: pc.spellcasters.map(ensurePreparedSlots), feats: pc.feats, companions: pc.companions },
+      ])
     )
   );
   const withOptions = useMemo(
@@ -53,6 +61,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const [editingSlot, setEditingSlot] = useState<SlotRef | null>(null);
   const [choosingFeat, setChoosingFeat] = useState<string | null>(null);
   const [bookSearch, setBookSearch] = useState('');
+  const [cantripBrowser, setCantripBrowser] = useState<number | null>(null);
+  const [famSearch, setFamSearch] = useState('');
 
   const active = withOptions.find((w) => w.pc.id === activeId) ?? withOptions[0];
   if (!active) return null;
@@ -91,7 +101,10 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     updateCaster(casterIndex, (sc) => ({
       ...sc,
       preparedSlots: Object.fromEntries(
-        Object.entries(sc.preparedSlots ?? {}).map(([r, list]) => [r, list.map(() => ({ spellName: null, expended: false }))])
+        Object.entries(sc.preparedSlots ?? {}).map(([r, list]) => [
+          r,
+          list.map((sl) => (sl.font ? sl : { spellName: null, expended: false })),
+        ])
       ),
     }));
 
@@ -100,6 +113,28 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const list = sc.signatureSpells ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       return { ...sc, signatureSpells: has ? list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) : [...list, name] };
+    });
+
+  const toggleCantrip = (casterIndex: number, name: string, limit: number) =>
+    updateCaster(casterIndex, (sc) => {
+      const list = sc.preparedCantrips ?? [];
+      const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
+      if (has) return { ...sc, preparedCantrips: list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) };
+      return { ...sc, preparedCantrips: list.length >= limit ? [...list.slice(1), name] : [...list, name] };
+    });
+
+  const setFontSpell = (casterIndex: number, spell: 'heal' | 'harm') =>
+    updateCaster(casterIndex, (sc) => ensurePreparedSlots({ ...sc, fontSpell: spell, preparedSlots: sc.preparedSlots }));
+
+  const toggleFamiliarAbility = (famIndex: number, name: string, limit: number) =>
+    setDrafts((prev) => {
+      const comps = [...(prev[pc.id].companions ?? [])];
+      const fam = comps[famIndex];
+      if (!fam) return prev;
+      const list = fam.dailyAbilities ?? [];
+      const next = list.includes(name) ? list.filter((n) => n !== name) : list.length >= limit ? list : [...list, name];
+      comps[famIndex] = { ...fam, dailyAbilities: next };
+      return { ...prev, [pc.id]: { ...prev[pc.id], companions: comps } };
     });
 
   const pickDailyFeat = (choiceId: string, featName: string, level: number) => {
@@ -113,7 +148,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const ctx = contextFromCharacter({ ...pc, feats: draft.feats.filter((f) => !f.dailyChoice) });
   const hasAnything =
-    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0;
+    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 || opts.familiarIndex >= 0;
+  const cantripMax = cantripLimit({ companions: draft.companions });
 
   return (
     <div className="rounded-xl bg-[#1A1F2B] border border-[#7C8CF0]/45 p-3 md:p-4 space-y-3">
@@ -203,8 +239,83 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             <p className="text-[10px] text-[#9CA3AF]">
               {fullList
                 ? `Prepares from every ${sc.tradition} spell. Common spells are shown by default; uncommon ones need GM access.`
-                : `Prepares from the spellbook (${book.length} spells). A spell in a higher slot is heightened.`}
+                : `Prepares from ${/witch/i.test(`${sc.name} ${pc.className}`) ? 'the familiar’s spells' : 'the spellbook'} (${book.length} spells). A spell in a higher slot is heightened.`}
             </p>
+            {(sc.fontSlots ?? 0) > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#B4BAC6]">
+                <span>
+                  Divine Font: {sc.fontSlots} extra rank {slotRanks(sc).slice(-1)[0]} slots that hold only
+                </span>
+                {mode === 'manage' ? (
+                  (['heal', 'harm'] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setFontSpell(ci, f)}
+                      className={`px-2 py-0.5 min-h-[26px] rounded-full border capitalize ${
+                        (sc.fontSpell ?? 'heal') === f ? 'border-[#62C38E] text-[#62C38E] bg-[#62C38E]/10' : 'border-white/15 text-[#9CA3AF]'
+                      }`}
+                    >
+                      {f}
+                    </button>
+                  ))
+                ) : (
+                  <strong className="capitalize text-[#62C38E]">{sc.fontSpell ?? 'heal'}</strong>
+                )}
+                {mode === 'manage' && <span className="text-[#6B7280]">(set by your deity; change it here if it’s wrong)</span>}
+              </div>
+            )}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] uppercase tracking-wide text-[#9CA3AF]">
+                  Cantrips ({(sc.preparedCantrips ?? []).length}/{cantripMax} prepared)
+                </span>
+                {fullList && (
+                  <button
+                    type="button"
+                    onClick={() => setCantripBrowser(cantripBrowser === ci ? null : ci)}
+                    className="text-[11px] text-[#E5B85C] hover:underline"
+                  >
+                    {cantripBrowser === ci ? 'Close' : `Browse ${sc.tradition} cantrips`}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {Array.from(
+                  new Set([...listCantrips(sc).map((c) => c.name), ...(sc.preparedCantrips ?? [])])
+                ).map((name) => {
+                  const on = (sc.preparedCantrips ?? []).some((n) => normalizeRulesName(n) === normalizeRulesName(name));
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => toggleCantrip(ci, name, cantripMax)}
+                      className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
+                        on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+              {cantripBrowser === ci && (
+                <SpellBrowser
+                  title={`${sc.tradition} cantrips`}
+                  preset={{
+                    traditions: [sc.tradition === 'innate' ? 'arcane' : sc.tradition],
+                    kinds: ['cantrip'],
+                    rarities: ['common'],
+                  }}
+                  lockTraditions
+                  maxRank={0}
+                  ownedNames={sc.preparedCantrips ?? []}
+                  pickLabel="Prepare"
+                  onPick={(s) => toggleCantrip(ci, s.n, cantripMax)}
+                  onClose={() => setCantripBrowser(null)}
+                />
+              )}
+            </div>
             {slotRanks(sc).map((rank) => (
               <div key={rank} className="space-y-1">
                 <div className="text-[10px] uppercase tracking-wide text-[#9CA3AF]">Rank {rank}</div>
@@ -213,6 +324,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                     const ref: SlotRef = { pcId: pc.id, casterIndex: ci, rank, slot: si };
                     const isEditing =
                       editingSlot?.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && editingSlot.slot === si;
+                    if (slot.font) {
+                      return (
+                        <div
+                          key={si}
+                          className="flex items-center gap-1 rounded-md border border-[#62C38E]/30 bg-[#62C38E]/5 px-2 py-1.5 text-xs"
+                          title="Divine Font slot: holds only your font spell"
+                        >
+                          <span className="flex-1 min-w-0 truncate text-[#F3F4F6]">
+                            {slot.spellName} <span className="text-[10px] text-[#62C38E]">Divine Font</span>
+                          </span>
+                          {slot.expended && <span className="text-[10px] text-[#9CA3AF]">(cast)</span>}
+                        </div>
+                      );
+                    }
                     return (
                       <div
                         key={si}
@@ -350,6 +475,53 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
           </div>
         );
       })}
+
+      {/* Familiar abilities */}
+      {opts.familiarIndex >= 0 && draft.companions?.[opts.familiarIndex] && (() => {
+        const fam = draft.companions![opts.familiarIndex];
+        const chosen = fam.dailyAbilities ?? [];
+        const q = famSearch.toLowerCase();
+        return (
+          <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#E5B85C]">
+                {fam.name}’s abilities today ({chosen.length}/{opts.familiarAbilityCount})
+              </span>
+              <input
+                type="search"
+                value={famSearch}
+                onChange={(e) => setFamSearch(e.target.value)}
+                placeholder="Search abilities"
+                className="w-36 px-2 py-1 min-h-[30px] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
+              />
+            </div>
+            <p className="text-[10px] text-[#9CA3AF]">
+              Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
+              witch’s extra abilities.
+            </p>
+            <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
+              {FAMILIAR_ABILITIES.filter((a) => !q || a.n.toLowerCase().includes(q) || chosen.includes(a.n)).map((a) => {
+                const on = chosen.includes(a.n);
+                return (
+                  <button
+                    key={a.n}
+                    type="button"
+                    title={a.d}
+                    disabled={!on && chosen.length >= opts.familiarAbilityCount}
+                    onClick={() => toggleFamiliarAbility(opts.familiarIndex, a.n, opts.familiarAbilityCount)}
+                    className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] disabled:opacity-40 ${
+                      on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                    }`}
+                  >
+                    {a.n}
+                    {a.m ? <span className="ml-1 text-[9px] opacity-70">M</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {

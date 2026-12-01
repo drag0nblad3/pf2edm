@@ -1672,6 +1672,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                             {comp.specialAbilities.join(' · ')}
                           </div>
                         )}
+                        {comp.dailyAbilities && comp.dailyAbilities.length > 0 && (
+                          <div className="text-[11px] text-[#9DB4FF]">Today: {comp.dailyAbilities.join(' · ')}</div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1788,7 +1791,13 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     mode="manage"
                     onSave={(patches) => {
                       const patch = patches[selected.id];
-                      if (patch) onUpdateCharacter({ ...selected, spellcasters: patch.spellcasters, feats: patch.feats });
+                      if (patch)
+                        onUpdateCharacter({
+                          ...selected,
+                          spellcasters: patch.spellcasters,
+                          feats: patch.feats,
+                          companions: patch.companions ?? selected.companions,
+                        });
                       setShowPrepPanel(false);
                     }}
                     onClose={() => setShowPrepPanel(false)}
