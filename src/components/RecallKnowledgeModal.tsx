@@ -10,6 +10,7 @@ import {
   RecallSkillOption,
 } from '../lib/enemyIntel';
 import { formatMod } from '../lib/pf2eRules';
+import { DmOnly } from '../lib/dmMode';
 
 interface RecallKnowledgeModalProps {
   actor: Combatant;
@@ -86,6 +87,19 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
               {actor.name} · Check #{intel.rkStage + 1} · Difficulty: <span className="text-[#F3F4F6] font-medium">{esc.label}</span>
               {dubious ? ' · Dubious Knowledge active' : ''}
             </p>
+            <DmOnly className="mt-1.5">
+              Base DC {target.recallKnowledgeDC ?? 16}
+              {esc.adjustment ? ` +${esc.adjustment} (repeat)` : ''} = DC{' '}
+              {(target.recallKnowledgeDC ?? 16) + esc.adjustment}
+              {selectedSkill && selectedSkill.dcAdjustment
+                ? `, ${selectedSkill.dcAdjustment > 0 ? '+' : ''}${selectedSkill.dcAdjustment} for ${selectedSkill.label} = DC ${
+                    (target.recallKnowledgeDC ?? 16) + esc.adjustment + selectedSkill.dcAdjustment
+                  }`
+                : ''}
+              {target.recallKnowledgeSkills && target.recallKnowledgeSkills.length > 0
+                ? ` · Skills: ${target.recallKnowledgeSkills.join(', ')}`
+                : ''}
+            </DmOnly>
           </div>
           <button
             type="button"

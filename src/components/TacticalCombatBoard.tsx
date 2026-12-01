@@ -95,11 +95,13 @@ import {
   rollDie,
   rollFormula,
   rollSecretCheck,
+  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import { RecallKnowledgeModal } from './RecallKnowledgeModal';
+import { DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 import {
   CombatResultBanner,
   CombatResultOverlay,
@@ -382,6 +384,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
+  const { dmMode } = useDmMode();
   const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
 
   const [initBundle] = useState(() =>
@@ -3039,6 +3042,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       action: `Recall Knowledge (${skillOption.label} · Secret)`,
       detail: res.logText,
       isSecret: true,
+      gmDetail: res.gmDetail,
     });
   };
 
@@ -3067,7 +3071,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         14,
         ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
       );
-      const { degree } = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
+      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
+      const { degree } = hideRoll;
       if (degree === 'success' || degree === 'criticalSuccess') {
         setCombatants((prev) =>
           prev.map((c) =>
@@ -3081,6 +3086,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action: 'Hide (Secret)',
         detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
         isSecret: true,
+        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
+          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
+        }`,
       });
       return;
     }
@@ -3088,9 +3096,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (kind === 'seek') {
       const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
       let revealed = 0;
+      const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
         const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const { degree } = rollSecretCheck(activeCombatant.perception, stealthDC);
+        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
+        const { degree } = seekRoll;
+        seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
           revealed++;
           setCombatants((prev) =>
@@ -3104,6 +3115,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action: 'Seek (Secret)',
         detail: revealed > 0 ? `Spotted ${revealed} hidden foe(s) in the shadows!` : 'You scan the chamber carefully; nothing new reveals itself.',
         isSecret: true,
+        gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
       });
     }
   };
@@ -5122,6 +5134,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 <span className="font-mono tabular-nums opacity-85">
                   {c.side === 'enemy' ? getEnemyWoundStatus(c).shortLabel : c.currentHp}
                 </span>
+                {dmMode && c.side === 'enemy' && (
+                  <span className={`ml-1 font-mono tabular-nums ${DM_DIM_TEXT_CLASS}`} title="DM Mode: true HP">
+                    {c.currentHp}/{c.maxHp}
+                  </span>
+                )}
               </span>
             </button>
           );
@@ -5200,6 +5217,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           {selectedTarget.side === 'enemy' ? (
                             <>
                               {formatEnemyHpStatus(selectedTarget)} · AC {formatEnemyAcLabel(selectedTarget)}
+                              {dmMode && (
+                                <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`} title="DM Mode: true stats">
+                                  [DM: HP {selectedTarget.currentHp}/{selectedTarget.maxHp} · AC {selectedTarget.ac}]
+                                </span>
+                              )}
                             </>
                           ) : (
                             <>
@@ -6451,6 +6473,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#D1D5DB]'}>
                                   {l.detail}
                                 </span>
+                                {dmMode && l.gmDetail && (
+                                  <span className={`block mt-0.5 ${DM_DIM_TEXT_CLASS}`}>
+                                    <DmTag /> {l.gmDetail}
+                                  </span>
+                                )}
                               </div>
                             ))}
                           </div>

@@ -135,10 +135,26 @@ export function evaluateDegreeOfSuccess(
  * Behind-the-DM-Screen Secret Check Resolver:
  * Rolls genuinely against the DC without exposing raw d20/DC to the player UI!
  */
-export function rollSecretCheck(modifier: number, dc: number): { degree: DegreeOfSuccess } {
+export interface SecretRollResult {
+  degree: DegreeOfSuccess;
+  natural: number;
+  modifier: number;
+  total: number;
+  dc: number;
+}
+
+export function rollSecretCheck(modifier: number, dc: number): SecretRollResult {
   const nat = rollD20();
-  const degree = evaluateDegreeOfSuccess(nat, nat + modifier, dc);
-  return { degree };
+  const total = nat + modifier;
+  const degree = evaluateDegreeOfSuccess(nat, total, dc);
+  // Raw numbers are only ever surfaced in DM Mode (see lib/dmMode.tsx)
+  return { degree, natural: nat, modifier, total, dc };
+}
+
+/** "d20 14 +7 = 21 vs DC 20 → Success" (DM Mode only) */
+export function formatSecretRollText(r: SecretRollResult): string {
+  const mod = r.modifier >= 0 ? `+${r.modifier}` : `${r.modifier}`;
+  return `d20 ${r.natural} ${mod} = ${r.total} vs DC ${r.dc} → ${degreeLabel(r.degree)}`;
 }
 
 export function degreeLabel(degree: DegreeOfSuccess): string {
