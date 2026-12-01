@@ -58,6 +58,8 @@ export interface NewCampaignSlotOptions {
   mode: 'pick_iconics' | 'custom_empty' | 'clone_roster';
   selectedIconicIds?: string[];
   includeReserveIconics?: boolean;
+  /** PF2e Free Archetype variant rule (an extra archetype feat at every even level). */
+  freeArchetype?: boolean;
 }
 
 interface CampaignHubProps {
@@ -67,6 +69,7 @@ interface CampaignHubProps {
   onSelectCampaignSlot: (campaignId: string) => void;
   onCreateCampaignSlot: (options: NewCampaignSlotOptions) => void;
   onRenameCampaignSlot: (campaignId: string, newName: string) => void;
+  onSetFreeArchetype?: (campaignId: string, enabled: boolean) => void;
   onDeleteCampaignSlot: (campaignId: string) => void;
   onStartSession: (sessionId: string) => void;
   onPrepareSessionTokens: (sessionId: string) => { totalTokens: number; newlyGenerated: number };
@@ -89,6 +92,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onSelectCampaignSlot,
   onCreateCampaignSlot,
   onRenameCampaignSlot,
+  onSetFreeArchetype,
   onDeleteCampaignSlot,
   onStartSession,
   onPrepareSessionTokens,
@@ -114,6 +118,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const [newPartyMode, setNewPartyMode] = useState<NewCampaignSlotOptions['mode']>('pick_iconics');
   const [selectedIconicIds, setSelectedIconicIds] = useState<string[]>([]);
   const [includeReserveIconics, setIncludeReserveIconics] = useState<boolean>(false);
+  const [newFreeArchetype, setNewFreeArchetype] = useState<boolean>(false);
   const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
   const [editingSlotName, setEditingSlotName] = useState('');
   const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<string | null>(null);
@@ -181,7 +186,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
       mode: newPartyMode,
       selectedIconicIds,
       includeReserveIconics,
+      freeArchetype: newFreeArchetype,
     });
+    setNewFreeArchetype(false);
     setShowNewSlotCreator(false);
     setNewPartyName('');
     setNewPartyMode('pick_iconics');
@@ -520,6 +527,26 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               </div>
             )}
 
+            {/* Variant Rules */}
+            <div className="space-y-1.5 pt-2 border-t border-white/10">
+              <div className="text-xs font-semibold text-[#F3F4F6]">Variant Rules</div>
+              <label className="flex items-start gap-2 text-xs text-[#B4BAC6] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newFreeArchetype}
+                  onChange={(e) => setNewFreeArchetype(e.target.checked)}
+                  className="mt-0.5 rounded border-white/20 bg-[#1A1F2B] accent-[#D4A24C]"
+                />
+                <span>
+                  <span className="font-medium text-[#E5B85C]">Free Archetype</span>
+                  <span className="block text-[11px] text-[#9CA3AF] leading-snug">
+                    Every character gets an extra archetype feat at 2nd level and every even level after. Imports and the builder check
+                    for it. Iconics don’t use it.
+                  </span>
+                </span>
+              </label>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="text-[11px] text-[#9CA3AF]">
                 {newPartyMode === 'pick_iconics'
@@ -648,6 +675,25 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                         <span className="text-[#E5B85C]">{formatGpAmount(slot.treasuryGp ?? 24)}</span>
                         {hasInProgressSession ? ' · Session Active' : ''}
                       </div>
+                      {(slot.variantRules?.freeArchetype || (isLoaded && onSetFreeArchetype)) && (
+                        <button
+                          type="button"
+                          disabled={!isLoaded || !onSetFreeArchetype}
+                          onClick={() => onSetFreeArchetype?.(slot.id, !slot.variantRules?.freeArchetype)}
+                          title={
+                            isLoaded
+                              ? 'Toggle the Free Archetype variant rule for this campaign'
+                              : 'This campaign uses the Free Archetype variant rule'
+                          }
+                          className={`mt-1 inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium ${
+                            slot.variantRules?.freeArchetype
+                              ? 'border-[#D4A24C]/60 bg-[#D4A24C]/15 text-[#E5B85C]'
+                              : 'border-white/15 text-[#6B7280]'
+                          } ${isLoaded && onSetFreeArchetype ? 'cursor-pointer hover:border-[#D4A24C]/80' : 'cursor-default'}`}
+                        >
+                          Free Archetype: {slot.variantRules?.freeArchetype ? 'On' : 'Off'}
+                        </button>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
