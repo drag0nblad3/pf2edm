@@ -6,6 +6,7 @@ import {
 } from '../types/pf2e';
 import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
 import { formatGpAmount } from './campaignEngine';
+import { formatSessionLevelLabel } from './pf2eRules';
 
 /**
  * Generates an exportable Party Dossier + Portrait Art Prompt Packet
@@ -154,7 +155,7 @@ export function buildChatHandoffPacket(
     ``,
     `**Campaign:** ${campaign.campaignTitle} (${campaign.arcTitle})`,
     `**Overarching Plot:** ${campaign.overarchingPlot}`,
-    `**Next Session Number:** ${nextSessionNum}${nextChapter ? ` — Planned Chapter: *${nextChapter.title}* (${nextChapter.region}, Levels ${nextChapter.levelRange.min}–${nextChapter.levelRange.max})` : ''}`,
+    `**Next Session Number:** ${nextSessionNum}${nextChapter ? ` — Planned Chapter: *${nextChapter.title}* (${nextChapter.region}, ${formatSessionLevelLabel(nextChapter.levelRange)})` : ''}`,
     `**Campaign Treasury:** ${formatGpAmount(campaign.treasuryGp ?? 24)}`,
     `**Party Vault Items:** ${activeVault.length ? activeVault.map((v) => `${v.name} (${v.gpValue} gp)`).join(', ') : 'None'}`,
     `**World Flags Earned (${campaign.worldFlags.length}):** ${campaign.worldFlags.length ? campaign.worldFlags.join(', ') : 'None yet'}`,
@@ -172,7 +173,11 @@ export function buildChatHandoffPacket(
     ...(nextChapter
       ? [
           `## Planned Next Chapter Hook (Campaign Roadmap)`,
-          `- **Chapter:** Session ${nextChapter.sessionNumber} — ${nextChapter.title}`,
+          `- **Chapter:** Session ${nextChapter.sessionNumber} — ${nextChapter.title} (${
+            nextChapter.chapterKind === 'side'
+              ? `Side Story${nextChapter.sideStoryTag ? ` · ${nextChapter.sideStoryTag}` : ''}`
+              : 'Main Story'
+          }, ${formatSessionLevelLabel(nextChapter.levelRange)})`,
           `- **Region & Venture-Captain:** ${nextChapter.region} · ${nextChapter.ventureCaptain}`,
           `- **Premise:** ${nextChapter.premise}`,
           ...nextChapter.continuityHooks.map((h) => `- **Continuity Hook:** ${h}`),
@@ -237,7 +242,7 @@ export function buildChatHandoffPacket(
     ``,
     `## Instructions for Preparing Next Session`,
     `Please author the next **Wayfinder Chronicle** \`SessionModule\` JSON (schemaVersion: 6) for our Golarion Pathfinder Society campaign:`,
-    `1. Target **~2 hours of solo play content** and award **500 XP per session (2 sessions per level, 1,000 XP to level up)** with an enforced \`levelRange: { min, max }\` matching the active squad.`,
+    `1. Target **~2 hours of solo play content** and award **500 XP per session (2 sessions per level, 1,000 XP to level up)** with a specific enforced level \`levelRange: { min: L, max: L }\` matching the active squad.`,
     `2. Provide **rich, atmospheric prose**, **explorable map spaces** (\`mapConfig\` with a condensed single Party Token walking between conversations, events, skill checks, and exits on \`exploration\` and \`hub\` scenes), and **surplus non-linear leads** (e.g. a \`hub\` with 5–6 leads and 3 time segments) including a mix of **multi-topic hub conversations** (\`stayOnTurn: true\`) and **direct urgent conversations**, secret Sense Motive checks, character background callbacks, an Influence or Chase subsystem, and 1–2 optional skirmishes.`,
     `3. Match combat grid dimensions to the map artwork's exact aspect ratio (e.g. 24×32 portrait or 26×15 landscape) with **2.5-ft granular elevation** (\`elevationFt\`), **per-square lighting** only where localized sources/tall obstacles (\`blocksLight: true\`) exist, and \`falseRecallFact\` on every enemy for behind-the-screen Secret Recall Knowledge.`,
     `4. Gently weave in or pay off our Foreshadowing Seeds and introduce 1–2 subtle new hooks for future sessions.`
@@ -266,7 +271,7 @@ export function parseImportedSessionJson(rawText: string): SessionModule {
   if (!parsed.nodes[parsed.startNodeId]) {
     throw new Error(`startNodeId "${parsed.startNodeId}" does not match any node in "nodes".`);
   }
-  const levelRange = parsed.levelRange ?? { min: 1, max: 3 };
+  const levelRange = parsed.levelRange ?? { min: 2, max: 2 };
   if (typeof levelRange.min !== 'number' || typeof levelRange.max !== 'number') {
     throw new Error('Session JSON must specify numeric levelRange { min, max }.');
   }

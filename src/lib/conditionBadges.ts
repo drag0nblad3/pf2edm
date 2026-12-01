@@ -308,6 +308,30 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           tooltip: `Wounded ${val}: If reduced to 0 HP again, add +${val} to Dying value.`,
         },
       ];
+    case 'Disarmed':
+      return [
+        {
+          id: 'disarmed',
+          stat: 'ATK',
+          deltaLabel: '-2',
+          polarity: 'debuff',
+          modType: 'circumstance',
+          sourceName: 'Disarmed',
+          tooltip: 'Disarmed: -2 circumstance penalty to attacks with your weapon until you spend 1◆ Interact to regrip it.',
+        },
+      ];
+    case 'Aided':
+      return [
+        {
+          id: `aided-${val}`,
+          stat: 'ATK',
+          deltaLabel: `+${val}`,
+          polarity: 'buff',
+          modType: 'circumstance',
+          sourceName: 'Aided',
+          tooltip: `Aided: +${val} circumstance bonus to your next attack roll or skill check this round.`,
+        },
+      ];
     default:
       return [];
   }

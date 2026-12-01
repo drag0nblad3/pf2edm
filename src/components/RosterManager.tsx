@@ -33,7 +33,12 @@ import {
   SpellEntry,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
-import { computePathbuilderUpdateMerge, createStarterRoster, parsePathbuilderJson } from '../lib/pathbuilderParser';
+import {
+  computePathbuilderUpdateMerge,
+  createStarterRoster,
+  parsePathbuilderJson,
+  sliceCharacterFromBlueprint,
+} from '../lib/pathbuilderParser';
 import { saveResolvedFeatRule, saveResolvedSpellRule } from '../lib/pf2eCompendium';
 import {
   ANIMAL_COMPANION_PRESETS,
@@ -65,6 +70,7 @@ interface RosterManagerProps {
   roster: CharacterSheet[];
   activePartyIds: string[];
   campaignTitle?: string;
+  targetPartyLevel?: number;
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (char: CharacterSheet) => void;
@@ -114,6 +120,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   roster,
   activePartyIds,
   campaignTitle,
+  targetPartyLevel = 2,
   defaultShowImport = false,
   onCloseDefaultImport,
   onAddCharacter,
@@ -143,8 +150,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [newDescription, setNewDescription] = useState('');
   const [newBackground, setNewBackground] = useState('');
   const [newHooks, setNewHooks] = useState('');
+  const [autoScaleToPartyLevel, setAutoScaleToPartyLevel] = useState<boolean>(true);
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   // Update Existing Character from Pathbuilder
   const [showUpdateMerge, setShowUpdateMerge] = useState(false);
@@ -309,6 +318,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
   const handleImportNew = async () => {
     setImportError(null);
+    setImportNotice(null);
     setImportBusy(true);
     try {
       let rawObj: unknown;
@@ -320,13 +330,36 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
         if (!rawJsonInput.trim()) throw new Error('Paste Pathbuilder 2e JSON or choose a .json file.');
         rawObj = JSON.parse(rawJsonInput);
       }
-      const parsed = parsePathbuilderJson(rawObj, cleanId, {
-        physicalDescription: newDescription,
-        backgroundSummary: newBackground,
-        personalHooks: newHooks,
-      });
+      const parsed = parsePathbuilderJson(
+        rawObj,
+        cleanId,
+        {
+          physicalDescription: newDescription,
+          backgroundSummary: newBackground,
+          personalHooks: newHooks,
+        },
+        {
+          targetLevel: autoScaleToPartyLevel ? targetPartyLevel : undefined,
+          autoSyncLevel: autoScaleToPartyLevel,
+          auditEquipmentWealth: true,
+        }
+      );
       parsed.faction = newFaction;
       onAddCharacter(parsed);
+
+      const notes: string[] = [];
+      if (parsed.pathbuilderBlueprint && parsed.pathbuilderBlueprint.sourceLevel > parsed.level) {
+        notes.push(
+          `${parsed.name} imported from a Level ${parsed.pathbuilderBlueprint.sourceLevel} Pathbuilder plan and auto-scaled to Level ${parsed.level} (future feats, boosts, and spells unlock automatically on level-up).`
+        );
+      }
+      if (parsed.equipmentResetNote) {
+        notes.push(parsed.equipmentResetNote);
+      }
+      if (notes.length > 0) {
+        setImportNotice(notes.join(' '));
+      }
+
       setSelectedId(parsed.id);
       setShowImport(false);
       onCloseDefaultImport?.();
@@ -372,7 +405,24 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       } else {
         throw new Error('Provide a Pathbuilder ID or upload/paste updated JSON.');
       }
-      const incoming = parsePathbuilderJson(rawObj, cleanId);
+      const rootObj = rawObj as Record<string, unknown>;
+      const rawBuild = (rootObj?.build && typeof rootObj.build === 'object' ? rootObj.build : rootObj) as Record<string, unknown>;
+      const incomingSourceLevel =
+        typeof rawBuild?.level === 'number' ? Math.max(1, Math.min(20, Math.trunc(rawBuild.level))) : selected.level;
+      const keepActiveLevel =
+        Boolean(selected.pathbuilderBlueprint?.autoSyncLevel) || selected.level < incomingSourceLevel;
+      const incoming = parsePathbuilderJson(
+        rawObj,
+        cleanId,
+        undefined,
+        keepActiveLevel
+          ? {
+              targetLevel: selected.level,
+              autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
+              auditEquipmentWealth: false,
+            }
+          : { auditEquipmentWealth: false }
+      );
       const preview = computePathbuilderUpdateMerge(selected, incoming);
       setPendingMerge(preview);
     } catch (err) {
@@ -619,6 +669,22 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
         </div>
       </div>
 
+      {importNotice && (
+        <div className="rounded-lg bg-[#D4A24C]/12 border border-[#D4A24C]/45 px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs text-[#F3F4F6]">
+          <div className="flex items-start gap-2">
+            <Sparkles className="w-4 h-4 text-[#E5B85C] shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{importNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setImportNotice(null)}
+            className="text-[#E5B85C] hover:text-white text-xs font-semibold shrink-0 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Recruit Iconic Pregen Drawer (14 PF2e Heroes) */}
       {showIconicPicker && (() => {
         const existingNames = new Set(roster.map((r) => r.name.toLowerCase()));
@@ -634,7 +700,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   Recruit Iconic Pregen ({availableIconics.length} available)
                 </h2>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
-                  Add any PF2e Remastered Level 1 Iconic agent to this campaign’s Lodge roster. Long-press any hero to inspect their full stats.
+                  Add any PF2e Remastered Level 2 Iconic agent to this campaign’s Lodge roster. Long-press any hero to inspect their full stats.
                 </p>
               </div>
               <button
@@ -825,6 +891,23 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   ))}
                 </select>
               </div>
+
+              <label className="flex items-start gap-2.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/30 p-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoScaleToPartyLevel}
+                  onChange={(e) => setAutoScaleToPartyLevel(e.target.checked)}
+                  className="mt-0.5 accent-[#D4A24C] w-4 h-4 shrink-0"
+                />
+                <span className="text-xs leading-relaxed">
+                  <span className="font-semibold text-[#E5B85C] block">
+                    Auto-scale to party level (Level {targetPartyLevel}) &amp; audit equipment wealth
+                  </span>
+                  <span className="text-[#9CA3AF]">
+                    Higher-level builds (e.g. Level 20) slice down to Level {targetPartyLevel}, unlock planned feats/boosts/spells as you level up, and swap out-of-band gear for PF2e starting cash in your Campaign Treasury.
+                  </span>
+                </span>
+              </label>
             </div>
 
             {/* Player-Authored Story Identity */}
@@ -1044,6 +1127,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       <span className="text-xs text-[#E5B85C] font-medium tabular-nums">
                         Level {selected.level} · {selected.xp} XP
                       </span>
+                      {selected.pathbuilderBlueprint && selected.pathbuilderBlueprint.sourceLevel > 1 && (
+                        <span className="text-[11px] font-medium text-[#62C38E] bg-[#62C38E]/10 border border-[#62C38E]/30 rounded px-1.5 py-0.5 tabular-nums">
+                          PB Lvl {selected.pathbuilderBlueprint.sourceLevel} Plan
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-[#B4BAC6] mt-0.5">
                       {selected.ancestry} ({selected.heritage}) · {selected.className}
@@ -1052,6 +1140,42 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {selected.pathbuilderBlueprint && selected.pathbuilderBlueprint.sourceLevel > 1 && (
+                    <>
+                      <select
+                        aria-label="Active blueprint level"
+                        value={selected.level}
+                        onChange={(e) => {
+                          const nextLvl = Number(e.target.value);
+                          if (!Number.isNaN(nextLvl) && nextLvl !== selected.level) {
+                            onUpdateCharacter(sliceCharacterFromBlueprint(selected, nextLvl));
+                          }
+                        }}
+                        className="px-2 py-1.5 min-h-[34px] rounded-md bg-[#11141B] border border-[#62C38E]/40 text-xs font-medium text-[#F3F4F6] tabular-nums cursor-pointer"
+                      >
+                        {Array.from(
+                          { length: selected.pathbuilderBlueprint.sourceLevel },
+                          (_, idx) => idx + 1
+                        ).map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            Play at Lvl {lvl}
+                          </option>
+                        ))}
+                      </select>
+                      {selected.level !== targetPartyLevel &&
+                        targetPartyLevel <= selected.pathbuilderBlueprint.sourceLevel && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateCharacter(sliceCharacterFromBlueprint(selected, targetPartyLevel))
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#62C38E]/20 hover:bg-[#62C38E] hover:text-[#11141B] border border-[#62C38E]/45 text-xs font-semibold text-[#62C38E] whitespace-nowrap cursor-pointer transition-colors"
+                          >
+                            <span>Sync to Lvl {targetPartyLevel}</span>
+                          </button>
+                        )}
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -1077,6 +1201,19 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   )}
                 </div>
               </div>
+
+              {selected.equipmentResetNote && (
+                <div className="rounded-lg bg-[#D4A24C]/10 border border-[#D4A24C]/35 px-3 py-2 flex items-start justify-between gap-2 text-xs text-[#E5B85C]">
+                  <span className="leading-relaxed">{selected.equipmentResetNote}</span>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateCharacter({ ...selected, equipmentResetNote: undefined })}
+                    className="text-[11px] font-semibold text-[#F3F4F6] hover:text-[#E5B85C] shrink-0 cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
               {/* Collapsible Portrait & Full-Body Token Studio */}
               <div className="space-y-1.5">

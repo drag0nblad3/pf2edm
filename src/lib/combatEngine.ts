@@ -12,7 +12,12 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
-import { createInitialEnemyKnowledge } from './enemyIntel';
+import {
+  createInitialEnemyKnowledge,
+  getRecallSkillOptions,
+  resolveOrganizedPlayRecallKnowledge,
+  updateCombatantsWithEnemyIntel,
+} from './enemyIntel';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 
 export function tileKey(x: number, y: number): string {
@@ -399,9 +404,20 @@ export function getEffectiveAttackBonus(
     breakdown.push('-2 Prone');
   }
 
+  if (hasCondition(attacker, 'Disarmed') && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
+    bonus -= 2;
+    breakdown.push('-2 Disarmed');
+  }
+
   if (hasCondition(attacker, 'Blessed') || hasCondition(attacker, 'Courageous')) {
     bonus += 1;
     breakdown.push('+1 Status');
+  }
+
+  if (hasCondition(attacker, 'Aided')) {
+    const aidVal = Math.max(1, getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1);
+    bonus += aidVal;
+    breakdown.push(`+${aidVal} Aided`);
   }
 
   // Range increment penalty for ranged weapons
@@ -445,6 +461,15 @@ export function computeReachableCells(
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
   customSpeedFt?: number
 ): Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }> {
+  // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
+  if (
+    hasCondition(actor, 'Immobilized') ||
+    hasCondition(actor, 'Grabbed') ||
+    hasCondition(actor, 'Restrained')
+  ) {
+    return new Map();
+  }
+
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   const maxCost =
     mode === 'step'
@@ -556,21 +581,66 @@ export function computeReachableCells(
 }
 
 /**
- * AoE Geometry Helpers for Spells (Burst, Cone, Line)
+ * True PF2e AoE Geometry Helpers with Line-of-Effect (Wall Blocking):
+ * - Burst: radiates from target origin square up to radiusFt, blocked by walls
+ * - Cone: 90° directional wedge originating from caster square toward aim square, blocked by walls
+ * - Line: supercover ray from caster toward aim square up to maxRangeFt, stops at walls
+ * - Emanation: radiates from caster's square out to radiusFt, blocked by walls
  */
 export function getBurstCells(
   centerX: number,
   centerY: number,
   radiusFt: number,
-  encounter: CombatEncounterData
+  encounter: CombatEncounterData,
+  tileMap?: Map<string, GridTile>
 ): Set<string> {
   const cells = new Set<string>();
   const rSq = Math.ceil(radiusFt / 5);
   for (let y = Math.max(0, centerY - rSq); y <= Math.min(encounter.gridHeight - 1, centerY + rSq); y++) {
     for (let x = Math.max(0, centerX - rSq); x <= Math.min(encounter.gridWidth - 1, centerX + rSq); x++) {
+      if (tileMap && isWall(x, y, tileMap)) continue;
       if (getPf2eDistanceFt(centerX, centerY, x, y) <= radiusFt) {
+        if (tileMap && !(x === centerX && y === centerY)) {
+          if (checkLineAndCover(centerX, centerY, x, y, tileMap).blocked) continue;
+        }
         cells.add(tileKey(x, y));
       }
+    }
+  }
+  return cells;
+}
+
+export function getConeCells(
+  originX: number,
+  originY: number,
+  aimX: number,
+  aimY: number,
+  lengthFt: number,
+  encounter: CombatEncounterData,
+  tileMap?: Map<string, GridTile>
+): Set<string> {
+  const cells = new Set<string>();
+  const dxAim = aimX - originX;
+  const dyAim = aimY - originY;
+  if (dxAim === 0 && dyAim === 0) return cells;
+
+  const aimAngle = Math.atan2(dyAim, dxAim);
+  const halfSpreadRad = Math.PI / 4 + 0.04; // Authentic 90° PF2e cone (45° each side)
+  const rSq = Math.ceil(lengthFt / 5);
+
+  for (let y = Math.max(0, originY - rSq); y <= Math.min(encounter.gridHeight - 1, originY + rSq); y++) {
+    for (let x = Math.max(0, originX - rSq); x <= Math.min(encounter.gridWidth - 1, originX + rSq); x++) {
+      if (x === originX && y === originY) continue; // Cone starts adjacent to caster
+      if (tileMap && isWall(x, y, tileMap)) continue;
+      if (getPf2eDistanceFt(originX, originY, x, y) > lengthFt) continue;
+
+      const cellAngle = Math.atan2(y - originY, x - originX);
+      let angleDiff = Math.abs(cellAngle - aimAngle);
+      if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
+      if (angleDiff > halfSpreadRad) continue;
+
+      if (tileMap && checkLineAndCover(originX, originY, x, y, tileMap).blocked) continue;
+      cells.add(tileKey(x, y));
     }
   }
   return cells;
@@ -582,19 +652,42 @@ export function getLineCells(
   bx: number,
   by: number,
   maxRangeFt: number,
-  encounter: CombatEncounterData
+  encounter: CombatEncounterData,
+  tileMap?: Map<string, GridTile>
 ): Set<string> {
   const cells = new Set<string>();
   const dx = bx - ax;
   const dy = by - ay;
   const len = Math.hypot(dx, dy);
   if (len === 0) return cells;
-  const steps = Math.ceil(maxRangeFt / 5);
-  for (let i = 1; i <= steps; i++) {
-    const x = Math.round(ax + (dx / len) * i);
-    const y = Math.round(ay + (dy / len) * i);
+  const ux = dx / len;
+  const uy = dy / len;
+  const maxSteps = Math.ceil((maxRangeFt / 5) * 3);
+
+  for (let i = 1; i <= maxSteps; i++) {
+    const t = i / 3;
+    const x = Math.round(ax + ux * t);
+    const y = Math.round(ay + uy * t);
+    if (x === ax && y === ay) continue;
     if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
+    if (getPf2eDistanceFt(ax, ay, x, y) > maxRangeFt) break;
+    if (tileMap && isWall(x, y, tileMap)) break; // Line stops at solid wall (LoE)!
     cells.add(tileKey(x, y));
+  }
+  return cells;
+}
+
+export function getEmanationCells(
+  originX: number,
+  originY: number,
+  radiusFt: number,
+  encounter: CombatEncounterData,
+  tileMap?: Map<string, GridTile>,
+  includeOrigin = true
+): Set<string> {
+  const cells = getBurstCells(originX, originY, radiusFt, encounter, tileMap);
+  if (!includeOrigin) {
+    cells.delete(tileKey(originX, originY));
   }
   return cells;
 }
@@ -625,15 +718,23 @@ export function findOpenTileNear(
   return { x: Math.min(encounter.gridWidth - 2, cx + 1), y: cy };
 }
 
-export function initializeCombatants(
+export interface EncounterInitResult {
+  combatants: Combatant[];
+  explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
+  extraLightSources: MapLightSource[];
+}
+
+export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
   worldFlags: string[],
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
-): Combatant[] {
+): EncounterInitResult {
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
-  const combatants: Combatant[] = [];
+  let combatants: Combatant[] = [];
+  const explorationLogs: Array<{ actorName: string; summary: string; detail: string }> = [];
+  const extraLightSources: MapLightSource[] = [];
 
   const bonusInit = encounter.flagEffects?.some(
     (f) => f.effectType === 'pc_bonus_initiative' && flagSet.has(f.flag)
@@ -648,22 +749,160 @@ export function initializeCombatants(
     (f) => f.effectType === 'remove_construct_resistance' && flagSet.has(f.flag)
   );
 
+  // PF2e RAW: ANY ally using Scout grants the ENTIRE party +1 circumstance bonus to initiative!
+  const scoutPc = party.find((p) => p.explorationActivity === 'Scout');
+  const hasPartyScout = Boolean(scoutPc);
+  if (scoutPc) {
+    explorationLogs.push({
+      actorName: scoutPc.name,
+      summary: 'Exploration · Scout (+1 Party Initiative)',
+      detail: `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+    });
+  }
+
+  // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
+  const avoidNoticeExpert = [...party]
+    .filter((p) => p.explorationActivity === 'Avoid Notice')
+    .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
+
+  // Track PCs needing post-enemy-spawn exploration triggers (Avoid Notice vs Perception DC, Investigate, Search, Detect Magic)
+  const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
+  const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
+
   party.forEach((pc, idx) => {
     const spawn = encounter.pcSpawns[idx] ?? {
       x: Math.min(encounter.gridWidth - 2, 10 + idx),
       y: encounter.gridHeight - 3,
     };
-    const initMod =
-      pc.explorationActivity === 'Avoid Notice'
-        ? pc.skills?.stealth?.modifier ?? pc.perception
-        : pc.perception + (pc.explorationActivity === 'Scout' ? 1 : 0);
 
+    const activity = pc.explorationActivity;
     const conditions: ConditionInstance[] = [];
-    if (pc.explorationActivity === 'Defend' && pc.shield) {
-      conditions.push({ name: 'Shield Raised', durationRounds: 1 });
-    }
     if (startBlessed) {
       conditions.push({ name: 'Blessed', durationRounds: 3 });
+    }
+
+    // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
+    let initCircBonus = hasPartyScout ? 1 : 0;
+    if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
+
+    let initBaseMod = pc.perception;
+    let rolledInitTotal: number;
+
+    if (activity === 'Avoid Notice') {
+      initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
+      rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
+      avoidNoticeRolls.push({
+        combatantId: `comb-pc-${pc.id}`,
+        pcName: pc.name,
+        stealthTotal: rolledInitTotal,
+      });
+    } else if (activity === 'Follow the Expert') {
+      if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
+        // Follow the Expert using Stealth: add level if untrained +2 circ bonus (or +1/+2 based on expert rank)
+        const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 2;
+        const followCirc = expertRank >= 4 ? 2 : 1;
+        const ownStealth = pc.skills?.stealth;
+        const effectiveStealth =
+          ownStealth && ownStealth.profRank > 0
+            ? ownStealth.modifier
+            : (ownStealth?.modifier ?? 0) + pc.level;
+        const totalCirc = Math.max(initCircBonus, followCirc);
+        rolledInitTotal = rollD20() + effectiveStealth + totalCirc;
+        avoidNoticeRolls.push({
+          combatantId: `comb-pc-${pc.id}`,
+          pcName: pc.name,
+          stealthTotal: rolledInitTotal,
+        });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: `Exploration · Follow the Expert (${avoidNoticeExpert.name})`,
+          detail: `${pc.name} shadows ${avoidNoticeExpert.name}’s lead, rolling Stealth (${rolledInitTotal}, +${totalCirc} circ) for Initiative.`,
+        });
+      } else {
+        const totalCirc = Math.max(initCircBonus, 2);
+        rolledInitTotal = rollD20() + pc.perception + totalCirc;
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Follow the Expert (+2 Circ Initiative)',
+          detail: `${pc.name} follows the squad’s lead carefully (+${totalCirc} circumstance bonus to Initiative).`,
+        });
+      }
+    } else {
+      rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
+    }
+
+    // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
+    if (activity === 'Defend') {
+      if (pc.shield) {
+        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: `Exploration · Defend (${pc.shield.name} Raised)`,
+          detail: `${pc.name} enters combat with ${pc.shield.name} already raised (+${pc.shield.acBonus} circ AC; Shield Block ready).`,
+        });
+      } else {
+        conditions.push({ name: 'Taking Cover', durationRounds: 1 });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Defend (Braced Defensive Stance)',
+          detail: `${pc.name} enters combat braced defensively behind cover (+4 circ AC until first move).`,
+        });
+      }
+    }
+
+    // Repeat a Spell: automatically sustain a cantrip/ward entering combat!
+    if (activity === 'Repeat a Spell') {
+      const allKnownSpells = [
+        ...pc.spellcasters.flatMap((sc) => sc.spells),
+        ...pc.focusSpells,
+      ];
+      const hasSpell = (key: string) =>
+        allKnownSpells.some((s) => s.name.toLowerCase().includes(key));
+
+      if (hasSpell('courageous anthem') || hasSpell('inspire courage')) {
+        repeatSpellPartyBuffs.push({ name: 'Courageous', casterName: pc.name });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Repeat a Spell (Courageous Anthem)',
+          detail: `${pc.name} sustains Courageous Anthem entering battle — all allies start Round 1 with +1 status to attacks & damage.`,
+        });
+      } else if (hasSpell('shield')) {
+        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Repeat a Spell (Shield Ward)',
+          detail: `${pc.name} continuously weaves the Shield cantrip (+1 circumstance AC at combat start).`,
+        });
+      } else if (hasSpell('bless') || hasSpell('guidance')) {
+        repeatSpellPartyBuffs.push({ name: 'Blessed', casterName: pc.name });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Repeat a Spell (Blessing Ward)',
+          detail: `${pc.name} enters combat chanting a divine ward — allies begin Round 1 Blessed (+1 status to attacks).`,
+        });
+      } else if (hasSpell('light')) {
+        extraLightSources.push({
+          id: `exp-light-${pc.id}`,
+          label: `${pc.name}’s Light`,
+          x: spawn.x,
+          y: spawn.y,
+          brightRadiusFt: 20,
+          dimRadiusFt: 40,
+          attachedToCombatantId: `comb-pc-${pc.id}`,
+        });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Repeat a Spell (Light Orb Active)',
+          detail: `${pc.name} maintains an active Light cantrip (20-ft bright / 40-ft dim illumination).`,
+        });
+      } else {
+        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
+        explorationLogs.push({
+          actorName: pc.name,
+          summary: 'Exploration · Repeat a Spell (Arcane Ward)',
+          detail: `${pc.name} sustains a minor protective cantrip entering combat (+1 circ AC).`,
+        });
+      }
     }
 
     combatants.push({
@@ -673,6 +912,7 @@ export function initializeCombatants(
       side: 'pc',
       level: pc.level,
       vision: pc.vision,
+      explorationActivity: activity,
       x: spawn.x,
       y: spawn.y,
       zFt: getTileElevationFt(spawn.x, spawn.y, tileMap),
@@ -682,7 +922,7 @@ export function initializeCombatants(
       ac: pc.ac,
       speedFt: pc.speedFt,
       perception: pc.perception,
-      initiative: rollD20() + initMod + (bonusInit ? 2 : 0),
+      initiative: rolledInitTotal,
       saves: { ...pc.saves },
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
@@ -709,6 +949,7 @@ export function initializeCombatants(
       hasCatFall: pc.hasCatFall,
       hasBravery: pc.hasBravery,
       battleMedicineUsedOn: [],
+      demoralizedTargetIds: [],
       sneakAttackDice: pc.sneakAttackDice,
       rangerEdge: pc.rangerEdge,
       devisedRoll: null,
@@ -761,15 +1002,17 @@ export function initializeCombatants(
           hasCatFall: false,
           hasBravery: false,
           battleMedicineUsedOn: [],
+          demoralizedTargetIds: [],
           sneakAttackDice: 0,
-          actionsRemaining: 0, // Minions gain 2 actions when Commanded; Eidolon uses Master's shared pool!
-          reactionAvailable: false, // Minions do not get reactions; Eidolon shares Master's 1 reaction!
+          actionsRemaining: 0,
+          reactionAvailable: false,
           attacksThisTurn: 0,
           conditions: [],
           heroPoints: 0,
           tokenColor: comp.portraitColor,
           portraitUrl:
-            comp.portraitUrl && !isLegacyCodeArtUrl(comp.portraitUrl) ? comp.portraitUrl : undefined,
+            (comp.portraitUrl && !isLegacyCodeArtUrl(comp.portraitUrl) ? comp.portraitUrl : undefined) ??
+            resolveGeneratedTokenUrl({ id: comp.id, name: comp.name }),
           subtitle:
             comp.kind === 'eidolon'
               ? `${comp.subtype} (Shared HP)`
@@ -790,6 +1033,18 @@ export function initializeCombatants(
       }
     }
   });
+
+  // Apply party-wide Repeat a Spell buffs (Courageous Anthem / Bless) to all PCs
+  if (repeatSpellPartyBuffs.length > 0) {
+    combatants = combatants.map((c) => {
+      if (c.side !== 'pc') return c;
+      let nextConds = c.conditions;
+      for (const buff of repeatSpellPartyBuffs) {
+        nextConds = addOrUpdateCondition(nextConds, { name: buff.name, durationRounds: 1 });
+      }
+      return { ...c, conditions: nextConds };
+    });
+  }
 
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
@@ -848,6 +1103,7 @@ export function initializeCombatants(
       hasCatFall: false,
       hasBravery: false,
       battleMedicineUsedOn: [],
+      demoralizedTargetIds: [],
       sneakAttackDice: 0,
       actionsRemaining: 3,
       reactionAvailable: true,
@@ -864,6 +1120,132 @@ export function initializeCombatants(
     });
   });
 
+  // Post-spawn Exploration Activity triggers against live enemies!
+  const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
+  const highestEnemyPerceptionDc = spawnedEnemies.reduce(
+    (max, e) => Math.max(max, 10 + e.perception),
+    14
+  );
+
+  // 1. Avoid Notice (and Follow the Expert Stealth): compare Stealth initiative vs Enemy Perception DC!
+  for (const entry of avoidNoticeRolls) {
+    if (entry.stealthTotal >= highestEnemyPerceptionDc) {
+      combatants = combatants.map((c) =>
+        c.id === entry.combatantId
+          ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden', durationRounds: 2 }) }
+          : c
+      );
+      explorationLogs.push({
+        actorName: entry.pcName,
+        summary: 'Exploration · Avoid Notice (Starts Hidden!)',
+        detail: `${entry.pcName} rolled Stealth ${entry.stealthTotal} vs Perception DC ${highestEnemyPerceptionDc} — starts Round 1 Hidden (foes are Off-Guard to first Strike; DC 11 flat check to target).`,
+      });
+    } else {
+      explorationLogs.push({
+        actorName: entry.pcName,
+        summary: 'Exploration · Avoid Notice (Spotted)',
+        detail: `${entry.pcName} used Stealth for Initiative (${entry.stealthTotal}), but alert foes spotted them before Round 1.`,
+      });
+    }
+  }
+
+  // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
+  const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
+  if (leadEnemy) {
+    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate')) {
+      const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
+      const targetComb = combatants.find((c) => c.id === leadEnemy.id);
+      if (!pcComb || !targetComb) continue;
+      const skillOpts = getRecallSkillOptions(pcComb, targetComb);
+      const bestOpt = skillOpts[0];
+      if (!bestOpt) continue;
+      const rkResult = resolveOrganizedPlayRecallKnowledge(
+        pcComb,
+        targetComb,
+        'lowest_save',
+        'weaknesses',
+        bestOpt
+      );
+      combatants = updateCombatantsWithEnemyIntel(combatants, targetComb.id, rkResult.applyToIntel);
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: `Exploration · Investigate (Free Recall Knowledge · ${bestOpt.label})`,
+        detail: rkResult.logText,
+      });
+    }
+  }
+
+  // 3. Search: Reveal Hidden enemies & warn of battlefield hazards!
+  const hazardTiles = encounter.terrainTiles.filter((t) => t.terrain === 'hazard');
+  for (const pc of party.filter((p) => p.explorationActivity === 'Search')) {
+    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && hasCondition(c, 'Hidden'));
+    if (hiddenEnemies.length > 0) {
+      combatants = combatants.map((c) =>
+        c.side === 'enemy' && hasCondition(c, 'Hidden')
+          ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') }
+          : c
+      );
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: `Exploration · Search (Exposed ${hiddenEnemies.length} Hidden Foe${hiddenEnemies.length > 1 ? 's' : ''})`,
+        detail: `${pc.name}’s sharp sweep spots hidden ambusher(s) (${hiddenEnemies.map((e) => e.name).join(', ')}) immediately!`,
+      });
+    } else if (hazardTiles.length > 0) {
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: `Exploration · Search (${hazardTiles.length} Hazard Square${hazardTiles.length > 1 ? 's' : ''} Marked)`,
+        detail: `${pc.name} spots ${hazardTiles.length} dangerous terrain hazard square(s) on the Flip-Mat before initiative.`,
+      });
+    } else {
+      // Grant +1 circumstance bonus to Perception / spot enemy starting positions & vision
+      if (leadEnemy) {
+        combatants = updateCombatantsWithEnemyIntel(combatants, leadEnemy.id, (intel) => ({
+          ...intel,
+          knownVision: true,
+          observedWeapons: Array.from(
+            new Set([...intel.observedWeapons, ...leadEnemy.weapons.map((w) => w.name)])
+          ),
+        }));
+      }
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: 'Exploration · Search (Tactical Sweep)',
+        detail: `${pc.name} scans the room for ambushes & traps — confirms no hidden snares and sizes up ${leadEnemy?.name ?? 'enemy'} armament.`,
+      });
+    }
+  }
+
+  // 4. Detect Magic: Sense magical auras on magical creatures/constructs & reveal magical traits!
+  const magicTraitKeys = ['arcane', 'divine', 'primal', 'occult', 'construct', 'fey', 'fiend', 'undead', 'magical'];
+  for (const pc of party.filter((p) => p.explorationActivity === 'Detect Magic')) {
+    const magicalEnemies = combatants.filter(
+      (c) =>
+        c.side === 'enemy' &&
+        ((c.traits ?? []).some((t) => magicTraitKeys.includes(t.toLowerCase())) ||
+          (c.abilities ?? []).some((a) => a.type === 'aoe' || a.type === 'debuff'))
+    );
+    if (magicalEnemies.length > 0) {
+      for (const me of magicalEnemies) {
+        const magTraits = (me.traits ?? []).filter((t) => magicTraitKeys.includes(t.toLowerCase()));
+        combatants = updateCombatantsWithEnemyIntel(combatants, me.id, (intel) => ({
+          ...intel,
+          knownTraits: Array.from(new Set([...(intel.knownTraits ?? []), ...magTraits])),
+        }));
+      }
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: `Exploration · Detect Magic (${magicalEnemies.length} Aura${magicalEnemies.length > 1 ? 's' : ''} Sensed)`,
+        detail: `${pc.name} detects active magical signatures radiating from ${magicalEnemies.map((e) => e.name).join(', ')}.`,
+      });
+    } else {
+      explorationLogs.push({
+        actorName: pc.name,
+        summary: 'Exploration · Detect Magic (No Active Auras)',
+        detail: `${pc.name} sweeps the chamber with Detect Magic — confirms no active magical auras on nearby foes.`,
+      });
+    }
+  }
+
   combatants.sort((a, b) => {
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
@@ -872,11 +1254,20 @@ export function initializeCombatants(
     return a.side === 'enemy' ? -1 : 1;
   });
 
-  return combatants;
+  return { combatants, explorationLogs, extraLightSources };
+}
+
+export function initializeCombatants(
+  party: CharacterSheet[],
+  encounter: CombatEncounterData,
+  worldFlags: string[],
+  subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
+): Combatant[] {
+  return initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate).combatants;
 }
 
 export interface EnemyDecision {
-  type: 'stand' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -895,14 +1286,37 @@ export function decideEnemyAction(
 ): EnemyDecision {
   if (enemy.actionsRemaining <= 0 || enemy.defeated) return { type: 'end' };
 
-  if (hasCondition(enemy, 'Prone')) {
+  // Restrained creatures cannot attack or move — must Escape first!
+  if (hasCondition(enemy, 'Restrained')) {
+    return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
+  }
+
+  if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
     return { type: 'stand' };
+  }
+
+  // Disarmed enemy spends 1◆ Interact to regrip its weapon before swinging at -2!
+  if (hasCondition(enemy, 'Disarmed') && enemy.actionsRemaining >= 1) {
+    return { type: 'regrip' };
   }
 
   const livePcs = allCombatants.filter(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying')
   );
   if (livePcs.length === 0) return { type: 'end' };
+
+  // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
+  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
+    const meleeWep = enemy.weapons.find((w) => !w.isRanged);
+    const hasMeleeTarget =
+      meleeWep &&
+      livePcs.some(
+        (pc) => getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWep.reachFt
+      );
+    if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
+      if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
+    }
+  }
 
   const sortedByDist = [...livePcs].sort(
     (a, b) =>

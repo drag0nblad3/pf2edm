@@ -1,5 +1,6 @@
 import React from 'react';
 import { Compass, Users, ScrollText, Swords, Plus } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppView = 'lodge' | 'roster' | 'session' | 'arena';
 
@@ -78,16 +79,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Primary CTA */}
-          <button
-            type="button"
-            onClick={onOpenImport}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 md:px-3.5 md:py-2 min-h-[32px] md:min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
-            <span className="hidden sm:inline">Import Character</span>
-            <span className="sm:hidden">Import</span>
-          </button>
+          {/* Zone 3: Install App (when eligible) + Primary CTA */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <PWAInstallButton />
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 md:px-3.5 md:py-2 min-h-[32px] md:min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs md:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              <span className="hidden sm:inline">Import Character</span>
+              <span className="sm:hidden">Import</span>
+            </button>
+          </div>
         </div>
       </header>
 

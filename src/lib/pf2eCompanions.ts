@@ -5,6 +5,7 @@ import {
   VisionType,
   WeaponAttack,
 } from '../types/pf2e';
+import { resolveGeneratedTokenUrl } from '../data/tokenAssets';
 
 export interface AnimalPresetDef {
   subtype: string;
@@ -342,6 +343,7 @@ export function createAnimalCompanion(
       `Support: ${preset.supportBenefit}`,
     ],
     portraitColor: preset.color,
+    portraitUrl: resolveGeneratedTokenUrl({ name: options?.name?.trim() || preset.defaultName, role: `${preset.subtype} companion` }),
   };
 }
 
@@ -411,6 +413,7 @@ export function createEidolon(
     ],
     specialAbilities: preset.specialAbilities,
     portraitColor: preset.color,
+    portraitUrl: resolveGeneratedTokenUrl({ name: name?.trim() || preset.defaultName, role: preset.subtype }),
   };
 }
 
@@ -442,6 +445,34 @@ export function createFamiliar(masterLevel: number, masterAc: number, name = 'Pi
     weapons: [],
     specialAbilities: ['Tiny Minion (2 actions when Commanded, does not flank)', 'Touch Spell Delivery / Scout'],
     portraitColor: '#6997B8',
+    portraitUrl: resolveGeneratedTokenUrl({ name, role: 'familiar' }),
+  };
+}
+
+/**
+ * Rescales an existing Animal Companion, Eidolon, or Familiar when its master levels up,
+ * preserving identity (id, name, mount status, custom portrait).
+ */
+export function rescaleCompanionToLevel(
+  comp: CompanionProfile,
+  newMasterLevel: number,
+  newMasterMaxHp: number,
+  newMasterAc: number
+): CompanionProfile {
+  const rebuilt =
+    comp.kind === 'eidolon'
+      ? createEidolon(comp.subtype, newMasterLevel, newMasterMaxHp, comp.name)
+      : comp.kind === 'familiar'
+      ? createFamiliar(newMasterLevel, newMasterAc, comp.name)
+      : createAnimalCompanion(comp.subtype, newMasterLevel, {
+          name: comp.name,
+          isMature: comp.isMature || newMasterLevel >= 4,
+          isMount: comp.isMount,
+        });
+  return {
+    ...rebuilt,
+    id: comp.id,
+    portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };
 }
 

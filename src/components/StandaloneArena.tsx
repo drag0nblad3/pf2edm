@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { RotateCcw, Swords } from 'lucide-react';
-import { CharacterSheet } from '../types/pf2e';
+import React, { useMemo, useState } from 'react';
+import { Compass, RotateCcw, Swords } from 'lucide-react';
+import { CharacterSheet, ExplorationActivity } from '../types/pf2e';
 import { STANDALONE_ENCOUNTERS } from '../data/initialCampaign';
 import { TacticalCombatBoard } from './TacticalCombatBoard';
 
@@ -8,14 +8,36 @@ interface StandaloneArenaProps {
   party: CharacterSheet[];
 }
 
+const ARENA_EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
+  'Scout',
+  'Avoid Notice',
+  'Defend',
+  'Investigate',
+  'Search',
+  'Detect Magic',
+  'Repeat a Spell',
+  'Follow the Expert',
+];
+
 export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party }) => {
   const [selectedEncId, setSelectedEncId] = useState(STANDALONE_ENCOUNTERS[0].id);
   const [subtier, setSubtier] = useState<'none' | 'weak' | 'elite'>('none');
   const [resetKey, setResetKey] = useState(0);
   const [lastSummary, setLastSummary] = useState<string | null>(null);
+  const [showExplorationSetup, setShowExplorationSetup] = useState(false);
+  const [activityOverrides, setActivityOverrides] = useState<Record<string, ExplorationActivity>>({});
 
   const encounter =
     STANDALONE_ENCOUNTERS.find((e) => e.id === selectedEncId) ?? STANDALONE_ENCOUNTERS[0];
+
+  const effectiveParty = useMemo(
+    () =>
+      party.map((pc) => ({
+        ...pc,
+        explorationActivity: activityOverrides[pc.id] ?? pc.explorationActivity,
+      })),
+    [party, activityOverrides]
+  );
 
   return (
     <div className="max-w-[1440px] mx-auto px-1.5 sm:px-4 py-1 pb-1.5 space-y-1.5">
@@ -59,17 +81,55 @@ export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party }) => {
 
           <button
             type="button"
+            onClick={() => setShowExplorationSetup((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2 h-7 rounded text-[11px] whitespace-nowrap shrink-0 cursor-pointer border ${
+              showExplorationSetup
+                ? 'bg-[#D4A24C]/20 border-[#D4A24C]/50 text-[#E5B85C]'
+                : 'bg-white/5 hover:bg-white/10 border-white/10 text-[#D1D5DB]'
+            }`}
+          >
+            <Compass className="w-3 h-3 shrink-0" />
+            <span>Exploration</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setResetKey((k) => k + 1);
               setLastSummary(null);
             }}
-            className="inline-flex items-center gap-1 px-2 h-7 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#F3F4F6] cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 h-7 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#F3F4F6] whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Reset</span>
           </button>
         </div>
       </div>
+
+      {showExplorationSetup && party.length === 4 && (
+        <div className="rounded-lg bg-[#1A1F2B] border border-white/10 px-2.5 py-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {effectiveParty.map((pc) => (
+            <label key={pc.id} className="flex items-center justify-between gap-2 bg-[#11141B] rounded px-2 py-1 border border-white/10 text-[11px]">
+              <span className="font-semibold text-[#F3F4F6] truncate">{pc.name}</span>
+              <select
+                value={pc.explorationActivity}
+                onChange={(e) => {
+                  const nextAct = e.target.value as ExplorationActivity;
+                  setActivityOverrides((prev) => ({ ...prev, [pc.id]: nextAct }));
+                  setResetKey((k) => k + 1);
+                }}
+                className="px-1.5 py-0.5 rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#E5B85C]"
+              >
+                {ARENA_EXPLORATION_ACTIVITIES.map((act) => (
+                  <option key={act} value={act}>
+                    {act}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
 
       {party.length !== 4 ? (
         <div className="rounded-xl bg-[#1A1F2B] border border-[#E26A66]/45 p-5 text-sm text-[#E26A66]">
@@ -85,7 +145,7 @@ export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party }) => {
           <TacticalCombatBoard
             key={`${encounter.id}-${subtier}-${resetKey}`}
             encounter={encounter}
-            party={party}
+            party={effectiveParty}
             worldFlags={[]}
             subtierTemplate={subtier}
             onComplete={(payload) => setLastSummary(payload.summary)}

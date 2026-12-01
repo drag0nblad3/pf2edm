@@ -21,9 +21,138 @@ import {
   createEidolon,
   createFamiliar,
 } from './pf2eCompanions';
+import {
+  computeProfAtLevel,
+  estimatePathbuilderGearValueGp,
+  getClassProgressionProfile,
+  getExpectedWealthGp,
+  getMaxArmorPotencyAtLevel,
+  getMaxResilientBonusAtLevel,
+  getMaxSkillRankAtLevel,
+  getMaxStrikingDiceAtLevel,
+  getMaxWeaponPotencyAtLevel,
+  getSkillIncreaseBudgetAtLevel,
+  getStandardSlotsForRankAtLevel,
+  getWeaponSpecializationBonus,
+} from './pf2eClassProgression';
 import { ALL_SKILLS } from './pf2eRules';
 import { FULLBODY_TOKEN_ASSETS } from '../data/tokenAssets';
 import { createExtendedIconics } from '../data/iconicCharacters';
+
+export interface PathbuilderParseOptions {
+  targetLevel?: number;
+  autoSyncLevel?: boolean;
+  /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
+  auditEquipmentWealth?: boolean;
+}
+
+function normalizeAttrKey(raw: unknown): AttributeKey | null {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (s === 'str' || s === 'strength') return 'str';
+  if (s === 'dex' || s === 'dexterity') return 'dex';
+  if (s === 'con' || s === 'constitution') return 'con';
+  if (s === 'int' || s === 'intelligence') return 'int';
+  if (s === 'wis' || s === 'wisdom') return 'wis';
+  if (s === 'cha' || s === 'charisma') return 'cha';
+  return null;
+}
+
+/**
+ * Reconstructs exact PF2e ability modifiers at `targetLevel` from Pathbuilder's
+ * `abilities.breakdown` (ancestry, background, class, and mapLevelledBoosts).
+ */
+function computeAttributesAtLevel(
+  rawAbilities: Record<string, unknown>,
+  targetLevel: number,
+  sourceLevel: number,
+  keyAbility: AttributeKey
+): Record<AttributeKey, number> {
+  const finalMods: Record<AttributeKey, number> = {
+    str: scoreToMod(rawAbilities.str ?? 10),
+    dex: scoreToMod(rawAbilities.dex ?? 10),
+    con: scoreToMod(rawAbilities.con ?? 10),
+    int: scoreToMod(rawAbilities.int ?? 10),
+    wis: scoreToMod(rawAbilities.wis ?? 10),
+    cha: scoreToMod(rawAbilities.cha ?? 10),
+  };
+
+  if (targetLevel >= sourceLevel) {
+    return finalMods;
+  }
+
+  const breakdown = rawAbilities.breakdown as Record<string, unknown> | undefined;
+  if (breakdown && typeof breakdown === 'object') {
+    const scores: Record<AttributeKey, number> = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+    const applyBoost = (val: unknown) => {
+      const k = normalizeAttrKey(val);
+      if (!k) return;
+      scores[k] = scores[k] < 18 ? scores[k] + 2 : scores[k] + 1;
+    };
+    const applyFlaw = (val: unknown) => {
+      const k = normalizeAttrKey(val);
+      if (!k) return;
+      scores[k] -= 2;
+    };
+
+    const hasAnyBreakdown =
+      Array.isArray(breakdown.ancestryFree) ||
+      Array.isArray(breakdown.ancestryBoosts) ||
+      Array.isArray(breakdown.backgroundBoosts) ||
+      Array.isArray(breakdown.classBoosts) ||
+      (breakdown.mapLevelledBoosts && typeof breakdown.mapLevelledBoosts === 'object');
+
+    if (hasAnyBreakdown) {
+      if (Array.isArray(breakdown.ancestryBoosts)) breakdown.ancestryBoosts.forEach(applyBoost);
+      if (Array.isArray(breakdown.ancestryFree)) breakdown.ancestryFree.forEach(applyBoost);
+      if (Array.isArray(breakdown.ancestryFlaws)) breakdown.ancestryFlaws.forEach(applyFlaw);
+      if (Array.isArray(breakdown.backgroundBoosts)) breakdown.backgroundBoosts.forEach(applyBoost);
+      if (Array.isArray(breakdown.classBoosts)) breakdown.classBoosts.forEach(applyBoost);
+
+      const levelled = breakdown.mapLevelledBoosts as Record<string, unknown> | undefined;
+      if (levelled && typeof levelled === 'object') {
+        const sortedLevels = Object.keys(levelled)
+          .map((k) => ({ key: k, num: parseInt(k, 10) }))
+          .filter((entry) => !Number.isNaN(entry.num) && entry.num <= targetLevel)
+          .sort((a, b) => a.num - b.num);
+        for (const entry of sortedLevels) {
+          const list = levelled[entry.key];
+          if (Array.isArray(list)) list.forEach(applyBoost);
+        }
+      }
+
+      return {
+        str: Math.floor((scores.str - 10) / 2),
+        dex: Math.floor((scores.dex - 10) / 2),
+        con: Math.floor((scores.con - 10) / 2),
+        int: Math.floor((scores.int - 10) / 2),
+        wis: Math.floor((scores.wis - 10) / 2),
+        cha: Math.floor((scores.cha - 10) / 2),
+      };
+    }
+  }
+
+  // Fallback when breakdown is absent: remove milestone boosts above targetLevel proportionally
+  const milestonesMissed = [5, 10, 15, 20].filter((m) => m > targetLevel && m <= sourceLevel).length;
+  const maxKeyMod = targetLevel >= 20 ? 6 : targetLevel >= 10 ? 5 : 4;
+  const maxOtherMod = targetLevel >= 15 ? 5 : targetLevel >= 5 ? 4 : 3;
+  const scaled: Record<AttributeKey, number> = { ...finalMods };
+  for (let m = 0; m < milestonesMissed; m++) {
+    const keysByHigh = (Object.keys(scaled) as AttributeKey[]).sort((a, b) => scaled[b] - scaled[a]);
+    let removed = 0;
+    for (const k of keysByHigh) {
+      if (removed >= 4) break;
+      if (scaled[k] > (k === keyAbility ? 4 : 0)) {
+        scaled[k] -= 1;
+        removed += 1;
+      }
+    }
+  }
+  for (const k of Object.keys(scaled) as AttributeKey[]) {
+    const cap = k === keyAbility ? maxKeyMod : maxOtherMod;
+    if (scaled[k] > cap) scaled[k] = cap;
+  }
+  return scaled;
+}
 
 const PORTRAIT_COLORS = [
   '#C87B36',
@@ -180,11 +309,14 @@ function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
 /**
  * Parses official Pathbuilder 2e JSON — importing 100% of spells (prepared, spontaneous,
  * cantrips, focus, innate, rituals) and 100% of feats/specials from ALL official rulebooks!
+ * Optionally slices a higher-level build (e.g. Level 20) cleanly down to `options.targetLevel`
+ * while preserving the full Pathbuilder blueprint for automatic level-by-level progression.
  */
 export function parsePathbuilderJson(
   rawInput: unknown,
   pathbuilderId?: string,
-  bio?: { physicalDescription?: string; backgroundSummary?: string; personalHooks?: string }
+  bio?: { physicalDescription?: string; backgroundSummary?: string; personalHooks?: string },
+  options?: PathbuilderParseOptions
 ): CharacterSheet {
   if (!rawInput || typeof rawInput !== 'object') {
     throw new Error('Invalid JSON payload. Expected a Pathbuilder 2e export object.');
@@ -197,71 +329,29 @@ export function parsePathbuilderJson(
     throw new Error('Could not locate Pathbuilder character fields ("name" or "class").');
   }
 
-  const level = typeof build.level === 'number' ? Math.max(1, Math.min(20, build.level)) : 1;
-  const rawAbilities = (build.abilities ?? {}) as Record<string, unknown>;
-  const attributes: Record<AttributeKey, number> = {
-    str: scoreToMod(rawAbilities.str ?? 10),
-    dex: scoreToMod(rawAbilities.dex ?? 10),
-    con: scoreToMod(rawAbilities.con ?? 10),
-    int: scoreToMod(rawAbilities.int ?? 10),
-    wis: scoreToMod(rawAbilities.wis ?? 10),
-    cha: scoreToMod(rawAbilities.cha ?? 10),
-  };
+  const sourceLevel = typeof build.level === 'number' ? Math.max(1, Math.min(20, Math.trunc(build.level))) : 1;
+  const requestedLevel =
+    typeof options?.targetLevel === 'number'
+      ? Math.max(1, Math.min(sourceLevel, Math.trunc(options.targetLevel)))
+      : sourceLevel;
+  const level = requestedLevel;
+  const isSlicedDown = level < sourceLevel;
 
-  const rawAttrs = (build.attributes ?? {}) as Record<string, unknown>;
-  const ancestryHp = typeof rawAttrs.ancestryhp === 'number' ? rawAttrs.ancestryhp : 8;
-  const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
-  const bonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
-  const bonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
-  const maxHp = Math.max(6, ancestryHp + (classHp + attributes.con + bonusHpPerLevel) * level + bonusHp);
+  const className = String(build.class ?? 'Fighter');
+  const classLower = className.toLowerCase();
+  const profile = getClassProgressionProfile(className);
+  const ancestry = String(build.ancestry ?? 'Human');
+  const heritage = String(build.heritage ?? 'Versatile Human');
 
-  const baseSpeed = typeof rawAttrs.speed === 'number' ? rawAttrs.speed : 25;
-  const speedBonus = typeof rawAttrs.speedBonus === 'number' ? rawAttrs.speedBonus : 0;
-  const speedFt = Math.max(15, baseSpeed + speedBonus);
-
-  const rawProfs = (build.proficiencies ?? {}) as Record<string, unknown>;
   const keyAbilityRaw = String(build.keyability ?? 'str').toLowerCase() as AttributeKey;
   const keyAbility: AttributeKey = ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(keyAbilityRaw)
     ? keyAbilityRaw
     : 'str';
 
-  const perception = attributes.wis + profBonus(level, normalizeProf(rawProfs.perception ?? 2));
-  const classDC = 10 + attributes[keyAbility] + profBonus(level, normalizeProf(rawProfs.classDC ?? 2));
+  const rawAbilities = (build.abilities ?? {}) as Record<string, unknown>;
+  const attributes = computeAttributesAtLevel(rawAbilities, level, sourceLevel, keyAbility);
 
-  const saves = {
-    fortitude: attributes.con + profBonus(level, normalizeProf(rawProfs.fortitude ?? 2)),
-    reflex: attributes.dex + profBonus(level, normalizeProf(rawProfs.reflex ?? 2)),
-    will: attributes.wis + profBonus(level, normalizeProf(rawProfs.will ?? 2)),
-  };
-
-  const skills = {} as CharacterSheet['skills'];
-  for (const s of ALL_SKILLS) {
-    const rank = normalizeProf(rawProfs[s.key] ?? 0);
-    skills[s.key] = { profRank: rank, modifier: attributes[s.ability] + profBonus(level, rank) };
-  }
-
-  const lores: CharacterSheet['lores'] = [];
-  if (Array.isArray(build.lores)) {
-    for (const loreEntry of build.lores) {
-      if (Array.isArray(loreEntry) && loreEntry.length >= 2) {
-        const loreName = String(loreEntry[0]);
-        const rank = normalizeProf(loreEntry[1]);
-        lores.push({
-          name: loreName.toLowerCase().includes('lore') ? loreName : `${loreName} Lore`,
-          profRank: rank,
-          modifier: attributes.int + profBonus(level, rank),
-        });
-      }
-    }
-  }
-
-  const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
-  const ac =
-    typeof rawAc.acTotal === 'number'
-      ? rawAc.acTotal
-      : 10 + attributes.dex + profBonus(level, normalizeProf(rawProfs.unarmored ?? 2));
-
-  // Import 100% of Feats (Pathbuilder stores [name, extra, type, level] tuples!)
+  // Import Feats — when slicing down, keep only feats acquired at or before `level`!
   const importedFeats: ImportedFeat[] = [];
   const featNameStrings: string[] = [];
   if (Array.isArray(build.feats)) {
@@ -271,6 +361,7 @@ export function parsePathbuilderJson(
         const extra = f[1] ? String(f[1]) : undefined;
         const rawType = String(f[2] ?? 'Class').toLowerCase();
         const fLevel = typeof f[3] === 'number' ? f[3] : 1;
+        if (isSlicedDown && fLevel > level) continue;
         const cat: ImportedFeat['category'] = rawType.includes('ancestry')
           ? 'Ancestry'
           : rawType.includes('skill')
@@ -289,7 +380,18 @@ export function parsePathbuilderJson(
     }
   }
 
-  const specials: string[] = Array.isArray(build.specials) ? build.specials.map(String) : [];
+  const rawSpecials: string[] = Array.isArray(build.specials) ? build.specials.map(String) : [];
+  const specials = isSlicedDown
+    ? rawSpecials.filter((sp) => {
+        const s = sp.toLowerCase();
+        if (level < 15 && s.includes('greater weapon specialization')) return false;
+        if (level < 7 && s.includes('weapon specialization')) return false;
+        if (level < 13 && (s.includes('mastery') || s.includes('legendary'))) return false;
+        if (level < 5 && s.includes('weapon expertise')) return false;
+        return true;
+      })
+    : rawSpecials;
+
   for (const sp of specials) {
     if (!featNameStrings.some((fn) => fn.toLowerCase() === sp.toLowerCase())) {
       const classified = classifyImportedFeat(sp, 'Feature', 1);
@@ -300,10 +402,146 @@ export function parsePathbuilderJson(
   }
 
   const allFeatureLower = [...featNameStrings, ...specials].map((s) => s.toLowerCase());
-  const className = String(build.class ?? 'Fighter');
-  const classLower = className.toLowerCase();
-  const ancestry = String(build.ancestry ?? 'Human');
-  const heritage = String(build.heritage ?? 'Versatile Human');
+
+  const rawAttrs = (build.attributes ?? {}) as Record<string, unknown>;
+  const ancestryHp = typeof rawAttrs.ancestryhp === 'number' ? rawAttrs.ancestryhp : 8;
+  const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
+  const rawBonusHp = typeof rawAttrs.bonushp === 'number' ? rawAttrs.bonushp : 0;
+  const rawBonusHpPerLevel = typeof rawAttrs.bonushpPerLevel === 'number' ? rawAttrs.bonushpPerLevel : 0;
+  const hasToughness = allFeatureLower.some((t) => t.includes('toughness'));
+  const bonusHpPerLevel = isSlicedDown
+    ? Math.min(rawBonusHpPerLevel, hasToughness ? 1 : 0)
+    : rawBonusHpPerLevel;
+  const bonusHp = isSlicedDown ? (level >= 3 ? Math.min(rawBonusHp, 5) : 0) : rawBonusHp;
+  const maxHp = Math.max(6, ancestryHp + (classHp + attributes.con + bonusHpPerLevel) * level + bonusHp);
+
+  const baseSpeed = typeof rawAttrs.speed === 'number' ? rawAttrs.speed : 25;
+  const speedBonus = typeof rawAttrs.speedBonus === 'number' ? rawAttrs.speedBonus : 0;
+  const effectiveSpeedBonus = isSlicedDown
+    ? Math.min(speedBonus, allFeatureLower.some((t) => t.includes('fleet')) ? 5 : 0)
+    : speedBonus;
+  const speedFt = Math.max(15, baseSpeed + effectiveSpeedBonus);
+
+  const rawProfs = (build.proficiencies ?? {}) as Record<string, unknown>;
+  const percRank = isSlicedDown
+    ? computeProfAtLevel(profile.startProf.perception, profile.perceptionBumpLevels, level, normalizeProf(rawProfs.perception ?? 2))
+    : normalizeProf(rawProfs.perception ?? 2);
+  const classDcRank = isSlicedDown
+    ? computeProfAtLevel(profile.startProf.classDc, profile.classDcBumpLevels, level, normalizeProf(rawProfs.classDC ?? 2))
+    : normalizeProf(rawProfs.classDC ?? 2);
+  const fortRank = isSlicedDown
+    ? computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
+    : normalizeProf(rawProfs.fortitude ?? 2);
+  const refRank = isSlicedDown
+    ? computeProfAtLevel(profile.startProf.ref, profile.refBumpLevels, level, normalizeProf(rawProfs.reflex ?? 2))
+    : normalizeProf(rawProfs.reflex ?? 2);
+  const willRank = isSlicedDown
+    ? computeProfAtLevel(profile.startProf.will, profile.willBumpLevels, level, normalizeProf(rawProfs.will ?? 2))
+    : normalizeProf(rawProfs.will ?? 2);
+
+  const resilientBonus = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
+  const perception = attributes.wis + profBonus(level, percRank);
+  const classDC = 10 + attributes[keyAbility] + profBonus(level, classDcRank);
+
+  const saves = {
+    fortitude: attributes.con + profBonus(level, fortRank) + resilientBonus,
+    reflex: attributes.dex + profBonus(level, refRank) + resilientBonus,
+    will: attributes.wis + profBonus(level, willRank) + resilientBonus,
+  };
+
+  // Skills — when slicing down, respect PF2e level caps & skill increase budget!
+  const skills = {} as CharacterSheet['skills'];
+  const maxSkillRank = isSlicedDown ? getMaxSkillRankAtLevel(level, className) : 8;
+  if (!isSlicedDown) {
+    for (const s of ALL_SKILLS) {
+      const rank = normalizeProf(rawProfs[s.key] ?? 0);
+      skills[s.key] = { profRank: rank, modifier: attributes[s.ability] + profBonus(level, rank) };
+    }
+  } else {
+    const targetRanks: Record<string, ProficiencyRank> = {};
+    const finalSkillRanks: Array<{ key: (typeof ALL_SKILLS)[number]['key']; ability: AttributeKey; finalRank: ProficiencyRank }> = [];
+    for (const s of ALL_SKILLS) {
+      const finalRank = normalizeProf(rawProfs[s.key] ?? 0);
+      finalSkillRanks.push({ key: s.key, ability: s.ability, finalRank });
+      targetRanks[s.key] = finalRank > 0 ? 2 : 0;
+    }
+    let increaseBudget = getSkillIncreaseBudgetAtLevel(level, className);
+    // Spend skill increases prioritizing skills the player invested highest into in their blueprint
+    const upgradeCandidates = [...finalSkillRanks]
+      .filter((s) => s.finalRank > 2)
+      .sort((a, b) => b.finalRank - a.finalRank || attributes[b.ability] - attributes[a.ability]);
+
+    // Allocate E (4), then M (6), then L (8) within level cap & budget
+    for (const tier of [4, 6, 8] as ProficiencyRank[]) {
+      if (tier > maxSkillRank || increaseBudget <= 0) break;
+      for (const cand of upgradeCandidates) {
+        if (increaseBudget <= 0) break;
+        if (cand.finalRank >= tier && targetRanks[cand.key] < tier) {
+          targetRanks[cand.key] = tier;
+          increaseBudget -= 1;
+        }
+      }
+    }
+    for (const s of ALL_SKILLS) {
+      const rank = targetRanks[s.key] ?? 0;
+      skills[s.key] = { profRank: rank, modifier: attributes[s.ability] + profBonus(level, rank) };
+    }
+  }
+
+  const lores: CharacterSheet['lores'] = [];
+  if (Array.isArray(build.lores)) {
+    for (const loreEntry of build.lores) {
+      if (Array.isArray(loreEntry) && loreEntry.length >= 2) {
+        const loreName = String(loreEntry[0]);
+        const finalRank = normalizeProf(loreEntry[1]);
+        const rank = isSlicedDown ? (Math.min(finalRank, maxSkillRank) as ProficiencyRank) : finalRank;
+        lores.push({
+          name: loreName.toLowerCase().includes('lore') ? loreName : `${loreName} Lore`,
+          profRank: rank,
+          modifier: attributes.int + profBonus(level, rank),
+        });
+      }
+    }
+  }
+
+  const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
+  let ac: number;
+  if (!isSlicedDown && typeof rawAc.acTotal === 'number') {
+    ac = rawAc.acTotal;
+  } else {
+    const wornArmor = Array.isArray(build.armor)
+      ? (build.armor as Array<Record<string, unknown>>).find((a) => a && a.worn !== false)
+      : undefined;
+    const armorProfKey = String(wornArmor?.prof ?? 'unarmored').toLowerCase();
+    const finalArmorRank = normalizeProf(
+      rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
+    );
+    const armorProfRank = isSlicedDown
+      ? computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
+      : finalArmorRank;
+
+    const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
+    const rawArmorPot =
+      typeof wornArmor?.pot === 'number'
+        ? wornArmor.pot
+        : Math.min(rawItemBonus, getMaxArmorPotencyAtLevel(sourceLevel));
+    const targetArmorPot = Math.min(rawArmorPot, getMaxArmorPotencyAtLevel(level));
+    const baseArmorItemBonus = Math.max(0, rawItemBonus - rawArmorPot);
+    const scaledArmorItemBonus = baseArmorItemBonus + targetArmorPot;
+
+    const rawDexCap =
+      typeof wornArmor?.dexCap === 'number'
+        ? wornArmor.dexCap
+        : typeof rawAc.acAbilityBonus === 'number' && !isSlicedDown
+        ? rawAc.acAbilityBonus
+        : armorProfKey === 'heavy'
+        ? Math.max(0, Math.min(1, attributes.dex))
+        : armorProfKey === 'medium'
+        ? Math.min(2, attributes.dex)
+        : attributes.dex;
+    const dexBonus = Math.min(attributes.dex, rawDexCap);
+    ac = 10 + dexBonus + scaledArmorItemBonus + profBonus(level, armorProfRank);
+  }
 
   const vision = inferAncestryVision(ancestry, heritage, [...featNameStrings, ...specials]);
 
@@ -345,49 +583,79 @@ export function parsePathbuilderJson(
     };
   }
 
-  // Weapons (with groups, property runes, reload, traits)
+  // Weapons (with groups, scaled potency/striking/property runes, reload, traits)
+  const isThiefRacket = classLower === 'rogue' && allFeatureLower.some((t) => t.includes('thief'));
   const weapons: WeaponAttack[] = [];
   if (Array.isArray(build.weapons)) {
     build.weapons.forEach((w, idx) => {
       if (!w || typeof w !== 'object') return;
       const rw = w as Record<string, unknown>;
-      const name = String(rw.display ?? rw.name ?? `Weapon ${idx + 1}`);
-      const traits = inferWeaponTraits(name, rw.traits);
-      const ranged = isWeaponRanged(name, rw);
-      const pot = typeof rw.pot === 'number' ? rw.pot : 0;
-      const diceCount = strikingDiceCount(rw.str);
+      const rawName = String(rw.display ?? rw.name ?? `Weapon ${idx + 1}`);
+      const traits = inferWeaponTraits(rawName, rw.traits);
+      const ranged = isWeaponRanged(rawName, rw);
+      const rawPot = typeof rw.pot === 'number' ? rw.pot : 0;
+      const rawDiceCount = strikingDiceCount(rw.str);
       const dieSides = parseDieNumber(rw.die ?? 'd6');
       const profKey = String(rw.prof ?? 'martial').toLowerCase();
-      const profRank = normalizeProf(rawProfs[profKey] ?? rawProfs.martial ?? rawProfs.simple ?? 2);
+      const finalWpnProf = normalizeProf(rawProfs[profKey] ?? rawProfs.martial ?? rawProfs.simple ?? 2);
+      const profRank = isSlicedDown
+        ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, finalWpnProf)
+        : finalWpnProf;
+
+      const pot = isSlicedDown ? Math.min(rawPot, getMaxWeaponPotencyAtLevel(level)) : rawPot;
+      const diceCount = isSlicedDown ? Math.min(rawDiceCount, getMaxStrikingDiceAtLevel(level)) : rawDiceCount;
       const usesDex = ranged || traits.some((t) => t.toLowerCase().includes('finesse'));
       const atkMod = usesDex ? Math.max(attributes.dex, ranged ? attributes.dex : attributes.str) : attributes.str;
 
-      const attackBonus = typeof rw.attack === 'number' ? rw.attack : atkMod + profBonus(level, profRank) + pot;
+      const attackBonus =
+        !isSlicedDown && typeof rw.attack === 'number'
+          ? rw.attack
+          : atkMod + profBonus(level, profRank) + pot;
+      const specBonus = getWeaponSpecializationBonus(className, level, profRank);
       const damageBonus =
-        typeof rw.damageBonus === 'number'
+        !isSlicedDown && typeof rw.damageBonus === 'number'
           ? rw.damageBonus
           : ranged
-          ? traits.some((t) => t.toLowerCase().includes('propulsive'))
-            ? Math.floor(attributes.str / 2)
-            : 0
-          : attributes.str;
+          ? (traits.some((t) => t.toLowerCase().includes('propulsive')) ? Math.floor(attributes.str / 2) : 0) + specBonus
+          : (isThiefRacket && traits.some((t) => t.toLowerCase().includes('finesse'))
+              ? Math.max(attributes.dex, attributes.str)
+              : attributes.str) + specBonus;
 
       const reachFt = !ranged && traits.some((t) => t.toLowerCase().includes('reach')) ? 10 : 5;
       const damageTypeMap: Record<string, string> = { S: 'slashing', P: 'piercing', B: 'bludgeoning' };
       const rawDt = String(rw.damageType ?? 'S');
       const damageType = damageTypeMap[rawDt] ?? rawDt.toLowerCase();
-      const reload = inferReload(name, rw);
+      const reload = inferReload(rawName, rw);
+      const allPropRunes = parsePropertyRunes(rw.runes);
+      const propertyRunes = isSlicedDown
+        ? level >= 8
+          ? allPropRunes.slice(0, Math.max(1, pot))
+          : []
+        : allPropRunes;
+
+      // Clean weapon display label when sliced down so a Level 2 sword doesn't say "+3 Major Striking"
+      const baseCleanName = isSlicedDown
+        ? rawName
+            .replace(/^\+\d+\s+/i, '')
+            .replace(/\b(major|greater)\s+striking\s+/gi, '')
+            .replace(/\bstriking\s+/gi, '')
+            .trim()
+        : rawName;
+      const slicedLabelPrefix = isSlicedDown
+        ? `${pot > 0 ? `+${pot} ` : ''}${diceCount >= 4 ? 'Major Striking ' : diceCount === 3 ? 'Greater Striking ' : diceCount === 2 ? 'Striking ' : ''}`
+        : '';
+      const displayName = `${slicedLabelPrefix}${baseCleanName}`.trim();
 
       weapons.push({
-        id: `wpn-${idx}-${name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
-        name,
-        group: inferWeaponGroup(name),
+        id: `wpn-${idx}-${baseCleanName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        name: displayName,
+        group: inferWeaponGroup(baseCleanName),
         attackBonus,
         damageDice: diceCount,
         damageDie: dieSides,
         damageBonus,
         damageType,
-        propertyRunes: parsePropertyRunes(rw.runes),
+        propertyRunes,
         isRanged: ranged,
         rangeIncrementFt: ranged ? (typeof rw.range === 'number' ? rw.range : 60) : undefined,
         reachFt,
@@ -399,14 +667,18 @@ export function parsePathbuilderJson(
   }
 
   if (weapons.length === 0) {
+    const unarmedFinal = normalizeProf(rawProfs.unarmed ?? 2);
+    const unarmedRank = isSlicedDown
+      ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, unarmedFinal)
+      : unarmedFinal;
     weapons.push({
       id: 'wpn-fist',
       name: 'Fist',
       group: 'brawling',
-      attackBonus: Math.max(attributes.str, attributes.dex) + profBonus(level, normalizeProf(rawProfs.unarmed ?? 2)),
+      attackBonus: Math.max(attributes.str, attributes.dex) + profBonus(level, unarmedRank),
       damageDice: 1,
       damageDie: 4,
-      damageBonus: attributes.str,
+      damageBonus: attributes.str + getWeaponSpecializationBonus(className, level, unarmedRank),
       damageType: 'bludgeoning',
       propertyRunes: [],
       isRanged: false,
@@ -422,6 +694,7 @@ export function parsePathbuilderJson(
   let focusPointsMax = 0;
   const focusSpells: SpellEntry[] = [];
   const rituals: string[] = Array.isArray(build.rituals) ? build.rituals.map(String) : [];
+  const maxSpellRankAtLevel = Math.min(10, Math.ceil(level / 2));
 
   if (Array.isArray(build.spellCasters)) {
     for (const sc of build.spellCasters) {
@@ -436,7 +709,10 @@ export function parsePathbuilderJson(
       const ability: AttributeKey = ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(abilityRaw)
         ? abilityRaw
         : keyAbility;
-      const profRank = normalizeProf(rsc.proficiency ?? 2);
+      const finalSpellProf = normalizeProf(rsc.proficiency ?? 2);
+      const profRank = isSlicedDown
+        ? computeProfAtLevel(profile.startProf.spell || 2, profile.spellBumpLevels, level, finalSpellProf)
+        : finalSpellProf;
       const attackBonus = attributes[ability] + profBonus(level, profRank);
       const spellDC = 10 + attackBonus;
 
@@ -449,8 +725,21 @@ export function parsePathbuilderJson(
       if (Array.isArray(rsc.perDay)) {
         rsc.perDay.forEach((count, rankIdx) => {
           if (rankIdx > 0 && typeof count === 'number' && count > 0) {
-            slotsMax[rankIdx] = count;
-            slotsUsed[rankIdx] = 0;
+            if (isSlicedDown) {
+              if (rankIdx > maxSpellRankAtLevel) return;
+              const stdSlots = getStandardSlotsForRankAtLevel(level, rankIdx, profile);
+              // Clerics retain Divine Font extra slots on their highest available rank
+              const fontBonus =
+                classLower === 'cleric' && rankIdx === maxSpellRankAtLevel ? 4 : 0;
+              const capped = Math.min(count, stdSlots + fontBonus);
+              if (capped > 0) {
+                slotsMax[rankIdx] = capped;
+                slotsUsed[rankIdx] = 0;
+              }
+            } else {
+              slotsMax[rankIdx] = count;
+              slotsUsed[rankIdx] = 0;
+            }
           }
         });
       }
@@ -462,6 +751,7 @@ export function parsePathbuilderJson(
           if (!group || typeof group !== 'object') continue;
           const rg = group as Record<string, unknown>;
           const spellRank = typeof rg.spellLevel === 'number' ? rg.spellLevel : 0;
+          if (isSlicedDown && spellRank > maxSpellRankAtLevel) continue;
           const list = Array.isArray(rg.list) ? rg.list : [];
           for (const spellName of list) {
             if (typeof spellName === 'string' && spellName.trim()) {
@@ -471,21 +761,23 @@ export function parsePathbuilderJson(
         }
       }
 
-      spellcasters.push({
-        name: String(rsc.name ?? `${className} Spellcasting`),
-        tradition,
-        castingType: isInnate
-          ? 'innate'
-          : String(rsc.spellcastingType ?? 'prepared').toLowerCase() === 'spontaneous'
-          ? 'spontaneous'
-          : 'prepared',
-        ability,
-        attackBonus,
-        spellDC,
-        slotsMax,
-        slotsUsed,
-        spells,
-      });
+      if (!isSlicedDown || spells.length > 0 || Object.keys(slotsMax).length > 0) {
+        spellcasters.push({
+          name: String(rsc.name ?? `${className} Spellcasting`),
+          tradition,
+          castingType: isInnate
+            ? 'innate'
+            : String(rsc.spellcastingType ?? 'prepared').toLowerCase() === 'spontaneous'
+            ? 'spontaneous'
+            : 'prepared',
+          ability,
+          attackBonus,
+          spellDC,
+          slotsMax,
+          slotsUsed,
+          spells,
+        });
+      }
     }
   }
 
@@ -515,10 +807,80 @@ export function parsePathbuilderJson(
     }
   }
 
-  const equipment: string[] = Array.isArray(build.equipment)
+  if (isSlicedDown && focusPointsMax > 0) {
+    const focusCap = level >= 6 ? 3 : level >= 3 ? 2 : 1;
+    focusPointsMax = Math.min(focusPointsMax, focusCap);
+  }
+
+  let equipment: string[] = Array.isArray(build.equipment)
     ? build.equipment.map((e) => (Array.isArray(e) ? `${e[0]}${e[1] && Number(e[1]) > 1 ? ` (×${e[1]})` : ''}` : String(e)))
     : [];
-  const consumables = extractConsumables(build.equipment);
+  let consumables = extractConsumables(build.equipment);
+
+  // PF2e Wealth Audit: if imported equipment value is outside the expected band for `level`,
+  // clear magic gear/runes/consumables and grant the PF2e Table 10-10 lump-sum cash stipend instead!
+  let startingWealthStipendGp: number | undefined;
+  let equipmentResetNote: string | undefined;
+  let finalWeapons = weapons;
+  let finalAc = ac;
+  let finalSaves = saves;
+
+  if (options?.auditEquipmentWealth !== false) {
+    const gearAudit = estimatePathbuilderGearValueGp(build);
+    const expectedGp = getExpectedWealthGp(level);
+    const overBudget =
+      gearAudit.totalGp > expectedGp * 1.5 || gearAudit.hasOverLevelRunesFor(level);
+    const underBudget =
+      level >= 2 &&
+      gearAudit.totalGp < expectedGp * 0.25 &&
+      consumables.length === 0;
+
+    if (overBudget || underBudget) {
+      startingWealthStipendGp = expectedGp;
+      equipmentResetNote = overBudget
+        ? `Imported gear (~${Math.round(gearAudit.totalGp).toLocaleString()} gp) exceeded Level ${level} expected wealth (${expectedGp.toLocaleString()} gp). Equipment & magic runes were cleared and ${expectedGp.toLocaleString()} gp cash was issued to your Campaign Treasury.`
+        : `Imported gear (~${Math.round(gearAudit.totalGp).toLocaleString()} gp) was below Level ${level} expected wealth (${expectedGp.toLocaleString()} gp). Equipment was reset and ${expectedGp.toLocaleString()} gp cash was issued to your Campaign Treasury.`;
+
+      // Strip weapon potency/striking/property runes down to mundane base weapons
+      finalWeapons = weapons.map((w) => {
+        const cleanName = w.name
+          .replace(/^\+\d+\s+/i, '')
+          .replace(/\b(major|greater)\s+striking\s+/gi, '')
+          .replace(/\bstriking\s+/gi, '')
+          .trim();
+        const hadPotMatch = w.name.match(/^\+(\d+)\s+/);
+        const strippedPot = hadPotMatch ? parseInt(hadPotMatch[1], 10) : 0;
+        return {
+          ...w,
+          name: cleanName || w.name,
+          attackBonus: w.attackBonus - strippedPot,
+          damageDice: 1,
+          propertyRunes: [],
+        };
+      });
+
+      // Strip armor potency/resilient bonuses so player re-equips fairly with their cash stipend
+      const armorPotToStrip = isSlicedDown ? getMaxArmorPotencyAtLevel(level) : 0;
+      const resilientToStrip = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
+      if (armorPotToStrip > 0) {
+        finalAc = Math.max(10 + attributes.dex, finalAc - armorPotToStrip);
+      }
+      if (resilientToStrip > 0) {
+        finalSaves = {
+          fortitude: finalSaves.fortitude - resilientToStrip,
+          reflex: finalSaves.reflex - resilientToStrip,
+          will: finalSaves.will - resilientToStrip,
+        };
+      }
+
+      consumables = [];
+      equipment = [
+        'Wayfinder',
+        'Mundane Adventurer’s Kit',
+        `${expectedGp.toLocaleString()} gp Starting Cash Stipend (credited to Treasury)`,
+      ];
+    }
+  }
 
   const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
   const colorIdx =
@@ -540,12 +902,14 @@ export function parsePathbuilderJson(
       if (pType.includes('eidolon')) {
         companions.push(createEidolon(pAnimal, level, maxHp, pName));
       } else if (pType.includes('familiar')) {
-        companions.push(createFamiliar(level, ac, pName ?? 'Familiar'));
+        companions.push(createFamiliar(level, finalAc, pName ?? 'Familiar'));
       } else if (pType.includes('animal') || pType.includes('companion') || pType.includes('construct')) {
         companions.push(
           createAnimalCompanion(pAnimal, level, {
             name: pName,
-            isMature: Boolean(p.mature) || allFeatureLower.some((t) => t.includes('mature animal companion')),
+            isMature:
+              level >= 4 &&
+              (Boolean(p.mature) || allFeatureLower.some((t) => t.includes('mature animal companion'))),
             isMount: pAnimal.toLowerCase().includes('horse') || pAnimal.toLowerCase().includes('drake'),
           })
         );
@@ -570,7 +934,7 @@ export function parsePathbuilderJson(
     const isCavalier = allFeatureLower.some((t) => t.includes('cavalier'));
     companions.push(
       createAnimalCompanion(isCavalier ? 'Horse' : 'Wolf', level, {
-        isMature: allFeatureLower.some((t) => t.includes('mature')),
+        isMature: level >= 4 && allFeatureLower.some((t) => t.includes('mature')),
         isMount: isCavalier,
       })
     );
@@ -579,13 +943,18 @@ export function parsePathbuilderJson(
     !companions.some((c) => c.kind === 'familiar') &&
     allFeatureLower.some((t) => t === 'familiar' || t.includes('enhanced familiar') || t.includes('witch'))
   ) {
-    companions.push(createFamiliar(level, ac));
+    companions.push(createFamiliar(level, finalAc));
   }
 
   return {
     id: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     source: 'pathbuilder',
     pathbuilderId,
+    pathbuilderBlueprint: {
+      rawBuild: build,
+      sourceLevel,
+      autoSyncLevel: options?.autoSyncLevel ?? isSlicedDown,
+    },
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
     ancestry,
@@ -593,7 +962,7 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     level,
-    xp: typeof build.xp === 'number' ? build.xp : 0,
+    xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
     sanctification: 'None',
     vision,
@@ -602,14 +971,14 @@ export function parsePathbuilderJson(
     maxHp,
     currentHp: maxHp,
     tempHp: 0,
-    ac,
+    ac: finalAc,
     speedFt,
     perception,
     classDC,
-    saves,
+    saves: finalSaves,
     skills,
     lores,
-    weapons,
+    weapons: finalWeapons,
     shield,
     spellcasters,
     focusPointsMax,
@@ -639,6 +1008,62 @@ export function parsePathbuilderJson(
     personalHooks: bio?.personalHooks?.trim() || '',
     companions,
     sessionsPlayed: [],
+    startingWealthStipendGp,
+    equipmentResetNote,
+  };
+}
+
+/**
+ * Re-slices a character with a stored Pathbuilder blueprint to any target level (1..sourceLevel),
+ * preserving identity, bio, faction, portraits, session history, XP, and active consumables.
+ */
+export function sliceCharacterFromBlueprint(
+  existing: CharacterSheet,
+  targetLevel: number
+): CharacterSheet {
+  const bp = existing.pathbuilderBlueprint;
+  if (!bp || !bp.rawBuild) return existing;
+  const clampedTarget = Math.max(1, Math.min(bp.sourceLevel, Math.trunc(targetLevel)));
+  const rebuilt = parsePathbuilderJson(
+    { build: bp.rawBuild },
+    existing.pathbuilderId,
+    {
+      physicalDescription: existing.physicalDescription,
+      backgroundSummary: existing.backgroundSummary,
+      personalHooks: existing.personalHooks,
+    },
+    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false }
+  );
+
+  // Preserve custom companion portraits if names match
+  const mergedCompanions = rebuilt.companions?.map((rc) => {
+    const match = existing.companions?.find(
+      (ec) => ec.name.toLowerCase() === rc.name.toLowerCase() || ec.kind === rc.kind
+    );
+    return match?.portraitUrl ? { ...rc, id: match.id, portraitUrl: match.portraitUrl } : rc;
+  });
+
+  return {
+    ...rebuilt,
+    id: existing.id,
+    pathbuilderId: existing.pathbuilderId,
+    pathbuilderBlueprint: bp,
+    faction: existing.faction,
+    sanctification: existing.sanctification ?? rebuilt.sanctification,
+    portraitColor: existing.portraitColor,
+    portraitUrl: existing.portraitUrl,
+    physicalDescription: existing.physicalDescription,
+    backgroundSummary: existing.backgroundSummary,
+    personalHooks: existing.personalHooks,
+    explorationActivity: existing.explorationActivity,
+    sessionsPlayed: existing.sessionsPlayed,
+    xp: existing.xp,
+    heroPoints: existing.heroPoints,
+    consumables: existing.consumables.length > 0 ? existing.consumables : rebuilt.consumables,
+    companions: mergedCompanions,
+    downtimeCompletedSession: existing.downtimeCompletedSession,
+    pendingLevelUp: existing.pendingLevelUp,
+    lastUpdatedAt: new Date().toISOString(),
   };
 }
 
@@ -696,6 +1121,7 @@ export function computePathbuilderUpdateMerge(
     ...incoming,
     id: existing.id,
     pathbuilderId: incoming.pathbuilderId ?? existing.pathbuilderId,
+    pathbuilderBlueprint: incoming.pathbuilderBlueprint ?? existing.pathbuilderBlueprint,
     faction: existing.faction,
     portraitColor: existing.portraitColor,
     portraitUrl: existing.portraitUrl,
@@ -712,9 +1138,9 @@ export function computePathbuilderUpdateMerge(
 }
 
 /**
- * 5 Rich Starter Pathfinder Society Agents (4 Level 2 + 1 Level 3 reserve agent)
- * so players immediately have a valid 4-character Level 1–2 squad AND can test
- * roster swapping & enforced level-range gating right away!
+ * Full 14-Hero Pathfinder Society Iconic Starter Roster (all Level 2)
+ * so players immediately have a balanced Level 2 squad and can swap
+ * any Iconic into their active party out of the box.
  */
 export function createStarterRoster(): CharacterSheet[] {
   const valeros: CharacterSheet = {
@@ -1191,7 +1617,7 @@ export function createStarterRoster(): CharacterSheet[] {
     sessionsPlayed: [],
   };
 
-  // Reserve Agent #5 (Level 1 Dwarven Ranger) so swapping & testing 4-PC party rules works out of the box!
+  // Reserve Agent #5 (Level 2 Dwarven Ranger) so swapping & testing 4-PC party rules works out of the box!
   const harsk: CharacterSheet = {
     id: 'iconic-harsk',
     source: 'iconic',
@@ -1202,46 +1628,46 @@ export function createStarterRoster(): CharacterSheet[] {
     background: 'Scout',
     className: 'Ranger',
     subclass: 'Flurry Edge',
-    level: 1,
+    level: 2,
     xp: 0,
     faction: 'Vigilant Seal',
     sanctification: 'None',
     vision: 'darkvision',
     keyAbility: 'dex',
     attributes: { str: 2, dex: 4, con: 2, int: 0, wis: 2, cha: -1 },
-    maxHp: 22,
-    currentHp: 22,
+    maxHp: 34,
+    currentHp: 34,
     tempHp: 0,
-    ac: 18,
+    ac: 19,
     speedFt: 20,
-    perception: 7,
-    classDC: 17,
-    saves: { fortitude: 7, reflex: 9, will: 5 },
+    perception: 8,
+    classDC: 18,
+    saves: { fortitude: 8, reflex: 10, will: 6 },
     skills: {
       acrobatics: { modifier: 4, profRank: 0 },
       arcana: { modifier: 0, profRank: 0 },
-      athletics: { modifier: 5, profRank: 2 },
-      crafting: { modifier: 3, profRank: 2 },
+      athletics: { modifier: 6, profRank: 2 },
+      crafting: { modifier: 4, profRank: 2 },
       deception: { modifier: -1, profRank: 0 },
       diplomacy: { modifier: -1, profRank: 0 },
       intimidation: { modifier: -1, profRank: 0 },
-      medicine: { modifier: 5, profRank: 2 },
-      nature: { modifier: 5, profRank: 2 },
+      medicine: { modifier: 6, profRank: 2 },
+      nature: { modifier: 6, profRank: 2 },
       occultism: { modifier: 0, profRank: 0 },
       performance: { modifier: -1, profRank: 0 },
       religion: { modifier: 2, profRank: 0 },
       society: { modifier: 0, profRank: 0 },
-      stealth: { modifier: 7, profRank: 2 },
-      survival: { modifier: 5, profRank: 2 },
+      stealth: { modifier: 8, profRank: 2 },
+      survival: { modifier: 6, profRank: 2 },
       thievery: { modifier: 4, profRank: 0 },
     },
-    lores: [{ name: 'Tea Lore', modifier: 3, profRank: 2 }],
+    lores: [{ name: 'Tea Lore', modifier: 4, profRank: 2 }],
     weapons: [
       {
         id: 'harsk-xbow',
         name: 'Heavy Crossbow',
         group: 'crossbow',
-        attackBonus: 7,
+        attackBonus: 8,
         damageDice: 1,
         damageDie: 10,
         damageBonus: 0,
@@ -1258,7 +1684,7 @@ export function createStarterRoster(): CharacterSheet[] {
         id: 'harsk-axe',
         name: 'Battle Axe',
         group: 'axe',
-        attackBonus: 5,
+        attackBonus: 6,
         damageDice: 1,
         damageDie: 8,
         damageBonus: 2,
@@ -1281,6 +1707,8 @@ export function createStarterRoster(): CharacterSheet[] {
       classifyImportedFeat('Hunted Shot', 'Class', 1),
       classifyImportedFeat('Animal Companion', 'Class', 1),
       classifyImportedFeat('Battle Medicine', 'Skill', 1),
+      classifyImportedFeat('Quick Draw', 'Class', 2),
+      classifyImportedFeat('Terrain Stalker', 'Skill', 2),
     ],
     specials: ['Flurry Edge', 'Darkvision', 'Animal Companion (Bramble)'],
     languages: ['Common', 'Dwarven'],
@@ -1302,7 +1730,7 @@ export function createStarterRoster(): CharacterSheet[] {
     physicalDescription: 'Gravel-voiced dwarf with a copper-braided beard, heavy crossbow slung across his shoulders, and a tin of bitter mountain tea.',
     backgroundSummary: 'Swore off ale after failing to save his brother’s border patrol from giants; now tracks threats relentlessly for the Vigilant Seal.',
     personalHooks: 'Knows rare herbal blends and can spot a nervous tea-house regular from across the room.',
-    companions: [createAnimalCompanion('Badger', 1, { name: 'Bramble', isMature: false })],
+    companions: [createAnimalCompanion('Badger', 2, { name: 'Bramble', isMature: false })],
     sessionsPlayed: [],
   };
 
@@ -1424,6 +1852,8 @@ export function createStarterRoster(): CharacterSheet[] {
   kyra.portraitUrl = FULLBODY_TOKEN_ASSETS.kyra;
   ezren.portraitUrl = FULLBODY_TOKEN_ASSETS.ezren;
   merisiel.portraitUrl = FULLBODY_TOKEN_ASSETS.merisiel;
+  harsk.portraitUrl = FULLBODY_TOKEN_ASSETS.harsk;
+  talia.portraitUrl = FULLBODY_TOKEN_ASSETS.talia;
 
   return [valeros, kyra, ezren, merisiel, ...createExtendedIconics(), harsk, talia];
 }
