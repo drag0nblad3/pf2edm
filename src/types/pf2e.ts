@@ -121,6 +121,12 @@ export interface SpellEntry {
   ruleStatus: 'automated' | 'resolved' | 'custom';
 }
 
+/** One prepared spell slot: the spell placed in it at daily preparations, and whether it's been cast. */
+export interface PreparedSlot {
+  spellName: string | null;
+  expended: boolean;
+}
+
 export interface SpellcasterProfile {
   name: string;
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
@@ -130,7 +136,15 @@ export interface SpellcasterProfile {
   spellDC: number;
   slotsMax: Record<number, number>;
   slotsUsed: Record<number, number>;
+  /**
+   * Prepared casters: the spellbook / known list, or the spells they've prepared before.
+   * Spontaneous casters: the repertoire. Cantrips are included in both.
+   */
   spells: SpellEntry[];
+  /** Prepared casters only: the spell in each slot, keyed by slot rank. */
+  preparedSlots?: Record<number, PreparedSlot[]>;
+  /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
+  signatureSpells?: string[];
 }
 
 export interface ImportedFeat {
@@ -143,6 +157,8 @@ export interface ImportedFeat {
   slot?: string;
   /** True when the feat was taken with a Free Archetype variant-rule slot. */
   isFreeArchetype?: boolean;
+  /** Set when the feat is a daily choice (e.g. Combat Flexibility); replaced at the next daily preparations. */
+  dailyChoice?: string;
   actions?: 1 | 2 | 3 | 'reaction' | 'free' | 'passive';
   summary: string;
   /** Full rules text from the bundled compendium, when known. */

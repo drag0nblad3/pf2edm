@@ -32,12 +32,21 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
-import { listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { contextFromCharacter } from '../lib/rulesFilter';
+import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
-const ALL_FEAT_NAMES: string[] = listCompendiumFeats()
-  .map((f) => f.n)
-  .sort((a, b) => a.localeCompare(b));
-const ARCHETYPE_FEATS = listCompendiumFeats((f) => f.t.includes('archetype'));
+const SPELL_PICK_ROWS = [
+  { rank: 0, field: 'selectedCantrips', pool: 'cantrips', max: 5 },
+  { rank: 1, field: 'selectedRank1Spells', pool: 'rank1', max: 4 },
+  { rank: 2, field: 'selectedRank2Spells', pool: 'rank2', max: 3 },
+  { rank: 3, field: 'selectedRank3Spells', pool: 'rank3', max: 3 },
+] as const;
+
+const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall', 'Intimidating Glare', 'Beastmaster Dedication'];
+
+const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
+const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
 interface CharacterBuilderProps {
   onCreate: (char: CharacterSheet) => void;
@@ -80,6 +89,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
+  const [showFeatBrowser, setShowFeatBrowser] = useState(false);
+  const [showFaBrowser, setShowFaBrowser] = useState(false);
+  const [spellBrowserRank, setSpellBrowserRank] = useState<number | null>(null);
 
   const selectedAncestry = useMemo(
     () => BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0],
@@ -99,6 +111,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
+  const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -202,8 +215,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     });
   };
 
-  const handleAddCustomFeat = () => {
-    const clean = customFeatInput.trim();
+  const handleAddCustomFeat = (picked?: string) => {
+    const clean = (picked ?? customFeatInput).trim();
     if (!clean) return;
     setDraft((prev) => ({
       ...prev,
@@ -214,24 +227,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const faSlots = freeArchetype ? Math.floor(Math.min(10, Math.max(1, draft.level)) / 2) : 0;
   const faFeats = (draft.freeArchetypeFeats ?? []).slice(0, faSlots);
-  const faDedications = faFeats.filter((f) => /\bdedication\b/i.test(f));
-  // Suggest dedications, plus feats whose prerequisites name a chosen dedication.
-  const faOptions = useMemo(() => {
-    const nextSlotLevel = (faFeats.length + 1) * 2;
-    const chosenLower = faDedications.map((d) => d.toLowerCase());
-    return ARCHETYPE_FEATS.filter((f) => {
-      if (f.l > nextSlotLevel) return false;
-      if (faFeats.includes(f.n)) return false;
-      if (f.t.includes('dedication')) return true;
-      const pre = (f.pre ?? '').toLowerCase();
-      return chosenLower.some((d) => pre.includes(d));
-    })
-      .map((f) => f.n)
-      .sort((a, b) => a.localeCompare(b));
-  }, [faFeats, faDedications]);
-
-  const handleAddFreeArchetypeFeat = () => {
-    const clean = faInput.trim();
+  const handleAddFreeArchetypeFeat = (picked?: string) => {
+    const clean = (picked ?? faInput).trim();
     if (!clean) return;
     const hit = lookupCompendiumFeat(clean);
     const name = hit?.n ?? clean;
@@ -259,6 +256,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     setFaError(null);
     setDraft((prev) => ({ ...prev, freeArchetypeFeats: [...faFeats, name] }));
     setFaInput('');
+    setShowFaBrowser(false);
   };
 
   const handleRemoveFreeArchetypeFeat = (idx: number) => {
@@ -725,17 +723,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {Array.from(
-                    new Set([
-                      ...selectedClass.recommendedFeats,
-                      'Battle Medicine',
-                      'Toughness',
-                      'Fleet',
-                      'Cat Fall',
-                      'Intimidating Glare',
-                      'Beastmaster Dedication',
-                    ])
-                  ).map((featName) => {
+                  {Array.from(new Set([...selectedClass.recommendedFeats, ...QUICK_GENERAL_FEATS])).map((featName) => {
                     const active = draft.selectedFeats.includes(featName);
                     return (
                       <button
@@ -755,31 +743,47 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   })}
                 </div>
 
-                {/* Add Any Official Rulebook Feat by Name */}
-                <div className="flex gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={customFeatInput}
-                    onChange={(e) => setCustomFeatInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddCustomFeat()}
-                    placeholder="Add any other PF2e feat by name (e.g. Bon Mot, Snagging Strike)..."
-                    list="builder-all-feats"
-                    className="flex-1 min-w-0 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                {/* Selected feats that aren't in the quick-pick list */}
+                {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {draft.selectedFeats
+                      .filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f))
+                      .map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => toggleFeat(f)}
+                          title="Remove"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-md border border-[#D4A24C] bg-[#D4A24C]/20 text-xs text-[#F3F4F6]"
+                        >
+                          {f} <X className="w-3 h-3" />
+                        </button>
+                      ))}
+                  </div>
+                )}
+
+                {/* Find any feat from the bundled compendium */}
+                {showFeatBrowser ? (
+                  <FeatBrowser
+                    title="Feat browser"
+                    context={builderCtx}
+                    preset={{ source: 'core' }}
+                    pickedNames={draft.selectedFeats}
+                    onPick={(f) => handleAddCustomFeat(f.n)}
+                    onClose={() => setShowFeatBrowser(false)}
                   />
-                  <datalist id="builder-all-feats">
-                    {ALL_FEAT_NAMES.map((n) => (
-                      <option key={n} value={n} />
-                    ))}
-                  </datalist>
-                  <button
-                    type="button"
-                    onClick={handleAddCustomFeat}
-                    className="inline-flex items-center gap-1 px-3 py-2 min-h-[42px] rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#F3F4F6] whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Feat</span>
-                  </button>
-                </div>
+                ) : (
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowFeatBrowser(true)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#F3F4F6]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Browse &amp; filter all feats (search, type, traits, actions, prerequisites)</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {freeArchetype && (
@@ -815,39 +819,42 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                           </div>
                         ))}
                       </div>
-                      {faFeats.length < faSlots && (
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={faInput}
-                            onChange={(e) => {
-                              setFaInput(e.target.value);
-                              setFaError(null);
-                            }}
-                            onKeyDown={(e) => e.key === 'Enter' && handleAddFreeArchetypeFeat()}
-                            placeholder={
+                      {faFeats.length < faSlots &&
+                        (showFaBrowser ? (
+                          <FeatBrowser
+                            key={faFeats.length}
+                            title={
                               faFeats.length === 0
-                                ? 'Pick a dedication (e.g. Wizard Dedication)...'
-                                : `Level ${(faFeats.length + 1) * 2} archetype feat...`
+                                ? 'Free archetype: pick a dedication'
+                                : `Free archetype slot, level ${(faFeats.length + 1) * 2}`
                             }
-                            list="builder-fa-feats"
-                            className="flex-1 min-w-0 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                            context={builderCtx}
+                            preset={{ kinds: ['archetype'] }}
+                            lockedKinds
+                            slotLevel={(faFeats.length + 1) * 2}
+                            ignoreDedicationLock={faFeats.length === 0}
+                            poolFilter={faFeats.length === 0 ? isDedicationFeat : isArchetypeFeat}
+                            pickedNames={faFeats}
+                            onPick={(f) => handleAddFreeArchetypeFeat(f.n)}
+                            onClose={() => setShowFaBrowser(false)}
                           />
-                          <datalist id="builder-fa-feats">
-                            {faOptions.map((n) => (
-                              <option key={n} value={n} />
-                            ))}
-                          </datalist>
+                        ) : (
                           <button
                             type="button"
-                            onClick={handleAddFreeArchetypeFeat}
-                            className="inline-flex items-center gap-1 px-3 py-2 min-h-[42px] rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#F3F4F6] whitespace-nowrap"
+                            onClick={() => {
+                              setShowFaBrowser(true);
+                              setFaError(null);
+                            }}
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#F3F4F6]"
                           >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>Add</span>
+                            <span>
+                              {faFeats.length === 0
+                                ? 'Choose a dedication'
+                                : `Choose the level ${(faFeats.length + 1) * 2} archetype feat`}
+                            </span>
                           </button>
-                        </div>
-                      )}
+                        ))}
                       {faError && <p className="text-[11px] text-[#E26A66]">{faError}</p>}
                     </>
                   )}
@@ -932,123 +939,67 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     </span>
                   </div>
 
-                  {/* Cantrips */}
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] text-[#9CA3AF]">Cantrips (Pick up to 5)</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SPELL_POOL_BY_TRADITION[tradition].cantrips.map((sp) => {
-                        const on = draft.selectedCantrips.includes(sp);
-                        return (
+                  {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
+                    const selected = draft[row.field];
+                    const pool = Array.from(new Set([...SPELL_POOL_BY_TRADITION[tradition][row.pool], ...selected]));
+                    return (
+                      <div key={row.rank} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#9CA3AF]">
+                            {row.rank === 0 ? 'Cantrips' : `Rank ${row.rank} Spells`} ({selected.length}/{row.max} picked)
+                          </span>
                           <button
-                            key={sp}
                             type="button"
-                            onClick={() =>
-                              setDraft((prev) => ({
-                                ...prev,
-                                selectedCantrips: toggleInList(prev.selectedCantrips, sp, 5),
-                              }))
-                            }
-                            className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
-                              on
-                                ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
-                                : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
-                            }`}
+                            onClick={() => setSpellBrowserRank(spellBrowserRank === row.rank ? null : row.rank)}
+                            className="text-[11px] text-[#E5B85C] hover:underline"
                           >
-                            {sp}
+                            {spellBrowserRank === row.rank ? 'Close browser' : `Browse all ${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank}`}`}
                           </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Rank 1 */}
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] text-[#9CA3AF]">Rank 1 Spells (Pick up to 4)</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SPELL_POOL_BY_TRADITION[tradition].rank1.map((sp) => {
-                        const on = draft.selectedRank1Spells.includes(sp);
-                        return (
-                          <button
-                            key={sp}
-                            type="button"
-                            onClick={() =>
-                              setDraft((prev) => ({
-                                ...prev,
-                                selectedRank1Spells: toggleInList(prev.selectedRank1Spells, sp, 4),
-                              }))
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {pool.map((sp) => {
+                            const on = selected.includes(sp);
+                            return (
+                              <button
+                                key={sp}
+                                type="button"
+                                onClick={() =>
+                                  setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field], sp, row.max) }))
+                                }
+                                className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
+                                  on
+                                    ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
+                                    : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
+                                }`}
+                              >
+                                {sp}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {spellBrowserRank === row.rank && (
+                          <SpellBrowser
+                            key={`${tradition}-${row.rank}`}
+                            title={`${tradition} ${row.rank === 0 ? 'cantrips' : `rank ${row.rank} spells`}`}
+                            preset={{
+                              traditions: [tradition],
+                              ranks: [row.rank],
+                              kinds: [row.rank === 0 ? 'cantrip' : 'spell'],
+                              hideOwned: false,
+                            }}
+                            lockTraditions
+                            maxRank={maxSpellRank}
+                            ownedNames={selected}
+                            pickLabel={selected.length >= row.max ? 'Swap in' : 'Add'}
+                            onPick={(sp) =>
+                              setDraft((prev) => ({ ...prev, [row.field]: toggleInList(prev[row.field], sp.n, row.max) }))
                             }
-                            className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
-                              on
-                                ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
-                                : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
-                            }`}
-                          >
-                            {sp}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {maxSpellRank >= 2 && (
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] text-[#9CA3AF]">Rank 2 Spells (Pick up to 3)</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {SPELL_POOL_BY_TRADITION[tradition].rank2.map((sp) => {
-                          const on = draft.selectedRank2Spells.includes(sp);
-                          return (
-                            <button
-                              key={sp}
-                              type="button"
-                              onClick={() =>
-                                setDraft((prev) => ({
-                                  ...prev,
-                                  selectedRank2Spells: toggleInList(prev.selectedRank2Spells, sp, 3),
-                                }))
-                              }
-                              className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
-                                on
-                                  ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
-                                  : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
-                              }`}
-                            >
-                              {sp}
-                            </button>
-                          );
-                        })}
+                            onClose={() => setSpellBrowserRank(null)}
+                          />
+                        )}
                       </div>
-                    </div>
-                  )}
-
-                  {maxSpellRank >= 3 && (
-                    <div className="space-y-1.5">
-                      <div className="text-[11px] text-[#9CA3AF]">Rank 3 Spells (Pick up to 3)</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {SPELL_POOL_BY_TRADITION[tradition].rank3.map((sp) => {
-                          const on = draft.selectedRank3Spells.includes(sp);
-                          return (
-                            <button
-                              key={sp}
-                              type="button"
-                              onClick={() =>
-                                setDraft((prev) => ({
-                                  ...prev,
-                                  selectedRank3Spells: toggleInList(prev.selectedRank3Spells, sp, 3),
-                                }))
-                              }
-                              className={`px-2.5 py-1.5 min-h-[36px] rounded text-xs border transition-colors ${
-                                on
-                                  ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold'
-                                  : 'bg-[#11141B] border-white/10 text-[#B4BAC6]'
-                              }`}
-                            >
-                              {sp}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
+                    );
+                  })}
                 </div>
               )}
             </div>

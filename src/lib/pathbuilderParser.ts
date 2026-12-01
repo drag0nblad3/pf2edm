@@ -1,3 +1,4 @@
+import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
   AttributeKey,
   CharacterDiffItem,
@@ -848,15 +849,42 @@ export function parsePathbuilderJson(
         }
       }
 
+      // Prepared casters: Pathbuilder lists what's in each slot under `prepared`.
+      const castingType: SpellcasterProfile['castingType'] = isInnate
+        ? 'innate'
+        : String(rsc.spellcastingType ?? 'prepared').toLowerCase() === 'spontaneous'
+        ? 'spontaneous'
+        : 'prepared';
+      let preparedSlots: SpellcasterProfile['preparedSlots'];
+      if (castingType === 'prepared' && Array.isArray(rsc.prepared)) {
+        preparedSlots = {};
+        for (const group of rsc.prepared) {
+          if (!group || typeof group !== 'object') continue;
+          const rg = group as Record<string, unknown>;
+          const r = typeof rg.spellLevel === 'number' ? rg.spellLevel : 0;
+          if (r <= 0 || !slotsMax[r]) continue;
+          const names = (Array.isArray(rg.list) ? rg.list : []).filter((n): n is string => typeof n === 'string' && n.trim() !== '');
+          preparedSlots[r] = names.slice(0, slotsMax[r]).map((n) => ({ spellName: n, expended: false }));
+          for (const n of names) {
+            if (!spells.some((sp) => sp.name.toLowerCase() === n.toLowerCase())) {
+              const baseRank = lookupCompendiumSpell(n)?.r;
+              spells.push(resolveSpellEntry(n, baseRank && baseRank > 0 ? baseRank : r, tradition, level, false, isInnate));
+            }
+          }
+        }
+        if (Object.keys(preparedSlots).length === 0) preparedSlots = undefined;
+      }
+      const signatureSpells = Array.isArray(rsc.signatureSpells)
+        ? rsc.signatureSpells.filter((n): n is string => typeof n === 'string')
+        : undefined;
+
       if (!isSlicedDown || spells.length > 0 || Object.keys(slotsMax).length > 0) {
         spellcasters.push({
+          ...(preparedSlots ? { preparedSlots } : {}),
+          ...(signatureSpells?.length ? { signatureSpells } : {}),
           name: String(rsc.name ?? `${className} Spellcasting`),
           tradition,
-          castingType: isInnate
-            ? 'innate'
-            : String(rsc.spellcastingType ?? 'prepared').toLowerCase() === 'spontaneous'
-            ? 'spontaneous'
-            : 'prepared',
+          castingType,
           ability,
           attackBonus,
           spellDC,

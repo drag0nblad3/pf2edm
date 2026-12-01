@@ -39,7 +39,12 @@ import {
   parsePathbuilderJson,
   sliceCharacterFromBlueprint,
 } from '../lib/pathbuilderParser';
-import { saveResolvedFeatRule, saveResolvedSpellRule } from '../lib/pf2eCompendium';
+import { classifyImportedFeat, saveResolvedFeatRule, saveResolvedSpellRule } from '../lib/pf2eCompendium';
+import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
+import { ensurePreparedSlots, slotRanks } from '../lib/spellcasting';
+import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { DailyPreparationsPanel } from './DailyPreparationsPanel';
+import { FeatBrowser, FilterChip } from './RulesBrowser';
 import {
   ANIMAL_COMPANION_PRESETS,
   EIDOLON_PRESETS,
@@ -133,6 +138,13 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
   const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  // Sheet list filters (spells & feats tabs)
+  const [sheetSearch, setSheetSearch] = useState('');
+  const [sheetRankFilter, setSheetRankFilter] = useState<number[]>([]);
+  const [sheetFeatCats, setSheetFeatCats] = useState<string[]>([]);
+  const [sheetActiveOnly, setSheetActiveOnly] = useState(false);
+  const [showPrepPanel, setShowPrepPanel] = useState(false);
+  const [showFeatBrowser, setShowFeatBrowser] = useState(false);
   const { longPressProps } = useInspect();
 
   // Companion / Eidolon / Familiar Builder State
@@ -1436,7 +1448,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setSheetTab(t.id as typeof sheetTab)}
+                  onClick={() => {
+                    setSheetTab(t.id as typeof sheetTab);
+                    setSheetSearch('');
+                  }}
                   className={`px-3.5 py-2.5 text-xs md:text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
                     sheetTab === t.id
                       ? 'border-[#D4A24C] text-[#E5B85C]'
@@ -1745,6 +1760,64 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Tab 2: 100% Spells Inspector */}
             {sheetTab === 'spells' && (
               <div className="space-y-3">
+                {selected.spellcasters.some((sc) => sc.castingType !== 'innate') && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-[#9CA3AF]">
+                      {selected.spellcasters
+                        .filter((sc) => sc.castingType !== 'innate')
+                        .map((sc) =>
+                          sc.castingType === 'prepared'
+                            ? `${sc.name}: prepared caster (memorizes spells into slots each day)`
+                            : `${sc.name}: spontaneous caster (casts from a known repertoire${sc.signatureSpells?.length ? `, ${sc.signatureSpells.length} signature` : ''})`
+                        )
+                        .join(' · ')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setShowPrepPanel((v) => !v)}
+                      className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#7C8CF0]/15 border border-[#7C8CF0]/40 text-xs font-semibold text-[#9DB4FF]"
+                    >
+                      {selected.spellcasters.some((sc) => sc.castingType === 'prepared') ? 'Prepare spells' : 'Signature spells'}
+                    </button>
+                  </div>
+                )}
+                {showPrepPanel && (
+                  <DailyPreparationsPanel
+                    key={selected.id}
+                    characters={[selected]}
+                    mode="manage"
+                    onSave={(patches) => {
+                      const patch = patches[selected.id];
+                      if (patch) onUpdateCharacter({ ...selected, spellcasters: patch.spellcasters, feats: patch.feats });
+                      setShowPrepPanel(false);
+                    }}
+                    onClose={() => setShowPrepPanel(false)}
+                  />
+                )}
+                {allSpells.length > 6 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input
+                      type="search"
+                      value={sheetSearch}
+                      onChange={(e) => setSheetSearch(e.target.value)}
+                      placeholder="Search spells"
+                      className="flex-1 min-w-[10rem] px-3 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                    />
+                    {Array.from(new Set(allSpells.filter((sp) => !sp.isFocus).map((sp) => (sp.isCantrip ? 0 : sp.rank))))
+                      .sort((a, b) => a - b)
+                      .map((r) => (
+                        <FilterChip
+                          key={r}
+                          active={sheetRankFilter.includes(r)}
+                          onClick={() =>
+                            setSheetRankFilter((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]))
+                          }
+                        >
+                          {r === 0 ? 'Cantrips' : `R${r}`}
+                        </FilterChip>
+                      ))}
+                  </div>
+                )}
                 {allSpells.length === 0 && selected.rituals.length === 0 ? (
                   <p className="text-sm text-[#9CA3AF]">This character has no spellcasting entries or rituals.</p>
                 ) : (
@@ -1759,8 +1832,31 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                             Spell Attack {formatMod(sc.attackBonus)} · DC {sc.spellDC}
                           </span>
                         </div>
+                        {sc.castingType === 'prepared' && (() => {
+                          const prepared = ensurePreparedSlots(sc);
+                          return (
+                            <div className="rounded-md border border-white/10 bg-[#11141B]/60 px-3 py-2 text-[11px] text-[#B4BAC6] space-y-0.5">
+                              <div className="font-semibold text-[#9DB4FF]">Prepared spells</div>
+                              {slotRanks(prepared).map((r) => (
+                                <div key={r}>
+                                  <span className="text-[#9CA3AF]">Rank {r}:</span>{' '}
+                                  {(prepared.preparedSlots?.[r] ?? []).map((sl) => sl.spellName ?? '—').join(', ')}
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
                         <div className="space-y-1.5">
-                          {sc.spells.map((sp) => (
+                          {sc.spells
+                            .filter(
+                              (sp) =>
+                                (!sheetRankFilter.length || sheetRankFilter.includes(sp.isCantrip ? 0 : sp.rank)) &&
+                                matchesActionQuery(
+                                  { name: sp.name, actions: sp.actions, text: sp.description },
+                                  { text: sheetSearch, actions: [], usableOnly: false, ranks: [] }
+                                )
+                            )
+                            .map((sp) => (
                             <div
                               key={sp.id}
                               {...longPressProps(() => buildSpellInspect(sp))}
@@ -1769,6 +1865,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-semibold text-[#F3F4F6]">{sp.name}</span>
+                                  {sc.signatureSpells?.some((n) => normalizeRulesName(n) === normalizeRulesName(sp.name)) && (
+                                    <span className="text-[#E5B85C]" title="Signature spell">✦ signature</span>
+                                  )}
                                   <span className="text-[#9CA3AF]">
                                     {sp.isCantrip ? 'Cantrip' : `Rank ${sp.rank}`} · {sp.actions}◆ · {sp.rangeFt} ft
                                   </span>
@@ -1867,7 +1966,68 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       )}
                     </div>
                   )}
-                {selected.feats.map((ft) => (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    type="search"
+                    value={sheetSearch}
+                    onChange={(e) => setSheetSearch(e.target.value)}
+                    placeholder="Search feats, traits & rules"
+                    className="flex-1 min-w-[10rem] px-3 py-1.5 min-h-[36px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowFeatBrowser((v) => !v)}
+                    className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 border border-[#D4A24C]/40 text-xs font-semibold text-[#E5B85C]"
+                  >
+                    {showFeatBrowser ? 'Close feat browser' : 'Add a feat'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {Array.from(new Set(selected.feats.map((f) => (f.isFreeArchetype ? 'Free Archetype' : f.category)))).map((c) => (
+                    <FilterChip
+                      key={c}
+                      active={sheetFeatCats.includes(c)}
+                      onClick={() => setSheetFeatCats((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]))}
+                    >
+                      {c} ({selected.feats.filter((f) => (f.isFreeArchetype ? 'Free Archetype' : f.category) === c).length})
+                    </FilterChip>
+                  ))}
+                  <FilterChip active={sheetActiveOnly} onClick={() => setSheetActiveOnly((v) => !v)}>
+                    Actions &amp; reactions only
+                  </FilterChip>
+                </div>
+                {showFeatBrowser && (
+                  <FeatBrowser
+                    key={selected.id}
+                    title={`Add a feat to ${selected.name}`}
+                    context={contextFromCharacter(selected)}
+                    pickedNames={selected.feats.map((f) => f.name)}
+                    onPick={(f) => {
+                      const cat: ImportedFeat['category'] = f.t.includes('archetype')
+                        ? 'Archetype'
+                        : f.c === 'ancestry'
+                        ? 'Ancestry'
+                        : f.c === 'skill'
+                        ? 'Skill'
+                        : f.c === 'general'
+                        ? 'General'
+                        : 'Class';
+                      onUpdateCharacter({ ...selected, feats: [...selected.feats, classifyImportedFeat(f.n, cat, f.l)] });
+                    }}
+                    onClose={() => setShowFeatBrowser(false)}
+                  />
+                )}
+                {selected.feats
+                  .filter(
+                    (ft) =>
+                      (!sheetFeatCats.length || sheetFeatCats.includes(ft.isFreeArchetype ? 'Free Archetype' : ft.category)) &&
+                      (!sheetActiveOnly || (ft.actions && ft.actions !== 'passive')) &&
+                      matchesActionQuery(
+                        { name: ft.name, actions: ft.actions, text: `${ft.summary} ${ft.rulesText ?? ''}`, traits: ft.traits },
+                        { text: sheetSearch, actions: [], usableOnly: false, ranks: [] }
+                      )
+                  )
+                  .map((ft) => (
                   <div
                     key={ft.id}
                     {...longPressProps(() => buildFeatInspect(ft))}
@@ -1883,6 +2043,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                         {ft.isFreeArchetype && (
                           <span className="px-1.5 py-0.5 rounded-full border border-[#D4A24C]/50 text-[10px] text-[#E5B85C]">
                             Free Archetype
+                          </span>
+                        )}
+                        {ft.dailyChoice && (
+                          <span className="px-1.5 py-0.5 rounded-full border border-[#7C8CF0]/50 text-[10px] text-[#9DB4FF]">
+                            Today only
                           </span>
                         )}
                         <span className={ft.ruleStatus === 'custom' ? 'text-[#E5B85C]' : 'text-[#62C38E]'}>
