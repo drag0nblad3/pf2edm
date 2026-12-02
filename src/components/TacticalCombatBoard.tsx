@@ -472,7 +472,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [sharedStratagemChoice,setSharedStratagemChoice]=useState<{actorId:string;targetId:string}|null>(null);
   const [brutishShoveChoice,setBrutishShoveChoice]=useState<{actorId:string;targetId:string;feet:number}|null>(null);
   const [doubleShotChoice,setDoubleShotChoice]=useState<{actorId:string;firstId:string;weaponId:string}|null>(null);
-  const [specialFeatChoice,setSpecialFeatChoice]=useState<{actorId:string;key:'restoration'|'megaton'|'cackle'|'psi_burst';targetId?:string}|null>(null);
+  const [specialFeatChoice,setSpecialFeatChoice]=useState<{actorId:string;key:'restoration'|'megaton'|'cackle'|'psi_burst'|'psi_strikes';targetId?:string}|null>(null);
   const [impulseChoice,setImpulseChoice]=useState<{actorId:string;key:string}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null;infusion?:BlastInfusion;choosingInfusion?:boolean}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
@@ -1462,7 +1462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       return prev.map((c) => {
         let next = c;
-        if(c.id===actorId&&cost>0)next={...next,justUnleashed:false,psychicActionTaken:true};
+        if(c.id===actorId&&cost>0)next={...next,justUnleashed:false,justCastSpell:false,psychicActionTaken:true};
         if (c.id === actor.id && useTandem) {
           next = { ...next, tandemBonusAction: false };
         }
@@ -2062,6 +2062,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
     if(overdrive?.damageType&&overdrive.value)extraPackets.push({amount:overdrive.value*(isCrit?2:1),type:overdrive.damageType});
+    const psiStrike=attacker.conditions.find(c=>c.name==='Psi Strikes'&&c.weaponId===weapon.id);
+    if(psiStrike)extraPackets.push({amount:rollDie(6)*(isCrit?2:1),type:psiStrike.damageType??'force'});
     const eidolonBleedFormula=eidolonBleed(attacker,weapon,isCrit);
     if(eidolonBleedFormula)persistentOnHit.push({formula:eidolonBleedFormula,type:'bleed',category:'persistent'});
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
@@ -2889,7 +2891,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     spendActions(activeCombatant.id, cost,0,'ordinary',true);
     setSpellshape(null);
-    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,psychicCastThisTurn:true,justUnleashed:false}:c));
+    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,psychicCastThisTurn:true,justUnleashed:false,justCastSpell:true}:c));
 
     // Casting a spell reveals a hidden or undetected caster.
     setCombatants((prev) =>
@@ -2897,6 +2899,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
       )
     );
+    const stupefied=getConditionValue(activeCombatant,'Stupefied');
+    if(stupefied&&rollD20()<5+stupefied){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Stupefied flat check failed; spell disrupted.'});return;}
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
     const isManipulate = !spell.traits || spell.traits.includes('manipulate');
     if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
@@ -3690,7 +3694,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const reinforced=hasCondition(actor,'Reinforced')?1:0;
     return Math.max(0,Math.max(existing,value,reinforced)-reinforced);
   };
-  const innovationReady=(a:Combatant)=>/armor/i.test(a.playerSubclass??'')?!a.unarmored:/weapon/i.test(a.playerSubclass??'')?!!innovationWeapon(a):false;
+  const innovationReady=(a:Combatant)=>/armor/i.test(a.playerSubclass??'')?a.unarmored===false:/weapon/i.test(a.playerSubclass??'')?!!innovationWeapon(a):false;
   const finishUnstable=(a:Combatant)=>{
     const flat=rollD20(),res=unstableOutcome(flat);
     if(res.locked)setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,unstableLocked:true}:c));
@@ -3725,6 +3729,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damage=basicDamage(rollFormula(restorationDice(a.level)+'d4').total,degree);
     if(damage)applyDamageToCombatant(t.id,damage,mental?'mental':'bludgeoning',degree==='criticalFailure','Psi Burst',{magical:true,attackerId:a.id});
     pushLog({actorName:a.name,side:'pc',action:'Psi Burst',detail:t.name+' '+degreeLabel(degree)+' ('+damage+' damage).'});
+  };
+  const usePsiStrikes=(weaponId:string,mental:boolean)=>{
+    const a=activeCombatant;if(!a||a.psiStrikesRound===round||!a.justCastSpell&&!a.justUnleashed||!a.weapons.some(w=>w.id===weaponId&&weaponReady(a,w)))return;
+    setSpecialFeatChoice(null);setSpellshape(null);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,psiStrikesRound:round,justCastSpell:false,justUnleashed:false,conditions:addOrUpdateCondition(c.conditions,{name:'Psi Strikes',weaponId,damageType:mental?'mental':'force',...(hasCondition(a,'Unleashed Psyche')?{}:{durationRounds:1,expiresAt:'end' as const})})}:c));
   };
   const useCackle=(targetId:string)=>{
     const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===a?.id);
@@ -3768,6 +3777,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(key==='unleash_psyche'){
       const a=activeCombatant;if(!psycheAvailable(a))return;
       setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,justUnleashed:true,conditions:addOrUpdateCondition(c.conditions,{name:'Unleashed Psyche',durationRounds:2,expiresAt:'start'})}:c));pushLog({actorName:a.name,side:'pc',action:'Unleash Psyche',detail:'Unleashed for 2 rounds.'});return;
+    }
+    if(key==='psi_strikes'){
+      if(activeCombatant.psiStrikesRound===round||!activeCombatant.justCastSpell&&!activeCombatant.justUnleashed)return;
+      setSpecialFeatChoice({actorId:activeCombatant.id,key:'psi_strikes'});return;
     }
     if(key==='psi_burst'){
       if(!hasCondition(activeCombatant,'Unleashed Psyche')||activeCombatant.psiBurstRound===round||!canPay(activeCombatant,1)||selectedTarget?.side!=='enemy')return;
@@ -4813,7 +4826,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const splash = item.splashDamage ?? 0;
 
         if(!isBomb)spendActions(activeCombatant.id,0,1);
-        if(isBomb&&deg!=='criticalFailure'&&splash>0&&!(/bomber/i.test(activeCombatant.playerSubclass??'')))for(const other of combatants.filter(c=>!c.defeated&&c.id!==target.id&&auraDistance(c,target)<=5))applyDamageToCombatant(other.id,splash,dType,false,item.name+' Splash');
+        if(isBomb&&isHit&&splash>0&&!(/bomber/i.test(activeCombatant.playerSubclass??'')))for(const other of combatants.filter(c=>!c.defeated&&c.id!==target.id&&auraDistance(c,target)<=5))applyDamageToCombatant(other.id,splash,dType,false,item.name+' Splash');
 
         if (isHit) {
           const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
@@ -5315,7 +5328,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return {
             ...updated,
             actionsRemaining: baseActions,
-            psychicCastLastTurn:updated.psychicCastThisTurn,psychicCastThisTurn:false,psychicTurnStartActions:baseActions,psychicActionTaken:false,justUnleashed:false,
+            psychicCastLastTurn:updated.psychicCastThisTurn,psychicCastThisTurn:false,psychicTurnStartActions:baseActions,psychicActionTaken:false,justUnleashed:false,justCastSpell:false,
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
@@ -5361,7 +5374,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         if(hasCondition(before??c,'Overdrive')&&!hasCondition(c,'Overdrive')&&!hasCondition(c,'Overdrive Cooldown'))c={...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overdrive Cooldown',durationRounds:10,expiresAt:'start'})};
-        if(hasCondition(before??c,'Unleashed Psyche')&&(!hasCondition(c,'Unleashed Psyche')||hasCondition(c,'Unconscious')))c={...c,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(c.conditions,'Unleashed Psyche'),{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}),{name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'}),justUnleashed:false};
+        if(hasCondition(before??c,'Unleashed Psyche')&&(!hasCondition(c,'Unleashed Psyche')||hasCondition(c,'Unconscious')))c={...c,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(removeCondition(c.conditions,'Unleashed Psyche'),'Psi Strikes'),{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}),{name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'}),justUnleashed:false};
         return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
@@ -7200,6 +7213,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       {specialFeatChoice.key==='restoration'&&<>Searing Restoration: {combatants.filter(c=>!c.defeated&&c.side===activeCombatant.side&&auraDistance(c,activeCombatant)<=5).map(c=><button type="button" key={c.id} className="border rounded px-2 py-1" onClick={()=>useRestoration(c.id)}>{c.name}</button>)}</>}
                       {specialFeatChoice.key==='megaton'&&<>Megaton Strike <button type="button" className="border rounded px-2 py-1" onClick={()=>useMegaton(false)}>Normal</button><button type="button" disabled={activeCombatant.unstableLocked} className="border rounded px-2 py-1" onClick={()=>useMegaton(true)}>Unstable</button></>}
                       {specialFeatChoice.key==='psi_burst'&&<>Psi Burst <button type="button" className="border rounded px-2 py-1" onClick={()=>usePsiBurst(false)}>Bludgeoning</button><button type="button" className="border rounded px-2 py-1" onClick={()=>usePsiBurst(true)}>Mental</button></>}
+                      {specialFeatChoice.key==='psi_strikes'&&<>Psi Strikes: {activeCombatant.weapons.filter(w=>weaponReady(activeCombatant,w)).flatMap(w=>[false,true].map(mental=><button type="button" key={w.id+mental} className="border rounded px-2 py-1" onClick={()=>usePsiStrikes(w.id,mental)}>{w.name} ({mental?'mental':'force'})</button>))}</>}
                       {specialFeatChoice.key==='cackle'&&<>Cackle: {combatants.filter(c=>c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===activeCombatant.id).map(c=><button type="button" key={c.id} className="border rounded px-2 py-1" onClick={()=>useCackle(c.id)}>{c.name}</button>)}<span>Other sustained spells require manual resolution.</span></>}
                       <button type="button" className="border rounded px-2 py-1" onClick={()=>setSpecialFeatChoice(null)}>Cancel</button>
                     </div>}
