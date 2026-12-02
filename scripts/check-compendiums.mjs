@@ -22,6 +22,7 @@ for(const name of files){
   if(name==='creatures.json'){
    for(const pack of packs)if(!data.some(c=>c.id.startsWith(pack+':')))throw Error('Missing creature pack '+pack);
    for(const c of data)if(!c.name||![c.level,c.hp,c.ac,c.speed,c.perception,c.saves?.fortitude,c.saves?.reflex,c.saves?.will].every(Number.isFinite))throw Error('Invalid creature: '+c.id);
+   for(const c of data)if(c.intelligenceMod!==undefined&&!Number.isFinite(c.intelligenceMod))throw Error('Invalid Intelligence modifier: '+c.id);
   }else{
    for(const type of ['weapon','armor','shield','consumable','equipment'])if(!data.some(c=>c.type===type))throw Error('Missing gear category '+type);
    for(const c of data)if(!c.n||!Number.isFinite(c.l))throw Error('Invalid equipment: '+c.id);
