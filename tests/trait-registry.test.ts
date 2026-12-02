@@ -90,3 +90,14 @@ assert.deepEqual(effectTraitRequirements(normalizeTraits(['auditory','visual','l
 assert.equal(effectTraitRequirements(normalizeTraits(['sonic'],'effect'),{targetCanHearEffect:false}).length,0);
 assert.equal(effectTraitRequirements(normalizeTraits(['visual'],'effect'),{targetCanSeeEffect:true,targetCanHearEffect:false})[0].result,'met');
 console.log('Core projection, applicability, inventory-derived trait fixtures passed.');
+
+const fear=normalizeTraits(['fear'],'effect');
+assert.equal(fear.inputs.length,1);
+assert.deepEqual(fear.active.map(t=>t.id),['fear','emotion','mental']);
+assert.equal(fear.active.find(t=>t.id==='mental')?.impliedBy,'fear');
+assert.deepEqual(normalizeTraits(['emotion'],'effect').active.map(t=>t.id),['emotion','mental']);
+assert.deepEqual(normalizeTraits(['fear'],'weapon').active.map(t=>t.id),['fear']);
+assert.deepEqual(normalizeTraits(['fear'],'feat').active.map(t=>t.id),['fear']);
+assert.equal(planTraitInheritance([{sourceId:'fear',scope:'effect',traits:['fear']}],'remaster').dispatch.find(d=>d.capability==='effect-immunity')?.causes.length,3);
+assert.equal(normalizeTraits(['frightened'],'effect').active.length,0); // condition name is not an effect trait
+console.log('RAW same-subject trait implications passed.');
