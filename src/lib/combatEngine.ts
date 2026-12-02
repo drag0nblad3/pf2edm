@@ -938,6 +938,7 @@ export function initializeEncounterWithExploration(
       focusPointsMax: pc.focusPointsMax,
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
+      daily: pc.daily ? { ...pc.daily } : undefined,
       feats: [...pc.feats],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,

@@ -36,6 +36,7 @@ import {
   SessionModule,
   SkillKey,
   SpellcasterProfile,
+  DailyResources,
 } from '../types/pf2e';
 import {
   RestClock,
@@ -49,6 +50,7 @@ import {
   treatWoundsCooldown,
 } from '../lib/restTracking';
 import { refreshSlots, slotSummary } from '../lib/spellcasting';
+import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   degreeLabel,
@@ -186,6 +188,7 @@ interface SavedSessionProgress {
   partyHp: Record<string, number>;
   partyFocus: Record<string, number>;
   partyCasters?: Record<string, SpellcasterProfile[]>;
+  partyDaily?: Record<string, DailyResources>;
   restClock?: RestClock;
   hotspotResults: Record<string, string>;
   convTurnId: string | null;
@@ -369,6 +372,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const [partyCasters, setPartyCasters] = useState<Record<string, SpellcasterProfile[]>>(() =>
     Object.fromEntries(party.map((p) => [p.id, reconcileCasters(p.spellcasters, savedProgress?.partyCasters?.[p.id])]))
   );
+  // Staff charges, versatile vials, prepared tactics, Familiar Focus (reset at daily preparations)
+  const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
+    Object.fromEntries(party.map((p) => [p.id, ensureDailyResources({ ...p, daily: savedProgress?.partyDaily?.[p.id] ?? p.daily })]))
+  );
   // In-game time since the session began (a session starts after daily preparations)
   const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
   const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(null);
@@ -496,6 +503,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         partyHp,
         partyFocus,
         partyCasters,
+        partyDaily,
         restClock,
         hotspotResults,
         convTurnId,
@@ -527,6 +535,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     partyHp,
     partyFocus,
     partyCasters,
+    partyDaily,
     restClock,
     hotspotResults,
     convTurnId,
@@ -786,9 +795,32 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       }
       return next;
     });
+    const vialers = party.filter((p) => {
+      const v = partyDaily[p.id]?.vials;
+      return v && v.current < v.max;
+    });
+    if (vialers.length) {
+      setPartyDaily((prev) => {
+        const next = { ...prev };
+        for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
+        return next;
+      });
+    }
     playSfx('heal');
-    const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}Shields repaired.`;
+    const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}${
+      vialers.length ? `${vialers.map((p) => p.name).join(', ')} gather 2 versatile vials. ` : ''
+    }Shields repaired.`;
     setRestClock((c) => takeShortRest(c, line));
+    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+  };
+
+  /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
+  const handleFamiliarFocus = (pc: CharacterSheet) => {
+    if (!familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day)) return;
+    setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
+    setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
+    const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
+    setRestClock((c) => ({ ...c, log: [{ at: c.totalMinutes, day: c.day, kind: 'note' as const, text: line }, ...c.log].slice(0, 40) }));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
@@ -809,6 +841,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setPartyCasters((prev) =>
       Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
     );
+    setPartyDaily((prev) => Object.fromEntries(party.map((p) => [p.id, refreshDailyResources({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }, prev[p.id])])));
+    if (party.some((p) => partyDaily[p.id]?.vials)) summary.push('Versatile vials refilled.');
+    if (party.some((p) => partyDaily[p.id]?.staff)) summary.push('Prepared staves recharged.');
     if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
     if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
     const nextDay = restClock.day + 1;
@@ -825,6 +860,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
       return next;
     });
+    setPartyDaily((prev) => {
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(patches)) if (patch.daily) next[id] = patch.daily;
+      return next;
+    });
     for (const [id, patch] of Object.entries(patches)) {
       const pc = party.find((p) => p.id === id);
       if (!pc || !onUpdateCharacter) continue;
@@ -834,6 +874,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         spellcasters: patch.spellcasters.map(refreshSlots),
         feats: patch.feats,
         companions: patch.companions ?? pc.companions,
+        daily: patch.daily ?? pc.daily,
       });
     }
     setDailyPrep(null);
@@ -1378,7 +1419,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
       {dailyPrep && (
         <DailyPreparationsPanel
-          characters={party.map((p) => ({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }))}
+          characters={party.map((p) => ({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters, daily: partyDaily[p.id] }))}
           mode="daily"
           restSummary={dailyPrep.summary}
           onSave={handleSaveDailyPrep}
@@ -1464,6 +1505,27 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       Focus: {partyFocus[pc.id] ?? pc.focusPointsMax}/{pc.focusPointsMax}
                     </div>
                   )}
+                  {partyDaily[pc.id]?.staff && (
+                    <div className="text-[10px] text-[#9CA3AF]">
+                      {partyDaily[pc.id].staff!.name}: {partyDaily[pc.id].staff!.charges}/{partyDaily[pc.id].staff!.maxCharges} charges
+                    </div>
+                  )}
+                  {partyDaily[pc.id]?.vials && (
+                    <div className="text-[10px] text-[#9CA3AF]">
+                      Vials: {partyDaily[pc.id].vials!.current}/{partyDaily[pc.id].vials!.max}
+                    </div>
+                  )}
+                  {familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day) &&
+                    (partyFocus[pc.id] ?? pc.focusPointsMax) < pc.focusPointsMax && (
+                      <button
+                        type="button"
+                        onClick={() => handleFamiliarFocus(pc)}
+                        className="w-full py-1.5 min-h-[34px] rounded bg-[#7C8CF0]/15 text-[#9DB4FF] font-medium cursor-pointer"
+                        title="Once per day, the familiar uses 2 actions to restore 1 Focus Point"
+                      >
+                        Familiar Focus (+1 Focus Point)
+                      </button>
+                    )}
                   {casters.map((sc, i) => {
                     const slots = slotSummary(sc);
                     if (slots.length === 0) return null;
@@ -2367,6 +2429,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 currentHp: partyHp[p.id] ?? p.maxHp,
                 focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
+                daily: partyDaily[p.id],
                 consumables: combinedConsumables,
               };
             })}
@@ -2376,6 +2439,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
+              if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
               }

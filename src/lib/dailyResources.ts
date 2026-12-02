@@ -1,0 +1,222 @@
+/**
+ * Daily-preparation resources beyond spell slots, and what the familiar's chosen abilities
+ * actually do:
+ *
+ * - Familiar abilities: Spell Battery (an extra slot 3 ranks below your highest), Cantrip
+ *   Connection (an extra prepared cantrip, see cantripLimit), Familiar Focus (once a day,
+ *   +1 Focus Point), Tough / Fast Movement / Darkvision on the familiar's own stats.
+ * - Staves: prepare one staff a day; it gets charges equal to your highest spell slot rank.
+ *   Casting a spell from it costs charges equal to the spell's rank (cantrips are free).
+ * - Alchemist versatile vials: 2 + Intelligence modifier each day; 2 more per 10 minutes
+ *   of exploration, up to that maximum. Quick Alchemy spends one.
+ * - Commander tactics: prepare 3 tactics from the folio (4 at 7th, 5 at 15th, 6 at 19th).
+ */
+import type { CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
+import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
+import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
+
+// ---------------------------------------------------------------------------
+// Familiar abilities
+// ---------------------------------------------------------------------------
+
+export function familiarOf(pc: Pick<CharacterSheet, 'companions'>): CompanionProfile | undefined {
+  return (pc.companions ?? []).find((c) => c.kind === 'familiar');
+}
+
+export function hasFamiliarAbility(pc: Pick<CharacterSheet, 'companions'>, name: string): boolean {
+  const n = normalizeRulesName(name);
+  return (familiarOf(pc)?.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === n);
+}
+
+/** Takes the Spell Battery slot back out of a caster. */
+export function removeSpellBattery(sc: SpellcasterProfile): SpellcasterProfile {
+  const r = sc.batterySlotRank;
+  if (!r) return sc;
+  const slotsMax = { ...sc.slotsMax, [r]: Math.max(0, (sc.slotsMax[r] ?? 0) - 1) };
+  const slotsUsed = { ...sc.slotsUsed, [r]: Math.min(sc.slotsUsed?.[r] ?? 0, slotsMax[r]) };
+  const next: SpellcasterProfile = { ...sc, slotsMax, slotsUsed, batterySlotRank: undefined };
+  return isPreparedCaster(next) && next.preparedSlots ? ensurePreparedSlots(next) : next;
+}
+
+function canUseBattery(sc: SpellcasterProfile): boolean {
+  if (sc.castingType === 'innate') return false;
+  const ranks = slotRanks(sc);
+  return (ranks[ranks.length - 1] ?? 0) >= 4;
+}
+
+/** The rank Spell Battery adds a slot at for this caster (3 below the highest), or null. */
+export function spellBatteryRank(sc: SpellcasterProfile): number | null {
+  if (!canUseBattery(sc)) return null;
+  const ranks = slotRanks(sc);
+  return ranks[ranks.length - 1] - 3;
+}
+
+function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
+  const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
+  const has = (n: string) => (fam.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === normalizeRulesName(n));
+  const hpBonus = has('Tough') ? 2 * Math.max(1, masterLevel) : 0;
+  const maxHp = fam.maxHp - base.hpBonus + hpBonus;
+  const speedFt = has('Fast Movement') ? Math.max(base.speedFt, 40) : base.speedFt;
+  const vision = has('Darkvision') ? 'darkvision' : base.vision;
+  return { ...fam, baseStats: { speedFt: base.speedFt, vision: base.vision, hpBonus }, maxHp, speedFt, vision };
+}
+
+/**
+ * Applies the familiar's chosen abilities to the character: the Spell Battery slot on the
+ * first caster that can cast 4th-rank spells, and Tough / Fast Movement / Darkvision on the
+ * familiar. Safe to call repeatedly; it undoes yesterday's effects first.
+ */
+export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
+  // Which caster gets the Spell Battery slot, and at what rank (judged without the battery).
+  const bare = pc.spellcasters.map(removeSpellBattery);
+  const idx = hasFamiliarAbility(pc, 'Spell Battery') ? bare.findIndex(canUseBattery) : -1;
+  const rank = idx >= 0 ? spellBatteryRank(bare[idx]) : null;
+  const spellcasters = pc.spellcasters.map((sc, i) => {
+    if (i === idx && sc.batterySlotRank === rank) return sc; // already there: keep what's prepared in it
+    const without = bare[i];
+    if (i !== idx || rank === null) return sc.batterySlotRank ? without : sc;
+    const added: SpellcasterProfile = { ...without, slotsMax: { ...without.slotsMax, [rank]: (without.slotsMax[rank] ?? 0) + 1 }, batterySlotRank: rank };
+    return isPreparedCaster(added) ? ensurePreparedSlots(added) : added;
+  });
+  const companions = pc.companions?.map((c) => (c.kind === 'familiar' ? applyFamiliarStats(c, pc.level) : c));
+  return { ...pc, spellcasters, ...(companions ? { companions } : {}) };
+}
+
+/** Familiar Focus is available today (familiar has it, the PC has a focus pool, not used yet). */
+export function familiarFocusAvailable(pc: CharacterSheet, daily: DailyResources | undefined, day: number): boolean {
+  return (pc.focusPointsMax ?? 0) > 0 && hasFamiliarAbility(pc, 'Familiar Focus') && daily?.familiarFocusDay !== day;
+}
+
+// ---------------------------------------------------------------------------
+// Staves
+// ---------------------------------------------------------------------------
+
+/** A staff gets charges equal to your highest-rank spell slot (none without spell slots). */
+export function staffChargesFor(pc: Pick<CharacterSheet, 'spellcasters'>): number {
+  let top = 0;
+  for (const sc of pc.spellcasters ?? []) {
+    if (sc.castingType === 'innate') continue;
+    const ranks = slotRanks(sc);
+    top = Math.max(top, ranks[ranks.length - 1] ?? 0);
+  }
+  return top;
+}
+
+const stripStaffName = (s: string) =>
+  normalizeRulesName(s)
+    .replace(/\((lesser|greater|major|true)\)/g, ' $1 ')
+    .replace(/[^a-z ]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+
+/** Staves in the character's equipment that the compendium knows. */
+export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumStaff[] {
+  const out: CompendiumStaff[] = [];
+  const all = listStaves();
+  for (const item of pc.equipment ?? []) {
+    if (!/staff|stave/i.test(item)) continue;
+    const name = item.replace(/\s*[x×]\s*\d+$/i, '').replace(/^\d+\s*[x×]?\s*/, '').trim();
+    const hit = lookupStaff(name) ?? all.find((s) => stripStaffName(s.n) === stripStaffName(name));
+    if (hit && !out.includes(hit)) out.push(hit);
+  }
+  return out;
+}
+
+export function prepareStaff(pc: Pick<CharacterSheet, 'spellcasters'>, staffName: string | null): DailyResources['staff'] {
+  if (!staffName) return undefined;
+  const max = staffChargesFor(pc);
+  return { name: staffName, charges: max, maxCharges: max };
+}
+
+// ---------------------------------------------------------------------------
+// Alchemist vials
+// ---------------------------------------------------------------------------
+
+export function isAlchemist(pc: Pick<CharacterSheet, 'className'>): boolean {
+  return pc.className.toLowerCase() === 'alchemist';
+}
+
+/** Versatile vials per day: 2 + Intelligence modifier. */
+export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'>): number {
+  return isAlchemist(pc) ? Math.max(0, 2 + (pc.attributes?.int ?? 0)) : 0;
+}
+
+/** 10 minutes of exploration gathers 2 vials, up to the maximum. */
+export function regainVials(daily: DailyResources | undefined, minutes = 10): DailyResources | undefined {
+  if (!daily?.vials) return daily;
+  const gain = 2 * Math.floor(minutes / 10);
+  return { ...daily, vials: { ...daily.vials, current: Math.min(daily.vials.max, daily.vials.current + gain) } };
+}
+
+// ---------------------------------------------------------------------------
+// Commander tactics
+// ---------------------------------------------------------------------------
+
+export function isCommander(pc: Pick<CharacterSheet, 'className'>): boolean {
+  return pc.className.toLowerCase() === 'commander';
+}
+
+/** Tactics prepared each day: 3, 4 at 7th (Expert Tactician), 5 at 15th, 6 at 19th. */
+export function preparedTacticLimit(level: number): number {
+  return level >= 19 ? 6 : level >= 15 ? 5 : level >= 7 ? 4 : 3;
+}
+
+/** Tactics in the folio: 5, plus 2 at 7th, 15th and 19th. */
+export function folioSize(level: number): number {
+  return 5 + [7, 15, 19].filter((l) => level >= l).length * 2;
+}
+
+/** Tactics the sheet already names (Pathbuilder lists them among specials or feats). */
+function tacticsOnSheet(pc: CharacterSheet): string[] {
+  const names = [...(pc.specials ?? []), ...(pc.feats ?? []).map((f) => f.name)];
+  const out: string[] = [];
+  for (const n of names) {
+    const hit = lookupTactic(n) ?? lookupTactic(n.replace(/!$/, '') + '!');
+    if (hit && !out.includes(hit.n)) out.push(hit.n);
+  }
+  return out;
+}
+
+export const ALL_TACTICS = listTactics();
+
+// ---------------------------------------------------------------------------
+// Whole-day state
+// ---------------------------------------------------------------------------
+
+/** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
+export function ensureDailyResources(pc: CharacterSheet): DailyResources {
+  const d: DailyResources = { ...(pc.daily ?? {}) };
+  const vmax = vialMax(pc);
+  if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
+  else delete d.vials;
+  if (isCommander(pc)) {
+    if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
+    if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
+  }
+  if (d.staff) {
+    const max = staffChargesFor(pc);
+    if (d.staff.maxCharges !== max) d.staff = { ...d.staff, maxCharges: max, charges: Math.min(d.staff.charges, max) };
+  }
+  return d;
+}
+
+/** After a night's rest: vials and staff charges come back. */
+export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
+  const d = ensureDailyResources({ ...pc, daily });
+  if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
+  if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
+  return d;
+}
+
+/** Spends staff charges for casting a spell of `rank` (cantrips cost nothing). */
+export function spendStaffCharges(daily: DailyResources | undefined, rank: number): DailyResources | undefined {
+  if (!daily?.staff || rank <= 0) return daily;
+  return { ...daily, staff: { ...daily.staff, charges: Math.max(0, daily.staff.charges - rank) } };
+}
+
+export function spendVial(daily: DailyResources | undefined): DailyResources | undefined {
+  if (!daily?.vials || daily.vials.current <= 0) return daily;
+  return { ...daily, vials: { ...daily.vials, current: daily.vials.current - 1 } };
+}

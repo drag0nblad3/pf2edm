@@ -40,6 +40,7 @@ import {
   SaveKey,
   SpellEntry,
   SpellcasterProfile,
+  DailyResources,
   WeaponAttack,
 } from '../types/pf2e';
 import {
@@ -99,6 +100,8 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
+import { spendStaffCharges, spendVial } from '../lib/dailyResources';
+import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
 import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
@@ -367,6 +370,8 @@ export interface CombatCompletionPayload {
   spellcastersByPc?: Record<string, SpellcasterProfile[]>;
   /** Focus Points left after the fight. */
   focusByPc?: Record<string, number>;
+  /** Staff charges, vials and other daily resources left after the fight. */
+  dailyByPc?: Record<string, DailyResources>;
 }
 
 interface TacticalCombatBoardProps {
@@ -2269,6 +2274,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? { ...c, spellcasters: expendSlot(c.spellcasters ?? [], castChoice.option, castChoice.rank) }
             : c
         )
+      );
+    } else if (castChoice && castChoice.option.kind === 'staff') {
+      const cost = castChoice.option.staffCost ?? 0;
+      if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
+      setCombatants((prev) =>
+        prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendStaffCharges(c.daily, cost) } : c))
       );
     } else if (!castChoice && !spell.isCantrip && !spell.isInnate && sc) {
       const used = sc.slotsUsed[spell.rank] ?? 0;
@@ -4847,16 +4858,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const survivingHp: Record<string, number> = {};
     const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
     const focusByPc: Record<string, number> = {};
+    const dailyByPc: Record<string, DailyResources> = {};
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
         if (c.spellcasters) spellcastersByPc[c.sourceCharacterId] = c.spellcasters;
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
+        if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
       }
     }
     onComplete({
       spellcastersByPc,
       focusByPc,
+      dailyByPc,
       victory: battleOutcome === 'victory',
       rounds: round,
       survivingHp,
@@ -6324,6 +6338,73 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            {activeCombatant.daily?.vials && (
+                              <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs">
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-semibold text-[#F3F4F6]">
+                                    Versatile vials{' '}
+                                    <span className="font-mono text-[#62C38E]">
+                                      {activeCombatant.daily.vials.current}/{activeCombatant.daily.vials.max}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-[#9CA3AF]">Quick Alchemy (1◆) spends a vial to make an alchemical item or quick vial.</div>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={activeActionsRemaining < 1 || activeCombatant.daily.vials.current <= 0}
+                                  onClick={() => {
+                                    spendActions(activeCombatant.id, 1);
+                                    setCombatants((prev) =>
+                                      prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendVial(c.daily) } : c))
+                                    );
+                                    pushLog({
+                                      actorName: activeCombatant.name,
+                                      side: 'pc',
+                                      action: 'Quick Alchemy (1◆)',
+                                      detail: `Spent a versatile vial (${(activeCombatant.daily?.vials?.current ?? 1) - 1} left). Use the bomb or item it made with Adjudicate.`,
+                                    });
+                                  }}
+                                  className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold bg-[#62C38E]/20 text-[#62C38E] hover:bg-[#62C38E] hover:text-[#11141B] disabled:opacity-35 cursor-pointer"
+                                >
+                                  Quick Alchemy
+                                </button>
+                              </div>
+                            )}
+                            {(activeCombatant.daily?.preparedTactics ?? []).map((name) => {
+                              const tactic = lookupTactic(name);
+                              const cost = tactic && /^[123]$/.test(tactic.a) ? Number(tactic.a) : tactic?.a === 'f' ? 0 : 1;
+                              return (
+                                <div key={`tactic-${name}`} className="flex items-stretch gap-1">
+                                  <button
+                                    type="button"
+                                    {...longPressProps(() => ({
+                                      title: name,
+                                      subtitle: `Tactic${tactic?.t.length ? ` · ${tactic.t.join(', ')}` : ''}`,
+                                      badge: tactic ? (tactic.a === 'f' ? 'Free' : tactic.a === 'r' ? 'Reaction' : `${tactic.a}◆`) : undefined,
+                                      accent: 'blue',
+                                      sections: [{ heading: 'Rules', body: tactic?.d ?? 'Prepared tactic.' }],
+                                    }))}
+                                    disabled={activeActionsRemaining < cost}
+                                    onClick={() => {
+                                      if (cost > 0) spendActions(activeCombatant.id, cost);
+                                      pushLog({
+                                        actorName: activeCombatant.name,
+                                        side: 'pc',
+                                        action: `${name}${cost ? ` (${cost}◆)` : ''}`,
+                                        detail: `Tactic signalled. ${(tactic?.d ?? '').slice(0, 220)}`,
+                                      });
+                                    }}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-[#7C8CF0]/35 text-xs cursor-pointer disabled:opacity-40"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-[#F3F4F6] truncate">{name}</span>
+                                      <span className="font-mono text-[#9DB4FF] shrink-0">{tactic?.a ?? ''} · tactic</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{tactic?.d ?? ''}</div>
+                                  </button>
+                                </div>
+                              );
+                            })}
                             {activeFeats.length > 5 && (
                               <CombatActionFilter
                                 query={actionQuery}
@@ -6335,7 +6416,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               />
                             )}
                             {activeFeats.length === 0 ? (
-                              <p className="text-xs text-[#9CA3AF]">
+                              activeCombatant.daily?.vials || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
                                 No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
                               </p>
                             ) : visibleFeats.length === 0 ? (
@@ -6393,6 +6474,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 {(activeCombatant.focusPointsMax ?? 0) > 0 && (
                                   <span className="tabular-nums">Focus {activeCombatant.focusPointsCurrent ?? 0}/{activeCombatant.focusPointsMax}</span>
                                 )}
+                                {activeCombatant.daily?.staff && (
+                                  <span className="tabular-nums">
+                                    {activeCombatant.daily.staff.name}: {activeCombatant.daily.staff.charges}/{activeCombatant.daily.staff.maxCharges} charges
+                                  </span>
+                                )}
                               </div>
                             )}
                             {castOptions.length === 0 ? (
@@ -6414,6 +6500,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     ? 'Focus'
                                     : opt.kind === 'innate'
                                     ? 'Innate'
+                                    : opt.kind === 'staff'
+                                    ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
                                     ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} prep`
                                     : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;

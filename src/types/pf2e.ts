@@ -153,6 +153,22 @@ export interface SpellcasterProfile {
   fontSpell?: 'heal' | 'harm';
   /** Number of Divine Font slots, included in slotsMax at the highest rank. */
   fontSlots?: number;
+  /** Rank of the extra slot from the familiar's Spell Battery (included in slotsMax). */
+  batterySlotRank?: number;
+}
+
+/** Resources set at daily preparations that aren't spell slots. */
+export interface DailyResources {
+  /** The staff prepared today and its charges. */
+  staff?: { name: string; charges: number; maxCharges: number };
+  /** Alchemist versatile vials. */
+  vials?: { current: number; max: number };
+  /** Commander: tactics in the folio. */
+  folio?: string[];
+  /** Commander: tactics prepared today. */
+  preparedTactics?: string[];
+  /** Rest-clock day on which the familiar last used Familiar Focus. */
+  familiarFocusDay?: number;
 }
 
 export interface ImportedFeat {
@@ -273,6 +289,8 @@ export interface CompanionProfile {
   specialAbilities?: string[];
   /** Familiars: abilities chosen at today's daily preparations (familiar and master abilities). */
   dailyAbilities?: string[];
+  /** Speed and vision before today's familiar abilities, and the HP that Tough currently adds. */
+  baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;
   portraitUrl?: string;
 }
@@ -345,6 +363,8 @@ export interface CharacterSheet {
   backgroundSummary: string;
   personalHooks: string;
   companions?: CompanionProfile[];
+  /** Staff, vials, tactics and other daily-preparation resources. */
+  daily?: DailyResources;
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
@@ -569,6 +589,7 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
   abilities?: EnemyAbility[];

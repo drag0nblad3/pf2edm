@@ -10,8 +10,8 @@
  * - Cantrips are at will and heighten to half your level; focus spells cost a Focus Point;
  *   innate spells are tracked by the GM.
  */
-import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
-import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
+import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
+import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -222,7 +222,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff';
 
 export interface CastRankChoice {
   rank: number;
@@ -232,7 +232,7 @@ export interface CastRankChoice {
 export interface CastOption {
   key: string;
   kind: CastKind;
-  /** Index into the combatant's spellcasters; -1 for focus spells. */
+  /** Index into the combatant's spellcasters (for DC and attack); -1 for focus spells. */
   casterIndex: number;
   /** The spell at its default cast rank (heightened). */
   spell: SpellEntry;
@@ -245,6 +245,8 @@ export interface CastOption {
   /** Total prepared copies (prepared casters). */
   prepared?: number;
   isSignature?: boolean;
+  /** Staff spells: charges this casting costs. */
+  staffCost?: number;
   usable: boolean;
 }
 
@@ -253,6 +255,7 @@ export interface CasterLike {
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
   focusPointsCurrent?: number;
+  daily?: DailyResources;
 }
 
 export function buildCastOptions(pc: CasterLike): CastOption[] {
@@ -341,6 +344,37 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       });
     }
   });
+
+  // Spells from today's prepared staff: spend charges equal to the spell's rank.
+  const staffState = pc.daily?.staff;
+  const staff = staffState ? lookupStaff(staffState.name) : undefined;
+  if (staff && staffState) {
+    const casters = pc.spellcasters ?? [];
+    let best = -1;
+    casters.forEach((sc, i) => {
+      if (sc.castingType !== 'innate' && (best < 0 || sc.spellDC > casters[best].spellDC)) best = i;
+    });
+    const sc = best >= 0 ? casters[best] : undefined;
+    for (const entry of staff.sp) {
+      const base = sc
+        ? findOrResolveSpell({ ...sc, spells: [] }, entry.n, pc.level)
+        : resolveSpellEntry(entry.n, entry.r, 'arcane', pc.level);
+      const isCantrip = entry.r === 0;
+      const spell = isCantrip ? base : heightenSpell(base, entry.r);
+      const cost = isCantrip ? 0 : entry.r;
+      out.push({
+        key: `st-${normalizeRulesName(entry.n)}-${entry.r}`,
+        kind: 'staff',
+        casterIndex: best,
+        spell: { ...spell, id: `${spell.id}-staff-${entry.r}` },
+        ranks: [],
+        defaultRank: isCantrip ? null : entry.r,
+        remaining: isCantrip ? Infinity : Math.floor(staffState.charges / cost),
+        staffCost: cost,
+        usable: staffState.charges >= cost,
+      });
+    }
+  }
 
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
