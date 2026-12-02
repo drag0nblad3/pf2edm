@@ -101,6 +101,7 @@ import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
+import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
 import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
@@ -438,6 +439,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [songPicks,setSongPicks]=useState<Record<string,string[]>>({});
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -1142,6 +1144,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   // Arm explicitly, then consume only on a valid trigger. Guard against multiple batched checks before React commits.
   const luckSpentRef=useRef(new Set<string>());
+  const magicSpentRef=useRef(new Map<string,string>());
+  const magicReactionBonus=(actor:Combatant,magical:boolean,existingCirc:number)=>{
+    if(!magical||actor.side!=='pc')return 0;
+    const key=round+':'+turnOwner.id+':'+actor.id;
+    const prior=magicSpentRef.current.get(key);
+    if(hasCondition(actor,'Ancient Blood')||prior==='Call on Ancient Blood')return 1;
+    if(prior||existingCirc>=1||!magicDefenseReady(actor,magical))return 0;
+    const defense=actor.armedMagicDefense!;magicSpentRef.current.set(key,defense);
+    setCombatants(prev=>prev.map(c=>c.id!==actor.id?c:{...c,reactionAvailable:false,armedMagicDefense:undefined,conditions:defense==='Call on Ancient Blood'?addOrUpdateCondition(c.conditions,{name:'Ancient Blood',durationRounds:1,expiresAt:'end',expiresOnId:turnOwner.id}):c.conditions}));
+    pushLog({actorName:actor.name,side:'pc',action:defense+' (reaction)',detail:'+1 circumstance to '+(defense==='Call on Ancient Blood'?'magical saves until end of this turn.':'the triggering magical save.')});return 1;
+  };
   const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will')=>{
     const first=rollD20(),degree=evaluateDegreeOfSuccess(first,first+mod,dc);
     const name=luckEligible(actor,kind,degree,save);
@@ -3251,7 +3264,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const saveContext={...heritageSaveContext(spell.traits??[],activeCombatant.traits??[],spell.conditionApplied?.name),fear:isFear};
-      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion')),illusionSenseBonus(foe.feats,!!saveContext.illusion,saveKey==='will'?'will':'other')) + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const baseCirc=Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion')),illusionSenseBonus(foe.feats,!!saveContext.illusion,saveKey==='will'?'will':'other'));
+      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(baseCirc,magicReactionBonus(foe,true,baseCirc)) + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = foe.side==='pc'?rollWithAncestryLuck(foe,saveMod,spellDC,'save',saveKey):rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, saveContext);
@@ -3693,6 +3707,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
+  const ancestryTargetInRange=(actor:Combatant,target:Combatant)=>!target.defeated&&target.side!==actor.side&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)<=30&&!checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked;
+  const songTargets=combatants.filter(c=>activeCombatant&&ancestryTargetInRange(activeCombatant,c)&&!hasCondition(c,'Deafened')&&!hasCondition(c,'Goblin Song Immunity'));
+  const songLimit=goblinSongLimit(activeCombatant?.skillRanks?.performance??0);
+  const songSelected=(songPicks[activeCombatant?.id??'']??[]).filter(id=>songTargets.some(c=>c.id===id)).slice(0,songLimit);
+  const useGoblinSong=()=>{
+    const actor=activeCombatant;if(!actor||actor.side!=='pc'||activeActionsRemaining<1||cannotAct(actor)||!hasAncestryFeat(actor.feats,'Goblin Song'))return;
+    const targets=songTargets.filter(c=>songSelected.includes(c.id));if(!targets.length)return;
+    spendActions(actor.id,1);const mod=getEffectiveSkill(actor,'performance');
+    const nat=targets.length===1?rollWithAncestryLuck(actor,mod,10+getEffectiveSave(targets[0],'will'),'skill'):rollD20();
+    const results=targets.map(c=>({c,degree:evaluateDegreeOfSuccess(nat,nat+mod,10+getEffectiveSave(c,'will'))}));
+    setCombatants(prev=>prev.map(c=>{const hit=results.find(x=>x.c.id===c.id);if(!hit)return c;const effect=goblinSongOutcome(hit.degree,actor.id);return effect?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c;}));
+    pushLog({actorName:actor.name,side:'pc',action:'Goblin Song (1◆)',detail:results.map(x=>x.c.name+': '+degreeLabel(x.degree)).join(' · ')});
+    setSongPicks(prev=>({...prev,[actor.id]:[]}));
+  };
+  const useJinx=()=>{
+    const actor=activeCombatant,target=selectedTarget;if(!actor||!target||actor.side!=='pc'||activeActionsRemaining<2||cannotAct(actor)||!ancestryActionReady(actor.heritage,actor.daily,'Jinx')||!ancestryTargetInRange(actor,target)||hasCondition(target,'Jinx Immunity'))return;
+    const vis=getTargetVisibilityState(actor,target,encounter,tileMap,lightSources,darknessZones);if(vis.state==='hidden')return;
+    const dc=jinxDC(actor);if(dc<=0)return;
+    spendActions(actor.id,2);setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,daily:spendAncestryAction(c.daily,'Jinx')}:c));
+    if(vis.state==='concealed'&&rollD20()<5){pushLog({actorName:actor.name,side:'pc',action:'Jinx',detail:'Failed the concealment flat check; daily use spent.'});return;}
+    const mod=getEffectiveSave(target,'will'),nat=rollD20(),degree=evaluateDegreeOfSuccess(nat,nat+mod,dc);
+    setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,jinxOutcome(degree,actor.id))}:c));
+    pushLog({actorName:actor.name,side:'pc',action:'Jinx (2◆)',detail:target.name+' Will save: '+degreeLabel(degree)});
+  };
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
   ) => {
@@ -5334,8 +5372,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const persistentVictimIds: string[] = [];
             for (const pc of victims) {
               const save=ab.saveType??'reflex';
-              const saveContext=heritageSaveContext([],activeCombatant.traits??[],ab.conditionApplied?.name);
-              const saveMod = getEffectiveSave(pc,save)+heritageSaveBonus(pc.heritage,saveContext);
+              const abilityTraits='traits' in ab&&Array.isArray(ab.traits)?ab.traits.filter((t):t is string=>typeof t==='string'):[];
+              const saveContext=heritageSaveContext(abilityTraits,activeCombatant.traits??[],ab.conditionApplied?.name);
+              const baseCirc=heritageSaveBonus(pc.heritage,saveContext);
+              const saveMod = getEffectiveSave(pc,save)+Math.max(baseCirc,magicReactionBonus(pc,explicitMagicalTraits(abilityTraits),baseCirc));
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??17,'save',save);
               const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??17),saveContext);
               const base = rollFormula(ab.damageFormula ?? '2d6').total;
@@ -5413,8 +5453,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if (pc) {
               const save=ab.saveType??'will';
               const fear=ab.conditionApplied.name==='Frightened';
-              const saveContext={...heritageSaveContext([],activeCombatant.traits??[],ab.conditionApplied.name),fear,emotion:fear};
-              const saveMod = getEffectiveSave(pc,save)+Math.max(ancestryEmotionSaveBonus(pc.feats,fear),heritageSaveBonus(pc.heritage,saveContext));
+              const abilityTraits='traits' in ab&&Array.isArray(ab.traits)?ab.traits.filter((t):t is string=>typeof t==='string'):[];
+              const saveContext={...heritageSaveContext(abilityTraits,activeCombatant.traits??[],ab.conditionApplied.name),fear:fear||abilityTraits.includes('fear'),emotion:fear||abilityTraits.includes('emotion')};
+              const baseCirc=Math.max(ancestryEmotionSaveBonus(pc.feats,!!saveContext.emotion),heritageSaveBonus(pc.heritage,saveContext));
+              const saveMod = getEffectiveSave(pc,save)+Math.max(baseCirc,magicReactionBonus(pc,explicitMagicalTraits(abilityTraits),baseCirc));
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??16,'save',save);
               const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??16),saveContext);
               const failed = deg === 'failure' || deg === 'criticalFailure';
@@ -7047,6 +7089,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            {hasAncestryFeat(activeCombatant.feats,'Goblin Song')&&<div className="p-2 rounded border border-white/15 space-y-1 text-xs"><strong>Goblin Song · 1◆</strong><p>Choose up to {songLimit} enemies within 30 ft that can hear you.</p><div className="flex flex-wrap gap-1">{songTargets.map(c=><button type="button" key={c.id} disabled={!songSelected.includes(c.id)&&songSelected.length>=songLimit} aria-pressed={songSelected.includes(c.id)} onClick={()=>setSongPicks(prev=>({...prev,[activeCombatant.id]:songSelected.includes(c.id)?songSelected.filter(id=>id!==c.id):[...songSelected,c.id]}))} className={'px-2 py-1 rounded border '+(songSelected.includes(c.id)?'border-[#E5B85C] bg-[#D4A24C]/20':'border-white/15')}>{c.name}</button>)}</div><button type="button" disabled={!songSelected.length||activeActionsRemaining<1} onClick={useGoblinSong} className="w-full p-2 rounded bg-white/10 disabled:opacity-40">Sing ({songSelected.length}/{songLimit})</button></div>}
+                            {activeCombatant.heritage?.toLowerCase()==='jinxed halfling'&&<button type="button" disabled={activeActionsRemaining<2||!ancestryActionReady(activeCombatant.heritage,activeCombatant.daily,'Jinx')||!selectedTarget||!ancestryTargetInRange(activeCombatant,selectedTarget)||hasCondition(selectedTarget,'Jinx Immunity')||getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones).state==='hidden'} onClick={useJinx} className="w-full p-2 rounded bg-white/10 text-xs disabled:opacity-40">Jinx · 2◆ · {ancestryActionReady(activeCombatant.heritage,activeCombatant.daily,'Jinx')?'1/day ready':'spent'}</button>}
+                            {magicDefenseOptions(activeCombatant).map(name=><button key={name} type="button" aria-pressed={activeCombatant.armedMagicDefense===name} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,armedMagicDefense:c.armedMagicDefense===name?undefined:name}:c))} className={'w-full p-2 text-xs rounded border '+(activeCombatant.armedMagicDefense===name?'border-[#E5B85C] bg-[#D4A24C]/20':'border-white/15 bg-white/5')}>{name} · {activeCombatant.armedMagicDefense===name?'armed for next magical save':'reserve reaction'}</button>)}
                             {activeCombatant.daily?.vials && (
                               <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs">
                                 <div className="min-w-0 flex-1">

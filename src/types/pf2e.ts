@@ -174,6 +174,7 @@ export type AncestryReactionName = 'Orc Ferocity' | 'Halfling Luck' | "Cat's Luc
 export interface DailyResources {
   /** Daily use of limited triggered ancestry abilities. Luck is a free action; Ferocity is a reaction. */
   ancestryReactionsUsed?: AncestryReactionName[];
+  ancestryActionsUsed?: ('Jinx'|'Fruit Leshy')[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
@@ -473,7 +474,11 @@ export type ConditionName =
   | 'Unnoticed'
   | 'Encumbered'
   | 'Climbing'
-  | 'Seedpod Snare';
+  | 'Seedpod Snare'
+  | 'Goblin Song'
+  | 'Goblin Song Immunity'
+  | 'Jinx Immunity'
+  | 'Ancient Blood';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -699,6 +704,7 @@ export interface Combatant {
   reactionAvailable: boolean;
   /** Player opt-in for the next eligible ancestry reaction in this encounter. */
   armedAncestryReaction?: AncestryReactionName;
+  armedMagicDefense?: 'Call on Ancient Blood'|'Orc Superstition';
   attacksThisTurn: number;
   conditions: ConditionInstance[];
   heroPoints: number;

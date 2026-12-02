@@ -121,6 +121,7 @@ export function addOrUpdateCondition(
     next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
     return next;
   }
+  if(incoming.name==='Goblin Song'&&existing){next.push({...incoming,durationRounds:Math.max(existing.durationRounds??0,incoming.durationRounds??0)});return next;}
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
@@ -220,6 +221,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
   if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
   if (tag === 'fortitude') candidates.push(v('Drained'));
+  if(tag==='will'||tag==='perception')candidates.push(v('Goblin Song'));
   if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
   if (hasCondition(c, 'Unconscious') && ['ac', 'perception', 'reflex'].includes(tag)) candidates.push(4);
   if (hasCondition(c, 'Fatigued') && ['ac', 'fortitude', 'reflex', 'will'].includes(tag)) candidates.push(1);

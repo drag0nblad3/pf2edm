@@ -58,6 +58,8 @@ import {
   treatWoundsCooldown,
   hillockRecoveryBonus,
 } from '../lib/restTracking';
+import { ancestryActionReady,spendAncestryAction,fruitHealingDice } from '../lib/ancestryActions';
+import { hasVoidHealing } from '../lib/ancestryPhysical';
 import { refreshSlots, slotSummary } from '../lib/spellcasting';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -916,6 +918,16 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
+  const handleFruitHealing=(producer:CharacterSheet,patient:CharacterSheet)=>{
+    if(!ancestryActionReady(producer.heritage,partyDaily[producer.id],'Fruit Leshy')||hasVoidHealing(patient.ancestry,patient.heritage))return;
+    if((partyHp[producer.id]??producer.maxHp)<=0||(partyHp[patient.id]??patient.maxHp)<=0||(partyHp[patient.id]??patient.maxHp)>=patient.maxHp)return;
+    if(!window.confirm(patient.name+' can eat fruit and receive vitality healing? Remove and eat the fruit immediately (two Interact actions).'))return;
+    const amount=rollFormula(fruitHealingDice(producer.level)+'d8').total;
+    setPartyDaily(prev=>({...prev,[producer.id]:spendAncestryAction(prev[producer.id],'Fruit Leshy')}));
+    setPartyHp(prev=>({...prev,[patient.id]:Math.min(patient.maxHp,(prev[patient.id]??patient.maxHp)+amount)}));
+    const line=producer.name+' offers their daily fruit to '+patient.name+': +'+amount+' HP (up to maximum).';
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);playSfx('heal');
+  };
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, snack=false) => {
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
@@ -1762,6 +1774,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       {hp}/{pc.maxHp}
                     </span>
                   </div>
+                  {hp>0&&hp<pc.maxHp&&!hasVoidHealing(pc.ancestry,pc.heritage)&&party.filter(producer=>(partyHp[producer.id]??producer.maxHp)>0&&ancestryActionReady(producer.heritage,partyDaily[producer.id],'Fruit Leshy')).map(producer=><button type="button" key={producer.id} onClick={()=>handleFruitHealing(producer,pc)} className="w-full p-2 rounded bg-[#62C38E]/15 text-[#62C38E] text-xs">Eat {producer.name}'s fruit ({fruitHealingDice(producer.level)}d8)</button>)}
                   {pc.focusPointsMax > 0 && (
                     <div className="text-[11px] text-[#9CA3AF]">
                       Focus: {partyFocus[pc.id] ?? pc.focusPointsMax}/{pc.focusPointsMax}
