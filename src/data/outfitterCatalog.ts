@@ -34,7 +34,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     name: 'Minor Elixir of Life',
     priceGp: 3,
     category: 'elixir',
-    shortTag: 'Heal · 1d6 HP',
+    shortTag: 'Manual · 1d6 HP + saves',
     description: 'Alchemical restorative (1◆): heals 1d6 HP and grants +1 item bonus to saves against disease and poison for 10 minutes (GM tracks bonus).',
     tacticalTip: 'Affordable backup healing; the conditional save bonus requires GM tracking.',
     template: {
@@ -42,7 +42,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       category: 'elixir',
       priceGp: 3,
       manualOnly: true,
-      effectNote: 'Drink: restore 1d6 HP and gain +1 item bonus to saves against diseases and poisons for 10 minutes.' ,
+      effectNote: 'Drink: restore 1d6 HP and gain +1 item bonus to saves against diseases and poisons for 10 minutes.',
     },
   },
   {
@@ -78,7 +78,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Strike with a thrown bomb (20-ft range increment). On a hit, 1d6 electricity and off-guard until your next turn starts; splash 1.",
     },
-  }
+  },
   {
     catalogId: 'shop-alchemists-fire',
     name: "Lesser Alchemist's Fire",
@@ -95,7 +95,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Strike with a thrown bomb (20-ft range increment). On hit: 1d8 fire and 1 persistent fire; splash 1.",
     },
-  }
+  },
   {
     catalogId: 'shop-acid-flask',
     name: 'Lesser Acid Flask',
@@ -112,7 +112,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Strike with a thrown bomb (20-ft range increment). On hit: 1 acid and 1d6 persistent acid; splash 1.",
     },
-  }
+  },
   {
     catalogId: 'shop-potency-crystal',
     name: 'Potency Crystal (Talisman)',
@@ -129,7 +129,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Affix to a weapon. Free-action activation before rolling its Strike makes it a +1 striking weapon for that Strike and the rest of the turn.",
     },
-  }
+  },
   {
     catalogId: 'shop-smokestick',
     name: 'Lesser Smokestick',
@@ -146,7 +146,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Legacy smokestick creates a localized smoke cloud, not a personal mobile concealment buff.",
     },
-  }
+  },
   {
     catalogId: 'shop-scroll-heal',
     name: 'Scroll of Heal (Rank 1)',
@@ -163,7 +163,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Cast Heal from the scroll using its normal action options and a compatible spellcasting tradition, or a valid item activation ability. Rank 1: 1d8 healing, with +8 on the two-action healing version.",
     },
-  }
+  },
   {
     catalogId: 'shop-scroll-force-barrage',
     name: 'Scroll of Force Barrage (Rank 1)',
@@ -180,7 +180,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Cast Force Barrage from the scroll with its normal one-, two-, or three-action options. Each action produces one dart dealing 1d4+1 force at rank 1.",
     },
-  }
+  },
   {
     catalogId: 'shop-scroll-bless',
     name: 'Scroll of Bless (Rank 1)',
@@ -197,7 +197,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Cast Bless from the scroll with its normal two-action casting time; the aura provides a +1 status bonus to attacks for affected allies.",
     },
-  }
+  },
   {
     catalogId: 'shop-smelling-salts',
     name: 'Smelling Salts & Tonic',
@@ -214,7 +214,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Campaign-specific tonic, not a verified published item. No automatic healing or condition removal.",
     },
-  }
+  },
   {
     catalogId: 'shop-oil-of-potency',
     name: 'Oil of Potency',
@@ -231,7 +231,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Apply with the published one-action activation to a weapon or armor. For 1 minute it becomes a +1 striking weapon or +1 resilient armor, respectively.",
     },
-  }
+  },
   {
     catalogId: 'shop-moderate-bottled-lightning',
     name: 'Moderate Bottled Lightning',
@@ -248,7 +248,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Thrown bomb (20-ft range increment) with +1 item bonus to attack. On hit: 2d6 electricity and off-guard until your next turn starts; splash 2.",
     },
-  }
+  },
   {
     catalogId: 'shop-moderate-alchemists-fire',
     name: "Moderate Alchemist's Fire",
@@ -265,7 +265,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Thrown bomb (20-ft range increment) with +1 item bonus to attack. On hit: 2d8 fire and 2 persistent fire; splash 2.",
     },
-  }
+  },
   {
     catalogId: 'shop-scroll-heal-2',
     name: 'Scroll of Heal (Rank 2)',
@@ -282,7 +282,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Cast rank 2 Heal using its normal action options. Healing is 2d8, with +16 on the two-action healing version.",
     },
-  }
+  },
   {
     catalogId: 'shop-mistform-elixir',
     name: 'Lesser Mistform Elixir',
@@ -299,7 +299,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       manualOnly: true,
       effectNote: "Drink to become concealed for 3 rounds. This concealment cannot be used to Hide or Sneak when your position is obvious.",
     },
-  }
+  },
   {
     catalogId: 'shop-moderate-healing-potion',
     name: 'Moderate Healing Potion',
