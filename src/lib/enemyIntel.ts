@@ -8,7 +8,9 @@ import {
   SaveKey,
   SkillKey,
 } from '../types/pf2e';
-import { formatMod, formatSecretRollText, rollSecretCheck } from './pf2eRules';
+import { formatMod, formatSecretRollText, rollSecretCheck, evaluateDegreeOfSuccess, degreeLabel } from './pf2eRules';
+import { assuranceTotal } from './skillAssurance';
+import { knowledgePenalty } from './skillSocial';
 
 /**
  * Pathfinder 2e Remastered & Pathfinder Society (Organized Play)
@@ -348,6 +350,8 @@ export interface RecallSkillOption {
   modifier: number;
   dcAdjustment: 0 | -2 | -5;
   loreTier?: 'specific' | 'unspecific';
+  /** Fixed result, with no natural die or modifiers. */
+  assuredTotal?: number;
   notes?: string;
 }
 
@@ -376,8 +380,9 @@ export function getRecallEscalationInfo(intel: EnemyKnowledge): {
  */
 export function getRecallSkillOptions(actor: Combatant, target: Combatant): RecallSkillOption[] {
   const options: RecallSkillOption[] = [];
-  const outwitBonus =
-    actor.rangerEdge === 'outwit' && actor.huntedPreyId === target.id ? 2 : 0;
+  const outwit = (rank = 0) => actor.rangerEdge === 'outwit' && actor.huntedPreyId === target.id ? (actor.level >= 17 && rank >= 6 ? 4 : 2) : 0;
+  const penalty = knowledgePenalty(actor);
+  const assuredKnowledge = actor.feats?.some(f => f.name.trim().toLowerCase() === 'assured knowledge');
 
   const coreSkills: SkillKey[] =
     target.recallKnowledgeSkills && target.recallKnowledgeSkills.length > 0
@@ -385,15 +390,19 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
       : ['arcana', 'society'];
 
   for (const sk of coreSkills) {
-    const baseMod = actor.skills[sk] ?? 0;
+    const rank = actor.skillRanks?.[sk] ?? 0;
+    const outwitBonus = outwit(rank);
+    const baseMod = (actor.skills[sk] ?? 0) - penalty;
     const mod = baseMod + outwitBonus;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: outwitBonus > 0 ? '+2 Outwit Prey' : undefined,
+      notes: [outwitBonus ? `+${outwitBonus} Outwit Prey` : '', penalty ? `-${penalty} status` : ''].filter(Boolean).join(' · ') || undefined,
     });
+    const fixed = assuredKnowledge && rank > 0 ? 10 + actor.level + rank : assuranceTotal(actor, sk);
+    if (fixed !== undefined) options.push({ id: `assurance:${sk}`, label: `${sk.charAt(0).toUpperCase() + sk.slice(1)} (Assurance)`, modifier: fixed - 10, assuredTotal: fixed, dcAdjustment: 0, notes: 'Fixed proficiency result' });
   }
 
   // Check PC Lore skills for Specific (-5) or Unspecific (-2) matches against creature name/traits
@@ -440,14 +449,19 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant): Reca
 
     if (isSpecific || isUnspecific) {
       const dcAdj: -5 | -2 = isSpecific ? -5 : -2;
+      const rank = lore.profRank ?? 0;
+      const outwitBonus = outwit(rank);
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier + outwitBonus,
+        modifier: lore.modifier + outwitBonus - penalty,
         dcAdjustment: dcAdj,
         loreTier: isSpecific ? 'specific' : 'unspecific',
-        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : ''}`,
+        notes: `${isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ` · +${outwitBonus} Outwit` : ''}${penalty ? ` · -${penalty} status` : ''}`,
       });
+      const normalized = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '');
+      const loreAssurance = actor.feats?.some(f => { const name = f.name.trim().toLowerCase(); const choice = name === 'assurance' ? f.extra : /^assurance\s*\(([^)]+)\)$/.exec(name)?.[1]; return choice !== undefined && normalized(choice) === normalized(lore.name); });
+      if (rank > 0 && (assuredKnowledge || loreAssurance)) options.push({ id: `assurance:lore:${lore.name}`, label: `${lore.name} (Assurance)`, modifier: actor.level + rank, assuredTotal: 10 + actor.level + rank, dcAdjustment: dcAdj, loreTier: isSpecific ? 'specific' : 'unspecific', notes: 'Fixed proficiency result' });
     }
   }
 
@@ -768,9 +782,10 @@ function resolveRecallKnowledgeInner(
 
   const baseDC = target.recallKnowledgeDC ?? 16;
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
-  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC);
-  const { degree } = secretRoll;
-  gm.detail = `${skillOption.label}: ${formatSecretRollText(secretRoll)}${
+  const fixed = skillOption.assuredTotal;
+  const secretRoll = fixed === undefined ? rollSecretCheck(skillOption.modifier, effectiveDC) : undefined;
+  const degree = secretRoll ? secretRoll.degree : evaluateDegreeOfSuccess(10, fixed!, effectiveDC);
+  gm.detail = `${skillOption.label}: ${secretRoll ? formatSecretRollText(secretRoll) : `Fixed ${fixed} vs DC ${effectiveDC} → ${degreeLabel(degree)}`}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 
