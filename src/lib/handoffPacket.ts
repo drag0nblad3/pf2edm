@@ -1,4 +1,4 @@
-import { creatureHandoff, instantiateCreature } from './bestiary';
+import { creatureHandoff, resolveCreatureReferences } from './bestiary';
 import { buildExternalRulesExport, externalRulesHandoff } from './externalRules';
 import { buildTokenArtExport, tokenArtHandoff } from './tokenArtRequests';
 import { choiceFlag, isChoiceFlag, summarizeTraits } from './storyChoices';

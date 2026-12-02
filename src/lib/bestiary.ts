@@ -1,5 +1,5 @@
 import raw from '../data/compendium/creatures.json';
-import type {EnemyStatblock,SkillKey,WeaponAttack} from '../types/pf2e';
+import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord {
@@ -52,4 +52,14 @@ export function creatureHandoff(level:number,context=''):string[]{
  const candidates=searchCreatures({minLevel:level-4,maxLevel:level+4}).filter(c=>c.strikes.length).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name)).slice(0,90);
  return ['## Local creature compendium','Use the exact compendiumId below for published creatures. A combat enemy may be {compendiumId,id,spawnX,spawnY,name?,portraitUrl?,template?,falseRecallFact?}; the importer fills published statistics. Use a full custom EnemyStatblock for unsupported creatures or bespoke mechanics. Unique placement IDs are required. Review unautomated abilities against the source.',
  ...candidates.map(c=>'- '+c.id+' | '+c.name+' | level '+c.level+' | '+creatureXp(c.level,level)+' XP | '+c.traits.join(', ')+' | '+c.source+(c.notes.length?' | manual review':''))];
+}
+
+export function resolveCreatureReferences(nodes:Record<string,SessionNode>):void{
+ for(const node of Object.values(nodes)){
+  if(node.type!=='combat'||!Array.isArray(node.encounter?.enemies))continue;
+  node.encounter.enemies=node.encounter.enemies.map(enemy=>{
+   if(!enemy.compendiumId||typeof enemy.maxHp==='number')return enemy;
+   return instantiateCreature({...enemy,compendiumId:enemy.compendiumId});
+  });
+ }
 }
