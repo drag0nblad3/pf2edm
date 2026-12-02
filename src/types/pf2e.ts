@@ -490,6 +490,10 @@ export interface ConditionInstance {
   damageType?: string;
   /** Originating effect DC when available, for assisted recovery. */
   sourceDC?: number;
+  /** Level of the originating effect, when known. */
+  sourceLevel?: number;
+  /** Cannot be removed while the source continuously applies the condition. */
+  continuouslyApplied?: boolean;
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
