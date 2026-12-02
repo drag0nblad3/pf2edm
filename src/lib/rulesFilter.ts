@@ -5,7 +5,7 @@
  * preparations, and the in-combat action lists. Everything here is pure so it can be
  * shared between screens.
  */
-import { matchesAncestryFeat } from './ancestryRules';
+import { matchesAncestryFeat, matchesAdoptedAncestryFeat } from './ancestryRules';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   CompendiumFeat,
@@ -175,6 +175,7 @@ export interface CharacterFilterContext {
   className: string;
   ancestry: string;
   heritage: string;
+  adoptedAncestry?: string;
   /** Normalized names of feats, class features and specials the character has. */
   owned: Set<string>;
   skills: Partial<Record<SkillKey, ProficiencyRank>>;
@@ -198,6 +199,7 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     className: pc.className,
     ancestry: pc.ancestry,
     heritage: pc.heritage,
+    adoptedAncestry: pc.feats?.find(f=>normalizeRulesName(f.name)==='adopted ancestry')?.extra,
     owned,
     skills,
     lores: (pc.lores ?? []).map((l) => ({ name: l.name.toLowerCase(), rank: l.profRank })),
@@ -361,7 +363,8 @@ export function checkFeatEligibility(
   }
   if (kind === 'ancestry') {
     const ok = matchesAncestryFeat(f.t, ctx.ancestry, ctx.heritage);
-    if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
+    if(!ok&&matchesAdoptedAncestryFeat(f.t,ctx.adoptedAncestry))unknown.push('Adopted Ancestry: GM must confirm physiological prerequisites');
+    else if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {
     const arche = (featArchetype(f) ?? '').toLowerCase();

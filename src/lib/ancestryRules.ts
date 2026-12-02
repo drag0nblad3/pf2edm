@@ -50,6 +50,10 @@ export function ancestryFeatTraits(ancestry: string, heritage: string): Set<stri
   if (h === 'dromaar' || a === 'dromaar') { result.add('orc'); result.add('dromaar'); result.add('half orc'); }
   return result;
 }
+/** An adopted culture grants feat access, never biological ancestry traits or heritage. */
+export function matchesAdoptedAncestryFeat(traits:string[],adopted?:string):boolean{
+ return !!adopted&&!traits.includes('lineage')&&traits.some(t=>ancestryKey(t)===ancestryKey(adopted));
+}
 export function matchesAncestryFeat(traits: string[], ancestry: string, heritage: string): boolean {
   const access = ancestryFeatTraits(ancestry, heritage);
   return traits.some(t => access.has(normalize(t)));

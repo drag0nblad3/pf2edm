@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { assignAncestryFeats, adoptedAccess, ancestryFeatSlots, commonAdoptionOptions } from '../src/lib/ancestryProgression';
+import type { CompendiumFeat } from '../src/lib/pf2eRulesCompendium';
+const mk=(n:string,l:number,t:string[]):CompendiumFeat=>({n,l,t,c:'ancestry',a:'p',d:'',src:'fixture',rm:1});
+const feats=[mk('Human Feat',1,['human']),mk('Elf Feat',1,['elf']),mk('Elf Five',5,['elf']),mk('Elf Lineage',1,['elf','lineage'])];
+const lookup=(name:string)=>feats.find(f=>f.n===name)??null;
+assert.deepEqual(ancestryFeatSlots(5,true),[1,3,5]);
+assert.deepEqual(assignAncestryFeats(['Human Feat','Elf Feat'],'Human','Versatile Human',5,lookup,{adopted:{name:'Elf',acquiredLevel:3,approvedNames:['Elf Feat']}}).rejected,[]);
+assert.deepEqual(assignAncestryFeats(['Elf Feat'],'Human','Versatile Human',5,lookup,{adopted:{name:'Elf',acquiredLevel:3,approvedNames:['Elf Feat']}}).rejected,['Elf Feat']);
+assert.deepEqual(assignAncestryFeats(['Elf Lineage'],'Human','Versatile Human',1,lookup,{adopted:{name:'Elf',acquiredLevel:1,approvedNames:['Elf Lineage']}}).rejected,['Elf Lineage']);
+assert.deepEqual(assignAncestryFeats(['Human Feat','Elf Five'],'Human','Versatile Human',5,lookup,{paragon:true,adopted:{name:'Elf',acquiredLevel:1,approvedNames:['Elf Five']}}).rejected,['Elf Five']);
+assert.deepEqual(assignAncestryFeats(['Human Feat','Elf Feat'],'Human','Versatile Human',3,lookup,{paragon:true,adopted:{name:'Elf',acquiredLevel:3,approvedNames:[]}}).rejected,['Elf Feat']);
+assert.ok(commonAdoptionOptions('Human','Versatile Human').includes('Elf'));
+assert.ok(!commonAdoptionOptions('Human','Versatile Human').includes('Human'));
+assert.equal(adoptedAccess('Human','Versatile Human',1,['Adopted Ancestry'],'Elf'),undefined);
+assert.equal(adoptedAccess('Human','Versatile Human',1,[],'Elf',[],'Adopted Ancestry')?.acquiredLevel,1);
+console.log('Ancestry access checks passed');

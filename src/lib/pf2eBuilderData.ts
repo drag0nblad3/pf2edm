@@ -27,7 +27,7 @@ import { ancestryKey } from './ancestryRules';
 import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, hasVoidHealing } from './ancestryPhysical';
 import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestryMagicOptions, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
-import { assignAncestryFeats, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
+import { assignAncestryFeats, adoptedAccess, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
   name: string;
@@ -770,6 +770,8 @@ export interface CharacterBuilderDraft {
   trainedSkills: SkillKey[];
   selectedFeats: string[];
   ancestryFeatChoices?: AncestryChoices;
+  adoptedAncestry?: string;
+  adoptedApprovedFeats?: string[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
@@ -928,8 +930,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
 
-  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,anc.name,heritage.name,lvl);
-  const legalSelectedFeats = draft.selectedFeats.filter(name=>lookupCompendiumFeat(name)?.c!=='ancestry'||ancestryProgress.assigned.some(a=>a.name===name));
+  const adopted=adoptedAccess(anc.name,heritage.name,lvl,draft.selectedFeats,draft.adoptedAncestry,draft.adoptedApprovedFeats,draft.heritageGeneralFeat,draft.ancestryFeatChoices?.['General Training']);
+  const paragon=lvl>=3&&draft.selectedFeats.some(n=>n.trim().toLowerCase()==='ancestral paragon');
+  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,anc.name,heritage.name,lvl,lookupCompendiumFeat,{adopted,paragon});
+  const legalSelectedFeats = draft.selectedFeats.filter(name=>{const hit=lookupCompendiumFeat(name);if(hit?.c==='ancestry')return ancestryProgress.assigned.some(a=>a.name===name);if(name.toLowerCase()==='ancestral paragon')return paragon;if(name.toLowerCase()==='adopted ancestry')return !!adopted;return true;});
   const granted=heritageGrantedFeats(anc.name,heritage.name);
   const generalChoice=isVersatileHuman(anc.name,heritage.name)?validHeritageGeneralFeat(draft.heritageGeneralFeat):null;
   if(generalChoice)granted.push(generalChoice.n);
@@ -951,9 +955,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     if (hit?.c === 'ancestry') {
       const slot=ancestryProgress.assigned.find(a=>a.name===fn)?.slotLevel??hit.l;
       const feat=classifyImportedFeat(fn,'Ancestry',slot);
-      feat.slot='Ancestry '+slot;
+      feat.slot=slot===3?'Ancestral Paragon 3':'Ancestry '+slot;
       return feat;
     }
+    if(fn.toLowerCase()==='adopted ancestry'&&adopted)return classifyImportedFeat(fn,'General',adopted.acquiredLevel,adopted.name);
+    if(fn.toLowerCase()==='ancestral paragon')return classifyImportedFeat(fn,'General',3);
     return classifyImportedFeat(fn, 'Class', Math.min(lvl, 2));
   });
   const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
@@ -964,6 +970,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     const feat=classifyImportedFeat(hit.n,kind==='Natural Ambition'?'Class':hit.t.includes('skill')?'Skill':'General',1);
     feat.slot='Ancestry grant: '+kind;feats.push(feat);
   }
+  const adoptionFeat=feats.find(f=>f.name.toLowerCase()==='adopted ancestry');if(adoptionFeat&&adopted)adoptionFeat.extra=adopted.name;
   for(const lore of loreGrants){const feat=classifyImportedFeat('Additional Lore','Skill',1,lore.name);feat.id+='-'+lore.name.toLowerCase().replace(/ /g,'-');feat.slot='Ancestry grant: '+lore.source;feats.push(feat);}
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])

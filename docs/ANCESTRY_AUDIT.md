@@ -42,3 +42,7 @@ Eight ancestry Lore feats grant their two skills and scaling Additional Lore (3/
 ### Batch 6 continued: innate frequencies and weapon familiarity
 
 Ranked innate spells now have independent daily-use pools, with explicit at-will support and once-daily fallback for old data. Casting consumes the selected innate spell only; rest resets uses and session reload preserves them. Imported Pathbuilder duplicate spells and unambiguous single-spell rank pools inform use counts; ambiguous mixed-rank pools need GM review. Leveling no longer grants class spell slots or curated spells to innate casters. Otherworldly Acumen supported for the verified Otherworldly Magic path. Critical specialization at level 5 extended to Dwarven, Orc, Goblin, Halfling, Gnome and Kobold weapon familiarity; category proficiency still needs separate integration. Tests added, execution pending.
+
+### Batch 6 continued: Adopted Ancestry and Ancestral Paragon
+
+Native builder supports common-ancestry adoption with explicit per-feat GM approval, no lineage access, no biological traits, and acquisition-level gating (level 1 through an eligible grant, otherwise level 3). Browser reads the adopted ancestry from the feat's extra field, including compatible imported characters. Ancestral Paragon adds a level-3 slot restricted to level-1 non-lineage feats. Current name-based builder does not model every legal later general-feat acquisition, rare ancestry access, repeated feats or variant-rule paragon schedules. Regression tests added; no run confirmed.

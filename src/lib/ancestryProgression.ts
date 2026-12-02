@@ -1,17 +1,27 @@
 import type { AttributeKey, ImportedFeat, ProficiencyRank, SkillKey, WeaponAttack } from '../types/pf2e';
-import { ancestryKey, matchesAncestryFeat } from './ancestryRules';
-import { sourceHeritage } from './ancestrySource';
+import { ancestryKey, matchesAncestryFeat, matchesAdoptedAncestryFeat } from './ancestryRules';
+import { sourceHeritage, sourceAncestry, ancestrySourceEntries } from './ancestrySource';
 import { lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 
 export const ANCESTRY_FEAT_LEVELS=[1,5,9,13,17] as const;
-export function ancestryFeatSlots(level:number){return ANCESTRY_FEAT_LEVELS.filter(l=>l<=level);}
+export function ancestryFeatSlots(level:number,paragon=false):number[]{return [...ANCESTRY_FEAT_LEVELS,...(paragon?[3]:[])].filter(l=>l<=level).sort((a,b)=>a-b);}
+export interface AdoptedAccess {name:string;acquiredLevel:number;approvedNames:readonly string[]}
+export function commonAdoptionOptions(ancestry:string,heritage:string){return ancestrySourceEntries.filter(e=>e.type==='ancestry'&&e.system.traits.rarity==='common'&&!matchesAncestryFeat([e.name],ancestry,heritage)).map(e=>e.name).sort();}
+export function adoptedAccess(ancestry:string,heritage:string,level:number,selected:string[],chosen?:string,approvedNames:readonly string[]=[],heritageGeneralFeat?:string,generalTrainingChoice?:string):AdoptedAccess|undefined{
+ if(!chosen||!commonAdoptionOptions(ancestry,heritage).some(n=>ancestryKey(n)===ancestryKey(chosen)))return undefined;
+ const fromHeritage=isVersatileHuman(ancestry,heritage)&&normalizeRulesName(heritageGeneralFeat??'')==='adopted ancestry';
+ const firstAncestry=selected.find(n=>lookupCompendiumFeat(n)?.c==='ancestry');
+ const fromTraining=normalizeRulesName(firstAncestry??'')==='general training'&&matchesAncestryFeat(['human'],ancestry,heritage)&&normalizeRulesName(generalTrainingChoice??'')==='adopted ancestry';
+ const direct=level>=3&&selected.some(n=>normalizeRulesName(n)==='adopted ancestry');
+ return fromHeritage||fromTraining||direct?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:3,approvedNames}:undefined;
+}
 
 /** Assign in selection order. A higher-level feat cannot consume an earlier slot.
  * The existing general feat browser uses names; only known ancestry feats are handled here.
  * Complex prerequisites and repeatable choices still require GM review.
  */
-export function assignAncestryFeats(names:string[],ancestry:string,heritage:string,level:number,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat){
- const slots=ancestryFeatSlots(level);
+export function assignAncestryFeats(names:string[],ancestry:string,heritage:string,level:number,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat,options:{adopted?:AdoptedAccess;paragon?:boolean}={}){
+ const slots=ancestryFeatSlots(level,options.paragon);
  const assigned:{name:string;slotLevel:number;feat:CompendiumFeat}[]=[];
  const rejected:string[]=[];
  const seen=new Set<string>();
@@ -21,7 +31,9 @@ export function assignAncestryFeats(names:string[],ancestry:string,heritage:stri
   const key=normalizeRulesName(feat.n);
   const slotLevel=slots[assigned.length];
   const isLineage=feat.t.includes('lineage');
-  if(slotLevel===undefined||feat.l>slotLevel||seen.has(key)||!matchesAncestryFeat(feat.t,ancestry,heritage)||(isLineage&&(lineage||slotLevel!==1))){
+  const adopted=options.adopted;
+  const access=matchesAncestryFeat(feat.t,ancestry,heritage)||!!(adopted&&slotLevel!==undefined&&slotLevel>=adopted.acquiredLevel&&matchesAdoptedAncestryFeat(feat.t,adopted.name)&&adopted.approvedNames.some(n=>normalizeRulesName(n)===key));
+  if(slotLevel===undefined||feat.l>slotLevel||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||!access||(isLineage&&(lineage||slotLevel!==1))){
    rejected.push(name);continue;
   }
   seen.add(key);lineage ||= isLineage;
