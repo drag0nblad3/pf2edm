@@ -391,9 +391,16 @@ export function resolveGeneratedTokenUrl(input: {
 
 // External art agents place requested transparent PNGs at this exact filename.
 // Vite bundles the files and provides a versioned URL on every new deployment.
-const requestedTokenAssets = import.meta.glob('../assets/images/requested/*.png', {
-  eager: true, query: '?url', import: 'default',
-}) as Record<string, string>;
+// Vite rewrites the literal glob at build time. Headless Bun rule tests do not
+// provide that API and do not need generated artwork.
+let requestedTokenAssets: Record<string, string> = {};
+try {
+  requestedTokenAssets = import.meta.glob('../assets/images/requested/*.png', {
+    eager: true, query: '?url', import: 'default',
+  }) as Record<string, string>;
+} catch (error) {
+  if (typeof import.meta.glob === 'function') throw error;
+}
 
 export function resolveRequestedTokenAsset(requestId?: string): string | undefined {
   if (!requestId || !/^[a-z0-9-]+$/i.test(requestId)) return undefined;
