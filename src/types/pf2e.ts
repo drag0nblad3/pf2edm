@@ -462,7 +462,8 @@ export type ConditionName =
   | 'Undetected'
   | 'Unnoticed'
   | 'Encumbered'
-  | 'Climbing';
+  | 'Climbing'
+  | 'Bon Mot';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -648,7 +649,7 @@ export interface Combatant {
   initiative: number;
   saves: Record<SaveKey, number>;
   skills: Partial<Record<SkillKey, number>>;
-  lores?: Array<{ name: string; modifier: number }>;
+  lores?: Array<{ name: string; modifier: number; profRank?: ProficiencyRank }>;
   weapons: WeaponAttack[];
   shield?: ShieldProfile;
   spellcasters?: SpellcasterProfile[];
