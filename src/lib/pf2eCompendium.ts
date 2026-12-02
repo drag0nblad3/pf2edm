@@ -387,6 +387,17 @@ function resolveSpellEntryInternal(
 
   // Remastered Cantrips
   const basicDamage = {criticalSuccess:0,success:.5,failure:1,criticalFailure:2};
+  if (norm==='benediction' || norm==='malediction') {
+    const hostile=norm==='malediction';
+    return {...base,actions:2,targetType:'emanation',rangeFt:hostile?10:15,areaRadiusFt:hostile?10:15,
+      ...(hostile?{saveType:'will' as const}:{}),conditionApplied:{name:hostile?'Malediction Aura':'Benediction Aura',durationRounds:10,expiresAt:'start'},
+      description:(lookupCompendiumSpell(rawName)?.d ?? '')+'\nCounteracting the opposing spell requires manual adjudication.'};
+  }
+  if (norm==='gravitational pull' || norm==='kinetic ram') {
+    const pull=norm==='gravitational pull';
+    return {...base,actions:'variable',actionChoices:[1,2,3],targetType:'singleEnemy',rangeFt:pull?30:15,saveType:'fortitude',
+      description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
   if (norm === 'concordant choir' || norm === 'disorienting flash') {
     const choir=norm==='concordant choir';
     return {...base,actions:'variable',actionChoices:[1,2,3],targetType:choir?'singleEnemy':'aoeBurst',rangeFt:choir?30:60,
