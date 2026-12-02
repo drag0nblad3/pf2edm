@@ -254,6 +254,7 @@ export function classifyImportedFeat(
     'widen spell': {actions:1,summary:'Spellshape: increase instantaneous burst, cone or line area.',combatActionKey:'widen_spell'},
     'nonlethal spell': {actions:1,summary:'Spellshape: make the next damaging spell nonlethal; resolve nonlethal knockout manually.',combatActionKey:'nonlethal_spell'},
     'dangerous sorcery': {actions:'passive',summary:'Legacy: slotted damaging spells without duration gain a status bonus equal to rank.'},
+    'shared stratagem': {actions:'passive',summary:'On a successful devised Strike, designate an ally whose next attack against the target treats it as off-guard.'},
     'takedown expert': {actions:'passive',summary:'One-handed club weapons qualify for attack stratagem and strategic strike.'},
     'flying blade': {actions:'passive',summary:'Precise strike and eligible finishers work with agile/finesse thrown weapons in first range increment.'},
     'crane stance': {actions:1,summary:'Unarmored stance: crane wing attacks only; +1 circumstance AC. Jump benefits require manual adjudication.',combatActionKey:'combat_stance'},
@@ -320,7 +321,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['nonlethal spell','reflective ripple stance','flying blade','takedown expert','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 
