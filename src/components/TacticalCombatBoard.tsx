@@ -1968,7 +1968,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const deadlyDie = isCrit ? extractCritTraitDie(weapon.traits, 'deadly') : null;
     // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
     const twoHandDie = extractCritTraitDie(weapon.traits, 'two-hand');
-    const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
+    const usesTwoHands = Boolean(twoHandDie && (attacker.heldWeaponHands?.[weapon.id]??weaponHands(weapon))===2);
     const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
     const isAgile = traitsLower.some((t) => t.includes('agile'));
@@ -1996,7 +1996,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged || isAgile || isFinesse;
+    const sneakWeaponOk = weapon.isRanged ? (!isThrown||isAgile||isFinesse) : isAgile||isFinesse||(/ruffian/i.test(attacker.playerSubclass??'')&&weapon.damageDie<=8);
     const sneakDiceUsed=attacker.sneakAttackDice>0&&isOffGuard&&sneakWeaponOk&&!target.hasPrecisionImmunity&&!target.immunities?.includes('precision');
     if (sneakDiceUsed) {
       precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
@@ -5121,7 +5121,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued',durationRounds:100}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+        return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
     setTurnIndex(nextIdx);
