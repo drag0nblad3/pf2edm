@@ -40,3 +40,14 @@ export function energizedFontPrerequisite(c:Pick<Combatant,'focusPointsMax'|'foc
 export function energizedFontReady(c:Pick<Combatant,'feats'|'focusPointsMax'|'focusPointsCurrent'|'focusSpells'|'spellcasters'|'daily'>){
  return hasAncestryFeat(c.feats,'Energized Font')&&energizedFontPrerequisite(c)&&(c.focusPointsCurrent??0)<(c.focusPointsMax??0)&&!c.daily?.ancestryActionsUsed?.includes('Energized Font');
 }
+
+export type AncestryStepReaction='Goblin Scuttle'|'Step Lively';
+/** Distances come from the board's movement geometry; no inferred enemy size. */
+export function ancestryStepReaction(reactor:Combatant,mover:Combatant,distanceFt:number):AncestryStepReaction|undefined{
+ if(reactor.id===mover.id||reactor.defeated||mover.defeated||!reactor.reactionAvailable||!Number.isFinite(distanceFt)||distanceFt!==5||reactor.mountedOnId||reactor.mountedRiderId||reactor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Petrified','Stunned','Confused','Prone','Immobilized','Grabbed','Restrained'].includes(c.name)))return;
+ if(reactor.side===mover.side&&hasAncestryFeat(reactor.feats,'Goblin Scuttle'))return 'Goblin Scuttle';
+ if(reactor.side!==mover.side&&['Large','Huge','Gargantuan'].includes(mover.size??'')&&hasAncestryFeat(reactor.feats,'Step Lively'))return 'Step Lively';
+}
+export function ancestryStepDestination(reaction:AncestryStepReaction,distanceToMover:number){
+ return reaction==='Goblin Scuttle'||distanceToMover===5;
+}
