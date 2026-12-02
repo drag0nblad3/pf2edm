@@ -33,7 +33,8 @@ import {
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { contextFromCharacter } from '../lib/rulesFilter';
+import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -114,6 +115,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
+  const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -190,7 +192,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     });
   };
 
+  const [featError, setFeatError] = useState<string | null>(null);
+  const selectionIssue = (name: string) => {
+    const hit = lookupCompendiumFeat(name);
+    if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    const eligibility = checkFeatEligibility(hit, builderCtx);
+    return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
+  };
   const toggleFeat = (featName: string) => {
+    const issue = !draft.selectedFeats.includes(featName) && selectionIssue(featName);
+    if (issue) { setFeatError(issue); return; }
+    setFeatError(null);
     setDraft((prev) => {
       const exists = prev.selectedFeats.includes(featName);
       const nextFeats = exists
@@ -220,6 +232,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const handleAddCustomFeat = (picked?: string) => {
     const clean = (picked ?? customFeatInput).trim();
     if (!clean) return;
+    const issue = selectionIssue(clean);
+    if (issue) { setFeatError(issue); return; }
+    setFeatError(null);
     setDraft((prev) => ({
       ...prev,
       selectedFeats: Array.from(new Set([...prev.selectedFeats, clean])),
@@ -269,6 +284,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    // Recheck selections after level, skill, ancestry or prerequisite changes.
+    for (const name of draft.selectedFeats) {
+      const hit = lookupCompendiumFeat(name);
+      if (!hit) continue;
+      const owned = new Set(builderCtx.owned);
+      for (const entry of owned) {
+        if (canonicalFeatName(entry) === canonicalFeatName(name)) owned.delete(entry);
+      }
+      const eligibility = checkFeatEligibility(hit, { ...builderCtx, owned });
+      if (eligibility.status === 'blocked') {
+        setFeatError(`${name}: ${eligibility.reasons.join('; ')}`);
+        return;
+      }
+    }
+    setFeatError(null);
     const built = buildCharacterSheetFromDraft(draft);
     onCreate(built);
   };
@@ -727,24 +757,31 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {Array.from(new Set([...selectedClass.recommendedFeats, ...QUICK_GENERAL_FEATS])).map((featName) => {
                     const active = draft.selectedFeats.includes(featName);
+                    const issue = active ? null : selectionIssue(featName);
                     return (
                       <button
                         key={featName}
                         type="button"
                         onClick={() => toggleFeat(featName)}
+                        disabled={Boolean(issue)}
+                        title={issue ?? undefined}
+                        aria-label={issue ? `${featName}: ${issue}` : featName}
                         className={`px-3 py-2.5 min-h-[44px] rounded-md border text-left text-xs flex items-center justify-between transition-colors ${
                           active
                             ? 'bg-[#D4A24C]/20 border-[#D4A24C] text-[#F3F4F6] font-semibold'
                             : 'bg-[#11141B] border-white/10 text-[#B4BAC6] hover:border-white/25'
                         }`}
                       >
-                        <span>{featName}</span>
+                        <span>{featName}{issue && <span className="block text-[10px] text-[#9CA3AF]">{issue}</span>}</span>
                         {active && <Check className="w-3.5 h-3.5 text-[#E5B85C] shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
 
+                <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
+                {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
+                {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
