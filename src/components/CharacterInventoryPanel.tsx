@@ -3,16 +3,18 @@ import type { CampaignVaultItem,CharacterSheet,ProficiencyRank } from '../types/
 import { ensureInventory, inventoryBulk, inventoryRecord, isOrdinaryBackpack, containerLoad, type InventoryAction } from '../lib/inventory';
 import { searchEquipment,equipmentPrice } from '../lib/equipmentCompendium';
 import { weaponAmmunition } from '../lib/ammunition';
+import { investedTrait,investmentLimit,activeInvestment,wandRank,itemMagicUse,wandCaster } from '../lib/magicEquipment';
 import { weaponHands,twoHandOption,gripWithWeapon,gripWithShield,handsUsed } from '../lib/equipmentHands';
 const btn='px-2 py-1.5 rounded border border-white/15 text-xs disabled:opacity-40';
 export function CharacterInventoryPanel({character,roster,vault,treasury,onAction}:{character:CharacterSheet;roster:CharacterSheet[];vault:CampaignVaultItem[];treasury:number;onAction:(a:InventoryAction)=>string}){
  const pc=ensureInventory(character),bulk=inventoryBulk(pc);
- const [query,setQuery]=useState(''),[notice,setNotice]=useState(''),[lots,setLots]=useState('1'),[target,setTarget]=useState(''),[rank,setRank]=useState<ProficiencyRank>(0);
+ const [query,setQuery]=useState(''),[notice,setNotice]=useState(''),[lots,setLots]=useState('1'),[target,setTarget]=useState(''),[rank,setRank]=useState<ProficiencyRank>(0),[wandName,setWandName]=useState(''),[activationName,setActivationName]=useState(''),[activationLimit,setActivationLimit]=useState('1'),[flatRoll,setFlatRoll]=useState('');
  const results=useMemo(()=>query.trim().length>=2?searchEquipment({query,commonOnly:true}).filter(e=>e.priceGp!==undefined).slice(0,25):[],[query]);
  const act=(a:InventoryAction)=>setNotice(onAction(a));
  return <section className="space-y-3 text-xs">
  <div className="rounded-lg bg-[#11141B] p-3 space-y-1">
  <div className="font-semibold text-sm text-[#E5B85C]">Owned inventory</div>
+ <div>Investment: {pc.daily?.investment?.spent??0}/{investmentLimit(pc)} daily uses · {pc.daily?.investment?.activeIds.length??0} active</div>
  <div>Estimated carried Bulk: <strong>{bulk.bulk} Bulk + {bulk.light} L</strong> · Encumbrance above {bulk.encumberedAbove} · Maximum {bulk.maximum}</div>
  <p className="text-[#9CA3AF]">Ordinary worn backpacks ignore up to 2 Bulk of contents. Special stacking, extradimensional containers and unresolved gear require review.</p>
  {bulk.unresolved.length>0&&<details><summary>Unresolved Bulk ({bulk.unresolved.length})</summary>{bulk.unresolved.join(', ')}</details>}
@@ -23,6 +25,9 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  <div className="space-y-2">
  {pc.inventory?.map(item=><div className="rounded border border-white/10 p-2 space-y-1" key={item.id}>
  <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}{item.containerId?' · Packed':''}</div>
+ {investedTrait(item)&&<div><button className={btn} onClick={()=>act({type:'invest',pcId:pc.id,itemId:item.id,invest:!activeInvestment(pc.daily,item.id)})}>{activeInvestment(pc.daily,item.id)?'Remove investment':'Invest item'}</button> <span>Manual effect review</span></div>}
+ {wandRank(item)&&<details className="space-y-1"><summary>Wand · rank {wandRank(item)} · {item.itemCondition??'intact'}</summary>{item.wandSpell?<><div>{item.wandSpell} · {itemMagicUse(pc.daily,item).wandCasts??0} casts today · {wandCaster(pc,item)?'Compatible tradition':'No compatible tradition (GM review)'}</div><button className={btn} disabled={!!item.itemCondition||!!itemMagicUse(pc.daily,item).wandCasts} onClick={()=>act({type:'wandCast',pcId:pc.id,itemId:item.id,overcharge:false})}>Record manual casting</button><label>DC 10 flat check result <input className="w-14 bg-[#11141B] p-1" type="number" min="1" max="20" value={flatRoll} onChange={e=>setFlatRoll(e.target.value)}/></label><button className={btn} disabled={!!item.itemCondition||!itemMagicUse(pc.daily,item).wandCasts} onClick={()=>act({type:'wandCast',pcId:pc.id,itemId:item.id,overcharge:true,flatRoll:Number(flatRoll)})}>Record overcharge</button></>:<><input className="bg-[#11141B] p-1" value={wandName} onChange={e=>setWandName(e.target.value)} placeholder="Actual contained spell"/><button className={btn} onClick={()=>act({type:'bindWand',pcId:pc.id,itemId:item.id,spell:wandName})}>Confirm spell</button></>}<p className="text-[#9CA3AF]">GM record only: resolve spell, hands and actions at the table first. Broken/destroyed state persists.</p></details>}
+ {inventoryRecord(item)?.t.includes('magical')&&!inventoryRecord(item)?.t.includes('wand')&&<details><summary>Record manual daily activation</summary><div className="whitespace-pre-wrap text-[#9CA3AF]">{inventoryRecord(item)?.d}</div><input className="bg-[#11141B] p-1" value={activationName} onChange={e=>setActivationName(e.target.value)} placeholder="Published activation name"/><label>Daily limit <input className="w-14 bg-[#11141B] p-1" type="number" min="1" max="10" value={activationLimit} onChange={e=>setActivationLimit(e.target.value)}/></label><button className={btn} onClick={()=>act({type:'manualActivation',pcId:pc.id,itemId:item.id,key:activationName,limit:Number(activationLimit)})}>Record use</button><div>{Object.entries(itemMagicUse(pc.daily,item).activations??{}).map(([k,n])=>k+': '+n).join(' · ')}</div></details>}
  {isOrdinaryBackpack(item)&&<div>Contents: {(containerLoad(pc.inventory??[],item.id)??0)/10}/4 Bulk · {item.wornContainer?'Worn':'Not worn'}</div>}
  <div className="text-[#9CA3AF]">{inventoryRecord(item)?.type??'Unresolved item'}{item.review?' · Legacy gear needs review before moving':''}</div>
  {item.review&&inventoryRecord(item)?.type==='armor'&&!pc.equippedArmor&&<button className={btn} onClick={()=>act({type:'adoptArmor',pcId:pc.id,itemId:item.id,rank})}>Link as currently worn armor</button>}

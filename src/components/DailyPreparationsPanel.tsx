@@ -24,6 +24,7 @@ import {
   staffChargesFor,
 } from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
+import { investedTrait,investmentLimit,activeInvestment,changeInvestment } from '../lib/magicEquipment';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 export interface DailyPrepPatch {
@@ -581,6 +582,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         );
       })()}
 
+      {pc.inventory?.some(i=>investedTrait(i))&&<div className="rounded border border-white/10 p-2 text-xs space-y-1"><div className="font-semibold text-[#E5B85C]">Invest equipment · {daily.investment?.spent??0}/{investmentLimit(pc)}</div>{pc.inventory.filter(i=>investedTrait(i)).map(i=><button key={i.id} type="button" className="block px-2 py-1 border border-white/15 rounded" onClick={()=>updateDaily(d=>changeInvestment({...pc,daily:d},i,!activeInvestment(d,i.id))??d)}>{activeInvestment(daily,i.id)?'✓ Invested: ':'Invest: '}{i.name}</button>)}<p className="text-[#9CA3AF]">Removing investment does not restore the daily limit; item bonuses remain subject to manual review.</p></div>}
       {/* Staff */}
       {(staffCharges > 0 || owned.length > 0) && (() => {
         const current = daily.staff;

@@ -3074,6 +3074,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   purchasedConsumablesByPc,
                   consumablesUsedByPc,
                   shieldHpByPc: partyShieldHp,
+                  dailyByPc:partyDaily,
                   storyChoices,
                   characterNotes: [...sessionNotes, ...buildReflectionNotes()],
                 };

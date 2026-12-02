@@ -782,6 +782,7 @@ export function settleCompletedSession(
       consumables: combinedConsumables,
       inventory,
       shield,
+      daily:extras?.dailyByPc?.[pc.id]??pc.daily,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
     return inventory?withItems(updated,inventory):updated;

@@ -172,7 +172,16 @@ export interface SpellcasterProfile {
 }
 
 /** Resources set at daily preparations that aren't spell slots. */
+export interface ItemMagicUse {
+  activations?: Record<string,number>;
+  wandCasts?: number;
+  overcharged?: boolean;
+}
 export interface DailyResources {
+  /** Daily investment count is not refunded when an item is removed. */
+  investment?: { spent:number; activeIds:string[] };
+  /** Uses keyed by actual item ID, carried with an item on transfer. */
+  itemUses?: Record<string,ItemMagicUse>;
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
@@ -1359,6 +1368,10 @@ export interface InventoryItem {
   /** Flat ordinary backpack containment, not a separate item copy. */
   containerId?: string;
   wornContainer?: boolean;
+  wandSpell?: string;
+  itemCondition?: 'broken'|'destroyed';
+  /** Usage stored with an item in the party vault. */
+  storedMagicUse?: ItemMagicUse;
 }
 
 export interface CampaignVaultItem {
@@ -1425,6 +1438,7 @@ export interface SessionCompletionExtras {
   purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
   consumablesUsedByPc: Record<string, string[]>;
   shieldHpByPc?: Record<string,number>;
+  dailyByPc?: Record<string,DailyResources>;
   storyChoices?: StoryChoiceRecord[];
   characterNotes?: CharacterNote[];
 }

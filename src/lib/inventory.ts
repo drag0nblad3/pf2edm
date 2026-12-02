@@ -7,6 +7,7 @@ import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canS
 import type { ProficiencyRank } from '../types/pf2e';
 import { weaponAmmunition } from './ammunition';
 import { normalizeGrip,validateGrip } from './equipmentHands';
+import { reusableEquipment,changeInvestment,reconcileInvestment,validWandSpell,wandRank,recordWandCast,recordManualActivation,itemMagicUse,setMagicUse,withoutMagicUse } from './magicEquipment';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'");
 const money=(n:number)=>Math.round(n*100)/100;
@@ -24,8 +25,11 @@ function sameItem(a:string,b:string){
  return x&&y?x.id===y.id:norm(a)===norm(b);
 }
 export function ensureInventory(pc:CharacterSheet):CharacterSheet{
- if(Array.isArray(pc.inventory))return pc;
- const general:InventoryItem[]=[];
+ const reusable=(pc.consumables??[]).filter(c=>reusableEquipment(c.compendiumId?lookupEquipment(c.compendiumId):lookupEquipmentByName(c.name)));
+ if(Array.isArray(pc.inventory)&&!reusable.length)return pc;
+ const general:InventoryItem[]=[...(pc.inventory??[])];
+ for(const c of reusable)if(!general.some(i=>i.id===c.id))general.push({id:c.id,name:c.name,quantity:c.quantity,compendiumId:c.compendiumId??lookupEquipmentByName(c.name)?.id,location:'carried'});
+ if(Array.isArray(pc.inventory))return {...pc,inventory:general,consumables:pc.consumables.filter(c=>!reusable.some(x=>x.id===c.id))};
  const remainingWeapons=[...(pc.weapons??[])];
  let shieldMatched=false;
  for(const [i,raw] of (pc.equipment??[]).entries()){
@@ -34,7 +38,8 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
    const record=lookupEquipmentByName(name);
    // Legacy equipment text repeats the live consumable ledger, including exhausted
    // items. Never resurrect them from that text during migration.
-   if(record?.type==='consumable'||(pc.consumables??[]).some(c=>sameItem(c.name,name))||matchLootToConsumable(name,'legacy'))continue;
+   if(reusable.some(c=>sameItem(c.name,name)))continue;
+   if(!reusableEquipment(record)&&(record?.type==='consumable'||(pc.consumables??[]).some(c=>sameItem(c.name,name))||matchLootToConsumable(name,'legacy')))continue;
    const weaponIndex=remainingWeapons.findIndex(w=>baseWeaponName(w.name)===baseWeaponName(name));
    let qty=quantity;
    if(weaponIndex>=0){remainingWeapons.splice(weaponIndex,1);qty--;}
@@ -44,7 +49,7 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
      // Do not move legacy armor: the flat AC value may still depend on it.
      review:!record||record.type==='armor'||record.type==='weapon'||record.type==='shield'});
  }
- return {...pc,inventory:general};
+ return {...pc,inventory:general,consumables:(pc.consumables??[]).filter(c=>!reusable.some(x=>x.id===c.id))};
 }
 export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterSheet{
  const equipment=[
@@ -54,7 +59,8 @@ export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterShee
    ...(pc.equippedArmor?[pc.equippedArmor.item.name]:[]),
    ...(pc.consumables??[]).filter(c=>c.quantity>0).map(c=>c.name+(c.quantity>1?' (×'+c.quantity+')':'')),
  ];
- return {...pc,inventory:items,equipment,startingGrip:normalizeGrip(pc,pc.startingGrip)};
+ const next={...pc,inventory:items,equipment,startingGrip:normalizeGrip(pc,pc.startingGrip)};
+ return {...next,daily:reconcileInvestment(next)};
 }
 /** Ordinary backpack only: capacity 4 Bulk; first 2 Bulk ignored while worn. */
 export function isOrdinaryBackpack(item:InventoryItem){
@@ -117,6 +123,10 @@ export type InventoryAction=
  | {type:'deposit';pcId:string;itemId:string}
  | {type:'packContainer';pcId:string;itemId:string;containerId:string|null}
  | {type:'wearContainer';pcId:string;itemId:string;worn:boolean}
+ | {type:'invest';pcId:string;itemId:string;invest:boolean}
+ | {type:'bindWand';pcId:string;itemId:string;spell:string}
+ | {type:'wandCast';pcId:string;itemId:string;overcharge:boolean;flatRoll?:number}
+ | {type:'manualActivation';pcId:string;itemId:string;key:string;limit:number}
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
  | {type:'startingGrip';pcId:string;grip:import('../types/pf2e').EquipmentGrip|null}
@@ -146,7 +156,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    if(!Number.isSafeInteger(per)||per<1)return bad('Unknown purchase unit.');
    const cost=money(record.priceGp*action.lots),quantity=per*action.lots;
    if(!Number.isSafeInteger(quantity)||!Number.isFinite(cost)||cost>treasury)return bad('Insufficient treasury or invalid amount.');
-   if(record.type==='consumable'){
+   if(record.type==='consumable'&&!reusableEquipment(record)){
      const c=importedConsumable(record.n,quantity,action.id);
      if(!c)return bad('Consumable could not be resolved.');
      replace(withItems({...pc,consumables:[...(pc.consumables??[]),c]},items));
@@ -159,13 +169,14 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    if(item.assignedToPcId&&item.assignedToPcId!==pc.id)return bad('Vault item is assigned to another character. Reassign it in the vault first.');
    const id=item.inventoryItem?.id??'vault:'+item.id;
    if(roster.some(p=>owns(p,id)))return bad('Item already owned.');
-   if(!item.inventoryItem&&(record?.type==='consumable'||item.isConsumable)){
+   if(!item.inventoryItem&&!reusableEquipment(record)&&(record?.type==='consumable'||item.isConsumable)){
      const c=importedConsumable(parsed.name,parsed.quantity,id)??matchLootToConsumable(item.name,id);
      if(!c)return bad('Unresolved consumable; review before claiming.');
      replace(withItems({...pc,consumables:[...(pc.consumables??[]),c]},items));
    }else{
      const gear:InventoryItem=item.inventoryItem?{...item.inventoryItem,location:'carried'}:{id,name:parsed.name,quantity:parsed.quantity,compendiumId:record?.id,location:'carried',description:item.description,gpValue:item.gpValue,originSession:item.originSession};
-     replace(withItems(pc,[...items,gear]));
+     const claimedUse=gear.storedMagicUse;
+     replace(withItems({...pc,daily:claimedUse?setMagicUse(pc.daily,gear,claimedUse):pc.daily},[...items,{...gear,storedMagicUse:undefined}]));
    }
    vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
  }else if(action.type==='startingGrip'){
@@ -190,7 +201,19 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(action.type==='wearContainer'){
+   if(action.type==='invest'){
+     const next=changeInvestment(pc,item,action.invest);if(!next)return bad('Item cannot be invested or daily investment limit reached.');
+     replace({...pc,daily:next});message=action.invest?'Investment recorded; review item effects manually.':'Investment removed; daily slot remains spent.';
+   }else if(action.type==='bindWand'){
+     if(item.quantity!==1||item.wandSpell||item.itemCondition||item.review||!validWandSpell(item,action.spell))return bad('Select a single unbound generic wand and a published spell of an eligible rank.');
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,wandSpell:validWandSpell(item,action.spell)!.n}:i)));message='Bound spell identity recorded; GM confirms this is the spell actually contained in the wand.';
+   }else if(action.type==='wandCast'){
+     const result=recordWandCast(pc,item,action.overcharge,action.flatRoll);if(!result)return bad('Wand unavailable, spell unbound, incompatible tradition, or invalid daily use.');
+     replace(withItems({...pc,daily:result.daily},items.map(i=>i.id===item.id?result.item:i)));message=result.message;
+   }else if(action.type==='manualActivation'){
+     const next=recordManualActivation(pc,item,action.key,action.limit);if(!next)return bad('Activation unavailable, not invested, or daily frequency reached.');
+     replace({...pc,daily:next});message='Manual activation recorded; apply its actual effect separately.';
+   }else if(action.type==='wearContainer'){
      if(!isOrdinaryBackpack(item)||item.location!=='carried'||item.review)return bad('Select a carried ordinary backpack.');
      if(action.worn&&items.some(i=>i.id!==item.id&&i.wornContainer))return bad('Remove the other worn backpack first.');
      replace(withItems(pc,items.map(i=>i.id===item.id?{...i,wornContainer:action.worn}:i)));message=action.worn?'Backpack worn.':'Backpack no longer worn.';
@@ -204,7 +227,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    }else if(item.containerId&&action.type!=='split')return bad('Unpack the item first.');
    else if(items.some(i=>i.containerId===item.id)&&action.type!=='split')return bad('Empty the container before moving, transferring or depositing it.');
    else if(action.type==='split'){
-     if(item.review||!Number.isSafeInteger(action.quantity)||action.quantity<1||action.quantity>=item.quantity||!action.newId||exists(action.newId))return bad('Invalid stack split.');
+     if(item.review||item.wandSpell||item.itemCondition||!Number.isSafeInteger(action.quantity)||action.quantity<1||action.quantity>=item.quantity||!action.newId||exists(action.newId))return bad('Invalid stack split.');
      const splitValue=item.gpValue===undefined?undefined:money(item.gpValue*action.quantity/item.quantity);
      const remainingValue=item.gpValue===undefined||splitValue===undefined?undefined:money(item.gpValue-splitValue);
      replace(withItems(pc,[...items.map(i=>i.id===item.id?{...i,quantity:i.quantity-action.quantity,gpValue:remainingValue}:i),{...item,id:action.newId,quantity:action.quantity,gpValue:splitValue}]));message='Split '+action.quantity+' × '+item.name+'.';
@@ -241,18 +264,20 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    }else if(action.type==='transfer'){
      const target=roster.find(p=>p.id===action.toPcId);
      if(!target||target.id===pc.id)return bad('Choose another character.');
-     replace(withItems(pc,items.filter(i=>i.id!==item.id)));
-     replace(withItems(target,[...(target.inventory??[]),{...item,location:'carried',wornContainer:false}]));
+     const use=itemMagicUse(pc.daily,item);
+     replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));
+     replace(withItems({...target,daily:setMagicUse(target.daily,item,use)},[...(target.inventory??[]),{...item,location:'carried',wornContainer:false,storedMagicUse:undefined}]));
      message='Transferred '+item.name+' to '+target.name+'.';
    }else{
+     if(item.itemCondition)return bad('Broken or destroyed equipment must be adjudicated before sale.');
      const record=inventoryRecord(item);
      const value=item.gpValue??(record?.priceGp===undefined?undefined:money(record.priceGp*item.quantity/Math.max(1,record.pricePer)));
      if(value===undefined||!Number.isFinite(value)||value<0)return bad('Unknown market value; review before depositing.');
      const vaultId='inventory:'+item.id;
      if(vault.some(v=>v.id===vaultId&&!v.sold))return bad('Item already in vault.');
-     const entry:CampaignVaultItem={id:vaultId,name:label(item),gpValue:value,description:item.description??record?.d??'',originSession:item.originSession??campaign.completedSessions.length,inventoryItem:item};
+     const entry:CampaignVaultItem={id:vaultId,name:label(item),gpValue:value,description:item.description??record?.d??'',originSession:item.originSession??campaign.completedSessions.length,inventoryItem:{...item,wornContainer:false,storedMagicUse:itemMagicUse(pc.daily,item)}};
      vault=[...vault.filter(v=>v.id!==vaultId),entry];
-     replace(withItems(pc,items.filter(i=>i.id!==item.id)));
+     replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));
      message='Deposited '+item.name+' in the party vault.';
    }
  }

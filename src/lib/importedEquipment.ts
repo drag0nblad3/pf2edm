@@ -1,5 +1,6 @@
 import type { ConsumableItem, ShieldProfile } from '../types/pf2e';
 import { lookupEquipmentByName } from './equipmentCompendium';
+import { reusableEquipment } from './magicEquipment';
 
 const potionFormulas: Record<string,string> = {
   'healing potion (minor)':'1d8','healing potion (lesser)':'2d8+5','healing potion (moderate)':'3d8+10',
@@ -8,7 +9,7 @@ const potionFormulas: Record<string,string> = {
 export function importedConsumable(name:string,quantity:number,id:string):ConsumableItem|undefined {
   if(!Number.isSafeInteger(quantity)||quantity<1)return;
   const record=lookupEquipmentByName(name,'consumable');
-  if(!record)return;
+  if(!record||reusableEquipment(record))return;
   const n=record.n.toLowerCase();
   const healFormula=potionFormulas[n];
   const category:ConsumableItem['category']=n.includes('potion')?'potion':n.includes('elixir')?'elixir':n.includes('scroll')?'scroll':record.t.includes('bomb')?'bomb':record.t.includes('talisman')?'talisman':'other';

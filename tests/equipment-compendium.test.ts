@@ -217,3 +217,31 @@ if(bag){
  assert.equal(performInventoryAction(packCamp,{type:'deposit',pcId:packedPc.id,itemId:backpack.id}).ok,false);
  assert.equal(performInventoryAction(packCamp,{type:'equipWeapon',pcId:packedPc.id,itemId:packedSword.id,rank:2}).ok,false);
 }
+
+import { reusableEquipment,changeInvestment,resetMagicDay,validWandSpell,wandRank,recordWandCast } from '../src/lib/magicEquipment';
+const cloak=lookupEquipmentByName('Cloak of Elvenkind');
+if(cloak){
+ const item={id:'cloak',name:cloak.n,compendiumId:cloak.id,quantity:1,location:'carried' as const};
+ const firstInvest=changeInvestment(mundane,item,true)!;
+ assert.equal(firstInvest.investment?.spent,1);
+ const removed=changeInvestment({...mundane,daily:firstInvest},item,false)!;
+ assert.equal(removed.investment?.spent,1);
+ assert.equal(removed.investment?.activeIds.length,0);
+ assert.equal(changeInvestment({...mundane,daily:{investment:{spent:10,activeIds:[]}}},item,true),undefined);
+ assert.equal(resetMagicDay(removed).investment?.spent,0);
+}
+const wandRec=lookupEquipmentByName('Magic Wand (1st-Rank Spell)');
+if(wandRec){
+ assert.equal(reusableEquipment(wandRec),true);
+ assert.equal(importedConsumable(wandRec.n,1,'wand'),undefined);
+ const wand={id:'wand',name:wandRec.n,compendiumId:wandRec.id,quantity:1,location:'carried' as const,wandSpell:'Heal'};
+ assert.equal(wandRank(wand),1);
+ assert.ok(validWandSpell(wand,'Heal'));
+ const caster={...mundane,spellcasters:[{tradition:'divine',castingType:'prepared'}]} as CharacterSheet;
+ const cast=recordWandCast(caster,wand,false)!;
+ assert.equal(cast.daily.itemUses?.wand.wandCasts,1);
+ assert.equal(recordWandCast({...caster,daily:cast.daily},wand,false),undefined);
+ const overcharge=recordWandCast({...caster,daily:cast.daily},wand,true,10)!;
+ assert.equal(overcharge.item.itemCondition,'broken');
+ assert.equal(recordWandCast({...caster,daily:cast.daily},wand,true,9)?.item.itemCondition,'destroyed');
+}

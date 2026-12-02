@@ -14,6 +14,7 @@
 import type { CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
+import { resetMagicDay,reconcileInvestment } from './magicEquipment';
 
 // ---------------------------------------------------------------------------
 // Familiar abilities
@@ -188,7 +189,7 @@ export const ALL_TACTICS = listTactics();
 
 /** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
 export function ensureDailyResources(pc: CharacterSheet): DailyResources {
-  const d: DailyResources = { ...(pc.daily ?? {}) };
+  const d: DailyResources = { ...(reconcileInvestment(pc) ?? {}) };
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
@@ -206,7 +207,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
-  const d = ensureDailyResources({ ...pc, daily });
+  const d = resetMagicDay(ensureDailyResources({ ...pc, daily }));
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
   return d;
