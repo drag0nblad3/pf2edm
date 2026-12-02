@@ -188,3 +188,15 @@ assert.equal(classifyImportedFeat('Snagging Strike','Class',1).combatActionKey,'
 assert.equal(classifyImportedFeat('Dueling Parry','Class',2).combatActionKey,'dueling_parry');
 assert.equal(classifyImportedFeat('Quick Draw','Class',2).combatActionKey,'quick_draw');
 console.log('Conditional class-feat and hand requirement regressions passed.');
+
+assert.equal(getEffectiveSave(distracted,'reflex',false),9);
+const grabbed={...snagged,conditions:[{name:'Grabbed' as const,combatGrab:true,sourceId:'parrier',durationRounds:2,expiresAt:'end' as const,expiresOnId:'parrier'}]};
+const holding=pruneClassFeatConditions([parry,grabbed],()=>5);
+assert.equal(holding[0].combatGrabHands,1);
+assert.equal(availableHands(holding[0]),0);
+assert.equal(canDuelingParry(holding[0]),false);
+assert.equal(holding[0].conditions.length,0);
+const released=pruneClassFeatConditions(holding,()=>10);
+assert.equal(released[1].conditions.length,0);
+assert.equal(availableHands(released[0]),1);
+assert.equal(classifyImportedFeat('Combat Grab','Class',2).combatActionKey,'combat_grab');
