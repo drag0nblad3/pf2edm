@@ -1661,14 +1661,14 @@ export function decideEnemyAction(
   const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
+  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.maxRangeFt ?? (rangedWeapon.rangeIncrementFt ?? 60) * 6) : 0;
 
   // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
       const d = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
       return (
-        d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
+        d <= Math.min(rangedMaxRangeFt, rangedWeapon.rangeIncrementFt ? rangedWeapon.rangeIncrementFt * 2 : rangedMaxRangeFt) &&
         !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
       );
     });
