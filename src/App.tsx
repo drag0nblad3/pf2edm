@@ -727,7 +727,7 @@ export default function App() {
     days: number
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
-    if (!pc) return null;
+    if (!pc || (pc.skills?.[skill]?.profRank ?? 0) < 2) return null;
     const afterSessionNumber = campaign.completedSessions.length;
     if (pc.downtimeCompletedSession === afterSessionNumber) return null;
 
