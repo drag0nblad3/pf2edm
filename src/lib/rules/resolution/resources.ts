@@ -69,7 +69,7 @@ export function spendResources(pools: ResourcePools, costs: readonly ResourceCos
   const totals = new Map<string, number>();
   for (const cost of costs) totals.set(cost.id, count((totals.get(cost.id) ?? 0) + count(cost.amount)));
   for (const [id, amount] of totals) {
-    const pool = Object.hasOwn(pools, id) ? pools[id] : undefined;
+    const pool = Object.prototype.hasOwnProperty.call(pools, id) ? pools[id] : undefined;
     if (!pool || count(pool.current) > count(pool.maximum) || pool.current < amount) return { ok: false, reason: 'Insufficient or invalid resource: ' + id };
   }
   const next = { ...pools };
@@ -89,4 +89,20 @@ export function recordUse(history: readonly UseRecord[], key: string, frequency:
   const matching = history.filter(e => e.key === key && (frequency.kind === 'scope' ? e.scopeId === frequency.scopeId : e.timeSeconds > nowSeconds - frequency.seconds && e.timeSeconds <= nowSeconds));
   if (matching.length >= frequency.limit) return { ok: false, reason: 'Frequency exhausted: ' + key };
   return { ok: true, history: [...history, { key, timeSeconds: nowSeconds, ...(frequency.kind === 'scope' ? { scopeId: frequency.scopeId } : {}) }] };
+}
+
+export type ResourceRecovery={id:string;amount:number|'full'};
+/** Recovery is explicit per resource. Focus recovery does not refill daily
+ * uses or slots. A/H supply the applicable rest or recharge event and identity. */
+export function recoverResourcePools(pools:ResourcePools,recoveries:readonly ResourceRecovery[]):{ok:true;pools:ResourcePools}|{ok:false;reason:string}{
+  for(const recovery of recoveries){
+    const p=Object.prototype.hasOwnProperty.call(pools,recovery.id)?pools[recovery.id]:undefined;
+    if(!p||count(p.current)>count(p.maximum))return {ok:false,reason:'Invalid recovery resource: '+recovery.id};
+    if(recovery.amount!=='full')count(recovery.amount);
+  }
+  const next={...pools};
+  for(const r of recoveries){
+    const p=next[r.id];next[r.id]={...p,current:r.amount==='full'?p.maximum:Math.min(p.maximum,p.current+r.amount)};
+  }
+  return {ok:true,pools:next};
 }
