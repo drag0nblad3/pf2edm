@@ -60,6 +60,14 @@ export function chooseMedicineTier(mod: number, rank: number): { dc: number; bon
   return tiers.reduce((best, t) => (expected(t) > expected(best) ? t : best), tiers[0]);
 }
 
+/** XP for one creature relative to party level (GM Core, party of four). */
+export function creatureXp(creatureLevel: number, partyLevel: number): number {
+  const diff = creatureLevel - partyLevel;
+  if (diff < -4) return 0;
+  const table: Record<number, number> = { [-4]: 10, [-3]: 15, [-2]: 20, [-1]: 30, 0: 40, 1: 60, 2: 80, 3: 120, 4: 160 };
+  return table[Math.min(4, diff)] ?? 160;
+}
+
 export function formatMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
@@ -318,9 +326,14 @@ export function applySubtierTemplate(
   if (template === 'none') return enemy;
   const isElite = template === 'elite';
   const delta = isElite ? 2 : -2;
-  const newLevel = isElite ? enemy.level + 1 : enemy.level - 1;
-  const hpDelta =
-    enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30;
+  // GM Core: Elite on a level -1 or 0 creature raises it 2 levels; Weak on a level 1 creature lowers it 2 levels.
+  const newLevel = isElite
+    ? enemy.level + (enemy.level <= 0 ? 2 : 1)
+    : enemy.level - (enemy.level === 1 ? 2 : 1);
+  // HP by starting level. Elite: <=1 +10, 2-4 +15, 5-19 +20, 20+ +30. Weak: 1-2 -10, 3-5 -15, 6-20 -20, 21+ -30.
+  const hpDelta = isElite
+    ? enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30
+    : enemy.level <= 2 ? 10 : enemy.level <= 5 ? 15 : enemy.level <= 20 ? 20 : 30;
 
   const scaledSkills: Partial<Record<SkillKey, number>> = {};
   for (const [k, v] of Object.entries(enemy.skills ?? {})) {
@@ -331,7 +344,9 @@ export function applySubtierTemplate(
 
   const scaledAbilities = (enemy.abilities ?? []).map((ab) => {
     const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
-    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, delta) : undefined;
+    // Limited-use abilities (once per day, or recharge "1d4 rounds") change by 4 instead of 2.
+    const limitedUse = /1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
+    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, limitedUse ? delta * 2 : delta) : undefined;
     const nextDesc =
       typeof nextDc === 'number'
         ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)

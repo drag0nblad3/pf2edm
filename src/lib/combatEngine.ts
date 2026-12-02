@@ -74,6 +74,14 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
   return c.conditions.some((cond) => cond.name === name);
 }
 
+/** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
+export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
+  const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
+  if (applies('Undetected')) return 'undetected';
+  if (applies('Hidden')) return 'hidden';
+  return null;
+}
+
 export function getConditionValue(c: Combatant, name: ConditionName): number {
   const found = c.conditions.find((cond) => cond.name === name);
   return found?.value ?? (found ? 1 : 0);
@@ -368,13 +376,14 @@ export function getTargetVisibilityState(
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[]
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
-  if (hasCondition(target, 'Undetected')) {
+  const unseen = unseenStateFor(target, attacker);
+  if (unseen === 'undetected') {
     return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
   }
   if (hasCondition(attacker, 'Blinded')) {
     return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
   }
-  if (hasCondition(target, 'Hidden')) {
+  if (unseen === 'hidden') {
     return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
   }
 
@@ -414,19 +423,23 @@ export function getTargetVisibilityState(
 /**
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
  */
+function tinyHasReach(c: Combatant): boolean {
+  return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
+}
+
 export function isFlankedBy(
   target: Combatant,
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  // Tiny creatures (such as Familiars) do not provide melee flanking per PF2e RAW!
-  if (attacker.size === 'Tiny') return false;
+  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
+  if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
   const allies = allCombatants.filter(
     (c) =>
       c.side === attacker.side &&
       c.id !== attacker.id &&
-      c.size !== 'Tiny' &&
+      (c.size !== 'Tiny' || tinyHasReach(c)) &&
       !cannotAct(c) &&
       !hasCondition(c, 'Restrained') &&
       c.weapons.some((w) => !w.isRanged)
@@ -1233,12 +1246,20 @@ export function initializeEncounterWithExploration(
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
-          ac: comp.ac,
+          // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
+          ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
           speedFt: comp.speedFt,
-          perception: comp.perception,
+          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
-          saves: { ...comp.saves },
-          skills: { ...comp.skills },
+          saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
+          skills:
+            comp.kind === 'familiar'
+              ? {
+                  ...comp.skills,
+                  acrobatics: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
+                  stealth: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
+                }
+              : { ...comp.skills },
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
           hasReactiveStrike: false,
           hasShieldBlock: false,
@@ -1328,7 +1349,8 @@ export function initializeEncounterWithExploration(
       ac: enemy.ac,
       speedFt: enemy.speedFt,
       perception: enemy.perception,
-      initiative: rollD20() + enemy.perception,
+      // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
+      initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
@@ -1374,27 +1396,44 @@ export function initializeEncounterWithExploration(
     14
   );
 
-  // 1. Avoid Notice (and Follow the Expert Stealth): compare Stealth initiative vs Enemy Perception DC!
+  // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
+  if (encounter.isAmbush) {
+    const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
+    combatants = combatants.map((c) => {
+      if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
+      const unaware = pcs.filter((p) => c.initiative >= 10 + p.perception);
+      if (unaware.length === 0) return c;
+      return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
+    });
+  }
+
+  // 1. Avoid Notice (and Follow the Expert): compare the Stealth initiative to each enemy's Perception DC.
+  // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
   for (const entry of avoidNoticeRolls) {
-    if (entry.stealthTotal >= highestEnemyPerceptionDc) {
+    const unaware = spawnedEnemies.filter((e) => entry.stealthTotal >= 10 + e.perception);
+    if (unaware.length > 0) {
       combatants = combatants.map((c) =>
         c.id === entry.combatantId
-          ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden', durationRounds: 2 }) }
+          ? {
+              ...c,
+              conditions: [
+                ...c.conditions,
+                ...unaware.map((e) => ({ name: 'Undetected' as ConditionName, vsId: e.id })),
+              ],
+            }
           : c
       );
-      explorationLogs.push({
-        actorName: entry.pcName,
-        summary: 'Exploration · Avoid Notice (Starts Hidden!)',
-        detail: `${entry.pcName} rolled Stealth ${entry.stealthTotal} vs Perception DC ${highestEnemyPerceptionDc} — starts Round 1 Hidden (foes are Off-Guard to first Strike; DC 11 flat check to target).`,
-      });
-    } else {
-      explorationLogs.push({
-        actorName: entry.pcName,
-        summary: 'Exploration · Avoid Notice (Spotted)',
-        detail: `${entry.pcName} used Stealth for Initiative (${entry.stealthTotal}), but alert foes spotted them before Round 1.`,
-      });
     }
+    explorationLogs.push({
+      actorName: entry.pcName,
+      summary: unaware.length > 0 ? `Exploration · Avoid Notice (undetected by ${unaware.length})` : 'Exploration · Avoid Notice (Spotted)',
+      detail:
+        unaware.length > 0
+          ? `${entry.pcName} rolled Stealth ${entry.stealthTotal}: undetected by ${unaware.map((e) => e.name).join(', ')} until they act.`
+          : `${entry.pcName} rolled Stealth ${entry.stealthTotal}, which didn't beat any foe's Perception DC.`,
+    });
   }
+  void highestEnemyPerceptionDc;
 
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
@@ -1425,11 +1464,12 @@ export function initializeEncounterWithExploration(
   // 3. Search: Reveal Hidden enemies & warn of battlefield hazards!
   const hazardTiles = encounter.terrainTiles.filter((t) => t.terrain === 'hazard');
   for (const pc of party.filter((p) => p.explorationActivity === 'Search')) {
-    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && hasCondition(c, 'Hidden'));
+    const isUnseen = (c: Combatant) => hasCondition(c, 'Hidden') || hasCondition(c, 'Undetected');
+    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && isUnseen(c));
     if (hiddenEnemies.length > 0) {
       combatants = combatants.map((c) =>
-        c.side === 'enemy' && hasCondition(c, 'Hidden')
-          ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') }
+        c.side === 'enemy' && isUnseen(c)
+          ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') }
           : c
       );
       explorationLogs.push({
