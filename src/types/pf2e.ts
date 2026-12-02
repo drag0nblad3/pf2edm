@@ -315,6 +315,14 @@ export interface TokenArtRequest {
   requestedAt: string;
 }
 
+export interface ExternalRuleRequest {
+  requestId: string;
+  kind: 'spell' | 'feat';
+  name: string;
+  rankOrLevel: number;
+  tradition?: SpellEntry['tradition'];
+  requestedAt: string;
+}
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
@@ -374,6 +382,7 @@ export interface CharacterSheet {
   portraitUrl?: string;
   /** Durable external art request; cleared by a manual replacement or cancellation. */
   tokenArtRequest?: TokenArtRequest;
+  externalRuleRequests?: ExternalRuleRequest[];
   // Player-authored story identity (preserved across Pathbuilder re-imports!)
   physicalDescription: string;
   backgroundSummary: string;

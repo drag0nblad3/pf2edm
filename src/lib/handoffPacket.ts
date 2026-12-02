@@ -1,3 +1,4 @@
+import { buildExternalRulesExport, externalRulesHandoff } from './externalRules';
 import { buildTokenArtExport, tokenArtHandoff } from './tokenArtRequests';
 import { choiceFlag, isChoiceFlag, summarizeTraits } from './storyChoices';
 import {
@@ -99,7 +100,7 @@ export function buildOpeningPartyExportPacket(
     '```'
   );
 
-  lines.push('', ...tokenArtHandoff(artRoster));
+  lines.push('', ...tokenArtHandoff(artRoster), ...externalRulesHandoff(artRoster));
   return lines.join('\n');
 }
 
@@ -113,6 +114,7 @@ export function buildPartyJsonExport(party: CharacterSheet[], artRoster = party)
       exportedAt: new Date().toISOString(),
       party,
       tokenArt: buildTokenArtExport(artRoster),
+      ruleRequests: buildExternalRulesExport(artRoster),
     },
     null,
     2
@@ -273,7 +275,7 @@ export function buildChatHandoffPacket(
     `6. End with a \`downtime\` node (NPC vignettes, one per character, with \`responses\` that carry \`choice\` objects using \`scope: "character"\`) before the \`debrief\`, and add 3–4 \`reflectionQuestions\` gated on this session's flags plus one ungated fallback.`
   );
 
-  lines.push('', ...tokenArtHandoff(campaign.roster));
+  lines.push('', ...tokenArtHandoff(campaign.roster), ...externalRulesHandoff(campaign.roster));
   return lines.join('\n');
 }
 

@@ -1258,7 +1258,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
               <span>Campaign Save Backup &amp; Restore</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              Export your complete multi-session campaign (roster, treasury, vault, world flags, NPCs, imported sessions, and Chronicles) to a portable JSON file.
+              Export this campaign (roster, treasury, vault, world flags, NPCs, imported sessions, and Chronicles). For all slots and in-progress expeditions, use the device backup at the top of the Lodge.
             </p>
           </div>
 
@@ -1269,7 +1269,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export Full Save (.json)</span>
+              <span>Export Campaign (.json)</span>
             </button>
             <label className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-[#F3F4F6] text-xs font-semibold cursor-pointer">
               <HardDriveUpload className="w-3.5 h-3.5 text-[#D4A24C]" />

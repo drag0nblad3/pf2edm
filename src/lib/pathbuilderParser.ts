@@ -1,3 +1,4 @@
+import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
   AttributeKey,
@@ -1192,7 +1193,7 @@ export function sliceCharacterFromBlueprint(
     return match ? { ...rc, id: match.id, portraitUrl: match.portraitUrl ?? rc.portraitUrl, tokenArtRequest: match.tokenArtRequest } : rc;
   });
 
-  return {
+  return preserveCampaignCharacterState(existing, {
     ...rebuilt,
     id: existing.id,
     pathbuilderId: existing.pathbuilderId,
@@ -1214,7 +1215,7 @@ export function sliceCharacterFromBlueprint(
     downtimeCompletedSession: existing.downtimeCompletedSession,
     pendingLevelUp: existing.pendingLevelUp,
     lastUpdatedAt: new Date().toISOString(),
-  };
+  });
 }
 
 /**
@@ -1288,7 +1289,8 @@ export function computePathbuilderUpdateMerge(
     lastUpdatedAt: new Date().toISOString(),
   };
 
-  return { merged, diffs };
+  diffs.push({ field: 'Campaign inventory & resources', before: 'Current campaign state', after: 'Preserved; new planned equipment is not granted automatically' });
+  return { merged: preserveCampaignCharacterState(existing, merged), diffs };
 }
 
 /**

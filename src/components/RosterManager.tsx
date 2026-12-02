@@ -43,7 +43,8 @@ import {
   parsePathbuilderJson,
   sliceCharacterFromBlueprint,
 } from '../lib/pathbuilderParser';
-import { classifyImportedFeat, saveResolvedFeatRule, saveResolvedSpellRule } from '../lib/pf2eCompendium';
+import { classifyImportedFeat } from '../lib/pf2eCompendium';
+import { applyExternalRuleResults, queueExternalRule, buildExternalRulesExport, pendingExternalRules } from '../lib/externalRules';
 import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
 import { ensurePreparedSlots, slotRanks } from '../lib/spellcasting';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -196,7 +197,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [bioHooks, setBioHooks] = useState('');
 
   // On-Demand Rules Auto-Fill State
-  const [resolvingKey, setResolvingKey] = useState<string | null>(null);
+  const [ruleResultsText, setRuleResultsText] = useState('');
   const [resolveNote, setResolveNote] = useState<string | null>(null);
 
   // Portrait Studio State (AI Portrait + Local Upload + Direct URL Import)
@@ -373,7 +374,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       if (rep) {
         if (rep.needsAdjudication.length > 0) {
           notes.push(
-            `${rep.needsAdjudication.length} choice${rep.needsAdjudication.length === 1 ? ' has' : 's have'} no built-in rules and need Auto-Fill or GM review: ${rep.needsAdjudication.join(', ')}.`
+            `${rep.needsAdjudication.length} choice${rep.needsAdjudication.length === 1 ? ' has' : 's have'} no built-in rules and need external review or GM review: ${rep.needsAdjudication.join(', ')}.`
           );
         }
         if (rep.skipped.length > 0) {
@@ -467,114 +468,22 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setUpdateRawJson('');
   };
 
-  const handleAutoFillRule = async (
-    kind: 'spell' | 'feat',
-    item: SpellEntry | ImportedFeat
-  ) => {
+  const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
     if (!selected) return;
-    const key = `${kind}:${item.id}`;
-    setResolvingKey(key);
-    setResolveNote(null);
-    try {
-      const resp = await fetch('/api/rules/resolve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          kind,
-          name: item.name,
-          level: kind === 'feat' ? (item as ImportedFeat).level : selected.level,
-          tradition: kind === 'spell' ? (item as SpellEntry).tradition : undefined,
-        }),
-      });
-      const rawData = await resp.json();
-      if (!resp.ok || rawData.error) {
-        throw new Error(rawData.error || 'Could not resolve PF2e rule.');
-      }
-      const data = rawData.resolved ?? rawData;
+    const updated = queueExternalRule(selected, kind, item);
+    onUpdateCharacter(updated);
+    setResolveNote('Rule request updated. Export party or rules requests for external review; no AI call was made.');
+  };
 
-      if (kind === 'spell') {
-        const sp = item as SpellEntry;
-        const patch: Partial<SpellEntry> = {
-          actions:
-            data.actions === 'reaction' || data.actions === 'free' || data.actions === 'variable'
-              ? data.actions
-              : Number(data.actions) === 1
-              ? 1
-              : Number(data.actions) === 3
-              ? 3
-              : 2,
-          targetType: data.targetType || sp.targetType,
-          rangeFt: typeof data.rangeFt === 'number' ? data.rangeFt : sp.rangeFt,
-          areaRadiusFt: typeof data.areaRadiusFt === 'number' && data.areaRadiusFt > 0 ? data.areaRadiusFt : undefined,
-          saveType: data.saveType || undefined,
-          isSpellAttack: Boolean(data.isSpellAttack),
-          damageFormula: data.damageFormula || undefined,
-          healFormula: data.healFormula || undefined,
-          damageType: data.damageType || undefined,
-          conditionApplied: data.conditionApplied
-            ? data.conditionApplied
-            : data.conditionName
-            ? { name: data.conditionName, value: data.conditionValue || 1 }
-            : undefined,
-          description: data.description || data.summary || sp.description,
-          ruleStatus: 'resolved',
-        };
-        saveResolvedSpellRule(sp.name, patch);
-        const updated: CharacterSheet = {
-          ...selected,
-          spellcasters: selected.spellcasters.map((sc) => ({
-            ...sc,
-            spells: sc.spells.map((s) => (s.id === sp.id ? { ...s, ...patch } : s)),
-          })),
-          focusSpells: selected.focusSpells.map((s) => (s.id === sp.id ? { ...s, ...patch } : s)),
-        };
-        onUpdateCharacter(updated);
-        setResolveNote(`${sp.name} resolved and cached for tactical play.`);
-      } else {
-        const ft = item as ImportedFeat;
-        const actVal: NonNullable<ImportedFeat['actions']> =
-          data.actions === 'reaction' || data.actions === 'free' || data.actions === 'passive'
-            ? data.actions
-            : Number(data.actions) === 1
-            ? 1
-            : Number(data.actions) === 2
-            ? 2
-            : Number(data.actions) === 3
-            ? 3
-            : 'passive';
-        const patch: Partial<ImportedFeat> = {
-          actions: actVal,
-          summary: data.summary || ft.summary,
-          combatActionKey: data.combatActionKey ?? (actVal !== 'passive' ? 'custom_active' : undefined),
-          customRule:
-            data.customRule ??
-            (actVal !== 'passive'
-              ? {
-                  actions: actVal,
-                  rollType: data.isSpellAttack ? 'strike' : data.saveType ? 'save' : 'none',
-                  skillOrSave: data.saveType || undefined,
-                  damageFormula: data.damageFormula || undefined,
-                  damageType: data.damageType || undefined,
-                  healFormula: data.healFormula || undefined,
-                  conditionName: data.conditionName || undefined,
-                  conditionValue: data.conditionValue || undefined,
-                  notes: data.summary || ft.name,
-                }
-              : undefined),
-          ruleStatus: 'resolved',
-        };
-        saveResolvedFeatRule(ft.name, patch);
-        const updated: CharacterSheet = {
-          ...selected,
-          feats: selected.feats.map((f) => (f.id === ft.id ? { ...f, ...patch } : f)),
-        };
-        onUpdateCharacter(updated);
-        setResolveNote(`${ft.name} resolved and cached for tactical play.`);
-      }
-    } catch (err) {
-      setResolveNote(err instanceof Error ? err.message : 'Auto-fill failed.');
-    } finally {
-      setResolvingKey(null);
+  const handleApplyRuleResults = () => {
+    if (!selected) return;
+    try {
+      const result = applyExternalRuleResults(selected, ruleResultsText);
+      if (!window.confirm(`Apply ${result.applied} externally reviewed rules to ${selected.name}? Verify their sources and mechanics first.`)) return;
+      onUpdateCharacter(result.character);
+      setResolveNote(`Applied ${result.applied} reviewed rules to ${selected.name}.`);
+    } catch (error) {
+      setResolveNote(error instanceof Error ? error.message : 'Invalid rules result.');
     }
   };
 
@@ -1467,6 +1376,15 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               ))}
             </div>
 
+            {selected && (
+              <details className="rounded-lg border border-white/15 bg-[#1A1F2B] p-3 space-y-2">
+                <summary className="text-sm font-semibold text-[#E5B85C] cursor-pointer">External rules review ({pendingExternalRules(selected).length} pending)</summary>
+                <p className="text-xs text-[#9CA3AF]">Request unsupported rules below, export for source-checked review, then paste the returned JSON. No live AI requests.</p>
+                <button type="button" className="px-3 py-2 rounded bg-white/10 text-xs" onClick={() => downloadTextFile('wayfinder-rule-requests.json', JSON.stringify(buildExternalRulesExport(roster), null, 2), 'application/json')}>Download all rule requests</button>
+                <textarea className="w-full bg-[#11141B] border border-white/15 rounded p-2 text-xs" rows={3} value={ruleResultsText} onChange={e => setRuleResultsText(e.target.value)} placeholder="Paste returned rules JSON" />
+                <button type="button" className="px-3 py-2 rounded bg-[#D4A24C] text-[#11141B] text-xs" onClick={handleApplyRuleResults}>Validate &amp; apply to selected character</button>
+              </details>
+            )}
             {resolveNote && (
               <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/30 rounded-md px-3 py-2">
                 {resolveNote}
@@ -1903,7 +1821,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                                         : 'text-[#62C38E]'
                                     }
                                   >
-                                    · {sp.ruleStatus === 'custom' ? 'Needs Auto-Fill / Adjudication' : sp.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
+                                    · {sp.ruleStatus === 'custom' ? 'Needs External Review / Adjudication' : sp.ruleStatus === 'resolved' ? 'Resolved' : 'Automated RAW'}
                                   </span>
                                 </div>
                                 <p className="text-[#9CA3AF]">{sp.description}</p>
@@ -1911,12 +1829,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                               {sp.ruleStatus === 'custom' && (
                                 <button
                                   type="button"
-                                  disabled={resolvingKey === `spell:${sp.id}`}
                                   onClick={() => handleAutoFillRule('spell', sp)}
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
                                 >
                                   <Sparkles className="w-3.5 h-3.5" />
-                                  <span>{resolvingKey === `spell:${sp.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                                  <span>Request / Cancel Review</span>
                                 </button>
                               )}
                             </div>
@@ -1944,12 +1861,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                             {sp.ruleStatus === 'custom' && (
                               <button
                                 type="button"
-                                disabled={resolvingKey === `spell:${sp.id}`}
                                 onClick={() => handleAutoFillRule('spell', sp)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
-                                <span>{resolvingKey === `spell:${sp.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                                <span>Request / Cancel Review</span>
                               </button>
                             )}
                           </div>
@@ -1982,7 +1898,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       ))}
                       {selected.importReport.needsAdjudication.length > 0 && (
                         <p className="text-[#D1D5DB]">
-                          No built-in rules (use Auto-Fill or decide at the table):{' '}
+                          No built-in rules (use external review or decide at the table):{' '}
                           {selected.importReport.needsAdjudication.join(', ')}
                         </p>
                       )}
@@ -2077,7 +1993,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                         )}
                         <span className={ft.ruleStatus === 'custom' ? 'text-[#E5B85C]' : 'text-[#62C38E]'}>
                           · {ft.ruleStatus === 'custom'
-                            ? 'Needs Auto-Fill / Adjudication'
+                            ? 'Needs External Review / Adjudication'
                             : ft.ruleStatus === 'automated'
                             ? 'Automated RAW'
                             : ft.rulesText
@@ -2092,12 +2008,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     {ft.ruleStatus === 'custom' && (
                       <button
                         type="button"
-                        disabled={resolvingKey === `feat:${ft.id}`}
                         onClick={() => handleAutoFillRule('feat', ft)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/15 hover:bg-[#D4A24C]/25 border border-[#D4A24C]/40 text-[#E5B85C] font-medium shrink-0"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>{resolvingKey === `feat:${ft.id}` ? 'Resolving…' : 'Auto-Fill Rules'}</span>
+                        <span>Request / Cancel Review</span>
                       </button>
                     )}
                   </div>

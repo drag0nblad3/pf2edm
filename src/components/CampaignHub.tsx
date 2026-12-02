@@ -205,6 +205,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     reader.onload = () => {
       try {
         const parsed = parseCampaignBackupJson(String(reader.result ?? ''));
+        if (!window.confirm('Import this campaign as a separate copy if its ID already exists? In-progress expeditions are not included in this older backup format.')) return;
         onRestoreCampaignBackup(parsed);
         setQuickRestoreNotice(`Loaded "${parsed.partyName || parsed.campaignTitle}" into your Campaign Save Slots.`);
         setTimeout(() => setQuickRestoreNotice(null), 4000);

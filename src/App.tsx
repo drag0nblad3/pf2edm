@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
+import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {
   CampaignState,
@@ -187,6 +189,8 @@ export default function App() {
   const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
+  const [backupNotice, setBackupNotice] = useState('');
+  const [storageWarning, setStorageWarning] = useState('');
 
   const campaign =
     store.campaigns.find((c) => c.id === store.activeCampaignId) ?? store.campaigns[0];
@@ -194,13 +198,30 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(store));
-      if (campaign) {
-        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(campaign));
-      }
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      setStorageWarning('');
     } catch {
-      // ignore storage quota errors
+      setStorageWarning('Browser storage is full or unavailable. Export a device backup immediately to avoid losing changes.');
     }
   }, [store, campaign]);
+
+  const exportDevice = () => {
+    try { downloadTextFile('wayfinder-device-backup.json', buildDeviceBackup(store), 'application/json'); setBackupNotice('Complete device backup downloaded.'); }
+    catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Backup failed.'); }
+  };
+  const importDevice = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    try {
+      const backup = parseDeviceBackup(await file.text());
+      if (!window.confirm(`Restore ${backup.store.campaigns.length} campaigns and their saved expedition progress? This replaces all current slots. Export a backup first if needed.`)) return;
+      const migrated = { ...backup.store, campaigns: backup.store.campaigns.map((c,i)=>sanitizeAndMigrateSlot(c,i)) };
+      // Persist the original backup first. Migration can change a session schema;
+      // incompatible progress is safely rejected by the session loader.
+      restoreDeviceBackup(backup);
+      setStore(migrated); setActiveView('lodge'); setBackupNotice('Device backup restored.');
+    } catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Restore failed.'); }
+  };
 
   const updateActiveCampaign = (updater: (prev: CampaignState) => CampaignState) => {
     setStore((prevStore) => {
@@ -344,7 +365,10 @@ export default function App() {
   };
 
   const handleRestoreCampaignBackup = (restored: CampaignState) => {
-    const migrated = sanitizeAndMigrateSlot(restored, store.campaigns.length);
+    // Legacy single-slot backups have no expedition progress: import as a copy,
+    // never overwrite a current slot or inherit its unrelated progress.
+    const copy = store.campaigns.some(c=>c.id===restored.id) ? {...restored,id:crypto.randomUUID(),partyName:(restored.partyName || restored.campaignTitle)+' (restored)'} : restored;
+    const migrated = sanitizeAndMigrateSlot(copy, store.campaigns.length);
     setStore((prev) => {
       const existsIdx = prev.campaigns.findIndex((c) => c.id === migrated.id);
       if (existsIdx >= 0) {
@@ -722,6 +746,14 @@ export default function App() {
         />
 
         <main>
+          {storageWarning && <p role="alert" className="px-4 py-2 text-sm text-[#E26A66]">{storageWarning}</p>}
+          {activeView === 'lodge' && (
+            <section className="max-w-7xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={exportDevice} className="px-3 py-2 rounded bg-white/10 text-xs font-semibold">Back up all campaigns &amp; progress</button>
+              <label className="px-3 py-2 rounded bg-white/10 text-xs cursor-pointer">Restore device backup<input className="hidden" type="file" accept=".json,application/json" onChange={importDevice} /></label>
+              {backupNotice && <span role="status" className="text-xs text-[#E5B85C]">{backupNotice}</span>}
+            </section>
+          )}
           {activeView === 'lodge' && (
             <CampaignHub
               campaign={campaign}
