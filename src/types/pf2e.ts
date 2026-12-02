@@ -258,6 +258,7 @@ export interface ImportedFeat {
     | 'megaton_strike'
     | 'unleash_psyche'
     | 'psi_burst'
+    | 'psi_strikes'
     | 'violent_unleash'
     | 'defend_summoner'
     | 'cackle'
@@ -547,7 +548,8 @@ export type ConditionName =
   | 'Overdrive Cooldown'
   | 'Unleashed Psyche'
   | 'Psyche Recovery'
-  | 'Defend Summoner';
+  | 'Defend Summoner'
+  | 'Psi Strikes';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -801,6 +803,8 @@ export interface Combatant {
   psychicActionTaken?:boolean;
   psiBurstRound?:number;
   justUnleashed?:boolean;
+  justCastSpell?:boolean;
+  psiStrikesRound?:number;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
