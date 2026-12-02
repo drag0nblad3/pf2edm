@@ -1445,7 +1445,7 @@ export function initializeEncounterWithExploration(
       const targetComb = combatants.find((c) => c.id === leadEnemy.id);
       if (!pcComb || !targetComb) continue;
       const skillOpts = getRecallSkillOptions(pcComb, targetComb);
-      const bestOpt = skillOpts[0];
+      const bestOpt = skillOpts.find(opt => opt.assuredTotal === undefined);
       if (!bestOpt) continue;
       const rkResult = resolveOrganizedPlayRecallKnowledge(
         pcComb,
