@@ -29,3 +29,18 @@ Sample: 12 rule elements across eight feats; two feats have no elements. Key cou
 - Output remains a candidate with provenance and integration requirements. No handler registration, actual modifier application, or claims of full automation. The initial code deliberately avoids duplicating C's stacking rules.
 
 Run `node --test tests/foundry-rule-preflight.test.mjs`. Tests cover logical truth tables, unsupported nested predicates, Incredible Initiative source data, rule-field rejection and empty-rule documents. Full source inventory and contract-backed integration remain next milestones. For integration, use A's RuleSource and RuleModifier types and ensure runtime occurrence IDs distinguish actors and instances.
+
+## Source reference audit (next batch)
+
+`scripts/foundry-source-references.mjs` builds an exact index of the snapshot's root and NPC-embedded records. It distinguishes Item and Actor UUIDs and scopes embedded IDs by parent. Supply a verified mapping from pack directory names to Foundry collection names (from the pinned upstream manifest); these names are not inferred from directory names. The current environment could not retrieve that manifest, so no production mapping or full inventory count is asserted.
+
+Run:
+
+```sh
+node scripts/audit-foundry-rule-references.mjs /tmp/pf2e-rule-sources.json /tmp/pack-collections.json /tmp/grant-reference-audit.json
+node --test tests/foundry-source-references.test.mjs
+```
+
+The report distinguishes resolved source identities, missing/excluded targets, unmapped collections, invalid and dynamic references, disabled rules, and Actor targets that cannot be granted as Items. It rejects duplicate identities and collection aliases rather than guessing by name or slug. Legacy UUID syntax, source-reference aliases, relative/world UUIDs, and dynamic ChoiceSet lookups remain unsupported. The mapping must be reviewed; a syntactically valid mapping is not proof of provenance.
+
+A resolved target is **not** an implemented grant. GrantItem lifecycle, choice bindings, duplicate and deletion policies, alterations, predicates, and runtime source-instance identity still require A/D integration. Do not count this report as automated rules coverage. No generated game data or runtime files are changed.
