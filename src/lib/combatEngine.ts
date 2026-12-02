@@ -1,3 +1,5 @@
+import { scoutInitiativeBonus, personalInitiativeBonus, explorationPerception, followExpertStealth } from './skillExploration';
+import { sheetSkillModifier } from './skillRecovery';
 import { bonMotPenalty } from './skillSocial';
 import {
   CharacterSheet,
@@ -1012,13 +1014,13 @@ export function initializeEncounterWithExploration(
   );
 
   // PF2e RAW: ANY ally using Scout grants the ENTIRE party +1 circumstance bonus to initiative!
-  const scoutPc = party.find((p) => p.explorationActivity === 'Scout');
-  const hasPartyScout = Boolean(scoutPc);
+  const scoutPc = [...party].filter(p=>scoutInitiativeBonus(p)>0).sort((a,b)=>scoutInitiativeBonus(b)-scoutInitiativeBonus(a))[0];
+  const partyScoutBonus = scoutPc ? scoutInitiativeBonus(scoutPc) : 0;
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: 'Exploration · Scout (+1 Party Initiative)',
-      detail: `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: `Exploration · Scout (+${partyScoutBonus} Party Initiative)`,
+      detail: `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +${partyScoutBonus} circumstance bonus to Initiative.`,
     });
   }
 
@@ -1044,14 +1046,14 @@ export function initializeEncounterWithExploration(
     }
 
     // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
-    let initCircBonus = hasPartyScout ? 1 : 0;
+    let initCircBonus = Math.max(partyScoutBonus,personalInitiativeBonus(pc));
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
-    let initBaseMod = pc.perception;
+    let initBaseMod = explorationPerception(pc,conditions);
     let rolledInitTotal: number;
 
     if (activity === 'Avoid Notice') {
-      initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
+      initBaseMod = sheetSkillModifier(pc,'stealth',conditions);
       rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
@@ -1063,12 +1065,7 @@ export function initializeEncounterWithExploration(
         // Follow the Expert (RAW): the leader must be at least expert. An untrained follower adds their level,
         // and the follower gets a circumstance bonus of +2 (expert), +3 (master) or +4 (legendary).
         const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
-        const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
-        const ownStealth = pc.skills?.stealth;
-        const effectiveStealth =
-          ownStealth && ownStealth.profRank > 0
-            ? ownStealth.modifier
-            : (ownStealth?.modifier ?? 0) + pc.level;
+        const { modifier: effectiveStealth, circumstance: followCirc } = followExpertStealth(pc,conditions,expertRank);
         const totalCirc = Math.max(initCircBonus, followCirc);
         rolledInitTotal = rollD20() + effectiveStealth + totalCirc;
         avoidNoticeRolls.push({
@@ -1083,7 +1080,7 @@ export function initializeEncounterWithExploration(
         });
       } else {
         // No ally is an expert in Stealth using Avoid Notice: Follow the Expert grants nothing.
-        rolledInitTotal = rollD20() + pc.perception + initCircBonus;
+        rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
         explorationLogs.push({
           actorName: pc.name,
           summary: 'Exploration · Follow the Expert (no expert to follow)',
