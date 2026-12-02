@@ -221,7 +221,7 @@ export function classifyImportedFeat(
     'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
     'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
     'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },
-    'rage': { actions: 'free', summary: 'Remastered Free Action: Gain temp HP and bonus melee damage with no AC penalty.', combatActionKey: 'rage' },
+    'rage': { actions: 1, summary: 'Gain temp HP and bonus melee damage with no AC penalty. Quick-Tempered can activate Rage on initiative.', combatActionKey: 'rage' },
     'hunt prey': { actions: 1, summary: 'Designate a visible foe as your Hunted Prey to activate your Ranger Edge.', combatActionKey: 'hunt_prey' },
     'hunted shot': { actions: 1, summary: 'Make two Strikes against your Hunted Prey with a reload 0 ranged weapon.', combatActionKey: 'hunted_shot' },
     'twin takedown': { actions: 1, summary: 'Make two melee Strikes against your Hunted Prey.', combatActionKey: 'hunted_shot' },
@@ -283,7 +283,7 @@ export function classifyImportedFeat(
     level,
     extra,
     actions: 'passive',
-    summary: `Imported ${category} option (Lvl ${level})${extra ? ` · ${extra}` : ''}. Click "Auto-Fill Rules" to bind automated execution.`,
+    summary: `Imported ${category} option (Lvl ${level})${extra ? ` · ${extra}` : ''}. Use external rule requests or manual adjudication.`,
     ruleStatus: 'custom',
   };
 }
@@ -305,7 +305,7 @@ export function resolveSpellEntry(
 ): SpellEntry {
   const norm = rawName.trim().toLowerCase();
   const cantripRank = Math.max(1, Math.ceil(casterLevel / 2));
-  const effRank = rank === 0 ? cantripRank : rank;
+  const effRank = rank === 0 || isFocus ? Math.max(rank, cantripRank) : rank;
   const id = `${tradition}-${rank}-${norm.replace(/[^a-z0-9]/g, '_')}`;
 
   const cache = loadResolvedRulesCache();
@@ -314,11 +314,11 @@ export function resolveSpellEntry(
     return {
       id,
       name: rawName,
-      rank: isFocus ? effRank : rank,
+      rank: isFocus&&rank!==0 ? effRank : rank,
       actions: cached.actions ?? 2,
       tradition: isFocus ? 'focus' : isInnate ? 'innate' : tradition,
       isFocus,
-      isCantrip: rank === 0 && !isFocus,
+      isCantrip: rank === 0,
       isInnate,
       targetType: cached.targetType ?? 'singleEnemy',
       rangeFt: cached.rangeFt ?? 30,
@@ -335,13 +335,16 @@ export function resolveSpellEntry(
     };
   }
 
+  const compendiumHit = lookupCompendiumSpell(rawName);
   const base = {
     id,
     name: rawName,
-    rank: isFocus ? effRank : rank,
+    traits: compendiumHit?.t,
+    sourceBook: compendiumHit?.src,
+    rank: isFocus&&rank!==0 ? effRank : rank,
     tradition: isFocus ? ('focus' as const) : isInnate ? ('innate' as const) : tradition,
     isFocus,
-    isCantrip: rank === 0 && !isFocus,
+    isCantrip: rank === 0,
     isInnate,
     ruleStatus: 'automated' as const,
   };
@@ -380,31 +383,31 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, isSpellAttack: true, damageFormula: `${effRank + 1}d6`, damageType: 'bludgeoning', description: `Hurls debris with a spell attack for ${effRank + 1}d6 bludgeoning/piercing/slashing.` };
   }
   if (norm === 'needle darts') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${effRank + 2}d4`, damageType: 'piercing', persistentDamage: { formula: '1', type: 'bleed' }, description: `Fires metal needles for ${effRank + 2}d4 piercing (crit inflicts persistent bleed).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${effRank + 2}d4`, damageType: 'piercing', persistentDamage: { formula: String(effRank), type: 'bleed' }, description: `Fires metal needles for ${effRank + 2}d4 piercing (crit inflicts persistent bleed).` };
   }
   if (norm === 'frostbite' || norm === 'ray of frost') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'cold', description: `Basic Fortitude save dealing ${effRank + 1}d4 cold damage (weakness triggers on crit fail).` };
   }
   if (norm === 'caustic blast' || norm === 'acid splash') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${effRank}d8`, damageType: 'acid', description: `5-ft acid burst dealing ${effRank}d8 acid damage (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${Math.ceil(effRank/2)}d8`, damageType: 'acid', persistentDamage:{formula:String(Math.ceil(effRank/2)),type:'acid'}, description: compendiumHit?.d ?? 'Acid burst; persistent acid on critical failure.' };
   }
   if (norm === 'void warp' || norm === 'chill touch') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', description: `Basic Fortitude save dealing ${effRank + 1}d4 void damage (Enfeebled 1 on crit fail).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', conditionApplied:{name:'Enfeebled',value:1,durationRounds:1,expiresAt:'start',onCriticalFailureOnly:true}, description: compendiumHit?.d ?? 'Basic Fortitude save; Enfeebled 1 on critical failure.' };
   }
   if (norm === 'vitality lash' || norm === 'disrupt undead') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d6`, damageType: 'vitality', description: `Basic Fortitude save dealing ${effRank + 1}d6 vitality damage to undead/void creatures.` };
   }
   if (norm === 'daze') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1 }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, onCriticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
   if (norm === 'shield') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
+    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
   }
   if (norm === 'guidance') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Grants +1 status bonus to one ally’s next attack or check.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
   }
 
   // Ranked & Focus Spells
@@ -415,7 +418,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d10+${effRank * 4}`, description: `Restores ${effRank}d10+${effRank * 4} HP (+2 status vs mental effects).` };
   }
   if (norm === 'harm') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank}d8`, damageType: 'void', description: `Deals ${effRank}d8 void damage (basic Fortitude save).` };
+    return { ...base, actions: 'variable', targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank}d8`, damageType: 'void', description: compendiumHit?.d ?? 'Void energy damages living creatures and heals willing undead.' };
   }
   if (norm === 'force barrage' || norm === 'magic missile') {
     return { ...base, actions: 'variable', targetType: 'singleEnemy', rangeFt: 120, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit force shards: fires 1 shard per action spent (up to 3◆, 120 ft range).' };
@@ -424,10 +427,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
   }
   if (norm === 'bless') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
+    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: 'Turns an ally’s weapon into a +1 striking weapon for the encounter.' };
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Temporarily improves a chosen weapon to +1 striking (or better when heightened).' };
   }
   if (norm === 'fear') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
@@ -445,10 +448,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${effRank + 1}d10`, damageType: 'sonic', description: `10-ft burst dealing ${effRank + 1}d10 sonic damage (basic Fortitude).` };
   }
   if (norm === 'thunderstrike') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12+${effRank}d4`, damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12`, damageComponents:[{formula:`${effRank}d12`,type:'electricity'},{formula:`${effRank}d4`,type:'sonic'}], damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
   }
   if (norm === 'bane') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, saveType: 'will', conditionApplied: { name: 'Frightened', value: 1 }, description: '15-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
+    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 10, saveType: 'will', conditionApplied:{name:'Bane Aura',durationRounds:10,expiresAt:'start'},description: compendiumHit?.d ?? '10-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
   }
   if (norm === 'fireball') {
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 500, areaRadiusFt: 20, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `20-ft burst within 500 ft dealing ${effRank * 2}d6 fire (basic Reflex).` };
@@ -456,35 +459,38 @@ export function resolveSpellEntry(
   if (norm === 'lightning bolt') {
     return { ...base, actions: 2, targetType: 'aoeLine', rangeFt: 120, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${effRank + 1}d12`, damageType: 'electricity', description: `120-ft line dealing ${effRank + 1}d12 electricity (basic Reflex).` };
   }
-  if (norm === 'hydraulic push' || norm === 'horizon thunder sphere' || norm === 'fire ray') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${Math.max(2, effRank * 2)}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
+  if (norm === 'hydraulic push') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',description:compendiumHit?.d??'Spell attack and push.'};
+  }
+  if (norm === 'horizon thunder sphere' || norm === 'fire ray') {
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${Math.max(2, effRank * 2)}d6`, damageType: norm === 'fire ray' ? 'fire' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
   }
   if (norm === 'slow') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 5, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 10, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
   if (norm === 'grease' || norm === 'command') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: norm === 'grease' ? 'reflex' : 'will', conditionApplied: { name: 'Prone' }, description: `Target saves or falls Prone.` };
+    return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Requires manual adjudication of the chosen effect and saving throw.' };
   }
   if (norm === 'lay on hands') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 5, healFormula: `${effRank * 6}`, description: `Focus spell restoring ${effRank * 6} HP (+2 status AC for 1 round).` };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 5, healFormula: `${effRank * 6}`, damageFormula:`${effRank}d6`, damageType:'vitality',saveType:'fortitude', description: compendiumHit?.d ?? `Focus spell restoring ${effRank * 6} HP (+2 status AC for 1 round).` };
   }
   if (norm === 'heal animal') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `Focus spell restoring ${effRank}d8+${effRank * 8} HP to an animal companion.` };
+    return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: compendiumHit?.d??'Heal an animal companion: touch for 1 action or 30 ft and extra healing for 2 actions.' };
   }
   if (norm === 'evil eye') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Sickened', value: 1, onSuccess: false }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
   }
   if (norm === 'ancestral memories') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell granting +1 status bonus to your next check or attack this round.' };
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Choose a bonus to the next spell attack or a penalty to a target’s next save against your spell.' };
   }
   if (norm === 'ki strike') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell empowering your Flurry of Blows with +1 status attack bonus and extra force damage.' };
+    return { ...base, actions: 1, targetType: 'utility', rangeFt: 0,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Make a Strike or Flurry of Blows as part of this focus spell; adjudicate its chosen damage type.' };
   }
   if (norm === 'counter performance') {
-    return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Focus composition shielding allies within 60 ft with +1 status morale.' };
+    return { ...base, actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
@@ -493,7 +499,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
   }
   if (norm === 'reinforce eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Summoner Focus Cantrip: Eidolon gains +1 status bonus to AC and saving throws for 1 round.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Reinforced', value:Math.max(1,Math.floor(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Eidolon gains +1 status bonus to AC and saves and resistance to all damage for 1 round.' };
   }
   if (norm === 'summon animal') {
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'animal', description: `3◆ Conjures a Rank ${effRank} Animal Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };
@@ -512,19 +518,19 @@ export function resolveSpellEntry(
   }
 
   // Bundled compendium (every spell, cantrip and focus spell)
-  const compendiumHit = lookupCompendiumSpell(rawName);
   if (compendiumHit) {
     return spellFromCompendium(compendiumHit, base, effRank);
   }
 
   // Unknown spell (homebrew or from an unsupported source): keep it, but don't invent damage.
-  // The GM adjudicates it or uses "Auto-Fill Rules" in the Roster.
+  // The GM adjudicates it or exports an external rule request.
   return {
     ...base,
     actions: 2,
     targetType: 'utility',
     rangeFt: 30,
-    description: `Imported spell (${tradition}, rank ${effRank}) with no built-in rules. Tap "Auto-Fill Rules" in Roster, or adjudicate at the table.`,
+    manualOnly: true,
+    description: `Imported spell (${tradition}, rank ${effRank}) with no built-in rules. Use external rule requests or manual adjudication.`,
     ruleStatus: 'custom',
   };
 }

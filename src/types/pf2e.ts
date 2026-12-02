@@ -66,11 +66,23 @@ export type WeaponGroup =
   | 'bomb'
   | 'other';
 
+export interface DamageComponent { formula: string; type: string; category?: string }
+export interface DamagePacket { amount: number; type: string; precision?: number }
+
 export interface WeaponAttack {
+  /** Published additional strike damage and on-hit effect names. */
+  damageComponents?: DamageComponent[];
+  attackEffects?: string[];
   id: string;
   name: string;
   group: WeaponGroup;
   attackBonus: number;
+  /** Potency rune item bonus, tracked separately from proficiency and ability. */
+  potency?: number;
+  attackAttribute?: AttributeKey;
+  /** Required hands for holding and attacking (bows occupy one hand but need a second to fire). */
+  handsRequired?:0|1|2;
+  attackHands?:0|1|2;
   damageDice: number;
   damageDie: number;
   damageBonus: number;
@@ -93,6 +105,8 @@ export interface SpellEntry {
   isFocus?: boolean;
   isCantrip?: boolean;
   isInnate?: boolean;
+  /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  innateUsesPerDay?: number;
   targetType:
     | 'singleEnemy'
     | 'singleAlly'
@@ -108,6 +122,7 @@ export interface SpellEntry {
   saveType?: SaveKey;
   isSpellAttack?: boolean;
   damageFormula?: string;
+  damageComponents?: DamageComponent[];
   healFormula?: string;
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
@@ -116,6 +131,7 @@ export interface SpellEntry {
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;
+    onCriticalFailureOnly?: boolean;
     expiresAt?: 'start' | 'end';
   };
   lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
@@ -123,6 +139,8 @@ export interface SpellEntry {
   description: string;
   sourceBook?: string;
   ruleStatus: 'automated' | 'resolved' | 'custom';
+  /** No automatic execution until a faithful handler is implemented. */
+  manualOnly?: boolean;
   /** Spell traits from the compendium (fear, incapacitation, manipulate...). */
   traits?: string[];
 }
@@ -175,6 +193,8 @@ export interface DailyResources {
   preparedTactics?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
+  /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
+  innateUsed?: Record<string,number>;
 }
 
 export interface ImportedFeat {
@@ -462,7 +482,23 @@ export type ConditionName =
   | 'Undetected'
   | 'Unnoticed'
   | 'Encumbered'
-  | 'Climbing';
+  | 'Climbing'
+  | 'Lay on Hands AC'
+  | 'Lay on Hands Penalty'
+  | 'Soothe'
+  | 'Frostbite Weakness'
+  | 'Chilling Spray'
+  | 'Bless Aura'
+  | 'Sure Strike Immunity'
+  | 'Guidance'
+  | 'Guidance Immunity'
+  | 'Guidance Armed'
+  | 'Runic Weapon'
+  | 'Magic Shield'
+  | 'Shield Spell Immunity'
+  | 'Bane Aura'
+  | 'Baned'
+  | 'Reinforced';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -483,6 +519,11 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   damageType?: string;
+  auraRadiusFt?: number;
+  sustainedRound?: number;
+  weaponId?: string;
+  spellDC?: number;
+  affectedIds?: string[];
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
@@ -521,7 +562,9 @@ export interface EnemyAbility {
   name: string;
   actions: 1 | 2 | 3 | 'reaction' | 'free';
   description: string;
-  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive';
+  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive' | 'manual' | 'spell';
+  spell?: SpellEntry;
+  spellAttackBonus?: number;
   areaShape?: 'burst' | 'cone' | 'line' | 'emanation';
   rangeFt?: number;
   areaRadiusFt?: number;
@@ -629,6 +672,7 @@ export interface Combatant {
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  manualReview?: string[];
   name: string;
   side: 'pc' | 'enemy' | 'ally';
   level: number;
@@ -679,8 +723,34 @@ export interface Combatant {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   huntedPreyId?: string;
   devisedRoll?: number | null;
+  devisedTargetId?: string;
+  devisedThisTurn?: boolean;
+  devisedRound?: number;
+  stratagemMode?: 'pending'|'attack'|'skill';
+  stratagemUseInt?: boolean;
+  playerAttributes?: Record<AttributeKey,number>;
+  playerSpecials?: string[];
+  playerSubclass?: string;
+  kineticAuraActive?: boolean;
+  rageTempHp?: boolean;
+  rageTempCooldown?: number;
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
+  rageDamageType?: string;
+  heavyArmor?: boolean;
+  quickTemperAvailable?: boolean;
+  hunterHitRound?: number;
+  hunterHits?: number;
+  exploitRound?: number;
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'};
+  /** A spellshape must be immediately followed by the spell it modifies. */
+  reachSpellPending?: boolean;
   actionsRemaining: number;
+  /** Extra action from Haste, usable for a basic Stride or Strike only. */
+  quickenedAction?: boolean;
   reactionAvailable: boolean;
+  /** A player may reserve reactions instead of automatically using Reactive Strike/Aid. */
+  reserveReactiveStrike?: boolean;
+  reserveAid?: boolean;
   attacksThisTurn: number;
   conditions: ConditionInstance[];
   heroPoints: number;
@@ -725,11 +795,21 @@ export interface Combatant {
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
+  heldWeaponHands?:Record<string,number>;
+  shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
   antithesis?: { byId: string; amount: number };
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
+  flourishUsed?: boolean;
+  finisherUsed?: boolean;
+  lastStrikeHit?: {targetId:string;weaponId:string};
+  innateSlow?: boolean;
+  monsterSneakFormula?: string;
+  packAttackFormula?: string;
+  hasFerocity?: boolean;
+  voidHealing?: boolean;
   /** Targets this creature has attacked this turn (sweep). */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
@@ -791,13 +871,24 @@ export interface FloatingText {
   tone: 'hit' | 'crit' | 'miss' | 'heal' | 'condition' | 'info';
 }
 
+export interface DefensiveReactionChoice {
+  type:'shield_block'|'magic_shield_block'|'champions_reaction';
+  reactorId:string;
+  label:string;
+}
+
 export interface PendingReaction {
-  type: 'reactive_strike' | 'shield_block' | 'nimble_dodge' | 'champions_reaction';
+  choices?:DefensiveReactionChoice[];
+  /** Resume a paused attack before any d20 roll or action expenditure. */
+  onDecision?:(accept:boolean)=>void;
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
   triggerActionLabel: string;
   incomingDamage?: number;
+  damagePackets?: DamagePacket[];
+  persistentOnHit?: DamageComponent[];
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;
@@ -806,6 +897,7 @@ export interface PendingReaction {
   attackSummary?: string;
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
+  magicalDamage?: boolean;
 }
 
 export interface PendingHeroReroll {

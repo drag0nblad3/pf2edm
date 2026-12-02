@@ -52,8 +52,17 @@ export interface CompendiumSpell {
   rm: number;
 }
 
-const FEATS = featsData as unknown as Record<string, CompendiumFeat>;
-const SPELLS = spellsData as unknown as Record<string, CompendiumSpell>;
+// Snapshot keys historically used only lowercase; canonicalize both sides of lookup.
+function normalizedIndex<T extends {n:string;rm:number}>(records: Record<string,T>): Record<string,T> {
+  const out: Record<string,T> = Object.create(null);
+  for (const record of Object.values(records)) {
+    const key = normalizeRulesName(record.n);
+    if (!out[key] || record.rm > out[key].rm) out[key] = record;
+  }
+  return out;
+}
+const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>);
+const SPELLS = normalizedIndex(spellsData as unknown as Record<string, CompendiumSpell>);
 
 /** Lower-cases, unifies apostrophes/dashes and trims a rules name for lookup. */
 export function normalizeRulesName(name: string): string {
@@ -213,7 +222,7 @@ export function featFromCompendium(
       ? {
           actions: actions as 1 | 2 | 3 | 'reaction' | 'free',
           rollType: 'none',
-          notes: `${hit.tr ? `Trigger: ${hit.tr} ` : ''}${summary}`,
+          notes: `Manual adjudication (no automated effect). ${hit.tr ? `Trigger: ${hit.tr} ` : ''}${summary}`,
         }
       : undefined,
     ruleStatus: 'resolved',
@@ -275,9 +284,12 @@ function heightenedFormula(spell: CompendiumSpell, index: number, effRank: numbe
     }
     return entry.f;
   }
-  if (hi?.dmg && hi.dmg[String(index)]) {
-    const steps = Math.floor((effRank - baseRank) / (hi.i || 1));
-    return addDice(entry.f, hi.dmg[String(index)], steps);
+  // Old committed snapshots sometimes used Foundry damage IDs instead of indices.
+  // A single component and single increment are unambiguous; multi-component legacy IDs require a refreshed snapshot.
+  const increment=hi?.dmg?.[String(index)] ?? (spell.dm?.length===1&&Object.keys(hi?.dmg??{}).length===1?Object.values(hi!.dmg!)[0]:undefined);
+  if (increment) {
+    const steps = Math.floor((effRank - baseRank) / (hi?.i || 1));
+    return addDice(entry.f, increment, steps);
   }
   return entry.f;
 }
@@ -367,6 +379,9 @@ export function spellFromCompendium(
     description,
     sourceBook: hit.src,
     ruleStatus: 'resolved',
+    // Generic conversion is not a faithful execution for arbitrary targets, non-basic saves,
+    // variable casting times, or damage components the combat engine cannot represent.
+    manualOnly: (!damageFormula && !healFormula) || Boolean(hit.sv && !hit.b) || (hit.dm?.length ?? 0) > 1 || Boolean(hit.dm?.some(d => d.m)) || spellActions(hit.a) === 'variable' || spellActions(hit.a) === 'reaction' || spellActions(hit.a) === 'free',
     traits,
   };
 }

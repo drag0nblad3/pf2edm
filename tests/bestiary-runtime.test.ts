@@ -19,4 +19,13 @@ const node=nodes.fight;
 assert.equal(node.type,'combat');
 if(node.type==='combat')assert.equal(node.encounter.enemies[0].maxHp,24);
 assert.ok(creatureHandoff(1,'wolf').some(l=>l.includes(wolf.id)));
+assert.equal(enemy.abilities.length, wolf.abilities.length + wolf.spells.length);
+for (const ability of wolf.abilities) assert.ok(enemy.abilities.some(a => a.name === ability.name));
+for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.length)) {
+ const instantiated=instantiateCreature({compendiumId:c.id,id:'audit',spawnX:0,spawnY:0});
+ assert.equal(instantiated.maxHp,c.hp); assert.equal(instantiated.ac,c.ac); assert.deepEqual(instantiated.saves,c.saves);
+ assert.equal(instantiated.weapons.length,c.strikes.length);
+ for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);} assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length);
+ assert.deepEqual(instantiated.manualReview,c.notes);
+}
 console.log('Bestiary runtime tests passed');

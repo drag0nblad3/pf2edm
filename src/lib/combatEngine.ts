@@ -1,3 +1,7 @@
+import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
+import {lookupEquipmentByName} from './equipmentCompendium';
+import {classifyImportedFeat} from './pf2eCompendium';
+import { publishedMonsterFeatures, followupAbility } from './monsterRules';
 import {
   CharacterSheet,
   Combatant,
@@ -209,6 +213,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (tag !== 'damage-str') {
     candidates.push(v('Frightened'), v('Sickened'));
   }
+  if(tag.startsWith('attack-'))candidates.push(v('Baned'));
   if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
     candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
   }
@@ -225,7 +230,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
 /** Largest status bonus to attack rolls / damage (Bless, Courageous Anthem). */
 export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
   let b = 0;
-  if (tag === 'attack' && hasCondition(c, 'Blessed')) b = Math.max(b, 1);
+  if (tag === 'attack' && (hasCondition(c, 'Blessed')||hasCondition(c,'Bless Aura'))) b = Math.max(b, 1);
   if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
   return b;
 }
@@ -528,12 +533,13 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean }
-): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[] } {
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
 
-  const statusPen = statusPenalty(target, 'ac');
+  const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
+  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
@@ -546,14 +552,15 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = 0;
+  let circBonus = opts?.extraCircumstanceAC??0;
   const shield = target.shield;
-  if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
+  if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
-    // Shield cantrip
+    // Legacy spell effect.
     circBonus = Math.max(circBonus, 1);
   }
+  if(hasCondition(target,'Magic Shield'))circBonus=Math.max(circBonus,1);
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
@@ -575,7 +582,7 @@ export function getEffectiveAC(
     breakdown.push(`+${circBonus} Circ`);
   }
 
-  return { ac, isOffGuard, coverBonus, breakdown };
+  return { ac, isOffGuard, coverBonus, breakdown, circumstanceBonus:circBonus };
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
@@ -649,7 +656,7 @@ export function getEffectiveAttackBonus(
   if (weapon.isRanged && weapon.rangeIncrementFt && target) {
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
     const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0) {
+    if (increments > 0 && !opts?.ignoreCircumstancePenalties) {
       const rangePen = increments * 2;
       bonus -= rangePen;
       breakdown.push(`-${rangePen} Range`);
@@ -660,7 +667,7 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save);
+  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
 }
 
 /**
@@ -693,14 +700,14 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
+      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();
@@ -1151,6 +1158,17 @@ export function initializeEncounterWithExploration(
       }
     }
 
+    const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
+    const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
+    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
+    const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
+    const playerWeapons=pc.weapons.map(w=>{
+      const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
+      const item=lookupEquipmentByName(name),usage=item?.usage??'';
+      const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
+      return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
+    });
+    const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -1174,7 +1192,8 @@ export function initializeEncounterWithExploration(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
       lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
-      weapons: pc.weapons.map((w) => ({ ...w, loaded: true })),
+      weapons: playerWeapons,
+      ...held,
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
@@ -1185,7 +1204,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats],
+      feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
@@ -1207,6 +1226,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
@@ -1216,7 +1236,7 @@ export function initializeEncounterWithExploration(
       actionsRemaining: 3,
       reactionAvailable: true,
       attacksThisTurn: 0,
-      conditions,
+      conditions:held.shieldHeld?conditions:conditions.filter(c=>c.name!=='Shield Raised'),
       heroPoints: Math.max(0, Math.min(3, pc.heroPoints ?? 0)),
       tokenColor: pc.portraitColor,
       portraitUrl:
@@ -1322,7 +1342,8 @@ export function initializeEncounterWithExploration(
     }
 
     const enemy = applySubtierTemplate(rawEnemy, subtierTemplate);
-    const conditions: ConditionInstance[] = [];
+    const features=publishedMonsterFeatures(enemy.abilities??[]);
+    const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
     }
@@ -1355,6 +1376,8 @@ export function initializeEncounterWithExploration(
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
       abilities: enemy.abilities,
+      ...features,
+      manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
@@ -1374,8 +1397,8 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: [],
       demoralizedTargetIds: [],
       sneakAttackDice: 0,
-      actionsRemaining: 3,
-      reactionAvailable: true,
+      actionsRemaining: features.innateSlow?2:3,
+      reactionAvailable: !features.innateSlow,
       attacksThisTurn: 0,
       conditions,
       heroPoints: 0,
@@ -1554,7 +1577,8 @@ export function initializeCombatants(
 }
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'end';
+  followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -1620,11 +1644,21 @@ export function decideEnemyAction(
     nearestPc.zFt
   );
 
+  const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
+  const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
+  if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt){
+    const followup=followupAbility(enemy,lastTarget,lastWeapon);
+    if(followup)return {type:'followup',targetId:lastTarget.id,followup};
+  }
   // Use special AoE / debuff ability if 2+ actions available and in range
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
+        if(ab.type==='spell'&&ab.spell){
+          const victim=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=ab.spell!.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!pc.immunities?.includes(ab.spell!.damageType??'')&&!(pc.voidHealing&&ab.spell!.damageType==='void'));
+          if(victim)return {type:'ability',abilityIndex:i,targetId:victim.id};
+        }
         if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
         }
@@ -1635,7 +1669,8 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt);
+  const meleeWeapon = meleeWeapons[0];
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
@@ -1661,10 +1696,10 @@ export function decideEnemyAction(
   }
 
   // Melee strike if within reach
-  if (meleeWeapon) {
+  for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt
+        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt && !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));

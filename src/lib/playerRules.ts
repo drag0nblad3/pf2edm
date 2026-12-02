@@ -1,0 +1,168 @@
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
+import type {CastOption} from './spellcasting';
+export function eligibleSpellstrike(option:CastOption):boolean{
+ const s=option.spell;
+ return option.usable&&!s.manualOnly&&s.isSpellAttack===true&&s.targetType==='singleEnemy'&&!!s.damageFormula&&(s.actions===1||s.actions===2)&&option.kind!=='innate';
+}
+export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devisedRoll'>,id:string):number|undefined{
+ return actor.devisedTargetId===id&&typeof actor.devisedRoll==='number'?actor.devisedRoll:undefined;
+}
+export function canDualWield(w:WeaponAttack):boolean{
+ return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
+}
+export function lowerFrightened(conditions:ConditionInstance[]):ConditionInstance[]{
+ return conditions.flatMap(c=>c.name!=='Frightened'?[c]:(c.value??1)>1?[{...c,value:(c.value??1)-1}]:[]);
+}
+export function guidanceBonus(conditions:ConditionInstance[],existingStatusBonus=0):number{
+ return conditions.some(c=>c.name==='Guidance')&&conditions.some(c=>c.name==='Guidance Armed')?Math.max(0,1-existingStatusBonus):0;
+}
+export function consumeGuidance(conditions:ConditionInstance[]):ConditionInstance[]{
+ if(!conditions.some(c=>c.name==='Guidance Armed')||!conditions.some(c=>c.name==='Guidance'))return conditions;
+ return conditions.filter(c=>c.name!=='Guidance'&&c.name!=='Guidance Armed');
+}
+export function weaponPotency(w:WeaponAttack):number {
+ return w.potency??Number(w.name.match(/^\+(\d+)\b/)?.[1]??0);
+}
+export function runicWeaponEligible(w:WeaponAttack):boolean{
+ return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&!/^(fist|unarmed attack)$/i.test(w.name);
+}
+export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
+ if(!runicWeaponEligible(w))return w;
+ const potency=rank>=9?3:rank>=6?2:1, dice=potency+1, existing=weaponPotency(w);
+ return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
+}
+
+export type PlayerActionKind='ordinary'|'stride'|'strike';
+export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
+ const total=helpless?0:Math.max(0,3+Number(quickened)-Math.max(stunned,slowed));
+ return {regular:Math.min(3,total),quickened:total>3};
+}
+export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary'){
+ if(cost===0)return {regularCost:0,useQuickened:false,useTandem:false};
+ const useQuickened=cost===1&&quickened&&(kind==='stride'||kind==='strike');
+ const useTandem=!useQuickened&&cost===1&&tandem;
+ const regularCost=useQuickened||useTandem?0:cost;
+ return regularCost<=regular?{regularCost,useQuickened,useTandem}:null;
+}
+export function baneAffected(previous:readonly string[],results:readonly {id:string;failed:boolean}[]):string[]{
+ return Array.from(new Set([...previous,...results.filter(r=>r.failed).map(r=>r.id)]));
+}
+export function withinSpellAura(radius:number,distance:number,blocked:boolean):boolean{return distance<=radius&&!blocked;}
+export function medicineChoices(rank:number){return [{dc:15,bonus:0,rank:2},{dc:20,bonus:10,rank:4},{dc:30,bonus:30,rank:6},{dc:40,bonus:50,rank:8}].filter(t=>rank>=t.rank);}
+export const magicShieldHardness=(level:number)=>5*Math.max(1,Math.ceil(Math.ceil(level/2)/2));
+/** Double Slice allows precision on one Strike only. Keep the larger eligible contribution. */
+export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnce=false):DamagePacket[]{
+ const precision=hits.map(ps=>ps.reduce((sum,p)=>sum+(p.precision??0),0));
+ const chosen=precision.indexOf(Math.max(...precision));
+ return hits.flatMap((ps,i)=>ps.map(p=>precisionOnce&&i!==chosen?{...p,amount:p.amount-(p.precision??0),precision:0}:p)).filter(p=>p.amount>0);
+}
+
+export function playerClassFeatures(className:string):string[]{
+ switch(className.trim().toLowerCase()){
+  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
+ }
+}
+export function investigatorWeapon(w:WeaponAttack):boolean{
+ const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse');
+}
+export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
+export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
+ const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
+ const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
+}
+export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
+export function panacheAfterBravado(conditions:ConditionInstance[],degree:DegreeOfSuccess,actorId:string):ConditionInstance[]{
+ if(degree==='criticalFailure')return conditions;
+ const existing=conditions.find(c=>c.name==='Panache');
+ if(degree==='failure'&&existing&&!existing.durationRounds)return conditions;
+ return [...conditions.filter(c=>c.name!=='Panache'),degree==='failure'?{name:'Panache',durationRounds:2,expiresAt:'end',expiresOnId:actorId}:{name:'Panache'}];
+}
+export function styleBravado(style:string,kind:string):boolean{
+ const s=style.toLowerCase();return kind==='tumble'||s.includes('braggart')&&kind==='demoralize'||s.includes('fencer')&&kind==='feint'||s.includes('gymnast')&&['trip','shove','grapple'].includes(kind);
+}
+export function rangerPrecisionDice(level:number,hits:number):number{
+ if(hits===0)return level>=19?3:level>=11?2:1;
+ if(level>=19)return hits===1?2:hits===2?1:0;
+ return level>=17&&hits===1?1:0;
+}
+export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
+ const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
+}
+export function personalAntithesis(level:number){return 2+Math.floor(level/2);}
+export function vulnerabilityChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]){
+ if(degree==='criticalFailure')return [];
+ const choices=[{mode:'personal' as const,type:'personal antithesis',amount:personalAntithesis(level)}];
+ if(degree==='failure')return choices;
+ const highest=weaknesses.reduce((max,w)=>Math.max(max,w.value),0);
+ return [...choices,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
+}
+
+export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
+export type BlastElement=keyof typeof blastElements;
+export function knownKineticElements(specials:readonly string[]):BlastElement[]{
+ const keys=Object.keys(blastElements) as BlastElement[];
+ return keys.filter(k=>specials.some(raw=>{
+ const s=raw.trim().toLowerCase();return s===k||new RegExp('(?:^'+k+' (?:gate|element|kinetic gate|impulse junction)$|^(?:single gate|dual gate|kinetic element|kinetic gate|fork the path|element)[: (]+.*\\b'+k+'\\b)').test(s);
+ }));
+}
+export function blastDamageDice(level:number){return 1+Math.floor((Math.max(level,1)-1)/4);}
+
+export function playerRecoveryDC(dying:number,toughness:boolean){return 10+dying-Number(toughness);}
+export function panacheSpeedBonus(level:number){return level<3?5:10+5*Math.floor((level-3)/4);}
+export function stylishBonus(level:number){return level>=9?2:1;}
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'='normal',type?:string){
+ const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
+ if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
+ else if(s.includes('spirit')&&mode==='spirit'){damage=level>=15?13:level>=7?7:3;damageType='spirit';}
+ else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
+ else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
+ return {damage:agile?Math.floor(damage/2):damage,damageType};
+}
+export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
+export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}
+
+/** Circumstance bonuses do not stack. */
+export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
+export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Stunned'].includes(k.name));}
+export function championReactionInRange(allyDistance:number,foeDistance:number,allyBlocked:boolean,foeBlocked:boolean){return allyDistance<=15&&foeDistance<=15&&!allyBlocked&&!foeBlocked;}
+
+export function weaponHands(w:WeaponAttack):0|1|2{
+ if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
+ if(w.handsRequired!==undefined)return w.handsRequired;
+ if(w.group==='bow')return 1;
+ if(w.group==='crossbow'||w.group==='polearm'||/\b(greatsword|greataxe|maul|guisarme|halberd|longspear|greatpick|greatclub|scythe|glaive|heavy crossbow)\b/i.test(w.name))return 2;
+ return 1;
+}
+export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.group==='bow'?2:weaponHands(w));}
+export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
+ const heldWeaponHands:Record<string,number>={};let used=0;
+ const first=weapons.find(w=>weaponHands(w)>0);
+ if(first){heldWeaponHands[first.id]=weaponHands(first);used+=weaponHands(first);}
+ const shieldHeld=hasShield&&used<2;
+ if(shieldHeld)used++;
+ if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
+ return {heldWeaponHands,shieldHeld,freeHands:2-used};
+}
+type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>;
+export function availableHands(actor:HandState):number{
+ if(!actor.heldWeaponHands)return actor.freeHands??2;
+ return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+}
+export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
+export function weaponReady(actor:HandState,w:WeaponAttack){
+ if(!actor.heldWeaponHands)return true;
+ if(!weaponHeld(actor,w))return false;
+ const held=actor.heldWeaponHands[w.id]??0;
+ return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
+}
+export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
+export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
+ if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
+ const hands={...actor.heldWeaponHands};
+ if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld})};
+}
+export function equipShield(actor:HandState,draw:boolean){
+ if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;
+ return {shieldHeld:draw,freeHands:availableHands({...actor,shieldHeld:draw})};
+}
