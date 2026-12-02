@@ -1155,11 +1155,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
 
   /** Forced movement straight away from (fromX, fromY), stopping at walls, edges and creatures. */
-  const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
+  const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number, toward=false) => {
     const t = combatants.find((c) => c.id === targetId);
     if (!t || squares <= 0) return;
-    const dx = Math.sign(t.x - fromX);
-    const dy = Math.sign(t.y - fromY);
+    const dx = Math.sign(t.x - fromX)*(toward?-1:1);
+    const dy = Math.sign(t.y - fromY)*(toward?-1:1);
     if (!dx && !dy) return;
     let destX = t.x;
     let destY = t.y;
@@ -1167,6 +1167,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const nx = t.x + dx * step;
       const ny = t.y + dy * step;
       if (isWallTile(nx, ny)) break;
+      if (getPf2eDistanceFt3D(t.x,t.y,t.zFt,nx,ny,getTileElevationFt(nx,ny,tileMap))>squares*5) break;
+      if (toward && getPf2eDistanceFt3D(nx,ny,t.zFt,fromX,fromY,t.zFt)>=getPf2eDistanceFt3D(destX,destY,t.zFt,fromX,fromY,t.zFt)) break;
       if (combatants.some((c) => !c.defeated && c.id !== t.id && c.x === nx && c.y === ny)) break;
       destX = nx;
       destY = ny;
@@ -2534,25 +2536,25 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (first) executeSpellCast(spell,actionCost,first,{x:first.x,y:first.y},false,targetIds);
   };
 
-  const baneAffected = (caster: Combatant, radius: number, dc: number, already: string[]): string[] => {
+  const baneAffected = (caster: Combatant, radius: number, dc: number, already: string[], name='Bane'): string[] => {
     const ids = new Set(already);
     for (const target of combatants) {
       if (target.defeated || (target.side==='enemy')===(caster.side==='enemy') || ids.has(target.id) || target.immunities?.some(x=>x.toLowerCase()==='mental')) continue;
       if (getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,target.x,target.y,target.zFt)>radius || checkLineAndCover(caster.x,caster.y,target.x,target.y,tileMap).blocked) continue;
       const baseBonus=defensiveStatusBonus(target,'save');
       const mentalBonus=saveAgainstMentalBonus(target,['mental'],baseBonus);
-      const mod = getEffectiveSave(target,'will') + mentalBonus-baseBonus + chooseGuidance(target,'Bane Will save',mentalBonus);
+      const mod = getEffectiveSave(target,'will') + mentalBonus-baseBonus + chooseGuidance(target,`${name} Will save`,mentalBonus);
       const nat = rollD20();
       const degree = evaluateDegreeOfSuccess(nat,nat+mod,dc);
       if (degree==='failure' || degree==='criticalFailure') ids.add(target.id);
-      pushLog({actorName:caster.name,side:caster.side,action:'Bane',detail:`${target.name}: Will save ${degreeLabel(degree)}.`,degree});
+      pushLog({actorName:caster.name,side:caster.side,action:name,detail:`${target.name}: Will save ${degreeLabel(degree)}.`,degree});
     }
     return [...ids];
   };
   const expandSpellAura = (aura: ConditionInstance) => {
     if (!activeCombatant || activeActionsRemaining<1 || !canExpandAura(aura,round)) return;
     const radius = aura.name==='Protective Wards Aura' ? Math.min(30,(aura.auraRadiusFt ?? 5)+5) : (aura.auraRadiusFt ?? 0)+10;
-    const affected = aura.name==='Bane Aura' ? baneAffected(activeCombatant,radius,aura.auraDC ?? 0,aura.auraAffectedIds ?? []) : undefined;
+    const affected = ['Bane Aura','Malediction Aura'].includes(aura.name) ? baneAffected(activeCombatant,radius,aura.auraDC ?? 0,aura.auraAffectedIds ?? [],aura.name==='Malediction Aura'?'Malediction':'Bane') : undefined;
     spendActions(activeCombatant.id,1);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.map(x=>x.name===aura.name ? {...x,auraRadiusFt:radius,auraAffectedIds:affected,auraLastExpandedRound:round} : x)} : c));
     pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+aura.name,detail:`Expanded to ${radius} ft.`});
@@ -3038,9 +3040,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,tempHp:amount,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Spell Temporary HP'),effect)}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${target.name} gains ${amount} temporary HP.`});return;
     }
-    if (lowerSpellName==='bless' || lowerSpellName==='bane') {
-      const radius = lowerSpellName==='bless' ? 15 : 10;
-      const effect: ConditionInstance = {name:lowerSpellName==='bless' ? 'Bless Aura' : 'Bane Aura',durationRounds:10,expiresAt:'start',auraRadiusFt:radius,auraDC:spellDC,auraLastExpandedRound:round,auraAffectedIds:lowerSpellName==='bane' ? baneAffected(activeCombatant,radius,spellDC,[]) : undefined};
+    if (['bless','bane','benediction','malediction'].includes(lowerSpellName)) {
+      const hostileAura = lowerSpellName==='bane' || lowerSpellName==='malediction';
+      const radius = hostileAura ? 10 : 15;
+      const name:ConditionName = lowerSpellName==='bless'?'Bless Aura':lowerSpellName==='bane'?'Bane Aura':lowerSpellName==='benediction'?'Benediction Aura':'Malediction Aura';
+      const effect: ConditionInstance = {name,durationRounds:10,expiresAt:'start',auraRadiusFt:radius,auraDC:spellDC,auraLastExpandedRound:round,auraAffectedIds:hostileAura ? baneAffected(activeCombatant,radius,spellDC,[],spell.name) : undefined};
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,effect)} : c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Created moving ${radius}-ft emanation for 1 minute.`});
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:`${radius}-ft aura`,detail:spell.description,tone:'buff'});
@@ -3667,6 +3671,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const pushFt = spell.savePushFt?.[deg] ?? 0;
       if (pushFt && foe.id !== activeCombatant.id) forcedMoveAway(foe.id, activeCombatant.x, activeCombatant.y, pushFt / 5);
+      const pullFt=spell.savePullFt?.[deg] ?? 0;
+      if (pullFt && foe.id!==activeCombatant.id) forcedMoveAway(foe.id,activeCombatant.x,activeCombatant.y,pullFt/5,true);
       const moveFt=spell.saveMoveFt?.[deg] ?? 0;
       if (moveFt && foe.id!==activeCombatant.id) {
         const dirs=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
