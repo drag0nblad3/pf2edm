@@ -2,7 +2,7 @@ import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../types/pf2e';
 import { availableHands, weaponHands, weaponHeld, weaponReady, weaponAttackHands } from './playerRules';
 
 export function classFeatFlourish(key: string | undefined, traits: readonly string[] = []): boolean {
-  return ['sudden_charge','hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key ?? '') ||
+  return ['sudden_charge','hunted_shot','flurry_of_blows','vicious_swing','slam_down','double_shot'].includes(key ?? '') ||
     traits.some(t => t.toLowerCase() === 'flourish');
 }
 export function damagingStrikeEffect(damage: number, immunities: readonly string[] = [], fear = false): boolean {
@@ -74,7 +74,7 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
 
 export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
 export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
-export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield'];
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind'];
 export function twinParryBonus(actor:HandActor):number {
  const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
  return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
@@ -118,4 +118,40 @@ export function stanceRequirement(actor:Combatant,name:string):boolean{
 export function activeStance(actor:Pick<Combatant,'conditions'>,name:string){return actor.conditions.some(c=>c.name==='Combat Stance'&&c.stanceName===name);}
 export function assistingShotBonus(target:Pick<Combatant,'conditions'>,actorId:string){
  return Math.max(0,...target.conditions.filter(c=>c.name==='Assisting Shot'&&c.sourceId!==actorId).map(c=>c.value??1));
+}
+
+export function sizeAtMost(actorSize:string|undefined,targetSize:string|undefined):boolean {
+ const a=sizes.indexOf((actorSize??'medium').toLowerCase()),b=sizes.indexOf((targetSize??'medium').toLowerCase());
+ return a>=0&&b>=0&&b<=a;
+}
+export function brutishShoveResult(degree:DegreeOfSuccess,actorSize:string|undefined,targetSize:string|undefined){
+ const hit=degree==='success'||degree==='criticalSuccess';
+ const eligible=sizeAtMost(actorSize,targetSize);
+ return {offGuard:degree==='failure'||hit&&eligible,feet:hit&&eligible?(degree==='criticalSuccess'?10:5):0};
+}
+export function wieldedTwoHanded(actor:HandActor,weapon:WeaponAttack):boolean{
+ return !weapon.isRanged&&weaponHands(weapon)>0&&weaponReady(actor,weapon)&&((actor.heldWeaponHands?.[weapon.id]??weaponHands(weapon))===2);
+}
+export function flurryWeaponEligible(actor:Pick<Combatant,'conditions'|'feats'>,weapon:WeaponAttack):boolean{
+ return !weapon.isRanged&&stanceAllowsStrike(actor,weapon)&&(weapon.traits.some(t=>t.toLowerCase()==='unarmed')||hasFeat(actor,'Monastic Weaponry')&&weapon.traits.some(t=>t.toLowerCase()==='monk'));
+}
+export function stunningBlowsValue(degree:DegreeOfSuccess,actorLevel:number,targetLevel:number):number{
+ const order:DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+ const result=order[Math.min(3,order.indexOf(degree)+(targetLevel>actorLevel?1:0))];
+ return result==='criticalFailure'?3:result==='failure'?1:0;
+}
+export function furiousFinishDamage(actor:Pick<Combatant,'conditions'>):number{
+ return Math.max(0,Math.min(10,actor.conditions.find(c=>c.name==='Raging')?.durationRounds??0));
+}
+export function endRageAfterFinish(actor:Combatant):Combatant{
+ return {...actor,tempHp:actor.rageTempHp?0:actor.tempHp,rageTempHp:false,rageTempCooldown:10,quickTemperAvailable:false,conditions:[...actor.conditions.filter(c=>c.name!=='Raging'&&c.name!=='Fatigued'),{name:'Fatigued',durationRounds:100}]};
+}
+export function featRangeWeapon(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack):WeaponAttack{
+ return hasFeat(actor,'Far Shot')&&weapon.isRanged&&weapon.rangeIncrementFt?{...weapon,rangeIncrementFt:weapon.rangeIncrementFt*2}:weapon;
+}
+export function rageStrikeEligible(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack):boolean{
+ return !weapon.isRanged||hasFeat(actor,'Raging Thrower')&&weapon.traits.some(t=>/^thrown\b/i.test(t));
+}
+export function effectiveFeatVision(actor:Pick<Combatant,'vision'|'conditions'|'feats'>):Combatant['vision']{
+ return hasFeat(actor,'Acute Vision')&&actor.conditions.some(c=>c.name==='Raging')?'darkvision':actor.vision;
 }
