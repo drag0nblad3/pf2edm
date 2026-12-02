@@ -35,6 +35,7 @@ interface InfluenceSubsystemProps {
     noticedSeeds: string[];
     summary: string;
     npcPoints: Record<string, number>;
+    heroPointsByPc: Record<string, number>;
   }) => void;
 }
 
@@ -85,6 +86,30 @@ function loadSavedInfluence(storageKey?: string): SavedInfluenceState | null {
   return null;
 }
 
+
+/** Skill words used to match an NPC's influence weaknesses and resistances to a check. */
+const SKILL_WORDS: Record<string, string[]> = {
+  acrobatics: ['acrobatics'], arcana: ['arcana', 'arcane'], athletics: ['athletics'], crafting: ['crafting'],
+  deception: ['deception', 'bluff', 'lie', 'lying'], diplomacy: ['diplomacy', 'polite', 'courtesy'],
+  intimidation: ['intimidation', 'threat', 'intimidate'], medicine: ['medicine'], nature: ['nature', 'primal'],
+  occultism: ['occultism', 'occult'], performance: ['performance'], religion: ['religion', 'divine'],
+  society: ['society', 'history', 'etiquette'], stealth: ['stealth'], survival: ['survival'], thievery: ['thievery'],
+};
+
+/**
+ * Influence (GM Core): a check that plays to an NPC's weakness gets an easier DC, one that hits a
+ * resistance a harder DC. The app uses -2 / +2 when the weakness or resistance names the skill.
+ */
+export function influenceDcFor(npc: { weaknesses: string[]; resistances: string[] }, skill: string, baseDc: number): { dc: number; note?: string } {
+  const words = SKILL_WORDS[skill] ?? [skill];
+  const hits = (list: string[]) => list.find((w) => words.some((x) => w.toLowerCase().includes(x)));
+  const weak = hits(npc.weaknesses);
+  const resist = hits(npc.resistances);
+  if (weak && !resist) return { dc: baseDc - 2, note: `weakness: ${weak}` };
+  if (resist && !weak) return { dc: baseDc + 2, note: `resistance: ${resist}` };
+  return { dc: baseDc };
+}
+
 export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
   scene,
   party,
@@ -110,7 +135,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     () => saved?.discoveredNotes ?? {}
   );
   const [heroPointsByPc, setHeroPointsByPc] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(1, p.heroPoints)]));
+    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPointsByPc ? { ...defaults, ...saved.heroPointsByPc } : defaults;
   });
   const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(null);
@@ -343,6 +368,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       noticedSeeds,
       summary: `Influence Parley concluded — ${parts.join(' · ')}.`,
       npcPoints: pointsByNpc,
+      heroPointsByPc,
     });
   };
 
@@ -805,7 +831,12 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  {selectedNpc.influenceSkills.map((inf, idx) => {
+                  {selectedNpc.influenceSkills.map((rawInf, idx) => {
+                    // Skip DCs the scenario already adjusted (they differ from the NPC's usual influence DC).
+                    const dcs = selectedNpc.influenceSkills.map((x) => x.dc);
+                    const usualDc = dcs.sort((a, b) => dcs.filter((v) => v === b).length - dcs.filter((v) => v === a).length)[0];
+                    const adj = rawInf.dc === usualDc ? influenceDcFor(selectedNpc, rawInf.skill, rawInf.dc) : { dc: rawInf.dc, note: undefined };
+                    const inf = { ...rawInf, dc: adj.dc, note: adj.note ? `${rawInf.note ? `${rawInf.note}; ` : ''}${adj.note}` : rawInf.note };
                     const actor = resolveActorForSkill(inf.skill);
                     if (!actor) return null;
                     return (

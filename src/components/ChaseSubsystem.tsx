@@ -26,7 +26,7 @@ interface ChaseSubsystemProps {
   scene: ChaseScene;
   party: CharacterSheet[];
   storageKey?: string;
-  onComplete: (result: { won: boolean; flagEarned: string; summary: string }) => void;
+  onComplete: (result: { won: boolean; flagEarned: string; summary: string; heroPointsByPc: Record<string, number> }) => void;
 }
 
 interface ChaseLogEntry {
@@ -77,7 +77,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   const [actedIds, setActedIds] = useState<string[]>(() => saved?.actedIds ?? []);
   const [selectedPcId, setSelectedPcId] = useState<string>('auto');
   const [heroPoints, setHeroPoints] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(1, p.heroPoints)]));
+    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPoints ? { ...defaults, ...saved.heroPoints } : defaults;
   });
   const [pendingReroll, setPendingReroll] = useState<{
@@ -126,7 +126,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
   };
 
   const advanceChaseState = (actorId: string, earnedPoints: number) => {
-    const newPts = chasePoints + earnedPoints;
+    const newPts = Math.max(0, chasePoints + earnedPoints);
     const req = currentObstacle?.chasePointsRequired ?? 4;
     let nextObs = obstacleIndex;
     let carryPts = newPts;
@@ -175,7 +175,8 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
     const nat = rollD20();
     const total = nat + mod;
     const deg = evaluateDegreeOfSuccess(nat, total, approach.dc);
-    const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : 0;
+    // GM Core chases: critical success +2, success +1, failure 0, critical failure -1 Chase Point.
+    const pts = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : deg === 'criticalFailure' ? -1 : 0;
 
     playSfx(pts > 0 ? (deg === 'criticalSuccess' ? 'crit' : 'hit') : 'miss');
 
@@ -184,14 +185,14 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
         id: `ch-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         round,
         actor: pc.name,
-        text: `${isReroll ? '[Hero Point] ' : ''}${approach.label} (${approach.skill} ${total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (+${pts} CP).`,
+        text: `${isReroll ? '[Hero Point] ' : ''}${approach.label} (${approach.skill} ${total} vs DC ${approach.dc}) → ${degreeLabel(deg)} (${pts >= 0 ? `+${pts}` : pts} CP).`,
         degree: deg,
         earnedPts: pts,
       },
       ...prev,
     ]);
 
-    if (!isReroll && pts === 0 && (heroPoints[pc.id] ?? 0) > 0) {
+    if (!isReroll && pts <= 0 && (heroPoints[pc.id] ?? 0) > 0) {
       setPendingReroll({ pcId: pc.id, label: approach.label, skill: approach.skill, dc: approach.dc });
     } else {
       setPendingReroll(null);
@@ -227,6 +228,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
       won: outcome === 'won',
       flagEarned: outcome === 'won' ? scene.winFlag : scene.loseFlag,
       summary: outcome === 'won' ? scene.winSummary : scene.loseSummary,
+      heroPointsByPc: heroPoints,
     });
   };
 
@@ -542,7 +544,7 @@ export const ChaseSubsystem: React.FC<ChaseSubsystemProps> = ({
                         { heading: 'Maneuver', body: ap.flavor },
                         {
                           heading: 'PF2e Chase Points',
-                          body: 'Critical Success: +2 CP · Success: +1 CP · Failure/Crit Fail: 0 CP (eligible for Hero Point reroll).',
+                          body: 'Critical Success: +2 CP · Success: +1 CP · Failure: 0 CP · Critical Failure: −1 CP (failures can use a Hero Point reroll).',
                         },
                       ],
                     }))}
