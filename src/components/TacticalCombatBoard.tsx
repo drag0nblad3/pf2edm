@@ -94,6 +94,7 @@ import {
   mergeBound,
   RecallSkillOption,
   resolveOrganizedPlayRecallKnowledge,
+  resolveDiverseLore,
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
@@ -1830,6 +1831,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
     const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0,ignoreLesserCover:options?.huntersAim,weaponId:weapon.id });
+    consumeWard(target.id,attacker.id,'Esoteric Ward AC');
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
@@ -3656,6 +3658,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     executeStrike(after,second,w,{actionCost:0,attackBonusMod:-2,mapOverride:a.attacksThisTurn,skipHeroPrompt:true,labelOverride:'Double Shot (2nd)'});
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,flourishUsed:true}:c));
   };
+  const consumeWard=(actorId:string,sourceId:string,name:'Esoteric Ward AC'|'Esoteric Ward Save')=>{
+    setCombatants(prev=>prev.map(c=>c.id===actorId&&c.conditions.some(k=>k.name===name&&k.vsId===sourceId)?{...c,conditions:c.conditions.filter(k=>!(k.name===name&&k.vsId===sourceId))}:c));
+  };
+  const wardSaveBonus=(actor:Combatant,source:Combatant,existing=0)=>{
+    const value=Math.max(0,...actor.conditions.filter(k=>k.name==='Esoteric Ward Save'&&k.vsId===source.id).map(k=>k.value??0));
+    if(value)consumeWard(actor.id,source.id,'Esoteric Ward Save');
+    return Math.max(existing,value);
+  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -3906,7 +3916,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id,1);
       const mod=lore.modifier-statusPenalty(activeCombatant,'skill-mental');
       const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+mod,getLevelDC(target.level));
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,exploitRound:round,exploitedVulnerability:undefined,conditions:deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'}):c.conditions}:c));
+      const successful=deg==='success'||deg==='criticalSuccess';
+      const ward=successful&&hasFeat(activeCombatant,'Esoteric Warden')&&!(activeCombatant.wardedEnemyIds??[]).includes(target.id);
+      setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;let conditions=c.conditions.filter(k=>k.name!=='Esoteric Ward AC'&&k.name!=='Esoteric Ward Save');if(deg==='criticalFailure')conditions=addOrUpdateCondition(conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'});if(ward){const value=deg==='criticalSuccess'?2:1;conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Esoteric Ward AC',vsId:target.id,value}),{name:'Esoteric Ward Save',vsId:target.id,value});}return {...c,exploitRound:round,exploitedVulnerability:undefined,conditions,wardedEnemyIds:ward?[...(c.wardedEnemyIds??[]),target.id]:c.wardedEnemyIds};}));
+      if(successful&&hasFeat(activeCombatant,'Diverse Lore')){const knowledge=resolveDiverseLore(activeCombatant,target,nat+mod);if(knowledge){setCombatants(prev=>updateCombatantsWithEnemyIntel(prev,target.id,knowledge.applyToIntel));pushLog({actorName:activeCombatant.name,side:'pc',action:'Diverse Lore',detail:knowledge.logText,isSecret:true});}}
       const choices=vulnerabilityChoices(activeCombatant.level,deg,target.weaknesses??[]);
       if(choices.length)setVulnerabilityChoice({actorId:activeCombatant.id,targetId:target.id,choices});
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Exploit Vulnerability',detail:degreeLabel(deg)+(choices.length?' — choose vulnerability.':' — Off-Guard until next turn.'),degree:deg});
@@ -4576,17 +4589,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Offensive consumable (bomb or attack scroll)
     if (item.damageFormula) {
-      const rangeLimit = item.autoHit ? 60 : 25;
+      const isBomb=item.category==='bomb';
+      const bombIncrement=hasFeat(activeCombatant,'Far Lobber')?30:20;
+      const cost=isBomb&&!hasFeat(activeCombatant,'Quick Bomber')?2:1;
+      if(!canPay(activeCombatant,cost)||isBomb&&(availableHands(activeCombatant)<1||activeCombatant.finisherUsed||hasCondition(activeCombatant,'Restrained')))return;
+      const rangeLimit = item.autoHit ? 60 : isBomb?bombIncrement*6:25;
       const aliveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
       const explicitTarget =
         selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
           ? selectedTarget
           : null;
       const target =
-        explicitTarget && distBetween(activeCombatant, explicitTarget) <= rangeLimit
+        explicitTarget && distBetween(activeCombatant, explicitTarget) <= rangeLimit&&!auraBlocked(activeCombatant,explicitTarget)
           ? explicitTarget
           : aliveEnemies
-              .filter((e) => distBetween(activeCombatant, e) <= rangeLimit)
+              .filter((e) => distBetween(activeCombatant, e) <= rangeLimit&&!auraBlocked(activeCombatant,e))
               .sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0] ?? null;
 
       if (!target) {
@@ -4600,7 +4617,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
 
-      spendActions(activeCombatant.id, 1);
+      spendActions(activeCombatant.id,cost,isBomb?1:0);
+      if(isBomb){triggerReactiveStrikes(activeCombatant,activeCombatant,'draw and throw bomb');if(hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c));return;}}
       focusActionAndReturn(
         [
           { x: activeCombatant.x, y: activeCombatant.y },
@@ -4661,12 +4679,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           propertyRunes: [],
           traits: ['Alchemical', 'Bomb', 'Splash'],
           isRanged: true,
-          rangeIncrementFt: 20,
+          rangeIncrementFt: bombIncrement,
           reachFt: 5,
           reload: 0,
         };
         const atkInfo = getEffectiveAttackBonus(activeCombatant, bombProfile, target);
-        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap);
+        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap,{ranged:true});
         const total = nat + atkInfo.bonus;
         const deg = evaluateDegreeOfSuccess(nat, total, effAcInfo.ac);
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
@@ -4675,11 +4693,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const baseRoll = rollFormula(item.damageFormula).total;
         const splash = item.splashDamage ?? 0;
 
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1 } : c
-          )
-        );
+        if(!isBomb)spendActions(activeCombatant.id,0,1);
+        if(isBomb&&deg!=='criticalFailure'&&splash>0&&!(/bomber/i.test(activeCombatant.playerSubclass??'')))for(const other of combatants.filter(c=>!c.defeated&&c.id!==target.id&&auraDistance(c,target)<=5))applyDamageToCombatant(other.id,splash,dType,false,item.name+' Splash');
 
         if (isHit) {
           const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
@@ -4716,7 +4731,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({
             actorName: activeCombatant.name,
             side: 'pc',
-            action: `Throw ${item.name} (1◆)`,
+            action: `Throw ${item.name} (${cost}◆)`,
             degree: deg,
             rollSummary: `Roll ${total}`,
             detail: `Deals ${totalDmg} ${dType} damage to ${target.name}${
@@ -4743,7 +4758,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({
             actorName: activeCombatant.name,
             side: 'pc',
-            action: `Throw ${item.name} (1◆)`,
+            action: `Throw ${item.name} (${cost}◆)`,
             degree: deg,
             rollSummary: `Roll ${total}`,
             detail:
@@ -5678,10 +5693,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if(spell.isSpellAttack){
                 const mod=(ab.spellAttackBonus??0)+computeMAP(activeCombatant.attacksThisTurn)-statusPenalty(activeCombatant,'attack-spell')+statusBonus(activeCombatant,'attack');
                 deg=evaluateDegreeOfSuccess(nat,nat+mod,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac);
+                consumeWard(pc.id,activeCombatant.id,'Esoteric Ward AC');
                 damage=deg==='criticalSuccess'?base*2:deg==='success'?base:0;
               }else{
                 const mental=spell.traits?.includes('mental');
-                deg=applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(pc,save)+(mental?getConditionValue(pc,'Soothe'):0),(ab.dc??0)-statusPenalty(activeCombatant,'spell-dc')));
+                deg=applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(pc,save)+wardSaveBonus(pc,activeCombatant,Math.max(mental?getConditionValue(pc,'Soothe'):0,spell.traits?.includes('fear')?statusBonus(pc,'save-fear'):0)),(ab.dc??0)-statusPenalty(activeCombatant,'spell-dc')));
                 damage=basicDamage(base,deg);
               }
               const persistent=spell.isSpellAttack&&deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
@@ -5746,7 +5762,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const persistentVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             for (const pc of victims) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex');
+              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex')+wardSaveBonus(pc,activeCombatant);
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
               const base = sharedAbilityDamage;
@@ -5822,7 +5838,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (ab.type === 'debuff' && decision.targetId && ab.conditionApplied) {
             const pc = combatants.find((c) => c.id === decision.targetId);
             if (pc) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will');
+              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will')+wardSaveBonus(pc,activeCombatant);
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 16);
               const failed = deg === 'failure' || deg === 'criticalFailure';
