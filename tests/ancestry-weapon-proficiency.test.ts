@@ -19,3 +19,12 @@ assert.equal(nativeWeaponAccess(flickmace,[],true),true);
 assert.equal(nativeWeaponRank('Monk','',5,{...rapier,category:'unarmed'},[]),4);
 assert.equal(nativeWeaponRank('Summoner','',5,{...rapier,category:'unarmed'},[]),2);
 console.log('Ancestry weapon proficiency checks passed');
+
+const experience=[{name:'Martial Experience'}];
+assert.equal(nativeWeaponRank('Wizard','',5,rapier,experience),0);
+assert.equal(nativeWeaponProficiencyBonus(0,5,experience,'martial'),5);
+assert.equal(nativeWeaponProficiencyBonus(0,4,experience,'martial'),0);
+assert.equal(nativeWeaponProficiencyBonus(0,5,experience,'unarmed'),0);
+assert.equal(nativeWeaponProficiencyBonus(2,5,experience,'martial'),7);
+assert.equal(nativeWeaponRank('Wizard','',11,rapier,experience),2);
+assert.equal(nativeWeaponRank('Fighter','',11,rapier,experience,'sword'),6);
