@@ -118,6 +118,15 @@ export function sanctuaryAccess(attacker:Pick<Combatant,'conditions'>,target:Pic
 export function sanctuarySaveResult(degree:import('../types/pf2e').DegreeOfSuccess):'ends'|'allowed'|'blocked-turn'|'blocked-duration' {
   return degree==='criticalSuccess'?'ends':degree==='success'?'allowed':degree==='failure'?'blocked-turn':'blocked-duration';
 }
+export function weaponSurgeFor(conditions:ConditionInstance[],weaponId:string):ConditionInstance|undefined {
+  return conditions.find(c=>c.name==='Weapon Surge'&&c.weaponId===weaponId);
+}
+export function glimpseFor(conditions:ConditionInstance[],attackerId:string,alliedSourceIds:string[]):ConditionInstance|undefined {
+  return conditions.filter(c=>c.name==='Glimpse Weakness'&&c.sourceId!==attackerId&&alliedSourceIds.includes(c.sourceId??'')).sort((a,b)=>(b.value??0)-(a.value??0))[0];
+}
+export function ancestralSavePenalty(conditions:ConditionInstance[],casterId:string):number {
+  return Math.max(0,...conditions.filter(c=>c.name==='Ancestral Save Penalty'&&c.vsId===casterId).map(c=>c.value??1));
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

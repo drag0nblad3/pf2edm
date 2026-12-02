@@ -65,6 +65,13 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
       return [{id:'vine-hold',stat:'ACT',deltaLabel:'Immobilized',polarity:'debuff',sourceName:'Tangle Vine',tooltip:'Escape to remove vine.'}];
     case 'Briny Eyes':
       return [{id:'briny',stat:'VIS',deltaLabel:'Blinded',polarity:'debuff',sourceName:'Briny Bolt',tooltip:'Interact to wipe eyes and remove blindness.'}];
+    case 'Weapon Surge':
+      return [{id:'surge',stat:'ATK',deltaLabel:'+1 next',polarity:'buff',modType:'status',sourceName:'Weapon Surge',tooltip:`Next Strike with selected weapon gains +1 status attack and ${val}d6 spirit.`}];
+    case 'Glimpse Weakness':
+      return [{id:'glimpse',stat:'DMG',deltaLabel:`+${val} next`,polarity:'debuff',sourceName:'Glimpse Weakness',tooltip:'Next eligible allied Strike deals extra precision damage.'}];
+    case 'Ancestral Attack':
+    case 'Ancestral Save Penalty':
+      return [{id:c.name,stat:c.name==='Ancestral Attack'?'ATK':'SAVE',deltaLabel:`${c.name==='Ancestral Attack'?'+':'−'}${val} once`,polarity:c.name==='Ancestral Attack'?'buff':'debuff',modType:'status',sourceName:'Ancestral Memories',tooltip:'Applies to the next eligible spell attack or saving throw.'}];
     case 'Invisible Spell':
       return [{id:'invisibility',stat:'VIS',deltaLabel:'Invisible',polarity:'buff',sourceName:'Invisibility',tooltip:'Undetected until located; hostile actions end rank 2 Invisibility.'}];
     case 'Sanctuary':

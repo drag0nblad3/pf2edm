@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult, weaponSurgeFor, glimpseFor, ancestralSavePenalty } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -1212,10 +1212,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       const grouped = new Map<string, number>();
+      let precisionToRemove=extra?.components&&precisionImmune?precision:0;
       for (const part of extra?.components ?? [{ amount: dmg, type: dt }]) {
-        if (part.amount <= 0) continue;
         const key = part.type.toLowerCase();
-        grouped.set(key, (grouped.get(key) ?? 0) + part.amount);
+        const reduction=key===dt?Math.min(part.amount,precisionToRemove):0;
+        precisionToRemove-=reduction;
+        const amount=part.amount-reduction;
+        if(amount<=0)continue;
+        grouped.set(key, (grouped.get(key) ?? 0) + amount);
       }
       dmg = 0;
       for (const [type, raw] of grouped) {
@@ -1616,6 +1620,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       labelOverride?: string;
     }
   ): boolean => {
+    const surge=weaponSurgeFor(attacker.conditions,weapon.id);
     // Keep the original attack bonus: getEffectiveAttackBonus handles the item bonus.
     weapon = { ...weapon, damageDice: runicWeaponBonus(weapon, attacker.conditions).dice };
     const actionCost = options?.actionCost ?? 1;
@@ -1689,6 +1694,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
+        if(surge)nextConds=nextConds.filter(x=>!(x.name==='Weapon Surge'&&x.weaponId===weapon.id));
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
         return {
           ...c,
@@ -1796,7 +1802,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
-    const guidance = chooseGuidance(attacker,'Strike',statusBonus(attacker,'attack'));
+    const existingAttackStatus=statusBonus(attacker,'attack');
+    if(surge && existingAttackStatus<1){bonus+=1-existingAttackStatus;extraAtkNotes.push('+1 Weapon Surge (status)');}
+    const guidance = chooseGuidance(attacker,'Strike',Math.max(existingAttackStatus,surge?1:0));
     bonus += guidance;
     if (guidance) extraAtkNotes.push('+1 Guidance');
     let nat = rollD20();
@@ -1986,6 +1994,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (options?.bonusPrecisionDice) {
       precisionDmg += rollFormula(`${options.bonusPrecisionDice}d6`).total;
     }
+    const glimpse=glimpseFor(target.conditions,attacker.id,combatants.filter(c=>(c.side==='enemy')===(attacker.side==='enemy')).map(c=>c.id));
+    if(glimpse){precisionDmg+=glimpse.value??1;setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.filter(x=>x.name!=='Glimpse Weakness'||x.sourceId!==glimpse.sourceId)}:c));}
     // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
     if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
     baseDmg += precisionDmg;
@@ -2146,7 +2156,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    const totalRawDmg = Math.max(1, baseDmg + runeBonus + spellExtra);
+    const surgeDamage=surge?rollFormula(`${surge.value??1}d6`).total*(isCrit?2:1):0;
+    if(surgeDamage)runeNotes.push(`+${surgeDamage} spirit (Weapon Surge)`);
+    const totalRawDmg = Math.max(1, baseDmg + runeBonus + spellExtra) + surgeDamage;
     const precisionPart = Math.min(totalRawDmg, precisionDmg);
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -2216,6 +2228,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     applyDamageToCombatant(target.id, totalRawDmg, weapon.damageType, isCrit, attacker.name, {
       precision: precisionPart,
       attackerId: attacker.id,
+      ...(surgeDamage ? {components:[{type:weapon.damageType,amount:Math.max(0,totalRawDmg-surgeDamage)},{type:'spirit',amount:surgeDamage}]} : {}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -2802,6 +2815,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       resistanceType=types[Number(choice)-1];
     }
     if (!manual && ['boost eidolon','reinforce eidolon'].includes(lowerSpellName) && !combatants.some(c=>c.masterCombatantId===activeCombatant.id && c.companionKind==='eidolon' && !c.defeated && getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=effectiveRange && !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)) return;
+    let surgeWeaponId:string|undefined;
+    if(!manual && lowerSpellName==='weapon surge'){
+      const choices=activeCombatant.weapons.filter(isRunicWeaponTarget);
+      if(!choices.length)return;
+      const choice=choices.length===1?'1':window.prompt('Choose wielded weapon:\n'+choices.map((w,i)=>(i+1)+'. '+w.name).join('\n'),'1');
+      if(choice===null||!choices[Number(choice)-1])return;
+      surgeWeaponId=choices[Number(choice)-1].id;
+    }
+    let ancestralTargetId:string|undefined;
+    if(!manual && lowerSpellName==='ancestral memories'){
+      const choices=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=60&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked);
+      const choice=window.prompt('Choose Ancestral Memories mode:\n0. Next spell attack bonus\n'+choices.map((c,i)=>(i+1)+'. '+c.name+': next save penalty').join('\n'),'0');
+      if(choice===null||(!choices[Number(choice)-1]&&choice.trim()!=='0'))return;
+      ancestralTargetId=choices[Number(choice)-1]?.id;
+    }
     let runicWeaponId: string | undefined;
     if (!manual && ['runic weapon', 'magic weapon'].includes(lowerSpellName)) {
       const eligible = chosenTarget?.weapons.filter(isRunicWeaponTarget) ?? [];
@@ -2912,6 +2940,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (manual) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
       return;
+    }
+    if(surgeWeaponId && spell.conditionApplied){
+      const effect:ConditionInstance={...spell.conditionApplied,weaponId:surgeWeaponId};
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Weapon Surge'),effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Empowered next Strike with selected weapon.'});return;
+    }
+    if(lowerSpellName==='ancestral memories' && spell.conditionApplied){
+      const id=ancestralTargetId??activeCombatant.id;
+      const effect:ConditionInstance={...spell.conditionApplied,name:ancestralTargetId?'Ancestral Save Penalty':'Ancestral Attack',vsId:ancestralTargetId?activeCombatant.id:undefined,expiresOnId:activeCombatant.id};
+      setCombatants(prev=>prev.map(c=>c.id===id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:ancestralTargetId?'Next save against your spell penalized.':'Next spell attack enhanced.'});return;
+    }
+    if(lowerSpellName==='glimpse weakness'&&chosenTarget&&spell.conditionApplied){
+      const vis=getTargetVisibilityState(activeCombatant,chosenTarget,encounter,tileMap,lightSources,darknessZones);
+      if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC)return;
+      const effect:ConditionInstance={...spell.conditionApplied,sourceId:activeCombatant.id,vsId:activeCombatant.id,expiresOnId:activeCombatant.id};
+      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Next allied successful Strike gains '+effect.value+' precision damage.'});return;
     }
     if (['sanctuary','invisibility'].includes(lowerSpellName) && spell.conditionApplied) {
       const target=chosenTarget??activeCombatant;
@@ -3395,7 +3441,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
-      atkMod += chooseGuidance(activeCombatant,`${spell.name} attack`,statusBonus(activeCombatant,'attack'));
+      const ancestral=getConditionValue(activeCombatant,'Ancestral Attack');
+      const attackStatus=statusBonus(activeCombatant,'attack');
+      atkMod+=Math.max(0,ancestral-attackStatus);
+      if(ancestral)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:removeCondition(c.conditions,'Ancestral Attack')}:c));
+      atkMod += chooseGuidance(activeCombatant,`${spell.name} attack`,Math.max(attackStatus,ancestral));
       const nat = sureStrike ? Math.max(rollD20(), rollD20()) : rollD20();
       const total = nat + atkMod;
       const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: !spell.meleeSpellAttack });
@@ -3524,7 +3574,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const baseDefensiveBonus=defensiveStatusBonus(foe,'save');
       const fearBonus = saveAgainstMentalBonus(foe,spell.traits ?? [],Math.max(baseDefensiveBonus,isFear ? statusBonus(foe,'save-fear') : 0));
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus-baseDefensiveBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus);
+      const ancestral=ancestralSavePenalty(foe.conditions,activeCombatant.id);
+      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus-baseDefensiveBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus)-Math.max(0,ancestral-statusPenalty(foe,saveKey));
+      if(ancestral)setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:c.conditions.filter(x=>!(x.name==='Ancestral Save Penalty'&&x.vsId===activeCombatant.id))}:c));
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });

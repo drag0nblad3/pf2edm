@@ -604,7 +604,13 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (2 on critical failure); Sustain up to 1 minute to prevent reducing below 1 while target visible.' };
   }
   if (norm === 'ancestral memories') {
-    return {...base,actions:1,targetType:'utility',rangeFt:60,description:lookupCompendiumSpell(rawName)?.d ?? 'Choose next spell attack bonus or penalty to enemy save.',ruleStatus:'custom'};
+    return {...base,actions:1,targetType:'self',rangeFt:60,conditionApplied:{name:'Ancestral Attack',value:effRank>=8?3:effRank>=5?2:1,durationRounds:1,expiresAt:'end'},description:lookupCompendiumSpell(rawName)?.d ?? 'Choose next spell attack bonus or penalty to enemy save.'};
+  }
+  if (norm==='weapon surge') {
+    return {...base,actions:1,targetType:'self',rangeFt:0,conditionApplied:{name:'Weapon Surge',value:effRank>=9?3:effRank>=5?2:1,durationRounds:1,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Empower next Strike with a held weapon.'};
+  }
+  if (norm==='glimpse weakness') {
+    return {...base,actions:1,targetType:'singleEnemy',rangeFt:60,conditionApplied:{name:'Glimpse Weakness',value:effRank+1,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Next allied Strike gains precision damage.'};
   }
   if (norm === 'ki strike' || norm === 'qi strike') {
     return {...base,actions:1,targetType:'utility',rangeFt:0,description:lookupCompendiumSpell(rawName)?.d ?? 'Make the spell-granted Strike or Flurry with its specific bonus and damage.',ruleStatus:'custom'};
