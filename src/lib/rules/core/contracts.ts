@@ -34,6 +34,13 @@ export interface RuleContext {
   readonly facts: Readonly<Record<string, Json>>;
   readonly parentActionId?: RuleId;
 }
+/** A named prerequisite or inherited restriction. Predicate is true when legal. */
+export interface RuleRequirement {
+  readonly id: RuleId;
+  readonly predicate: Predicate;
+  readonly source?: RuleSource;
+  readonly message?: string;
+}
 export interface RuleCost {
   readonly id: RuleId;
   readonly resource: string;
@@ -58,7 +65,8 @@ export interface ActionDefinition {
   readonly traits: TraitSets;
   readonly costs: readonly RuleCost[];
   readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string };
-  readonly requirements?: readonly Predicate[];
+  /** Bare predicates remain supported for early Wave 1 callers; new rules must use named requirements. */
+  readonly requirements?: readonly (RuleRequirement | Predicate)[];
   readonly effects: readonly EffectDefinition[];
   readonly elements?: readonly RuleElement[];
   readonly exceptions?: readonly RuleException[];
@@ -152,12 +160,18 @@ export interface ResolutionOutput {
   readonly events: readonly RuleEvent[];
   readonly trace: readonly RuleTrace[];
 }
+/** Providers return only mechanically applicable contributions for this context.
+ * IDs identify occurrences (including owner/instance when necessary), not just compendium names.
+ */
+export interface RuleContributions {
+  readonly elements?: readonly RuleElement[];
+  readonly modifiers?: readonly RuleModifier[];
+  readonly exceptions?: readonly RuleException[];
+  readonly requirements?: readonly RuleRequirement[];
+  readonly issues?: readonly RuleIssue[];
+}
 export interface RuleElementHandler {
   readonly type: string;
   /** Pure translation/collection; execution is delegated to the owning subsystem. */
-  collect(element: RuleElement, context: RuleContext): {
-    readonly modifiers?: readonly RuleModifier[];
-    readonly exceptions?: readonly RuleException[];
-    readonly issues?: readonly RuleIssue[];
-  };
+  collect(element: RuleElement, context: RuleContext): Omit<RuleContributions, 'elements'>;
 }
