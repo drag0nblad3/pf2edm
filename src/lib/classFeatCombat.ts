@@ -155,3 +155,10 @@ export function rageStrikeEligible(actor:Pick<Combatant,'feats'>,weapon:WeaponAt
 export function effectiveFeatVision(actor:Pick<Combatant,'vision'|'conditions'|'feats'>):Combatant['vision']{
  return hasFeat(actor,'Acute Vision')&&actor.conditions.some(c=>c.name==='Raging')?'darkvision':actor.vision;
 }
+
+export function sneakAttackWeaponEligible(actor:Pick<Combatant,'playerSubclass'>,weapon:WeaponAttack,damageDie=weapon.damageDie):boolean{
+ const agileFinesse=weapon.traits.some(t=>['agile','finesse'].includes(t.toLowerCase()));
+ if(weapon.isRanged&&!weapon.traits.some(t=>/^thrown\b/i.test(t)))return true;
+ if(agileFinesse)return true;
+ return /ruffian/i.test(actor.playerSubclass??'')&&(weapon.weaponCategory==='simple'?damageDie<=8:weapon.weaponCategory==='martial'||weapon.weaponCategory==='advanced'?damageDie<=6:false);
+}
