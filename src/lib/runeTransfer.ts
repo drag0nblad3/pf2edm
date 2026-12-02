@@ -7,6 +7,7 @@ import {
 } from '../types/pf2e';
 import { formatGpAmount } from './campaignEngine';
 import { runeTier, weaponPotency, weaponStriking } from './equipmentRunes';
+import { lookupEquipmentByName } from './equipmentCompendium';
 
 export type FundamentalRuneKind =
   | 'weapon_potency'
@@ -74,7 +75,7 @@ export function formatWeaponNameWithRunes(
  * Legacy vault records identify their runes by item name, never flavor/history text.
  */
 export function detectVaultFundamentalRunes(item: CampaignVaultItem): FundamentalRuneSpec[] {
-  if (item.sold) return [];
+  if (item.sold || (item.inventoryItem?.quantity ?? 1)>1 || /[×x]\s*[2-9]\d*\)?\s*$/i.test(item.name)) return [];
   const nameLower = item.name.toLowerCase();
   const text = nameLower;
   const found: FundamentalRuneSpec[] = [];
@@ -154,11 +155,14 @@ function stripRuneFromVaultItem(item: CampaignVaultItem, rune: FundamentalRuneSp
   }
 
   const remainingGp = Math.max(0, Math.round((item.gpValue - rune.priceGp) * 100) / 100);
+  const name = nextName || `${item.name} (Rune Removed)`;
+  const description = `${item.description} (${rune.name} transferred off via Grand Lodge rune-smithing.)`;
   return {
     ...item,
-    name: nextName || `${item.name} (Rune Removed)`,
+    name,
     gpValue: remainingGp,
-    description: `${item.description} (${rune.name} transferred off via Grand Lodge rune-smithing.)`,
+    description,
+    inventoryItem: item.inventoryItem ? {...item.inventoryItem,name,description,gpValue:remainingGp,compendiumId:lookupEquipmentByName(name)?.id} : undefined,
   };
 }
 

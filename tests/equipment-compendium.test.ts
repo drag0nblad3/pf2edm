@@ -146,3 +146,8 @@ if(bought.ok){
 }
 assert.equal(performInventoryAction(invCamp,{type:'buy',pcId:inventoryPc.id,compendiumId:rope.id,lots:-2,id:'bad'}).ok,false);
 assert.equal(performInventoryAction({...invCamp,treasuryGp:0},{type:'buy',pcId:inventoryPc.id,compendiumId:rope.id,lots:1,id:'bad'}).ok,false);
+
+const claimedVault={...invCamp,vaultItems:[{id:'assigned',name:'Rope',gpValue:0.5,description:'',originSession:1,assignedToPcId:'other'}]};
+assert.equal(performInventoryAction(claimedVault,{type:'claim',pcId:inventoryPc.id,vaultId:'assigned'}).ok,false);
+assert.equal(performInventoryAction(claimedVault,{type:'claim',pcId:'other',vaultId:'assigned'}).ok,true);
+assert.equal(detectVaultFundamentalRunes({...vaultArmor,name:'+1 Longsword (×2)'}).length,0);

@@ -839,12 +839,10 @@ export default function App() {
   };
 
   const handleAssignVaultItem = (itemId: string, pcId: string) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      vaultItems: (prev.vaultItems ?? []).map((v) =>
-        v.id === itemId ? { ...v, assignedToPcId: pcId || undefined } : v
-      ),
-    }));
+    updateActiveCampaign((prev) => {
+      if(pcId&&!prev.roster.some(pc=>pc.id===pcId))return prev;
+      return {...prev,vaultItems:(prev.vaultItems??[]).map(v=>v.id===itemId&&!v.sold?{...v,assignedToPcId:pcId||undefined}:v)};
+    });
   };
 
   const handlePackVaultConsumable = (itemId: string, pcId: string) => {
@@ -853,6 +851,7 @@ export default function App() {
       if (!item) return prev;
       const targetPc = prev.roster.find((c) => c.id === pcId);
       if (!targetPc) return prev;
+      if(item.assignedToPcId&&item.assignedToPcId!==targetPc.id)return prev;
       const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
       if (!consumable) return prev;
 

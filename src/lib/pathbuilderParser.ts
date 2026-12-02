@@ -888,6 +888,18 @@ export function parsePathbuilderJson(
   let equipment: string[] = Array.isArray(build.equipment)
     ? build.equipment.map((e) => (Array.isArray(e) ? `${e[0]}${e[1] && Number(e[1]) > 1 ? ` (×${e[1]})` : ''}` : String(e)))
     : [];
+  // Armor and weapon exports are separate from the ordinary equipment array.
+  // Keep their identities visible in the owned list, without duplicating live profiles.
+  for(const row of armorRows){
+    const name=String(row.display??row.name??'').trim();
+    if(!name)continue;
+    const ownedName=isSlicedDown?String(row.name??name).replace(/^\+[1-3]\s+/,'').replace(/\b(?:(?:greater|major)\s+)?resilient\s+/gi,'').trim():name;
+    if(!equipment.some(e=>e.toLowerCase()===ownedName.toLowerCase()))equipment.push(ownedName);
+  }
+  for(const w of weapons){
+    if(w.id==='wpn-fist')continue;
+    if(!equipment.some(e=>e.toLowerCase()===w.name.toLowerCase()))equipment.push(w.name);
+  }
   let consumables = extractConsumables(build.equipment, report);
 
   // Wealth-by-level is a starting-character guideline, not a cap on legal gear.

@@ -103,6 +103,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    const item=vault.find(v=>v.id===action.vaultId&&!v.sold);
    if(!item)return bad('Vault item unavailable.');
    const parsed=parseInventoryLabel(item.name),record=lookupEquipmentByName(parsed.name);
+   if(item.assignedToPcId&&item.assignedToPcId!==pc.id)return bad('Vault item is assigned to another character. Reassign it in the vault first.');
    const id=item.inventoryItem?.id??'vault:'+item.id;
    if(roster.some(p=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id)))return bad('Item already owned.');
    if(!item.inventoryItem&&(record?.type==='consumable'||item.isConsumable)){
