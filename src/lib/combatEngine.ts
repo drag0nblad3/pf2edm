@@ -1206,6 +1206,7 @@ export function initializeEncounterWithExploration(
       })),
       subclass: pc.subclass,
       specials: pc.specials,
+      battleMedicineOverrideUntil: pc.battleMedicineOverrideUntil,
       demoralizedTargetIds: [],
       skillRanks: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])
