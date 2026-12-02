@@ -1,3 +1,4 @@
+import { crawlDistance } from './skillMobility';
 import { scoutInitiativeBonus, personalInitiativeBonus, explorationPerception, followExpertStealth } from './skillExploration';
 import { sheetSkillModifier } from './skillRecovery';
 import { bonMotPenalty } from './skillSocial';
@@ -682,7 +683,7 @@ export function computeReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
+  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' = 'stride',
   customSpeedFt?: number
 ): Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }> {
   // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
@@ -695,13 +696,16 @@ export function computeReachableCells(
     return new Map();
   }
 
-  const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
+  if (mode === 'crawl' && !hasCondition(actor,'Prone')) return new Map();
+  const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
-    mode === 'step'
+    mode === 'crawl'
+      ? crawlDistance(actor)
+      : mode === 'step'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
@@ -758,6 +762,7 @@ export function computeReachableCells(
       if (!isFlying && mode !== 'climb') {
         if (deltaZ > 5) continue; // > 5 ft requires Climb or Fly!
       }
+      if (mode === 'crawl' && deltaZ !== 0) continue;
       if (mode === 'step' && deltaZ > 0) continue; // Cannot Step up an elevation ledge!
 
       const isDiag = dx !== 0 && dy !== 0;
