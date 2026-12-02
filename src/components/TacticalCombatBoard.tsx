@@ -435,6 +435,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
+  const [diversionAttempts, setDiversionAttempts] = useState<Record<string, number>>({});
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
@@ -1414,7 +1415,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('heal');
   };
 
-  const spendActions = (actorId: string, cost: number, addAttacks = 0) => {
+  const spendActions = (actorId: string, cost: number, addAttacks = 0, preserveDiversion = false) => {
     setCombatants((prev) => {
       const actor = prev.find((c) => c.id === actorId);
       if (!actor) return prev;
@@ -1433,6 +1434,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       return prev.map((c) => {
         let next = c;
+        if (c.id === actor.id && cost > 0 && !preserveDiversion) next = { ...next, conditions: next.conditions.filter(k => !(k.name === 'Hidden' && k.sourceId === 'skill:diversion')) };
         if (c.id === actor.id && useTandem) {
           next = { ...next, tandemBonusAction: false };
         }
@@ -2315,7 +2317,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     } else {
       const cost = moveMode === 'sudden_charge' ? 2 : 1;
-      spendActions(activeCombatant.id, cost);
+      spendActions(activeCombatant.id, cost, 0, moveMode === 'step' || moveMode === 'sneak');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2360,7 +2362,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const shelter = stealthShelter(movedActor, foe);
       const degree = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe), sneakNatural).degree;
       const next = moveMode === 'sneak' ? sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
-      movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
+      if (moveMode !== 'step' || next !== before) movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
       if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${degree})`);
     }
     if (moveMode === 'sneak') pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Sneak (Secret)', detail: 'You move carefully, trying to avoid detection.', isSecret: true, gmDetail: sneakDetails.join(' · ') || 'No observer was already unaware of you.' });
@@ -3609,7 +3611,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    spendActions(activeCombatant.id, 1);
+    spendActions(activeCombatant.id, 1, 0, kind === 'hide');
     playSfx('click');
 
     if (kind === 'hide') {
@@ -3624,7 +3626,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const result = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth') + shelter.coverBonus, 10 + getEffectivePerception(foe), natural);
         const before = detectionFor(conditions, foe.id);
         const next = hideOutcome(before, result.degree);
-        if (next !== before) conditions = setDetectionFor(conditions, foe.id, next, observerIds);
+        if (next !== before || ((result.degree === 'success' || result.degree === 'criticalSuccess') && before === 'hidden' && conditions.some(c => c.name === 'Hidden' && c.vsId === foe.id && c.sourceId === 'skill:diversion'))) conditions = setDetectionFor(conditions, foe.id, next, observerIds);
         details.push(`${foe.name}: ${skillCheckText(result)} vs DC ${10 + getEffectivePerception(foe)} (${next})`);
       }
       setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, conditions } : c));
@@ -3659,6 +3661,43 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
+  const handleCreateDiversion = () => {
+    const actor = activeCombatant;
+    if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition || cannotAct(actor) || hasCondition(actor, 'Restrained')) return;
+    // Gestures/tricks: use the manipulate version, requiring the target to see the actor.
+    const foes = combatants.filter(c => c.side === 'enemy' && !c.defeated && !hasCondition(c, 'Blinded') &&
+      !c.immunities?.some(i => i.trim().toLowerCase() === 'mental') &&
+      !checkLineAndCover(c.x, c.y, actor.x, actor.y, tileMap).blocked &&
+      stealthShelter(actor,c).unseen === false);
+    if (!foes.length) return;
+    spendActions(actor.id, 1);
+    triggerReactiveStrikes(actor, actor, 'manipulate');
+    if (hasCondition(actor, 'Grabbed') && rollD20() < 5) {
+      pushLog({ actorName: actor.name, side: 'pc', action: 'Create a Diversion', detail: 'Grabbed: failed manipulate flat check.' });
+      return;
+    }
+    const natural = useAssuranceFor(actor, 'deception') ? 10 : rollD20();
+    const observers = combatants.filter(c => c.side === 'enemy' && !c.defeated).map(c => c.id);
+    let conditions = actor.conditions.filter(c => !(c.name === 'Hidden' && c.sourceId === 'skill:diversion'));
+    const attempts = {...diversionAttempts};
+    const details: string[] = [];
+    for (const foe of foes) {
+      const key = `${actor.id}:${foe.id}`;
+      const repeat = (attempts[key] ?? 0) > round;
+      const dc = 10 + getEffectivePerception(foe) + (repeat ? 4 : 0);
+      const check = checkSkill(actor, 'deception', getEffectiveSkill(actor, 'deception'), dc, natural);
+      const success = check.degree === 'success' || check.degree === 'criticalSuccess';
+      if (success && detectionFor(conditions, foe.id) === 'observed') {
+        conditions = setDetectionFor(conditions, foe.id, 'hidden', observers).map(c => c.name === 'Hidden' && c.vsId === foe.id ? { ...c, sourceId: 'skill:diversion', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end' as const } : c);
+      }
+      attempts[key] = round + 10;
+      details.push(`${foe.name}: ${skillCheckText(check)} vs DC ${dc} (${success ? 'diverted' : 'not diverted'})`);
+    }
+    setDiversionAttempts(attempts);
+    setCombatants(prev => prev.map(c => c.id === actor.id ? { ...c, conditions: [...c.conditions.filter(k => k.name !== 'Hidden' && k.name !== 'Undetected'), ...conditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected')] } : c));
+    pushLog({ actorName: actor.name, side: 'pc', action: 'Create a Diversion (1◆)', detail: 'You attempt to distract nearby observers. Hide or Sneak before the end of the turn.', isSecret: true, gmDetail: details.join(' · ') });
+  };
+
   const handleFirstAid = (mode: 'stabilize' | 'bleeding') => {
     const medic = activeCombatant;
     const patient = selectedTarget;
@@ -7385,6 +7424,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               })}
                             </div>
 
+                            <button type="button" disabled={activeActionsRemaining < 1} onClick={handleCreateDiversion} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40" title="Deception vs each observer's Perception DC; repeat attempts increase DC by 4 for 1 minute.">Create a Diversion (1◆)</button>
                             {selectedTarget && selectedTarget.side !== 'enemy' && !selectedTarget.defeated && (
                               <div className="grid grid-cols-2 gap-1.5">
                                 {hasCondition(selectedTarget, 'Dying') && <button type="button" disabled={activeActionsRemaining < 2} onClick={() => handleFirstAid('stabilize')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Stabilize (2◆)</button>}
