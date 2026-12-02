@@ -23,7 +23,7 @@ import { resolveSpellEntry } from './pf2eCompendium';
 import { rescaleCompanionToLevel } from './pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
-import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
+import { evaluateDegreeOfSuccess, getLevelDC, rollD20 } from './pf2eRules';
 import { applyClassSpellRules } from './spellcasting';
 import { applyFamiliarAbilities } from './dailyResources';
 
@@ -120,22 +120,8 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
 /**
  * PF2e Remastered Level-Based DCs (Table 10-5, Levels 0-10)
  */
-const PF2E_LEVEL_DCS: Record<number, number> = {
-  0: 14,
-  1: 15,
-  2: 16,
-  3: 18,
-  4: 19,
-  5: 20,
-  6: 22,
-  7: 23,
-  8: 24,
-  9: 26,
-  10: 27,
-};
-
 /**
- * PF2e Remastered Earn Income Table (daily earnings in gp, Levels 0-8)
+ * PF2e Remastered Earn Income Table (daily earnings in gp, Levels 0-20 plus critical success at 20)
  * Columns: fail, trained, expert, master, legendary
  */
 const EARN_INCOME_DAILY_GP: Record<
@@ -151,6 +137,19 @@ const EARN_INCOME_DAILY_GP: Record<
   6: { fail: 0.3, T: 1.5, E: 2.0, M: 2.0, L: 2.0 },
   7: { fail: 0.4, T: 2.0, E: 2.5, M: 2.5, L: 2.5 },
   8: { fail: 0.5, T: 2.5, E: 3.0, M: 3.0, L: 3.0 },
+  9: { fail: 0.6, T: 3, E: 4, M: 4, L: 4 },
+  10: { fail: 0.7, T: 4, E: 5, M: 6, L: 6 },
+  11: { fail: 0.8, T: 5, E: 6, M: 8, L: 8 },
+  12: { fail: 0.9, T: 6, E: 8, M: 10, L: 10 },
+  13: { fail: 1, T: 7, E: 10, M: 15, L: 15 },
+  14: { fail: 1.5, T: 8, E: 15, M: 20, L: 20 },
+  15: { fail: 2, T: 10, E: 20, M: 28, L: 28 },
+  16: { fail: 2.5, T: 13, E: 25, M: 36, L: 40 },
+  17: { fail: 3, T: 15, E: 30, M: 45, L: 55 },
+  18: { fail: 4, T: 20, E: 45, M: 70, L: 90 },
+  19: { fail: 6, T: 30, E: 60, M: 100, L: 130 },
+  20: { fail: 8, T: 40, E: 75, M: 150, L: 200 },
+  21: { fail: 0, T: 50, E: 90, M: 175, L: 300 },
 };
 
 export interface EarnIncomeResult {
@@ -177,12 +176,13 @@ export function runEarnIncomeCheck(
   days: number,
   afterSessionNumber: number
 ): EarnIncomeResult {
-  const clampedLevel = Math.max(0, Math.min(7, taskLevel));
-  const clampedDays = Math.max(1, Math.min(8, days));
+  const clampedLevel = Math.max(0, Math.min(20, pc.level, Math.trunc(taskLevel)));
+  const clampedDays = Math.max(1, Math.min(8, Math.trunc(days)));
   const skillData = pc.skills[skill];
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
+  if (prof < 2) throw new Error('Earn Income requires a trained skill.');
   const modifier = skillData?.modifier ?? 0;
-  const dc = PF2E_LEVEL_DCS[clampedLevel] ?? 15;
+  const dc = getLevelDC(clampedLevel);
   const naturalRoll = rollD20();
   const total = naturalRoll + modifier;
   const degree = evaluateDegreeOfSuccess(naturalRoll, total, dc);
@@ -192,7 +192,7 @@ export function runEarnIncomeCheck(
 
   let dailyGp = 0;
   if (degree === 'criticalSuccess') {
-    const critRow = EARN_INCOME_DAILY_GP[clampedLevel + 1] ?? EARN_INCOME_DAILY_GP[8];
+    const critRow = EARN_INCOME_DAILY_GP[clampedLevel + 1];
     dailyGp = critRow[rankKey];
   } else if (degree === 'success') {
     const row = EARN_INCOME_DAILY_GP[clampedLevel] ?? EARN_INCOME_DAILY_GP[1];
