@@ -15,8 +15,9 @@ assert.equal(computeMAP(2), -10);
 
 assert.equal(crossesOppositeSquareSides(-1, 0, 1, 0, 0, 0), true);
 assert.equal(crossesOppositeSquareSides(-1, -1, 1, 1, 0, 0), true);
-assert.equal(crossesOppositeSquareSides(-2, -1, 2, 0, 0, 0), true);
+assert.equal(crossesOppositeSquareSides(-2, -1, 3, 1, 0, 0), true);
 assert.equal(crossesOppositeSquareSides(-3, -1, 1, 3, 0, 0), false);
+assert.equal(crossesOppositeSquareSides(-2, -1, 2, 0, 0, 0), false);
 assert.equal(crossesOppositeSquareSides(-1, 0, 0, 1, 0, 0), false);
 
 const actor = (id: string, side: 'pc' | 'enemy', x: number, y: number) => ({
