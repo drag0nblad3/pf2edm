@@ -123,6 +123,8 @@ export interface SpellEntry {
   attackPushFt?: Partial<Record<DegreeOfSuccess, number>>;
   attackDamage?: Partial<Record<DegreeOfSuccess, number>>;
   livingTargetsOnly?: boolean;
+  temporaryHp?: number;
+  singleSquareArea?: boolean;
   persistentDamage?: { formula: string; type: string };
   attackPersistentOnHit?: boolean;
   conditionApplied?: {
@@ -484,6 +486,11 @@ export type ConditionName =
   | 'Protected'
   | 'Reinforced Eidolon'
   | 'Speed Status Bonus'
+  | 'Blurred'
+  | 'Mirror Images'
+  | 'Spell Temporary HP'
+  | 'Protective Wards Aura'
+  | 'Ward AC'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'

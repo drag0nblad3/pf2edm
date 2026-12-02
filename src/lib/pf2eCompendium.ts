@@ -500,6 +500,25 @@ function resolveSpellEntryInternal(
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start', restrictedActions:'strike-stride' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
+  if (norm==='blur') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Blurred',durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Concealment that cannot be used to Hide.'};
+  }
+  if (norm==='mirror image') {
+    return {...base,actions:2,targetType:'self',rangeFt:0,conditionApplied:{name:'Mirror Images',value:3,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Three expendable illusory images.'};
+  }
+  if (norm==='endure' || norm==='false vitality' || norm==='false life') {
+    const endure=norm==='endure';
+    return {...base,actions:endure?1:2,targetType:endure?'singleAlly':'self',rangeFt:endure?5:0,temporaryHp:endure?5*effRank:10+3*Math.max(0,effRank-2),conditionApplied:{name:'Spell Temporary HP',durationRounds:endure?10:4800,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Temporary Hit Points.'};
+  }
+  if (norm==='protective wards') {
+    return {...base,actions:1,targetType:'emanation',rangeFt:5,areaRadiusFt:5,conditionApplied:{name:'Protective Wards Aura',durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Sustain to expand protective AC aura.'};
+  }
+  if (norm==='sudden bolt') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,saveType:'reflex',damageFormula:`${effRank+2}d12`,damageType:'electricity',description:lookupCompendiumSpell(rawName)?.d ?? 'Basic Reflex electricity damage.'};
+  }
+  if (norm==='spout') {
+    return {...base,actions:2,targetType:'aoeBurst',rangeFt:30,areaRadiusFt:5,singleSquareArea:true,saveType:'reflex',damageFormula:`${effRank+1}d4`,damageType:'bludgeoning',saveEffects:{criticalFailure:[{name:'Off-Guard',durationRounds:1,expiresAt:'end'}]},description:(lookupCompendiumSpell(rawName)?.d ?? '')+' Water-centered burst option requires manual adjudication.'};
+  }
   if (norm==='runic body') {
     const tier=runicWeaponTier(effRank);
     return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Runic Body',value:tier,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Temporarily improve all unarmed attacks.'};

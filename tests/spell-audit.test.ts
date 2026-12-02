@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -133,4 +133,14 @@ assert.equal(cast('Reinforce Eidolon',0,5).conditionApplied?.name,'Reinforced Ei
 assert.equal(defensiveStatusBonus({conditions:[{name:'Protected',value:1},{name:'Lay on Hands AC Bonus',value:2}]},'ac'),2);
 assert.deepEqual(temporaryResistances({conditions:[{name:'Energy Resistance',value:5,damageType:'cold'},{name:'Reinforced Eidolon',value:2}]}),[{type:'cold',value:5},{type:'all',value:2}]);
 assert.deepEqual(runicWeaponBonus({...sword,name:'Fist',traits:['Unarmed']},[{name:'Runic Body',value:1}]),{attack:1,dice:2});
+assert.equal(cast('Blur',2).conditionApplied?.name,'Blurred');
+assert.equal(cast('Mirror Image',2).conditionApplied?.value,3);
+assert.equal(cast('Endure',2).temporaryHp,10);
+assert.equal(cast('False Vitality',3).temporaryHp,13);
+assert.equal(cast('Sudden Bolt',2).damageFormula,'4d12');
+assert.equal(cast('Spout',0).singleSquareArea,true);
+assert.deepEqual(mirrorImageOutcome('criticalSuccess',3,2),{degree:'success',remaining:2,intercepted:true});
+assert.deepEqual(mirrorImageOutcome('failure',2,1),{degree:'failure',remaining:1,intercepted:true});
+assert.deepEqual(mirrorImageOutcome('criticalFailure',2,2),{degree:'criticalFailure',remaining:2,intercepted:false});
+assert.equal(canExpandAura({name:'Protective Wards Aura',auraRadiusFt:30,durationRounds:5},3),false);
 console.log('Spell audit regression checks passed');

@@ -27,14 +27,15 @@ export function guidanceIncrement(existingStatusBonus: number): number {
 }
 
 export function isMovingSpellAura(c: ConditionInstance): boolean {
-  return c.name === 'Bless Aura' || c.name === 'Bane Aura';
+  return c.name === 'Bless Aura' || c.name === 'Bane Aura' || c.name === 'Protective Wards Aura';
 }
 export function canExpandAura(c: ConditionInstance, round: number): boolean {
-  return isMovingSpellAura(c) && (c.auraLastExpandedRound ?? -1) < round && (c.durationRounds ?? 0)>0;
+  return isMovingSpellAura(c) && (c.auraLastExpandedRound ?? -1) < round && (c.durationRounds ?? 0)>0 && (c.name!=='Protective Wards Aura' || (c.auraRadiusFt ?? 0)<30);
 }
 export function auraRecipientEffect(aura: ConditionInstance, caster: Pick<Combatant,'side'|'id'>, target: Pick<Combatant,'side'|'id'|'immunities'>): ConditionInstance | undefined {
   if (target.immunities?.some(x=>x.toLowerCase()==='mental')) return undefined;
   const friendly = (caster.side==='enemy') === (target.side==='enemy');
+  if (aura.name==='Protective Wards Aura' && friendly) return {name:'Ward AC',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Bless Aura' && friendly) return {name:'Blessed',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Bane Aura' && !friendly && aura.auraAffectedIds?.includes(target.id)) return {name:'Bane Penalty',value:1,sourceId:caster.id,derivedAura:true};
   return undefined;
@@ -64,10 +65,17 @@ export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: n
 }
 export function defensiveStatusBonus(target: Pick<Combatant,'conditions'>, kind:'ac'|'save'): number {
   const val=(name:ConditionInstance['name'])=>Math.max(0,...target.conditions.filter(c=>c.name===name).map(c=>c.value ?? 1));
-  return Math.max(val('Protected'),target.conditions.some(c=>c.name==='Reinforced Eidolon')?1:0,kind==='ac'?val('Lay on Hands AC Bonus'):0);
+  return Math.max(val('Protected'),target.conditions.some(c=>c.name==='Reinforced Eidolon')?1:0,kind==='ac'?Math.max(val('Lay on Hands AC Bonus'),val('Ward AC')):0);
 }
 export function temporaryResistances(target: Pick<Combatant,'conditions'>): Array<{type:string;value:number}> {
   return target.conditions.flatMap(c=>c.name==='Energy Resistance' && c.damageType ? [{type:c.damageType,value:c.value ?? 5}] : c.name==='Reinforced Eidolon' ? [{type:'all',value:c.value ?? 1}] : []);
+}
+export function mirrorImageOutcome(degree: import('../types/pf2e').DegreeOfSuccess, images: number, roll: number): {degree:import('../types/pf2e').DegreeOfSuccess; remaining:number; intercepted:boolean} {
+  const count=Math.min(3,Math.max(0,images));
+  if (!count || degree==='criticalFailure') return {degree,remaining:count,intercepted:false};
+  if (degree==='failure') return {degree:'failure',remaining:count-1,intercepted:true};
+  if (roll===1) return {degree,remaining:count,intercepted:false};
+  return {degree:degree==='criticalSuccess'?'success':'failure',remaining:count-1,intercepted:true};
 }
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;

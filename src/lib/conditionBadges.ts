@@ -57,6 +57,12 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   switch (c.name) {
     case 'Evil Eye Floor':
       return [{id:'evil-eye-floor',stat:'ALL',deltaLabel:'−1 min',polarity:'debuff',modType:'status',sourceName:'Evil Eye',tooltip:'Sickened cannot be reduced below 1 while the sustaining caster sees the target.'}];
+    case 'Mirror Images':
+      return [{id:'mirror',stat:'VIS',deltaLabel:`${val} images`,polarity:'buff',sourceName:'Mirror Image',tooltip:'Images can intercept attacks until destroyed.'}];
+    case 'Blurred':
+      return [{id:'blur',stat:'VIS',deltaLabel:'DC 5',polarity:'buff',sourceName:'Blur',tooltip:'Concealed, but cannot Hide from Blur alone.'}];
+    case 'Ward AC':
+      return [{id:'ward-ac',stat:'AC',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:'Protective Wards',tooltip:'+1 status AC while inside aura.'}];
     case 'Protected':
     case 'Reinforced Eidolon':
       return [{id:c.name,stat:'AC',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:c.name,tooltip:'+1 status to AC and saving throws.'},{id:c.name+'-save',stat:'SAVE',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:c.name,tooltip:'+1 status to saves.'}];

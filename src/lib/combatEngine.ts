@@ -167,7 +167,8 @@ export function tickConditionDurations(
       if (left <= 0) expired.push({ combatantId: c.id, name: cond.name });
       else conds.push({ ...cond, durationRounds: left });
     }
-    return changed ? { ...c, conditions: conds } : c;
+    const tempExpired = c.conditions.some(x=>x.name==='Spell Temporary HP') && !conds.some(x=>x.name==='Spell Temporary HP');
+    return changed ? { ...c, conditions: conds, ...(tempExpired?{tempHp:0}:{}) } : c;
   });
   return { combatants: next, expired };
 }
@@ -409,6 +410,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
     };
   }
+  if (hasCondition(target, 'Blurred')) return {state:'concealed',flatCheckDC:5,reason:'Blur (DC 5 flat check; cannot Hide from this effect alone)'};
   if (hasCondition(target, 'Concealed')) {
     return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
   }

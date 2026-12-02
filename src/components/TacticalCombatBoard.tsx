@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -1495,6 +1495,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     return increment;
   };
 
+  const resolveMirrorImages=(attacker:Combatant,target:Combatant,degree:DegreeOfSuccess): {degree:DegreeOfSuccess;intercepted:boolean}=>{
+    const count=getConditionValue(target,'Mirror Images');
+    if (!count || hasCondition(attacker,'Blinded')) return {degree,intercepted:false};
+    const result=mirrorImageOutcome(degree,count,rollDie(count+1));
+    if (result.intercepted) {
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.flatMap(x=>x.name!=='Mirror Images'?[x]:result.remaining>0?[{...x,value:result.remaining}]:[])}:c));
+      pushLog({actorName:target.name,side:target.side,action:'Mirror Image',detail:`An image was destroyed; ${result.remaining} left.`});
+    }
+    return result;
+  };
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)
@@ -1763,7 +1773,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const total = nat + bonus;
-    const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    const rolledDegree = evaluateDegreeOfSuccess(nat,total,ac);
+    const mirror=resolveMirrorImages(attacker,target,rolledDegree);
+    const degree=mirror.degree;
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
     setCombatants((prev) =>
@@ -1792,7 +1804,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
     }
     const acDeducedNote =
-      target.side === 'enemy' ? recordEnemyAcDeduction(target, nat, total, degree, ac) : '';
+      target.side === 'enemy' ? recordEnemyAcDeduction(target, nat, total, rolledDegree, ac) : '';
     const vsAcDisplay = target.side === 'enemy' ? '' : ` vs AC ${ac}`;
     const rollBreakdown =
       attacker.side === 'enemy'
@@ -2482,7 +2494,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
   const expandSpellAura = (aura: ConditionInstance) => {
     if (!activeCombatant || activeActionsRemaining<1 || !canExpandAura(aura,round)) return;
-    const radius = (aura.auraRadiusFt ?? 0)+10;
+    const radius = aura.name==='Protective Wards Aura' ? Math.min(30,(aura.auraRadiusFt ?? 5)+5) : (aura.auraRadiusFt ?? 0)+10;
     const affected = aura.name==='Bane Aura' ? baneAffected(activeCombatant,radius,aura.auraDC ?? 0,aura.auraAffectedIds ?? []) : undefined;
     spendActions(activeCombatant.id,1);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.map(x=>x.name===aura.name ? {...x,auraRadiusFt:radius,auraAffectedIds:affected,auraLastExpandedRound:round} : x)} : c));
@@ -2832,6 +2844,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
       return;
     }
+    if (lowerSpellName==='protective wards') {
+      const effect:ConditionInstance={name:'Protective Wards Aura',auraRadiusFt:5,durationRounds:10,expiresAt:'start',auraLastExpandedRound:round};
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Created 5-ft AC aura for one minute.'});return;
+    }
+    if (spell.temporaryHp && spell.conditionApplied) {
+      const target=chosenTarget ?? activeCombatant;
+      const amount=spell.temporaryHp;
+      if (target.tempHp>0 && !window.confirm(`${target.name}: replace ${target.tempHp} temporary HP with ${amount} from ${spell.name}?`)) return;
+      const effect:ConditionInstance={...spell.conditionApplied,expiresOnId:activeCombatant.id};
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,tempHp:amount,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Spell Temporary HP'),effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${target.name} gains ${amount} temporary HP.`});return;
+    }
     if (lowerSpellName==='bless' || lowerSpellName==='bane') {
       const radius = lowerSpellName==='bless' ? 15 : 10;
       const effect: ConditionInstance = {name:lowerSpellName==='bless' ? 'Bless Aura' : 'Bane Aura',durationRounds:10,expiresAt:'start',auraRadiusFt:radius,auraDC:spellDC,auraLastExpandedRound:round,auraAffectedIds:lowerSpellName==='bane' ? baneAffected(activeCombatant,radius,spellDC,[]) : undefined};
@@ -3104,7 +3129,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: lowerSpellName === 'guidance' ? addOrUpdateCondition(addOrUpdateCondition(c.conditions,{...spell.conditionApplied!,expiresOnId:activeCombatant.id}),{name:'Guidance Immunity',durationRounds:600,expiresAt:'start'}) : ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(lowerSpellName==='boost eidolon' ? removeCondition(c.conditions,'Reinforced Eidolon') : lowerSpellName==='reinforce eidolon' ? removeCondition(c.conditions,'Boosted') : c.conditions, { ...spell.conditionApplied!, ...(spell.conditionApplied?.expiresAt==='start' && ['runic body','protection','boost eidolon','reinforce eidolon'].includes(lowerSpellName)?{expiresOnId:activeCombatant.id}:{}) }) }
+              ? { ...c, conditions: lowerSpellName === 'guidance' ? addOrUpdateCondition(addOrUpdateCondition(c.conditions,{...spell.conditionApplied!,expiresOnId:activeCombatant.id}),{name:'Guidance Immunity',durationRounds:600,expiresAt:'start'}) : ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(lowerSpellName==='boost eidolon' ? removeCondition(c.conditions,'Reinforced Eidolon') : lowerSpellName==='reinforce eidolon' ? removeCondition(c.conditions,'Boosted') : c.conditions, { ...spell.conditionApplied!, ...(spell.conditionApplied?.expiresAt==='start' && ['runic body','protection','boost eidolon','reinforce eidolon','blur','mirror image'].includes(lowerSpellName)?{expiresOnId:activeCombatant.id}:{}) }) }
               : c
           )
         );
@@ -3157,7 +3182,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return found ? [found] : [];
       });
     } else if (spell.targetType === 'aoeBurst') {
-      const cells = getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
+      const cells = spell.singleSquareArea ? new Set([tileKey(originTile.x,originTile.y)]) : getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
       // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
       targets = combatants.filter((c) => !c.defeated && cells.has(tileKey(c.x, c.y)));
     } else if (spell.targetType === 'aoeCone') {
@@ -3289,6 +3314,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
+      const mirror=resolveMirrorImages(activeCombatant,primaryTarget,deg);
+      deg=mirror.degree;
+      if (mirror.intercepted && deg==='failure') {spawnFloat(primaryTarget.x,primaryTarget.y,'IMAGE DESTROYED','miss');return;}
       const multiplier = lowerSpellName==='horizon thunder sphere' && cost===3 && deg==='failure' ? .5 : spell.attackDamage?.[deg] ?? (deg==='criticalSuccess'?2:deg==='success'?1:0);
       for (const effect of spell.attackEffects?.[deg] ?? []) setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{...effect,...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})})} : c));
       const pushFt=spell.attackPushFt?.[deg] ?? 0;
@@ -3443,7 +3471,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Evil Eye Sustain',sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,effectDC:spellDC})} : c));
       }
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(lowerSpellName==='evil eye'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(lowerSpellName==='evil eye'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (lowerSpellName==='spout' && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
@@ -3531,7 +3559,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? {
                 ...c,
                 tempHp: Math.max(c.tempHp, rageTemp),
-                conditions: addOrUpdateCondition(c.conditions, { name: 'Raging', durationRounds: 10 }),
+                conditions: addOrUpdateCondition(rageTemp>c.tempHp?removeCondition(c.conditions,'Spell Temporary HP'):c.conditions, { name: 'Raging', durationRounds: 10 }),
               }
             : c
         )
@@ -4605,7 +4633,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               ? {
                   ...c,
                   tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
-                  conditions: addOrUpdateCondition(c.conditions, cond),
+                  conditions: addOrUpdateCondition(item.category==='talisman' && c.tempHp<5?removeCondition(c.conditions,'Spell Temporary HP'):c.conditions, cond),
                 }
               : c
           )
