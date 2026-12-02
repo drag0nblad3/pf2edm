@@ -122,6 +122,12 @@ export interface SpellEntry {
   attackEffects?: Partial<Record<DegreeOfSuccess, ConditionInstance[]>>;
   attackPushFt?: Partial<Record<DegreeOfSuccess, number>>;
   attackDamage?: Partial<Record<DegreeOfSuccess, number>>;
+  /** Per-type attack multipliers override the ordinary outcome for that component. */
+  attackDamageByType?: Partial<Record<DegreeOfSuccess, Record<string, number>>>;
+  /** Reduction to the target's existing circumstance bonus to AC, not a penalty. */
+  attackCircumstanceACReduction?: number;
+  /** Mandatory outward forced movement after a saving throw. */
+  savePushFt?: Partial<Record<DegreeOfSuccess, number>>;
   livingTargetsOnly?: boolean;
   saveMoveFt?: Partial<Record<DegreeOfSuccess, number>>;
   temporaryHp?: number;
