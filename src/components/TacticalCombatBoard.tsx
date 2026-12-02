@@ -1,3 +1,4 @@
+import { toolkit } from '../lib/skillToolkits';
 import { scrollSpellName, scrollLevel, magicTraditions, trickSkills, scrollCaster, scrollTrickster, trickOutcome, trickAttackBonus } from '../lib/skillTrickMagic';
 import { lookupCompendiumSpell } from '../lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../lib/pf2eCompendium';
@@ -3402,7 +3403,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (actionCost > getEffectiveActions(medic) || cannotAct(medic) || hasCondition(medic,'Restrained') || (medic.skillRanks?.medicine ?? 2) < 2) return;
       if (ally.defeated) return;
       const sheet = party.find(p => p.id === medic.sourceCharacterId);
-      if (medic.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
+      if (medic.freeHands === 0 || (toolkit(sheet?.equipment,'medicine').present===false)) {
         pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: 'Requires a free hand and healer’s toolkit.' });
         return;
       }
@@ -3428,7 +3429,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants(prev => prev.map(c => c.id === medic.id ? { ...c, battleMedicineOverrideUntil: now + overrideMinutes! } : c));
         pushLog({ actorName: medic.name, side:'pc', action:'Medic Dedication', detail:'Used the immunity override on an already-treated patient.' });
       }
-      const med = getEffectiveSkill(medic, 'medicine');
+      const med = getEffectiveSkill(medic, 'medicine') + toolkit(sheet?.equipment,'medicine').bonus;
       const rank = medic.skillRanks?.medicine ?? 2;
       const fixed = useAssuranceFor(medic, 'medicine') ? assuranceTotal(medic, 'medicine') : undefined;
       const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
@@ -3892,7 +3893,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const bleeds = patient.conditions.filter(isBleeding);
     if (mode === 'stabilize' ? (patient.currentHp !== 0 || !hasCondition(patient, 'Dying')) : !bleeds.length) return;
     const sheet = party.find(p => p.id === medic.sourceCharacterId);
-    if (medic.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
+    if (medic.freeHands === 0 || (toolkit(sheet?.equipment,'medicine').present===false)) {
       pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: "A healer's toolkit is required." });
       return;
     }
@@ -3904,7 +3905,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     // Persistent bleed effects do not consistently retain their source DC.
     const dc = mode === 'stabilize' ? stabilizationDC(patient) : (bleeds[0].sourceDC ?? getLevelDC(patient.level));
-    const check = checkSkill(medic, 'medicine', getEffectiveSkill(medic, 'medicine'), dc);
+    const check = checkSkill(medic, 'medicine', getEffectiveSkill(medic, 'medicine') + toolkit(sheet?.equipment,'medicine').bonus, dc);
     let outcome = '';
     if (mode === 'stabilize') {
       setCombatants(prev => prev.map(c => c.id === patient.id ? stabilizePatient(c, check.degree) : c));
@@ -3927,7 +3928,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!condition)return;
     if(getPf2eDistanceFt3D(medic.x,medic.y,medic.zFt,patient.x,patient.y,patient.zFt)>5||checkLineAndCover(medic.x,medic.y,patient.x,patient.y,tileMap).blocked)return;
     const sheet=party.find(p=>p.id===medic.sourceCharacterId);
-    if(sheet?.equipment?.length&&!sheet.equipment.some(e=>/healer.?s (toolkit|tools|kit)/i.test(e)))return;
+    if(toolkit(sheet?.equipment,'medicine').present===false)return;
     const source=combatants.find(c=>c.id===condition.sourceId);
     const sourceLevel=condition.sourceLevel??source?.level;
     if(sourceLevel!==undefined&&sourceLevel>20&&!medic.feats?.some(f=>f.name.trim().toLowerCase()==='legendary medic'))return;
@@ -3936,7 +3937,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(actionCost)spendActions(medic.id,actionCost);
     triggerReactiveStrikes(medic,medic,'manipulate');
     if(hasCondition(medic,'Grabbed')&&rollD20()<5){pushLog({actorName:medic.name,side:'pc',action:'Treat Condition',detail:'Grabbed: failed DC 5 manipulate flat check.'});return;}
-    const check=checkSkill(medic,'medicine',getEffectiveSkill(medic,'medicine'),dc);
+    const check=checkSkill(medic,'medicine',getEffectiveSkill(medic,'medicine') + toolkit(sheet?.equipment,'medicine').bonus,dc);
     setCombatants(prev=>prev.map(c=>c.id===patient.id?{...c,conditions:treatConditionResult(c.conditions,condition,check.degree)}:c));
     pushLog({actorName:medic.name,side:'pc',action:actionCost?'Treat Condition (2◆)':'Treat Condition (Visitation)',detail:`${patient.name} · ${condition.name}: ${skillCheckText(check)} vs DC ${dc} — ${degreeLabel(check.degree)}.`,degree:check.degree});
   };
