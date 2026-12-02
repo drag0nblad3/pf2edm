@@ -1,4 +1,4 @@
-import { canDuelingParry, distractingFeintPenalty } from './classFeatCombat';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -535,9 +535,9 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; ignoreLesserCover?:boolean }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
-  let ac = target.ac;
+  let ac = target.ac + (activeStance(target,'Mountain Stance')?4-Math.max(0,target.playerAttributes?.dex??0):0);
   const breakdown: string[] = [`Base ${target.ac}`];
 
   const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
@@ -554,7 +554,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0);
+  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,activeStance(target,'Crane Stance')?1:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -576,6 +576,7 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
+  if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if (coverBonus > 0) {
     circBonus = Math.max(circBonus, coverBonus);
   }
@@ -707,7 +708,7 @@ export function computeReachableCells(
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
-      ? 5
+      ? activeStance(actor,'Tiger Stance')&&speed>=20?10:5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
@@ -1206,7 +1207,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','combat grab','dueling parry','quick draw','distracting feint'].includes(f.name.trim().toLowerCase())&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','combat grab','dueling parry','quick draw','distracting feint',...attackFeats].includes(featName(f.name))&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
@@ -1228,7 +1229,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,unarmored:!armorRecords.some(a=>a?.category&&a.category!=='unarmored'),quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
