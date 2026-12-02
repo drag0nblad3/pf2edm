@@ -1,0 +1,46 @@
+name: Explicit compendium snapshot refresh
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Database group to refresh
+        type: choice
+        options: [creatures, equipment, rules, new, all]
+        default: new
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Generate pinned snapshots once
+        env:
+          SCOPE: ${{ inputs.scope || 'new' }}
+        run: node scripts/refresh-compendiums.mjs "$SCOPE"
+      - name: Verify data and build
+        env:
+          WAYFINDER_BASE: /pf2edm/
+        run: |
+          bun install --frozen-lockfile
+          bun run compendium:check
+          bun run compendium:test
+          bun run lint
+          bun tests/standalone.test.ts
+          bun run build
+      - name: Commit verified snapshots
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/data/compendium
+          if ! git diff --cached --quiet; then
+            git commit -m "Commit pinned PF2e database snapshots"
+            git push origin HEAD
+          fi

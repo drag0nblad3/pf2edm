@@ -531,6 +531,9 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  compendiumId?: string;
+  sourceBook?: string;
+  manualReview?: string[];
   id: string;
   name: string;
   level: number;

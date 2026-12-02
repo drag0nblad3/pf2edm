@@ -1,3 +1,5 @@
+import { EquipmentCompendiumPanel } from './EquipmentCompendiumPanel';
+import { BestiaryPanel } from './BestiaryPanel';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -242,6 +244,9 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
           </button>
         </div>
       </section>
+
+      {dmMode && <BestiaryPanel partyLevel={Math.round(Number(avgLevel))} />}
+      {dmMode && <EquipmentCompendiumPanel />}
 
       {/* Deep Session Module Importer & Graph Validator */}
       {showImporter && (

@@ -942,6 +942,9 @@ export function validateSessionModule(session: SessionModule): SessionValidation
       if (!node.encounter?.enemies || node.encounter.enemies.length === 0) {
         errors.push(`Combat "${id}" has no enemies configured.`);
       }
+      for (const enemy of node.encounter?.enemies ?? []) {
+        for (const note of enemy.manualReview ?? []) warnings.push(`Combat "${id}" — ${enemy.name}: ${note}`);
+      }
       if (!node.encounter?.pcSpawns || node.encounter.pcSpawns.length < 4) {
         warnings.push(`Combat "${id}" defines fewer than 4 pcSpawns.`);
       }
