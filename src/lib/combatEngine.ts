@@ -83,7 +83,8 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  return Math.max(0, ...c.conditions.filter((cond) => cond.name === name).map((cond) => cond.value ?? 1));
+  const values = c.conditions.filter((cond) => cond.name === name).map((cond) => cond.value ?? 1);
+  return values.length ? Math.max(...values) : 0;
 }
 
 export function addOrUpdateCondition(
