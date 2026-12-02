@@ -15,9 +15,9 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
-export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[]){
+export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'}){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
- let total=0;
+ let total=0,appliedExploit=false;
  for(const p of groupDamage(packets)){
   let amount=p.amount,precision=p.precision??0;
   const matches=(type:string)=>{const t=canonicalDamageType(type);return t===p.type||t==='all'||t==='all-damage'||(t==='physical'&&physicalDamage(p.type))};
@@ -27,7 +27,10 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   if(amount<=0)continue;
   const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
   const weak=[...(target.weaknesses??[]),...temporaryWeakness].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
-  if(weak){amount+=weak.value;weaknesses.push(weak);}
+  const forced=!appliedExploit&&exploit&&exploit.amount>0?{type:exploit.type,value:exploit.amount}:undefined;
+  const chosen=forced&&forced.value>(weak?.value??0)?forced:weak;
+  if(forced)appliedExploit=true;
+  if(chosen){amount+=chosen.value;weaknesses.push(chosen);}
   const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
   const res=[...(target.resistances??[]),...temporaryRes].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}

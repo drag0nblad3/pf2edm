@@ -92,3 +92,12 @@ assert.equal(withinSpellAura(10,10,false),true);assert.equal(withinSpellAura(10,
 
 import {medicineChoices} from '../src/lib/playerRules';
 assert.equal(medicineChoices(0).length,0);assert.deepEqual(medicineChoices(4).map(t=>t.dc),[15,20]);
+
+import {investigatorWeapon,strategicDice,swashbucklerPrecision,panacheAfterBravado,rangerPrecisionDice,furyRageDamage,vulnerabilityChoices,playerClassFeatures} from '../src/lib/playerRules';
+assert.equal(investigatorWeapon({...sword,traits:['finesse']}),true);assert.equal(investigatorWeapon(sword),false);
+assert.equal(strategicDice(9),3);assert.equal(swashbucklerPrecision(13,true),5);
+assert.equal(panacheAfterBravado([],'failure','pc')[0].durationRounds,2);assert.equal(panacheAfterBravado([{name:'Panache'}],'failure','pc')[0].durationRounds,undefined);
+assert.equal(rangerPrecisionDice(11,0),2);assert.equal(rangerPrecisionDice(11,1),0);
+assert.equal(furyRageDamage(1,true,true),1);assert.equal(furyRageDamage(7,false,true),7);
+assert.equal(vulnerabilityChoices(3,'failure',[{type:'fire',value:5}]).length,1);assert.equal(vulnerabilityChoices(3,'success',[{type:'fire',value:5}])[1].amount,5);
+assert.deepEqual(playerClassFeatures('Investigator'),['Devise a Stratagem']);
