@@ -121,7 +121,7 @@ export function addOrUpdateCondition(
       if (!m) return Number(f) || 0;
       return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
     };
-    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
+    next.push(avg(existing.damageFormula)*(existing.damageMultiplier??1) >= avg(incoming.damageFormula)*(incoming.damageMultiplier??1) ? existing : incoming);
     return next;
   }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
@@ -543,7 +543,7 @@ export function getEffectiveAC(
   const breakdown: string[] = [`Base ${target.ac}`];
 
   const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
+  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0,attacker?Math.max(0,...target.conditions.filter(k=>k.name==='Esoteric Ward AC'&&k.vsId===attacker.id).map(k=>k.value??0)):0);
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
