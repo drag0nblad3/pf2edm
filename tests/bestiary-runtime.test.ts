@@ -34,3 +34,16 @@ const blowgun=published('Lizardfolk Scout').weapons.find(w=>w.name==='Blowgun')!
 assert.ok(blowgun);assert.equal(blowgun.damageDice,0);assert.equal(blowgun.damageBonus,1);
 const blade=published('Augur').weapons.find(w=>w.name==='Blade')!;
 assert.ok(blade);assert.equal(blade.damageType,'slashing');assert.equal(blade.damageComponents?.[0].category,undefined);assert.equal(blade.damageComponents?.[1].category,'persistent');
+
+// All published damaging fixed-range Strikes through level 6 must retain their hard cap.
+for(const c of searchCreatures({maxLevel:6})){
+ const e=instantiateCreature({compendiumId:c.id,id:'range-'+c.id,spawnX:0,spawnY:0});
+ for(const item of c.rawRules?.items??[]){
+  if(item.type!=='melee')continue;
+  const system=item.system as {range?:{max?:number;increment?:number};damageRolls?:Record<string,{damage:string;damageType:string;category?:string}>};
+  const range=system.range;
+  if(!range?.max||range.increment||!Object.values(system.damageRolls??{}).some(d=>!d.category))continue;
+  const w=e.weapons.find(w=>w.id===item.id);
+  assert.ok(w,c.name+' '+item.name);assert.equal(w.maxRangeFt,range.max,c.name+' '+item.name);assert.equal(w.rangeIncrementFt,undefined);
+ }
+}
