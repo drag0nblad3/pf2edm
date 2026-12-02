@@ -24,6 +24,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Reject live AI integration
+        run: node scripts/check-no-live-ai.mjs
       - name: Verify committed database snapshots and tests
         run: |
           bun run compendium:check
