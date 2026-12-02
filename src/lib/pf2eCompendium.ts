@@ -254,6 +254,8 @@ export function classifyImportedFeat(
     'widen spell': {actions:1,summary:'Spellshape: increase instantaneous burst, cone or line area.',combatActionKey:'widen_spell'},
     'nonlethal spell': {actions:1,summary:'Spellshape: make the next damaging spell nonlethal; resolve nonlethal knockout manually.',combatActionKey:'nonlethal_spell'},
     'dangerous sorcery': {actions:'passive',summary:'Legacy: slotted damaging spells without duration gain a status bonus equal to rank.'},
+    'athletic strategist': {actions:'passive',summary:'Substitute a devised attack roll on the first eligible Athletics attack, with Intelligence when allowed.'},
+    'unbalancing finisher': {actions:1,summary:'Finisher Strike; damage makes the target off-guard until the end of your next turn.',combatActionKey:'unbalancing_finisher'},
     'shared stratagem': {actions:'passive',summary:'On a successful devised Strike, designate an ally whose next attack against the target treats it as off-guard.'},
     'takedown expert': {actions:'passive',summary:'One-handed club weapons qualify for attack stratagem and strategic strike.'},
     'flying blade': {actions:'passive',summary:'Precise strike and eligible finishers work with agile/finesse thrown weapons in first range increment.'},
