@@ -25,6 +25,8 @@ export interface ResolverPorts<S> {
   contribute?(state: Readonly<S>, definition: ActionDefinition, context: RuleContext,
     phase: 'validation' | 'resolution'): RuleContributions;
   validate(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
+  /** Explicit capability preflight for every nonempty declarative effect list. */
+  effectSupport?(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
   /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
   pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
   mutate: MutationPort<S>;
@@ -65,7 +67,10 @@ export interface ChildPreparation {
 }
 
 export class ActionResolver<S> {
-  constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>) {}
+  constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>,
+    private readonly rulesetVersion: string = 'rules-core-v1') {
+    if (!isNonemptyString(rulesetVersion)) throw new Error('Ruleset version required');
+  }
 
   private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution', scope?: RuleRollScope, instance = this.rootInstance(request), extraExceptions: readonly RuleException[] = []) {
     if (scope && !this.ports.contextForRoll) throw new Error('Roll-scoped context provider unavailable');
@@ -214,6 +219,10 @@ export class ActionResolver<S> {
       } else costs.push({ ...cost, amount });
     }
     const action: PreparedAction = { definition, context, costs, modifiers: collected.modifiers, exceptions };
+    if (!issues.length && definition.effects.length) {
+      if (!this.ports.effectSupport) issues.push(issue('effect-support-unverified', definition.id, 'No effect capability preflight installed'));
+      else issues.push(...this.ports.effectSupport(state, action));
+    }
     if (!issues.length) issues.push(...this.ports.validate(state, action));
     return { allowed: !issues.length, issues, trace, action };
   }
@@ -303,6 +312,7 @@ export class ActionResolver<S> {
       if (checkRevision(snapshot, expectedRevision).length) return reject('stale-revision', 'State changed; use the current window');
       if (pending.windowId !== decision.windowId) return reject('stale-window', 'Response belongs to a different window');
       if (decision.choiceId !== null && !pending.choices.some(c => c.id === decision.choiceId)) return reject('invalid-choice', 'Choice was not offered by this window');
+      if ((pending.rulesetVersion ?? 'rules-core-v1') !== this.rulesetVersion) return reject('ruleset-version-mismatch', 'Pending transaction belongs to a different ruleset version');
       const phase = pending.phase ?? 'start';
       if (phase !== 'start' && phase !== 'resolution') return reject('invalid-phase', 'Unknown continuation phase');
       const resume = phase === 'start' ? this.ports.resumeStart : this.ports.resumeResolution;
@@ -341,7 +351,7 @@ export class ActionResolver<S> {
     if (window.status === 'pending') {
       const pending: PendingTransaction<S> = {
         request: input, action, workingState: state, changes, events, trace,
-        windowId: window.windowId!, phase, choices: window.choices, continuation: window.continuation,
+        windowId: window.windowId!, phase, rulesetVersion: this.rulesetVersion, choices: window.choices, continuation: window.continuation,
         random: tape.checkpoint(), decisions,
       };
       const next = publishPending(snapshot, pending);
