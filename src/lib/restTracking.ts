@@ -157,11 +157,10 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
     reminders.push('Choose your familiar’s abilities for the day (add the familiar on the roster to track them here).');
   }
   if (cls === 'wizard') reminders.push('Wizard: your arcane bond (Drain Bonded Item) is usable again.');
-  if (cls === 'alchemist' || hasAny(pc, ['alchemist dedication'])) reminders.push('Alchemist: refill versatile vials and make your daily alchemical items.');
-  if (cls === 'commander') reminders.push('Commander: choose which tactics from your folio are prepared.');
+  if (cls === 'alchemist') reminders.push('Alchemist: make your daily alchemical items with Advanced Alchemy (versatile vials refill automatically).');
+  else if (hasAny(pc, ['alchemist dedication'])) reminders.push('Alchemist Dedication: make your daily alchemical items.');
   if (cls === 'exemplar') reminders.push('Exemplar: choose which ikon holds your divine spark.');
   if (cls === 'cleric') reminders.push('Cleric: Divine Font slots can only hold heal or harm.');
-  if ((pc.equipment ?? []).some((e) => /\bstaff\b/i.test(e))) reminders.push('Prepare a staff to give it charges for the day.');
   if ((pc.equipment ?? []).some((e) => /\bwand\b/i.test(e))) reminders.push('Wands can be cast once again today.');
 
   return { familiarIndex, familiarAbilityCount, preparedCasters, spontaneousCasters, featChoices, reminders };

@@ -5,10 +5,10 @@
  *
  * Usage:
  *   git clone --depth 1 --filter=blob:none --sparse https://github.com/foundryvtt/pf2e foundry-pf2e
- *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells packs/pf2e/familiar-abilities)
+ *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells packs/pf2e/familiar-abilities packs/pf2e/equipment packs/pf2e/actions)
  *   node scripts/build-pf2e-compendium.mjs foundry-pf2e/packs/pf2e [--max-feat-level 6] [--max-spell-rank 3]
  *
- * Output: src/data/compendium/feats.json, spells.json and familiar-abilities.json
+ * Output: src/data/compendium/feats.json, spells.json, familiar-abilities.json, staves.json and tactics.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -202,6 +202,62 @@ if (fs.existsSync(famDir)) {
   }
   fs.writeFileSync(path.join(outDir, 'familiar-abilities.json'), JSON.stringify(fam));
   console.log(`familiar abilities: ${Object.keys(fam).length}`);
+}
+
+// ---------- Staves (magic staves with a spell list) ----------
+const equipDir = path.join(packsDir, 'equipment');
+if (fs.existsSync(equipDir)) {
+  const RANKS = { cantrip: 0, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5, '6th': 6, '7th': 7, '8th': 8, '9th': 9, '10th': 10 };
+  const staves = {};
+  for (const file of walk(equipDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const s = d.system;
+    if (!(s.traits?.value ?? []).includes('staff')) continue;
+    const html = String(s.description?.value ?? '');
+    const spells = [];
+    for (const li of html.matchAll(/<li>\s*<strong>([^<]+)<\/strong>([\s\S]*?)<\/li>/g)) {
+      const rank = RANKS[li[1].trim().toLowerCase()];
+      if (rank === undefined) continue;
+      for (const m of li[2].matchAll(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{([^}]*)\})?/g)) {
+        spells.push({ n: m[1], r: rank });
+      }
+    }
+    if (!spells.length) continue;
+    const key = d.name.trim().toLowerCase();
+    staves[key] = preferEntry(staves[key], {
+      n: d.name,
+      l: s.level?.value ?? 0,
+      ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
+      sp: spells,
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'staves.json'), JSON.stringify(staves));
+  console.log(`staves: ${Object.keys(staves).length}`);
+}
+
+// ---------- Commander tactics ----------
+const actionsDir = path.join(packsDir, 'actions');
+if (fs.existsSync(actionsDir)) {
+  const tactics = {};
+  for (const file of walk(actionsDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const s = d.system;
+    const traits = s.traits?.value ?? [];
+    if (!traits.includes('tactic')) continue;
+    const key = d.name.trim().toLowerCase();
+    tactics[key] = preferEntry(tactics[key], {
+      n: d.name,
+      a: actionCode(s.actionType?.value, s.actions?.value),
+      t: traits.filter((t) => t !== 'tactic' && t !== 'commander'),
+      d: cleanText(s.description?.value),
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'tactics.json'), JSON.stringify(tactics));
+  console.log(`tactics: ${Object.keys(tactics).length}`);
 }
 
 const size = (f) => (fs.statSync(path.join(outDir, f)).size / 1024).toFixed(0);

@@ -1763,7 +1763,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             {/* Tab 2: 100% Spells Inspector */}
             {sheetTab === 'spells' && (
               <div className="space-y-3">
-                {selected.spellcasters.some((sc) => sc.castingType !== 'innate') && (
+                {(selected.spellcasters.some((sc) => sc.castingType !== 'innate') ||
+                  ['alchemist', 'commander'].includes(selected.className.toLowerCase())) && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] text-[#9CA3AF]">
                       {selected.spellcasters
@@ -1780,7 +1781,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       onClick={() => setShowPrepPanel((v) => !v)}
                       className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#7C8CF0]/15 border border-[#7C8CF0]/40 text-xs font-semibold text-[#9DB4FF]"
                     >
-                      {selected.spellcasters.some((sc) => sc.castingType === 'prepared') ? 'Prepare spells' : 'Signature spells'}
+                      {selected.spellcasters.some((sc) => sc.castingType === 'prepared')
+                        ? 'Prepare spells'
+                        : selected.spellcasters.some((sc) => sc.castingType === 'spontaneous')
+                        ? 'Signature spells'
+                        : 'Daily choices'}
                     </button>
                   </div>
                 )}
@@ -1797,6 +1802,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                           spellcasters: patch.spellcasters,
                           feats: patch.feats,
                           companions: patch.companions ?? selected.companions,
+                          daily: patch.daily ?? selected.daily,
                         });
                       setShowPrepPanel(false);
                     }}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Check, Moon, RotateCcw, Search, Sparkles, Star, Wand2, X } from 'lucide-react';
-import type { CharacterSheet, CompanionProfile, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
+import type { CharacterSheet, CompanionProfile, DailyResources, ImportedFeat, SpellcasterProfile } from '../types/pf2e';
 import {
   cantripLimit,
   cantrips as listCantrips,
@@ -11,7 +11,18 @@ import {
 } from '../lib/spellcasting';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
-import { listFamiliarAbilities, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { listFamiliarAbilities, listStaves, lookupStaff, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import {
+  ALL_TACTICS,
+  applyFamiliarAbilities,
+  ensureDailyResources,
+  folioSize,
+  isCommander,
+  ownedStaves,
+  preparedTacticLimit,
+  prepareStaff,
+  staffChargesFor,
+} from '../lib/dailyResources';
 import { contextFromCharacter } from '../lib/rulesFilter';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -19,9 +30,11 @@ export interface DailyPrepPatch {
   spellcasters: SpellcasterProfile[];
   feats: ImportedFeat[];
   companions?: CompanionProfile[];
+  daily?: DailyResources;
 }
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
+const ALL_STAVES = listStaves();
 
 interface DailyPreparationsPanelProps {
   characters: CharacterSheet[];
@@ -46,7 +59,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     Object.fromEntries(
       characters.map((pc) => [
         pc.id,
-        { spellcasters: pc.spellcasters.map(ensurePreparedSlots), feats: pc.feats, companions: pc.companions },
+        {
+          spellcasters: pc.spellcasters.map(ensurePreparedSlots),
+          feats: pc.feats,
+          companions: pc.companions,
+          daily: ensureDailyResources(pc),
+        },
       ])
     )
   );
@@ -63,6 +81,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   const [bookSearch, setBookSearch] = useState('');
   const [cantripBrowser, setCantripBrowser] = useState<number | null>(null);
   const [famSearch, setFamSearch] = useState('');
+  const [staffSearch, setStaffSearch] = useState('');
+  const [tacticSearch, setTacticSearch] = useState('');
 
   const active = withOptions.find((w) => w.pc.id === activeId) ?? withOptions[0];
   if (!active) return null;
@@ -134,7 +154,32 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const list = fam.dailyAbilities ?? [];
       const next = list.includes(name) ? list.filter((n) => n !== name) : list.length >= limit ? list : [...list, name];
       comps[famIndex] = { ...fam, dailyAbilities: next };
-      return { ...prev, [pc.id]: { ...prev[pc.id], companions: comps } };
+      // Apply what the abilities do (Spell Battery slot, Tough, Fast Movement, Darkvision) right away.
+      const applied = applyFamiliarAbilities({ ...pc, spellcasters: prev[pc.id].spellcasters, companions: comps });
+      return { ...prev, [pc.id]: { ...prev[pc.id], companions: applied.companions, spellcasters: applied.spellcasters } };
+    });
+
+  const updateDaily = (fn: (d: DailyResources) => DailyResources) =>
+    setDrafts((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], daily: fn(prev[pc.id].daily ?? {}) } }));
+
+  const chooseStaff = (name: string | null) =>
+    updateDaily((d) => {
+      const keep = name && d.staff?.name === name ? d.staff : prepareStaff({ spellcasters: draft.spellcasters }, name);
+      return { ...d, staff: keep };
+    });
+
+  const toggleFolio = (name: string, max: number) =>
+    updateDaily((d) => {
+      const folio = d.folio ?? [];
+      if (folio.includes(name)) return { ...d, folio: folio.filter((n) => n !== name), preparedTactics: (d.preparedTactics ?? []).filter((n) => n !== name) };
+      return folio.length >= max ? d : { ...d, folio: [...folio, name] };
+    });
+
+  const togglePrepared = (name: string, max: number) =>
+    updateDaily((d) => {
+      const list = d.preparedTactics ?? [];
+      if (list.includes(name)) return { ...d, preparedTactics: list.filter((n) => n !== name) };
+      return list.length >= max ? d : { ...d, preparedTactics: [...list, name] };
     });
 
   const pickDailyFeat = (choiceId: string, featName: string, level: number) => {
@@ -147,8 +192,17 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
   };
 
   const ctx = contextFromCharacter({ ...pc, feats: draft.feats.filter((f) => !f.dailyChoice) });
+  const staffCharges = staffChargesFor({ spellcasters: draft.spellcasters });
+  const owned = ownedStaves(pc);
+  const commander = isCommander(pc);
+  const daily = draft.daily ?? {};
   const hasAnything =
-    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 || opts.familiarIndex >= 0;
+    opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
+    opts.familiarIndex >= 0 ||
+    staffCharges > 0 ||
+    owned.length > 0 ||
+    !!daily.vials ||
+    commander;
   const cantripMax = cantripLimit({ companions: draft.companions });
 
   return (
@@ -497,7 +551,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
             </div>
             <p className="text-[10px] text-[#9CA3AF]">
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
-              witch’s extra abilities.
+              witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
+              once-a-day Focus Point on the rest panel, and Tough, Fast Movement and Darkvision change the familiar’s stats.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
               {FAMILIAR_ABILITIES.filter((a) => !q || a.n.toLowerCase().includes(q) || chosen.includes(a.n)).map((a) => {
@@ -519,6 +574,174 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 );
               })}
             </div>
+          </div>
+        );
+      })()}
+
+      {/* Staff */}
+      {(staffCharges > 0 || owned.length > 0) && (() => {
+        const current = daily.staff;
+        const currentStaff = current ? lookupStaff(current.name) : undefined;
+        const q = staffSearch.trim().toLowerCase();
+        const matches = q
+          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q)).slice(0, 24)
+          : [];
+        return (
+          <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#E5B85C]">
+                Staff{current ? ` · ${current.name} (${current.charges}/${current.maxCharges} charges)` : ''}
+              </span>
+              {current && (
+                <button type="button" onClick={() => chooseStaff(null)} className="text-[11px] text-[#9CA3AF] hover:text-white">
+                  Don’t prepare a staff
+                </button>
+              )}
+            </div>
+            <p className="text-[10px] text-[#9CA3AF]">
+              Prepare one staff a day. It gets charges equal to your highest spell slot rank ({staffCharges || 'none: no spell slots'}).
+              Casting a spell from it costs charges equal to the spell’s rank; cantrips are free.
+            </p>
+            <div className="flex flex-wrap gap-1">
+              {owned.map((s) => (
+                <button
+                  key={s.n}
+                  type="button"
+                  onClick={() => chooseStaff(s.n)}
+                  className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
+                    current?.name === s.n ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                  }`}
+                >
+                  {s.n}
+                </button>
+              ))}
+              <input
+                type="search"
+                value={staffSearch}
+                onChange={(e) => setStaffSearch(e.target.value)}
+                placeholder={owned.length ? 'Another staff…' : 'Search staves'}
+                className="w-40 px-2 py-1 min-h-[30px] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
+              />
+            </div>
+            {matches.length > 0 && (
+              <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                {matches.map((s) => (
+                  <button
+                    key={s.n}
+                    type="button"
+                    onClick={() => {
+                      chooseStaff(s.n);
+                      setStaffSearch('');
+                    }}
+                    className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
+                  >
+                    {s.n} <span className="opacity-60">L{s.l}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {currentStaff && (
+              <div className="text-[10px] text-[#9CA3AF]">
+                Spells:{' '}
+                {currentStaff.sp.map((sp, i) => (
+                  <span key={`${sp.n}-${sp.r}`}>
+                    {i > 0 && ', '}
+                    {sp.n} <span className="text-[#E5B85C]">{sp.r === 0 ? 'C' : `R${sp.r}`}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Alchemist vials */}
+      {daily.vials && (
+        <div className="rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5 space-y-1">
+          <div className="text-xs font-semibold text-[#E5B85C]">
+            Versatile vials: {mode === 'daily' ? daily.vials.max : daily.vials.current}/{daily.vials.max}
+          </div>
+          <p className="text-[10px] text-[#9CA3AF]">
+            2 + Intelligence modifier each day. Every 10-minute rest gathers 2 more, up to the maximum. Quick Alchemy in combat
+            spends one. Unused vials are gone at your next daily preparations.
+          </p>
+        </div>
+      )}
+
+      {/* Commander tactics */}
+      {commander && (() => {
+        const folio = daily.folio ?? [];
+        const prepared = daily.preparedTactics ?? [];
+        const maxFolio = folioSize(pc.level);
+        const maxPrepared = preparedTacticLimit(pc.level);
+        const q = tacticSearch.trim().toLowerCase();
+        const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
+        return (
+          <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
+            <div className="text-xs font-semibold text-[#E5B85C]">
+              Tactics prepared today ({prepared.length}/{maxPrepared})
+            </div>
+            <p className="text-[10px] text-[#9CA3AF]">
+              Prepare {maxPrepared} tactics from your folio ({folio.length}/{maxFolio}) and drill your squadmates in them. Prepared
+              tactics show on the commander’s Feats tab in combat.
+            </p>
+            {folio.length === 0 ? (
+              <p className="text-[11px] text-[#9CA3AF] italic">Your folio is empty. Add the tactics you know below.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1">
+                {folio.map((n) => {
+                  const on = prepared.includes(n);
+                  return (
+                    <span key={n} className="inline-flex items-center">
+                      <button
+                        type="button"
+                        title={ALL_TACTICS.find((t) => t.n === n)?.d}
+                        disabled={!on && prepared.length >= maxPrepared}
+                        onClick={() => togglePrepared(n, maxPrepared)}
+                        className={`px-2 py-1 min-h-[30px] rounded-l-full border text-[11px] disabled:opacity-40 ${
+                          on ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                      <button
+                        type="button"
+                        title="Remove from folio"
+                        onClick={() => toggleFolio(n, maxFolio)}
+                        className="px-1.5 py-1 min-h-[30px] rounded-r-full border border-l-0 border-white/15 text-[11px] text-[#6B7280] hover:text-white"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            {folio.length < maxFolio && (
+              <details className="text-[11px]">
+                <summary className="cursor-pointer text-[#B4BAC6]">Add tactics to the folio</summary>
+                <input
+                  type="search"
+                  value={tacticSearch}
+                  onChange={(e) => setTacticSearch(e.target.value)}
+                  placeholder="Search tactics"
+                  className="mt-1.5 w-44 px-2 py-1 min-h-[30px] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1 max-h-40 overflow-y-auto">
+                  {addable.map((t) => (
+                    <button
+                      key={t.n}
+                      type="button"
+                      title={t.d}
+                      onClick={() => toggleFolio(t.n, maxFolio)}
+                      className="px-2 py-1 min-h-[30px] rounded-full border border-white/15 text-[11px] text-[#B4BAC6] hover:bg-white/5"
+                    >
+                      {t.n} <span className="opacity-60">{t.a === 'f' ? 'free' : `${t.a}◆`}</span>
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
           </div>
         );
       })()}

@@ -8,6 +8,8 @@
 import featsData from '../data/compendium/feats.json';
 import spellsData from '../data/compendium/spells.json';
 import familiarData from '../data/compendium/familiar-abilities.json';
+import stavesData from '../data/compendium/staves.json';
+import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry } from '../types/pf2e';
 
 export interface CompendiumFeat {
@@ -121,6 +123,42 @@ export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
   return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
     a.n.localeCompare(b.n)
   );
+}
+
+export interface CompendiumStaff {
+  n: string;
+  l: number;
+  ra?: string;
+  /** Spells by rank (0 = cantrip). */
+  sp: Array<{ n: string; r: number }>;
+  src: string;
+  rm: number;
+}
+
+export function listStaves(): CompendiumStaff[] {
+  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+}
+
+export function lookupStaff(name: string): CompendiumStaff | undefined {
+  return (stavesData as unknown as Record<string, CompendiumStaff>)[name.trim().toLowerCase()];
+}
+
+export interface CompendiumTactic {
+  n: string;
+  /** '1' | '2' | '3' | 'r' | 'f' | 'p' */
+  a: string;
+  t: string[];
+  d: string;
+  src: string;
+  rm: number;
+}
+
+export function listTactics(): CompendiumTactic[] {
+  return Object.values(tacticsData as unknown as Record<string, CompendiumTactic>).sort((a, b) => a.n.localeCompare(b.n));
+}
+
+export function lookupTactic(name: string): CompendiumTactic | undefined {
+  return (tacticsData as unknown as Record<string, CompendiumTactic>)[name.trim().toLowerCase()];
 }
 
 /** All compendium spells, for spell browsers. */

@@ -24,6 +24,7 @@ import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } fr
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
 import { applyClassSpellRules } from './spellcasting';
+import { applyFamiliarAbilities } from './dailyResources';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
 
@@ -544,6 +545,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       const fontRank = Math.max(...Object.keys(nextSlotsMax).map(Number));
       nextSlotsMax[fontRank] = Math.max(0, (nextSlotsMax[fontRank] ?? 0) - sc.fontSlots);
     }
+    // The Spell Battery slot moves with your highest rank; applyFamiliarAbilities re-adds it below.
+    if (sc.batterySlotRank) {
+      nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
+    }
 
     if (profile.isFullCaster) {
       const cap = 3 + profile.extraSlotsPerRank;
@@ -598,6 +603,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       slotsUsed: nextSlotsUsed,
       spells: heightenedSpells,
       fontSlots: undefined,
+      batterySlotRank: undefined,
     };
   });
 
@@ -646,7 +652,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     focusPointsCurrent: pc.focusPointsMax,
     companions: updatedCompanions,
   };
-  const updated = applyClassSpellRules(leveled);
+  const updated = applyFamiliarAbilities(applyClassSpellRules(leveled));
 
   const preview: LevelUpPreview = {
     fromLevel,
