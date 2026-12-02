@@ -176,11 +176,24 @@ function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<nu
   return used;
 }
 
+/** Refresh published cantrip scaling at the current character level. Preserve explicitly imported custom rules. */
+function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
+  if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
+  const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
+  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay };
+}
+
+function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
+  if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
+  const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
+  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+}
+
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */
 export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterLevel: number): SpellEntry {
   const norm = normalizeRulesName(name);
   const known = sc.spells.find((s) => normalizeRulesName(s.name) === norm);
-  if (known) return known;
+  if (known) return known.isCantrip || known.rank === 0 ? refreshCantrip(known, casterLevel) : refreshPublishedRanked(known,casterLevel);
   const hit = lookupCompendiumSpell(name);
   const baseRank = hit ? (hit.r === 0 || hit.t.includes('cantrip') ? 0 : hit.r) : 1;
   const tradition = sc.tradition === 'innate' ? 'innate' : sc.tradition;
@@ -193,6 +206,11 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
  */
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
   if (rank <= spell.rank || spell.isCantrip) return rank === spell.rank ? spell : { ...spell, rank };
+  // Hand-authored spell mechanics (e.g. two-action Heal and Force Barrage) must scale through their own resolver.
+  if (spell.ruleStatus === 'automated') {
+    const scaled = resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2, spell.isFocus, spell.isInnate);
+    if (scaled.ruleStatus === 'automated') return { ...spell, ...scaled, id: spell.id, rank };
+  }
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
   const h = spellFromCompendium(
@@ -214,6 +232,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     damageFormula: spell.damageFormula ? h.damageFormula ?? spell.damageFormula : spell.damageFormula,
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
+    damageComponents: h.damageComponents??spell.damageComponents,
     areaRadiusFt: spell.areaRadiusFt,
   };
 }
@@ -260,8 +279,8 @@ export interface CasterLike {
 
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
-  const seenCantrips = new Set<string>();
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
+    const seenCantrips = new Set<string>();
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
@@ -275,7 +294,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',
         casterIndex: ci,
-        spell: sp,
+        spell: refreshCantrip(sp, pc.level),
         ranks: [],
         defaultRank: null,
         remaining: Infinity,
@@ -284,8 +303,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
 
     if (sc.castingType === 'innate') {
-      for (const sp of rankedSpells(sc)) {
-        out.push({ key: `i${ci}-${sp.id}`, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining: 1, usable: true });
+      for (const entry of rankedSpells(sc)) {
+        const sp=refreshPublishedRanked(entry,pc.level);
+        const key=`i${ci}-${sp.id}`;
+        const remaining=sp.innateUsesPerDay===undefined?Infinity:Math.max(0,sp.innateUsesPerDay-(pc.daily?.innateUsed?.[key]??0));
+        out.push({ key, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining, usable:remaining>0 });
       }
       return;
     }
@@ -335,7 +357,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         key: `s${ci}-${sp.id}`,
         kind: 'spontaneous',
         casterIndex: ci,
-        spell: heightenSpell(sp, defaultRank),
+        spell: heightenSpell(refreshPublishedRanked(sp,pc.level), defaultRank),
         ranks,
         defaultRank,
         remaining,
@@ -379,12 +401,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
-    const isFocusCantrip = sp.isCantrip;
+    const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
       casterIndex: -1,
-      spell: isFocusCantrip ? sp : heightenSpell(sp, Math.max(sp.rank, focusRank)),
+      spell: isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank)),
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,

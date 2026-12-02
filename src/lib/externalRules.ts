@@ -75,7 +75,7 @@ export function applyExternalRuleResults(pc: CharacterSheet, raw: string, allowN
         areaRadiusFt: p.areaRadiusFt === undefined ? undefined : numberField(p.areaRadiusFt,'area'),
         saveType: p.saveType as SpellEntry['saveType'], isSpellAttack: p.isSpellAttack === true,
         damageFormula, healFormula, damageType: p.damageType === undefined ? undefined : requiredText(p.damageType,'damage type'),
-        description: requiredText(p.description,'description')+' [Source: '+source+']', ruleStatus: 'resolved',
+        description: requiredText(p.description,'description')+' [Source: '+source+']', ruleStatus: 'resolved', manualOnly: false,
       };
       const update = (s: SpellEntry) => spellMatches(s, req) && s.ruleStatus === 'custom' ? { ...s, ...patch } : s;
       character = { ...character, spellcasters: character.spellcasters.map(c => ({ ...c, spells: c.spells.map(update) })), focusSpells: character.focusSpells.map(update) };

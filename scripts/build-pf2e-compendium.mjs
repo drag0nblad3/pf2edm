@@ -128,9 +128,8 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const isRitual = Boolean(s.ritual) || file.includes(`${path.sep}rituals${path.sep}`);
   if (isRitual) continue;
   if (!isCantrip && rank > MAX_SPELL_RANK) continue;
-  const damage = Object.values(s.damage ?? {})
-    .filter((dm) => dm && dm.formula)
-    .map((dm) => ({
+  const damageEntries=Object.entries(s.damage??{}).filter(([,dm])=>dm&&dm.formula);
+  const damage = damageEntries.map(([,dm]) => ({
       f: dm.formula,
       t: dm.type || 'untyped',
       ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
@@ -140,13 +139,15 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const hi = s.heightening;
   let heighten;
   if (hi?.type === 'interval') {
-    heighten = { i: hi.interval ?? 1, dmg: hi.damage ?? {} };
+    const dmg={};
+    damageEntries.forEach(([id],i)=>{if(hi.damage?.[id])dmg[i]=hi.damage[id];});
+    heighten = { i: hi.interval ?? 1, dmg };
     if (hi.area) heighten.area = hi.area;
   } else if (hi?.type === 'fixed') {
     const levels = {};
     for (const [lvl, v] of Object.entries(hi.levels ?? {})) {
       const dmg = {};
-      for (const [k, dv] of Object.entries(v?.damage ?? {})) if (dv?.formula) dmg[k] = dv.formula;
+      damageEntries.forEach(([id],i)=>{const dv=v?.damage?.[id];if(dv?.formula)dmg[i]=dv.formula;});
       if (Object.keys(dmg).length) levels[lvl] = dmg;
     }
     if (Object.keys(levels).length) heighten = { fixed: levels };
