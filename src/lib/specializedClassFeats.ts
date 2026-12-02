@@ -32,3 +32,18 @@ export function defendSummonerBonus(actor:Combatant,units:Combatant[],distance:(
  const guard=actor.conditions.find(c=>c.name==='Defend Summoner'),eidolon=guard&&units.find(c=>c.id===guard.sourceId&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Paralyzed','Dying'].includes(k.name)));
  return eidolon&&distance(actor,eidolon)<=Math.max(5,...eidolon.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt))?2:0;
 }
+
+export function psiStrikeEffect(actor:Combatant,weapon:WeaponAttack,mental:boolean):ConditionInstance|undefined{
+ if(!weaponReady(actor,weapon))return;
+ const unleashed=actor.conditions.some(c=>c.name==='Unleashed Psyche');
+ return {name:'Psi Strikes',weaponId:weapon.id,damageType:mental?'mental':'force',...(unleashed?{}:{durationRounds:1,expiresAt:'end'})};
+}
+export function endPsychicPsyche(actor:Combatant):Combatant {
+ const old=actor.conditions.find(c=>c.name==='Stupefied');
+ const conditions=actor.conditions.filter(c=>!['Unleashed Psyche','Psi Strikes','Psyche Recovery'].includes(c.name));
+ if(!old)conditions.push({name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'});
+ else if(old.value===1&&old.durationRounds!==undefined&&old.durationRounds<2){
+   const i=conditions.indexOf(old);conditions[i]={...old,durationRounds:2};
+ }
+ return {...actor,justUnleashed:false,conditions:[...conditions,{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}]};
+}
