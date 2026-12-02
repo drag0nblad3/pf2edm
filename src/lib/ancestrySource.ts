@@ -51,7 +51,9 @@ export function sourceVision(vision?:string):VisionType|undefined {
  return vision==='darkvision'?'darkvision':vision==='low-light-vision'?'low-light':vision==='normal'?'normal':undefined;
 }
 export function sourceStartingLanguages(ancestry:string):string[]|undefined {
- return sourceAncestry(ancestry)?.system.languages?.value.map(l=>l.split('-').map(v=>v.charAt(0).toUpperCase()+v.slice(1)).join(' '));
+ const languages=sourceAncestry(ancestry)?.system.languages?.value;
+ if(!languages)return undefined;
+ return [...languages.filter(l=>l==='common'),...languages.filter(l=>l!=='common')].map(l=>l.split('-').map(v=>v.charAt(0).toUpperCase()+v.slice(1)).join(' '));
 }
 export function sourceBoostProfile(e:AncestrySourceEntry) {
  const boosts=Object.values(e.system.boosts??{}).map(x=>x.value).filter(x=>x.length);

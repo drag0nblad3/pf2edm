@@ -16,7 +16,7 @@
     "compendium:refresh": "node scripts/refresh-compendiums.mjs rules",
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
     "compendium:check": "node scripts/check-compendiums.mjs",
-    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts",
+    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun run ancestry:test",
     "ancestry:generate": "node scripts/refresh-compendiums.mjs ancestries",
     "ancestry:test": "bun tests/ancestry-rules.test.ts && bun tests/ancestry-source.test.ts"
   },
