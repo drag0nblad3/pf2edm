@@ -49,6 +49,7 @@ export function jumpCells(actor: Combatant, limits: JumpLimits, width: number, h
       if(dx&&dy&&(tiles.get(key(x-dx,y))?.terrain==='wall'||tiles.get(key(x,y-dy))?.terrain==='wall'))break;
       const cost=n*5+(dx&&dy?Math.floor(n/2)*5:0);
       const rise=(tile?.elevationFt??0)-actor.zFt;
+      if(rise>limits.vertical)break;
       if(occupied.has(k)||tile?.terrain==='water'||tile?.terrain==='hazard')continue;
       if(rise>0?(rise<=limits.vertical&&cost<=limits.verticalHorizontal):(cost<=limits.horizontal)){
         result.set(k,{cost,dropFt:rise<=-5?-rise:undefined});
