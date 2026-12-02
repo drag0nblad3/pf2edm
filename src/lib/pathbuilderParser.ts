@@ -1,4 +1,5 @@
 import { preserveCampaignCharacterState } from './characterSync';
+import { runeTier, namedRuneTier } from './equipmentRunes';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
   AttributeKey,
@@ -32,11 +33,7 @@ import {
   getFreeArchetypeSlotCount,
   getClassProgressionProfile,
   getExpectedWealthGp,
-  getMaxArmorPotencyAtLevel,
-  getMaxResilientBonusAtLevel,
   getMaxSkillRankAtLevel,
-  getMaxStrikingDiceAtLevel,
-  getMaxWeaponPotencyAtLevel,
   getSkillIncreaseBudgetAtLevel,
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
@@ -48,7 +45,7 @@ import { createExtendedIconics } from '../data/iconicCharacters';
 export interface PathbuilderParseOptions {
   targetLevel?: number;
   autoSyncLevel?: boolean;
-  /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
+  /** When true (default), report unusual starting wealth without deleting gear or awarding cash. */
   auditEquipmentWealth?: boolean;
   /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
   freeArchetype?: boolean;
@@ -203,17 +200,6 @@ function parseDieNumber(dieStr: unknown): number {
     if (m) return parseInt(m[1], 10);
   }
   return 6;
-}
-
-function strikingDiceCount(strRune: unknown): number {
-  if (typeof strRune === 'number') return Math.max(1, strRune + 1);
-  if (typeof strRune === 'string') {
-    const s = strRune.toLowerCase();
-    if (s.includes('major')) return 4;
-    if (s.includes('greater')) return 3;
-    if (s.includes('striking')) return 2;
-  }
-  return 1;
 }
 
 function parsePropertyRunes(rawRunes: unknown): WeaponAttack['propertyRunes'] {
@@ -491,7 +477,12 @@ export function parsePathbuilderJson(
     ? computeProfAtLevel(profile.startProf.will, profile.willBumpLevels, level, normalizeProf(rawProfs.will ?? 2))
     : normalizeProf(rawProfs.will ?? 2);
 
-  const resilientBonus = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
+  const wornArmor = Array.isArray(build.armor)
+    ? (build.armor as Array<Record<string, unknown>>).find(a => a && a.worn !== false && String(a.prof ?? '').toLowerCase() !== 'shield' && !/\bshield\b/i.test(String(a.name ?? a.display ?? '')))
+    : undefined;
+  const rawArmorPot = runeTier(wornArmor?.pot);
+  const armorPotency = isSlicedDown ? 0 : rawArmorPot;
+  const resilientBonus = isSlicedDown ? 0 : namedRuneTier(wornArmor?.res, 'resilient');
   const perception = attributes.wis + profBonus(level, percRank);
   const classDC = 10 + attributes[keyAbility] + profBonus(level, classDcRank);
 
@@ -561,9 +552,6 @@ export function parsePathbuilderJson(
   if (!isSlicedDown && typeof rawAc.acTotal === 'number') {
     ac = rawAc.acTotal;
   } else {
-    const wornArmor = Array.isArray(build.armor)
-      ? (build.armor as Array<Record<string, unknown>>).find((a) => a && a.worn !== false)
-      : undefined;
     const armorProfKey = String(wornArmor?.prof ?? 'unarmored').toLowerCase();
     const finalArmorRank = normalizeProf(
       rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
@@ -573,13 +561,8 @@ export function parsePathbuilderJson(
       : finalArmorRank;
 
     const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
-    const rawArmorPot =
-      typeof wornArmor?.pot === 'number'
-        ? wornArmor.pot
-        : Math.min(rawItemBonus, getMaxArmorPotencyAtLevel(sourceLevel));
-    const targetArmorPot = Math.min(rawArmorPot, getMaxArmorPotencyAtLevel(level));
     const baseArmorItemBonus = Math.max(0, rawItemBonus - rawArmorPot);
-    const scaledArmorItemBonus = baseArmorItemBonus + targetArmorPot;
+    const scaledArmorItemBonus = baseArmorItemBonus + armorPotency;
 
     const rawDexCap =
       typeof wornArmor?.dexCap === 'number'
@@ -644,8 +627,8 @@ export function parsePathbuilderJson(
       const rawName = String(rw.display ?? rw.name ?? `Weapon ${idx + 1}`);
       const traits = inferWeaponTraits(rawName, rw.traits);
       const ranged = isWeaponRanged(rawName, rw);
-      const rawPot = typeof rw.pot === 'number' ? rw.pot : 0;
-      const rawDiceCount = strikingDiceCount(rw.str);
+      const rawPot = runeTier(rw.pot);
+      const rawDiceCount = namedRuneTier(rw.str, 'striking') + 1;
       const dieSides = parseDieNumber(rw.die ?? 'd6');
       const profKey = String(rw.prof ?? 'martial').toLowerCase();
       const finalWpnProf = normalizeProf(rawProfs[profKey] ?? rawProfs.martial ?? rawProfs.simple ?? 2);
@@ -653,8 +636,9 @@ export function parsePathbuilderJson(
         ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, finalWpnProf)
         : finalWpnProf;
 
-      const pot = isSlicedDown ? Math.min(rawPot, getMaxWeaponPotencyAtLevel(level)) : rawPot;
-      const diceCount = isSlicedDown ? Math.min(rawDiceCount, getMaxStrikingDiceAtLevel(level)) : rawDiceCount;
+      // A higher-level plan is not a purchase record. Do not create lower-tier runes from it.
+      const pot = isSlicedDown ? 0 : rawPot;
+      const diceCount = isSlicedDown ? 1 : rawDiceCount;
       const usesDex = ranged || traits.some((t) => t.toLowerCase().includes('finesse'));
       const atkMod = usesDex ? Math.max(attributes.dex, ranged ? attributes.dex : attributes.str) : attributes.str;
 
@@ -678,11 +662,7 @@ export function parsePathbuilderJson(
       const damageType = damageTypeMap[rawDt] ?? rawDt.toLowerCase();
       const reload = inferReload(rawName, rw);
       const allPropRunes = parsePropertyRunes(rw.runes);
-      const propertyRunes = isSlicedDown
-        ? level >= 8
-          ? allPropRunes.slice(0, Math.max(1, pot))
-          : []
-        : allPropRunes;
+      const propertyRunes = isSlicedDown ? [] : allPropRunes;
 
       // Clean weapon display label when sliced down so a Level 2 sword doesn't say "+3 Major Striking"
       const baseCleanName = isSlicedDown
@@ -703,6 +683,8 @@ export function parsePathbuilderJson(
         group: inferWeaponGroup(baseCleanName),
         attackBonus,
         damageDice: diceCount,
+        potencyRune: pot,
+        strikingRune: diceCount - 1,
         damageDie: dieSides,
         damageBonus,
         damageType,
@@ -933,70 +915,18 @@ export function parsePathbuilderJson(
     : [];
   let consumables = extractConsumables(build.equipment);
 
-  // PF2e Wealth Audit: if imported equipment value is outside the expected band for `level`,
-  // clear magic gear/runes/consumables and grant the PF2e Table 10-10 lump-sum cash stipend instead!
-  let startingWealthStipendGp: number | undefined;
-  let equipmentResetNote: string | undefined;
-  let finalWeapons = weapons;
-  let finalAc = ac;
-  let finalSaves = saves;
-
+  // Wealth-by-level is a starting-character guideline, not a cap on legal gear.
+  // Audit only: no automatic cash grant, deletion, or conversion.
   if (options?.auditEquipmentWealth !== false) {
     const gearAudit = estimatePathbuilderGearValueGp(build);
     const expectedGp = getExpectedWealthGp(level);
-    const overBudget =
-      gearAudit.totalGp > expectedGp * 1.5 || gearAudit.hasOverLevelRunesFor(level);
-    const underBudget =
-      level >= 2 &&
-      gearAudit.totalGp < expectedGp * 0.25 &&
-      consumables.length === 0;
-
-    if (overBudget || underBudget) {
-      startingWealthStipendGp = expectedGp;
-      equipmentResetNote = overBudget
-        ? `Imported gear (~${Math.round(gearAudit.totalGp).toLocaleString()} gp) exceeded Level ${level} expected wealth (${expectedGp.toLocaleString()} gp). Equipment & magic runes were cleared and ${expectedGp.toLocaleString()} gp cash was issued to your Campaign Treasury.`
-        : `Imported gear (~${Math.round(gearAudit.totalGp).toLocaleString()} gp) was below Level ${level} expected wealth (${expectedGp.toLocaleString()} gp). Equipment was reset and ${expectedGp.toLocaleString()} gp cash was issued to your Campaign Treasury.`;
-
-      // Strip weapon potency/striking/property runes down to mundane base weapons
-      finalWeapons = weapons.map((w) => {
-        const cleanName = w.name
-          .replace(/^\+\d+\s+/i, '')
-          .replace(/\b(major|greater)\s+striking\s+/gi, '')
-          .replace(/\bstriking\s+/gi, '')
-          .trim();
-        const hadPotMatch = w.name.match(/^\+(\d+)\s+/);
-        const strippedPot = hadPotMatch ? parseInt(hadPotMatch[1], 10) : 0;
-        return {
-          ...w,
-          name: cleanName || w.name,
-          attackBonus: w.attackBonus - strippedPot,
-          damageDice: 1,
-          propertyRunes: [],
-        };
-      });
-
-      // Strip armor potency/resilient bonuses so player re-equips fairly with their cash stipend
-      const armorPotToStrip = isSlicedDown ? getMaxArmorPotencyAtLevel(level) : 0;
-      const resilientToStrip = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
-      if (armorPotToStrip > 0) {
-        finalAc = Math.max(10 + attributes.dex, finalAc - armorPotToStrip);
-      }
-      if (resilientToStrip > 0) {
-        finalSaves = {
-          fortitude: finalSaves.fortitude - resilientToStrip,
-          reflex: finalSaves.reflex - resilientToStrip,
-          will: finalSaves.will - resilientToStrip,
-        };
-      }
-
-      consumables = [];
-      equipment = [
-        'Wayfinder',
-        'Mundane Adventurer’s Kit',
-        `${expectedGp.toLocaleString()} gp Starting Cash Stipend (credited to Treasury)`,
-      ];
+    if (gearAudit.totalGp > expectedGp * 1.5 || gearAudit.hasOverLevelRunesFor(level) ||
+      (level >= 2 && gearAudit.totalGp < expectedGp * 0.25 && consumables.length === 0)) {
+      report.warnings.push(`Estimated source gear value (~${Math.round(gearAudit.totalGp)} gp) differs from Level ${level} starting wealth (${expectedGp} gp), or includes higher-level runes. Review actual ownership with the GM; no cash granted or inventory reset.`);
     }
   }
+  if (isSlicedDown) report.warnings.push('Higher-level blueprint: planned fundamental and property runes are not granted. Review remaining planned equipment before play.');
+  const finalWeapons = weapons, finalAc = ac, finalSaves = saves;
 
   const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
   const colorIdx =
@@ -1157,8 +1087,8 @@ export function parsePathbuilderJson(
     personalHooks: bio?.personalHooks?.trim() || '',
     companions,
     sessionsPlayed: [],
-    startingWealthStipendGp,
-    equipmentResetNote,
+    armorPotency,
+    armorResilient: resilientBonus,
     importReport: report,
   };
 }

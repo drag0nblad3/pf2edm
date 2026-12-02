@@ -44,3 +44,31 @@ const spent = settleCompletedSession(campaign,record,[],[],{faction:'test',amoun
 assert.equal(spent.roster[0].consumables.length,0);
 assert.deepEqual(spent.vaultItems?.map(v=>v.id),['unassigned']);
 assert.equal(campaign.roster[0].consumables.length,0);
+
+import { applyPf2eLevelUp } from '../src/lib/campaignEngine';
+import { createExtendedIconics } from '../src/data/iconicCharacters';
+import { getArmorPotencyTier, getArmorResilientTier, getWeaponStrikingTier } from '../src/lib/runeTransfer';
+import { preserveCampaignCharacterState } from '../src/lib/characterSync';
+import type { CharacterSheet, WeaponAttack } from '../src/types/pf2e';
+const weapon = {id:'sword',name:'Longsword',attackBonus:7,damageDice:1,damageDie:8,damageBonus:4,damageType:'slashing',group:'sword',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[],potencyRune:0,strikingRune:0} as WeaponAttack;
+const mundane = {id:'mundane',name:'Mundane',className:'Fighter',level:3,xp:1000,keyAbility:'str',attributes:{str:4,dex:1,con:2,int:0,wis:0,cha:0},ac:20,saves:{fortitude:9,reflex:6,will:5},maxHp:40,currentHp:40,perception:8,classDC:19,skills:{},lores:[],weapons:[weapon],equipment:['Longsword'],consumables:[],feats:[],specials:[],spellcasters:[],focusSpells:[],focusPointsMax:0,focusPointsCurrent:0,rituals:[],sessionsPlayed:[],heroPoints:1} as unknown as CharacterSheet;
+assert.equal(getArmorPotencyTier({...mundane,level:20}),0);
+assert.equal(getArmorResilientTier({...mundane,level:20}),0);
+assert.equal(getWeaponStrikingTier({...weapon,strikingRune:undefined,damageDice:4}),0);
+const planned = {...mundane,ac:23,armorPotency:3,armorResilient:2,saves:{fortitude:11,reflex:8,will:7},weapons:[{...weapon,name:'+3 Major Striking Longsword',potencyRune:3,strikingRune:3,attackBonus:10,damageDice:4}]};
+const live = preserveCampaignCharacterState(mundane,planned);
+assert.equal(live.ac,mundane.ac);
+assert.deepEqual(live.saves,mundane.saves);
+assert.equal(live.weapons[0].damageDice,1);
+assert.equal(live.weapons[0].attackBonus,7);
+assert.equal(live.weapons[0].name,'Longsword');
+
+const iconic = createExtendedIconics()[0];
+for (const milestone of [2,4,5,8,10,11,12,14,16,18,19,20]) {
+  const before = {...iconic,level:milestone-1,weapons:[weapon],armorPotency:0,armorResilient:0};
+  const after = applyPf2eLevelUp(before);
+  assert.equal(after.weapons[0].damageDice,1,'no striking grant at '+milestone);
+  assert.equal(after.weapons[0].potencyRune,0,'no potency grant at '+milestone);
+  assert.equal(after.armorPotency,0);
+  assert.equal(after.armorResilient,0);
+}

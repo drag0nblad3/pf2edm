@@ -410,7 +410,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + (hasToughness ? 1 : 0) + retroConHp);
   const newMaxHp = pc.maxHp + hpGain;
 
-  // 3. Class Proficiency Bumps & Automatic Fundamental Runes / ABP curve
+  // 3. Class proficiency bumps. Fundamental runes are owned equipment, not level rewards.
   const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
   const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
   const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
@@ -420,20 +420,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
   const weaponSpecDmgBump = profile.weaponSpecLevels.includes(toLevel) ? 2 : 0;
 
-  // Fundamental Rune / Automatic Bonus Progression milestones
-  const weaponPotencyBump = toLevel === 2 || toLevel === 10 || toLevel === 16 ? 1 : 0;
-  const strikingTargetDice = toLevel >= 19 ? 4 : toLevel >= 12 ? 3 : toLevel >= 4 ? 2 : 1;
-  const armorPotencyBump = toLevel === 5 || toLevel === 11 || toLevel === 18 ? 1 : 0;
-  const resilientSaveBump = toLevel === 8 || toLevel === 14 || toLevel === 20 ? 1 : 0;
-
   if (weaponProfBump > 0) highlights.push(`Weapon Proficiency +${weaponProfBump}`);
   if (armorProfBump > 0) highlights.push(`Armor Proficiency +${armorProfBump}`);
   if (spellProfBump > 0 && pc.spellcasters.length > 0) highlights.push(`Spellcasting Proficiency +${spellProfBump}`);
   if (weaponSpecDmgBump > 0) highlights.push(`Weapon Specialization (+${weaponSpecDmgBump} dmg)`);
-  if (weaponPotencyBump > 0) highlights.push(`+1 Weapon Potency Rune`);
-  if (toLevel === 4 || toLevel === 12 || toLevel === 19) highlights.push(`Striking Rune (${strikingTargetDice} damage dice)`);
-  if (armorPotencyBump > 0) highlights.push(`+1 Armor Potency Rune`);
-  if (resilientSaveBump > 0) highlights.push(`+1 Resilient Saves Rune`);
   if (fortProfBump > 0 || refProfBump > 0 || willProfBump > 0) {
     const bumped = [
       fortProfBump ? 'Fort' : '',
@@ -446,16 +436,16 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 4. AC, Perception, Class DC, Saves
   const acDexCapBoost = attrDeltas.dex > 0 && !pc.className.toLowerCase().includes('champion') ? attrDeltas.dex : 0;
-  const newAc = pc.ac + 1 + armorProfBump + armorPotencyBump + acDexCapBoost;
+  const newAc = pc.ac + 1 + armorProfBump + acDexCapBoost;
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
   const classDcProfBump =
     (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
   const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
 
   const newSaves = {
-    fortitude: pc.saves.fortitude + 1 + fortProfBump + resilientSaveBump + attrDeltas.con,
-    reflex: pc.saves.reflex + 1 + refProfBump + resilientSaveBump + attrDeltas.dex,
-    will: pc.saves.will + 1 + willProfBump + resilientSaveBump + attrDeltas.wis,
+    fortitude: pc.saves.fortitude + 1 + fortProfBump + attrDeltas.con,
+    reflex: pc.saves.reflex + 1 + refProfBump + attrDeltas.dex,
+    will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
   // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
@@ -511,7 +501,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
   }));
 
-  // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
+  // 6. Weapons (level + proficiency + ability modifier + weapon specialization)
   const updatedWeapons = pc.weapons.map((w) => {
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
@@ -520,11 +510,9 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         ? attrDeltas.str
         : 0
       : attrDeltas.str;
-    const nextDice = Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
-      damageDice: nextDice,
+      attackBonus: w.attackBonus + 1 + weaponProfBump + atkAbilityDelta,
       damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
     };
   });
@@ -691,7 +679,7 @@ export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
 
 /**
  * Applies a full PF2e Remastered level increment to a CharacterSheet — including class proficiency
- * schedules, L5/10/15/20 ability boosts, weapon specialization, fundamental runes/ABP, skill
+ * schedules, L5/10/15/20 ability boosts, weapon specialization, skill
  * increases, sneak attack dice, spell slot/cantrip heightening, and companion scaling.
  */
 export function applyPf2eLevelUp(pc: CharacterSheet): CharacterSheet {

@@ -6,6 +6,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { formatGpAmount } from './campaignEngine';
+import { runeTier, weaponPotency, weaponStriking } from './equipmentRunes';
 
 export type FundamentalRuneKind =
   | 'weapon_potency'
@@ -45,32 +46,10 @@ export const FUNDAMENTAL_RUNE_SPECS: Record<FundamentalRuneKind, Record<1 | 2 | 
   },
 };
 
-export function getWeaponPotencyTier(weapon: WeaponAttack): 0 | 1 | 2 | 3 {
-  const m = weapon.name.trim().match(/^\+([1-3])\b/);
-  if (!m) return 0;
-  return Number(m[1]) as 1 | 2 | 3;
-}
-
-export function getWeaponStrikingTier(weapon: WeaponAttack): 0 | 1 | 2 | 3 {
-  const n = weapon.name.toLowerCase();
-  const byName = n.includes('major striking') ? 3 : n.includes('greater striking') ? 2 : n.includes('striking') ? 1 : 0;
-  const byDice = Math.max(0, Math.min(3, (weapon.damageDice ?? 1) - 1));
-  return Math.max(byName, byDice) as 0 | 1 | 2 | 3;
-}
-
-export function getArmorPotencyTier(pc: CharacterSheet): 0 | 1 | 2 | 3 {
-  if (typeof pc.armorPotency === 'number') {
-    return Math.max(0, Math.min(3, pc.armorPotency)) as 0 | 1 | 2 | 3;
-  }
-  return (pc.level >= 18 ? 3 : pc.level >= 11 ? 2 : pc.level >= 5 ? 1 : 0) as 0 | 1 | 2 | 3;
-}
-
-export function getArmorResilientTier(pc: CharacterSheet): 0 | 1 | 2 | 3 {
-  if (typeof pc.armorResilient === 'number') {
-    return Math.max(0, Math.min(3, pc.armorResilient)) as 0 | 1 | 2 | 3;
-  }
-  return (pc.level >= 20 ? 3 : pc.level >= 14 ? 2 : pc.level >= 8 ? 1 : 0) as 0 | 1 | 2 | 3;
-}
+export const getWeaponPotencyTier = weaponPotency;
+export const getWeaponStrikingTier = weaponStriking;
+export function getArmorPotencyTier(pc: CharacterSheet) { return runeTier(pc.armorPotency); }
+export function getArmorResilientTier(pc: CharacterSheet) { return runeTier(pc.armorResilient); }
 
 export function formatWeaponNameWithRunes(
   rawName: string,
@@ -270,6 +249,8 @@ export function executeFundamentalRuneTransfer(
     const nextStr = (req.runeKind === 'weapon_striking' ? rune.tier : curStr) as 0 | 1 | 2 | 3;
     const updatedWeapon: WeaponAttack = {
       ...targetWeapon,
+      potencyRune: nextPot,
+      strikingRune: nextStr,
       name: formatWeaponNameWithRunes(targetWeapon.name, nextPot, nextStr),
       attackBonus:
         req.runeKind === 'weapon_potency'
@@ -427,6 +408,8 @@ export function executeFundamentalRuneTransfer(
 
     const updatedSrcW: WeaponAttack = {
       ...srcW,
+      potencyRune: nextSrcPot,
+      strikingRune: nextSrcStr,
       name: formatWeaponNameWithRunes(srcW.name, nextSrcPot, nextSrcStr),
       attackBonus:
         req.runeKind === 'weapon_potency' ? srcW.attackBonus + (nextSrcPot - srcPot) : srcW.attackBonus,
@@ -437,6 +420,8 @@ export function executeFundamentalRuneTransfer(
     };
     const updatedDstW: WeaponAttack = {
       ...dstW,
+      potencyRune: nextDstPot,
+      strikingRune: nextDstStr,
       name: formatWeaponNameWithRunes(dstW.name, nextDstPot, nextDstStr),
       attackBonus:
         req.runeKind === 'weapon_potency' ? dstW.attackBonus + (nextDstPot - dstPot) : dstW.attackBonus,

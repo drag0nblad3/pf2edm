@@ -847,7 +847,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     Auto-scale to party level (Level {targetPartyLevel}) &amp; audit equipment wealth
                   </span>
                   <span className="text-[#9CA3AF]">
-                    Higher-level builds (e.g. Level 20) slice down to Level {targetPartyLevel}, unlock planned feats/boosts/spells as you level up, and swap out-of-band gear for PF2e starting cash in your Campaign Treasury.
+                    Higher-level builds (e.g. Level 20) slice down to Level {targetPartyLevel}, unlock planned feats/boosts/spells as you level up, without automatically granting planned runes. Review equipment ownership and starting wealth separately.
                   </span>
                 </span>
               </label>

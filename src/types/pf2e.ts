@@ -72,6 +72,9 @@ export interface WeaponAttack {
   group: WeaponGroup;
   attackBonus: number;
   damageDice: number;
+  /** Actual owned fundamental runes; never calculated from character level. */
+  potencyRune?: number;
+  strikingRune?: number;
   damageDie: number;
   damageBonus: number;
   damageType: string;

@@ -1,4 +1,5 @@
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
+import { baseWeaponName, runeTier, weaponPotency } from './equipmentRunes';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
@@ -68,10 +69,19 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     externalRuleRequests: old.externalRuleRequests,
     equipment: old.equipment,
     consumables: old.consumables,
-    // Keep owned weapon identities and shield, update stats only for matching planned weapons.
+    // Preserve the campaign's gear and rune tiers. Blueprint numbers contain planned
+    // item bonuses; remove those before applying the owned ones.
+    armorPotency: old.armorPotency,
+    armorResilient: old.armorResilient,
+    ac: next.ac - runeTier(next.armorPotency) + runeTier(old.armorPotency),
+    saves: {
+      fortitude: next.saves.fortitude - runeTier(next.armorResilient) + runeTier(old.armorResilient),
+      reflex: next.saves.reflex - runeTier(next.armorResilient) + runeTier(old.armorResilient),
+      will: next.saves.will - runeTier(next.armorResilient) + runeTier(old.armorResilient),
+    },
     weapons: old.weapons.map(w => {
-      const match = next.weapons.find(n => norm(n.name) === norm(w.name));
-      return match ? { ...match, id: w.id } : w;
+      const match = next.weapons.find(n => baseWeaponName(n.name) === baseWeaponName(w.name));
+      return match ? { ...w, attackBonus: match.attackBonus - weaponPotency(match) + weaponPotency(w), damageBonus: match.damageBonus } : w;
     }),
     shield: old.shield,
     spellcasters, focusSpells: next.focusSpells.map(s => preserveSpell(old.focusSpells,s)), feats,
