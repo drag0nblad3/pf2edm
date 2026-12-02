@@ -1,6 +1,6 @@
 import raw from '../data/compendium/creatures.json';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
-import {recoverSourceStrike,recoveredStrikeNotes} from './enemyStrikeProjection.mjs';
+import {recoverSourceStrike,recoveredStrikeNotes,sourceStrikeSummary} from './enemyStrikeProjection.mjs';
 import {importEnemyCasting} from './enemySpellcasting';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
@@ -42,7 +42,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   if(item.type!=='melee')continue;
   const index=projected.findIndex(w=>w.id===item.id);
   const recovered=recoverSourceStrike(item);
-  if(!recovered)continue;
+  if(!recovered){if(index<0)recoveryNotes.push('Manual Strike — '+sourceStrikeSummary(item));continue;}
   if(index>=0){
    // Repair older snapshots that represented a fixed maximum as an increment.
    if(recovered.maxRangeFt!==undefined)projected[index]=recovered;

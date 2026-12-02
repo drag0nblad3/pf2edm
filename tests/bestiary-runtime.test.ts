@@ -47,3 +47,22 @@ for(const c of searchCreatures({maxLevel:6})){
   assert.ok(w,c.name+' '+item.name);assert.equal(w.maxRangeFt,range.max,c.name+' '+item.name);assert.equal(w.rangeIncrementFt,undefined);
  }
 }
+
+import {hasPermanentEnemySlow,hasCondition,getConditionValue} from '../src/lib/combatEngine';
+import type {Combatant} from '../src/types/pf2e';
+const slowNames=['Zombie Shambler','Plague Zombie','Zombie Brute','Shambler Troop','Sulfur Zombie','Zombie Hulk'];
+for(const name of slowNames){
+ const e=published(name);
+ assert.ok(hasPermanentEnemySlow(e),name);
+ const c={referenceAbilities:e.referenceAbilities,conditions:[]} as Combatant;
+ assert.equal(hasCondition(c,'Slowed'),true,name);
+ assert.equal(getConditionValue(c,'Slowed'),1,name);
+ assert.equal(getConditionValue({...c,conditions:[{name:'Slowed',value:2}]},'Slowed'),2,name);
+}
+assert.equal(hasPermanentEnemySlow(enemy),false);
+assert.equal(hasPermanentEnemySlow({referenceAbilities:[{name:'Slow',action:'passive',actions:null,traits:[],text:'While wet, permanently slowed 1.'}]}),false);
+for(const [name,strike,effect] of [['Giant Frog','Tongue','tongue-grab'],['Hunting Spider','Web','web-trap'],['Nightgaunt','Tail','tickle'],['Bogwid','Larval Spit','ravenous-young']]){
+ const e=published(name);
+ assert.ok(!e.weapons.some(w=>w.name===strike),name);
+ assert.ok(e.manualReview?.some(n=>n.startsWith('Manual Strike — '+strike)&&n.includes(effect)),name);
+}

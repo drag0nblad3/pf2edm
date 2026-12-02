@@ -26,3 +26,16 @@ export function recoveredStrikeNotes(item,strike){
  if(strike.damageComponents.length>1||strike.attackEffects.length||item.system?.rules?.length)notes.push('Review additional damage/effects on '+strike.name+'.');
  return notes;
 }
+
+/** Reference-only summary; never creates a weapon or invents direct damage. */
+export function sourceStrikeSummary(item) {
+ const x=item.system??{},traits=Array.isArray(x.traits?.value)?x.traits.value:[];
+ const increment=x.range?.increment??Number(traits.find(t=>/^range-increment-\d+$/.test(t))?.split('-').at(-1)??0);
+ const max=x.range?.max??Number(traits.find(t=>/^range-\d+$/.test(t))?.split('-').at(-1)??0);
+ const reach=traits.find(t=>/^reach-\d+$/.test(t));
+ const distance=[increment>0?'range increment '+increment+' ft':'',max>0?'maximum '+max+' ft':''].filter(Boolean).join(', ') || ('reach '+(reach?Number(reach.split('-').at(-1)):traits.includes('reach')?10:5)+' ft');
+ const damage=Object.values(x.damageRolls??{}).map(d=>[d.damage,d.damageType,d.category].filter(Boolean).join(' ')).join(' + ')||'no direct damage listed';
+ const effects=Array.isArray(x.attackEffects?.value)?x.attackEffects.value:[];
+ const bonus=Number.isFinite(x.bonus?.value)?(x.bonus.value>=0?'+':'')+x.bonus.value:'attack bonus unverified';
+ return [item.name??'Unnamed Strike',bonus,distance,damage,traits.join(', '),effects.length?'effects: '+effects.join(', '):''].filter(Boolean).join(' · ');
+}
