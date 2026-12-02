@@ -722,6 +722,18 @@ export interface RecallResolutionResult {
   gmDetail?: string;
 }
 
+/** Diverse Lore compares the original successful Exploit Vulnerability check total to
+ * the creature's normal Recall Knowledge DC. It never rolls a second check. */
+export function resolveDiverseLore(actor:Combatant,target:Combatant,total:number):RecallResolutionResult|null{
+ if(total<(target.recallKnowledgeDC??16))return null;
+ const current=getEnemyKnowledge(target);
+ const spec=RECALL_QUESTIONS.find(q=>!current.rkAskedQuestions.includes(q.key));
+ if(!spec)return null;
+ const answer=buildTrueAnswer(target,spec.key,false);
+ const entry:RecalledFactEntry={id:'diverse-'+Date.now()+'-'+target.id,question:spec.key,questionLabel:spec.label,askedByName:actor.name,skillUsed:'Esoteric Lore',text:answer.text};
+ return {logText:target.name+' — '+spec.label+': '+answer.text,entriesAdded:[entry],visiblyFailed:false,applyToIntel:intel=>{const next=answer.applyIntel(intel);return {...next,rkAskedQuestions:Array.from(new Set([...next.rkAskedQuestions,spec.key])),recalledFacts:[...next.recalledFacts,entry]};}};
+}
+
 export function resolveOrganizedPlayRecallKnowledge(
   actor: Combatant,
   target: Combatant,
