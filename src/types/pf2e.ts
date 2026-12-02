@@ -309,6 +309,11 @@ export interface PathbuilderBlueprint {
   autoSyncLevel?: boolean;
 }
 
+export interface TokenArtRequest {
+  id: string;
+  requestedAt: string;
+}
+
 export interface CharacterSheet {
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
@@ -366,6 +371,8 @@ export interface CharacterSheet {
   explorationActivity: ExplorationActivity;
   portraitColor: string;
   portraitUrl?: string;
+  /** Durable external art request; cleared by a manual replacement or cancellation. */
+  tokenArtRequest?: TokenArtRequest;
   // Player-authored story identity (preserved across Pathbuilder re-imports!)
   physicalDescription: string;
   backgroundSummary: string;

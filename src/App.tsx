@@ -30,7 +30,7 @@ import { SessionRunner } from './components/SessionRunner';
 import { StandaloneArena } from './components/StandaloneArena';
 import { InspectProvider } from './components/InspectOverlay';
 import { OfflineIndicator } from './components/PWAInstallButton';
-import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from './data/tokenAssets';
+import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl, resolveRequestedTokenAsset } from './data/tokenAssets';
 import { sliceCharacterFromBlueprint } from './lib/pathbuilderParser';
 
 const LEGACY_STORAGE_KEY = 'wayfinder_chronicle_pf2e_v2';
@@ -65,6 +65,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number): CampaignS
     const def = freshDefaults.roster.find((d) => d.id === pc.id);
     const cleanUrl = isLegacyCodeArtUrl(pc.portraitUrl) ? undefined : pc.portraitUrl;
     const nextPortrait =
+      resolveRequestedTokenAsset(pc.tokenArtRequest?.id) ||
       cleanUrl ||
       def?.portraitUrl ||
       resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });

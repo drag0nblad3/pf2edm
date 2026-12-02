@@ -24,6 +24,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { CharacterBuilder } from './CharacterBuilder';
+import { resolveRequestedTokenAsset } from '../data/tokenAssets';
 import { CharacterJournal } from './CharacterJournal';
 import {
   CharacterDiffItem,
@@ -58,7 +59,6 @@ import {
 import {
   compressUploadedPortraitFile,
   getCharacterInitials,
-  removeBackdropToTransparentPng,
   useTransparentTokenSrc,
 } from '../lib/portraitRenderer';
 import {
@@ -166,7 +166,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [showBuilder, setShowBuilder] = useState<boolean>(false);
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
   const [showImport, setShowImport] = useState<boolean>(defaultShowImport);
-  const [importMethod, setImportMethod] = useState<'id' | 'json'>('id');
+  const [importMethod, setImportMethod] = useState<'id' | 'json'>('json');
   const [pbIdInput, setPbIdInput] = useState('');
   const [rawJsonInput, setRawJsonInput] = useState('');
   const [newFaction, setNewFaction] = useState<PfsFaction>('Grand Archive');
@@ -200,7 +200,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [resolveNote, setResolveNote] = useState<string | null>(null);
 
   // Portrait Studio State (AI Portrait + Local Upload + Direct URL Import)
-  const [portraitBusy, setPortraitBusy] = useState(false);
   const [portraitNote, setPortraitNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showPortraitUrlBox, setShowPortraitUrlBox] = useState(false);
   const [portraitUrlDraft, setPortraitUrlDraft] = useState('');
@@ -217,62 +216,35 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const exportableParty = deployedParty.length > 0 ? deployedParty : roster.slice(0, 4);
 
   const handleCopyPartyExport = () => {
-    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle);
+    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle, roster);
     navigator.clipboard?.writeText(packet);
     setCopiedPartyExport(true);
     setTimeout(() => setCopiedPartyExport(false), 2500);
   };
 
   const handleDownloadPartyMd = () => {
-    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle);
+    const packet = buildOpeningPartyExportPacket(exportableParty, campaignTitle, roster);
     downloadTextFile('wayfinder-party-opening-export.md', packet, 'text/markdown;charset=utf-8');
   };
 
   const handleDownloadPartyJson = () => {
-    const json = buildPartyJsonExport(exportableParty);
+    const json = buildPartyJsonExport(exportableParty, roster);
     downloadTextFile('wayfinder-party-export.json', json, 'application/json;charset=utf-8');
   };
 
-  const handleGenerateAiPortrait = async () => {
+  const handleRequestTokenArt = () => {
     if (!selected) return;
-    setPortraitBusy(true);
-    setPortraitNote(null);
-    try {
-      const resp = await fetch('/api/portraits/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: selected.name,
-          ancestry: selected.ancestry,
-          heritage: selected.heritage,
-          className: selected.className,
-          subclass: selected.subclass,
-          faction: selected.faction,
-          physicalDescription: selected.physicalDescription,
-          backgroundSummary: selected.backgroundSummary,
-        }),
-      });
-      const payload = await resp.json();
-      if (!resp.ok || payload.error || !payload.imageDataUrl) {
-        throw new Error(
-          payload.error ||
-            'AI image generation is currently unavailable. You can import a custom transparent PNG token instead.'
-        );
-      }
-      const transparentPng = await removeBackdropToTransparentPng(payload.imageDataUrl);
-      onUpdateCharacter({ ...selected, portraitUrl: transparentPng });
-      setPortraitNote({
-        tone: 'ok',
-        text: `Full-body transparent combat token forged for ${selected.name}.`,
-      });
-    } catch (err) {
-      setPortraitNote({
-        tone: 'err',
-        text: err instanceof Error ? err.message : 'AI image generation failed.',
-      });
-    } finally {
-      setPortraitBusy(false);
+    const pending = selected.tokenArtRequest && !resolveRequestedTokenAsset(selected.tokenArtRequest.id);
+    if (pending) {
+      onUpdateCharacter({ ...selected, tokenArtRequest: undefined });
+      setPortraitNote({ tone: 'ok', text: 'Token request cancelled. Existing art retained.' });
+      return;
     }
+    onUpdateCharacter({
+      ...selected,
+      tokenArtRequest: { id: crypto.randomUUID(), requestedAt: new Date().toISOString() },
+    });
+    setPortraitNote({ tone: 'ok', text: 'Token requested. Export your party or session handoff for external generation; existing art stays until the new asset is available.' });
   };
 
   const handleUploadPortraitFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -282,7 +254,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setPortraitNote(null);
     try {
       const compressed = await compressUploadedPortraitFile(file);
-      onUpdateCharacter({ ...selected, portraitUrl: compressed });
+      onUpdateCharacter({ ...selected, portraitUrl: compressed, tokenArtRequest: undefined });
       setPortraitNote({ tone: 'ok', text: `Imported custom portrait for ${selected.name}.` });
     } catch (err) {
       setPortraitNote({
@@ -300,7 +272,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       setPortraitNote({ tone: 'err', text: 'Enter a valid https:// image URL or upload a local image file.' });
       return;
     }
-    onUpdateCharacter({ ...selected, portraitUrl: clean });
+    onUpdateCharacter({ ...selected, portraitUrl: clean, tokenArtRequest: undefined });
     setPortraitUrlDraft('');
     setShowPortraitUrlBox(false);
     setPortraitNote({ tone: 'ok', text: `Linked portrait URL for ${selected.name}.` });
@@ -328,15 +300,20 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
   const fetchPathbuilderJson = async (idStr: string) => {
     const clean = idStr.trim();
-    if (!/^\d+$/.test(clean)) {
-      throw new Error('Enter a numeric Pathbuilder 2e Export JSON ID (digits only).');
+    if (!/^\d{1,10}$/.test(clean)) {
+      throw new Error('Enter a numeric Pathbuilder 2e Export JSON ID (1–10 digits).');
     }
-    const resp = await fetch(`/api/pathbuilder/${clean}`);
-    const payload = await resp.json();
-    if (!resp.ok || payload.error) {
-      throw new Error(payload.error || 'Unable to fetch build from Pathbuilder 2e.');
+    const direct = `https://pathbuilder2e.com/json.php?id=${clean}`;
+    // Direct browser import where the upstream permits CORS; optional same-origin
+    // proxy for server-hosted deployments. Neither is necessary for file/paste.
+    for (const url of [direct, `/api/pathbuilder/${clean}`]) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(10000), credentials: 'omit' });
+        const payload = await response.json();
+        if (response.ok && payload?.success !== false && payload?.build && !payload.error) return payload;
+      } catch { /* Try next route, then give manual instructions. */ }
     }
-    return payload;
+    throw new Error('Automatic ID import unavailable. Open the Pathbuilder JSON link, copy the complete JSON, then use File / Paste JSON (or paste into the update form).');
   };
 
   const handleImportNew = async () => {
@@ -797,7 +774,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 Export Party for Opening Session &amp; Custom Portrait Art
               </h2>
               <p className="text-xs text-[#9CA3AF] mt-0.5">
-                Includes all {exportableParty.length} deployed agents ({exportableParty.map((p) => p.name).join(', ')}), their stories, hooks, companions, and ready-to-use portrait art prompts.
+                Includes all {exportableParty.length} deployed agents ({exportableParty.map((p) => p.name).join(', ')}), their stories, hooks, companions, and pending token requests from the entire roster.
               </p>
             </div>
           </div>
@@ -852,7 +829,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 Import Pathbuilder 2e Character (All Rulebooks)
               </h2>
               <p className="text-xs text-[#9CA3AF]">
-                Imports 100% of spells, focus spells, rituals, feats, runes, vision &amp; consumables. Add your character’s look &amp; story so sessions can weave them in.
+                Imports character mechanics from exported JSON. Review the import report for unsupported rules and choices. Add your character’s look &amp; story so sessions can weave them in.
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs">
@@ -892,6 +869,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     placeholder="e.g. 123456"
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
                   />
+                  {/^[0-9]{1,10}$/.test(pbIdInput.trim()) && (
+                    <a href={`https://pathbuilder2e.com/json.php?id=${pbIdInput.trim()}`} target="_blank" rel="noopener noreferrer" className="text-xs text-[#E5B85C] underline inline-block mt-2">Open raw JSON in Pathbuilder</a>
+                  )}
+                  <p className="text-xs text-[#9CA3AF] mt-2">If automatic import fails, open the raw JSON link, copy or save the JSON, and select File / Paste JSON.</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -905,6 +886,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       className="hidden"
                     />
                   </label>
+                  <p className="text-xs text-[#9CA3AF]">In Pathbuilder: Menu → Export Character → Export JSON. Open its JSON link if only an ID is shown, then copy or save the complete JSON.</p>
                   <textarea
                     rows={4}
                     value={rawJsonInput}
@@ -1269,12 +1251,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
-                        disabled={portraitBusy}
-                        onClick={handleGenerateAiPortrait}
+                        onClick={handleRequestTokenArt}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         <Wand2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{portraitBusy ? 'Generating Full-Body Token…' : 'Generate AI Token'}</span>
+                        <span>{selected.tokenArtRequest && !resolveRequestedTokenAsset(selected.tokenArtRequest.id) ? 'Cancel Pending Token Request' : 'Request New Token Art'}</span>
                       </button>
                       <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-md bg-[#11141B] hover:bg-white/10 border border-white/15 text-xs font-medium text-[#F3F4F6] whitespace-nowrap cursor-pointer transition-colors">
                         <ImagePlus className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" />

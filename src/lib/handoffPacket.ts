@@ -1,3 +1,4 @@
+import { buildTokenArtExport, tokenArtHandoff } from './tokenArtRequests';
 import { choiceFlag, isChoiceFlag, summarizeTraits } from './storyChoices';
 import {
   CampaignState,
@@ -16,7 +17,8 @@ import { formatSessionLevelLabel } from './pf2eRules';
  */
 export function buildOpeningPartyExportPacket(
   party: CharacterSheet[],
-  campaignTitle = 'Chronicles of the Starstone Echoes'
+  campaignTitle = 'Chronicles of the Starstone Echoes',
+  artRoster = party
 ): string {
   const lines: string[] = [
     `# Wayfinder Chronicle — Created Party Export (Opening Session & Portrait Art)`,
@@ -25,9 +27,9 @@ export function buildOpeningPartyExportPacket(
     `**Party Size:** ${party.length} Pathfinder Society Initiates`,
     ``,
     `## Instructions for Opening Session Weaving & Character Art Generation`,
-    `Please incorporate this created party directly into **Session 1 (The Absalom Confirmation)** and generate custom painted fantasy character portraits (1:1 painterly busts suitable for circular VTT tokens) for each hero below:`,
+    `Please incorporate this created party directly into **Session 1 (The Absalom Confirmation)** using the party dossier below:`,
     `1. Weave each character’s ancestry, class, faction, physical appearance, background, and personal story hooks into opening narration, Venture-Captain Ambrus Valsin’s remarks, and dialogue callbacks.`,
-    `2. Generate bespoke portrait artwork for each character (and any attached Animal Companion, Eidolon, or Familiar) matching their visual description and gear.`,
+    `2. Generate art only for the explicit requests in the Requested Combat Token Assets section; do not regenerate existing portraits.`,
     ``,
     `## Party Dossier`,
   ];
@@ -55,13 +57,12 @@ export function buildOpeningPartyExportPacket(
       `- **Physical Description:** ${pc.physicalDescription || 'Describe appearance in portrait generation based on ancestry and class.'}`,
       `- **Background Summary:** ${pc.backgroundSummary || 'Fresh Pathfinder Society initiate arriving at the Grand Lodge of Absalom.'}`,
       `- **Personal Story Hooks:** ${pc.personalHooks || 'Eager to earn full Field Agent Confirmation.'}`,
-      `- **Portrait Art Prompt:** Painterly Pathfinder 2e fantasy character bust portrait of ${pc.name}, a ${pc.ancestry} (${pc.heritage}) ${pc.className}${pc.subclass ? ` (${pc.subclass})` : ''}, carrying ${primaryWeapons}, wearing a bronze Pathfinder Wayfinder brooch. ${pc.physicalDescription || ''} Rich warm tavern/lodge rim lighting, dark obsidian-indigo atmospheric background, crisp silhouette readable inside a circular VTT token.`,
     );
 
     if (pc.companions && pc.companions.length > 0) {
       for (const comp of pc.companions) {
         lines.push(
-          `- **Attached ${comp.kind.replace('_', ' ')}:** ${comp.name} (${comp.subtype}, Size ${comp.size}, HP ${comp.maxHp}, AC ${comp.ac}) — *Generate matching VTT token portrait.*`
+          `- **Attached ${comp.kind.replace('_', ' ')}:** ${comp.name} (${comp.subtype}, Size ${comp.size}, HP ${comp.maxHp}, AC ${comp.ac})`
         );
       }
     }
@@ -98,18 +99,20 @@ export function buildOpeningPartyExportPacket(
     '```'
   );
 
+  lines.push('', ...tokenArtHandoff(artRoster));
   return lines.join('\n');
 }
 
 /**
  * Full portable JSON export of the active party (excluding large base64 images if omitted).
  */
-export function buildPartyJsonExport(party: CharacterSheet[]): string {
+export function buildPartyJsonExport(party: CharacterSheet[], artRoster = party): string {
   return JSON.stringify(
     {
       format: 'wayfinder-chronicle-party-v1',
       exportedAt: new Date().toISOString(),
       party,
+      tokenArt: buildTokenArtExport(artRoster),
     },
     null,
     2
@@ -270,6 +273,7 @@ export function buildChatHandoffPacket(
     `6. End with a \`downtime\` node (NPC vignettes, one per character, with \`responses\` that carry \`choice\` objects using \`scope: "character"\`) before the \`debrief\`, and add 3–4 \`reflectionQuestions\` gated on this session's flags plus one ungated fallback.`
   );
 
+  lines.push('', ...tokenArtHandoff(campaign.roster));
   return lines.join('\n');
 }
 
