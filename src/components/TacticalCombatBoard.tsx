@@ -100,6 +100,7 @@ import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC } from '../lib/ancestryEffects';
+import { ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -1968,9 +1969,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
-    const critSpecActive =
-      attacker.hasCritSpecialization &&
-      (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged));
+    const critSpecActive = weapon.id!=='ancestry-feat-seedpod' && (ancestryWeaponCriticalSpecialization(attacker.feats,attacker.level,weapon) || (attacker.hasCritSpecialization && (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged))));
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;
@@ -2277,7 +2276,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (moveMode === 'climb') {
       const ath = getEffectiveSkill(activeCombatant,'athletics')+ancestryClimbBonus(activeCombatant.heritage);
       const nat = rollD20();
-      const deg = ancestryClimbDegree(activeCombatant.heritage,evaluateDegreeOfSuccess(nat, nat + ath, 15));
+      const rolledDegree=evaluateDegreeOfSuccess(nat,nat+ath,15);
+      const deg=hasAncestryFeat(activeCombatant.feats,'Sure Feet')&&rolledDegree==='success'?'criticalSuccess':ancestryClimbDegree(activeCombatant.heritage,rolledDegree);
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -3214,7 +3214,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion'))) + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear, emotion: (spell.traits??[]).includes('emotion') });
@@ -4791,9 +4791,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond =
-              fr === 1
-                ? removeCondition(updated.conditions, 'Frightened')
-                : addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: fr - 1 });
+              ancestryFrightenedDecay(fr,updated.feats)===0 ? removeCondition(updated.conditions, 'Frightened')
+                : addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: ancestryFrightenedDecay(fr,updated.feats) });
             updated = { ...updated, conditions: nextCond };
           }
         }

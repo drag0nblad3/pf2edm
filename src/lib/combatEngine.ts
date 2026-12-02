@@ -13,6 +13,7 @@ import {
 } from '../types/pf2e';
 import { ancestryResistances, ancestrySaveDegree } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing } from './ancestryPhysical';
+import { ancestryEncumberedPenalty, hasAncestryFeat } from './ancestryFeats';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -258,6 +259,7 @@ export function applySaveFeatures(
   opts?: { fear?: boolean; emotion?: boolean }
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
+  if(degree==='success'&&(opts?.emotion||opts?.fear)&&hasAncestryFeat(c.feats,'Forlorn'))return 'criticalSuccess';
   return ancestrySaveDegree(c.heritage,degree,opts??{});
 }
 
@@ -697,7 +699,7 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? ancestryEncumberedPenalty(actor.feats) : 0));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =

@@ -37,6 +37,7 @@ import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { validAncestryBoosts } from '../lib/ancestryRules';
 import { assignAncestryFeats, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
 import { heritageCantripSpec, heritageCantripOptions, resolveHeritageCantrip, type InnateTradition } from '../lib/ancestryEffects';
+import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, bonusFeatOptions, resolveBonusFeat } from '../lib/ancestryFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -125,8 +126,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   );
   const heritageRanks=heritageSkillRanks(draft.ancestryName,draft.heritageName,draft.level,draft.heritageSkill);
   const heritageSkillKeys=Object.keys(heritageRanks) as SkillKey[];
-  const lockedSkills=new Set<SkillKey>([...baseLockedSkills,...heritageSkillKeys]);
-  const maxExtraTrainedSkills=Math.max(1,selectedClass.baseTrainedSkills+Math.max(0,liveMods.int)+heritageSkillKeys.filter(k=>baseLockedSkills.has(k)).length);
+  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,draft.ancestryName,draft.heritageName,draft.level);
+  const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
+  const loreGrants=ancestryLoreGrants(ancestryPicks,draft.level,liveMods.int);
+  const training=ancestryTrainingPlan(baseLockedSkills,heritageSkillKeys,loreGrants.flatMap(l=>l.skills));
+  const lockedSkills=training.locked;
+  const maxExtraTrainedSkills=Math.max(1,selectedClass.baseTrainedSkills+Math.max(0,liveMods.int)+training.replacements);
   const innateSpec=heritageCantripSpec(draft.ancestryName,draft.heritageName);
   const innateTradition=innateSpec?.traditions.length===1?innateSpec.traditions[0]:draft.heritageCantripTradition;
   const innateOptions=useMemo(()=>innateTradition?heritageCantripOptions(innateTradition):[],[innateTradition]);
@@ -151,6 +156,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageGeneralFeat: prev.heritageGeneralFeat,
       heritageCantrip: prev.heritageCantrip,
       heritageCantripTradition: prev.heritageCantripTradition,
+      selectedFeats: [...rec.selectedFeats,...prev.selectedFeats.filter(n=>lookupCompendiumFeat(n)?.c==='ancestry')],
+      ancestryFeatChoices: prev.ancestryFeatChoices,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -287,14 +294,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     }));
   };
 
-  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,draft.ancestryName,draft.heritageName,draft.level);
   const invalidAncestryFeats=ancestryProgress.rejected;
   const generalChoice=validHeritageGeneralFeat(draft.heritageGeneralFeat);
   const heritageFeatContext={...builderCtx,owned:new Set(builderCtx.owned)};
   if(generalChoice)heritageFeatContext.owned.delete(normalizeRulesName(generalChoice.n));
   const duplicateGeneral=generalChoice&&[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat].some(n=>normalizeRulesName(n)===normalizeRulesName(generalChoice.n));
   const heritageChoiceComplete=innateComplete&&(!skilledHuman||(!!draft.heritageSkill&&!baseLockedSkills.has(draft.heritageSkill)))&&(!versatileHuman||(!!generalChoice&&!duplicateGeneral&&checkFeatEligibility(generalChoice,heritageFeatContext,{slotLevel:1}).status!=='blocked'));
-  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete;
+  const activeAncestryChoices=ancestryChoiceKinds(ancestryPicks);
+  const bonusNames=new Set<string>();
+  const ancestryChoicesComplete=activeAncestryChoices.every(kind=>{const value=draft.ancestryFeatChoices?.[kind];const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);if(trad)return !!value&&heritageCantripOptions(trad).some(s=>s.n===value);const feat=resolveBonusFeat(kind,value,draft.className);if(!feat)return false;const key=normalizeRulesName(feat.n);if(bonusNames.has(key)||[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat,...grantedHeritageFeats,draft.heritageGeneralFeat??''].some(n=>normalizeRulesName(n)===key))return false;bonusNames.add(key);const ctx={...builderCtx,owned:new Set(builderCtx.owned)};ctx.owned.delete(key);return checkFeatEligibility(feat,ctx,{slotLevel:1}).status!=='blocked';});
+  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete;
   const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
     if (!ancestryBoostsComplete || !ancestryComplete) return;
@@ -329,7 +338,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {!ancestryBoostsComplete && 'Complete your distinct ancestry boosts in the attributes step. '}
           {invalidAncestryFeats.length > 0 && ('Remove or reorder invalid ancestry feat picks: ' + invalidAncestryFeats.join(', ') + '. ')}
           {ancestryProgress.remaining>0 && ('Choose '+ancestryProgress.remaining+' remaining ancestry feat(s) in Skills & Feats. ')}
-          {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats.'}
+          {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats. '}
+          {!ancestryChoicesComplete && 'Complete ancestry feat bonus choices in Skills & Feats.'}
         </p>
       )}
       {/* Stepper Tabs */}
@@ -727,6 +737,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
                 ))}
                 <p className="text-[11px] text-[#9CA3AF]">Use the feat browser below (Ancestry filter). Picks fill slots in order; remove and re-add to change order. Complex prerequisites and repeatable feat choices require GM review.</p>
+                {loreGrants.map(l=><p key={l.name} className="text-xs text-[#62C38E]">{l.name}: {l.skills.join(' & ')} trained; Lore proficiency +{l.profRank}. Duplicate training adds a free skill pick.</p>)}
+                {activeAncestryChoices.map(kind=>{const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);const options=trad?heritageCantripOptions(trad):bonusFeatOptions(kind,draft.className).sort((a,b)=>a.n.localeCompare(b.n));return <label key={kind} className="block text-xs">{kind} — choose {trad?trad+' cantrip':'bonus feat'}<select value={draft.ancestryFeatChoices?.[kind]??''} onChange={e=>setDraft(prev=>({...prev,ancestryFeatChoices:{...prev.ancestryFeatChoices,[kind]:e.target.value||undefined}}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Select</option>{options.map(opt=><option key={opt.n} value={opt.n}>{opt.n}</option>)}</select></label>;})}
                 {grantedHeritageFeats.length>0&&<p className="text-xs text-[#62C38E]">Heritage grants: {grantedHeritageFeats.join(', ')}</p>}
                 {innateSpec&&<div className="space-y-2 text-xs">
                   <p className="text-[#62C38E]">Innate cantrip · Charisma · at will</p>

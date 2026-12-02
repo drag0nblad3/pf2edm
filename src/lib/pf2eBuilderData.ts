@@ -26,6 +26,8 @@ import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, source
 import { ancestryKey } from './ancestryRules';
 import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, hasVoidHealing } from './ancestryPhysical';
+import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
+import { heritageCantripOptions } from './ancestryEffects';
 import { assignAncestryFeats, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
@@ -768,6 +770,7 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  ancestryFeatChoices?: AncestryChoices;
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
@@ -954,6 +957,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     }
     return classifyImportedFeat(fn, 'Class', Math.min(lvl, 2));
   });
+  const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
+  const loreGrants=ancestryLoreGrants(ancestryPicks,lvl,mods.int);
+  for(const kind of ancestryChoiceKinds(ancestryPicks)){
+    const hit=resolveBonusFeat(kind,draft.ancestryFeatChoices?.[kind],cls.name);
+    if(!hit||feats.some(f=>f.name.toLowerCase()===hit.n.toLowerCase()))continue;
+    const feat=classifyImportedFeat(hit.n,kind==='Natural Ambition'?'Class':hit.t.includes('skill')?'Skill':'General',1);
+    feat.slot='Ancestry grant: '+kind;feats.push(feat);
+  }
+  for(const lore of loreGrants){const feat=classifyImportedFeat('Additional Lore','Skill',1,lore.name);feat.id+='-'+lore.name.toLowerCase().replace(/ /g,'-');feat.slot='Ancestry grant: '+lore.source;feats.push(feat);}
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))
@@ -1067,11 +1079,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const unarmedSpecBase=unarmedProf>=8?4:unarmedProf>=6?3:2;
   const unarmedSpec=specLevel&&lvl>=specLevel?(greaterSpec&&lvl>=greaterSpec?unarmedSpecBase*2:unarmedSpecBase):0;
   const heritageWeapons=buildHeritageWeapons(anc.name,heritage.name,lvl,mods,unarmedProf,unarmedSpec,isThief);
+  // Fist is always available, without held-weapon runes.
+  const fist:WeaponAttack={id:'wpn-b-fist',name:'Fist',group:'brawling',attackBonus:Math.max(mods.str,mods.dex)+lvl+unarmedProf,damageDice:1,damageDie:cls.name==='Monk'?6:4,damageBonus:(isThief?mods.dex:mods.str)+unarmedSpec,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:['Agile','Finesse','Unarmed',...(hasAncestryFeat(ancestryPicks,'Iron Fists')?['Shove']:['Nonlethal'])]};
+  const fi=weapons.findIndex(w=>w.id===fist.id);if(fi>=0)weapons[fi]=fist;else weapons.push(fist);
   weapons.push(...heritageWeapons);
+  for(const weapon of buildAncestryFeatWeapons(ancestryPicks,lvl,mods,unarmedProf,unarmedSpec,isThief))if(!weapons.some(w=>w.name===weapon.name&&w.damageDie===weapon.damageDie&&w.damageType===weapon.damageType))weapons.push(weapon);
 
   // Skills
   const heritageRanks=heritageSkillRanks(anc.name,heritage.name,lvl,draft.heritageSkill);
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills,...Object.keys(heritageRanks) as SkillKey[]]);
+  const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],Object.keys(heritageRanks) as SkillKey[],loreGrants.flatMap(l=>l.skills));
+  const trainedSet = new Set<SkillKey>([...training.locked,...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -1140,6 +1157,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
 
   const heritageCaster=buildHeritageCaster(anc.name,heritage.name,lvl,mods,tradition&&cls.castingType?spellProf:2,draft.heritageCantripTradition,draft.heritageCantrip);
   if(heritageCaster)spellcasters.push(heritageCaster);
+  for(const kind of ancestryChoiceKinds(ancestryPicks)){const trad=ancestryChoiceTradition(kind,ancestryKey(heritage.name)==='wellspring gnome'?draft.heritageCantripTradition:undefined);const choice=draft.ancestryFeatChoices?.[kind];if(trad&&choice&&heritageCantripOptions(trad).some(s=>s.n===choice))spellcasters.push(buildAncestryCaster(kind,choice,trad,lvl,mods.cha,tradition&&cls.castingType?spellProf:2));}
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];
@@ -1188,7 +1206,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.filter(w=>!w.id.startsWith('heritage-strike-')).map((w) => w.name),
+    ...weapons.filter(w=>!w.traits.some(t=>t.toLowerCase()==='unarmed')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
@@ -1231,12 +1249,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     currentHp: maxHp,
     tempHp: 0,
     ac,
-    speedFt: Math.max(0,anc.speedFt + movement.landAdjustment + (hasFleet ? 5 : 0)),
+    speedFt: Math.max(0,anc.speedFt + movement.landAdjustment + ancestrySpeedBonus(ancestryPicks) + (hasFleet ? 5 : 0)),
     perception,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],
+    lores: [...(loreGrants.some(l=>l.name.toLowerCase()===bg.loreName.toLowerCase())?[]:[{name:bg.loreName,modifier:mods.int+lvl+2,profRank:2 as ProficiencyRank}]),...loreGrants.map(({name,modifier,profRank})=>({name,modifier,profRank}))],
     weapons,
     shield,
     spellcasters,
