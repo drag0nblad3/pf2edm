@@ -227,7 +227,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
 export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
   let b = 0;
   if (tag === 'attack' && hasCondition(c, 'Blessed')) b = Math.max(b, 1);
-  if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
+  if (tag!=='save-fear'&&hasCondition(c, 'Courageous')) b = Math.max(b, 1);
   return b;
 }
 
@@ -534,7 +534,8 @@ export function getEffectiveAC(
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
 
-  const statusPen = statusPenalty(target, 'ac');
+  const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
+  ac+=getConditionValue(target,'Lay on Hands AC');
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);

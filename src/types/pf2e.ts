@@ -114,6 +114,7 @@ export interface SpellEntry {
   saveType?: SaveKey;
   isSpellAttack?: boolean;
   damageFormula?: string;
+  damageComponents?: DamageComponent[];
   healFormula?: string;
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
@@ -471,7 +472,12 @@ export type ConditionName =
   | 'Undetected'
   | 'Unnoticed'
   | 'Encumbered'
-  | 'Climbing';
+  | 'Climbing'
+  | 'Lay on Hands AC'
+  | 'Lay on Hands Penalty'
+  | 'Soothe'
+  | 'Frostbite Weakness'
+  | 'Chilling Spray';
 
 export interface ConditionInstance {
   name: ConditionName;

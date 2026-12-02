@@ -117,6 +117,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent } from '../types/pf2e';
+import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -886,7 +887,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const { spell, actionCost } = pendingSpellCast;
     const lower = spell.name.toLowerCase();
     const baseRange =
-      lower === 'heal'
+      (lower === 'heal'||lower==='harm')
         ? actionCost === 1
           ? 5
           : 30
@@ -919,8 +920,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
-      if (mode === 'ally' && c.side !== 'pc') return false;
-      if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
+      if(['heal','harm','lay on hands'].includes(lower)) {
+        if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
+      } else {
+        if (mode === 'ally' && c.side !== 'pc') return false;
+        if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
+      }
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
       if (d > effectiveRangeFt) return false;
       const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap);
@@ -2418,7 +2423,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isImmediateNoTarget =
       spell.manualOnly || spell.targetType === 'self' ||
       spell.targetType === 'emanation' ||
-      (lower === 'heal' && cost === 3) ||
+      (['heal','harm'].includes(lower) && cost === 3) ||
       (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
       lower.includes('eidolon');
 
@@ -2495,7 +2500,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const baseRange =
-      lowerSpellName === 'heal'
+      (lowerSpellName === 'heal'||lowerSpellName==='harm')
         ? cost === 1
           ? 5
           : 30
@@ -2561,6 +2566,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if(['heal','harm','lay on hands'].includes(lowerSpellName)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3)){
+      if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
+    }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2766,66 +2774,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Variable 1/2/3-action Heal!
-    if (lowerSpellName === 'heal') {
-      const die = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
-      const rank = Math.max(1, spell.rank);
-      if (cost === 3) {
-        const amt = rollFormula(`${rank}${die}`).total;
-        const allies = combatants.filter(
-          (c) =>
-            c.side === 'pc' &&
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 30
-        );
-        spawnVfx(
-          {
-            kind: 'spell_burst',
-            fromX: activeCombatant.x,
-            fromY: activeCombatant.y,
-            toX: activeCombatant.x,
-            toY: activeCombatant.y,
-            color: '#62C38E',
-            secondaryColor: '#DCFCE7',
-            radiusFt: 30,
-          },
-          880
-        );
-        allies.forEach((a) => healCombatant(a.id, amt));
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: 'Heal (3◆ Emanation)',
-          headline: `Restored ${allies.length} Allies`,
-          highlightValue: `+${amt} HP`,
-          detail: `30-ft wave of vitality restored ${amt} HP to every ally in range.`,
-          tone: 'heal',
-        });
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: 'Heal (3◆ Emanation)',
-          detail: `Restored ${amt} HP to ${allies.length} allies within 30 ft.`,
-        });
-        return;
+    // Vitality and void spells target creature physiology, not team affiliation.
+    if(['heal','harm','lay on hands'].includes(lowerSpellName)){
+      const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
+      const area=!lay&&cost===3;
+      const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
+      const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
+      const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
+      const notes:string[]=[];
+      for(const target of targets){
+        const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
+        if(mode==='heal'){
+          const amount=lay?rank*6:base+(cost===2?rank*8:0);
+          healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
+          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+        }else if(mode==='damage'){
+          const nat=rollD20(),deg=applySaveFeatures(target,'fortitude',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(target,'fortitude'),spellDC));
+          const amount=basicDamage(base,deg);
+          if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name);
+          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
+        }
       }
-      const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const formula = cost === 2 ? `${rank}${die}+${rank * 8}` : `${rank}${die}`;
-      const amt = rollFormula(formula).total;
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt);
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: `Heal (${cost}◆)`,
-        headline: `Healed ${target.name}`,
-        highlightValue: `+${amt} HP`,
-        detail: `Restored ${amt} HP (${formula}).`,
-        tone: 'heal',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: `Heal (${cost}◆)`,
-        detail: `Restored ${amt} HP to ${target.name}.`,
-      });
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')||'No eligible creatures.'});
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:spell.name+' resolved',detail:notes.join(' · ')||'No eligible creatures.',tone:'heal'});
       return;
     }
 
@@ -2876,6 +2848,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const amt = rollFormula(spell.healFormula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
+      if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
       showResultBanner({
         actorName: activeCombatant.name,
         actionName: spell.name,
@@ -3187,7 +3160,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const sharedBaseDamage = spell.damageFormula ? rollFormula(spell.damageFormula).total : 0;
+    const spellPackets=spell.damageComponents?.map(d=>({amount:rollFormula(d.formula).total,type:d.type}))??(spell.damageFormula?[{amount:rollFormula(spell.damageFormula).total,type:spell.damageType??'force'}]:[]);
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
@@ -3195,7 +3168,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const mental=(spell.traits??[]).includes('mental');
+      if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
+      const saveBonus=Math.max(isFear?statusBonus(foe,'save-fear'):0,mental?getConditionValue(foe,'Soothe'):0);
+      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + saveBonus;
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
@@ -3217,14 +3193,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (spell.damageFormula) {
-        const base = targets.length > 1 ? sharedBaseDamage : rollFormula(spell.damageFormula).total;
-        const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
+        const packets=scaleBasicPackets(spellPackets,deg);
+        const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         totalDamageDealt += dmg;
-        if (dmg > 0) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name);
+        const persistent=deg==='criticalFailure'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+        if (dmg > 0 || persistent) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name,{packets,persistent});
         else spawnFloat(foe.x, foe.y, 'SAVED!', 'miss');
         summaryParts.push(`${foe.name}: ${degreeLabel(deg)} (${dmg} dmg)`);
       }
 
+      if(lowerSpellName==='frostbite'&&deg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frostbite Weakness',value:spellRankFor(spell,activeCombatant),durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+      if(lowerSpellName==='chilling spray'&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Chilling Spray',value:deg==='criticalFailure'?10:5,durationRounds:2})}:c));
       if (spell.conditionApplied) {
         const shouldApply = spell.conditionApplied.onCriticalFailureOnly ? deg === 'criticalFailure' :
           deg === 'failure' || deg === 'criticalFailure' || (deg === 'success' && spell.conditionApplied.onSuccess);
@@ -3237,11 +3216,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 : deg === 'failure'
                 ? 2
                 : 1
-              : lowerSpellName === 'slow' && deg === 'criticalFailure' ? 2 : spell.conditionApplied.value ?? 1;
+              : (lowerSpellName === 'slow'||lowerSpellName==='evil eye') && deg === 'criticalFailure' ? 2 : spell.conditionApplied.value ?? 1;
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, durationRounds: lowerSpellName === 'slow' && deg === 'success' ? 1 : spell.conditionApplied!.durationRounds }, c.hasBravery) }
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, durationRounds: lowerSpellName === 'slow' && deg === 'success' ? 1 : spell.conditionApplied!.durationRounds, expiresOnId:lowerSpellName==='void warp'?activeCombatant.id:undefined }, c.hasBravery) }
                 : c
             )
           );
