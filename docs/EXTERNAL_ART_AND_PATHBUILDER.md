@@ -18,4 +18,4 @@ The parser retains the original raw build and source level in pathbuilderBluepri
 
 ## Remaining backend
 
-The optional Gemini rules-resolver endpoint and the optional Pathbuilder ID proxy are still present. This change removes the live portrait generation endpoint only. Static deployment remains a separate task.
+Only the optional Pathbuilder ID proxy remains. AI-authored sessions, rules and art are exchanged through explicit export/import or repository asset updates, never live AI API calls.

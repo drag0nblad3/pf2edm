@@ -1,6 +1,6 @@
 # Installing Wayfinder Chronicle
 
-Wayfinder Chronicle is a Progressive Web App (PWA). No APK is required. Deploy the full Express application at an HTTPS origin (root path) so the Pathbuilder proxy and optional Gemini-backed features remain available.
+Wayfinder Chronicle is a Progressive Web App (PWA). No APK is required. The static PWA runs on GitHub Pages without an application server or AI credentials. Optionally deploy Express to enable the Pathbuilder ID proxy.
 
 ## Production build
 
@@ -13,9 +13,9 @@ bun run build
 NODE_ENV=production PORT=3000 bun run start
 ```
 
-Host the server behind HTTPS. Configure `GEMINI_API_KEY` as a server-side secret if AI features are needed; never include it in the frontend or build artifact. AI Studio/Cloud Run can provide this environment. Static hosting alone does not provide the Express API routes.
+If using the optional server, host it behind HTTPS. Static hosting does not provide the Pathbuilder ID proxy; pasted or uploaded Pathbuilder JSON works without it.
 
-The **Build installable web app** GitHub Actions workflow type-checks, builds and checks the PWA assets and production server. It uploads the static build as an artifact, not as a complete backend or public deployment.
+The **Build installable web app** GitHub Actions workflow type-checks, builds and checks the PWA assets and production server. It uploads the static build as an artifact and deploys main to GitHub Pages.
 
 ## Android
 
