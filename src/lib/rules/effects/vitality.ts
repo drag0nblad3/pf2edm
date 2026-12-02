@@ -1,0 +1,61 @@
+import type { SaveDegree } from './afflictions';
+export interface Vitality {
+  hp: number;
+  maxHp: number;
+  temporaryHp: number;
+  temporarySource?: string;
+  dying: number;
+  wounded: number;
+  doomed: number;
+  drained: number;
+  dead: boolean;
+}
+function amount(n:number) { if (!Number.isSafeInteger(n)||n<0) throw new Error('Invalid vitality amount'); return n; }
+export function deathThreshold(v:Vitality, base=4) { return Math.max(1,base-v.doomed); }
+function checkDeath(v:Vitality, base=4):Vitality {
+  return v.dying>=deathThreshold(v,base) || v.doomed>=base ? {...v,dead:true} : v;
+}
+/** Temporary HP never stacks. A caller chooses whether to replace a pool;
+ * default keeps the greater amount. Source expiry only removes its own pool. */
+export function grantTemporaryHp(v:Vitality, hp:number, source:string, replace=hp>v.temporaryHp):Vitality {
+  amount(hp); return replace ? {...v,temporaryHp:hp,temporarySource:source}:v;
+}
+export function expireTemporaryHp(v:Vitality, source:string):Vitality {
+  return v.temporarySource===source?{...v,temporaryHp:0,temporarySource:undefined}:v;
+}
+/** Apply already-mitigated damage. Death/dying policy for ordinary NPCs,
+ * nonlethal damage and special death effects belongs to caller. */
+export function loseHp(v:Vitality, damage:number, critical=false, lethal=true, baseDeath=4):Vitality {
+  amount(damage);
+  if(v.dead||damage===0)return v;
+  const absorbed=Math.min(v.temporaryHp,damage), loss=damage-absorbed;
+  const next={...v,temporaryHp:v.temporaryHp-absorbed,hp:Math.max(0,v.hp-loss)};
+  if(loss===0||next.hp>0)return next;
+  if(v.dying>0) return checkDeath({...next,dying:v.dying+(critical?2:1)},baseDeath);
+  if(!lethal)return next;
+  return checkDeath({...next,dying:(critical?2:1)+v.wounded},baseDeath);
+}
+export function recoveryDC(v:Vitality):number|null {return v.dead||v.dying===0?null:10+v.dying;}
+export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4):Vitality {
+  if(v.dead||v.dying===0)return v;
+  const delta=degree==='criticalSuccess'?-2:degree==='success'?-1:degree==='failure'?1:2;
+  const dying=Math.max(0,v.dying+delta);
+  return checkDeath({...v,dying,wounded:v.wounded+Number(dying===0)},baseDeath);
+}
+export function healHp(v:Vitality, healing:number):Vitality {
+  amount(healing);if(v.dead||healing===0)return v;
+  const hp=Math.min(v.maxHp,v.hp+healing);
+  const recovered=hp>0&&v.dying>0;
+  return {...v,hp,dying:recovered?0:v.dying,wounded:v.wounded+Number(recovered)};
+}
+/** Increasing drained lowers current and maximum HP by level per increase;
+ * reducing drained restores maximum only. This is HP loss, not damage. */
+export function setDrained(v:Vitality, value:number, level:number):Vitality {
+  amount(value);amount(level);
+  const delta=(value-v.drained)*Math.max(1,level);
+  const maxHp=Math.max(0,v.maxHp-delta);
+  return {...v,drained:value,maxHp,hp:Math.min(maxHp,Math.max(0,v.hp-Math.max(0,delta)))};
+}
+export function setDoomed(v:Vitality,value:number,baseDeath=4):Vitality {
+  amount(value);return checkDeath({...v,doomed:value},baseDeath);
+}

@@ -31,3 +31,7 @@ Not complete: affliction stages/onset/exposure and virulent recovery; grabbed fl
 Focused fixtures: `bun tests/rules-effects.test.ts` (same standalone convention as existing tests). The connector cannot execute repository commands; local checkout unavailable. CI or local execution is required before merge.
 
 Rules references: Player Core Conditions and Gaining and Losing Actions (https://marketplace.roll20.net/compendium/pf2/List%20of%20Conditions); Paizo official FAQ and errata (https://paizo.com/pathfinder/faq). Verify current errata during integration.
+
+## Wave 2 additions
+
+Affliction lifecycle, vitality and stance primitives now exist with separate focused fixtures (`bun tests/rules-effects-lifecycle.test.ts`). The affliction caller must process overdue boundaries chronologically, not skip directly to a late timestamp; stage effect IDs are declarations, and actual application is delegated to the resolver. Poison re-exposure and virulent saves need RAW verification, including interval behavior and same-stage effects. Vitality does not determine unconsciousness, initiative changes, massive damage, special death thresholds, wounded removal, or ordinary NPC death policy; drained reaching zero HP requires caller handling. Stance requirements, unconsciousness and encounter end must be dispatched by E/H. No runtime integration or test execution yet. The earlier outstanding list describes wave 1 and is partially superseded by these additions.
