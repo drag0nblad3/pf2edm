@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -432,7 +432,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
-  const [storedCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  const [storedCombatants, setStoredCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  const setCombatants = (update: React.SetStateAction<Combatant[]>) => setStoredCombatants(prev=>pruneClassFeatConditions(typeof update==='function'?update(prev):update,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)));
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
     if(c.defeated)return c;
@@ -1535,6 +1536,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       halfPrecisionOnFail?: boolean;
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
+      snaggingStrike?: boolean;
+      quickDrawStrike?: boolean;
       priorExactingMap?: number;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
@@ -1716,7 +1719,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push('-2 Volley');
     }
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
-    if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
+    if (weapon.isRanged && ((options?.actionCost ?? 1) > 0 || options?.quickDrawStrike)) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack');
     }
 
@@ -2165,6 +2168,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         })
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
+    }
+    if(options?.snaggingStrike){
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',sourceId:attacker.id,snaggingStrike:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'})}:c));
+      extraNote+=' Target is off-guard while within hand reach.';
     }
     const exploitForStrike=attacker.exploitedVulnerability?.targetId===target.id?attacker.exploitedVulnerability:undefined;
     const effectiveStrikeDamage=options?.frightenOnHit||options?.autoTripOnHit?resolveDamagePackets(target,damagePackets,exploitForStrike).total:0;
@@ -3440,6 +3447,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
+  const quickDrawWeapon=(weapon:WeaponAttack)=>{
+    const a=activeCombatant,t=selectedTarget;
+    if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||a.finisherUsed||cannotAct(a)||!canPay(a,1)||hasCondition(a,'Restrained')||a.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2)||!a.feats?.some(f=>f.name.toLowerCase()==='quick draw'))return;
+    if(a.devisedTargetId===t.id&&(a.stratagemMode==='skill'||a.stratagemMode==='pending'))return;
+    const next=equipWeapon(a,weapon,true);
+    if(!next||!weaponReady({...a,...next},weapon)||weapon.reload>0&&weapon.loaded===false)return;
+    const dist=getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt);
+    if(dist>(weapon.isRanged?(weapon.rangeIncrementFt??60)*6:weapon.reachFt)||checkLineAndCover(a.x,a.y,t.x,t.y,tileMap).blocked)return;
+    spendActions(a.id,1);
+    if(hasCondition(a,'Grabbed')&&rollD20()<5){pushLog({actorName:a.name,side:'pc',action:'Quick Draw',detail:'Failed Grabbed flat check.'});return;}
+    triggerReactiveStrikes(a,a,'Quick Draw Interact');
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,...next}:c));
+    executeStrike({...a,...next},t,weapon,{actionCost:0,quickDrawStrike:true,labelOverride:'Quick Draw — '+weapon.name});
+  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -3460,6 +3481,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='dueling_parry'){
+      if(!canPay(activeCombatant,1)||!canDuelingParry(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a single one-handed melee weapon and a free hand.'});return;}
+      spendActions(activeCombatant.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Dueling Parry',durationRounds:1,expiresAt:'start'})}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'+2 circumstance AC until next turn while requirements remain met.'});return;
+    }
+    if(key==='quick_draw'){setActionTab('strikes');pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Select Quick Draw beside a stowed weapon.'});return;}
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.finisherUsed) return;
       if(activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
@@ -3542,7 +3570,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['snagging_strike','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3557,7 +3585,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       return true;
     };
-    if(key==='exacting_strike') {
+    if(key==='snagging_strike'){
+      const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
+      const weapon=snaggingWeapon(activeCombatant,distance);
+      if(!weapon||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a free hand, a ready attack, and a target within hand reach.'});return;}
+      executeStrike(activeCombatant,target,weapon,{actionCost:1,snaggingStrike:true,labelOverride:'Snagging Strike'});
+    } else if(key==='exacting_strike') {
       if(activeCombatant.attacksThisTurn<1||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn and one action.'});return;}
       const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
       const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&(!w.isRanged||w.reload===0||w.loaded!==false)&&distance<=(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt));
@@ -3743,7 +3776,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
         const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
+        const seekRoll = rollSecretCheck(getEffectivePerception(activeCombatant,true), stealthDC);
         const { degree } = seekRoll;
         seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
@@ -4215,6 +4248,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     vsId: activeCombatant.id,
                     consumeOnAttack: deg !== 'criticalSuccess',
                     attackScope: 'melee',
+                    distractingFeint: activeCombatant.feats?.some(f=>f.name.toLowerCase()==='distracting feint'),
                     durationRounds: deg === 'criticalSuccess' ? 2 : 1,
                     expiresOnId: activeCombatant.id,
                     expiresAt: 'end',
@@ -7044,6 +7078,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     </span>
                                   </button>
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
+                                  {!held&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='quick draw')&&<button type="button" disabled={!canPay(activeCombatant,1)||!selectedTarget||selectedTarget.side!=='enemy'||needsReload||activeCombatant.finisherUsed||availableHands(activeCombatant)<weaponHands(w)} onClick={()=>quickDrawWeapon(w)} className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40">Quick Draw (1◆)</button>}
                                   {needsReload && (
                                     <button
                                       type="button"
