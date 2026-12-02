@@ -1,3 +1,4 @@
+import { maxMeleeReach, firstMeleeInReach, oppositeSquareEdges } from './enemyThreat.mjs';
 import {
   CharacterSheet,
   Combatant,
@@ -421,8 +422,13 @@ export function getTargetVisibilityState(
 /**
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
  */
-function tinyHasReach(c: Combatant): boolean {
-  return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
+function flankingReach(c: Combatant): number {
+  // Legacy PC/companion Tiny weapons may still carry a default 5-ft reach.
+  // Published enemies have explicit projected Strike reach; retain the legacy
+  // Tiny guard until shared-square occupancy/default reach is implemented.
+  if ((c.size === 'Tiny' || c.creatureSize === 'tiny') &&
+      !c.weapons.some(w => !w.isRanged && w.reachFt > 0 && (w.reachFt >= 10 || w.traits.some(t => /^reach(?:-|$)/i.test(t))))) return -1;
+  return maxMeleeReach(c.weapons);
 }
 
 export function isFlankedBy(
@@ -430,45 +436,14 @@ export function isFlankedBy(
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
-  if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
-
-  const allies = allCombatants.filter(
-    (c) =>
-      c.side === attacker.side &&
-      c.id !== attacker.id &&
-      (c.size !== 'Tiny' || tinyHasReach(c)) &&
-      !cannotAct(c) &&
-      !hasCondition(c, 'Restrained') &&
-      c.weapons.some((w) => !w.isRanged)
-  );
-
-  const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
-  const attackerReach = attackerMelee?.reachFt ?? 5;
-  if (getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt) > attackerReach) {
-    return false;
-  }
-
-  // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
-  if (attacker.hasGangUp) {
-    return allies.some((ally) => {
-      const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-      return getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) <= allyReach;
-    });
-  }
-
-  const dxA = Math.sign(attacker.x - target.x);
-  const dyA = Math.sign(attacker.y - target.y);
-
-  return allies.some((ally) => {
-    const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-    if (getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) > allyReach) {
-      return false;
-    }
-    const dxB = Math.sign(ally.x - target.x);
-    const dyB = Math.sign(ally.y - target.y);
-    return dxA === -dxB && dyA === -dyB;
-  });
+  const threatening = (c: Combatant) => {
+    const reach = flankingReach(c);
+    return c.id !== target.id && !cannotAct(c) && !hasCondition(c, 'Restrained') && reach > 0 &&
+      getPf2eDistanceFt3D(c.x, c.y, c.zFt, target.x, target.y, target.zFt) <= reach;
+  };
+  if (!threatening(attacker)) return false;
+  const allies = allCombatants.filter(c => c.id !== attacker.id && c.side === attacker.side && threatening(c));
+  return allies.some(ally => attacker.hasGangUp || oppositeSquareEdges(attacker, ally, target));
 }
 
 /** Creatures standing between attacker and target give lesser cover (+1). */
@@ -501,11 +476,11 @@ function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[
 }
 
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], allowFlanking = true): {
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  const flanked = attacker && allowFlanking ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
     (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
   );
@@ -537,7 +512,7 @@ export function getEffectiveAC(
     breakdown.push(`-${statusPen} Status`);
   }
 
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, !opts?.ranged && !opts?.area);
 
   if (isOffGuard) {
     ac -= 2;
@@ -1609,12 +1584,8 @@ export function decideEnemyAction(
 
   // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
-    const meleeWep = enemy.weapons.find((w) => !w.isRanged);
-    const hasMeleeTarget =
-      meleeWep &&
-      livePcs.some(
-        (pc) => getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWep.reachFt
-      );
+    const hasMeleeTarget = livePcs.some(pc => firstMeleeInReach(enemy.weapons,
+      getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt)) !== undefined);
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
       if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
     }
@@ -1667,7 +1638,7 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
+  const meleeReach = maxMeleeReach(enemy.weapons);
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.maxRangeFt ?? (rangedWeapon.rangeIncrementFt ?? 60) * 6) : 0;
@@ -1692,17 +1663,17 @@ export function decideEnemyAction(
     }
   }
 
-  // Melee strike if within reach
-  if (meleeWeapon) {
-    const inReach = sortedByDist.filter(
-      (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt
-    );
-    if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
-      const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
-      const target = flankedTarget ?? inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
-      return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
-    }
+  // Preserve the published weapon order among legal Strikes, but don't discard
+  // a longer-reach weapon simply because the first melee weapon cannot reach.
+  if (meleeReach >= 0 && enemy.attacksThisTurn < 2) {
+    const inReach = sortedByDist.flatMap(pc => {
+      const distance = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
+      const weapon = firstMeleeInReach(enemy.weapons, distance);
+      return weapon && !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked ? [{pc, weapon}] : [];
+    });
+    const selected = inReach.find(({pc}) => isFlankedBy(pc, enemy, allCombatants)) ??
+      inReach.sort((a,b) => a.pc.currentHp-b.pc.currentHp)[0];
+    if (selected) return {type:'strike',targetId:selected.pc.id,weapon:selected.weapon};
   }
 
   // Reload ranged weapon even if repositioning or preparing for next round
@@ -1714,7 +1685,7 @@ export function decideEnemyAction(
   const reachable = computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
-    const reach = meleeWeapon?.reachFt ?? 5;
+    const reach = meleeReach >= 0 ? meleeReach : 5;
 
     for (const [k] of reachable.entries()) {
       const [cx, cy] = k.split(',').map(Number);
