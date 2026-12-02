@@ -308,6 +308,17 @@ export function energySpellHealing(base: number, rank: number, cost: 1 | 2 | 3):
 /** Resolve the selected casting activity before targeting, previewing or spending. */
 export function spellForActions(spell: SpellEntry, cost: 1 | 2 | 3): SpellEntry {
   const name=spell.name.toLowerCase();
+  if (name==='gravitational pull') {
+    const distance=cost===2?20:10;
+    return {...spell,targetType:cost===3?'multiEnemy':'singleEnemy',maxTargets:cost===3?5:1,rangeFt:30,
+      traits:[...new Set([...(spell.traits ?? []),...(cost>1?['concentrate']:[])])],
+      savePullFt:{failure:distance,criticalFailure:distance},saveEffects:{criticalFailure:[{name:'Prone'}]}};
+  }
+  if (name==='kinetic ram') {
+    return {...spell,targetType:cost===3?'emanation':'singleEnemy',rangeFt:cost===1?15:cost===2?30:5,areaRadiusFt:cost===3?5:undefined,
+      savePushFt:{failure:cost===2?20:10,criticalFailure:20},
+      ...(cost===2?{damageFormula:'1d6',damageType:'bludgeoning',saveDamage:{criticalSuccess:0,success:0,failure:0,criticalFailure:1},saveEffects:{criticalFailure:[{name:'Prone'}]}}:{})};
+  }
   if (name==='concordant choir') {
     const traits=[...new Set([...(spell.traits ?? []),...(cost>1?['manipulate']:[])])];
     return {...spell, traits, targetType:cost===1?'singleEnemy':cost===2?'aoeBurst':'emanation',
