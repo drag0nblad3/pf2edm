@@ -213,7 +213,7 @@ export function featFromCompendium(
       ? {
           actions: actions as 1 | 2 | 3 | 'reaction' | 'free',
           rollType: 'none',
-          notes: `${hit.tr ? `Trigger: ${hit.tr} ` : ''}${summary}`,
+          notes: `Manual adjudication (no automated effect). ${hit.tr ? `Trigger: ${hit.tr} ` : ''}${summary}`,
         }
       : undefined,
     ruleStatus: 'resolved',
@@ -367,6 +367,9 @@ export function spellFromCompendium(
     description,
     sourceBook: hit.src,
     ruleStatus: 'resolved',
+    // Generic conversion is not a faithful execution for arbitrary targets, non-basic saves,
+    // variable casting times, or damage components the combat engine cannot represent.
+    manualOnly: (!damageFormula && !healFormula) || Boolean(hit.sv && !hit.b) || (hit.dm?.length ?? 0) > 1 || Boolean(hit.dm?.some(d => d.m)) || spellActions(hit.a) === 'variable' || spellActions(hit.a) === 'reaction' || spellActions(hit.a) === 'free',
     traits,
   };
 }

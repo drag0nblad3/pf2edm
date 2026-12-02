@@ -2407,6 +2407,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? heightenSpell(option.spell, rank)
         : option.spell
       : (spellOrOption as SpellEntry);
+    if (spell.manualOnly) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Use adjudication to apply effects and account for actions/resources.' });
+      return;
+    }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (activeActionsRemaining < cost) return;
 
@@ -3222,10 +3226,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (spell.conditionApplied) {
-        const shouldApply =
-          deg === 'failure' ||
-          deg === 'criticalFailure' ||
-          (deg === 'success' && spell.conditionApplied.onSuccess);
+        const shouldApply = spell.conditionApplied.onCriticalFailureOnly ? deg === 'criticalFailure' :
+          deg === 'failure' || deg === 'criticalFailure' || (deg === 'success' && spell.conditionApplied.onSuccess);
         if (shouldApply) {
           // Use the spell's own values; only Fear (1/2/3) scales by degree here.
           const val =
@@ -3235,11 +3237,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 : deg === 'failure'
                 ? 2
                 : 1
-              : spell.conditionApplied.value ?? 1;
+              : lowerSpellName === 'slow' && deg === 'criticalFailure' ? 2 : spell.conditionApplied.value ?? 1;
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, durationRounds: lowerSpellName === 'slow' && deg === 'success' ? 1 : spell.conditionApplied!.durationRounds }, c.hasBravery) }
                 : c
             )
           );
@@ -3284,7 +3286,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const key = feat.combatActionKey;
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged) ?? activeCombatant.weapons[0];
-    const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged) ?? activeCombatant.weapons[0];
+    const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0);
 
     if (key === 'sudden_charge') {
       if (activeActionsRemaining < 2) return;
@@ -3362,13 +3364,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if (key === 'custom_active' && feat.customRule?.rollType === 'none' && !feat.customRule.damageFormula && !feat.customRule.conditionName) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Manual adjudication: '+(feat.rulesText ?? feat.customRule.notes) });
+      return;
+    }
     if (!target) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Tap an enemy token on the Flip-Mat first.' });
       return;
     }
 
     if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
-      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: 1, mapIncrement: 2, labelOverride: 'Vicious Swing' });
+      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' });
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
       const melee = activeCombatant.weapons.filter((w) => !w.isRanged);
@@ -3395,7 +3401,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1);
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, huntedPreyId: target.id } : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hunt Prey (1◆)', detail: `Designated ${target.name} as Hunted Prey!` });
+    } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && feat.name.toLowerCase() === 'twin takedown') {
+      const melee = activeCombatant.weapons.filter(w => !w.isRanged && !w.traits.includes('unarmed'));
+      if (melee.length < 2 || target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Requires two melee weapons and your hunted prey.' }); return; }
+      executeStrike(activeCombatant, target, melee[0], { actionCost: 1, labelOverride: 'Twin Takedown (1st)' });
+      executeStrike(activeCombatant, target, melee[1], { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Twin Takedown (2nd)' });
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && rangedWpn) {
+      if (target.id !== activeCombatant.huntedPreyId) { pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Select your hunted prey.' }); return; }
       executeStrike(activeCombatant, target, rangedWpn, { actionCost: 1, labelOverride: 'Hunted Shot (1st)' });
       executeStrike(activeCombatant, target, rangedWpn, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Hunted Shot (2nd)' });
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1 && meleeWpn) {
@@ -3411,7 +3423,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       // Spellstrike: cast a real damaging spell (1-2 actions) through a melee Strike. Prefers the highest free slot, else a cantrip.
       const opts = buildCastOptions(activeCombatant)
-        .filter((o) => o.usable && o.kind !== 'focus' && o.spell.damageFormula && (o.spell.actions === 1 || o.spell.actions === 2))
+        .filter((o) => o.usable && !o.spell.manualOnly && o.kind !== 'focus' && o.spell.damageFormula && (o.spell.actions === 1 || o.spell.actions === 2))
         .sort((a, b) => (b.defaultRank ?? b.spell.rank) - (a.defaultRank ?? a.spell.rank));
       const pick = opts[0];
       if (!pick) {
