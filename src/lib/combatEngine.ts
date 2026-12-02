@@ -1,4 +1,4 @@
-import { crawlDistance } from './skillMobility';
+import { crawlDistance, climbDistance, climbCells, combatClimber } from './skillMobility';
 import { scoutInitiativeBonus, personalInitiativeBonus, explorationPerception, followExpertStealth } from './skillExploration';
 import { sheetSkillModifier } from './skillRecovery';
 import { bonMotPenalty } from './skillSocial';
@@ -524,7 +524,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
     hasCondition(target, 'Restrained') ||
     hasCondition(target, 'Unconscious') ||
     hasCondition(target, 'Paralyzed') ||
-    hasCondition(target, 'Climbing');
+    (hasCondition(target, 'Climbing') && !combatClimber(target));
   return { offGuard, flanked };
 }
 
@@ -696,6 +696,7 @@ export function computeReachableCells(
     return new Map();
   }
 
+  if (mode === 'climb') return climbCells(actor, customSpeedFt ?? climbDistance(actor,'criticalSuccess'), encounter.gridWidth,encounter.gridHeight,tileMap,allCombatants);
   if (mode === 'crawl' && !hasCondition(actor,'Prone')) return new Map();
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
@@ -707,8 +708,6 @@ export function computeReachableCells(
       ? crawlDistance(actor)
       : mode === 'step'
       ? 5
-      : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();
@@ -759,7 +758,7 @@ export function computeReachableCells(
       const deltaZ = nextElev - currElev;
 
       // Elevation check (2.5-ft granular rules!)
-      if (!isFlying && mode !== 'climb') {
+      if (!isFlying) {
         if (deltaZ > 5) continue; // > 5 ft requires Climb or Fly!
       }
       if (mode === 'crawl' && deltaZ !== 0) continue;
