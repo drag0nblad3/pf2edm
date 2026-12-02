@@ -437,6 +437,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
   });
   // In-game time since the session began (a session starts after daily preparations)
+  const [useExplorationAssurance, setUseExplorationAssurance] = useState(false);
   const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
   const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(null);
   const [confirmDailyRest, setConfirmDailyRest] = useState(false);
@@ -684,9 +685,18 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 
   const effectiveSheetSkill = (pc: CharacterSheet, skill: SkillKey) => sheetSkillModifier(pc, skill, partyConditions[pc.id] ?? []);
+  const sceneAssurance = (pc: CharacterSheet, skill: SkillKey) => useExplorationAssurance ? sheetAssurance(pc, skill) : undefined;
+  const sceneSkillValue = (pc: CharacterSheet, skill: SkillKey) => sceneAssurance(pc, skill) ?? 10.5 + effectiveSheetSkill(pc, skill);
+  const sceneSkillLabel = (pc: CharacterSheet | undefined, skill: SkillKey | undefined, mod: number) => pc && skill && sceneAssurance(pc, skill) !== undefined ? `Assurance ${sceneAssurance(pc, skill)}` : formatMod(mod);
+  const resolveSceneCheck = (pc: CharacterSheet, skill: SkillKey, dc: number) => {
+    const fixed = sceneAssurance(pc,skill);
+    if (fixed !== undefined) { const degree = evaluateDegreeOfSuccess(10,fixed,dc); return { total: fixed, degree, assured: true, gmDetail: `Assurance ${fixed} vs DC ${dc} → ${degreeLabel(degree)}` }; }
+    const roll = rollSecretCheck(effectiveSheetSkill(pc,skill),dc);
+    return { total: roll.total, degree: roll.degree, assured: false, gmDetail: formatSecretRollText(roll) };
+  };
   const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
     if (isAutoBest) {
-      if (skill) return [...party].sort((a, b) => effectiveSheetSkill(b, skill) - effectiveSheetSkill(a, skill))[0];
+      if (skill) return [...party].sort((a, b) => sceneSkillValue(b, skill) - sceneSkillValue(a, skill))[0];
       if (bgKeyword) {
         const kw = bgKeyword.toLowerCase();
         const match = party.find((pc) =>
@@ -1107,11 +1117,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let succeeded = true;
 
     if (hs.skill && hs.dc) {
-      const mod = effectiveSheetSkill(actor, hs.skill);
+      const check = resolveSceneCheck(actor, hs.skill, hs.dc);
       if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, hs.dc);
-        const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${hs.skill}: ${formatSecretRollText(secretRoll)}${
+        const { degree } = check;
+        const gmLine = `${actor.name} · ${hs.skill}: ${check.gmDetail}${
           degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
         }`;
         setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
@@ -1123,8 +1132,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           hs.outcomes.failure ||
           hs.outcomes.success;
       } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, hs.dc);
+        const deg = check.degree;
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -1132,7 +1140,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
           hs.outcomes.failure ||
           hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${hs.skill} vs DC ${hs.dc}, ${degreeLabel(deg)}): ${narrative}`;
+        resultText = `${actor.name} ${check.assured ? 'used Assurance:' : 'rolled'} ${check.total} (${hs.skill} vs DC ${hs.dc}, ${degreeLabel(deg)}): ${narrative}`;
       }
     }
 
@@ -1180,11 +1188,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let gmDetail: string | undefined;
 
     if (opt.skill && opt.dc) {
-      const mod = effectiveSheetSkill(actor, opt.skill);
+      const check = resolveSceneCheck(actor, opt.skill, opt.dc);
       if (opt.isSecret) {
-        const secretRoll = rollSecretCheck(mod, opt.dc);
-        const { degree } = secretRoll;
-        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
+        const { degree } = check;
+        gmDetail = `${actor.name} · ${opt.skill}: ${check.gmDetail}${
           degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
         }`;
         succeeded = degree === 'success' || degree === 'criticalSuccess';
@@ -1195,8 +1202,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           opt.outcomes.failure ||
           opt.outcomes.success;
       } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, opt.dc);
+        const deg = check.degree;
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
@@ -1204,7 +1210,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           (deg === 'criticalFailure' && opt.outcomes.criticalFailure) ||
           opt.outcomes.failure ||
           opt.outcomes.success;
-        text = `[${actor.name}: ${opt.skill} ${nat + mod} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
+        text = `[${actor.name}: ${opt.skill} ${check.assured ? 'Assurance ' : ''}${check.total} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
       }
     }
 
@@ -2123,6 +2129,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 ))}
               </div>
 
+              {party.some(p => p.feats?.some(f => /^assurance\b/i.test(f.name))) && <label className="flex items-center gap-2 text-xs text-[#B4BAC6]"><input type="checkbox" checked={useExplorationAssurance} onChange={e => setUseExplorationAssurance(e.target.checked)} /> Use Assurance when available</label>}
               <div className="space-y-2">
                 {currentNode.hotspots.map((hs) => {
                   const res = hotspotResults[hs.id];
@@ -2134,7 +2141,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       {...longPressProps(() => ({
                         title: hs.label,
                         subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
-                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
+                        badge: hs.skill ? `${sceneSkillLabel(actor, hs.skill, mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
                         accent: res ? 'green' : 'gold',
                         stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${hs.dc ?? '—'}`, dmOnly: true }] : undefined,
                         sections: [
@@ -2156,7 +2163,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >
                             {hs.skill
-                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
+                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${sceneSkillLabel(actor, hs.skill, mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {hs.dc}]</span>}
                           </button>
@@ -2557,6 +2564,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       ))}
                     </div>
 
+                    {party.some(p => p.feats?.some(f => /^assurance\b/i.test(f.name))) && <label className="flex items-center gap-2 text-xs text-[#B4BAC6]"><input type="checkbox" checked={useExplorationAssurance} onChange={e => setUseExplorationAssurance(e.target.checked)} /> Use Assurance when available</label>}
                     <div className="space-y-1.5">
                       {remainingOptions.map((opt) => {
                         const actor = resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword);
@@ -2575,13 +2583,13 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             {...longPressProps(() => ({
                               title: opt.label,
                               subtitle: `${activeTurn.speakerName}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
-                              badge: opt.skill ? formatMod(mod) : opt.concludesConversation ? 'Conclude' : 'Free',
+                              badge: opt.skill ? sceneSkillLabel(actor, opt.skill, mod) : opt.concludesConversation ? 'Conclude' : 'Free',
                               accent: 'gold',
                               stats: [
                                 { label: 'Speaker', value: actor?.name ?? 'Party' },
                                 ...(opt.skill
                                   ? [
-                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
+                                      { label: 'Skill', value: `${opt.skill} ${sceneSkillLabel(actor, opt.skill, mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
                                       ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
@@ -2592,8 +2600,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                                   heading: 'Dialogue Option',
                                   body: opt.skill
                                     ? opt.isSecret
-                                      ? `Secret ${opt.skill} check rolled by ${actor?.name ?? 'agent'} (${formatMod(mod)}).`
-                                      : `Open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                      ? `Secret ${opt.skill} check rolled by ${actor?.name ?? 'agent'} (${sceneSkillLabel(actor, opt.skill, mod)}).`
+                                      : `Open ${opt.skill} check (${sceneSkillLabel(actor, opt.skill, mod)}) against DC ${opt.dc}.`
                                     : 'Direct dialogue reply with no roll required.',
                                 },
                                 ...(bgMatch
@@ -2643,7 +2651,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             {opt.skill && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest && actor ? `${actor.name} · ` : ''}
-                                {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {opt.isSecret ? `${opt.skill} (${sceneSkillLabel(actor, opt.skill, mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
                                 )}
