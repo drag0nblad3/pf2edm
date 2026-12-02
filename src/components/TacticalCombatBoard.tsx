@@ -1435,7 +1435,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const spendActions = (actorId: string, cost: number, addAttacks = 0, kind:PlayerActionKind='ordinary',preserveSpellshape=false) => {
     if(cost>0&&!preserveSpellshape&&actorId===activeCombatant?.id)setSpellshape(null);
-    if(cost>0&&actorId===activeCombatant?.id)setBrutishShoveChoice(null);setSharedStratagemChoice(null);
+    if(cost>0&&actorId===activeCombatant?.id){setBrutishShoveChoice(null);setSharedStratagemChoice(null);}
     setCombatants((prev) => {
       const actor = prev.find((c) => c.id === actorId);
       if (!actor) return prev;
@@ -2747,7 +2747,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const effectiveRange=shapedRange(spell,baseRange,spellshape);
     const effectiveArea=widenedArea(spell,spellshape,instantaneous);
     const nonlethal=spellshape==='nonlethal'&&!!spell.damageFormula&&!spell.persistentDamage;
-    const sorceryBonus=hasFeat(activeCombatant,'Dangerous Sorcery')&&instantaneous&&(castChoice?.option.kind==='prepared'||castChoice?.option.kind==='spontaneous')&&spell.damageFormula?Math.max(0,spell.rank-statusBonus(activeCombatant,'damage')):0;
+    const sorceryBonus=hasFeat(activeCombatant,'Dangerous Sorcery')&&instantaneous&&(castChoice?.option.kind==='prepared'||castChoice?.option.kind==='spontaneous')&&spell.damageFormula?Math.max(spell.rank,statusBonus(activeCombatant,'damage')):statusBonus(activeCombatant,'damage');
 
     // Validate chosen tile/target range & LOS before spending slots/focus/actions
     // Cones & Lines originate from caster and use chosenTile purely as aim direction!
@@ -3754,7 +3754,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,labelOverride:label+' (1st)'});
       if(!first)return false;
       const secondActor={...activeCombatant,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      const secondTarget={...target,conditions:target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===activeCombatant.id&&(!weapons[0].isRanged||k.attackScope==='any')))};
+      const secondTarget={...target,conditions:target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===activeCombatant.id&&(!k.onlyWeaponId||k.onlyWeaponId===weapons[0].id)&&(!weapons[0].isRanged||k.attackScope==='any')))};
       executeStrike(secondActor,secondTarget,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});
       if(label==='Flurry of Blows'&&hasFeat(activeCombatant,'Stunning Blows')&&activeCombatant.classDC!==undefined&&hits.some(p=>resolveDamagePackets(target,p).total>0)&&!target.immunities?.includes('stunned')){
@@ -3806,7 +3806,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(melee.slice(0,2).some(w=>dist>w.reachFt)||auraBlocked(a,target))return;
       if(!executeStrike(a,target,melee[0],{actionCost:2,skipHeroPrompt:true,labelOverride:'Twin Feint (1st)'}))return;
       const secondActor={...a,conditions:consumeGuidance(removeCondition(removeCondition(a.conditions,'Sure Strike'),'Aided')).filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),devisedRoll:null};
-      const secondTarget={...target,conditions:[...target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===a.id)),{name:'Off-Guard' as const,vsId:a.id}]};
+      const secondTarget={...target,conditions:[...target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===a.id&&(!k.onlyWeaponId||k.onlyWeaponId===melee[0].id))),{name:'Off-Guard' as const,vsId:a.id}]};
       executeStrike(secondActor,secondTarget,melee[1],{actionCost:0,mapOverride:a.attacksThisTurn+1,skipHeroPrompt:true,labelOverride:'Twin Feint (2nd)'});
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
