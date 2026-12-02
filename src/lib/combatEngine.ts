@@ -612,7 +612,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean }
+  opts?: { ignoreCircumstancePenalties?: boolean; extraCircumstancePenalty?:number }
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
@@ -633,7 +633,7 @@ export function getEffectiveAttackBonus(
   }
 
   if (!opts?.ignoreCircumstancePenalties) {
-    let circPen = 0;
+    let circPen = opts?.extraCircumstancePenalty??0;
     if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
     const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
     if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
