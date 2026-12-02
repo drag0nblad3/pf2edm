@@ -31,7 +31,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const chosen=forced&&forced.value>(weak?.value??0)?forced:weak;
   if(forced)appliedExploit=true;
   if(chosen){amount+=chosen.value;weaknesses.push(chosen);}
-  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
+  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced'||c.name==='Ocean Balm Resistance').map(c=>({type:c.name==='Ocean Balm Resistance'?'fire':'all',value:c.value??1}));
   const res=[...(target.resistances??[]),...temporaryRes].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
