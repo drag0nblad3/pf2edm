@@ -1,0 +1,50 @@
+# Rules engine integration — merged foundation handoff
+
+2026-12-02. This is a merge and integration assessment, not a declaration of live rules-engine parity.
+
+## Merge checkpoint
+
+All eight foundational PRs are merged into main: A #34, B #38, C #36, D #33, E #32, F #31, G #35, H #37. Also merged #7 (standalone/low-level rules), #13 (class builder audit), and #23 (read-only bestiary audit). Draft B and G were marked ready for the requested coordinated merge; their incomplete runtime scope is unchanged.
+
+A's latest branch failed typechecking because a heterogeneous fixture array inferred an optional undefined property that was not valid JSON. Explicit ActionDefinition typing fixed it; the subsequent branch build, core checks, and pinned integration passed. After merging, main failed on import.meta.glob in Bun tests. The headless asset guard in 3f4f832595f9658ed45af227a6c450f419ddd373 preserved the Vite macro, and the main PWA run 46998087851 passed.
+
+The actual merged checkout gate is .github/workflows/rules-integrated.yml. It runs subsystem tests, A and G cross-agent fixtures without pinned overlays, and offline inventories. Pinned/synthetic fixture success does not certify live player, AI, or simulator behavior.
+
+## Outstanding audit merge queue
+
+21 PRs remain open at this checkpoint. Do not treat a merge into a stacked parent as delivery to main. Local GitHub clone was unavailable (DNS); connector merge requests #8, #11 and #12 returned conflicts. Do not overwrite shared runtime files to resolve conflicts.
+
+| Batch | PRs | Work and gate |
+| --- | --- | --- |
+| AI/simulator | #8 -> #10 | Semantically combine utility AI with #7's published spells, monster Grab/Knockdown followups, damage components and reach fixes. Preserve both test sets and the headless asset guard. Then merge/retarget simulator; preserve deterministic replay. |
+| Source fidelity/enemy audit | #9 -> #24 -> #25 -> #27 -> #28 -> #29 -> #30 | #9 remains draft with explicit all-snapshot refresh requirement. Verify the actual pinned refresh and reconcile snapshot manifests before merge. Then merge stacked branch changes in order, reconciling shared AI and combat rules. |
+| Spell/equipment | #11, #12 | Conflicting shared files. Preserve #7 heightening/manual handling, item identity and inventory settlement, without automatic rune progression. |
+| Class/ancestry | #18, #14 | #18 stacked on merged #7; fix fixture typing and reconcile updated builder/weapon/condition interfaces. #14 previous CI failed importing Vite glob in Bun; rebase and verify with main guard. |
+| Skills | #22 supersedes #15, #16, #17, #19, #20, #21 | Consolidated #22 is the intended integration branch; fix WeaponAttack fixture typing and reconcile shared runtime. Close superseded individual PRs only after verifying all their changes are included. |
+| Core rules | #26 | Rebase onto updated main; previous CI failed on Vite glob; reconcile flanking with #29 and recovery with #22. |
+
+## Shared integration backlog
+
+Wave 1 foundations are landed. Wave 2 compatibility is not complete; Wave 3 live basic actions have not been migrated. Keep content agents working on research and test fixtures but do not start bulk production definitions before their required contracts are executable.
+
+| Order | Owners | Deliverable |
+| --- | --- | --- |
+| 0 | G/H/A | Run combined-main gate; address every failing fixture. Refresh evidence-based inventory and gap register. Check actual main types and eliminate pinned-checkout assumptions. Resolve audit branches above before runtime edits. |
+| 1 | A/B/C/D/F | Agree one authoritative RuleContext/roll selector, source/occurrence identity, normalized scoped TraitRefs, capability-binding manifest, explicit edition policy, and state-change schema. Replace temporary structural interfaces with imports where applicable; unify typed modifier contributions. Unknown applicable rules fail closed; retain manual/legacy ownership explicitly. |
+| 2 | H/A/D | Implement one production snapshot store and atomic mutation/CAS port, including action pools, condition source instances, shield/weapon/item state, pending working state, receipts, RNG checkpoint, ruleset fingerprint and save migration. UI, AI, simulator use the same store/commands; legacy writes must go through the same ownership boundary. |
+| 3 | H/A/B/D/G | Pilot Raise a Shield (or Stand if the movement/event ports are ready first). Register actual action definition, validate equipment/conditions/target, consume cost once, apply condition and expiry. Verify preview purity, no duplicate cost, stale requests and save/reload. Distinguish Shield spell. |
+| 4 | E/A/H/D/B | Wire actual event emitters and authorized child execution. Use a single transaction-scoped event schedule through start, movement, attack-targeting, preliminary degree and damage-before-HP windows. Revalidate reaction eligibility and authorization before debit. Preserve event/occurrence identity across save/resume. Wire Stand, Step, Stride. |
+| 5 | C/B/D/E/H | Migrate Strike end-to-end: selected weapon/attack mode/attribute, agile and MAP, modifiers, visibility, degrees, damage grouping, IWR, Shield Block, HP and persistent damage. C must not be followed by legacy damage or MAP. Verify player, enemy and simulator against fixed rolls, state and trace. |
+| 6 | E/A/C/D/H | Wire seven baseline activity plans (Sudden Charge, Double Slice, Flurry of Blows, Hunted Shot, Twin Takedown, Quick Draw, Running Reload); exact costs, child permissions, interruption, deferred MAP and grouped damage. Integrate four baseline reactions and bind full E scenario harness. Spellstrike remains separate. |
+| 7 | F/A/B/C/D/G | Run pinned-source scan and provenance/reference audit. Connect supported FlatModifier/predicate candidates as registered contributions; use explicit choice, grant, equipment/investment and source-instance policy. Expand adapters in priority order, never execute arbitrary Foundry code. Reconcile #9's data migration and generated snapshots. |
+| 8 | G/H + I–P | After vertical-slice gate, migrate low-level basic/skill, feat, spell, equipment and enemy definitions by priority. Check true runtime coverage, duplicates/bypasses, deterministic parity and old saves. Remove legacy handlers only for verified migrated actions. |
+
+## Non-negotiable integration requirements
+
+- One action has one execution owner. No fallback after resolver rejection, error, disruption or suspension; no double application.
+- Preview never pays or rolls. State changes, effects and pending windows commit atomically. Authenticated decisions are idempotent and replayable.
+- Scoped traits are inherited through actual action/weapon/spell/effect contexts. Recognition is not implementation, and implemented traits do not prove complete automation.
+- All generic mechanics belong to shared subsystems; content definitions express explicit exceptions, not duplicate math or special-case UI handlers.
+- Campaign rules edition is explicit, independent of imported source edition (including Flourish per-turn vs per-round).
+- Preserve existing audited low-level features, no automatic rune progression, offline play and bundled source fidelity.
+- For each migration verify live player, AI and simulator commands from the same snapshot and seeded random stream, plus rejected paths, interrupted actions, reaction resume, legacy saves and persistence handoff.
