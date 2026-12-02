@@ -1216,6 +1216,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     }
   }
 
+  // Animal Accomplice grants a familiar independently of other companion choices.
+  if(hasAncestryFeat(feats,'Animal Accomplice')&&!companions.some(c=>c.kind==='familiar')){
+    companions.push(createFamiliar(lvl,ac,'Ancestry Familiar'));
+  }
+
   const consumables: ConsumableItem[] = [
     {
       id: `cons-heal-${Date.now()}`,
