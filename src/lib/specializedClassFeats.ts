@@ -4,10 +4,10 @@ import { weaponReady } from './playerRules';
 export function overdriveOutcome(actor:Combatant,degree:DegreeOfSuccess,cooldownRoll:number):{conditions:ConditionInstance[];damage:number}{
  const old=actor.conditions.find(c=>c.name==='Overdrive'),rest=actor.conditions.filter(c=>c.name!=='Overdrive'&&c.name!=='Overdrive Cooldown');
  if(degree==='criticalFailure')return {conditions:[...rest,{name:'Overdrive Cooldown',durationRounds:Math.max(1,Math.min(4,cooldownRoll)),expiresAt:'start'}],damage:Math.ceil(actor.level/2)};
- if(old&&degree!=='criticalSuccess')return {conditions:actor.conditions,damage:0};
+ if(old&&degree!=='criticalSuccess'&&!(degree==='success'&&old.damageType==='fire'))return {conditions:actor.conditions,damage:0};
  const int=actor.playerAttributes?.int??0,expert=actor.level>=3?1:0;
  const value=degree==='criticalSuccess'?int+expert:degree==='success'?Math.floor(int/2)+expert:1;
- return {conditions:[...rest,{name:'Overdrive',value:Math.max(value,old?.value??0),damageType:degree==='failure'?'fire':undefined,durationRounds:old?.durationRounds??10,expiresAt:'start'}],damage:0};
+ return {conditions:[...rest,{name:'Overdrive',value:Math.max(0,value),damageType:degree==='failure'?'fire':undefined,durationRounds:old?.durationRounds??10,expiresAt:'start'}],damage:0};
 }
 export function unstableOutcome(natural:number){return {locked:natural<15,damage:natural<=5};}
 export function innovationDamageType(actor:Combatant){
@@ -21,7 +21,7 @@ export function innovationWeapon(actor:Combatant):WeaponAttack|undefined{
  const selected=(actor.playerSpecials??[]).find(s=>/^weapon innovation:/i.test(s))?.split(':').slice(1).join(':').trim().toLowerCase();
  return selected?actor.weapons.find(w=>w.name.toLowerCase()===selected&&weaponReady(actor,w)):undefined;
 }
-export function psycheAvailable(actor:Combatant){return !!actor.psychicCastLastTurn&&actor.actionsRemaining===actor.psychicTurnStartActions&&!actor.conditions.some(c=>['Unleashed Psyche','Psyche Recovery','Unconscious','Stupefied'].includes(c.name));}
+export function psycheAvailable(actor:Combatant){return !!actor.psychicCastLastTurn&&actor.actionsRemaining===actor.psychicTurnStartActions&&!actor.psychicActionTaken&&!actor.conditions.some(c=>['Unleashed Psyche','Psyche Recovery','Unconscious','Stupefied'].includes(c.name));}
 export function psychicSpellDamage(actor:Combatant,rank:number,psychicSource:boolean){return psychicSource&&actor.conditions.some(c=>c.name==='Unleashed Psyche')?2*Math.max(1,rank):0;}
 export function mentalBuffer(actor:Pick<Combatant,'level'|'feats'|'conditions'>){return hasFeat(actor,'Mental Buffer')?(actor.conditions.some(c=>c.name==='Unleashed Psyche')?actor.level:Math.max(1,Math.floor(actor.level/2))):0;}
 export function eidolonBleed(actor:Combatant,weapon:WeaponAttack,critical:boolean):string|undefined{
