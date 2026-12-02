@@ -1,5 +1,6 @@
 /** Explicit, narrowly supported ancestry effects. Never evaluate Foundry formula strings. */
-import type { AttributeKey, CharacterSheet, DegreeOfSuccess, ProficiencyRank, SpellcasterProfile } from '../types/pf2e';
+import type { AttributeKey, CharacterSheet, DegreeOfSuccess, ImportedFeat, ProficiencyRank, SpellcasterProfile } from '../types/pf2e';
+import { hasAncestryFeat } from './ancestryFeats';
 import { ancestryKey } from './ancestryRules';
 import { sourceAncestry, sourceHeritage } from './ancestrySource';
 import { lookupCompendiumSpell, listCompendiumSpells } from './pf2eRulesCompendium';
@@ -18,8 +19,10 @@ export function ancestryResistances(ancestry:string,heritage:string,level:number
  }
  return [...result].map(([type,value])=>({type,value}));
 }
-export function persistentRecoveryDC(heritage:string|undefined,type:string):number{
- return ancestryKey(heritage??'')==='charhide goblin'&&type.toLowerCase()==='fire'?10:15;
+export function persistentRecoveryDC(heritage:string|undefined,type:string,feats?:readonly Pick<ImportedFeat,'name'>[],assisted=false):number{
+ const damage=type.toLowerCase();
+ const improved=(ancestryKey(heritage??'')==='charhide goblin'&&damage==='fire')||(damage==='bleed'&&hasAncestryFeat(feats,'Scar-Thick Skin'));
+ return (improved?10:15)-(assisted?5:0);
 }
 export interface HeritageSaveContext {
  fear?:boolean;emotion?:boolean;void?:boolean;death?:boolean;undeadOrigin?:boolean;illusion?:boolean;mental?:boolean;
