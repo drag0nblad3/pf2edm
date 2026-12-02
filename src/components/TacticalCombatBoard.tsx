@@ -115,7 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -884,7 +884,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const { spell, actionCost } = pendingSpellCast;
     const lower = spell.name.toLowerCase();
     const baseRange =
-      lower === 'heal'
+      (lower === 'heal' || lower === 'harm' || lower === 'heal animal')
         ? actionCost === 1
           ? 5
           : 30
@@ -2402,10 +2402,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? heightenSpell(option.spell, rank)
         : option.spell
       : (spellOrOption as SpellEntry);
-    const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (activeActionsRemaining < cost) return;
-    if (spell.actions === 'reaction' || spell.actions === 'free' || spell.ruleStatus === 'custom') {
+    const choices = spellActionChoices(spell);
+    const cost = actionOverride ?? choices[0];
+    if (!cost || !choices.includes(cost)) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Manual adjudication required', detail: spell.description, tone: 'info' });
+      return;
+    }
+    if (activeActionsRemaining < cost) return;
+    if (['sure strike', 'true strike'].includes(spell.name.toLowerCase()) && hasCondition(activeCombatant, 'Sure Strike Immunity')) {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Temporarily immune', detail: 'Sure Strike has a 10-minute immunity after casting.', tone: 'info' });
       return;
     }
 
@@ -2417,6 +2422,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
 
     const lower = spell.name.toLowerCase();
+    // Manual spells still spend their legal casting resources if the player confirms.
+    if (spell.ruleStatus === 'custom' || lower === 'harm' && cost === 3) {
+      if (window.confirm(`${spell.name}: manually adjudicate this spell and spend ${cost} action(s)?\n\n${spell.description}`)) executeSpellCast(spell, cost, null, null, true);
+      else castChoiceRef.current = null;
+      return;
+    }
     const isImmediateNoTarget =
       spell.targetType === 'self' ||
       spell.targetType === 'emanation' ||
@@ -2473,12 +2484,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     spell: SpellEntry,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
-    chosenTile?: { x: number; y: number } | null
+    chosenTile?: { x: number; y: number } | null,
+    manual = false
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (activeActionsRemaining < cost) return;
     incapSpellCtx = { spell, caster: activeCombatant };
-    if (hasCondition(activeCombatant, 'Restrained')) {
+    if (hasCondition(activeCombatant, 'Restrained') && (!spell.traits || spell.traits.includes('manipulate') || spell.traits.includes('attack'))) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2497,7 +2509,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const baseRange =
-      lowerSpellName === 'heal'
+      (lowerSpellName === 'heal' || lowerSpellName === 'harm' || lowerSpellName === 'heal animal')
         ? cost === 1
           ? 5
           : 30
@@ -2561,6 +2573,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
+    }
+
+    if (lowerSpellName === 'heal animal' && !manual && (!chosenTarget || !(chosenTarget.traits ?? []).some(t => t.toLowerCase() === 'animal') && chosenTarget.companionKind !== 'animal')) {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'Heal Animal requires a willing living animal.', tone: 'info' });
+      return;
     }
 
     // Clear targeting mode once validated
@@ -2633,6 +2650,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if (manual) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
+      return;
+    }
     const spellColors = vfxColorForDamageType(spell.damageType);
 
     // Summon Spells
@@ -2869,7 +2890,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const amt = rollFormula(spell.healFormula).total;
+      const formula = lowerSpellName === 'heal animal' ? `${Math.max(1, spell.rank)}d8${cost === 2 ? `+${Math.max(1, spell.rank) * 8}` : ''}` : spell.healFormula;
+      const amt = rollFormula(formula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
       showResultBanner({
@@ -2913,7 +2935,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
+              ? { ...c, conditions: ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
               : c
           )
         );
@@ -3074,13 +3096,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (spell.isSpellAttack && primaryTarget) {
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const spellMap = computeMAP(activeCombatant.attacksThisTurn, []);
+      const sureStrike = hasCondition(activeCombatant, 'Sure Strike');
       const atkMod =
         spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack');
       setCombatants((prev) =>
-        prev.map((c) => (c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1 } : c))
+        prev.map((c) => (c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1, conditions: removeCondition(c.conditions, 'Sure Strike') } : c))
       );
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
-      if (spellVis.flatCheckDC > 0) {
+      if (spellVis.flatCheckDC > 0 && !sureStrike) {
         const flat = rollD20();
         if (flat < spellVis.flatCheckDC) {
           playSfx('miss');
@@ -3095,7 +3118,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
-      const nat = rollD20();
+      const nat = sureStrike ? Math.max(rollD20(), rollD20()) : rollD20();
       const total = nat + atkMod;
       const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true });
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
@@ -7113,6 +7136,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               visibleCasts.map((opt) => {
                                 const sp = opt.spell;
                                 const isVar = sp.actions === 'variable';
+                                const legalCosts = spellActionChoices(sp);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
@@ -7164,7 +7188,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     )}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
-                                        {([1, 2, 3] as const).map((a) => (
+                                        {legalCosts.map((a) => (
                                           <button
                                             key={a}
                                             type="button"
@@ -7191,7 +7215,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                             : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
                                         }`}
                                       >
-                                        {isPending ? 'Target…' : `Cast ${sp.actions}◆`}
+                                        {isPending ? 'Target…' : sp.ruleStatus === 'custom' ? 'Manual cast' : `Cast ${sp.actions}◆`}
                                       </button>
                                     )}
                                   </div>

@@ -180,7 +180,7 @@ function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<nu
 export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterLevel: number): SpellEntry {
   const norm = normalizeRulesName(name);
   const known = sc.spells.find((s) => normalizeRulesName(s.name) === norm);
-  if (known) return known;
+  if (known) return refreshKnownSpell(known, casterLevel);
   const hit = lookupCompendiumSpell(name);
   const baseRank = hit ? (hit.r === 0 || hit.t.includes('cantrip') ? 0 : hit.r) : 1;
   const tradition = sc.tradition === 'innate' ? 'innate' : sc.tradition;
@@ -191,8 +191,15 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
  * Returns the spell as cast from a slot of `rank`. Damage, healing and persistent damage
  * are heightened from the compendium's heightening data; other hand-tuned fields stay.
  */
+export function refreshKnownSpell(spell: SpellEntry, level: number): SpellEntry {
+  if (!lookupCompendiumSpell(spell.name)) return spell;
+  return { ...resolveSpellEntry(spell.name, spell.isCantrip ? 0 : spell.rank, spell.tradition, level, spell.isFocus, spell.isInnate), id: spell.id };
+}
+
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
-  if (spell.isCantrip || rank === spell.rank) return spell;
+  if (spell.isCantrip) return spell;
+  if (lookupCompendiumSpell(spell.name)) return { ...resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2 - 1, spell.isFocus, spell.isInnate), id: spell.id };
+  if (rank === spell.rank) return spell;
   if (spell.ruleStatus === 'automated') return { ...resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2 - 1, spell.isFocus, spell.isInnate), id: spell.id };
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
@@ -261,6 +268,10 @@ export interface CasterLike {
   daily?: DailyResources;
 }
 
+export function spellActionChoices(spell: SpellEntry): Array<1 | 2 | 3> {
+  return typeof spell.actions === 'number' ? [spell.actions] : spell.actions === 'variable' ? spell.actionChoices ?? [] : [];
+}
+
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   const seenCantrips = new Set<string>();
@@ -291,7 +302,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
     if (sc.castingType === 'innate') {
       for (const sp of rankedSpells(sc)) {
-        out.push({ key: `i${ci}-${sp.id}`, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining: 1, usable: true });
+        out.push({ key: `i${ci}-${sp.id}`, kind: 'innate', casterIndex: ci, spell: refreshKnownSpell(sp, pc.level), ranks: [], defaultRank: null, remaining: 1, usable: true });
       }
       return;
     }

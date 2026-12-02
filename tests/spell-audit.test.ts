@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
-import { buildCastOptions, heightenSpell } from '../src/lib/spellcasting';
+import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell } from '../src/lib/spellcasting';
 
 const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
 assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
@@ -29,4 +29,10 @@ assert.equal(cast('Runic Weapon', 1).ruleStatus, 'custom');
 assert.equal(cast('Command', 1).ruleStatus, 'custom');
 assert.equal(cast('Guidance', 0).ruleStatus, 'custom');
 assert.equal(cast('Noise Blast', 2).saveDamage?.success, 0.5);
+assert.deepEqual(spellActionChoices(cast('Heal Animal', 1)), [1,2]);
+assert.deepEqual(spellActionChoices(cast('Harm', 1)), [1,2,3]);
+assert.deepEqual(spellActionChoices(cast('Force Barrage', 1)), [1,2,3]);
+assert.equal(cast('Fear', 3).ruleStatus, 'custom');
+assert.equal(refreshKnownSpell({...cast('Noise Blast', 2), damageFormula:'99d10'}, 3).damageFormula, '2d10');
+assert.equal(cast('Chilling Spray', 1).saveDamage?.failure, 1);
 console.log('Spell audit regression checks passed');

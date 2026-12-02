@@ -107,6 +107,8 @@ export interface SpellEntry {
   areaRadiusFt?: number;
   saveType?: SaveKey;
   isSpellAttack?: boolean;
+  /** Legal action costs for a variable-action spell. */
+  actionChoices?: Array<1 | 2 | 3>;
   damageFormula?: string;
   healFormula?: string;
   damageType?: string;
@@ -437,6 +439,7 @@ export type ConditionName =
   | 'Blessed'
   | 'Courageous'
   | 'Sure Strike'
+  | 'Sure Strike Immunity'
   | 'Panache'
   | 'Raging'
   | 'Flying'

@@ -307,7 +307,7 @@ export function resolveSpellEntry(
   const cantrip = rank === 0 || Boolean(hit?.t.includes('cantrip'));
   const spell = resolveSpellEntryInternal(rawName, cantrip ? 0 : rank, tradition, casterLevel, isFocus, isInnate);
   const basic = { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 };
-  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src, ...(hit.b ? { saveDamage: basic } : {}) } : {}) };
+  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src, ...(hit.b ? { saveDamage: basic } : {}) } : {}), ...(spell.actions === 'variable' && hit ? { actionChoices: /^1 (?:to|or) 3$/.test(hit.a) ? [1, 2, 3] : /^1 (?:to|or) 2$/.test(hit.a) ? [1, 2] : /^2 (?:to|or) 3$/.test(hit.a) ? [2, 3] : /^2 to 2 rounds$/.test(hit.a) ? [2, 3] : [] } : {}) };
 }
 
 function resolveSpellEntryInternal(
@@ -324,7 +324,7 @@ function resolveSpellEntryInternal(
   const id = `${tradition}-${rank}-${norm.replace(/[^a-z0-9]/g, '_')}`;
 
   const cache = loadResolvedRulesCache();
-  const cached = cache.spells[norm];
+  const cached = lookupCompendiumSpell(rawName) ? undefined : cache.spells[norm];
   if (cached) {
     return {
       id,
@@ -427,7 +427,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d10+${effRank * 4}`, description: `Restores ${effRank}d10+${effRank * 4} HP (+2 status vs mental effects).` };
   }
   if (norm === 'harm') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank}d8`, damageType: 'void', description: `Deals ${effRank}d8 void damage (basic Fortitude save).` };
+    return { ...base, actions: 'variable', actionChoices: [1, 2, 3], targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank}d8`, damageType: 'void', description: `Deals ${effRank}d8 void damage (basic Fortitude save).` };
   }
   if (norm === 'force barrage' || norm === 'magic missile') {
     return { ...base, actions: 'variable', targetType: 'singleEnemy', rangeFt: 120, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit force shards: fires 1 shard per action spent (up to 3◆, 120 ft range).' };
@@ -438,14 +438,17 @@ function resolveSpellEntryInternal(
   if (norm === 'bless') {
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
-    if (norm === 'fear') {
+    if (norm === 'fear' && effRank >= 3) {
+    return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, description: lookupCompendiumSpell(rawName)?.d ?? 'Heightened Fear: choose up to five targets.', ruleStatus: 'custom' };
+  }
+  if (norm === 'fear') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { success: [{ name: 'Frightened', value: 1 }], failure: [{ name: 'Frightened', value: 2 }], criticalFailure: [{ name: 'Frightened', value: 3 }, { name: 'Fleeing', durationRounds: 1 }] }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
   if (norm === 'breathe fire' || norm === 'burning hands') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
   }
   if (norm === 'chilling spray') {
-    return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', saveDamage: { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 }, description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
   }
   if (norm === 'cone of cold') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 60, areaRadiusFt: 60, saveType: 'reflex', damageFormula: `${effRank * 2 + 2}d6`, damageType: 'cold', description: `60-ft cone of bitter cold dealing ${effRank * 2 + 2}d6 cold damage (basic Reflex).` };
@@ -479,7 +482,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 5, healFormula: `${effRank * 6}`, description: `Focus spell restoring ${effRank * 6} HP (+2 status AC for 1 round).` };
   }
   if (norm === 'heal animal') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `Focus spell restoring ${effRank}d8+${effRank * 8} HP to an animal companion.` };
+    return { ...base, actions: 'variable', actionChoices: [1, 2], targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `Focus spell restoring ${effRank}d8+${effRank * 8} HP to an animal companion.` };
   }
   if (norm === 'evil eye') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
