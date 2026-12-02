@@ -27,7 +27,7 @@ export function guidanceIncrement(existingStatusBonus: number): number {
 }
 
 export function isMovingSpellAura(c: ConditionInstance): boolean {
-  return c.name === 'Bless Aura' || c.name === 'Bane Aura' || c.name === 'Protective Wards Aura';
+  return c.name === 'Bless Aura' || c.name === 'Bane Aura' || c.name === 'Protective Wards Aura' || c.name === 'Benediction Aura' || c.name === 'Malediction Aura';
 }
 export function canExpandAura(c: ConditionInstance, round: number): boolean {
   return isMovingSpellAura(c) && (c.auraLastExpandedRound ?? -1) < round && (c.durationRounds ?? 0)>0 && (c.name!=='Protective Wards Aura' || (c.auraRadiusFt ?? 0)<30);
@@ -35,6 +35,8 @@ export function canExpandAura(c: ConditionInstance, round: number): boolean {
 export function auraRecipientEffect(aura: ConditionInstance, caster: Pick<Combatant,'side'|'id'>, target: Pick<Combatant,'side'|'id'|'immunities'>): ConditionInstance | undefined {
   if (aura.name!=='Protective Wards Aura' && target.immunities?.some(x=>x.toLowerCase()==='mental')) return undefined;
   const friendly = (caster.side==='enemy') === (target.side==='enemy');
+  if (aura.name==='Benediction Aura' && friendly) return {name:'Ward AC',value:1,sourceId:caster.id,derivedAura:true};
+  if (aura.name==='Malediction Aura' && !friendly && aura.auraAffectedIds?.includes(target.id)) return {name:'Malediction AC Penalty',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Protective Wards Aura' && friendly) return {name:'Ward AC',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Bless Aura' && friendly) return {name:'Blessed',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Bane Aura' && !friendly && aura.auraAffectedIds?.includes(target.id)) return {name:'Bane Penalty',value:1,sourceId:caster.id,derivedAura:true};
