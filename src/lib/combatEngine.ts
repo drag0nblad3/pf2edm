@@ -211,7 +211,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
     candidates.push(v('Frightened'), v('Sickened'));
   }
   if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
-    candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
+    candidates.push(v('Clumsy'), hasCondition(c, 'Dirty Trick') ? 1 : 0, hasCondition(c, 'Encumbered') ? 1 : 0);
   }
   if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
   if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
