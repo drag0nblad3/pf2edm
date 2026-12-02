@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, treatmentSkills, forensicMedicine } from '../src/lib/skillMedicalFeats';
+import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, treatmentSkills, forensicMedicine, medicOverrideMinutes } from '../src/lib/skillMedicalFeats';
 import type { CharacterSheet, ImportedFeat } from '../src/types/pf2e';
 
 const feat = (name: string) => ({ name }) as ImportedFeat;
@@ -26,4 +26,7 @@ const natural = { level: 1, feats: [feat('Natural Medicine')], skills: { medicin
 assert.deepEqual(treatmentSkills(natural), ['nature']);
 assert.deepEqual(treatmentSkills({ ...natural, feats: [] }), []);
 assert.deepEqual(treatmentSkills({ ...natural, skills: { ...natural.skills, medicine: { profRank: 2, modifier: 5 } } }), ['medicine','nature']);
+assert.equal(medicOverrideMinutes(medic, 4), 1440);
+assert.equal(medicOverrideMinutes(medic, 6), 60);
+assert.equal(medicOverrideMinutes({ level: 2, feats: [] }, 4), undefined);
 console.log('Low-level medical feat regressions passed');
