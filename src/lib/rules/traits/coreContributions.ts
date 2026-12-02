@@ -33,10 +33,10 @@ export const TRAIT_FACT_KEYS={
   flourishAvailable:'trait.flourishAvailable', stanceAvailable:'trait.stanceAvailable',
 } as const satisfies Record<keyof ActionTraitFacts,string>;
 export function actionFactsFromCore(facts:Readonly<Record<string,unknown>>):ActionTraitFacts {
-  const values:Record<string,boolean>={};
+  const values:Partial<Record<keyof ActionTraitFacts,boolean>>={};
   for(const [key,wire] of Object.entries(TRAIT_FACT_KEYS)){
     const v=Object.hasOwn(facts,wire)?facts[wire]:undefined;
-    if(typeof v==='boolean') values[key]=v;
+    if(typeof v==='boolean') values[key as keyof ActionTraitFacts]=v;
   }
   return values;
 }
