@@ -2651,7 +2651,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             {opt.skill && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest && actor ? `${actor.name} · ` : ''}
-                                {opt.isSecret ? `${opt.skill} (${sceneSkillLabel(actor, opt.skill, mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {opt.isSecret ? `${opt.skill} (${sceneSkillLabel(actor, opt.skill, mod)})` : `${opt.skill} ${sceneSkillLabel(actor, opt.skill, mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
                                 )}
