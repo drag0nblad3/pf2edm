@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -433,7 +433,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
   const [storedCombatants, setStoredCombatants] = useState<Combatant[]>(() => initBundle.combatants);
-  const setCombatants = (update: React.SetStateAction<Combatant[]>) => setStoredCombatants(prev=>pruneClassFeatConditions(typeof update==='function'?update(prev):update,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)));
+  const auraDistance=(a:Combatant,b:Combatant)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt);
+  const auraBlocked=(a:Combatant,b:Combatant)=>checkLineAndCover(a.x,a.y,b.x,b.y,tileMap).blocked;
+  const setCombatants = (update: React.SetStateAction<Combatant[]>) => setStoredCombatants(prev=>{
+    const next=typeof update==='function'?update(prev):update;
+    const courage=next.map(c=>{if(!hasFeat(c,'Aura of Courage'))return c;const old=prev.find(p=>p.id===c.id),value=getConditionValue(c,'Frightened');if(value<=getConditionValue(old??c,'Frightened'))return c;const reduced=Math.max(getConditionValue(old??c,'Frightened'),value-1);return {...c,conditions:reduced?c.conditions.map(k=>k.name==='Frightened'?{...k,value:reduced}:k):removeCondition(c.conditions,'Frightened')};});
+    return pruneClassFeatConditions(courage,auraDistance);
+  });
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
     if(c.defeated)return c;
@@ -447,14 +453,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const special=stanceWeapon({...c,weapons:ordinaryWeapons});
     const weapons=special?[special,...ordinaryWeapons]:ordinaryWeapons;
     const speedFt=Math.max(5,c.speedFt-(activeStance(c,'Mountain Stance')?5:0));
-    return aura||runic.length||special||vision!==c.vision||hasFeat(c,'Far Shot')?{...c,weapons,speedFt,vision,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
+    return aura||runic.length||special||vision!==c.vision||hasFeat(c,'Far Shot')||hasFeat(c,'Strong Arm')?{...c,weapons,speedFt,vision,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
   }),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'defensive_advance'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean;spirit:boolean}|null>(null);
@@ -1050,7 +1056,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
-    const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
+    const mode = moveMode === 'sudden_charge'||moveMode==='defensive_advance' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
   }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
@@ -2191,6 +2197,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     if(isCrit&&weapon.id==='stance:Tiger Stance'&&resolveDamagePackets(target,damagePackets).total>0)persistentOnHit.push({formula:'1d4',type:'bleed',category:'persistent'});
     if(sneakDiceUsed&&!weapon.isRanged&&actionCost>0&&resolveDamagePackets(target,damagePackets).total>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastSneakStrikeTargetId:target.id}:c));
+    if(isCrit){const effects=criticalRogueEffects(attacker,resolveDamagePackets(target,damagePackets).total,target.immunities);if(effects.frightened||effects.offGuard)setCombatants(prev=>prev.map(c=>{if(c.id!==target.id)return c;let conditions=c.conditions;if(effects.frightened)conditions=addOrUpdateCondition(conditions,{name:'Frightened',value:1},c.hasBravery);if(effects.offGuard)conditions=addOrUpdateCondition(conditions,{name:'Off-Guard',vsId:attacker.id,attackScope:'any',durationRounds:2,expiresAt:'end',expiresOnId:attacker.id});return {...c,conditions};}));}
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
@@ -2372,7 +2379,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
+    if(!canPay(activeCombatant,moveMode==='sudden_charge'||moveMode==='defensive_advance'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
     if (activeCombatant.mountedOnId) {
       pushLog({
         actorName: activeCombatant.name,
@@ -2456,10 +2463,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         degree: deg,
       });
     } else {
-      const cost = moveMode === 'sudden_charge' ? 2 : 1;
-      if(moveMode==='sudden_charge'&&(activeCombatant.flourishUsed||activeCombatant.finisherUsed)){setMoveMode('none');return;}
+      const cost = moveMode === 'sudden_charge'||moveMode==='defensive_advance' ? 2 : 1;
+      if((moveMode==='sudden_charge'||moveMode==='defensive_advance')&&(activeCombatant.flourishUsed||activeCombatant.finisherUsed)||moveMode==='defensive_advance'&&!shieldAdvanceEligible(activeCombatant)){setMoveMode('none');return;}
       spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
-      if(moveMode==='sudden_charge')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
+      if(moveMode==='sudden_charge'||moveMode==='defensive_advance')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true,conditions:moveMode==='defensive_advance'?addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresAt:'start'}):c.conditions}:c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2470,7 +2477,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? 'Fly'
             : moveMode === 'sudden_charge'
             ? 'Sudden Charge'
-            : 'Stride',
+            : moveMode==='defensive_advance'?'Defensive Advance':'Stride',
         detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
       });
     }
@@ -2490,7 +2497,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Move token smoothly (and carry mounted rider simultaneously if moving a Mount!)
-    const movedActor: Combatant = { ...activeCombatant, x, y, zFt: nextZ };
+    const movedActor: Combatant = { ...activeCombatant, x, y, zFt: nextZ,conditions:moveMode==='defensive_advance'?addOrUpdateCondition(activeCombatant.conditions,{name:'Shield Raised',durationRounds:1,expiresAt:'start'}):activeCombatant.conditions };
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
@@ -2534,7 +2541,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Sudden Charge immediate melee Strike if adjacent to an enemy!
-    if (moveMode === 'sudden_charge') {
+    if (moveMode === 'sudden_charge'||moveMode==='defensive_advance') {
       const meleeWpn = movedActor.weapons.find((w) => !w.isRanged&&weaponReady(movedActor,w));
       const adjacentFoe = [...combatants].sort((a,b)=>Number(b.id===selectedTargetId)-Number(a.id===selectedTargetId)).find(
         (c) =>
@@ -2543,15 +2550,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           !!meleeWpn&&getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
       );
       if (adjacentFoe && meleeWpn) {
-        executeStrike(movedActor, adjacentFoe, meleeWpn, { actionCost: 0, labelOverride: 'Sudden Charge Strike' });
+        executeStrike(movedActor, adjacentFoe, meleeWpn, { actionCost: 0, labelOverride: moveMode==='defensive_advance'?'Defensive Advance Strike':'Sudden Charge Strike' });
       }
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
     const mobility=moveMode==='stride'&&cellInfo.cost<=activeCombatant.speedFt/2&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='mobility');
-    if (moveMode !== 'step'&&!mobility) {
+    const shielded=moveMode==='stride'&&shieldedStrideEligible(activeCombatant,cellInfo.cost);
+    if (moveMode !== 'step'&&!mobility&&!shielded) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
+      triggerReactiveStrikes(moveMode==='defensive_advance'?{...activeCombatant,conditions:movedActor.conditions}:activeCombatant, activeCombatant, 'movement');
     }
 
     setMoveMode('none');
@@ -3629,6 +3637,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'+2 circumstance AC until next turn while requirements remain met.'});return;
     }
     if(key==='quick_draw'){setActionTab('strikes');pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Select Quick Draw beside a stowed weapon.'});return;}
+    if(key==='defensive_advance'){
+      if(!canPay(activeCombatant,2)||activeCombatant.flourishUsed||activeCombatant.finisherUsed||!shieldAdvanceEligible(activeCombatant))return;
+      setMoveMode('defensive_advance');return;
+    }
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.finisherUsed) return;
       if(activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
@@ -3711,7 +3723,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['brutish_shove','furious_finish','double_shot','lunge','hunters_aim','assisting_shot','snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['twin_feint','brutish_shove','furious_finish','double_shot','lunge','hunters_aim','assisting_shot','snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3722,7 +3734,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,labelOverride:label+' (1st)'});
       if(!first)return false;
       const secondActor={...activeCombatant,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      const secondTarget={...target,conditions:target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===activeCombatant.id&&(!weapons[0].isRanged||k.attackScope==='any')))};
+      executeStrike(secondActor,secondTarget,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});
       if(label==='Flurry of Blows'&&hasFeat(activeCombatant,'Stunning Blows')&&activeCombatant.classDC!==undefined&&hits.some(p=>resolveDamagePackets(target,p).total>0)&&!target.immunities?.includes('stunned')){
         const nat=rollD20(),total=nat+getEffectiveSave(target,'fortitude'),deg=evaluateDegreeOfSuccess(nat,total,activeCombatant.classDC),value=stunningBlowsValue(deg,activeCombatant.level,target.level);
@@ -3766,6 +3779,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(weapon)executeStrike(activeCombatant,target,weapon,{actionCost:1,exactingStrike:true,labelOverride:'Exacting Strike'});
     } else if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
       if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: hasFeat(activeCombatant,'Furious Focus')&&wieldedTwoHanded(activeCombatant,meleeWpn)?1:2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
+    } else if(key==='twin_feint'){
+      const melee=activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
+      if(melee.length<2||!canPay(activeCombatant,2))return;
+      const a=activeCombatant,dist=auraDistance(a,target);
+      if(melee.slice(0,2).some(w=>dist>w.reachFt)||auraBlocked(a,target))return;
+      if(!executeStrike(a,target,melee[0],{actionCost:2,skipHeroPrompt:true,labelOverride:'Twin Feint (1st)'}))return;
+      const secondActor={...a,conditions:consumeGuidance(removeCondition(removeCondition(a.conditions,'Sure Strike'),'Aided')).filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),devisedRoll:null};
+      const secondTarget={...target,conditions:[...target.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===a.id)),{name:'Off-Guard' as const,vsId:a.id}]};
+      executeStrike(secondActor,secondTarget,melee[1],{actionCost:0,mapOverride:a.attacksThisTurn+1,skipHeroPrompt:true,labelOverride:'Twin Feint (2nd)'});
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
       const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
