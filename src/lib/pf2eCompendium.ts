@@ -288,6 +288,19 @@ export function classifyImportedFeat(
     'tremor': {actions:2,summary:'Overflow: 10-foot burst within 30 feet, basic Fortitude, critical failure prone and temporary difficult ground.',combatActionKey:'kinetic_impulse'},
     'shard strike': {actions:2,summary:'Choose slashing cone or piercing line, basic Reflex with distinct critical failure effects.',combatActionKey:'kinetic_impulse'},
     "ocean's balm": {actions:1,summary:'Touch a living ally for healing, fire resistance and assisted persistent fire recovery; ten-minute immunity.',combatActionKey:'kinetic_impulse'},
+    'overdrive': {actions:1,summary:'Crafting check against level DC; grant temporary Strike damage with cooldown and backlash.',combatActionKey:'overdrive'},
+    'explode': {actions:2,summary:'Unstable innovation explosion, basic Reflex in 5-foot emanation.',combatActionKey:'explode'},
+    'searing restoration': {actions:1,summary:'Unstable healing to self or adjacent living creature and assisted bleed recovery.',combatActionKey:'searing_restoration'},
+    'variable core': {actions:'passive',summary:'Choose acid, cold or electricity as your innovation explosion damage type.'},
+    'megaton strike': {actions:2,summary:'Strike with innovation for additional damage dice; optional unstable enhancement.',combatActionKey:'megaton_strike'},
+    'unleash psyche': {actions:'free',summary:'At start of turn after casting a spell last turn, unleash for 2 rounds then recover.',combatActionKey:'unleash_psyche'},
+    'mental buffer': {actions:'passive',summary:'Mental resistance equal to half level, or level while psyche is unleashed.'},
+    'psi burst': {actions:1,summary:'Unleashed psyche: once per round, 30-foot basic Reflex damage (mindshift option).',combatActionKey:'psi_burst'},
+    'violent unleash': {actions:1,summary:'Immediately after Unleash Psyche, 20-foot emanation damage with basic Reflex.',combatActionKey:'violent_unleash'},
+    'alacritous action': {actions:'passive',summary:'Eidolon Speed increases by 10 feet.'},
+    'bloodletting claws': {actions:'passive',summary:'Eidolon melee piercing or slashing unarmed critical hits cause persistent bleed.'},
+    'defend summoner': {actions:1,summary:'Eidolon grants +2 circumstance AC to summoner while in reach until next turn.',combatActionKey:'defend_summoner'},
+    'cackle': {actions:'free',summary:'Spend a Focus Point to Sustain one spell; supported summoned minions can be selected.',combatActionKey:'cackle'},
     'weapon infusion': {actions:'free',summary:'Choose a melee trait or ranged weapon profile and optionally change blast damage to physical.',combatActionKey:'weapon_infusion'},
     'versatile blasts': {actions:'passive',summary:'Adds one alternate damage type to each known element.'},
     'esoteric warden': {actions:'passive',summary:'Successful Exploit Vulnerability grants a source-specific ward for the next attack and save.'},
@@ -336,7 +349,7 @@ export function classifyImportedFeat(
       frequency:compendiumHit?.fr,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['explode','searing restoration','variable core','megaton strike','unleash psyche','psi burst','violent unleash','cackle','tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 
