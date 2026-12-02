@@ -16,6 +16,7 @@ import {
   SkillKey,
 } from './types/pf2e';
 import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
+import { INITIAL_SESSION_TWO } from './data/sessionTwo';
 import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
 import {
   applyPf2eLevelUp,
@@ -26,6 +27,16 @@ import {
   settleCompletedSession,
 } from './lib/campaignEngine';
 import { prepareSessionAndPartyTokens } from './lib/sessionPrep';
+import {
+  executeFundamentalRuneTransfer,
+  RuneTransferRequest,
+  RuneTransferResult,
+} from './lib/runeTransfer';
+import {
+  buildRoadmapSessionModule,
+  findNextRoadmapSessionInfo,
+  findRoadmapChapterByNumber,
+} from './lib/roadmapSessionBuilder';
 import { AppView, TopBar } from './components/TopBar';
 import { CampaignHub, NewCampaignSlotOptions } from './components/CampaignHub';
 import { RosterManager } from './components/RosterManager';
@@ -98,22 +109,42 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     }
   }
 
-  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
-  let resumable = preserveSessions;
-  if (!resumable && s1) {
+  const hasResumableProgress = (sess: CampaignState['sessions'][number] | undefined): boolean => {
+    if (preserveSessions) return true;
+    if (!sess) return false;
     try {
-      const raw = localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${s1.id}`) ?? (parsed.id === 'camp-starstone-echoes' ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${s1.id}`) : null);
+      const raw =
+        localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${sess.id}`) ??
+        (parsed.id === 'camp-starstone-echoes' ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${sess.id}`) : null);
       const progress = raw ? JSON.parse(raw) : null;
-      resumable = !!progress && (progress.schemaVersion ?? 0) === (s1.schemaVersion ?? 0) && Boolean(s1.nodes[progress.currentNodeId]);
-    } catch { /* no resumable expedition */ }
-  }
-  const upgradedSessions =
-    !resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
-      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
-      : parsed.sessions;
+      return !!progress && (progress.schemaVersion ?? 0) === (sess.schemaVersion ?? 0) && Boolean(sess.nodes[progress.currentNodeId]);
+    } catch {
+      return false;
+    }
+  };
 
-  const activeSessionId =
-    !resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
+  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
+  const s1Resumable = hasResumableProgress(s1);
+  let upgradedSessions =
+    !s1Resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
+      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
+      : [...parsed.sessions];
+
+  let activeSessionId =
+    !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
+
+  // Automatically bundle or upgrade built-in Session 2 for existing saved campaigns
+  // (never overwrites a custom imported Session 2 or a resumable mid-session run).
+  const existingS2 = upgradedSessions.find((s) => s.sessionNumber === 2);
+  if (!existingS2) {
+    upgradedSessions = [...upgradedSessions, INITIAL_SESSION_TWO];
+  } else if (existingS2.authoredBy === 'builtin') {
+    const s2Resumable = hasResumableProgress(existingS2);
+    if (!s2Resumable && (existingS2.schemaVersion ?? 0) < (INITIAL_SESSION_TWO.schemaVersion ?? 1)) {
+      upgradedSessions = upgradedSessions.map((s) => (s.id === existingS2.id ? INITIAL_SESSION_TWO : s));
+      if (activeSessionId === existingS2.id) activeSessionId = INITIAL_SESSION_TWO.id;
+    }
+  }
 
   return migrateCampaignState({
     ...parsed,
@@ -563,14 +594,95 @@ export default function App() {
     }));
   };
 
+  const prepareAndLaunchSessionOnState = (
+    prev: CampaignState,
+    targetSessionNumber: number,
+    autoAdvanceLevel: boolean
+  ): CampaignState => {
+    let targetSession = prev.sessions.find((s) => s.sessionNumber === targetSessionNumber);
+    let addedNewSession = false;
+
+    if (!targetSession) {
+      const chapter = findRoadmapChapterByNumber(prev, targetSessionNumber);
+      if (!chapter) return prev;
+      targetSession = buildRoadmapSessionModule(chapter, prev);
+      addedNewSession = true;
+    }
+
+    const targetLevel = targetSession.levelRange.min;
+    const prevActiveParty = prev.roster.filter((c) => prev.activePartyIds.includes(c.id));
+
+    const leveledParty = prevActiveParty.map((pc) => {
+      if (
+        pc.pathbuilderBlueprint &&
+        targetLevel >= 1 &&
+        targetLevel <= pc.pathbuilderBlueprint.sourceLevel &&
+        pc.level !== targetLevel
+      ) {
+        return applyClassSpellRules(sliceCharacterFromBlueprint(pc, targetLevel));
+      }
+      if (autoAdvanceLevel && pc.level < targetLevel) {
+        let cur = pc;
+        while (cur.level < targetLevel) {
+          cur = applyPf2eLevelUp(cur);
+        }
+        return cur;
+      }
+      return pc;
+    });
+
+    const prepped = prepareSessionAndPartyTokens(leveledParty, targetSession);
+    const updatedById = new Map(prepped.updatedParty.map((pc) => [pc.id, pc]));
+
+    const nextSessions = addedNewSession
+      ? [...prev.sessions.filter((s) => s.id !== prepped.preparedSession.id), prepped.preparedSession].sort(
+          (a, b) => a.sessionNumber - b.sessionNumber
+        )
+      : prev.sessions.map((s) =>
+          s.id === prepped.preparedSession.id ? prepped.preparedSession : s
+        );
+
+    const nextSeeds = [
+      ...prev.foreshadowingLedger,
+      ...prepped.preparedSession.foreshadowingSeeds.filter(
+        (ns) => !prev.foreshadowingLedger.some((existing) => existing.id === ns.id)
+      ),
+    ];
+
+    return {
+      ...prev,
+      roster: prev.roster.map((c) => updatedById.get(c.id) ?? c),
+      sessions: nextSessions,
+      foreshadowingLedger: nextSeeds,
+      activeSessionId: prepped.preparedSession.id,
+    };
+  };
+
+  const handleContinueToNextSession = (targetSessionNumber?: number) => {
+    const nextInfo =
+      typeof targetSessionNumber === 'number'
+        ? { sessionNumber: targetSessionNumber }
+        : findNextRoadmapSessionInfo(campaign);
+    if (!nextInfo) return;
+    updateActiveCampaign((prev) =>
+      prepareAndLaunchSessionOnState(prev, nextInfo.sessionNumber, true)
+    );
+    setActiveView('session');
+  };
+
   const handleCompleteSession = (
     record: CompletedSessionRecord,
     newFlags: string[],
     noticedSeedIds: string[],
     reputationGain: { faction: DebriefScene['factionAffected']; amount: number },
     survivingHp: Record<string, number>,
-    extras?: SessionCompletionExtras
+    extras?: SessionCompletionExtras,
+    options?: { continueToNextSession?: boolean }
   ) => {
+    const plannedNext = options?.continueToNextSession
+      ? findNextRoadmapSessionInfo(campaign, record.sessionNumber)
+      : null;
+
     updateActiveCampaign((prev) => {
       const settled = settleCompletedSession(
         prev,
@@ -581,7 +693,7 @@ export default function App() {
         survivingHp,
         extras
       );
-      return {
+      const withSeeds: CampaignState = {
         ...settled,
         foreshadowingLedger: settled.foreshadowingLedger.map((seed) => {
           if (noticedSeedIds.includes(seed.id)) {
@@ -593,8 +705,17 @@ export default function App() {
           return seed;
         }),
       };
+
+      if (options?.continueToNextSession) {
+        const nextInfo = findNextRoadmapSessionInfo(withSeeds, record.sessionNumber);
+        if (nextInfo) {
+          return prepareAndLaunchSessionOnState(withSeeds, nextInfo.sessionNumber, true);
+        }
+      }
+      return withSeeds;
     });
-    setActiveView('lodge');
+
+    setActiveView(plannedNext ? 'session' : 'lodge');
   };
 
   // ---------- Downtime, Advancement & Vault Handlers ----------
@@ -739,6 +860,14 @@ export default function App() {
     });
   };
 
+  const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
+    const result = executeFundamentalRuneTransfer(campaign, req);
+    if (result.ok && result.updatedCampaign) {
+      updateActiveCampaign(() => result.updatedCampaign!);
+    }
+    return result;
+  };
+
   return (
     <InspectProvider>
       <div className="min-h-screen bg-[#11141B] text-[#F3F4F6] font-sans">
@@ -774,6 +903,7 @@ export default function App() {
               onSetFreeArchetype={handleSetFreeArchetype}
               onDeleteCampaignSlot={handleDeleteCampaignSlot}
               onStartSession={handleStartSession}
+              onContinueToNextSession={handleContinueToNextSession}
               onPrepareSessionTokens={handlePrepareSessionTokens}
               onImportNextSession={handleImportNextSession}
               onGoToRoster={() => setActiveView('roster')}
@@ -783,6 +913,7 @@ export default function App() {
               onSellVaultItem={handleSellVaultItem}
               onAssignVaultItem={handleAssignVaultItem}
               onPackVaultConsumable={handlePackVaultConsumable}
+              onTransferRune={handleTransferRune}
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
               onSyncBlueprintsToLevel={handleSyncPartyBlueprintsToLevel}
             />

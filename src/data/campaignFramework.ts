@@ -1,11 +1,11 @@
 import { CampaignActPlan, WorldFlagMetadata } from '../types/pf2e';
-import { FULLBODY_TOKEN_ASSETS } from './tokenAssets';
+import { FULLBODY_TOKEN_ASSETS, NPC_GENERATED_PORTRAITS } from './tokenAssets';
 
 /**
  * Multi-Act Pathfinder Society Grand Campaign Roadmap for "Chronicles of the Starstone Echoes" (Levels 2–20).
  * 7 Acts · 26 Chapters (18 Main-Story Chapters + 8 Side Stories), building slowly from Absalom
  * Confirmation initiates at Level 2 to two Level 20 capstone sessions beneath the Starstone.
- * Chapter 1 is wired to the built-in Session 1 module; Chapters 2–26 automatically bind
+ * Chapters 1–2 are wired to built-in Session modules; Chapters 3–26 automatically bind
  * when matching SessionModule JSON files are imported into the campaign.
  */
 export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
@@ -48,6 +48,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
           'Deepens ties with Tessa Vane and Absalom’s street informants before chasing the Aspis further.',
           'Rewards early archival notes that make decoding Azlanti glyphs easier in Acts II–III.',
         ],
+        linkedSessionId: 'session-02-sunken-lanterns-debt',
       },
       {
         chapterNumber: 3,
@@ -731,6 +732,183 @@ export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
     summary: 'You brought Korvyn to Valsin instead of the Watch.',
     rippleEffect: 'Korvyn is held beneath the Grand Lodge.',
     npcUpdates: [{ npcId: 'npc-ambrus-valsin', note: 'Holding Factor Korvyn beneath the Lodge for quiet questioning.' }],
+  },
+  // ---- Session 2: The Sunken Lantern's Debt ----
+  s2_lantern_ward_known: {
+    flag: 's2_lantern_ward_known',
+    title: 'Master Westyr’s Harmonic Counter-Ward',
+    category: 'intel',
+    summary: 'Attuned your squad’s Wayfinders with Master Sorrina Westyr to resist necrotic-harmonic haunts.',
+    rippleEffect: 'Sorrina keeps watch over your Wayfinders as harmonic disturbances widen across Kortos.',
+    npcUpdates: [
+      {
+        npcId: 'npc-sorrina',
+        newAttitude: 'Friendly',
+        note: 'Impressed by the squad’s arcane discipline during the Precipice Quarter commission.',
+        addNpcIfMissing: {
+          id: 'npc-sorrina',
+          name: 'Master Sorrina Westyr',
+          role: 'Master of Spells (Grand Lodge)',
+          faction: 'Grand Archive',
+          attitude: 'Friendly',
+          summary: 'Oread Master of Spells tracking First Age harmonic ripples from the Astral Gallery in Skyreach.',
+          portraitUrl: NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+        },
+      },
+    ],
+  },
+  s2_calisro_ally: {
+    flag: 's2_calisro_ally',
+    title: 'Backed by Venture-Captain Calisro Benarry',
+    category: 'alliance',
+    summary: 'Earned the respect of Horizon Hunters leader Calisro Benarry at The Sunken Lantern.',
+    rippleEffect: 'Calisro holds four berths ready for your squad when the trail sails west to Diobel in Act II.',
+    npcUpdates: [
+      {
+        npcId: 'npc-calisro',
+        newAttitude: 'Friendly',
+        addNpcIfMissing: {
+          id: 'npc-calisro',
+          name: 'Venture-Captain Calisro Benarry',
+          role: 'Horizon Hunters Faction Leader',
+          faction: 'Horizon Hunters',
+          attitude: 'Friendly',
+          summary: 'Bold half-orc mariner tracking Aspis salvage traffic between Absalom’s Puddles and Diobel.',
+          portraitUrl: NPC_GENERATED_PORTRAITS.calisroBenarry,
+        },
+      },
+    ],
+  },
+  s2_lantern_key_gained: {
+    flag: 's2_lantern_key_gained',
+    title: 'Dalen Korr’s Old Watch Key',
+    category: 'alliance',
+    summary: 'Won Scout Dalen Korr’s full trust at The Sunken Lantern and received an iron survey key to House Vaelen.',
+    rippleEffect: 'Opens House Vaelen’s side latch cleanly and solidifies Dalen’s loyalty across Absalom and the Cairnlands.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Friendly', note: 'Entrusted the squad with an old Watch key to House Vaelen.' },
+    ],
+  },
+  s2_cutthroat_caught: {
+    flag: 's2_cutthroat_caught',
+    title: 'Intercepted the Precipice Alley Runner',
+    category: 'intel',
+    summary: 'Ran down a Split-Astrolabe cutthroat across the rain-slick Precipice rooftops before they could raise the alarm.',
+    rippleEffect: 'Disrupted the debt-broker’s warning network and stripped their cellar reinforcements.',
+  },
+  s2_cellar_flank_found: {
+    flag: 's2_cellar_flank_found',
+    title: 'Mapped the Storm-Culvert Breach',
+    category: 'intel',
+    summary: 'Uncovered a quiet masonry breach running beneath House Vaelen’s southern cellar wall.',
+    rippleEffect: 'Caught the Sunken Lantern Sanctum defenders flat-footed during the final clash.',
+  },
+  s2_joists_mapped: {
+    flag: 's2_joists_mapped',
+    title: 'Charted House Vaelen’s Rotting Joists',
+    category: 'intel',
+    summary: 'Read the load-bearing timbers across House Vaelen’s upper floor before triggering the undead watch.',
+    rippleEffect: 'Kept the squad sure-footed and quick on the draw inside the collapsed Chelish townhouse.',
+  },
+  s2_milo_forgiven: {
+    flag: 's2_milo_forgiven',
+    title: 'Shielded Courier Milo Fenwick',
+    category: 'alliance',
+    summary: 'Freed Milo Fenwick in House Vaelen and promised to clear his brother Tomas’s extortion bond.',
+    rippleEffect: 'Milo becomes a devoted Archive informant across Absalom’s Foreign Quarter and Puddles.',
+  },
+  s2_milo_tribunal: {
+    flag: 's2_milo_tribunal',
+    title: 'Held Milo Fenwick Accountable',
+    category: 'faction',
+    summary: 'Rescued Milo Fenwick while insisting he answer honestly to Archivist Tessa Vane for taking the folio.',
+    rippleEffect: 'Tessa commends your fairness and keeps Milo on supervised probation in the Scrolls Wing.',
+  },
+  s2_milo_spotter: {
+    flag: 's2_milo_spotter',
+    title: 'Milo Earned His Pardon in the Field',
+    category: 'alliance',
+    summary: 'Put Milo Fenwick to work calling out undead sentries and hazards inside House Vaelen to earn his pardon.',
+    rippleEffect: 'Milo grows steadier under pressure and proves a resourceful ally in future Absalom jobs.',
+  },
+  s2_fountain_cleared: {
+    flag: 's2_fountain_cleared',
+    title: 'Cleared the Broken Angel Fountain',
+    category: 'combat',
+    summary: 'Defeated the Split-Astrolabe shadow assassin and street lookouts guarding House Vaelen’s approach.',
+    rippleEffect: 'Precipice Quarter watch-crews know Pathfinders do not back down after dark.',
+  },
+  s2_alley_gauntlet_cleared: {
+    flag: 's2_alley_gauntlet_cleared',
+    title: 'Broke the Debt-Broker’s Lantern-Alley Sweep',
+    category: 'combat',
+    summary: 'Fought through an Aspis street sweep team—enforcer, alley arcanist, and gutter rat—outside House Vaelen.',
+    rippleEffect: 'Cuts the Puddles debt-broker’s street muscle thin before Session 3.',
+  },
+  s2_cellar_climax_won: {
+    flag: 's2_cellar_climax_won',
+    title: 'Reclaimed Vaelen’s Astrolabe Rubbings',
+    category: 'relic',
+    summary: 'Overcame the Lantern-Bound Archivist and Split-Astrolabe infiltrator inside House Vaelen’s flooded cellar.',
+    rippleEffect: 'Grand Archive scholars now hold the triangulated Kortos map pointing to the Puddles, Diobel, and Aroden’s Arch.',
+    npcUpdates: [
+      { npcId: 'npc-tessa-vane', newAttitude: 'Friendly', note: 'Grateful for the safe recovery of Milo Fenwick and Vaelen’s astrolabe rubbings.' },
+    ],
+  },
+  s2_vaelen_blessing: {
+    flag: 's2_vaelen_blessing',
+    title: 'Archivist Corvus Vaelen’s Parting Cipher',
+    category: 'relic',
+    summary: 'Honored Archivist Corvus Vaelen by name using Kreighton Shaine’s lore before guiding his spirit to rest.',
+    rippleEffect: 'Vaelen etched three Azlanti harmonic tones onto your Wayfinder—easing future First Age glyph checks.',
+  },
+  s2_lantern_released: {
+    flag: 's2_lantern_released',
+    title: 'Laid Archivist Vaelen to Rest',
+    category: 'alliance',
+    summary: 'Quenched the Haunted Emerald Lantern and released Archivist Corvus Vaelen’s spirit peacefully.',
+    rippleEffect: 'Vaelen’s parting star-name aids decoding Azlanti glyphs in Act II.',
+  },
+  s2_lantern_sealed: {
+    flag: 's2_lantern_sealed',
+    title: 'Iron-Sealed the Emerald Lantern',
+    category: 'relic',
+    summary: 'Locked the Haunted Emerald Lantern under Vigilant Seal containment protocol.',
+    rippleEffect: 'Vigilant Seal wardens commend your discipline and supply counter-wards for Session 3.',
+  },
+  s2_lantern_archived: {
+    flag: 's2_lantern_archived',
+    title: 'Preserved the Emerald Harmonic Lens',
+    category: 'relic',
+    summary: 'Stabilized the emerald lantern’s First Age lens intact for Grand Archive research.',
+    rippleEffect: 'Accelerates Grand Archive triangulation of the Starstone relay network.',
+  },
+  s2_bonds_burned: {
+    flag: 's2_bonds_burned',
+    title: 'Burned the Puddles Debt-Bonds',
+    category: 'alliance',
+    summary: 'Torched the pyrite-stamped extortion contracts—freeing Tomas Fenwick, Lira Korr, and a dozen Absalom debtors.',
+    rippleEffect: 'Dalen Korr and Puddles dockfolk remember your mercy; Valsin must raid Transfer House Four without paper warrants.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Fiercely grateful after the squad burned his sister Lira’s extortion bond in House Vaelen.' },
+    ],
+  },
+  s2_bonds_to_valsin: {
+    flag: 's2_bonds_to_valsin',
+    title: 'Secured Pyrite Debt-Ledger for Valsin',
+    category: 'faction',
+    summary: 'Delivered the intact debt-bond ledger to Venture-Captain Valsin as legal proof of Aspis extortion.',
+    rippleEffect: 'Grants Absalom Watch backing for Session 3 (The Alkenstar Ledger) in the Puddles.',
+  },
+  s2_bonds_split: {
+    flag: 's2_bonds_split',
+    title: 'Quietly Freed Lira & Tomas’s Bonds',
+    category: 'alliance',
+    summary: 'Slipped Lira Korr’s and Tomas Fenwick’s debt-bonds free before handing the rest of the ledger to the Lodge.',
+    rippleEffect: 'Dalen and Milo owe you quietly while Valsin still holds enough evidence to strike the Puddles transfer house.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Quietly relieved that the squad rescued his sister Lira’s debt-bond.' },
+    ],
   },
 };
 

@@ -8,8 +8,15 @@ import {
 import { createStarterRoster } from '../lib/pathbuilderParser';
 
 import { prepareEncounterTokens } from '../lib/sessionPrep';
-import { FULLBODY_TOKEN_ASSETS } from './tokenAssets';
+import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from './tokenAssets';
 import { STARSTONE_ECHOES_ROADMAP } from './campaignFramework';
+import {
+  INITIAL_SESSION_TWO,
+  LANTERN_ALLEY_AMBUSH_ENCOUNTER,
+  PRECIPICE_FOUNTAIN_ENCOUNTER,
+  SUNKEN_LANTERN_CLIMAX_ENCOUNTER,
+  TOWNHOUSE_UPPER_ENCOUNTER,
+} from './sessionTwo';
 
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
 import teahouseArt from '../assets/images/teahouse_diplomacy_1796053625909.jpg';
@@ -38,9 +45,20 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'marcos farabellus': npcMarcosFarabellus,
   'npc-kreighton': npcKreightonShaine,
   'kreighton shaine': npcKreightonShaine,
+  'npc-sorrina': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'sorrina westyr': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'master sorrina westyr': NPC_GENERATED_PORTRAITS.sorrinaWestyr,
+  'npc-dalen': NPC_GENERATED_PORTRAITS.dalenKorr,
+  'dalen korr': NPC_GENERATED_PORTRAITS.dalenKorr,
+  'scout dalen korr': NPC_GENERATED_PORTRAITS.dalenKorr,
+  'npc-calisro': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'calisro benarry': NPC_GENERATED_PORTRAITS.calisroBenarry,
+  'venture-captain calisro benarry': NPC_GENERATED_PORTRAITS.calisroBenarry,
   'aspis dock bruiser': FULLBODY_TOKEN_ASSETS.dockBruiser,
   'factor korvyn': FULLBODY_TOKEN_ASSETS.factorKorvyn,
   'aspis ambush captain': FULLBODY_TOKEN_ASSETS.ambushCaptain,
+  'npc-vaelen-spirit': FULLBODY_TOKEN_ASSETS.undeadSpecter,
+  'spirit of archivist corvus vaelen': FULLBODY_TOKEN_ASSETS.undeadSpecter,
 };
 
 export const ASSET_IMAGES = {
@@ -56,6 +74,7 @@ export const ASSET_IMAGES = {
   mapAmberMortarApothecary,
   mapCairnlandsTowerSeven,
   mapAbsalomDistrictsHub,
+  ...FUTURE_SESSION_BATTLEMAPS,
 };
 
 /**
@@ -1558,7 +1577,7 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 12,
+  schemaVersion: 13,
   sessionNumber: 1,
   title: 'The Absalom Confirmation',
   subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
@@ -4326,7 +4345,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       baseSummary:
         'Under the warm lamps of Skyreach Hall, Venture-Captain Ambrus Valsin and the Three Deans formally confirm your four initiates as full Pathfinder Society Field Agents! From your decisive investigations across Absalom and the Cairnlands Causeway ambush to the dual victory beneath Siege Tower Seven and the showdown with Factor Korvyn, your field notes are inked proudly into the Pathfinder Chronicles.',
       xpAward: 500,
-      goldAwardPerPc: 25,
+      goldAwardPerPc: 10,
       reputationAward: 4,
       factionAffected: 'Grand Archive',
       nextArcTeaser:
@@ -4341,6 +4360,10 @@ export const STANDALONE_ENCOUNTERS: CombatEncounterData[] = [
   VAULT_CLIMAX_ENCOUNTER,
   AZLANTI_SANCTUM_ENCOUNTER,
   PUDDLES_DOCKS_ENCOUNTER,
+  PRECIPICE_FOUNTAIN_ENCOUNTER,
+  LANTERN_ALLEY_AMBUSH_ENCOUNTER,
+  TOWNHOUSE_UPPER_ENCOUNTER,
+  SUNKEN_LANTERN_CLIMAX_ENCOUNTER,
 ];
 
 export function createInitialCampaignState(): CampaignState {
@@ -4402,6 +4425,7 @@ export function createInitialCampaignState(): CampaignState {
         faction: 'Pathfinder Society',
         attitude: 'Indifferent',
         summary: 'Calm oread arcanist watching strange magical tremors around the Starstone.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.sorrinaWestyr,
         recognizedCharacters: {},
       },
       {
@@ -4423,12 +4447,13 @@ export function createInitialCampaignState(): CampaignState {
         faction: 'Horizon Hunters',
         attitude: 'Indifferent',
         summary: 'Weathered Cairnlands scout who knows the ruined siege castles north of Absalom.',
+        portraitUrl: NPC_GENERATED_PORTRAITS.dalenKorr,
         recognizedCharacters: {},
       },
     ],
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
-    sessions: [INITIAL_SESSION_ONE],
+    sessions: [INITIAL_SESSION_ONE, INITIAL_SESSION_TWO],
     completedSessions: [],
     activeSessionId: null,
     treasuryGp: 24,

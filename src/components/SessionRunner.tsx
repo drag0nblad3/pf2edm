@@ -81,6 +81,7 @@ import { ChaseSubsystem } from './ChaseSubsystem';
 import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBoard';
 import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
+import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { getCharacterInitials } from '../lib/portraitRenderer';
@@ -161,7 +162,8 @@ interface SessionRunnerProps {
     noticedSeedIds: string[],
     reputationGain: { faction: DebriefScene['factionAffected']; amount: number },
     survivingHp: Record<string, number>,
-    extras: SessionCompletionExtras
+    extras: SessionCompletionExtras,
+    options?: { continueToNextSession?: boolean }
   ) => void;
   onExitToLodge: () => void;
   /** Saves prepared spells and daily choices back to the roster. */
@@ -800,6 +802,34 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 30,
         category: 'accomplishment',
       });
+    } else if (currentNodeId === 'node-s2-tessa-commission' && targetId === 'node-s2-prec-hub') {
+      awardXp({
+        id: 'xp-s2-tessa-commission',
+        label: 'Grand Archive Commission Accepted (Minor)',
+        xp: 10,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s2-sorrina-reading' && targetId === 'node-s2-prec-hub') {
+      awardXp({
+        id: 'xp-s2-sorrina-reading',
+        label: 'Astral Gallery Harmonic Consultation (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s2-lantern-resolution' && targetId !== 'node-s2-lantern-resolution') {
+      awardXp({
+        id: 'xp-s2-lantern-resolution',
+        label: 'Emerald Lantern & Puddles Debt-Bonds Resolved (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s2-downtime' && targetId === 'node-s2-debrief') {
+      awardXp({
+        id: 'xp-s2-commission-closed',
+        label: 'Vaelen’s Astrolabe Rubbings Delivered (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
     } else if (session.sessionNumber > 1 && currentNode) {
       if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
         awardXp({
@@ -1270,11 +1300,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       if (sessionFlags.includes('kreighton_bypass_rubbing')) {
         ties.push('Master Kreighton Shaine (Friendly)');
       }
-      if (sessionFlags.includes('tessa_vault_key') || sessionFlags.includes('tessa_scholar_bond')) {
+      if (sessionFlags.includes('tessa_vault_key') || sessionFlags.includes('tessa_scholar_bond') || sessionFlags.includes('s2_cellar_climax_won')) {
         ties.push('Archivist Tessa Vane (Friendly)');
       }
-      if (sessionFlags.includes('secret_stair_discovered')) {
-        ties.push('Dalen Korr (Helpful)');
+      if (sessionFlags.includes('secret_stair_discovered') || sessionFlags.includes('s2_bonds_burned') || sessionFlags.includes('s2_bonds_split') || sessionFlags.includes('s2_lantern_key_gained')) {
+        ties.push('Scout Dalen Korr (Helpful)');
+      }
+      if (sessionFlags.includes('s2_calisro_ally')) {
+        ties.push('Venture-Captain Calisro Benarry (Friendly)');
+      }
+      if (sessionFlags.includes('s2_lantern_ward_known')) {
+        ties.push('Master Sorrina Westyr (Friendly)');
+      }
+      if (sessionFlags.includes('s2_milo_forgiven') || sessionFlags.includes('s2_milo_tribunal') || sessionFlags.includes('s2_milo_spotter')) {
+        ties.push('Courier Milo Fenwick (Grateful)');
       }
 
       return {
@@ -2892,7 +2931,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 <h3 className="font-display text-base font-bold text-[#F3F4F6] flex items-center gap-2">
                   {showDebriefDeltas ? <ChevronDown className="w-4 h-4 text-[#D4A24C]" /> : <ChevronRight className="w-4 h-4 text-[#D4A24C]" />}
                   <Shield className="w-4 h-4 text-[#D4A24C]" />
-                  <span>Per-Character Summary of Changes (Update in Pathbuilder 2e)</span>
+                  <span>Per-Character Summary of Changes</span>
                 </h3>
                 <span className="text-xs text-[#9CA3AF]">{showDebriefDeltas ? 'Collapse' : `${record.perCharacterDeltas.length} Agents`}</span>
               </button>
@@ -2911,7 +2950,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       </div>
                       {d.leveledUp && (
                         <div className="text-[#E5B85C] font-semibold">
-                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Update in Pathbuilder &amp; re-import)
+                          Level Up Ready: Level {d.previousLevel} → Level {d.newLevel}! (Apply automatically in-app or sync via Pathbuilder)
                         </div>
                       )}
                       <div className="text-[#B4BAC6]">
@@ -3020,50 +3059,92 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </p>
             </div>
 
-            {/* Copy Chat Handoff Packet & Finish */}
-            <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
-              <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(handoffText);
-                    setCopiedHandoff(true);
-                    setTimeout(() => setCopiedHandoff(false), 2500);
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md bg-white/10 hover:bg-white/15 border border-white/15 text-xs md:text-sm font-semibold text-[#E5B85C]"
-                >
-                  {copiedHandoff ? <Check className="w-4 h-4 text-[#62C38E]" /> : <Copy className="w-4 h-4" />}
-                  <span>{copiedHandoff ? 'Copied Chat Handoff Packet!' : 'Copy Chat Handoff Packet'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearSessionProgress(campaign.id, session.id);
-                    onCompleteSession(
-                      record,
-                      sessionFlags,
-                      noticedSeeds,
-                      { faction: currentNode.factionAffected, amount: currentNode.reputationAward },
-                      partyHp,
-                      {
-                        remainingGoldGp: goldPurseGp,
-                        debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
-                        lootFound,
-                        purchasedConsumablesByPc,
-                        consumablesUsedByPc,
-                        storyChoices,
-                        characterNotes: [...sessionNotes, ...buildReflectionNotes()],
-                      }
-                    );
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold"
-                >
-                  <Compass className="w-4 h-4" />
-                  <span>Record Chronicle &amp; Return to Lodge</span>
-                </button>
-              </div>
-            </div>
+            {/* Continue Directly to Next Session or Return to Lodge */}
+            {(() => {
+              const nextSessionInfo = findNextRoadmapSessionInfo(campaign, session.sessionNumber);
+              const finishPayload = () => {
+                clearSessionProgress(campaign.id, session.id);
+                return {
+                  remainingGoldGp: goldPurseGp,
+                  debriefGoldAwardPerPc: currentNode.goldAwardPerPc,
+                  lootFound,
+                  purchasedConsumablesByPc,
+                  consumablesUsedByPc,
+                  storyChoices,
+                  characterNotes: [...sessionNotes, ...buildReflectionNotes()],
+                };
+              };
+
+              return (
+                <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
+                  <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {nextSessionInfo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const extras = finishPayload();
+                          onCompleteSession(
+                            record,
+                            sessionFlags,
+                            noticedSeeds,
+                            { faction: currentNode.factionAffected, amount: currentNode.reputationAward },
+                            partyHp,
+                            extras,
+                            { continueToNextSession: true }
+                          );
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-bold transition-colors cursor-pointer"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                        <span>
+                          Continue to Session {nextSessionInfo.sessionNumber}: {nextSessionInfo.title}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const extras = finishPayload();
+                        onCompleteSession(
+                          record,
+                          sessionFlags,
+                          noticedSeeds,
+                          { faction: currentNode.factionAffected, amount: currentNode.reputationAward },
+                          partyHp,
+                          extras
+                        );
+                      }}
+                      className={`inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md text-sm font-semibold transition-colors cursor-pointer ${
+                        nextSessionInfo
+                          ? 'bg-white/10 hover:bg-white/15 border border-[#D4A24C]/45 text-[#F3F4F6]'
+                          : 'bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B]'
+                      }`}
+                    >
+                      <Compass className="w-4 h-4" />
+                      <span>Record Chronicle &amp; Return to Lodge</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(handoffText);
+                        setCopiedHandoff(true);
+                        setTimeout(() => setCopiedHandoff(false), 2500);
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs md:text-sm font-semibold text-[#E5B85C] cursor-pointer"
+                    >
+                      {copiedHandoff ? <Check className="w-4 h-4 text-[#62C38E]" /> : <Copy className="w-4 h-4" />}
+                      <span>{copiedHandoff ? 'Copied Chat Handoff Packet!' : 'Copy Handoff Packet (Optional)'}</span>
+                    </button>
+                  </div>
+                  {nextSessionInfo && (
+                    <p className="text-[11px] text-[#9CA3AF]">
+                      Continuing saves this chronicle and launches Session {nextSessionInfo.sessionNumber} directly in-app—no file upload required. Return to Lodge instead if you want to spend downtime or visit the Rune Forge first.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })()}

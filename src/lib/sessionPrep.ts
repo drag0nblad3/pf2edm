@@ -3,7 +3,7 @@ import {
   CombatEncounterData,
   SessionModule,
 } from '../types/pf2e';
-import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
+import { isLegacyCodeArtUrl, resolveBattlemapAsset, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 
 export interface TokenReadinessCounts {
   totalTokens: number;
@@ -128,7 +128,17 @@ export function prepareSessionAndPartyTokens(
     if (node.type === 'combat') {
       const { encounter, generatedCount } = prepareEncounterTokens(node.encounter);
       newlyGenerated += generatedCount;
-      nextNodes[nodeId] = { ...node, encounter };
+      const resolvedMap =
+        resolveBattlemapAsset(encounter.backgroundMapUrl, session.sessionNumber) ??
+        encounter.backgroundMapUrl;
+      nextNodes[nodeId] = {
+        ...node,
+        encounter: resolvedMap ? { ...encounter, backgroundMapUrl: resolvedMap } : encounter,
+      };
+    } else if (node.type === 'exploration') {
+      const resolvedBackdrop =
+        resolveBattlemapAsset(node.backdropUrl, session.sessionNumber) ?? node.backdropUrl;
+      nextNodes[nodeId] = resolvedBackdrop ? { ...node, backdropUrl: resolvedBackdrop } : node;
     } else if (node.type === 'influence') {
       const npcs = node.npcs.map((npc) => {
         if (npc.portraitUrl && !isLegacyCodeArtUrl(npc.portraitUrl)) return npc;
