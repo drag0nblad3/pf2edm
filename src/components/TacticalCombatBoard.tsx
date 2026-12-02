@@ -3680,6 +3680,49 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
+  const handleDirtyTrick = () => {
+    const actor = activeCombatant, target = selectedTarget;
+    if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition || cannotAct(actor) ||
+        hasCondition(actor,'Restrained') || actor.freeHands === 0 || !actor.feats?.some(f => f.name.trim().toLowerCase() === 'dirty trick') ||
+        (actor.skillRanks?.thievery ?? 0) < 2 || !target || target.side !== 'enemy' || target.defeated) return;
+    if (getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt) > 5 ||
+        checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked) {
+      pushLog({actorName:actor.name,side:'pc',action:'Dirty Trick',detail:'Requires a free hand and an opponent within natural melee reach.'});
+      return;
+    }
+    spendActions(actor.id,1,1);
+    triggerReactiveStrikes(actor,actor,'manipulate');
+    if (hasCondition(actor,'Grabbed') && rollD20() < 5) {
+      pushLog({actorName:actor.name,side:'pc',action:'Dirty Trick',detail:'Grabbed: failed DC 5 manipulate flat check.'});
+      return;
+    }
+    const dc = 10 + getEffectiveSave(target,'reflex');
+    const aid = useAssuranceFor(actor,'thievery') ? 0 : resolvePreparedAid(actor,'thievery').value;
+    const check = checkSkill(actor,'thievery',getEffectiveSkill(actor,'thievery') + computeMAP(actor.attacksThisTurn,[]) + aid,dc);
+    if (check.degree === 'success' || check.degree === 'criticalSuccess') {
+      setCombatants(prev => prev.map(c => {
+        if(c.id !== target.id) return c;
+        const existing = c.conditions.find(k => k.name === 'Dirty Trick');
+        if(existing && existing.durationRounds === undefined && check.degree === 'success') return c;
+        const effect: ConditionInstance = { name:'Dirty Trick',value:1,sourceId:actor.id,
+          ...(check.degree === 'success' ? {durationRounds:1,expiresOnId:actor.id,expiresAt:'start' as const} : {}) };
+        return {...c,conditions:[...c.conditions.filter(k=>k.name !== 'Dirty Trick'),effect]};
+      }));
+    } else if(check.degree === 'criticalFailure') {
+      setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+    }
+    pushLog({actorName:actor.name,side:'pc',action:'Dirty Trick (1◆)',detail:`${skillCheckText(check)} vs Reflex DC ${dc} — ${degreeLabel(check.degree)}.`,degree:check.degree});
+  };
+  const handleClearDirtyTrick = () => {
+    const actor=activeCombatant;
+    if(!actor||actor.side!=='pc'||activeActionsRemaining<1||cannotAct(actor)||hasCondition(actor,'Restrained')||!hasCondition(actor,'Dirty Trick'))return;
+    spendActions(actor.id,1);
+    triggerReactiveStrikes(actor,actor,'manipulate');
+    if(hasCondition(actor,'Grabbed')&&rollD20()<5)return;
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions:removeCondition(c.conditions,'Dirty Trick')}:c));
+    pushLog({actorName:actor.name,side:'pc',action:'Interact (1◆)',detail:'Removed the Dirty Trick impediment.'});
+  };
+
   const handleBonMot = () => {
     const actor = activeCombatant, target = selectedTarget;
     if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition || cannotAct(actor) ||
@@ -5233,6 +5276,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
+      if (activeCombatant.actionsRemaining >= 2 && !cannotAct(activeCombatant) && !hasCondition(activeCombatant,'Restrained') &&
+          !hasCondition(activeCombatant,'Grabbed') && activeCombatant.conditions.some(c => c.name === 'Dirty Trick' && c.durationRounds === undefined)) {
+        spendActions(activeCombatant.id,1);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:removeCondition(c.conditions,'Dirty Trick')}:c));
+        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Interact (1◆)',detail:'Removed the Dirty Trick impediment.'});
+        return;
+      }
       // An affected, language-capable foe can choose a one-action retort.
       // Prefer it for severe penalties when there are still two actions to use.
       const mot = activeCombatant.conditions.find(c => c.name === 'Bon Mot' && c.sourceId && c.sourceId !== 'bon-mot:self' && (c.value ?? 2) >= 3);
@@ -7494,6 +7544,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               })}
                             </div>
 
+                            {activeCombatant.feats?.some(f => f.name.trim().toLowerCase() === 'dirty trick') && (activeCombatant.skillRanks?.thievery ?? 0) >= 2 && (
+                              <button type="button" disabled={activeActionsRemaining < 1 || selectedTarget?.side !== 'enemy'} onClick={handleDirtyTrick} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Dirty Trick (1◆)</button>
+                            )}
+                            {hasCondition(activeCombatant,'Dirty Trick') && <button type="button" disabled={activeActionsRemaining<1} onClick={handleClearDirtyTrick} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Clear impediment (1◆)</button>}
                             {activeCombatant.feats?.some(f => f.name.trim().toLowerCase() === 'bon mot') && (activeCombatant.skillRanks?.diplomacy ?? 0) >= 2 && (
                               <button type="button" disabled={activeActionsRemaining < 1 || selectedTarget?.side !== 'enemy'} onClick={handleBonMot} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Bon Mot (1◆)</button>
                             )}
