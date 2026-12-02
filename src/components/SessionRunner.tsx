@@ -1768,11 +1768,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
               const bestMedic = [...party]
-                .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
-                .sort((a, b) => effectiveSheetSkill(b, 'medicine') - effectiveSheetSkill(a, 'medicine'))[0];
+                .filter(a => (a.skills?.medicine?.profRank ?? 0) >= 2 && toolkit(a.equipment,'medicine').present!==false)
+                .sort((a,b) => effectiveSheetSkill(b,'medicine')+toolkit(b.equipment,'medicine').bonus-effectiveSheetSkill(a,'medicine')-toolkit(a.equipment,'medicine').bonus)[0];
               const bestNaturalMedic = [...party].filter(p => treatmentSkills(p).includes('nature')).sort((a,b) => effectiveSheetSkill(b,'nature') - effectiveSheetSkill(a,'nature'))[0];
-              const bestCrafter = [...party]
-                .sort((a, b) => effectiveSheetSkill(b, 'crafting') - effectiveSheetSkill(a, 'crafting'))[0];
+              const bestCrafter = [...party].filter(a=>toolkit(a.equipment,'repair').present!==false)
+                .sort((a,b) => effectiveSheetSkill(b,'crafting')+toolkit(b.equipment,'repair').bonus-effectiveSheetSkill(a,'crafting')-toolkit(a.equipment,'repair').bonus)[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
