@@ -121,6 +121,8 @@ export interface NormalizedTrait {
   id: string;
   scope: TraitScope;
   parameter?: TraitParameter;
+  /** Derived within the same effect/action subject, never copied across subjects. */
+  impliedBy?: string;
   status: 'recognized' | 'unknown' | 'invalid-parameter' | 'wrong-scope';
 }
 function parseParameter(kind: ParameterKind, suffix: string, id: string): TraitParameter | undefined {
@@ -178,6 +180,19 @@ export function normalizeTraits(raw: readonly string[], scope: TraitScope): Trai
     const values = new Set(group.map(t=>JSON.stringify(t.parameter ?? null)));
     if (values.size > 1 || inputs.some(t=>t.id===id && t.status==='invalid-parameter')) conflicts.push(id);
     else active.push(group[0]);
+  }
+  // RAW implications apply to the effect itself, not to every effect of a
+  // weapon/item/feat that happens to have a matching classification tag.
+  if(scope==='effect'||scope==='spell'||scope==='action'){
+    const implications:Readonly<Record<string,readonly string[]>>={fear:['emotion','mental'],emotion:['mental']};
+    for(let i=0;i<active.length;i++){
+      const parent=active[i];
+      for(const id of implications[parent.id]??[]){
+        if(!active.some(t=>t.id===id)){
+          active.push({...normalizeTrait(id,scope),impliedBy:parent.id});
+        }
+      }
+    }
   }
   return {inputs,active,conflicts};
 }
