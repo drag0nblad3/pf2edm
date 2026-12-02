@@ -49,6 +49,13 @@ export function demoralizeLanguagePenalty(actor: Combatant, target: Combatant): 
   return target.languages.some(l => spoken.includes(l.trim().toLowerCase())) ? 0 : -4;
 }
 
+/** Physical menace is a situational benefit, not a global modifier. */
+export function intimidatingProwessBonus(actor: Combatant, strength: number, physicallyMenacing: boolean): number {
+  const rank = actor.skillRanks?.intimidation ?? 0;
+  if (!physicallyMenacing || !hasSkillFeat(actor, 'Intimidating Prowess') || strength < 3 || rank < 4) return 0;
+  return strength >= 5 && rank >= 6 ? 2 : 1;
+}
+
 /** Forced relocation must stay in reach throughout, avoid obstacles and dangerous
  * destinations. This grid implementation conservatively excludes elevation changes.
  */
