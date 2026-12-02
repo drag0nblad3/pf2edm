@@ -690,6 +690,9 @@ export function computeReachableCells(
   }
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
+  // A zero land Speed does not become 5 ft from the Encumbered minimum or Step.
+  // Alternate movement is not silently substituted for a ground Stride.
+  if (!isFlying && (customSpeedFt ?? actor.speedFt) <= 0) return new Map();
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
   // Blinded: all normal terrain is difficult terrain.
