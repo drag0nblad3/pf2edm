@@ -1,10 +1,11 @@
 import type {Combatant,DailyResources,DegreeOfSuccess,ProficiencyRank,ConditionInstance} from '../types/pf2e';
 import {ancestryKey} from './ancestryRules';
 import {hasAncestryFeat} from './ancestryFeats';
-export type DailyAncestryAction='Jinx'|'Fruit Leshy';
+import {lookupCompendiumSpell,normalizeRulesName} from './pf2eRulesCompendium';
+export type DailyAncestryAction='Jinx'|'Fruit Leshy'|'Energized Font';
 export type MagicDefense='Call on Ancient Blood'|'Orc Superstition';
 export function hasDailyAncestryAction(heritage:string|undefined,action:DailyAncestryAction){
- const h=ancestryKey(heritage??'');return action==='Jinx'?h==='jinxed halfling':h==='fruit leshy';
+ const h=ancestryKey(heritage??'');return action==='Jinx'?h==='jinxed halfling':action==='Fruit Leshy'?h==='fruit leshy':false;
 }
 export function ancestryActionReady(heritage:string|undefined,daily:DailyResources|undefined,action:DailyAncestryAction){return hasDailyAncestryAction(heritage,action)&&!daily?.ancestryActionsUsed?.includes(action);}
 export function spendAncestryAction(daily:DailyResources|undefined,action:DailyAncestryAction):DailyResources{return {...daily,ancestryActionsUsed:[...new Set([...(daily?.ancestryActionsUsed??[]),action])]};}
@@ -29,3 +30,13 @@ export function magicDefenseReady(c:Pick<Combatant,'heritage'|'feats'|'reactionA
  return magical&&!!c.armedMagicDefense&&magicDefenseOptions(c).includes(c.armedMagicDefense)&&c.reactionAvailable&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned'].includes(k.name));
 }
 export const explicitMagicalTraits=(traits:readonly string[])=>traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t.toLowerCase()));
+
+/** Source names used by the native builder; do not mistake unrelated innate magic for Gnome magic. */
+export function energizedFontPrerequisite(c:Pick<Combatant,'focusPointsMax'|'focusSpells'|'spellcasters'>){
+ if(!(c.focusPointsMax??0))return false;
+ const traditions=new Set((c.focusSpells??[]).flatMap(s=>['arcane','divine','occult','primal'].includes(s.tradition)?[s.tradition]:lookupCompendiumSpell(s.name)?.tr??[]));
+ return (c.spellcasters??[]).some(sc=>sc.castingType==='innate'&&sc.spells.length>0&&['first world magic (innate)','fey-touched gnome (innate)','wellspring gnome (innate)'].includes(normalizeRulesName(sc.name))&&traditions.has(sc.tradition));
+}
+export function energizedFontReady(c:Pick<Combatant,'feats'|'focusPointsMax'|'focusPointsCurrent'|'focusSpells'|'spellcasters'|'daily'>){
+ return hasAncestryFeat(c.feats,'Energized Font')&&energizedFontPrerequisite(c)&&(c.focusPointsCurrent??0)<(c.focusPointsMax??0)&&!c.daily?.ancestryActionsUsed?.includes('Energized Font');
+}
