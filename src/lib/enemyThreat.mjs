@@ -13,3 +13,15 @@ export function oppositeSquareEdges(a,b,t){
  };
  return crosses(ax,bx,ay,by)||crosses(ay,by,ax,bx);
 }
+
+/** A fixed range is a hard cap; range increments allow at most six increments. */
+export function rangedLimit(weapon,preferred=false){
+ if(!weapon.isRanged)return -1;
+ const inc=weapon.rangeIncrementFt, max=weapon.maxRangeFt;
+ const hasInc=Number.isFinite(inc)&&inc>0,hasMax=Number.isFinite(max)&&max>0;
+ return Math.min(hasMax?max:Infinity,hasInc?inc*(preferred?2:6):hasMax?max:60*(preferred?2:6));
+}
+export function firstRangedInReach(weapons,distance,preferred=false,reloadActions=0){
+ return weapons.find(w=>w.isRanged&&distance<=rangedLimit(w,preferred)&&
+ (reloadActions>0?w.reload>0&&w.loaded===false&&w.reload<=reloadActions:!(w.reload>0&&w.loaded===false)));
+}

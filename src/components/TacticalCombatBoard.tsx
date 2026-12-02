@@ -82,6 +82,7 @@ import {
   removeCondition,
   tileKey,
 } from '../lib/combatEngine';
+import { firstMeleeInReach, rangedLimit } from '../lib/enemyThreat.mjs';
 import {
   dcBoundToModBound,
   deduceBaseTargetFromRoll,
@@ -1465,14 +1466,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     reason: string,
     strikeTarget: Combatant = actor
   ) => {
-    const reactors = combatants.filter((c) => {
-      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c)) return false;
-      const melee = c.weapons.find((w) => !w.isRanged);
-      if (!melee) return false;
-      return getPf2eDistanceFt3D(from.x, from.y, from.zFt, c.x, c.y, c.zFt) <= melee.reachFt;
+    const reactors = combatants.flatMap((c) => {
+      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c) || hasCondition(c,'Restrained')) return [];
+      if(checkLineAndCover(c.x,c.y,from.x,from.y,tileMap).blocked)return [];
+      const distance=getPf2eDistanceFt3D(from.x,from.y,from.zFt,c.x,c.y,c.zFt);
+      const legalWeapons=c.weapons.filter(w=>!(w.reload>0&&w.loaded===false)&&
+        (!c.conditions.some(k=>k.name==='Disarmed'&&(k.value??1)>=2)||w.traits.some(t=>t.toLowerCase().includes('unarmed'))||w.group==='brawling'));
+      const melee=firstMeleeInReach(legalWeapons,distance);
+      return melee?[{r:c,melee}]:[];
     });
-    for (const r of reactors) {
-      const melee = r.weapons.find((w) => !w.isRanged)!;
+    for (const {r,melee} of reactors) {
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
       executeStrike({ ...r, reactionAvailable: false }, strikeTarget, melee, {
@@ -1534,7 +1537,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: attacker.name,
         side: attacker.side,
         action: weapon.name,
-        detail: `${weapon.name} must be Reloaded (1◆) before firing.`,
+        detail: `${weapon.name} must be Reloaded (${weapon.reload}◆) before firing.`,
       });
       return false;
     }
@@ -1553,7 +1556,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (cannotAct(attacker)) return false;
 
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const maxDist = weapon.isRanged ? (weapon.maxRangeFt ?? (weapon.rangeIncrementFt ?? 60) * 6) : weapon.reachFt;
+    const maxDist = weapon.isRanged ? rangedLimit(weapon) : weapon.reachFt;
     if (dist > maxDist) {
       pushLog({
         actorName: attacker.name,
