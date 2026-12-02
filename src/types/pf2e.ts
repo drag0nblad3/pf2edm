@@ -828,6 +828,7 @@ export interface Combatant {
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
+  stanceChangedThisTurn?:boolean;
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
