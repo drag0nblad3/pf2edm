@@ -101,3 +101,7 @@ assert.equal(rangerPrecisionDice(11,0),2);assert.equal(rangerPrecisionDice(11,1)
 assert.equal(furyRageDamage(1,true,true),1);assert.equal(furyRageDamage(7,false,true),7);
 assert.equal(vulnerabilityChoices(3,'failure',[{type:'fire',value:5}]).length,1);assert.equal(vulnerabilityChoices(3,'success',[{type:'fire',value:5}])[1].amount,5);
 assert.deepEqual(playerClassFeatures('Investigator'),['Devise a Stratagem']);
+
+import {knownKineticElements,blastElements,blastDamageDice} from '../src/lib/playerRules';
+assert.deepEqual(knownKineticElements(['Single Gate (Fire)','Weapon Infusion','Air Cushion']),['fire']);
+assert.equal(blastDamageDice(5),2);assert.equal(blastElements.earth.die,8);assert.equal(blastElements.air.range,60);

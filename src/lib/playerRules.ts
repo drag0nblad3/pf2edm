@@ -96,3 +96,13 @@ export function vulnerabilityChoices(level:number,degree:DegreeOfSuccess,weaknes
  const highest=weaknesses.reduce((max,w)=>Math.max(max,w.value),0);
  return [...choices,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
 }
+
+export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
+export type BlastElement=keyof typeof blastElements;
+export function knownKineticElements(specials:readonly string[]):BlastElement[]{
+ const keys=Object.keys(blastElements) as BlastElement[];
+ return keys.filter(k=>specials.some(raw=>{
+ const s=raw.trim().toLowerCase();return s===k||new RegExp('(?:^'+k+' (?:gate|element|kinetic gate|impulse junction)$|^(?:single gate|dual gate|kinetic element|kinetic gate|fork the path|element)[: (]+.*\\b'+k+'\\b)').test(s);
+ }));
+}
+export function blastDamageDice(level:number){return 1+Math.floor((Math.max(level,1)-1)/4);}

@@ -728,6 +728,9 @@ export interface Combatant {
   playerAttributes?: Record<AttributeKey,number>;
   playerSpecials?: string[];
   playerSubclass?: string;
+  kineticAuraActive?: boolean;
+  rageTempHp?: boolean;
+  rageTempCooldown?: number;
   hunterHitRound?: number;
   hunterHits?: number;
   exploitRound?: number;
