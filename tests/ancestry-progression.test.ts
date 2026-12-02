@@ -47,3 +47,11 @@ assert.equal(recoveryCheckDC(2,[...defy,{name:'Toughness'}]),10);
 assert.equal(recoveryCheckDC(2,[{name:'Defy Death'}]),12);
 assert.equal(recoveryCheckDC(2,[{name:'Orc Ferocity'}]),12);
 assert.equal(deathThreshold(0,defy),4);
+
+const tusks=mk('Tusks (Orc)',1,['orc']);
+const ferocity=mk('Orc Ferocity',1,['orc']);
+const birthFeat={...mk('Birth Feature',1,['orc']),d:'Special You can take this feat only at 1st level.'};
+const orcLookup=(n:string)=>[tusks,ferocity,birthFeat].find(f=>f.n===n)??null;
+assert.deepEqual(assignAncestryFeats([tusks.n,ferocity.n],'Orc','Hold-Scarred Orc',5,orcLookup).rejected,[]);
+assert.deepEqual(assignAncestryFeats([ferocity.n,tusks.n],'Orc','Hold-Scarred Orc',5,orcLookup).rejected,[tusks.n]);
+assert.deepEqual(assignAncestryFeats([ferocity.n,birthFeat.n],'Orc','Hold-Scarred Orc',5,orcLookup).rejected,[birthFeat.n]);
