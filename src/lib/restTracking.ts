@@ -22,8 +22,10 @@ export interface RestClock {
   /** Minutes since the last daily preparations (or session start). */
   minutesSinceDailyPrep: number;
   shortRestsToday: number;
-  /** When each PC last received Treat Wounds (they're immune for 1 hour after). */
+  /** Start of each PC's last treatment (legacy saves used the end time). */
   treatWoundsAt: Record<string, number>;
+  /** Optional per-patient immunity end; old saves fall back to the original hour. */
+  treatWoundsUntil?: Record<string, number>;
   log: RestLogEntry[];
 }
 
@@ -51,22 +53,33 @@ export function takeShortRest(clock: RestClock, text: string): RestClock {
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
-export function logTreatWounds(clock: RestClock, patientId: string, text: string): RestClock {
-  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: clock.totalMinutes } }, 'treat', text);
+/** Treatment takes 10 minutes, included in (not added to) immunity. */
+export function logTreatWounds(clock: RestClock, patientId: string, text: string, continualRecovery = false): RestClock {
+  const start = clock.totalMinutes - 10;
+  const until = start + (continualRecovery ? 10 : 60);
+  return withLog({
+    ...clock,
+    treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: start },
+    treatWoundsUntil: { ...clock.treatWoundsUntil, [patientId]: until },
+  }, 'treat', text);
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
 export function treatWoundsCooldown(clock: RestClock, patientId: string): number {
   const at = clock.treatWoundsAt[patientId];
   if (at === undefined) return 0;
-  return Math.max(0, at + 60 - clock.totalMinutes);
+  return Math.max(0, (clock.treatWoundsUntil?.[patientId] ?? at + 60) - clock.totalMinutes);
+}
+
+export function hasContinualRecovery(pc: CharacterSheet): boolean {
+  return (pc.skills?.medicine?.profRank ?? 0) >= 4 && hasAny(pc, ['continual recovery']);
 }
 
 /** 8 hours of rest, then daily preparations: a new day begins. */
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, treatWoundsUntil: {} },
     'daily',
     text
   );
