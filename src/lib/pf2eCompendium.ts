@@ -387,6 +387,19 @@ function resolveSpellEntryInternal(
 
   // Remastered Cantrips
   const basicDamage = {criticalSuccess:0,success:.5,failure:1,criticalFailure:2};
+  if (norm === 'concordant choir' || norm === 'disorienting flash') {
+    const choir=norm==='concordant choir';
+    return {...base,actions:'variable',actionChoices:[1,2,3],targetType:choir?'singleEnemy':'aoeBurst',rangeFt:choir?30:60,
+      ...(choir?{}:{areaRadiusFt:5,singleSquareArea:true}),saveType:'fortitude',damageType:'sonic',
+      damageFormula:choir?`${effRank}d4`:`${effRank-1}d10`,saveDamage:basicDamage,description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'stabilize') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:30,description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'rousing splash') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:60,temporaryHpFormula:`${effRank}d4`,conditionApplied:{name:'Spell Temporary HP',durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+
   if (norm === 'gale blast' || norm === 'pummeling rubble') {
     const gale = norm === 'gale blast';
     return {...base, actions:2, targetType:gale?'emanation':'aoeCone', rangeFt:gale?5:15, areaRadiusFt:gale?5:15,
