@@ -1,0 +1,27 @@
+name: Enemy data audit tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-enemy-data.mjs'
+      - 'scripts/build-pf2e-bestiary.mjs'
+      - 'scripts/compendium-source.mjs'
+      - 'tests/enemy-data-audit.test.mjs'
+      - 'src/data/compendium/creatures.json'
+      - '.github/workflows/enemy-data-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/enemy-data-audit.test.mjs
+      - run: node scripts/audit-enemy-data.mjs --output enemy-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enemy-data-audit
+          path: enemy-audit.json
