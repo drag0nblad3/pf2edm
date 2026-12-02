@@ -38,8 +38,8 @@
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "ancestry-source.json": {
-      "count": 65,
-      "sha256": "4ae761395988d69c8f2235144790887265d0b75bb70f6b7fe330b66e6e9cf43d",
+      "count": 69,
+      "sha256": "849ee947fa4619087d86d2c38a2b327a499111bb69f2a44f7a82c69439a3ef2f",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     }
   }
