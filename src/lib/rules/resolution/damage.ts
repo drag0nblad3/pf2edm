@@ -254,3 +254,78 @@ export function absorbTemporaryHP(damage: number, hp: number, temporaryHP: numbe
   const hpDamage = damage - absorbed;
   return { absorbed, hpDamage, hpLost: Math.min(hp, hpDamage), hp: Math.max(0, hp - hpDamage), temporaryHP: temporaryHP - absorbed };
 }
+
+
+/** Scale ONE explicitly grouped damage roll. Caller must choose rounding:
+ * 'whole-roll' preserves the rounded total, distributing fractional remainders
+ * in input order (or explicit priority); 'per-type' scales type subtotals.
+ * Neither policy is silently selected for mixed damage. Separate rolls and
+ * independently scaled damage riders must be separate calls.
+ */
+export function scaleDamageRoll(components: readonly DamageComponent[], multiplier: 0 | 0.5 | 1 | 2,
+  policy: 'whole-roll' | 'per-type', remainderPriority: readonly number[] = []) {
+  if (!['whole-roll', 'per-type'].includes(policy)) throw new Error('Explicit rounding policy required');
+  if (![0, 0.5, 1, 2].includes(multiplier)) throw new RangeError('Invalid multiplier');
+  if (!components.every(p => Number.isSafeInteger(p.amount) && p.amount >= 0)) throw new RangeError('Invalid damage amount');
+  if (new Set(remainderPriority).size !== remainderPriority.length ||
+    !remainderPriority.every(i => Number.isSafeInteger(i) && i >= 0 && i < components.length)) throw new RangeError('Invalid rounding priority');
+  const groups = new Map<string, number[]>();
+  components.forEach((part, i) => {
+    const key = policy === 'whole-roll' ? '*' : part.type;
+    const indexes = groups.get(key) ?? [];
+    indexes.push(i);
+    groups.set(key, indexes);
+  });
+  const scaled = components.map(part => ({ ...part, amount: Math.floor(part.amount * multiplier) }));
+  for (const indexes of groups.values()) {
+    const total = indexes.reduce((n, i) => n + components[i].amount, 0);
+    const target = scaleDamage(total, multiplier);
+    let remaining = target - indexes.reduce((n, i) => n + scaled[i].amount, 0);
+    const ranked = [...indexes].sort((a, b) => {
+      const fraction = (components[b].amount * multiplier % 1) - (components[a].amount * multiplier % 1);
+      const rank = (i: number) => remainderPriority.includes(i) ? remainderPriority.indexOf(i) : remainderPriority.length + i;
+      return fraction || rank(a) - rank(b);
+    });
+    for (const i of ranked) {
+      if (remaining === 0) break;
+      if (components[i].amount > 0) { scaled[i].amount++; remaining--; }
+    }
+    if (remaining !== 0) throw new Error('Unallocated damage remainder');
+  }
+  return { components: scaled, policy, total: scaled.reduce((n, part) => n + part.amount, 0),
+    trace: scaled.map((part, i) => ({ source: part.source, type: part.type, original: components[i].amount, scaled: part.amount })) };
+}
+
+export interface ShieldBlockInput {
+  /** Post-IWR damage which the approved reaction is allowed to affect. */
+  blockableDamage: number;
+  /** Other damage that the reaction does not affect (policy supplied by E/H). */
+  otherDamage?: number;
+  hardness: number;
+  /** Omit for a spell shield or another non-HP barrier. */
+  shield?: { hp: number; brokenThreshold: number };
+  /** Explicit feature adjustments, not an automatic rune progression. */
+  extraPrevention?: number;
+  shieldDamageOverride?: number;
+}
+/** Arithmetic only: caller has already approved the trigger, raised state,
+ * reaction cost, and exceptions. Apply hardness once; remaining blockable
+ * damage hits both creature and shield, never split between them. */
+export function resolveShieldBlock(input: ShieldBlockInput) {
+  const otherDamage = input.otherDamage ?? 0;
+  const extra = input.extraPrevention ?? 0;
+  const values = [input.blockableDamage, otherDamage, input.hardness, extra,
+    ...(input.shield ? [input.shield.hp, input.shield.brokenThreshold] : []),
+    ...(input.shieldDamageOverride === undefined ? [] : [input.shieldDamageOverride])];
+  if (!values.every(n => Number.isSafeInteger(n) && n >= 0)) throw new RangeError('Invalid shield block input');
+  if (input.blockableDamage === 0) throw new Error('No blockable damage');
+  if (input.shield && input.shield.hp <= input.shield.brokenThreshold) throw new Error('Shield is already broken or destroyed');
+  const prevented = Math.min(input.blockableDamage, input.hardness + extra);
+  const remaining = input.blockableDamage - prevented;
+  const shieldDamage = input.shield ? input.shieldDamageOverride ?? remaining : 0;
+  const shieldHP = input.shield ? Math.max(0, input.shield.hp - shieldDamage) : null;
+  return { prevented, creatureDamage: otherDamage + remaining, shieldDamage, shieldHP,
+    shieldHPLost: input.shield ? input.shield.hp - shieldHP! : 0,
+    broken: input.shield !== undefined && shieldHP! <= input.shield.brokenThreshold,
+    destroyed: shieldHP === 0 };
+}
