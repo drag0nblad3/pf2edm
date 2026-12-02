@@ -26,3 +26,11 @@ assert.deepEqual(enemy.senses,wolf.senses);
 assert.equal(enemy.creatureSize,wolf.size);
 assert.deepEqual(enemy.weapons[0].damageComponents,wolf.strikes[0].damageComponents);
 assert.ok(wolf.rawRules?.id,'Regenerate snapshots before shipping');
+
+const published=(name:string)=>{const c=searchCreatures({query:name}).find(c=>c.name===name)!;assert.ok(c,name);return instantiateCreature({compendiumId:c.id,id:'test-'+name,spawnX:0,spawnY:0});};
+const journal=published('Adept').weapons.find(w=>w.name==='Journal')!;
+assert.ok(journal);assert.equal(journal.isRanged,false);assert.equal(journal.damageDice,1);
+const blowgun=published('Lizardfolk Scout').weapons.find(w=>w.name==='Blowgun')!;
+assert.ok(blowgun);assert.equal(blowgun.damageDice,0);assert.equal(blowgun.damageBonus,1);
+const blade=published('Augur').weapons.find(w=>w.name==='Blade')!;
+assert.ok(blade);assert.equal(blade.damageType,'slashing');assert.equal(blade.damageComponents?.[0].category,undefined);assert.equal(blade.damageComponents?.[1].category,'persistent');
