@@ -167,7 +167,10 @@ export interface SpellcasterProfile {
 }
 
 /** Resources set at daily preparations that aren't spell slots. */
+export type AncestryReactionName = 'Orc Ferocity' | 'Halfling Luck' | "Cat's Luck";
 export interface DailyResources {
+  /** Daily use of limited ancestry reactions, independent of encounter reaction refresh. */
+  ancestryReactionsUsed?: AncestryReactionName[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
@@ -689,6 +692,8 @@ export interface Combatant {
   devisedRoll?: number | null;
   actionsRemaining: number;
   reactionAvailable: boolean;
+  /** Player opt-in for the next eligible ancestry reaction in this encounter. */
+  armedAncestryReaction?: AncestryReactionName;
   attacksThisTurn: number;
   conditions: ConditionInstance[];
   heroPoints: number;

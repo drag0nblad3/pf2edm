@@ -100,6 +100,7 @@ import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC } from '../lib/ancestryEffects';
+import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
 import { ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
 import {
@@ -1137,6 +1138,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(fall>0){applyDamageToCombatant(t.id,fall,'bludgeoning',false,'Forced movement fall');setCombatants(prev=>prev.map(c=>c.id===t.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));}
   };
 
+  // Arm explicitly, then consume only on a valid trigger. Guard against multiple batched checks before React commits.
+  const luckSpentRef=useRef(new Set<string>());
+  const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will')=>{
+    const first=rollD20(),degree=evaluateDegreeOfSuccess(first,first+mod,dc);
+    const name=luckEligible(actor,kind,degree,save);
+    if(!name||luckSpentRef.current.has(actor.id)||cannotAct(actor))return first;
+    luckSpentRef.current.add(actor.id);
+    const second=rollD20(),kept=chooseLuckRoll(name,first,second,mod,dc);
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,reactionAvailable:false,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,name)}:c));
+    pushLog({actorName:actor.name,side:'pc',action:name+' ↺',detail:'Rerolled failed '+kind+' check: '+first+' → '+second+'; kept '+kept+'.'});
+    return kept;
+  };
   const applyDamageToCombatant = (
     targetId: string,
     rawDamage: number,
@@ -1213,7 +1226,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         newTemp -= absorbed;
         remDmg -= absorbed;
       }
-      const newHp = Math.max(0, target.currentHp - remDmg);
+      const ferocity=target.side==='pc'&&!target.masterCombatantId&&canFerocity(target,remDmg,isCrit)&&dmg<2*target.maxHp;
+      const newHp = ferocity?1:Math.max(0, target.currentHp - remDmg);
 
       if (triggeredImmunities.length > 0) {
         spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
@@ -1242,6 +1256,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (rollD20() >= 11) nextConditions = removeCondition(nextConditions, 'Confused');
         }
 
+        if(ferocity&&c.id===targetId){
+          nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Wounded'),{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+          return {...c,tempHp:newTemp,currentHp:1,conditions:nextConditions,reactionAvailable:false,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,'Orc Ferocity')};
+        }
         if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
           if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
             defeated = true;
@@ -1278,6 +1296,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         };
       });
 
+      if(ferocity){spawnFloat(target.x,target.y,'ORC FEROCITY · 1 HP','heal');setLogs(prevLogs=>[...prevLogs,{id:'ferocity-'+target.id+'-'+round,round,actorName:target.name,side:'pc',action:'Orc Ferocity ↺',detail:'Remained at 1 HP; Wounded increased by 1. Daily use and reaction spent.'}]);}
       // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
       let initShiftLogDetail: string | null = null;
       if (newlyDyingPcId) {
@@ -2239,9 +2258,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = activeCombatant.skills.acrobatics ?? 0;
-        const nat = rollD20();
+        const acro = getEffectiveSkill(activeCombatant,'acrobatics');
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
+        const nat = rollWithAncestryLuck(activeCombatant,acro,refDC,'skill');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
         spendActions(activeCombatant.id, 1);
         if (deg === 'failure' || deg === 'criticalFailure') {
@@ -2275,7 +2294,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     } else if (moveMode === 'climb') {
       const ath = getEffectiveSkill(activeCombatant,'athletics')+ancestryClimbBonus(activeCombatant.heritage);
-      const nat = rollD20();
+      const nat = rollWithAncestryLuck(activeCombatant,ath,15,'skill');
       const rolledDegree=evaluateDegreeOfSuccess(nat,nat+ath,15);
       const deg=hasAncestryFeat(activeCombatant.feats,'Sure Feet')&&rolledDegree==='success'?'criticalSuccess':ancestryClimbDegree(activeCombatant.heritage,rolledDegree);
       spendActions(activeCombatant.id, 1);
@@ -2360,8 +2379,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const destTile = tileMap.get(tileKey(x, y));
     if (destTile?.terrain === 'hazard') {
       const saveMod = getEffectiveSave(movedActor, 'reflex');
-      const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
+      const nat = rollWithAncestryLuck(movedActor,saveMod,hazDc,'save','reflex');
       const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
       const dmg = rollFormula(destTile.hazardDamage ?? '1d8').total;
       const final = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(dmg / 2) : deg === 'criticalFailure' ? dmg * 2 : dmg;
@@ -3219,7 +3238,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion'))) + (isFear ? statusBonus(foe, 'save-fear') : 0);
-      const nat = rollD20();
+      const nat = foe.side==='pc'?rollWithAncestryLuck(foe,saveMod,spellDC,'save',saveKey):rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear, emotion: (spell.traits??[]).includes('emotion') });
       if (isIncapacitationVs(foe)) deg = improveDegree(deg);
@@ -3362,7 +3381,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1);
       const med = getEffectiveSkill(activeCombatant, 'medicine');
       const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
-      const nat = rollD20();
+      const nat = rollWithAncestryLuck(activeCombatant,med,tier.dc,'skill');
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
       const heal =
         deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
@@ -3780,7 +3799,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mod = bestBase + mapPen;
 
       spendActions(activeCombatant.id, 1, 1);
-      const nat = rollD20();
+      const nat = rollWithAncestryLuck(activeCombatant,mod,escapeDc,'skill');
       const total = nat + mod;
       const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
@@ -3952,7 +3971,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
-    const nat = rollD20();
+    const nat = rollWithAncestryLuck(activeCombatant,effectiveMod,skillMap.dc,'skill');
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
     const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
@@ -4796,7 +4815,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (fr > 0) {
             const nextCond =
               ancestryFrightenedDecay(fr,updated.feats)===0 ? removeCondition(updated.conditions, 'Frightened')
-                : addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: ancestryFrightenedDecay(fr,updated.feats) });
+                : addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'), { name: 'Frightened', value: ancestryFrightenedDecay(fr,updated.feats) });
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -5297,9 +5316,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             for (const pc of victims) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex');
-              const nat = rollD20();
-              const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
+              const save=ab.saveType??'reflex';
+              const saveMod = getEffectiveSave(pc,save);
+              const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??17,'save',save);
+              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??17));
               const base = rollFormula(ab.damageFormula ?? '2d6').total;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -5373,9 +5393,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (ab.type === 'debuff' && decision.targetId && ab.conditionApplied) {
             const pc = combatants.find((c) => c.id === decision.targetId);
             if (pc) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will');
-              const nat = rollD20();
-              const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 16);
+              const save=ab.saveType??'will';
+              const fear=ab.conditionApplied.name==='Frightened';
+              const saveMod = getEffectiveSave(pc,save)+ancestryEmotionSaveBonus(pc.feats,fear);
+              const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??16,'save',save);
+              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??16),{fear,emotion:fear});
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnVfx(
                 {
@@ -6681,6 +6703,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 </div>
               )}
 
+              {DAILY_ANCESTRY_REACTIONS.some(name=>hasAncestryFeat(activeCombatant.feats,name))&&<div className="px-2 py-1 flex flex-wrap gap-1 items-center text-[10px] border-b border-white/10"><span className="text-[#9CA3AF]">Reserve next eligible reaction:</span>{DAILY_ANCESTRY_REACTIONS.filter(name=>hasAncestryFeat(activeCombatant.feats,name)).map(name=>{const used=activeCombatant.daily?.ancestryReactionsUsed?.includes(name);const armed=activeCombatant.armedAncestryReaction===name;return <button key={name} type="button" aria-pressed={armed} disabled={!!used||activeCombatant.defeated} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,armedAncestryReaction:armed?undefined:name}:c))} className={'px-2 py-1 rounded border disabled:opacity-40 '+(armed?'bg-[#D4A24C]/25 border-[#D4A24C]':'border-white/15 bg-white/5')}>{name}{used?' · spent':armed?' · armed':''}</button>;})}</div>}
               {/* Dying Recovery Override OR 6-Tab Command Deck */}
               {hasCondition(activeCombatant, 'Dying') ? (
                 <div className="p-3 space-y-2 flex-1 overflow-y-auto">

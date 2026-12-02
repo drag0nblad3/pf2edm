@@ -18,7 +18,7 @@
     "compendium:check": "node scripts/check-compendiums.mjs",
     "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun run ancestry:test",
     "ancestry:generate": "node scripts/refresh-compendiums.mjs ancestries",
-    "ancestry:test": "bun tests/ancestry-rules.test.ts && bun tests/ancestry-source.test.ts && bun tests/ancestry-progression.test.ts && bun tests/ancestry-effects.test.ts && bun tests/ancestry-physical.test.ts && bun tests/ancestry-feats.test.ts && bun tests/innate-ancestry-uses.test.ts && bun tests/ancestry-access.test.ts"
+    "ancestry:test": "bun tests/ancestry-rules.test.ts && bun tests/ancestry-source.test.ts && bun tests/ancestry-progression.test.ts && bun tests/ancestry-effects.test.ts && bun tests/ancestry-physical.test.ts && bun tests/ancestry-feats.test.ts && bun tests/innate-ancestry-uses.test.ts && bun tests/ancestry-access.test.ts && bun tests/ancestry-reactions.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
