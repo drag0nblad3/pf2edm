@@ -215,6 +215,7 @@ export function classifyImportedFeat(
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'reactive shield': {actions:'reaction',summary:'After a melee Strike hits, Raise a Shield and recalculate the triggering attack against the new AC.',combatActionKey:'reactive_shield'},
     'lunge': {actions:1,summary:'Make a melee weapon Strike with 5 feet of additional reach.',combatActionKey:'lunge'},
     "hunter's aim": {actions:2,summary:'Ranged Strike against hunted prey, +2 circumstance attack; ignores concealment and lesser cover.',combatActionKey:'hunters_aim'},
     'assisting shot': {actions:1,summary:'Press: ranged Strike; on hit, the next other attacker gains +1 circumstance (+2 on critical hit).',combatActionKey:'assisting_shot'},
