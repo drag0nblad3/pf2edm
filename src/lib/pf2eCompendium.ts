@@ -288,6 +288,7 @@ export function classifyImportedFeat(
     'tremor': {actions:2,summary:'Overflow: 10-foot burst within 30 feet, basic Fortitude, critical failure prone and temporary difficult ground.',combatActionKey:'kinetic_impulse'},
     'shard strike': {actions:2,summary:'Choose slashing cone or piercing line, basic Reflex with distinct critical failure effects.',combatActionKey:'kinetic_impulse'},
     "ocean's balm": {actions:1,summary:'Touch a living ally for healing, fire resistance and assisted persistent fire recovery; ten-minute immunity.',combatActionKey:'kinetic_impulse'},
+    'weapon infusion': {actions:'free',summary:'Choose a melee trait or ranged weapon profile and optionally change blast damage to physical.',combatActionKey:'weapon_infusion'},
     'versatile blasts': {actions:'passive',summary:'Adds one alternate damage type to each known element.'},
     'esoteric warden': {actions:'passive',summary:'Successful Exploit Vulnerability grants a source-specific ward for the next attack and save.'},
     'diverse lore': {actions:'passive',summary:'Successful Exploit Vulnerability may also yield Recall Knowledge information.'},
