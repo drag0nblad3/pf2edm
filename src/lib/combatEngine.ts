@@ -1229,7 +1229,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,unarmored:!armorRecords.some(a=>a?.category&&a.category!=='unarmored'),quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,unarmored:!armorRecords.some(a=>a?.category&&a.category!=='unarmored')&&!/\b(leather armor|studded leather|chain shirt|chain mail|scale mail|breastplate|hide armor|full plate|half plate|splint mail|banded mail|padded armor)\b/i.test(armorNames.join(' ')),quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
