@@ -1651,6 +1651,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Concealed / Hidden Flat Check from Lighting or Conditions!
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
     const vis = getTargetVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones);
+    // Tumble Behind is used by the next attack against the affected foe, even if its flat check fails.
+    setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===attacker.id&&(!weapon.isRanged||k.attackScope==='any')))}:c));
     // Sure Strike ignores the flat check for a concealed or hidden target.
     if (vis.flatCheckDC > 0 && !hasSureStrike) {
       const flatRoll = rollD20();
@@ -1759,9 +1761,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             conditions: removeCondition(c.conditions, 'Taking Cover'),
             targetsAttackedThisTurn: Array.from(new Set([...(c.targetsAttackedThisTurn ?? []), target.id])),
           };
-        }
-        if (c.id === target.id) {
-          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id && (!weapon.isRanged || k.attackScope === 'any'))) };
         }
         return c;
       })
@@ -3186,6 +3185,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const sure=hasCondition(activeCombatant,'Sure Strike');
       const atkMod = spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack')+guidanceBonus(activeCombatant.conditions,statusBonus(activeCombatant,'attack'))-(hasCondition(activeCombatant,'Prone')&&!sure?2:0);
       spendActions(activeCombatant.id,0,1);
+      setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===activeCombatant.id&&k.attackScope==='any'))}:c));
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
       if (spellVis.flatCheckDC > 0 && !sure) {
         const flat = rollD20();
@@ -3559,7 +3559,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     };
     if(key==='exacting_strike') {
       if(activeCombatant.attacksThisTurn<1||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn and one action.'});return;}
-      const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&(!w.isRanged||w.reload===0||w.loaded!==false));
+      const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
+      const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&(!w.isRanged||w.reload===0||w.loaded!==false)&&distance<=(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt));
       if(weapon)executeStrike(activeCombatant,target,weapon,{actionCost:1,exactingStrike:true,labelOverride:'Exacting Strike'});
     } else if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
       if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
