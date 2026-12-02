@@ -3,6 +3,7 @@ import { ActionResolver, type ResolverPorts } from '../src/lib/rules/core/action
 import { RuleRegistry } from '../src/lib/rules/core/ruleRegistry';
 import { resolveException } from '../src/lib/rules/core/exceptions';
 import { matchesPredicate } from '../src/lib/rules/core/predicates';
+import { MemoryRuleSnapshotStore, RecordedRandom } from '../src/lib/rules/core/transactionSupport';
 import type { RuleSnapshot } from '../src/lib/rules/core/transactions';
 
 // No runtime, compendium, React, or network dependencies. Run: bun tests/rules-core.test.ts
@@ -76,4 +77,62 @@ registry.registerAction({ ...definition, id: 'test:unsupported', elements: [{ id
 assert(!resolver.availability(initial, { ...request, actionId: 'test:unsupported' }).allowed, 'unsupported elements never silently execute');
 const duplicate = new ActionResolver(registry, { ...ports, resolve: () => ({ changes: [change('action-cost', 'hits', 1)], events: [], trace: [] }) });
 assert(duplicate.execute(initial, request, 0, random).status === 'rejected' && initial.state.actions === 3, 'duplicate mutation aborts transaction');
+
+const activeSource: RuleSource = { id: 'item:test', kind: 'item', name: 'Test equipment' };
+const named = { id: 'test:must-have-hands', predicate: { option: 'has-hands' }, message: 'Hands required' };
+registry.registerAction({ ...definition, id: 'test:named', requirements: [
+  { id: 'test:other', predicate: { all: [] } }, named,
+] });
+const namedRequest = { ...request, id: 'named1', actionId: 'test:named' };
+assert(!resolver.availability(initial, namedRequest).allowed, 'named restriction applies');
+const grant = { id: 'grant:hands', source: activeSource, domain: 'restriction' as const,
+  targetRuleId: named.id, priority: 1, operation: { type: 'suppress' as const } };
+const granted = new ActionResolver(registry, { ...ports, contribute: () => ({ exceptions: [grant] }) });
+assert(granted.availability(initial, namedRequest).allowed, 'active item exception targets named rule');
+registry.registerAction({ ...definition, id: 'test:reordered', requirements: [
+  named, { id: 'test:other', predicate: { all: [] } },
+] });
+assert(granted.availability(initial, { ...namedRequest, actionId: 'test:reordered' }).allowed, 'reordering does not change named target');
+const inherited = new ActionResolver(registry, { ...ports, contribute: () => ({
+  requirements: [{ id: 'condition:restriction', predicate: { option: 'can-act' }, message: 'Condition prevents action' }],
+}) });
+assert(inherited.availability(initial, request).issues.some(i => i.ruleId === 'condition:restriction'), 'inherited restriction rejects action');
+const modifier = { id: 'item:bonus', source: activeSource, selector: 'attack', type: 'item' as const, value: 1 };
+registry.registerElement({ type: 'fixture-modifier', collect: () => ({ modifiers: [modifier] }) });
+const activeElement = { id: 'instance:item:bonus', type: 'fixture-modifier', source: activeSource, data: {} };
+let resolvedValue = -1;
+const phases: string[] = [];
+const refresh = new ActionResolver(registry, { ...ports,
+  contribute: (state, _definition, _context, phase) => {
+    phases.push(phase);
+    return { elements: state.disruptions === 0 ? [activeElement] : [] };
+  },
+  onStart: (_state, action) => {
+    assert(action.modifiers.length === 1, 'pre-window item modifier collected');
+    return { status: 'continue', changes: [change('remove-item', 'disruptions', 1)], events: [], trace: [] };
+  },
+  resolve: (_state, action) => {
+    resolvedValue = action.modifiers.length;
+    return { changes: [], events: [], trace: [] };
+  },
+});
+const refreshed = refresh.execute(initial, { ...request, id: 'refresh' }, 0, random);
+assert(refreshed.status === 'completed' && Number(resolvedValue) === 0 && refreshed.snapshot.state.actions === 2,
+  'post-window contributions refresh without double charging');
+assert(phases.join(',') === 'validation,resolution', 'provider called in explicit phases');
+const double = new ActionResolver(registry, { ...ports, contribute: () => ({ elements: [activeElement], modifiers: [modifier] }) });
+assert(double.availability(initial, request).issues.some(i => i.code === 'duplicate-modifier'), 'duplicate active/element contribution fails closed');
+const store = new MemoryRuleSnapshotStore(initial);
+assert(store.compareAndSwap(0, done.snapshot), 'atomic commit accepted');
+assert(!store.compareAndSwap(0, done.snapshot), 'stale atomic commit rejected');
+assert(!store.compareAndSwap(1, { ...done.snapshot, revision: 3 }), 'skipped revision rejected');
+const copied = store.read(); copied.state.actions = 99;
+assert(store.read().state.actions === 2, 'store does not expose mutable internal snapshot');
+let tapeDraws = 0;
+const tape = new RecordedRandom({ next: () => ++tapeDraws / 10 });
+assert(tape.next() === 0.1 && tape.next() === 0.2, 'random stream records draws');
+tape.rewind(0);
+assert(tape.next() === 0.1 && Number(tapeDraws) === 2, 'rewind does not reroll');
+const restored = new RecordedRandom({ next: () => 0.3 }, JSON.parse(JSON.stringify(tape.checkpoint())));
+assert(restored.next() === 0.2 && restored.next() === 0.3, 'serialized tape replays then continues');
 console.log('Rules core fixture checks passed');
