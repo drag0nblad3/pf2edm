@@ -29,3 +29,18 @@ export function blastDamageTypes(actor:Pick<Combatant,'feats'>,element:BlastElem
 }
 export function persistentBasicMultiplier(degree:DegreeOfSuccess):number {return degree==='criticalSuccess'?0:degree==='success'?0.5:degree==='criticalFailure'?2:1;}
 export function oceanBalmResistance(level:number){return 1+impulseDice(level);}
+
+export type BlastInfusion='agile'|'backswing'|'forceful'|'reach'|'sweep'|'volley'|'propulsive'|'thrown';
+export const blastInfusions:BlastInfusion[]=['agile','backswing','forceful','reach','sweep','volley','propulsive','thrown'];
+export function infusionMode(infusion:BlastInfusion){return ['volley','propulsive','thrown'].includes(infusion)?'ranged':'melee';}
+export function blastInfusionProfile(element:BlastElement,mode:'melee'|'ranged',infusion?:BlastInfusion){
+ if(infusion&&infusionMode(infusion)!==mode)return null;
+ const increment=infusion==='volley'?100:infusion==='propulsive'?50:infusion==='thrown'?20:0;
+ return {range:mode==='melee'?(infusion==='reach'?10:5):increment?increment*6:blastElements[element].range,increment,traits:infusion?[infusion]:[],volley:infusion==='volley'?30:0};
+}
+export function blastStrengthDamage(str:number,mode:'melee'|'ranged',infusion?:BlastInfusion){
+ return mode==='melee'||infusion==='thrown'?str:infusion==='propulsive'?str<0?str:Math.floor(str/2):0;
+}
+export function infusedBlastTypes(actor:Pick<Combatant,'feats'>,element:BlastElement,infusion?:BlastInfusion){
+ return Array.from(new Set([...blastDamageTypes(actor,element),...(infusion?['bludgeoning','piercing','slashing']:[])]));
+}
