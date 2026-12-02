@@ -1,3 +1,4 @@
+import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
 import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
 import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../lib/skillManeuvers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -3661,6 +3662,41 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
+  const handleBonMot = () => {
+    const actor = activeCombatant, target = selectedTarget;
+    if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition || cannotAct(actor) ||
+        !actor.feats?.some(f => f.name.trim().toLowerCase() === 'bon mot') ||
+        (actor.skillRanks?.diplomacy ?? 0) < 2 || !target || target.side !== 'enemy') return;
+    if (!bonMotEligible(actor,target) || getPf2eDistanceFt3D(actor.x, actor.y, actor.zFt, target.x, target.y, target.zFt) > 30 ||
+        checkLineAndCover(actor.x, actor.y, target.x, target.y, tileMap).blocked) {
+      pushLog({ actorName: actor.name, side: 'pc', action: 'Bon Mot', detail: 'The target must be within 30 feet and able to understand your quip.' });
+      return;
+    }
+    spendActions(actor.id,1);
+    const dc = 10 + getEffectiveSave(target,'will');
+    const aid = useAssuranceFor(actor,'diplomacy') ? 0 : resolvePreparedAid(actor,'diplomacy').value;
+    const check = checkSkill(actor,'diplomacy',getEffectiveSkill(actor,'diplomacy') + aid,dc);
+    setCombatants(prev => {
+      const a = prev.find(c => c.id === actor.id), t = prev.find(c => c.id === target.id);
+      if (!a || !t) return prev;
+      const next = applyBonMot(a,t,check.degree);
+      return prev.map(c => c.id === a.id ? next.actor : c.id === t.id ? next.target : c);
+    });
+    const detail = check.degree === 'criticalFailure' ? 'Your own Will and Perception take a -2 status penalty.' :
+      check.degree === 'success' || check.degree === 'criticalSuccess' ? `${target.name} takes a -${check.degree === 'criticalSuccess' ? 3 : 2} status penalty to Will and Perception.` : 'No effect.';
+    pushLog({actorName: actor.name,side:'pc',action:'Bon Mot (1◆)',detail:`${skillCheckText(check)} vs Will DC ${dc} — ${degreeLabel(check.degree)}. ${detail}`,degree:check.degree});
+  };
+
+  const handleRetort = () => {
+    const actor = activeCombatant;
+    if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || cannotAct(actor)) return;
+    const effect = actor.conditions.find(c => c.name === 'Bon Mot' && c.sourceId && c.sourceId !== 'bon-mot:self');
+    if (!effect?.sourceId) return;
+    spendActions(actor.id,1);
+    setCombatants(prev => prev.map(c => c.id === actor.id ? retort(c,effect.sourceId!) : c));
+    pushLog({actorName: actor.name,side:'pc',action:'Retort (1◆)',detail:'Ends one opponent’s Bon Mot.'});
+  };
+
   const handleCreateDiversion = () => {
     const actor = activeCombatant;
     if (!actor || actor.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition || cannotAct(actor) || hasCondition(actor, 'Restrained')) return;
@@ -5179,6 +5215,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
+      // An affected, language-capable foe can choose a one-action retort.
+      // Prefer it for severe penalties when there are still two actions to use.
+      const mot = activeCombatant.conditions.find(c => c.name === 'Bon Mot' && c.sourceId && c.sourceId !== 'bon-mot:self' && (c.value ?? 2) >= 3);
+      const speaker = mot && combatants.find(c => c.id === mot.sourceId && !c.defeated);
+      if (mot?.sourceId && speaker && activeCombatant.actionsRemaining >= 2 &&
+          activeCombatant.languages?.length && bonMotEligible(activeCombatant, speaker)) {
+        spendActions(activeCombatant.id,1);
+        setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? retort(c,mot.sourceId!) : c));
+        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Retort (1◆)',detail:'Ends the severe Bon Mot penalty.'});
+        return;
+      }
       const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap);
       if (decision.type === 'end') {
         handleEndTurn();
@@ -7424,6 +7471,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               })}
                             </div>
 
+                            {activeCombatant.feats?.some(f => f.name.trim().toLowerCase() === 'bon mot') && (activeCombatant.skillRanks?.diplomacy ?? 0) >= 2 && (
+                              <button type="button" disabled={activeActionsRemaining < 1 || selectedTarget?.side !== 'enemy'} onClick={handleBonMot} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Bon Mot (1◆)</button>
+                            )}
+                            {activeCombatant.conditions.some(c => c.name === 'Bon Mot' && c.sourceId && c.sourceId !== 'bon-mot:self') && (
+                              <button type="button" disabled={activeActionsRemaining < 1} onClick={handleRetort} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Retort (1◆)</button>
+                            )}
                             <button type="button" disabled={activeActionsRemaining < 1} onClick={handleCreateDiversion} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40" title="Deception vs each observer's Perception DC; repeat attempts increase DC by 4 for 1 minute.">Create a Diversion (1◆)</button>
                             {selectedTarget && selectedTarget.side !== 'enemy' && !selectedTarget.defeated && (
                               <div className="grid grid-cols-2 gap-1.5">
