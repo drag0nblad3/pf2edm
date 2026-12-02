@@ -1,4 +1,4 @@
-import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier } from './contracts';
+import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement } from './contracts';
 import { matchesPredicate } from './predicates';
 
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
@@ -19,9 +19,9 @@ export class RuleRegistry {
     this.handlers.set(handler.type, handler);
   }
   collect(elements: readonly RuleElement[], context: RuleContext): {
-    modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; issues: readonly RuleIssue[];
+    modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
-    const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [];
+    const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const seen = new Set<string>();
     for (const element of elements) {
       if (seen.has(element.id)) {
@@ -38,8 +38,9 @@ export class RuleRegistry {
       const result = handler.collect(element, context);
       modifiers.push(...(result.modifiers ?? []));
       exceptions.push(...(result.exceptions ?? []));
+      requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { modifiers, exceptions, issues };
+    return { modifiers, exceptions, requirements, issues };
   }
 }
