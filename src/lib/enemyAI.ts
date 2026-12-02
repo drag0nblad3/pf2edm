@@ -17,9 +17,10 @@ export function enemyAIProfile(enemy: Pick<Combatant, 'traits' | 'intelligenceMo
   const traits = new Set((enemy.traits ?? []).map(t => t.toLowerCase()));
   const knownInt = typeof enemy.intelligenceMod === 'number' && Number.isFinite(enemy.intelligenceMod) ? enemy.intelligenceMod : undefined;
   // Mindless is explicit; undead/construct/ooze alone do not prove lack of agency.
+  const clearlySapient = ['humanoid','dragon','fey','fiend','celestial','monitor'].some(t=>traits.has(t));
   const sentience = traits.has('mindless') ? 'mindless' : enemy.sentience ??
     (traits.has('animal') && (knownInt === undefined || knownInt <= -3) ? 'instinctive' :
-      knownInt !== undefined && knownInt <= -4 ? 'instinctive' : 'sapient');
+      !clearlySapient && knownInt !== undefined && knownInt <= -4 ? 'instinctive' : 'sapient');
   const intelligenceMod = knownInt ?? (sentience === 'mindless' ? -5 : sentience === 'instinctive' ? -4 : 0);
   const aptitude = clamp((intelligenceMod + 5) / 10, 0, 1);
   const tactics = sentience === 'mindless' ? 0 : sentience === 'instinctive' ? 0.12 + 0.22 * aptitude : 0.35 + 0.60 * aptitude;

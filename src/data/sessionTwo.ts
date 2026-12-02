@@ -282,6 +282,8 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 's2-fountain-assassin',
+      intelligenceMod: 2,
+      sentience: 'sapient',
       name: 'Split-Astrolabe Shadow Assassin',
       level: 2,
       traits: ['Human', 'Humanoid'],
@@ -350,6 +352,8 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-fountain-rat',
+      intelligenceMod: -4,
+      sentience: 'instinctive',
       name: 'Precipice Plague Sewer Rat',
       level: 0,
       traits: ['Animal'],
@@ -390,6 +394,8 @@ const RAW_PRECIPICE_FOUNTAIN_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-fountain-crossbow',
+      intelligenceMod: 0,
+      sentience: 'sapient',
       name: 'Precipice Alley Crossbowman',
       level: 0,
       traits: ['Human', 'Humanoid'],
@@ -501,6 +507,8 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 's2-alley-enforcer',
+      intelligenceMod: -1,
+      sentience: 'sapient',
       name: 'Puddles Debt-Broker Enforcer',
       level: 1,
       traits: ['Human', 'Humanoid'],
@@ -541,6 +549,8 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-alley-arcanist',
+      intelligenceMod: 4,
+      sentience: 'sapient',
       name: 'Split-Astrolabe Alley Arcanist',
       level: 1,
       traits: ['Human', 'Humanoid'],
@@ -596,6 +606,8 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-alley-rat',
+      intelligenceMod: -4,
+      sentience: 'instinctive',
       name: 'Gutter Plague Rat',
       level: 0,
       traits: ['Animal'],
@@ -693,6 +705,8 @@ const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 's2-skeleton-guard-1',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Chelish House-Guard Captain Skeleton',
       level: 1,
       traits: ['Undead', 'Skeleton', 'Mindless'],
@@ -739,6 +753,8 @@ const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-skeleton-guard-2',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Risen Chelish Skeleton Guard',
       level: 0,
       traits: ['Undead', 'Skeleton', 'Mindless'],
@@ -785,6 +801,8 @@ const RAW_TOWNHOUSE_UPPER_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-cellar-ooze',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Flooded Cellar Sewer Ooze',
       level: 1,
       traits: ['Ooze', 'Mindless'],
@@ -900,6 +918,8 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 's2-vaelen-specter',
+      intelligenceMod: 4,
+      sentience: 'sapient',
       name: 'Lantern-Bound Archivist Vaelen',
       level: 3,
       traits: ['Undead', 'Spirit', 'Incorporeal'],
@@ -958,6 +978,8 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-shadow-broker',
+      intelligenceMod: 3,
+      sentience: 'sapient',
       name: 'Split-Astrolabe Shadow Infiltrator',
       level: 2,
       traits: ['Human', 'Humanoid'],
@@ -1026,6 +1048,8 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-cellar-skeleton',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Vaelen Crypt Skeleton Sentinel',
       level: 0,
       traits: ['Undead', 'Skeleton', 'Mindless'],
@@ -1072,6 +1096,8 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 's2-cutthroat-rat',
+      intelligenceMod: -4,
+      sentience: 'instinctive',
       name: 'Cellar Plague Rat',
       level: -1,
       traits: ['Animal'],

@@ -390,6 +390,8 @@ const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 'lodge-automaton',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Lodge Training Automaton',
       level: 0,
       traits: ['Construct', 'Clockwork', 'Mindless'],
@@ -431,6 +433,8 @@ const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'swords-archer',
+      intelligenceMod: 0,
+      sentience: 'sapient',
       name: 'Swords-School Archer',
       level: 0,
       traits: ['Human', 'Humanoid'],
@@ -547,6 +551,8 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 'clockwork-warden',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Cairn Clockwork Warden',
       level: 1,
       traits: ['Construct', 'Clockwork', 'Mindless'],
@@ -604,6 +610,8 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'aspis-duelist',
+      intelligenceMod: 1,
+      sentience: 'sapient',
       name: 'Aspis Bronze Blade',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -655,6 +663,8 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'aspis-sapper',
+      intelligenceMod: 0,
+      sentience: 'sapient',
       name: 'Aspis Gallery Crossbowman',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -712,6 +722,8 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'aspis-reinforcement',
+      intelligenceMod: -1,
+      sentience: 'sapient',
       name: 'Aspis Mercenary Enforcer',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -790,6 +802,8 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 'dock-bruiser-1',
+      intelligenceMod: -1,
+      sentience: 'sapient',
       name: 'Puddles Dock Bruiser',
       level: 1,
       traits: ['Human', 'Humanoid'],
@@ -830,6 +844,8 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'dock-lookout',
+      intelligenceMod: 0,
+      sentience: 'sapient',
       name: 'Crate-Top Lookout',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -871,6 +887,8 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'dock-hound',
+      intelligenceMod: -4,
+      sentience: 'instinctive',
       name: 'Trained Guard Mastiff',
       level: -1,
       traits: ['Animal'],
@@ -1047,6 +1065,8 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 'causeway-captain',
+      intelligenceMod: 2,
+      sentience: 'sapient',
       name: 'Aspis Ambush Captain',
       level: 1,
       traits: ['Human', 'Humanoid'],
@@ -1098,6 +1118,8 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'causeway-alchemist',
+      intelligenceMod: 3,
+      sentience: 'sapient',
       name: 'Aspis Fire-Sapper',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -1170,6 +1192,8 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'causeway-arbalest',
+      intelligenceMod: 0,
+      sentience: 'sapient',
       name: 'Aspis Road Arbalest',
       level: -1,
       traits: ['Human', 'Humanoid'],
@@ -1351,6 +1375,8 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
   enemies: [
     {
       id: 'factor-korvyn',
+      intelligenceMod: 3,
+      sentience: 'sapient',
       name: 'Factor Korvyn (Aspis Overseer)',
       level: 2,
       traits: ['Human', 'Humanoid'],
@@ -1433,6 +1459,8 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'resonance-construct',
+      intelligenceMod: -5,
+      sentience: 'mindless',
       name: 'Overcharged Resonance Construct',
       level: 1,
       traits: ['Construct', 'Arcane', 'Mindless'],
@@ -1489,6 +1517,8 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
     },
     {
       id: 'aspis-arcanist',
+      intelligenceMod: 4,
+      sentience: 'sapient',
       name: 'Aspis Vault Arcanist',
       level: -1,
       traits: ['Human', 'Humanoid'],

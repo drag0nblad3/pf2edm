@@ -51,3 +51,6 @@ assert.equal(pick(abilityOnly,[abilityOnly,pc]).type,'ability');
 assert.notEqual(pick({...abilityOnly,actionsRemaining:1},[abilityOnly,pc]).type,'ability');
 assert.equal(pick({...enemy,conditions:[{name:'Prone'}]},[enemy,pc]).type,'stand');
 assert.equal(pick({...enemy,conditions:[{name:'Grabbed'}]},[enemy,far]).type,'escape');
+
+assert.equal(enemyAIProfile({traits:['humanoid'],intelligenceMod:-4}).sentience,'sapient');
+assert.equal(enemyAIProfile({traits:['construct'],intelligenceMod:2}).sentience,'sapient');

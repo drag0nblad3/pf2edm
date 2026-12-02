@@ -1,9 +1,5 @@
 name: Explicit compendium snapshot refresh
 on:
-  # One-time migration on the enemy-AI feature branch only; no normal-build fetch.
-  push:
-    branches: [enemy-ai-cognition]
-    paths: ['.github/workflows/refresh-compendiums.yml']
   workflow_dispatch:
     inputs:
       scope:
@@ -27,7 +23,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Generate pinned snapshots once
         env:
-          SCOPE: ${{ inputs.scope || 'creatures' }}
+          SCOPE: ${{ inputs.scope || 'new' }}
         run: node scripts/refresh-compendiums.mjs "$SCOPE"
       - name: Verify data and build
         env:
@@ -41,7 +37,7 @@ jobs:
           bun tests/enemy-ai.test.ts
           bun run build
       - name: Verify Intelligence migration
-        if: github.event_name == 'push'
+        if: inputs.scope == 'creatures' || inputs.scope == 'new' || inputs.scope == 'all'
         run: |
           node --input-type=module -e "import fs from 'node:fs'; const c=JSON.parse(fs.readFileSync('src/data/compendium/creatures.json','utf8')); const n=c.filter(x=>Number.isFinite(x.intelligenceMod)).length; console.log(n+'/'+c.length+' Intelligence modifiers'); if(n<c.length*0.9) process.exit(1)"
       - name: Commit verified snapshots
