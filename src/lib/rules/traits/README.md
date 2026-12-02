@@ -37,3 +37,16 @@ Tests were authored but not executed in the agent environment: the repository co
 3. Extend registry from actual inventory output; handle special reload durations, other weapon variants, conditional and edition-specific traits.
 4. Coordinate with G on coverage: recognition, applicable scope, declared semantics and verified live execution are separate metrics.
 5. H migrates existing substring checks and legacy trait branches after integration tests are green.
+
+
+## Batch 2 — inventory and contract alignment
+
+Read the bundled JSON at main 933fd0f through the repository connector: feats 6,422, spells 1,862, equipment 4,274, creatures 1,205, tactics 37 (13,800 top-level records, plus separate creature strikes and abilities). Frequent new vocabulary includes magical, focus/cantrip, energy/element traits, aura, polymorph, backstabber, propulsive and spellshape. Registry additions declare context or intended owner; they are not verified runtime support. Explicit reach-0 is valid for creatures with same-space attacks; bare thrown can take its range from a ranged weapon's separate range field. No default reach/range is invented.
+
+`coreProjection.ts` structurally matches the Agent A PR #34 TraitRef/TraitDomain contract, converting typed parameters to string/number and preserving zero. Projection rejects unknown, conflicting or invalid raw trait sets instead of discarding them. A's branch is not merged; once it is, replace the structural types with imported core types and coordinate integration. Call projectActionTraits only for an actual authored active action, not for every feat; its source result retains diagnostics. Spell and effect metadata are separate, and a spell's same logical action/effect must not be dispatched twice.
+
+`applicability.ts` implements pure checks for Press (own turn and applicable MAP), Finisher (panache and authored eligible weapon), the subsequent Attack lock, auditory production, encounter-only stance entry, and per-target auditory/visual/linguistic applicability. Missing facts are unresolved, not implicitly allowed. Stable rule IDs are intended for A's narrow exception mechanism; A owns exception application; D owns state/frequency/condition checks; C owns numerical MAP; E owns action timing. Do not use these checks to bypass authored exceptions, force effect-wide immunity where only a component is sensory, or enforce finisher lock on an unrelated turn.
+
+RAW same-subject implications: Fear → Emotion + Mental; Emotion → Mental. Raw imported tags are preserved; derived entries carry impliedBy and are reported separately. No implication is assigned from the Frightened condition name, and no implicit effect is emitted just because a weapon or passive feat carries a tag. References: https://pf2e.fyi/trait/fear , https://pf2e.fyi/trait/press , https://pf2e.fyi/trait/auditory , https://pf2e.fyi/trait/linguistic , https://roll20.net/compendium/pf2/Classes%3AFighter?expansion=0 .
+
+Added independent CI (.github/workflows/rules-traits.yml) to run the focused Bun test and publish the actual inventory output. No test execution result has been verified in this environment. The exact number of normalized/unknown traits remains pending the CI report. Other agent PRs remain unmerged, and there are no modifications to their files or the live combat runtime.
