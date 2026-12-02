@@ -168,7 +168,7 @@ assert.equal(canDuelingParry({...duelist,weapons:[great],heldWeaponHands:{great:
 assert.equal(snaggingWeapon(duelist,5)?.id,sword.id);
 assert.equal(snaggingWeapon(duelist,10),undefined);
 assert.equal(snaggingWeapon({...duelist,shieldHeld:true},5),undefined);
-const parry={...duelist,id:'parrier',conditions:[{name:'Dueling Parry',durationRounds:1,expiresAt:'start'}],defeated:false} as Combatant;
+const parry:Combatant={...duelist,id:'parrier',name:'Parrier',side:'pc',level:1,vision:'normal',x:0,y:0,zFt:0,maxHp:20,currentHp:20,tempHp:0,ac:17,speedFt:25,perception:5,initiative:10,saves:{fortitude:5,reflex:5,will:5},skills:{},hasReactiveStrike:false,hasShieldBlock:false,hasNimbleDodge:false,hasChampionsReaction:false,hasBattleMedicine:false,hasGangUp:false,hasCatFall:false,hasBravery:false,battleMedicineUsedOn:[],sneakAttackDice:0,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,heroPoints:0,tokenColor:'#fff',subtitle:'Test',conditions:[{name:'Dueling Parry',durationRounds:1,expiresAt:'start'}],defeated:false};
 const snagged={id:'snagged',conditions:[{name:'Off-Guard',sourceId:'parrier',snaggingStrike:true,durationRounds:1,expiresOnId:'parrier',expiresAt:'start'}]} as Combatant;
 assert.equal(pruneClassFeatConditions([parry,snagged],()=>5)[1].conditions.length,1);
 const separated=pruneClassFeatConditions([parry,snagged],()=>10);
