@@ -52,3 +52,28 @@ for (const f of listCompendiumFeats(f => f.l <= 4 && featKind(f) === 'class')) {
 assert.ok(counts.fighter?.total > 0);
 console.table(counts);
 console.log('Class feat eligibility, classification and builder regressions passed.');
+
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from '../src/lib/classFeatSlots';
+const fighter = {...createRecommendedDraft('Fighter',4),selectedFeats:['Vicious Swing','Double Slice','Slam Down']};
+assert.deepEqual(classFeatSlots(fighter).map(s=>s.level),[1,2,4]);
+const allocation = auditClassFeatSlots(fighter);
+assert.equal(allocation.used,3);
+assert.equal(allocation.assigned.get(2)?.level,4);
+assert.deepEqual(allocation.unmatched,[]);
+assert.equal(auditClassFeatSlots({...fighter,level:1}).unmatched.length,2);
+const casterDraft = createRecommendedDraft('Wizard',1);
+assert.equal(classFeatSlots(casterDraft).length,0);
+assert.equal(classFeatSlots({...casterDraft,subclassName:'School of Unified Magical Theory'}).length,1);
+assert.equal(classFeatSlots({...casterDraft,ancestryName:'Human',selectedFeats:['Natural Ambition']}).length,1);
+assert.equal(classFeatSlots(createRecommendedDraft('Barbarian',1)).length,2);
+assert.equal(classFeatSlots(createRecommendedDraft('Kineticist',1)).length,3);
+assert.equal(classFeatSlots(createRecommendedDraft('Kineticist',5)).length,6);
+assert.deepEqual(subclassFeatGrants('Druid','Animal Order'),['Animal Companion']);
+assert.deepEqual(subclassFeatGrants('Bard','Maestro Muse'),['Lingering Composition']);
+const druid = buildCharacterSheetFromDraft({...createRecommendedDraft('Druid',1),selectedFeats:[]});
+assert.equal(druid.feats.find(f=>f.name==='Animal Companion')?.slot,'Subclass grant');
+const cleric = buildCharacterSheetFromDraft({...createRecommendedDraft('Cleric',1),subclassName:'Cloistered Cleric',selectedFeats:[]});
+assert.ok(cleric.feats.some(f=>f.name==='Domain Initiate'));
+assert.ok(!cleric.feats.some(f=>f.name==='Shield Block'));
+assert.equal(isRepeatableFeat(feat(undefined,{d:'You can take this feat up to three times.'})),true);
+console.log('Class feat slot and fixed subclass grant regressions passed.');
