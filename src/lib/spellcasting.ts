@@ -180,13 +180,13 @@ function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<nu
 function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...spell, ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true };
+  return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay };
 }
 
 function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...spell,...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+  return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */

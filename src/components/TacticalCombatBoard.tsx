@@ -118,7 +118,7 @@ import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -434,9 +434,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [storedCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
-    if(c.side!=='pc'||c.defeated||hasCondition(c,'Blessed'))return c;
-    const aura=storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt)<=(k.auraRadiusFt??15)));
-    return aura?{...c,conditions:[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]}:c;
+    if(c.side!=='pc'||c.defeated)return c;
+    const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt)<=(k.auraRadiusFt??15)));
+    const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
+    const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
+    return aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
   }),[storedCombatants]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
@@ -446,6 +448,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
+  const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
+  const [multiSpellTargetId,setMultiSpellTargetId]=useState<string|null>(null);
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
@@ -929,6 +933,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
+      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
@@ -2244,7 +2249,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = activeCombatant.skills.acrobatics ?? 0;
+        const acro = getEffectiveSkill(activeCombatant,'acrobatics')+guidanceBonus(activeCombatant.conditions);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
@@ -2280,7 +2286,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = activeCombatant.skills.athletics ?? 0;
+      const ath = getEffectiveSkill(activeCombatant,'athletics')+guidanceBonus(activeCombatant.conditions);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
       spendActions(activeCombatant.id, 1);
@@ -2462,6 +2469,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     setMoveMode('none');
+    setRunicTargetId(null);setMultiSpellTargetId(null);
     setPendingSpellCast({ spell, actionCost: cost });
     setSpellHoverTile(null);
 
@@ -2503,14 +2511,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     spell: SpellEntry,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
-    chosenTile?: { x: number; y: number } | null
+    chosenTile?: { x: number; y: number } | null,
+    selection?: {weaponId?:string;secondTargetId?:string|null}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (activeActionsRemaining < cost) return;
     if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
     if(cannotAct(activeCombatant))return;
     incapSpellCtx = { spell, caster: activeCombatant };
-    if (hasCondition(activeCombatant, 'Restrained')) {
+    if (hasCondition(activeCombatant, 'Restrained')&&(!spell.traits||spell.traits.includes('manipulate')||spell.traits.includes('attack')||spell.isSpellAttack)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2525,7 +2534,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (castChoice && castChoice.option.casterIndex >= 0
         ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
         : undefined) ?? activeCombatant.spellcasters?.[0];
-    const spellDC = sc?.spellDC ?? 10 + activeCombatant.level + 6;
+    const spellDC = (sc?.spellDC ?? 10 + activeCombatant.level + 6)-statusPenalty(activeCombatant,'spell-dc');
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
@@ -2600,9 +2609,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(['heal','harm','lay on hands'].includes(lowerSpellName)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3)){
       if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
     }
+    const runic=['runic weapon','magic weapon'].includes(lowerSpellName);
+    if(runic){
+      if(!chosenTarget||chosenTarget.side!=='pc')return;
+      if(!selection?.weaponId){setRunicTargetId(chosenTarget.id);return;}
+      if(!chosenTarget.weapons.some(w=>w.id===selection.weaponId&&runicWeaponEligible(w)))return;
+    }
+    const electricArc=lowerSpellName==='electric arc';
+    if(electricArc&&chosenTarget&&selection?.secondTargetId===undefined){setMultiSpellTargetId(chosenTarget.id);return;}
+    if(electricArc&&selection?.secondTargetId){const second=spellTargetingInfo.validTargets.find(c=>c.id===selection.secondTargetId&&c.id!==chosenTarget?.id);if(!second)return;}
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
+    setRunicTargetId(null);setMultiSpellTargetId(null);
 
     // Spend Slot or Focus Point
     if (spell.isFocus && !spell.isCantrip) {
@@ -2679,6 +2698,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setAdjNote(spell.name+': '+spell.description);
       setShowAdjudicate(true);
       return;
+    }
+    if(runic&&chosenTarget&&selection?.weaponId){
+      const weaponId=selection.weaponId;
+      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.weaponId===weaponId)),{name:'Runic Weapon',weaponId,value:Math.max(1,spell.rank),durationRounds:10,expiresOnId:activeCombatant.id,expiresAt:'start'}]}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' — '+chosenTarget.weapons.find(w=>w.id===weaponId)?.name+' empowered for 1 minute.'});return;
     }
     if(lowerSpellName==='guidance'&&chosenTarget){
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(addOrUpdateCondition(c.conditions,{name:'Guidance',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}),{name:'Guidance Immunity',durationRounds:600})}:c));
@@ -2987,10 +3011,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           c.side === 'enemy' &&
           !c.defeated &&
           c.id !== primaryTarget?.id &&
+          !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked &&
           getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <=
             effectiveRange
       );
-      targets = [...(primaryTarget ? [primaryTarget] : []), ...others].slice(0, 2);
+      targets = electricArc?[...(primaryTarget?[primaryTarget]:[]),...others.filter(c=>c.id===selection?.secondTargetId)].slice(0,2):[...(primaryTarget ? [primaryTarget] : []), ...others].slice(0, 2);
     } else if (spell.targetType === 'aoeBurst') {
       const cells = getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
       // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
@@ -3477,7 +3502,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
-      setActionTab('spells');
+      setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
       if(activeCombatant.devisedThisTurn)return;
       const preRoll = rollD20();
@@ -4672,7 +4697,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -6206,13 +6231,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       type="button"
                       onClick={() => {
                         setPendingSpellCast(null);
-                        setSpellHoverTile(null);
+                        setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetId(null);castChoiceRef.current=null;
                       }}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#F3F4F6] shrink-0 cursor-pointer"
                     >
                       <X className="w-3 h-3" /> Cancel
                     </button>
                   </div>
+                  {runicTargetId&&(()=>{const target=combatants.find(c=>c.id===runicTargetId);return target?<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Choose {target.name}'s weapon: {target.weapons.filter(runicWeaponEligible).map(w=><button key={w.id} type="button" className="px-2 py-1 rounded border border-[#62C38E]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,target,{x:target.x,y:target.y},{weaponId:w.id})}>{w.name}</button>)}</div>:null;})()}
+                  {multiSpellTargetId&&(()=>{const first=combatants.find(c=>c.id===multiSpellTargetId);return first?<div className="flex flex-wrap gap-1 text-xs text-[#FDE68A]">First: {first.name}. Choose optional second: <button type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:null})}>Only {first.name}</button>{spellTargetingInfo.validTargets.filter(c=>c.id!==first.id).map(c=><button key={c.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:c.id})}>{c.name}</button>)}</div>:null;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (

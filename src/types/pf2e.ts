@@ -77,6 +77,8 @@ export interface WeaponAttack {
   name: string;
   group: WeaponGroup;
   attackBonus: number;
+  /** Potency rune item bonus, tracked separately from proficiency and ability. */
+  potency?: number;
   damageDice: number;
   damageDie: number;
   damageBonus: number;
@@ -486,7 +488,8 @@ export type ConditionName =
   | 'Sure Strike Immunity'
   | 'Guidance'
   | 'Guidance Immunity'
-  | 'Guidance Armed';
+  | 'Guidance Armed'
+  | 'Runic Weapon';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -509,6 +512,7 @@ export interface ConditionInstance {
   damageType?: string;
   auraRadiusFt?: number;
   sustainedRound?: number;
+  weaponId?: string;
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';

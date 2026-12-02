@@ -702,6 +702,7 @@ export function parsePathbuilderJson(
         name: displayName,
         group: inferWeaponGroup(baseCleanName),
         attackBonus,
+        potency:pot,
         damageDice: diceCount,
         damageDie: dieSides,
         damageBonus,
@@ -965,11 +966,12 @@ export function parsePathbuilderJson(
           .replace(/\bstriking\s+/gi, '')
           .trim();
         const hadPotMatch = w.name.match(/^\+(\d+)\s+/);
-        const strippedPot = hadPotMatch ? parseInt(hadPotMatch[1], 10) : 0;
+        const strippedPot = w.potency ?? (hadPotMatch ? parseInt(hadPotMatch[1], 10) : 0);
         return {
           ...w,
           name: cleanName || w.name,
           attackBonus: w.attackBonus - strippedPot,
+          potency:0,
           damageDice: 1,
           propertyRunes: [],
         };

@@ -976,6 +976,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
       group: item.group,
       attackBonus: atkAttr + lvl + weaponProf + wpnPotency,
+      potency:wpnPotency,
       damageDice: wpnDice,
       damageDie: item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
