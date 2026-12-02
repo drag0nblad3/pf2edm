@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { consumableUseToken } from '../lib/consumableLedger';
 import {
   ChevronDown,
   ChevronRight,
@@ -4457,7 +4458,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (activeCombatant.sourceCharacterId) {
       setConsumablesUsedByPc((prev) => ({
         ...prev,
-        [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), item.name],
+        [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), consumableUseToken(item)],
       }));
     }
   };

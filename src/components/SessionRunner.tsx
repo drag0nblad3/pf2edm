@@ -84,6 +84,7 @@ import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
+import { applyConsumableUses, consumableUseName, mayHaveUsedConsumable } from '../lib/consumableLedger';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
@@ -504,10 +505,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     playSfx('click');
   };
 
+  const lootAssignmentLocked = (item: {id:string;name:string;assignedToPcId:string}) => {
+    const stack = matchLootToConsumable(item.name,item.id);
+    return !!stack && Object.values(consumablesUsedByPc).some(events=>mayHaveUsedConsumable(stack,events));
+  };
+
   const handleRefundSupply = (targetPcId: string, consumableId: string) => {
     const existing = purchasedConsumablesByPc[targetPcId] ?? [];
     const target = existing.find((c) => c.id === consumableId);
-    if (!target) return;
+    if (!target || mayHaveUsedConsumable(target, consumablesUsedByPc[targetPcId] ?? [])) return;
     const refund = target.priceGp ?? 0;
     setGoldPurseGp((g) => g + refund);
     setPurchasedConsumablesByPc((prev) => ({
@@ -1289,7 +1295,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const newLevel = leveledUp ? pc.level + 1 : pc.level;
       const claimed = lootFound.filter((l) => l.assignedToPcId === pc.id).map((l) => l.name);
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
-      const used = consumablesUsedByPc[pc.id] ?? [];
+      const used = (consumablesUsedByPc[pc.id] ?? []).map(consumableUseName);
       const ties: string[] = [];
       if (sessionFlags.includes('valsin_impressed') || session.sessionNumber === 1) {
         ties.push('Venture-Captain Ambrus Valsin (Friendly)');
@@ -1662,10 +1668,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       </span>
                       <button
                         type="button"
+                        disabled={mayHaveUsedConsumable(bought, consumablesUsedByPc[pc.id] ?? [])}
+                        title="Used supplies cannot be refunded"
                         onClick={() => handleRefundSupply(pc.id, bought.id)}
                         className="text-[#E5B85C] hover:underline font-medium cursor-pointer"
                       >
-                        Refund +{bought.priceGp ?? 0} gp
+                        {mayHaveUsedConsumable(bought, consumablesUsedByPc[pc.id] ?? []) ? 'Expended' : `Refund +${bought.priceGp ?? 0} gp`}
                       </button>
                     </div>
                   ))
@@ -1879,9 +1887,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   </span>
                   <select
                     value={item.assignedToPcId}
+                    disabled={lootAssignmentLocked(item)}
+                    title="Consumable loot cannot be reassigned after use"
                     onChange={(e) =>
                       setLootFound((prev) =>
-                        prev.map((l) => (l.id === item.id ? { ...l, assignedToPcId: e.target.value } : l))
+                        prev.map((l) => (l.id === item.id && !lootAssignmentLocked(l) ? { ...l, assignedToPcId: e.target.value } : l))
                       )
                     }
                     className="px-2 py-1 rounded bg-[#1A1F2B] border border-white/15 text-[#E5B85C]"
@@ -2746,20 +2756,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 .filter((l) => l.assignedToPcId === p.id)
                 .map((l) => matchLootToConsumable(l.name, l.id))
                 .filter((c): c is ConsumableItem => Boolean(c));
-              const combinedConsumables: ConsumableItem[] = [
+              const combinedConsumables = applyConsumableUses([
                 ...(p.consumables ?? []),
                 ...(purchasedConsumablesByPc[p.id] ?? []),
                 ...lootConsumables,
-              ].map((ci) => {
-                let alreadyUsed = ci.usedThisSession;
-                for (let u = usedNames.length - 1; u >= 0; u--) {
-                  if (usedNames[u] === ci.name && alreadyUsed < ci.quantity) {
-                    alreadyUsed += 1;
-                    usedNames.splice(u, 1);
-                  }
-                }
-                return { ...ci, usedThisSession: alreadyUsed };
-              });
+              ], usedNames);
               return {
                 ...p,
                 currentHp: partyHp[p.id] ?? p.maxHp,

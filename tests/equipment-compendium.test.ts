@@ -88,3 +88,17 @@ assert.equal(applied.updatedCampaign?.roster[0].ac,mundane.ac+1);
 assert.equal(applied.updatedCampaign?.vaultItems?.[0].sold,true);
 const occupied = executeFundamentalRuneTransfer({...runeCampaign,roster:[{...mundane,armorPotency:1}]},{mode:'vault_to_armor',vaultItemId:'stone',runeKind:'armor_potency',targetPcId:mundane.id});
 assert.equal(occupied.ok,false);
+
+import { applyConsumableUses, settleConsumableUses, consumableUseToken, consumableUseName, mayHaveUsedConsumable } from '../src/lib/consumableLedger';
+const first = matchLootToConsumable('Minor Healing Potion','first')!;
+const second = matchLootToConsumable('Minor Healing Potion','second')!;
+const token = consumableUseToken(second);
+assert.equal(consumableUseName(token),second.name);
+assert.deepEqual(applyConsumableUses([first,second],[token]).map(i=>i.usedThisSession),[0,1]);
+assert.deepEqual(settleConsumableUses([first,second],[token]).map(i=>i.id),[first.id]);
+assert.equal(mayHaveUsedConsumable(first,[token]),false);
+assert.equal(mayHaveUsedConsumable(second,[token]),true);
+assert.deepEqual(settleConsumableUses([first],[token]).map(i=>i.id),[first.id]);
+assert.equal(settleConsumableUses([first,second],[token,first.name]).length,0);
+assert.equal(settleConsumableUses([first,first],[]).length,1);
+assert.equal(mayHaveUsedConsumable(first,[first.name]),true);

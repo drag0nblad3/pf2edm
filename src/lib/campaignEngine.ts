@@ -18,6 +18,7 @@ import {
 } from '../types/pf2e';
 import { STARSTONE_ECHOES_ROADMAP, WORLD_FLAG_CATALOG } from '../data/campaignFramework';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
+import { settleConsumableUses } from './consumableLedger';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { rescaleCompanionToLevel } from './pf2eCompanions';
@@ -752,22 +753,7 @@ export function settleCompletedSession(
       recovered.push(item);
     }
     // Keep the same stack order as SessionRunner when resolving legacy name-based usage.
-    const combinedConsumables: ConsumableItem[] = [...(pc.consumables ?? []), ...purchased, ...recovered]
-      .map((item) => {
-        let remainingQty = item.quantity;
-        for (let i = usedNames.length - 1; i >= 0; i--) {
-          if (usedNames[i] === item.name && remainingQty > 0) {
-            remainingQty -= 1;
-            usedNames.splice(i, 1);
-          }
-        }
-        return {
-          ...item,
-          quantity: remainingQty,
-          usedThisSession: 0,
-        };
-      })
-      .filter((item) => item.quantity > 0);
+    const combinedConsumables = settleConsumableUses([...(pc.consumables ?? []), ...purchased, ...recovered],usedNames);
 
     return {
       ...pc,

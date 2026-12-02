@@ -18,7 +18,7 @@ export function EquipmentCompendiumPanel(){
  {results.slice(0,limit).map(e=><div className="border border-white/10 rounded p-2" key={e.id}>
  <button type="button" className="w-full flex justify-between text-left gap-2 text-white py-1" onClick={()=>setExpanded(expanded===e.id?null:e.id)}><span>{e.n} · Lv {e.l}</span><span>{equipmentPrice(e)||'—'}</span></button>
  <div>{e.type} · {e.ra} · {e.t.join(', ')} · {e.src}</div>
- {expanded===e.id&&<div className="mt-2 space-y-2"><div>Bulk {e.bulk??'—'} · {e.usage??'—'}</div><div className="whitespace-pre-line">{e.d||'Consult source'}</div>{Object.entries(e.stats).map(([k,v])=><div key={k}>{k}: {typeof v==='object'?JSON.stringify(v):String(v)}</div>)}<div className="text-[#E5B85C]">Review item effects before use.</div><input readOnly className="w-full bg-[#11141B] p-2 rounded font-mono" value={e.id} onFocus={ev=>ev.target.select()}/></div>}
+ {expanded===e.id&&<div className="mt-2 space-y-2"><div>Bulk {e.bulk??'—'} · {e.usage??'—'}</div><div className="whitespace-pre-line">{e.d||'Consult source'}</div>{Object.entries(e.stats).map(([k,v])=><div key={k}>{k}: {typeof v==='object'?JSON.stringify(v):String(v)}</div>)}{e.sourceData&&<details><summary>Original mechanical data (reference only)</summary><pre className="overflow-auto whitespace-pre-wrap break-all text-[10px]">{JSON.stringify(e.sourceData.mechanics,null,2)}</pre></details>}<div className="text-[#E5B85C]">Review item effects before use.</div><input readOnly className="w-full bg-[#11141B] p-2 rounded font-mono" value={e.id} onFocus={ev=>ev.target.select()}/></div>}
  </div>)}
  {results.length>limit&&<button type="button" className="text-[#E5B85C] p-2" onClick={()=>setLimit(limit+30)}>Show more</button>}
  </div>}

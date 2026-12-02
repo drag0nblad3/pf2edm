@@ -3,6 +3,8 @@ export interface EquipmentRecord {
  id:string;n:string;type:string;l:number;t:string[];ra:string;src:string;rm:boolean;license:string;
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
  d:string;stats:Record<string,unknown>;manual:boolean;
+ /** Optional on older pinned snapshots. Raw source data is for review, not execution. */
+ sourceData?:{mechanics:Record<string,unknown>;description?:unknown;bulk?:unknown;usage?:unknown;price?:unknown;traits?:unknown;publication?:unknown};
 }
 const all=raw as unknown as EquipmentRecord[];
 const byId=new Map(all.map(e=>[e.id,e]));
