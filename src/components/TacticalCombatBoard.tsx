@@ -119,7 +119,7 @@ import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets,
 import type { DamagePacket, DamageComponent } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind} from '../lib/playerRules';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -435,12 +435,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [storedCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
-    if(c.side!=='pc'||c.defeated)return c;
-    const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt)<=(k.auraRadiusFt??15)));
+    if(c.defeated)return c;
+    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt),checkLineAndCover(a.x,a.y,c.x,c.y,tileMap).blocked);
+    const bane=storedCombatants.find(a=>a.side==='pc'&&c.side==='enemy'&&!a.defeated&&a.conditions.some(k=>k.name==='Bane Aura'&&k.affectedIds?.includes(c.id)&&inAura(a,k.auraRadiusFt??10)));
+    if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
+    const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
     const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
     const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
     return aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
-  }),[storedCombatants]);
+  }),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
@@ -904,7 +907,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const { spell, actionCost } = pendingSpellCast;
     const lower = spell.name.toLowerCase();
     const baseRange =
-      (lower === 'heal'||lower==='harm')
+      (lower === 'heal'||lower==='harm'||lower==='heal animal')
         ? actionCost === 1
           ? 5
           : 30
@@ -938,6 +941,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
       if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
+      if(lower==='heal animal'&&!(c.companionKind==='animal'||c.traits?.includes('animal')))return false;
       if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
@@ -1871,7 +1875,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += rollDie(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
-    const dmgStatusBonus = statusBonus(attacker, 'damage');
+    const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
+    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -1917,11 +1922,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
-    if (hasCondition(attacker, 'Boosted')) {
-      const boostDmg = 2 * totalDice * (isCrit ? 2 : 1);
-      runeBonus += boostDmg;
-      runeNotes.push(`+${boostDmg} Boost Eidolon`);
-    }
+    if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
         const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
@@ -2464,7 +2465,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (activeActionsRemaining < cost) return;
+    if (!canPay(activeCombatant,cost)) return;
+    if(spell.name.toLowerCase()==='heal animal'&&cost===3)return;
 
     if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
@@ -2527,6 +2529,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const improveDegree = (d: DegreeOfSuccess) => DEG_ORDER[Math.min(3, DEG_ORDER.indexOf(d) + 1)];
   const worsenDegree = (d: DegreeOfSuccess) => DEG_ORDER[Math.max(0, DEG_ORDER.indexOf(d) - 1)];
 
+  const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
+    const results=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
+      const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
+      pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
+    });return baneAffected(previous,results);
+  };
+  const sustainAura=(caster:Combatant,name:'Bless Aura'|'Bane Aura')=>{
+    const aura=caster.conditions.find(c=>c.name===name);
+    if(!aura||aura.sustainedRound===round||!canPay(caster,1))return;
+    const radius=(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10;
+    const affected=name==='Bane Aura'?rollBaneSaves(caster,radius,aura.spellDC??0,aura.affectedIds??[]):undefined;
+    spendActions(caster.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===caster.id?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c));
+    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
+  };
   const executeSpellCast = (
     spell: SpellEntry,
     cost: 1 | 2 | 3,
@@ -2557,11 +2574,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellDC = (sc?.spellDC ?? 10 + activeCombatant.level + 6)-statusPenalty(activeCombatant,'spell-dc');
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal'||chosenTarget.traits?.includes('animal'))))return;
+    if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
     const baseRange =
-      (lowerSpellName === 'heal'||lowerSpellName==='harm')
+      (lowerSpellName === 'heal'||lowerSpellName==='harm'||lowerSpellName==='heal animal')
         ? cost === 1
           ? 5
           : 30
@@ -2729,6 +2748,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(addOrUpdateCondition(c.conditions,{name:'Guidance',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}),{name:'Guidance Immunity',durationRounds:600})}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' can arm Guidance for an eligible roll before it expires.'});return;
     }
+    if(lowerSpellName==='bane'){
+      const affected=rollBaneSaves(activeCombatant,10,spellDC,[]);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bane Aura',durationRounds:10,auraRadiusFt:10,spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round})}:c));
+      return;
+    }
     if(lowerSpellName==='bless'){
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bless Aura',durationRounds:10,auraRadiusFt:15,expiresAt:'start',sustainedRound:round})}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'15-ft moving aura. Sustain once on subsequent turns to expand 10 ft.'});return;
@@ -2891,7 +2915,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Variable 1/2/3-action Force Barrage (auto-hit!)
-    if (lowerSpellName === 'force barrage' || lowerSpellName === 'magic missile') {
+    if (lowerSpellName === 'force barrage' || lowerSpellName === 'magic missile'||lowerSpellName==='force bolt') {
       const target =
         chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
           ? chosenTarget
@@ -2934,7 +2958,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const amt = rollFormula(spell.healFormula).total;
+      const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${spellRankFor(spell,activeCombatant)}d8`:spell.healFormula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
       if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
@@ -2979,7 +3003,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
+              ? { ...c, conditions: addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
               : c
           )
         );
@@ -3379,7 +3403,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0);
 
     if (key === 'sudden_charge') {
-      if (activeActionsRemaining < 2||activeCombatant.finisherUsed) return;
+      if (!canPay(activeCombatant,2)||activeCombatant.finisherUsed) return;
       setMoveMode('sudden_charge');
       return;
     }
@@ -3456,7 +3480,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     if (key === 'custom_active' && feat.customRule?.rollType === 'none' && !feat.customRule.damageFormula && !feat.customRule.conditionName) {
       const cost = feat.customRule.actions;
-      if (typeof cost === 'number') { if (activeActionsRemaining < cost) return; spendActions(activeCombatant.id,cost); }
+      if (typeof cost === 'number') { if (!canPay(activeCombatant,cost)) return; spendActions(activeCombatant.id,cost); }
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Manual adjudication: '+(feat.rulesText ?? feat.customRule.notes) });
       setAdjNote(feat.name+': '+(feat.rulesText ?? feat.customRule.notes));
       setShowAdjudicate(true);
@@ -3560,7 +3584,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (key === 'custom_active' && feat.customRule) {
       const cr = feat.customRule;
       const cost = typeof cr.actions === 'number' ? cr.actions : 0;
-      if (activeActionsRemaining < cost) return;
+      if (!canPay(activeCombatant,cost)) return;
       spendActions(activeCombatant.id, cost);
       if (cr.damageFormula) {
         const dmg = rollFormula(cr.damageFormula).total;
@@ -6729,7 +6753,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     </div>
 
                     {hasCondition(activeCombatant,'Guidance')&&<button type="button" className="px-2 py-1 rounded border border-[#62C38E]/60 text-xs text-[#86EFAC]" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:hasCondition(c,'Guidance Armed')?removeCondition(c.conditions,'Guidance Armed'):addOrUpdateCondition(c.conditions,{name:'Guidance Armed',durationRounds:1})}:c))}>{hasCondition(activeCombatant,'Guidance Armed')?'Guidance armed — tap to cancel':'Use Guidance on next attack / maneuver'}</button>}
-                    {activeCombatant.conditions.some(c=>c.name==='Bless Aura')&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={activeActionsRemaining<1||activeCombatant.conditions.some(c=>c.name==='Bless Aura'&&c.sustainedRound===round)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:c.conditions.map(k=>k.name==='Bless Aura'?{...k,auraRadiusFt:(k.auraRadiusFt??15)+10,sustainedRound:round}:k)}:c));}}>Sustain Bless (+10 ft)</button>}
+                    {(['Bless Aura','Bane Aura'] as const).map(name=>activeCombatant.conditions.some(c=>c.name===name)&&<button key={name} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!canPay(activeCombatant,1)||activeCombatant.conditions.some(c=>c.name===name&&c.sustainedRound===round)} onClick={()=>sustainAura(activeCombatant,name)}>Sustain {name.replace(' Aura','')} (+10 ft)</button>)}
                     {(activeSummary.persistentDamages.length > 0 || activeSummary.statBadges.length > 0) && (
                       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                         {activeSummary.persistentDamages.map((pd) => (
@@ -7317,11 +7341,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     )}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
-                                        {([1, 2, 3] as const).map((a) => (
+                                        {([1, 2, 3] as const).filter(a=>sp.name.toLowerCase()!=='heal animal'||a<=2).map((a) => (
                                           <button
                                             key={a}
                                             type="button"
-                                            disabled={activeActionsRemaining < a || !canCast}
+                                            disabled={!canPay(activeCombatant,a) || !canCast}
                                             onClick={() => initiateSpellCast(opt, a, chosenRank)}
                                             className={`px-2 py-1.5 min-h-[34px] rounded text-[11px] font-semibold disabled:opacity-35 cursor-pointer ${
                                               isPending && pendingSpellCast?.actionCost === a
@@ -7336,7 +7360,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     ) : (
                                       <button
                                         type="button"
-                                        disabled={activeActionsRemaining < (typeof sp.actions === 'number' ? sp.actions : 2) || !canCast}
+                                        disabled={!canPay(activeCombatant,spellstrikeTarget?2:typeof sp.actions === 'number'?sp.actions:sp.actions==='reaction'||sp.actions==='free'?0:2) || !canCast}
                                         onClick={() => initiateSpellCast(opt, undefined, chosenRank)}
                                         className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-35 cursor-pointer ${
                                           isPending

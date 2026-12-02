@@ -491,7 +491,10 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
-  | 'Shield Spell Immunity';
+  | 'Shield Spell Immunity'
+  | 'Bane Aura'
+  | 'Baned'
+  | 'Reinforced';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -515,6 +518,8 @@ export interface ConditionInstance {
   auraRadiusFt?: number;
   sustainedRound?: number;
   weaponId?: string;
+  spellDC?: number;
+  affectedIds?: string[];
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';

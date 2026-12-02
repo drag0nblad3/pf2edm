@@ -7,7 +7,11 @@ const spell = (name:string, rank=1, level=1) => resolveSpellEntry(name,rank,'arc
 assert.equal(spell('Daze',0).conditionApplied?.onCriticalFailureOnly,true);
 assert.equal(spell('Command').manualOnly,true);
 assert.notEqual(spell('Runic Weapon').manualOnly,true);
-assert.equal(spell('Bane').manualOnly,true);
+assert.notEqual(spell('Bane').manualOnly,true);
+assert.equal(spell('Bane').rangeFt,10);
+assert.equal(spell('Counter Performance').actions,'reaction');
+assert.equal(spell('Heal Animal').actions,'variable');
+assert.equal(spell('Reinforce Eidolon',0,5).conditionApplied?.name,'Reinforced');
 assert.notEqual(spell('Guidance',0).manualOnly,true);
 assert.equal(spell('Bless').conditionApplied?.name,'Bless Aura');
 assert.equal(spell('Harm').actions,'variable');
@@ -81,3 +85,7 @@ assert.equal(spell('Shield',0,5).conditionApplied?.value,10);
 const hits=[[{amount:8,type:'slashing',precision:2}],[{amount:10,type:'slashing',precision:4}]];
 assert.equal(combineStrikePackets(hits,true).reduce((n,p)=>n+p.amount,0),16);
 assert.equal(combineStrikePackets(hits,false).reduce((n,p)=>n+p.amount,0),18);
+
+import {baneAffected,withinSpellAura} from '../src/lib/playerRules';
+assert.deepEqual(baneAffected(['a'],[{id:'a',failed:true},{id:'b',failed:false},{id:'c',failed:true}]),['a','c']);
+assert.equal(withinSpellAura(10,10,false),true);assert.equal(withinSpellAura(10,5,true),false);
