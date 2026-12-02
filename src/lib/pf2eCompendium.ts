@@ -247,6 +247,15 @@ export function classifyImportedFeat(
     'assisting shot': {actions:1,summary:'Press: ranged Strike; on hit, the next other attacker gains +1 circumstance (+2 on critical hit).',combatActionKey:'assisting_shot'},
     'twin parry': {actions:1,summary:'Wield two melee weapons for +1 circumstance AC (+2 with parry trait) until next turn.',combatActionKey:'twin_parry'},
     'point blank stance': {actions:1,summary:'Ranged stance: removes volley penalty or grants +2 circumstance damage in first range increment.',combatActionKey:'combat_stance'},
+    'wolf stance': {actions:1,summary:'Wolf jaw attacks; gain trip against flanked targets.',combatActionKey:'combat_stance'},
+    'gorilla stance': {actions:1,summary:'Gorilla slam only; improved Climb checks.',combatActionKey:'combat_stance'},
+    'stumbling stance': {actions:1,summary:'Stumbling swing only; Feint bonus and opening after a melee hit.',combatActionKey:'combat_stance'},
+    'reflective ripple stance': {actions:1,summary:'Flowing wave attacks; improved Trip, Disarm and defenses.',combatActionKey:'combat_stance'},
+    'widen spell': {actions:1,summary:'Spellshape: increase instantaneous burst, cone or line area.',combatActionKey:'widen_spell'},
+    'nonlethal spell': {actions:1,summary:'Spellshape: make the next damaging spell nonlethal; resolve nonlethal knockout manually.',combatActionKey:'nonlethal_spell'},
+    'dangerous sorcery': {actions:'passive',summary:'Legacy: slotted damaging spells without duration gain a status bonus equal to rank.'},
+    'takedown expert': {actions:'passive',summary:'One-handed club weapons qualify for attack stratagem and strategic strike.'},
+    'flying blade': {actions:'passive',summary:'Precise strike and eligible finishers work with agile/finesse thrown weapons in first range increment.'},
     'crane stance': {actions:1,summary:'Unarmored stance: crane wing attacks only; +1 circumstance AC. Jump benefits require manual adjudication.',combatActionKey:'combat_stance'},
     'tiger stance': {actions:1,summary:'Unarmored stance: tiger claw attacks, persistent bleed on critical damage, longer Steps.',combatActionKey:'combat_stance'},
     'dragon stance': {actions:1,summary:'Unarmored stance: dragon tail attacks. First difficult-terrain square benefit.',combatActionKey:'combat_stance'},
@@ -311,7 +320,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['nonlethal spell','reflective ripple stance','flying blade','takedown expert','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 
