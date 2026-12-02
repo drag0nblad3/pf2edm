@@ -20,7 +20,7 @@ import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { rescaleCompanionToLevel } from './pf2eCompanions';
-import { getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
 
@@ -517,12 +517,19 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   });
 
   // 7. Rogue Sneak Attack Scaling (L5 -> 2d6, L11 -> 3d6, L17 -> 4d6)
+  // Archetype Sneak Attacker: 1d4 -> 1d6 at 6th level, never more dice.
   let nextSneakAttackDice = pc.sneakAttackDice;
+  let nextSneakAttackDie = pc.sneakAttackDie ?? 6;
   if (pc.sneakAttackDice > 0 || pc.className.toLowerCase().includes('rogue')) {
-    const targetSneak = toLevel >= 17 ? 4 : toLevel >= 11 ? 3 : toLevel >= 5 ? 2 : 1;
-    if (targetSneak > nextSneakAttackDice) {
-      nextSneakAttackDice = targetSneak;
-      highlights.push(`Sneak Attack ${targetSneak}d6`);
+    const sneak = computeSneakAttack(
+      pc.className,
+      [...pc.feats.map((f) => f.name), ...pc.specials, ...(pc.sneakAttackDice > 0 && !pc.feats.some((f) => /sneak attacker/i.test(f.name)) ? ['Sneak Attack'] : [])],
+      toLevel
+    );
+    if (sneak.dice > nextSneakAttackDice || sneak.die > nextSneakAttackDie) {
+      nextSneakAttackDice = Math.max(nextSneakAttackDice, sneak.dice);
+      nextSneakAttackDie = Math.max(nextSneakAttackDie, sneak.die);
+      highlights.push(`Sneak Attack ${nextSneakAttackDice}d${nextSneakAttackDie}`);
     }
   }
 
@@ -628,6 +635,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     lores: updatedLores,
     weapons: updatedWeapons,
     sneakAttackDice: nextSneakAttackDice,
+    sneakAttackDie: nextSneakAttackDie,
     spellcasters: updatedSpellcasters,
     focusSpells: updatedFocusSpells,
     focusPointsCurrent: pc.focusPointsMax,

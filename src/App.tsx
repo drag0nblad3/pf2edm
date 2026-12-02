@@ -278,6 +278,7 @@ export default function App() {
       lastPlayedAt: new Date().toISOString(),
       roster: nextRoster,
       activePartyIds: nextActiveIds,
+      variantRules: { freeArchetype: Boolean(options.freeArchetype) },
     };
 
     setStore((prev) => ({
@@ -300,6 +301,17 @@ export default function App() {
       ...prev,
       campaigns: prev.campaigns.map((slot) =>
         slot.id === campaignId ? { ...slot, partyName: trimmed } : slot
+      ),
+    }));
+  };
+
+  const handleSetFreeArchetype = (campaignId: string, enabled: boolean) => {
+    setStore((prev) => ({
+      ...prev,
+      campaigns: prev.campaigns.map((slot) =>
+        slot.id === campaignId
+          ? { ...slot, variantRules: { ...(slot.variantRules ?? {}), freeArchetype: enabled } }
+          : slot
       ),
     }));
   };
@@ -712,6 +724,7 @@ export default function App() {
               onSelectCampaignSlot={handleSelectCampaignSlot}
               onCreateCampaignSlot={handleCreateCampaignSlot}
               onRenameCampaignSlot={handleRenameCampaignSlot}
+              onSetFreeArchetype={handleSetFreeArchetype}
               onDeleteCampaignSlot={handleDeleteCampaignSlot}
               onStartSession={handleStartSession}
               onPrepareSessionTokens={handlePrepareSessionTokens}
@@ -735,6 +748,7 @@ export default function App() {
               activePartyIds={campaign.activePartyIds}
               campaignTitle={`${campaign.partyName || campaign.campaignTitle}`}
               targetPartyLevel={targetCampaignLevel}
+              freeArchetype={Boolean(campaign.variantRules?.freeArchetype)}
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}

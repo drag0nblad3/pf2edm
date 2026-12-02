@@ -139,8 +139,19 @@ export interface ImportedFeat {
   category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';
   level: number;
   extra?: string;
+  /** The Pathbuilder slot this feat filled, e.g. "Free Archetype 2" or "Fighter Feat 4". */
+  slot?: string;
+  /** True when the feat was taken with a Free Archetype variant-rule slot. */
+  isFreeArchetype?: boolean;
   actions?: 1 | 2 | 3 | 'reaction' | 'free' | 'passive';
   summary: string;
+  /** Full rules text from the bundled compendium, when known. */
+  rulesText?: string;
+  traits?: string[];
+  prerequisites?: string;
+  trigger?: string;
+  frequency?: string;
+  sourceBook?: string;
   combatActionKey?:
     | 'sudden_charge'
     | 'vicious_swing'
@@ -297,6 +308,8 @@ export interface CharacterSheet {
   hasCatFall: boolean;
   hasBravery: boolean;
   sneakAttackDice: number;
+  /** Sneak attack die size (6 = d6). Archetype Sneak Attacker uses d4 until 6th level. Defaults to 6. */
+  sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   explorationActivity: ExplorationActivity;
   portraitColor: string;
@@ -311,6 +324,8 @@ export interface CharacterSheet {
   downtimeCompletedSession?: number;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
+  /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
+  importReport?: CharacterImportReport;
 }
 
 export interface CharacterDiffItem {
@@ -549,6 +564,7 @@ export interface Combatant {
   hasBravery: boolean;
   battleMedicineUsedOn: string[];
   sneakAttackDice: number;
+  sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   huntedPreyId?: string;
   devisedRoll?: number | null;
@@ -1255,4 +1271,23 @@ export interface CampaignState {
   characterNotes?: CharacterNote[];
   partyName?: string;
   lastPlayedAt?: string;
+  /** Optional PF2e variant rules chosen when the campaign was started. */
+  variantRules?: CampaignVariantRules;
+}
+
+export interface CampaignVariantRules {
+  /** Free Archetype (GM Core): an extra archetype feat at every even level, starting at 2nd. */
+  freeArchetype?: boolean;
+}
+
+/** What happened to each part of a Pathbuilder export during import. */
+export interface CharacterImportReport {
+  /** Feats/features with no built-in rule; they import but need Auto-Fill or GM adjudication. */
+  needsAdjudication: string[];
+  /** Entries that could not be read and were left out. */
+  skipped: string[];
+  /** Other things the GM should check (e.g. free archetype slot mismatches). */
+  warnings: string[];
+  /** Feats Pathbuilder placed in free archetype slots. */
+  freeArchetypeFeats: string[];
 }
