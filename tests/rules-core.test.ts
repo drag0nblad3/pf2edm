@@ -2,8 +2,9 @@ import type { ActionDefinition, ActionRequest, RuleContext, RuleSource, StateCha
 import { ActionResolver, type ResolverPorts } from '../src/lib/rules/core/actionResolver';
 import { RuleRegistry } from '../src/lib/rules/core/ruleRegistry';
 import { resolveException } from '../src/lib/rules/core/exceptions';
-import { matchesPredicate } from '../src/lib/rules/core/predicates';
-import { MemoryRuleSnapshotStore, RecordedRandom } from '../src/lib/rules/core/transactionSupport';
+import { validateActionDefinition } from '../src/lib/rules/core/definitionValidation';
+import { matchesPredicate, isPredicate } from '../src/lib/rules/core/predicates';
+import { MemoryRuleSnapshotStore, RecordedRandom, SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import type { RuleSnapshot } from '../src/lib/rules/core/transactions';
 
 // No runtime, compendium, React, or network dependencies. Run: bun tests/rules-core.test.ts
@@ -25,6 +26,7 @@ const change = (id: string, key: 'actions' | 'hits' | 'disruptions', delta: numb
 let draws = 0;
 const random = { next: () => { draws++; return 0.5; } };
 const ports: ResolverPorts<State> = {
+  authorizeChild: () => [], // Synthetic test policy only; real activity rules are delegated to E.
   context: (state, d, request): RuleContext => ({
     actorId: request.actorId, targetIds: request.targetIds, source: d.source, actionId: d.id,
     traits: d.traits, options: [], facts: { actions: state.actions },
@@ -287,4 +289,69 @@ assert(!resolver.prepareChild(initial.state, { parent, mode: 'reaction', request
 const reactionChild = resolver.prepareChild(initial.state, { parent, mode: 'reaction', request: { ...childRequest, actorId: 'b' } });
 assert(reactionChild.allowed && reactionChild.action?.costs.length === 2 && reactionChild.action.context.instance?.actorId === 'b', 'reaction retains own costs and actor identity');
 assert(initial.state.actions === 3 && initial.state.hits === 0, 'child preparation is pure');
+
+const deniedChild = new ActionResolver(registry, { ...ports, authorizeChild: undefined });
+assert(!deniedChild.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest }).allowed, 'missing child authorization fails closed');
+const restrictedChild = new ActionResolver(registry, { ...ports, authorizeChild: () => [{ code: 'not-a-step', ruleId: 'test:child', message: 'Not an active step' }] });
+assert(restrictedChild.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest }).issues[0].code === 'not-a-step', 'activity authorization rejects unlisted step');
+assert(child.action, 'authorized prepared child available');
+const childScope = scoped.collectForChildRoll(initial.state, childRequest, child.action, { id: 'child-roll', kind: 'save', selector: 'reflex', subjectId: 'b' });
+assert(childScope.context.instance?.id === childRequest.id && childScope.context.instance.rootId === parent.id &&
+  childScope.context.instance.mode === 'subordinate' && childScope.modifiers.length === 1, 'child roll preserves root and child identities');
+let wrongChild = false;
+try { scoped.collectForChildRoll(initial.state, { ...childRequest, targetIds: ['c'] }, child.action, { id: 'wrong', kind: 'save', selector: 'reflex', subjectId: 'c' }); } catch { wrongChild = true; }
+assert(wrongChild, 'mismatched child target rejected');
+
+assert(!isPredicate({ any: [{ all: [] }, { unsupported: true }] }), 'short-circuited unknown branch detected');
+assert(!isPredicate({ not: { option: 'x', unsupported: true } }), 'ambiguous negation rejected');
+assert(!isPredicate({ fact: 'x', equals: NaN }), 'non-JSON fact rejected');
+assert(!isPredicate({ all: [null] }), 'null predicate rejected');
+let badPredicate = false;
+try { matchesPredicate({ any: [{ all: [] }, { unsupported: true }] } as any, context); } catch { badPredicate = true; }
+assert(badPredicate, 'evaluation validates whole predicate even on short circuit');
+assert(validateActionDefinition({ ...definition, automation: 'unknown' }).length > 0, 'bad automation status rejected');
+assert(validateActionDefinition({ ...definition, costs: [definition.costs[0], definition.costs[0]] }).length > 0, 'duplicate cost registration rejected');
+assert(validateActionDefinition({ ...definition, effects: [{ id: 'x', type: 'custom', data: { x: Infinity } }] }).length > 0, 'nonfinite effect data rejected');
+assert(validateActionDefinition({ ...definition, effects: [{ id: 'x', type: 'custom', data: {} }] }).length === 0, 'structural validity not mechanical coverage');
+let badDefinition = false;
+try { registry.registerAction({ ...definition, id: 'bad', requirements: [{ not: { unsupported: true } }] } as any); } catch { badDefinition = true; }
+assert(badDefinition && !registry.action('bad'), 'invalid definition never registered');
+const malformedProvider = new ActionResolver(registry, { ...ports, contribute: () => ({ modifiers: [{ ...modifier, value: Infinity }] }) });
+assert(malformedProvider.availability(initial, request).issues.some(i => i.code === 'invalid-modifier'), 'invalid active modifier rejected');
+
+const seeded = new SeededRandom(123);
+const expectedSeeded = new SeededRandom(123);
+assert(seeded.next() === expectedSeeded.next(), 'seeded generator deterministic');
+const failedRng = new ActionResolver(registry, { ...ports, resolve: (_state, _action, rng) => { rng.next(); throw Error('technical failure'); } });
+const seedBefore = seeded.checkpoint();
+assert(failedRng.execute(initial, request, 0, seeded).status === 'rejected' && seeded.checkpoint() === seedBefore, 'rejected execution restores transaction-local generator');
+assert(seeded.next() === expectedSeeded.next(), 'retry receives same draw as clean sequence');
+const resumableSeed = new SeededRandom(4321);
+const baselineSeed = new SeededRandom(4321);
+const firstRoll = baselineSeed.next(), nextRoll = baselineSeed.next();
+let simulateFailure = true;
+const seededResolver = new ActionResolver(registry, { ...ports,
+  onStart: (_state, _action, _event, rng) => {
+    assert(rng.next() === firstRoll, 'seeded initial roll');
+    return { status: 'pending', windowId: 'seeded', choices: [offer('one')], continuation: null };
+  },
+  resumeStart: (_state, _action, _continuation, _decision, rng) => {
+    assert(rng.next() === nextRoll, 'restored continuation uses identical future draw');
+    if (simulateFailure) throw Error('retryable technical error');
+    return { status: 'disrupted', changes: [], events: [], trace: [] };
+  },
+});
+const seededPending = seededResolver.execute(initial, reactionRequest, 0, resumableSeed);
+assert(seededPending.status === 'pending' && seededPending.pending.random.source?.algorithm === 'mulberry32-v1', 'pending tape persists versioned generator state');
+const freshSeed = new SeededRandom(0);
+const seededResponse = { id: 'seeded-response', transactionId: reactionRequest.id, windowId: 'seeded', choiceId: null };
+const seededSaved = JSON.parse(JSON.stringify(seededPending.snapshot));
+const failedResume = seededResolver.resume(seededSaved, seededResponse, 1, freshSeed);
+assert(failedResume.status === 'rejected' && freshSeed.checkpoint() === 0 && failedResume.snapshot.pending?.windowId === 'seeded', 'failed resume restores source and retains pending window');
+simulateFailure = false;
+const successfulResume = seededResolver.resume(seededSaved, seededResponse, 1, freshSeed);
+assert(successfulResume.status === 'disrupted' && successfulResume.snapshot.state.actions === 2, 'retry with restored generator succeeds once');
+assert(freshSeed.checkpoint() === baselineSeed.checkpoint(), 'resumed RNG state matches uninterrupted sequence');
+const mismatchResume = seededResolver.resume(seededSaved, seededResponse, 1, { next: () => 0.5 });
+assert(mismatchResume.status === 'rejected', 'cannot substitute incompatible RNG source for saved deterministic stream');
 console.log('Rules core fixture checks passed');
