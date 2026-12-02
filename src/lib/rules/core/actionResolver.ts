@@ -1,5 +1,6 @@
 import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json, ActionInstance, ContinuationPhase, RuleRollScope } from './contracts';
-import { matchesPredicate } from './predicates';
+import { matchesPredicate, isJson, isNonemptyString } from './predicates';
+import { validModifier, validException, validRequirement } from './definitionValidation';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
 import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type MutationPort, type RuleSnapshot, type TransactionReceipt, type PendingTransaction } from './transactions';
@@ -77,6 +78,11 @@ export class ActionResolver<S> {
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
     const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];
+    for (const [kind, entries, validator] of [
+      ['modifier', modifiers, validModifier], ['exception', exceptions, validException], ['requirement', requirements, validRequirement],
+    ] as const) for (const entry of entries) {
+      if (!validator(entry)) issues.push(issue('invalid-' + kind, entry?.id ?? 'unknown', 'Malformed rule contribution'));
+    }
     // Never silently stack duplicate occurrences across providers or import paths.
     for (const [kind, entries] of [['modifier', modifiers], ['exception', exceptions], ['requirement', requirements]] as const) {
       const seen = new Set<string>();
@@ -157,16 +163,17 @@ export class ActionResolver<S> {
     const definition = this.registry.action(request.actionId);
     if (!definition) return { allowed: false, issues: [issue('unknown-action', request.actionId, 'Action is not registered')], trace };
     if (definition.automation !== 'automated') issues.push(issue('manual-action', definition.id, 'Action requires manual adjudication'));
-    if (!request.id || !request.actorId) issues.push(issue('invalid-request', definition.id, 'Actor and transaction IDs are required'));
+    if (!isNonemptyString(request.id) || !isNonemptyString(request.actorId) || (request.choices !== undefined && !isJson(request.choices))) issues.push(issue('invalid-request', definition.id, 'Actor and transaction IDs are required'));
     const { min, max } = definition.target;
     if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min ||
-        request.targetIds.length < min || request.targetIds.length > max || new Set(request.targetIds).size !== request.targetIds.length) {
+        !Array.isArray(request.targetIds) || !request.targetIds.every(isNonemptyString) || request.targetIds.length < min || request.targetIds.length > max || new Set(request.targetIds).size !== request.targetIds.length) {
       issues.push(issue('invalid-targets', definition.id, 'Target count or target definition is invalid'));
     }
     if (issues.length) return { allowed: false, issues, trace };
     const collected = this.collect(state, definition, request, 'validation', undefined, instance, extraExceptions);
     issues.push(...collected.issues);
     const { context, exceptions } = collected;
+    if (issues.length) return { allowed: false, issues, trace };
     const requirements: RuleRequirement[] = [
       ...(definition.requirements ?? []).map((r, index) => 'id' in r ? r : {
         id: definition.id + ':requirement:' + index, predicate: r, source: definition.source,
