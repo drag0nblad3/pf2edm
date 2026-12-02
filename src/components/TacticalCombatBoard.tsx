@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, spellForActions, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult, weaponSurgeFor, glimpseFor, ancestralSavePenalty } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, isSustainedSpell, leadenStepsEffects, persistentDamageAmount, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult, weaponSurgeFor, glimpseFor, ancestralSavePenalty } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -448,11 +448,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => encounter.darknessZones ?? []);
   // Auras are derived from current positions and source state, never copied into saved conditions.
   const combatants = useMemo(() => {
-    const sources = rawCombatants.flatMap(c=>c.defeated ? [] : c.conditions.filter(a=>isMovingSpellAura(a)||a.name==='Evil Eye Sustain').map(a=>({caster:c,aura:a})));
+    const sources = rawCombatants.flatMap(c=>c.defeated ? [] : c.conditions.filter(a=>isMovingSpellAura(a)||isSustainedSpell(a)).map(a=>({caster:c,aura:a})));
     if (!sources.length && !rawCombatants.some(c=>c.conditions.some(x=>x.derivedAura))) return rawCombatants;
     return rawCombatants.map(c=>{
       const conditions = c.conditions.filter(x=>!x.derivedAura);
       for (const {caster,aura} of sources) {
+        if (aura.name==='Leaden Steps Sustain') {
+          if (!c.defeated && c.id===aura.sustainedTargetId) conditions.push(...leadenStepsEffects({...aura,sourceId:caster.id}));
+          continue;
+        }
         if (aura.name==='Evil Eye Sustain') {
           if (!c.defeated && c.id===aura.sustainedTargetId && !hasCondition(caster,'Blinded') && !checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked && getTargetVisibilityState(caster,c,encounter,tileMap,lightSources,darknessZones).flatCheckDC<11) conditions.push({name:'Evil Eye Floor',value:1,sourceId:caster.id,derivedAura:true,effectDC:aura.effectDC});
           continue;
@@ -957,6 +961,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (lower==='soothe' && c.immunities?.some(x=>x.toLowerCase()==='mental')) return false;
       if (!canTargetLifeCantrip(lower, c)) return false;
       if (lower === 'guidance' && hasCondition(c,'Guidance Immunity')) return false;
+      if (lower === 'deafness' && hasCondition(c,'Deafness Immunity')) return false;
       if (lower === 'stabilize' && (!hasCondition(c,'Dying') || healingPhysiology(c)!=='living')) return false;
       if (['runic weapon', 'magic weapon'].includes(lower) && !c.weapons.some(isRunicWeaponTarget)) return false;
       if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
@@ -2564,12 +2569,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeActionsRemaining<1 || !canSustainEffect(effect,round)) return;
     spendActions(activeCombatant.id,1);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.map(x=>x.name===effect.name && x.sustainedTargetId===effect.sustainedTargetId ? {...x,sustainRound:round} : x)} : c));
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain Evil Eye',detail:'Extended the spell until the end of the next turn.'});
+    pushLog({actorName:activeCombatant.name,side:'pc',action:effect.name==='Leaden Steps Sustain'?'Sustain Leaden Steps':'Sustain Evil Eye',detail:'Extended the spell until the end of the next turn.'});
   };
   const endOngoingSpell = (effect: ConditionInstance) => {
     if (!activeCombatant) return;
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.filter(x=>!(x.name===effect.name && x.sustainedTargetId===effect.sustainedTargetId))} : c));
-    pushLog({actorName:activeCombatant.name,side:'pc',action:'End spell',detail:'Stopped sustaining Evil Eye; existing Sickened remains until reduced.'});
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'End spell',detail:effect.name==='Leaden Steps Sustain'?'Stopped sustaining Leaden Steps.':'Stopped sustaining Evil Eye; existing Sickened remains until reduced.'});
   };
 
   const initiateSpellCast = (
@@ -3614,6 +3619,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       if (spell.livingTargetsOnly && healingPhysiology(foe)!=='living') continue;
+      if (spell.groundedTargetsOnly && foe.zFt>getTileElevationFt(foe.x,foe.y,tileMap)) continue;
+      if (lowerSpellName==='deafness' && hasCondition(foe,'Deafness Immunity')) continue;
       const immuneTrait=(spell.traits ?? []).find(t=>['mental','poison','fear','emotion','visual','auditory'].includes(t) && foe.immunities?.some(i=>i.toLowerCase()===t));
       if (immuneTrait) {summaryParts.push(`${foe.name}: immune to ${immuneTrait}`);continue;}
       if (!isArea) {
@@ -3664,8 +3671,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:removeCondition(c.conditions,'Evil Eye Sustain')} : c));
         if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Evil Eye Sustain',sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,effectDC:spellDC})} : c));
       }
+      if (lowerSpellName==='leaden steps' && (deg==='failure'||deg==='criticalFailure')) {
+        const weakness=spell.rank+(deg==='criticalFailure'?2:1);
+        const sustain:ConditionInstance={name:'Leaden Steps Sustain',value:weakness,vsId:foe.id,sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,sourceId:activeCombatant.id};
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,sustain)}:c));
+        summaryParts.push(`${foe.name}: Encumbered, weakness ${weakness} electricity while sustained`);
+      }
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.name==='Sickened' || effect.spellEffectSource ? {sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (['spout','disorienting flash'].includes(lowerSpellName) && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.name==='Sickened' || effect.spellEffectSource ? {sourceId:activeCombatant.id,effectDC:spellDC}:{}),...((effect.expiresAt==='start' && !(lowerSpellName==='shockwave'&&effect.name==='Off-Guard')) || (['spout','disorienting flash','leaden steps'].includes(lowerSpellName) && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
@@ -5118,7 +5131,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (const unit of endingUnits) {
       for (const persistent of unit.conditions.filter(c=>c.name==='Persistent Damage')) {
         if (!persistent.damageFormula) continue;
-        const pdmg = rollFormula(persistent.damageFormula).total;
+        const pdmg = persistentDamageAmount(persistent,rollFormula(persistent.damageFormula).total);
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
         spawnVfx(
@@ -5240,7 +5253,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
 
         // Sustained effects expire at the end of the owner's turn unless renewed.
-        if (endingUnitIds.has(c.id) && updated.conditions.some(x=>x.name==='Evil Eye Sustain')) updated={...updated,conditions:updated.conditions.flatMap(x=>{const kept=finishSustainTurn(x,round);return kept?[kept]:[];})};
+        if (endingUnitIds.has(c.id) && updated.conditions.some(isSustainedSpell)) updated={...updated,conditions:updated.conditions.flatMap(x=>{const kept=finishSustainTurn(x,round);return kept?[kept]:[];})};
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
           const fr = getConditionValue(updated, 'Frightened');
@@ -7559,9 +7572,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
-                            {activeCombatant.conditions.filter(x=>x.name==='Evil Eye Sustain').map(effect=>(
+                            {activeCombatant.conditions.filter(isSustainedSpell).map(effect=>(
                               <div key={effect.sustainedTargetId} className="flex flex-wrap items-center gap-2 rounded bg-[#11141B] px-2 py-1.5 text-xs">
-                                <span>Evil Eye · {combatants.find(c=>c.id===effect.sustainedTargetId)?.name ?? 'target'} · {effect.sustainRemaining} rounds</span>
+                                <span>{effect.name==='Leaden Steps Sustain'?'Leaden Steps':'Evil Eye'} · {combatants.find(c=>c.id===effect.sustainedTargetId)?.name ?? 'target'} · {effect.sustainRemaining} rounds</span>
                                 <button type="button" disabled={activeActionsRemaining<1 || !canSustainEffect(effect,round)} onClick={()=>sustainOngoingSpell(effect)} className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] disabled:opacity-35">Sustain 1◆</button>
                                 <button type="button" onClick={()=>endOngoingSpell(effect)} className="px-2 py-1 rounded bg-white/10">End</button>
                               </div>
