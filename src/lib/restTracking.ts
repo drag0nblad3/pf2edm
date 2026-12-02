@@ -85,11 +85,16 @@ export function takeDailyRest(clock: RestClock, text: string): RestClock {
   );
 }
 
+export function logTimedActivity(clock: RestClock, minutes: number, text: string): RestClock {
+  return withLog(advanceMinutes(clock, minutes), 'note', text);
+}
+
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  const seconds = Math.max(0, Math.ceil(minutes * 60 - 1e-7));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor(seconds % 3600 / 60);
+  const sec = seconds % 60;
+  return [h ? `${h} h` : '', m ? `${m} min` : '', sec ? `${sec} sec` : ''].filter(Boolean).join(' ') || '0 min';
 }
 
 export function formatClock(clock: RestClock): string {
