@@ -28,6 +28,7 @@ function project(spell:CompendiumSourceRecord,entry:CompendiumSourceRecord,rank:
  if((kind==='fear'||kind==='slow')&&(!saveKey||dc===undefined||rank!==base))return null;
  if(kind==='basic'&&(!saveKey||save.basic!==true||dc===undefined))return null;
  if(kind==='attack'&&attackBonus===undefined)return null;
+ if(kind==='force'&&rank!==base)return null; // higher-rank missile count is not a simple heightening formula
  const a=obj(s.area),shape=str(a.type),size=num(a.value);
  const area=shape&&size&&['burst','cone','line'].includes(shape)?{shape:shape as 'burst'|'cone'|'line',size}:undefined;
  if(shape&&!area)return null;
@@ -66,7 +67,11 @@ export function importEnemyCasting(raw:CompendiumSourceRecord|undefined,level:nu
    if(option){if(!state.options.some(o=>o.id===option.id))state.options.push(option);}
    else state.manual.push((s.name??'Unknown')+' (rank '+rank+')');
   };
-  for(const s of linked.filter(cantrip))add(s,num(val(e.system.autoHeightenLevel))??Math.max(rankFor(s),Math.ceil(level/2),1));
+  const cantripSlot=obj(slotData.slot0),preparedCantrips=Array.isArray(cantripSlot.prepared)?cantripSlot.prepared:Object.values(obj(cantripSlot.prepared));
+  for(const s of linked.filter(cantrip)){
+   if(mode==='prepared'&&!obj(e.system.prepared).flexible&&!preparedCantrips.slice(0,num(cantripSlot.max)??0).some(p=>obj(p).id===s.id))continue;
+   add(s,num(val(e.system.autoHeightenLevel))??Math.max(rankFor(s),Math.ceil(level/2),1));
+  }
   if(mode==='prepared'&&!obj(e.system.prepared).flexible){
    for(const [slot,rawSlot] of Object.entries(slotData)){
     const rank=Number(slot.replace(/^slot/,''));if(!Number.isInteger(rank)||rank<1||rank>10)continue;

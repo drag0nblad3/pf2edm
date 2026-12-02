@@ -5228,7 +5228,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const victims=cells?combatants.filter(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))):[target,...combatants.filter(c=>c.id!==target.id&&c.side==='pc'&&!c.defeated&&!hasCondition(c,'Dying')&&getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked).slice(0,spell.targetCount-1)];
           spendActions(caster.id,spell.actions,spell.attack?1:0);
           setCombatants(prev=>prev.map(c=>c.id===caster.id&&c.enemyCasting?{...c,enemyCasting:spendEnemySpell(c.enemyCasting,spell)}:c));
-          const base=spell.damage.map((d,i)=>({type:d.type,amount:Math.max(0,(rollImportedDamage(d.formula,rollDie)??0)*(spell.kind==='force'?spell.actions:1)+(i===0?spell.damageAdjustment??0:0))}));
+          const base=spell.damage.map((d,i)=>({type:d.type,amount:Math.max(0,Array.from({length:spell.kind==='force'?spell.actions:1},()=>rollImportedDamage(d.formula,rollDie)??0).reduce((sum,n)=>sum+n,0)+(i===0?spell.damageAdjustment??0:0))}));
           const notes:string[]=[];
           const poolResults=new Map<string,{victim:Combatant;parts:DamagePart[];crit:boolean;total:number}>();
           for(const victim of victims){

@@ -5,7 +5,8 @@ const raw:CompendiumSourceRecord={system:{},items:[
  {id:'caster',type:'spellcastingEntry',system:{prepared:{value:'prepared'},spelldc:{dc:23,value:15},slots:{slot3:{max:2,prepared:[{id:'ball'},{id:'ball'}]},slot0:{max:1,prepared:[{id:'arc'}]}}}},
  {id:'ball',type:'spell',name:'Fireball',system:{location:{value:'caster'},level:{value:3},time:{value:'2'},traits:{value:['fire']},range:{value:'500 feet'},area:{type:'burst',value:20},defense:{save:{basic:true,statistic:'reflex'}},damage:{a:{formula:'6d6',type:'fire',kinds:['damage']}}}},
  {id:'arc',type:'spell',name:'Electric Arc',system:{location:{value:'caster'},level:{value:1},time:{value:'2'},traits:{value:['cantrip']},range:{value:'30 feet'},defense:{save:{basic:true,statistic:'reflex'}},damage:{a:{formula:'2d4',type:'electricity',kinds:['damage']}},heightening:{type:'interval',interval:1,damage:{a:'1d4'}}}},
- {id:'unknown',type:'spell',name:'Not Prepared',system:{location:{value:'caster'},level:{value:3}}}
+ {id:'unknown',type:'spell',name:'Not Prepared',system:{location:{value:'caster'},level:{value:3}}},
+ {id:'unprepared-cantrip',type:'spell',name:'Electric Arc',system:{location:{value:'caster'},level:{value:1},traits:{value:['cantrip']},time:{value:'2'},range:{value:'30 feet'},defense:{save:{basic:true,statistic:'reflex'}},damage:{a:{formula:'2d4',type:'electricity',kinds:['damage']}},heightening:{type:'interval',interval:1,damage:{a:'1d4'}}}}
 ]};
 const state=importEnemyCasting(raw,5);
 assert.equal(state.options.length,3);
