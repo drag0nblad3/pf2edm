@@ -1,3 +1,4 @@
+import { untrainedImprovisationBonus, skillProficiency } from './skillProficiency';
 import { advanceSkills } from './skillAdvancement';
 import { additionalLoreRank } from './skillRankReconstruction';
 import { incomeSkillData, type IncomeSkill } from './skillRecovery';
@@ -446,8 +447,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
   const shouldGrantSkillIncrease =
     profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
+  const fromUntrained = untrainedImprovisationBonus(fromLevel, pc.feats, pc.specials);
+  const toUntrained = untrainedImprovisationBonus(toLevel, pc.feats, pc.specials);
   const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
-    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease,
+    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease, fromUntrained, toUntrained,
   );
   if (promotedSkillKey) {
     const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
@@ -457,8 +460,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   const updatedLores = pc.lores.map(l => {
     const rank = Math.max(l.profRank, additionalLoreRank(pc.feats, l.name, toLevel)) as ProficiencyRank;
-    const oldProf = l.profRank > 0 ? fromLevel + l.profRank : 0;
-    const newProf = rank > 0 ? toLevel + rank : 0;
+    const oldProf = skillProficiency(fromLevel,l.profRank,fromUntrained);
+    const newProf = skillProficiency(toLevel,rank,toUntrained);
     if (rank > l.profRank) highlights.push(`${l.name} advanced via Additional Lore`);
     return { ...l, profRank: rank, modifier: l.modifier + newProf - oldProf + attrDeltas.int };
   });
