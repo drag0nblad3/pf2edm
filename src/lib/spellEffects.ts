@@ -60,7 +60,7 @@ export function finishSustainTurn(effect: ConditionInstance, round: number): Con
 export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: number): number {
   const largest = (name: ConditionInstance['name'])=>Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value ?? 0));
   const status=Math.max(largest('Speed Status Penalty'),actor.conditions.some(c=>c.name==='Encumbered')?10:0);
-  const circumstance=largest('Speed Circumstance Penalty');
+  const circumstance=Math.max(largest('Speed Circumstance Penalty'),largest('Tangle Vine'));
   return Math.max(5,base+largest('Speed Status Bonus')-status-circumstance);
 }
 export function defensiveStatusBonus(target: Pick<Combatant,'conditions'>, kind:'ac'|'save'): number {
@@ -76,6 +76,19 @@ export function mirrorImageOutcome(degree: import('../types/pf2e').DegreeOfSucce
   if (degree==='failure') return {degree:'failure',remaining:count-1,intercepted:true};
   if (roll===1) return {degree,remaining:count,intercepted:false};
   return {degree:degree==='criticalSuccess'?'success':'failure',remaining:count-1,intercepted:true};
+}
+export function clearTangleVine(conditions:ConditionInstance[]):ConditionInstance[] {
+  return conditions.filter(c=>c.name!=='Tangle Vine' && c.name!=='Tangle Vine Immobilized');
+}
+export function tangleVineDC(conditions:ConditionInstance[]):number|undefined {
+  return conditions.find(c=>c.name==='Tangle Vine')?.effectDC;
+}
+export interface SpellTerrainZone { casterId:string; kind:'mud'|'scree'; cells:string[]; expiresRound:number }
+export function replaceSpellTerrain(zones:SpellTerrainZone[], zone:SpellTerrainZone):SpellTerrainZone[] {
+  return [...zones.filter(x=>zone.kind!=='scree' || x.kind!=='scree' || x.casterId!==zone.casterId),zone];
+}
+export function removeScreeCell(zones:SpellTerrainZone[],cell:string):SpellTerrainZone[] {
+  return zones.map(x=>x.kind==='scree'?{...x,cells:x.cells.filter(k=>k!==cell)}:x).filter(x=>x.cells.length);
 }
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;

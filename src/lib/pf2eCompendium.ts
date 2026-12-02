@@ -516,6 +516,21 @@ function resolveSpellEntryInternal(
   if (norm==='sudden bolt') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,saveType:'reflex',damageFormula:`${effRank+2}d12`,damageType:'electricity',description:lookupCompendiumSpell(rawName)?.d ?? 'Basic Reflex electricity damage.'};
   }
+  if (norm==='mud pit') {
+    return {...base,actions:3,targetType:'aoeBurst',rangeFt:60,areaRadiusFt:15,terrainSpell:'mud',description:lookupCompendiumSpell(rawName)?.d ?? 'Create difficult terrain for one minute.'};
+  }
+  if (norm==='scatter scree') {
+    return {...base,actions:2,targetType:'aoeBurst',rangeFt:30,areaRadiusFt:5,terrainSpell:'scree',saveType:'reflex',damageFormula:`${effRank+1}d4`,damageType:'bludgeoning',description:lookupCompendiumSpell(rawName)?.d ?? 'Two adjacent squares of scree.'};
+  }
+  if (norm==='tangle vine') {
+    const duration=effRank>=4?10:effRank>=2?2:1;
+    const speed={name:'Tangle Vine' as const,value:10,durationRounds:duration,expiresAt:'start' as const};
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,isSpellAttack:true,attackEffects:{success:[speed],criticalSuccess:[speed,{name:'Tangle Vine Immobilized',durationRounds:duration,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Escape against spell DC.'};
+  }
+  if (norm==='briny bolt') {
+    const blind={name:'Briny Eyes' as const,durationRounds:1,expiresAt:'start' as const};
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2}d6`,damageType:'bludgeoning',attackEffects:{success:[blind],criticalSuccess:[blind,{name:'Dazzled',durationRounds:10,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Blinded until eyes wiped or duration ends.'};
+  }
   if (norm==='spout') {
     return {...base,actions:2,targetType:'aoeBurst',rangeFt:30,areaRadiusFt:5,singleSquareArea:true,saveType:'reflex',damageFormula:`${effRank+1}d4`,damageType:'bludgeoning',saveEffects:{criticalFailure:[{name:'Off-Guard',durationRounds:1,expiresAt:'end'}]},description:(lookupCompendiumSpell(rawName)?.d ?? '')+' Water-centered burst option requires manual adjudication.'};
   }

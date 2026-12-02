@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -422,7 +422,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 }) => {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
-  const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
+  const [spellTerrain,setSpellTerrain]=useState<SpellTerrainZone[]>([]);
+  const tileMap = useMemo(() => {
+    const map=buildTileMap(encounter.terrainTiles);
+    for(const zone of spellTerrain) for(const key of zone.cells) {
+      const old=map.get(key);
+      if (old && old.terrain!=='open' && old.terrain!=='difficult') continue;
+      const [x,y]=key.split(',').map(Number);
+      if (!Number.isFinite(x)||!Number.isFinite(y)) continue;
+      map.set(key,{x,y,...old,terrain:'difficult',label:zone.kind==='scree'?'Scatter Scree':'Mud Pit'});
+    }
+    return map;
+  }, [encounter,spellTerrain]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const [initBundle] = useState(() =>
@@ -996,7 +1007,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           getTileElevationFt(spellHoverTile.x, spellHoverTile.y, tileMap)
         );
         if (hoverDist <= effectiveRangeFt) {
-          if (spell.summonSubtype) {
+          if (spell.summonSubtype || spell.singleSquareArea || spell.terrainSpell==='scree') {
             previewCells.add(tileKey(spellHoverTile.x, spellHoverTile.y));
           } else {
             getBurstCells(spellHoverTile.x, spellHoverTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap).forEach((k) =>
@@ -2739,6 +2750,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (input === null || !/^\d+$/.test(input.trim()) || !options[Number(input)-1]) return;
       spell = {...spell, damageType:options[Number(input)-1]};
     }
+    let screeCells: string[] | undefined;
+    if (!manual && spell.terrainSpell==='scree') {
+      if (!chosenTile) return;
+      const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+      const choice=window.prompt('Choose second adjacent square: 1 North, 2 East, 3 South, 4 West','1');
+      if (choice===null || !dirs[Number(choice)-1]) return;
+      const [dx,dy]=dirs[Number(choice)-1];
+      const x=chosenTile.x+dx,y=chosenTile.y+dy;
+      if (isWallTile(x,y) || getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,x,y,getTileElevationFt(x,y,tileMap))>effectiveRange || checkLineAndCover(activeCombatant.x,activeCombatant.y,x,y,tileMap).blocked) return;
+      screeCells=[tileKey(chosenTile.x,chosenTile.y),tileKey(x,y)];
+    }
     let resistanceType: string | undefined;
     if (!manual && lowerSpellName==='resist energy') {
       const types=['acid','cold','electricity','fire','sonic'];
@@ -2843,6 +2865,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (manual) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
       return;
+    }
+    if (spell.terrainSpell && chosenTile) {
+      const cells=screeCells ?? [...getBurstCells(chosenTile.x,chosenTile.y,spell.areaRadiusFt ?? 15,encounter,tileMap)];
+      const zone:SpellTerrainZone={casterId:activeCombatant.id,kind:spell.terrainSpell,cells,expiresRound:round+10};
+      setSpellTerrain(prev=>replaceSpellTerrain(prev,zone));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Created difficult terrain in ${cells.length} squares for 1 minute.`});
+      if (spell.terrainSpell==='mud') return;
     }
     if (lowerSpellName==='protective wards') {
       const effect:ConditionInstance={name:'Protective Wards Aura',auraRadiusFt:5,durationRounds:10,expiresAt:'start',auraLastExpandedRound:round};
@@ -3182,7 +3211,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return found ? [found] : [];
       });
     } else if (spell.targetType === 'aoeBurst') {
-      const cells = spell.singleSquareArea ? new Set([tileKey(originTile.x,originTile.y)]) : getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
+      const cells = screeCells ? new Set(screeCells) : spell.singleSquareArea ? new Set([tileKey(originTile.x,originTile.y)]) : getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
       // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
       targets = combatants.filter((c) => !c.defeated && cells.has(tileKey(c.x, c.y)));
     } else if (spell.targetType === 'aoeCone') {
@@ -3318,7 +3347,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       deg=mirror.degree;
       if (mirror.intercepted && deg==='failure') {spawnFloat(primaryTarget.x,primaryTarget.y,'IMAGE DESTROYED','miss');return;}
       const multiplier = lowerSpellName==='horizon thunder sphere' && cost===3 && deg==='failure' ? .5 : spell.attackDamage?.[deg] ?? (deg==='criticalSuccess'?2:deg==='success'?1:0);
-      for (const effect of spell.attackEffects?.[deg] ?? []) setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{...effect,...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})})} : c));
+      for (const effect of spell.attackEffects?.[deg] ?? []) setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{...effect,...(lowerSpellName==='tangle vine'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})})} : c));
       const pushFt=spell.attackPushFt?.[deg] ?? 0;
       if (pushFt) forcedMoveAway(primaryTarget.id,activeCombatant.x,activeCombatant.y,pushFt/5);
       if (multiplier>0) {
@@ -3953,7 +3982,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // 3. Escape (1◆ Attack — Athletics / Acrobatics / Unarmed vs Grappler Athletics DC with MAP!)
     if (kind === 'escape') {
-      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized')) {
+      if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized') && !hasCondition(activeCombatant,'Tangle Vine')) {
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
@@ -3982,9 +4011,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
             getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
         )[0];
-      const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
-        : 15 + activeCombatant.level;
+      const vineDC=tangleVineDC(activeCombatant.conditions);
+      const escapeDc = vineDC ?? (grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 6) : 15 + activeCombatant.level);
 
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const acr = getEffectiveSkill(activeCombatant, 'acrobatics');
@@ -4007,7 +4035,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === activeCombatant.id
               ? {
                   ...c,
-                  conditions: removeCondition(
+                  conditions: vineDC!==undefined?clearTangleVine(c.conditions):removeCondition(
                     removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
                     'Immobilized'
                   ),
@@ -4957,7 +4985,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    if (wrapped) setRound((r) => r + 1);
+    if (wrapped) {setRound((r) => r + 1);setSpellTerrain(prev=>prev.filter(z=>z.expiresRound>round+1));}
 
     const nextActor = combatants[nextIdx];
     if (!nextActor) return;
@@ -5352,7 +5380,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
               getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
           )[0];
-        const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
+        const vineDC=tangleVineDC(activeCombatant.conditions);
+        const escapeDc = vineDC ?? (grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16);
         const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
         const bestMod = Math.max(activeCombatant.skills.athletics ?? 0, activeCombatant.skills.acrobatics ?? 0) + mapPen;
         spendActions(activeCombatant.id, 1, 1);
@@ -5367,7 +5396,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               c.id === activeCombatant.id
                 ? {
                     ...c,
-                    conditions: removeCondition(
+                    conditions: vineDC!==undefined?clearTangleVine(c.conditions):removeCondition(
                       removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
                       'Immobilized'
                     ),
@@ -6431,6 +6460,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       <span className="text-[#9CA3AF] font-mono">({inspectedTile.x},{inspectedTile.y})</span>{' '}
                       <span className="text-[#D1D5DB]">— {detail.sections[0]?.body.split('\n')[0]}</span>
                     </button>
+                    {activeCombatant?.side==='pc' && activeActionsRemaining>0 && spellTerrain.some(z=>z.kind==='scree' && z.cells.includes(tileKey(inspectedTile.x,inspectedTile.y))) && getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,inspectedTile.x,inspectedTile.y,getTileElevationFt(inspectedTile.x,inspectedTile.y,tileMap))<=5 && <button type="button" onClick={()=>{spendActions(activeCombatant.id,1);setSpellTerrain(prev=>removeScreeCell(prev,tileKey(inspectedTile.x,inspectedTile.y)));}} className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B]">Clear 1◆</button>}
                     <button
                       type="button"
                       onClick={() => setInspectedTile(null)}
@@ -7473,6 +7503,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
                           <div className="space-y-2">
+                            {hasCondition(activeCombatant,'Briny Eyes') && <button type="button" disabled={activeActionsRemaining<1} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:removeCondition(c.conditions,'Briny Eyes')}:c));}} className="w-full rounded bg-[#D4A24C]/20 p-2 text-xs">Wipe eyes (Interact 1◆)</button>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [

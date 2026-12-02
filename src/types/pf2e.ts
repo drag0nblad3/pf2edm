@@ -125,6 +125,7 @@ export interface SpellEntry {
   livingTargetsOnly?: boolean;
   temporaryHp?: number;
   singleSquareArea?: boolean;
+  terrainSpell?: 'mud' | 'scree';
   persistentDamage?: { formula: string; type: string };
   attackPersistentOnHit?: boolean;
   conditionApplied?: {
@@ -491,6 +492,9 @@ export type ConditionName =
   | 'Spell Temporary HP'
   | 'Protective Wards Aura'
   | 'Ward AC'
+  | 'Tangle Vine'
+  | 'Tangle Vine Immobilized'
+  | 'Briny Eyes'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'

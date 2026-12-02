@@ -59,6 +59,12 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
       return [{id:'evil-eye-floor',stat:'ALL',deltaLabel:'−1 min',polarity:'debuff',modType:'status',sourceName:'Evil Eye',tooltip:'Sickened cannot be reduced below 1 while the sustaining caster sees the target.'}];
     case 'Mirror Images':
       return [{id:'mirror',stat:'VIS',deltaLabel:`${val} images`,polarity:'buff',sourceName:'Mirror Image',tooltip:'Images can intercept attacks until destroyed.'}];
+    case 'Tangle Vine':
+      return [{id:'vine',stat:'ALL',deltaLabel:'−10 ft',polarity:'debuff',modType:'circumstance',sourceName:'Tangle Vine',tooltip:`Escape against spell DC ${c.effectDC ?? '?'}.`}];
+    case 'Tangle Vine Immobilized':
+      return [{id:'vine-hold',stat:'ACT',deltaLabel:'Immobilized',polarity:'debuff',sourceName:'Tangle Vine',tooltip:'Escape to remove vine.'}];
+    case 'Briny Eyes':
+      return [{id:'briny',stat:'VIS',deltaLabel:'Blinded',polarity:'debuff',sourceName:'Briny Bolt',tooltip:'Interact to wipe eyes and remove blindness.'}];
     case 'Blurred':
       return [{id:'blur',stat:'VIS',deltaLabel:'DC 5',polarity:'buff',sourceName:'Blur',tooltip:'Concealed, but cannot Hide from Blur alone.'}];
     case 'Ward AC':

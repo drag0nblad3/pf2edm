@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -143,4 +143,15 @@ assert.deepEqual(mirrorImageOutcome('criticalSuccess',3,2),{degree:'success',rem
 assert.deepEqual(mirrorImageOutcome('failure',2,1),{degree:'failure',remaining:1,intercepted:true});
 assert.deepEqual(mirrorImageOutcome('criticalFailure',2,2),{degree:'criticalFailure',remaining:2,intercepted:false});
 assert.equal(canExpandAura({name:'Protective Wards Aura',auraRadiusFt:30,durationRounds:5},3),false);
+assert.equal(cast('Tangle Vine',0,3).attackEffects?.success?.[0].durationRounds,2);
+assert.equal(cast('Tangle Vine',0,7).attackEffects?.criticalSuccess?.[1].name,'Tangle Vine Immobilized');
+assert.equal(cast('Briny Bolt',1).attackEffects?.criticalSuccess?.[1].name,'Dazzled');
+assert.equal(cast('Mud Pit',1).terrainSpell,'mud');
+assert.equal(cast('Scatter Scree',0).terrainSpell,'scree');
+const vine:ConditionInstance[]=[{name:'Tangle Vine',effectDC:19},{name:'Grabbed'}];
+assert.equal(tangleVineDC(vine),19);
+assert.deepEqual(clearTangleVine(vine),[{name:'Grabbed'}]);
+const scree={casterId:'a',kind:'scree' as const,cells:['1,1','1,2'],expiresRound:11};
+assert.deepEqual(removeScreeCell([scree],'1,1')[0].cells,['1,2']);
+assert.equal(replaceSpellTerrain([scree],{...scree,cells:['2,2']}).length,1);
 console.log('Spell audit regression checks passed');
