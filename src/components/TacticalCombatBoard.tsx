@@ -5704,7 +5704,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const activeFeats = (activeCombatant?.feats ?? []).filter(
-    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey)
+    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && f.name.trim().toLowerCase()!=='energized font'
   );
   const pinKey = activeCombatant?.sourceCharacterId ?? activeCombatant?.name ?? '';
   const pinnedSet = new Set(pinnedActions[pinKey] ?? []);
