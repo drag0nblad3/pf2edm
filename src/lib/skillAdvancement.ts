@@ -30,7 +30,7 @@ export function advanceSkills(
     (Object.entries(skills) as [SkillKey, CharacterSheet['skills'][SkillKey]][]).map(([key, value]) => {
       const rank = key === promotedSkill ? (value.profRank + 2) as ProficiencyRank : value.profRank;
       const delta = skillProficiency(toLevel, rank, toUntrainedBonus) - skillProficiency(fromLevel, value.profRank, fromUntrainedBonus);
-      if (key === promotedSkill) increase = delta;
+      if (key === promotedSkill) increase = value.profRank === 0 ? skillProficiency(toLevel,rank,toUntrainedBonus) - fromUntrainedBonus : 2;
       return [key, { ...value, profRank: rank, modifier: value.modifier + delta + attributeDeltas[skillAbilities[key]] }];
     })
   ) as CharacterSheet['skills'];
