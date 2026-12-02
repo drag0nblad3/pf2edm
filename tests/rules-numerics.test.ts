@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
-import { resolveCheck, resolveFlatCheck, multipleAttackPenalty } from '../src/lib/rules/resolution/checks';
-import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents } from '../src/lib/rules/resolution/damage';
+import { resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
+import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
   { source: 'shield', type: 'circumstance', value: 2 },
   { source: 'cover', type: 'circumstance', value: 4 },
@@ -151,4 +151,57 @@ assert.equal(scaleStrikeComponents([{ source: 'bleed', type: 'bleed', amount: 3,
   category: 'persistent', doubleOnCritical: true }], true)[0].amount, 6);
 assert.equal(scaleStrikeComponents([{ source: 'crit-only', type: 'fire', amount: 3,
   doubleOnCritical: false }], true)[0].amount, 3);
+// Exact probabilities share the actual check resolution path.
+const normalDist = checkDistribution({ baseModifier: 0, dc: 10 });
+assert.deepEqual(normalDist.counts, { criticalFailure: 1, failure: 8, success: 10, criticalSuccess: 1 });
+const fortuneDist = checkDistribution({ baseModifier: 0, dc: 10, fortune: 'true-strike' });
+assert.equal(fortuneDist.counts.criticalSuccess, 39);
+assert.equal(fortuneDist.counts.criticalFailure, 1);
+const misfortuneDist = checkDistribution({ baseModifier: 0, dc: 10, misfortune: 'curse' });
+assert.equal(misfortuneDist.counts.criticalFailure, 39);
+assert.equal(misfortuneDist.counts.criticalSuccess, 1);
+assert.equal(checkDistribution({ baseModifier: 0, dc: 10, fortune: 'f', misfortune: 'm' }).denominator, 20);
+// Exhaustive execution parity including conditional adjustments and roll-twice.
+for (const mode of ['normal', 'fortune', 'misfortune'] as const) {
+  const input = { baseModifier: 4, dc: 18,
+    fortune: mode === 'fortune' ? 'f' : undefined, misfortune: mode === 'misfortune' ? 'm' : undefined,
+    degreeAdjustments: [{ source: 'improved save', from: 'success' as const, shift: 1 as const }] };
+  const distribution = checkDistribution(input);
+  const actual = { criticalFailure: 0, failure: 0, success: 0, criticalSuccess: 0 };
+  for (let a = 1; a <= 20; a++) for (let b = 1; b <= (mode === 'normal' ? 1 : 20); b++) {
+    const dice = [a,b];
+    actual[resolveCheck(input, () => dice.shift()!).degree]++;
+  }
+  assert.deepEqual(distribution.counts, actual);
+}
+assert.equal(applyDegreeAdjustments('criticalSuccess', [{ source: 'up', shift: 1 }, { source: 'down', shift: -1 }]).degree, 'success');
+assert.equal(applyDegreeAdjustments('criticalSuccess', [{ source: 'down', shift: -1 }, { source: 'up', shift: 1 }]).degree, 'criticalSuccess');
+assert.equal(dieRollerFromRandom({ next: () => 0.999 })(20), 20);
+assert.equal(dieRollerFromRandom({ next: () => 0 })(20), 1);
+assert.throws(() => dieRollerFromRandom({ next: () => 1 })(20));
+assert.throws(() => resolveFlatCheck(NaN, () => 10));
+
+const mixedRoll = [{ source: 'fire', type: 'fire', amount: 3 },
+  { source: 'cold', type: 'cold', amount: 3 },
+  { source: 'precision', type: 'fire', amount: 1, category: 'precision' as const }];
+assert.deepEqual(scaleDamageRoll(mixedRoll, 0.5, 'whole-roll').components.map(p => p.amount), [2, 1, 0]);
+assert.deepEqual(scaleDamageRoll(mixedRoll, 0.5, 'whole-roll', [2]).components.map(p => p.amount), [1, 1, 1]);
+assert.equal(scaleDamageRoll(mixedRoll, 0.5, 'per-type').total, 3);
+assert.equal(scaleDamageRoll([{ source: 'x', type: 'fire', amount: 1 }, { source: 'y', type: 'cold', amount: 1 }], 0.5, 'whole-roll').total, 1);
+assert.equal(scaleDamageRoll([{ source: 'x', type: 'fire', amount: 1 }, { source: 'y', type: 'cold', amount: 1 }], 0.5, 'per-type').total, 2);
+assert.equal(scaleDamageRoll(mixedRoll, 0, 'whole-roll').total, 0);
+assert.equal(scaleDamageRoll(mixedRoll, 2, 'whole-roll').total, 14);
+assert.equal(scaleDamageRoll([{ source: 'zero', type: 'fire', amount: 0 }], 0.5, 'whole-roll').total, 0);
+
+const steel = { hp: 20, brokenThreshold: 10 };
+assert.deepEqual(resolveShieldBlock({ blockableDamage: 12, hardness: 5, shield: steel }),
+  { prevented: 5, creatureDamage: 7, shieldDamage: 7, shieldHP: 13, shieldHPLost: 7, broken: false, destroyed: false });
+assert.equal(resolveShieldBlock({ blockableDamage: 15, hardness: 5, shield: steel }).broken, true);
+assert.equal(resolveShieldBlock({ blockableDamage: 40, hardness: 5, shield: steel }).destroyed, true);
+assert.equal(resolveShieldBlock({ blockableDamage: 4, hardness: 5, otherDamage: 3, shield: steel }).creatureDamage, 3);
+assert.equal(resolveShieldBlock({ blockableDamage: 4, hardness: 5, shield: steel }).shieldDamage, 0);
+assert.equal(resolveShieldBlock({ blockableDamage: 12, hardness: 5 }).shieldHP, null);
+assert.equal(resolveShieldBlock({ blockableDamage: 12, hardness: 5, extraPrevention: 5, shield: steel }).creatureDamage, 2);
+assert.throws(() => resolveShieldBlock({ blockableDamage: 0, hardness: 5, shield: steel }));
+assert.throws(() => resolveShieldBlock({ blockableDamage: 8, hardness: 5, shield: { hp: 10, brokenThreshold: 10 } }));
 console.log('Rules Agent C numerical regression tests passed.');
