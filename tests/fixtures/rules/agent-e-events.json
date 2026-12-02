@@ -1,0 +1,752 @@
+{
+  "version": 1,
+  "sources": {
+    "actions": "https://pf2orc.d20pfsrd.com/rules/home/player-rules/playing-the-game/",
+    "subordinate": "https://roll20.net/compendium/pf2/Rules%3ADisrupting%20Actions?expansion=27463",
+    "reactive": "https://pathdb.net/feat/reactive-strike",
+    "shield": "https://pathdb.net/feat/shield-block",
+    "dodge": "https://pathdb.net/feat/nimble-dodge",
+    "double": "https://pathdb.net/feat/double-slice",
+    "hunted": "https://pathdb.net/feat/hunted-shot",
+    "flurry": "https://pathfinder2e.org/browse/actions/f.html",
+    "spellstrike": "https://paizo.com/pathfinder/faq/"
+  },
+  "fixtures": [
+    {
+      "id": "E01",
+      "source": "subordinate",
+      "scenario": "Sudden Charge pays for the activity, not its three children.",
+      "input": {
+        "activity": "sudden-charge",
+        "actions": 3,
+        "steps": [
+          "stride",
+          "stride",
+          "strike"
+        ],
+        "targetInReachAfterMovement": true
+      },
+      "expect": {
+        "actionsRemaining": 1,
+        "completedSteps": [
+          "stride",
+          "stride",
+          "strike"
+        ],
+        "subordinateActionCost": 0,
+        "attackCount": 1
+      }
+    },
+    {
+      "id": "E02",
+      "source": "subordinate",
+      "scenario": "Sudden Charge without a legal final target still permits the movement.",
+      "input": {
+        "activity": "sudden-charge",
+        "actions": 2,
+        "steps": [
+          "stride",
+          "stride"
+        ],
+        "targetInReachAfterMovement": false
+      },
+      "expect": {
+        "actionsRemaining": 0,
+        "completedSteps": [
+          "stride",
+          "stride"
+        ],
+        "attackCount": 0
+      }
+    },
+    {
+      "id": "E03",
+      "source": "subordinate",
+      "scenario": "A restricted haste action cannot pay for a composite activity.",
+      "input": {
+        "activity": "sudden-charge",
+        "actions": 1,
+        "restrictedActions": [
+          [
+            "stride",
+            "strike"
+          ]
+        ]
+      },
+      "expect": {
+        "accepted": false,
+        "actionsRemaining": 1,
+        "restrictedActionsRemaining": 1
+      }
+    },
+    {
+      "id": "E04",
+      "source": "subordinate",
+      "scenario": "A parent activity is not a direct Strike for next-action predicates.",
+      "input": {
+        "activity": "sudden-charge",
+        "nextActionMustBe": "strike"
+      },
+      "expect": {
+        "parentMatchesNextAction": false,
+        "childMatchesParentNextAction": false
+      }
+    },
+    {
+      "id": "E05",
+      "source": "subordinate",
+      "scenario": "Child keeps its own traits and does not copy parent traits.",
+      "input": {
+        "parentTraits": [
+          "flourish",
+          "concentrate"
+        ],
+        "child": {
+          "action": "stride",
+          "traits": [
+            "move"
+          ]
+        }
+      },
+      "expect": {
+        "effectiveChildTraits": [
+          "move"
+        ]
+      }
+    },
+    {
+      "id": "E06",
+      "source": "subordinate",
+      "scenario": "Non-triggered action cannot be inserted into an ongoing activity.",
+      "input": {
+        "activity": "sudden-charge",
+        "afterStep": 0,
+        "attempt": "interact",
+        "triggered": false
+      },
+      "expect": {
+        "accepted": false,
+        "activityStillPending": true
+      }
+    },
+    {
+      "id": "E07",
+      "source": "reactive",
+      "scenario": "Critical Reactive Strike disrupts manipulate before its effect; cost stays spent.",
+      "input": {
+        "action": "interact",
+        "traits": [
+          "manipulate"
+        ],
+        "actions": 3,
+        "reactorInReach": true,
+        "reaction": "reactive-strike",
+        "reactionDegree": "critical-success"
+      },
+      "expect": {
+        "actionsRemaining": 2,
+        "reactionsSpent": 1,
+        "actionStatus": "disrupted",
+        "interactEffectApplied": false,
+        "reactionDamageApplied": true
+      }
+    },
+    {
+      "id": "E08",
+      "source": "reactive",
+      "scenario": "Normal Reactive Strike hit does not itself disrupt manipulate.",
+      "input": {
+        "action": "interact",
+        "traits": [
+          "manipulate"
+        ],
+        "reactorInReach": true,
+        "reaction": "reactive-strike",
+        "reactionDegree": "success",
+        "actorSurvives": true
+      },
+      "expect": {
+        "actionStatus": "completed",
+        "interactEffectApplied": true,
+        "reactionDamageApplied": true
+      }
+    },
+    {
+      "id": "E09",
+      "source": "reactive",
+      "scenario": "Critical Reactive Strike does not automatically disrupt ordinary movement.",
+      "input": {
+        "action": "stride",
+        "traits": [
+          "move"
+        ],
+        "reactorInReach": true,
+        "reaction": "reactive-strike",
+        "reactionDegree": "critical-success",
+        "actorSurvives": true
+      },
+      "expect": {
+        "actionStatus": "completed",
+        "reactionDamageApplied": true
+      }
+    },
+    {
+      "id": "E10",
+      "source": "reactive",
+      "scenario": "Reactive Strike ignores MAP even on the reacting creature's own turn.",
+      "input": {
+        "reaction": "reactive-strike",
+        "reactorTurn": true,
+        "priorAttacks": 2
+      },
+      "expect": {
+        "reactionMap": 0,
+        "attackCountAfter": 2
+      }
+    },
+    {
+      "id": "E11",
+      "source": "actions",
+      "scenario": "One mover leaving several threatened squares during one Stride produces at most one trigger per reactor.",
+      "input": {
+        "action": "stride",
+        "path": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "threatenedExitIndices": {
+          "r1": [
+            0,
+            1,
+            2
+          ],
+          "r2": [
+            1,
+            2
+          ]
+        }
+      },
+      "expect": {
+        "movementTriggerCountByReactor": {
+          "r1": 1,
+          "r2": 1
+        },
+        "firstTriggerExitByReactor": {
+          "r1": 0,
+          "r2": 1
+        }
+      }
+    },
+    {
+      "id": "E12",
+      "source": "actions",
+      "scenario": "A second Stride is a new move action and a new potential trigger.",
+      "input": {
+        "activity": "sudden-charge",
+        "steps": [
+          "stride",
+          "stride"
+        ],
+        "reactor": "r1",
+        "threatenedExitIndicesByStep": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "availableReactions": 2
+      },
+      "expect": {
+        "movementTriggerCountByReactor": {
+          "r1": 2
+        },
+        "distinctMoveActionInstances": 2
+      }
+    },
+    {
+      "id": "E13",
+      "source": "actions",
+      "scenario": "Step suppresses movement-based reactions.",
+      "input": {
+        "action": "step",
+        "reactorInReach": true,
+        "path": [
+          0,
+          1
+        ]
+      },
+      "expect": {
+        "movementTriggerCount": 0
+      }
+    },
+    {
+      "id": "E14",
+      "source": "actions",
+      "scenario": "A stationary move action opens its window at the end, not the start.",
+      "input": {
+        "action": "stand",
+        "traits": [
+          "move"
+        ],
+        "reactorInReach": true,
+        "path": []
+      },
+      "expect": {
+        "movementTriggerCount": 1,
+        "triggerPhase": "end-of-move-action"
+      }
+    },
+    {
+      "id": "E15",
+      "source": "actions",
+      "scenario": "One creature chooses at most one triggered action per trigger, even with extra reactions.",
+      "input": {
+        "event": "attack-targeted",
+        "reactor": "r1",
+        "availableReactions": 2,
+        "availableTriggeredActions": [
+          "reaction-a",
+          "free-action-b"
+        ],
+        "chosen": [
+          "reaction-a",
+          "free-action-b"
+        ]
+      },
+      "expect": {
+        "acceptedTriggeredActions": 1
+      }
+    },
+    {
+      "id": "E16",
+      "source": "actions",
+      "scenario": "Different creatures may respond to the same trigger.",
+      "input": {
+        "event": "attack-targeted",
+        "eligibleReactors": [
+          "r1",
+          "r2"
+        ],
+        "choices": {
+          "r1": "reaction-a",
+          "r2": "reaction-b"
+        }
+      },
+      "expect": {
+        "acceptedTriggeredActions": 2
+      }
+    },
+    {
+      "id": "E17",
+      "source": "shield",
+      "scenario": "Shield Block applies before HP loss, splitting remaining physical damage.",
+      "input": {
+        "incomingDamage": 12,
+        "damageType": "slashing",
+        "attack": true,
+        "shieldRaised": true,
+        "shieldHardness": 5,
+        "shieldHP": 20,
+        "actorHP": 30,
+        "chooseBlock": true
+      },
+      "expect": {
+        "actorHP": 23,
+        "shieldHP": 13,
+        "reactionsSpent": 1
+      }
+    },
+    {
+      "id": "E18",
+      "source": "shield",
+      "scenario": "Shield Block is not eligible for pure fire damage under the baseline feat.",
+      "input": {
+        "incomingDamage": 12,
+        "damageType": "fire",
+        "attack": true,
+        "shieldRaised": true,
+        "shieldHardness": 5
+      },
+      "expect": {
+        "eligible": false
+      }
+    },
+    {
+      "id": "E19",
+      "source": "dodge",
+      "scenario": "Nimble Dodge changes only the triggering attack AC before resolution.",
+      "input": {
+        "targetAC": 18,
+        "attackerVisible": true,
+        "encumbered": false,
+        "attackTotal": 19,
+        "chooseDodge": true
+      },
+      "expect": {
+        "effectiveAC": 20,
+        "degree": "failure",
+        "acAfterAttack": 18,
+        "reactionsSpent": 1
+      }
+    },
+    {
+      "id": "E20",
+      "source": "dodge",
+      "scenario": "Nimble Dodge is unavailable against an unseen attacker.",
+      "input": {
+        "attackerVisible": false,
+        "encumbered": false
+      },
+      "expect": {
+        "eligible": false
+      }
+    },
+    {
+      "id": "E21",
+      "source": "double",
+      "scenario": "Double Slice snapshots attack count; non-agile second weapon has extra penalty.",
+      "input": {
+        "activity": "double-slice",
+        "actions": 3,
+        "priorAttacks": 1,
+        "weaponAgile": [
+          false,
+          false
+        ],
+        "targetIds": [
+          "t1",
+          "t1"
+        ]
+      },
+      "expect": {
+        "actionsRemaining": 1,
+        "mapByStrike": [
+          -5,
+          -5
+        ],
+        "otherPenaltyByStrike": [
+          0,
+          -2
+        ],
+        "attackCountAfter": 3
+      }
+    },
+    {
+      "id": "E22",
+      "source": "double",
+      "scenario": "Double Slice uses agile weapon MAP and applies precision and resistance once.",
+      "input": {
+        "activity": "double-slice",
+        "priorAttacks": 1,
+        "weaponAgile": [
+          false,
+          true
+        ],
+        "targetIds": [
+          "t1",
+          "t1"
+        ],
+        "hitDamage": [
+          8,
+          7
+        ],
+        "damageType": "slashing",
+        "precisionDamage": 3,
+        "resistance": 5
+      },
+      "expect": {
+        "mapByStrike": [
+          -5,
+          -4
+        ],
+        "otherPenaltyByStrike": [
+          0,
+          0
+        ],
+        "attackCountAfter": 3,
+        "damageApplied": 13,
+        "precisionApplications": 1,
+        "resistanceApplications": 1
+      }
+    },
+    {
+      "id": "E23",
+      "source": "double",
+      "scenario": "Double Slice rejects different targets.",
+      "input": {
+        "activity": "double-slice",
+        "actions": 3,
+        "targetIds": [
+          "t1",
+          "t2"
+        ]
+      },
+      "expect": {
+        "accepted": false,
+        "actionsRemaining": 3
+      }
+    },
+    {
+      "id": "E24",
+      "source": "flurry",
+      "scenario": "Flurry uses normal sequential MAP; same-target hits share mitigation.",
+      "input": {
+        "activity": "flurry-of-blows",
+        "actions": 3,
+        "priorAttacks": 0,
+        "weaponAgile": [
+          true,
+          true
+        ],
+        "targetIds": [
+          "t1",
+          "t1"
+        ],
+        "hitDamage": [
+          8,
+          7
+        ],
+        "damageType": "bludgeoning",
+        "resistance": 5
+      },
+      "expect": {
+        "actionsRemaining": 2,
+        "mapByStrike": [
+          0,
+          -4
+        ],
+        "attackCountAfter": 2,
+        "damageApplied": 10,
+        "resistanceApplications": 1
+      }
+    },
+    {
+      "id": "E25",
+      "source": "flurry",
+      "scenario": "Flurry can target different creatures; mitigation remains separate.",
+      "input": {
+        "activity": "flurry-of-blows",
+        "priorAttacks": 0,
+        "weaponAgile": [
+          true,
+          true
+        ],
+        "targetIds": [
+          "t1",
+          "t2"
+        ],
+        "hitDamage": [
+          8,
+          7
+        ],
+        "damageType": "bludgeoning",
+        "resistanceByTarget": {
+          "t1": 5,
+          "t2": 5
+        }
+      },
+      "expect": {
+        "mapByStrike": [
+          0,
+          -4
+        ],
+        "damageByTarget": {
+          "t1": 3,
+          "t2": 2
+        },
+        "resistanceApplications": 2
+      }
+    },
+    {
+      "id": "E26",
+      "source": "hunted",
+      "scenario": "Hunted Shot uses normal sequential MAP and combines same-prey damage.",
+      "input": {
+        "activity": "hunted-shot",
+        "actions": 3,
+        "priorAttacks": 0,
+        "weaponAgile": [
+          false,
+          false
+        ],
+        "reload": 0,
+        "huntedPrey": [
+          "t1"
+        ],
+        "targetIds": [
+          "t1",
+          "t1"
+        ],
+        "hitDamage": [
+          8,
+          7
+        ],
+        "damageType": "piercing",
+        "resistance": 5
+      },
+      "expect": {
+        "actionsRemaining": 2,
+        "mapByStrike": [
+          0,
+          -5
+        ],
+        "attackCountAfter": 2,
+        "damageApplied": 10
+      }
+    },
+    {
+      "id": "E27",
+      "source": "spellstrike",
+      "scenario": "Remaster-compatible Spellstrike delays MAP until the combined action completes.",
+      "input": {
+        "activity": "spellstrike",
+        "actions": 3,
+        "priorAttacks": 1,
+        "recharged": true,
+        "spellActions": 2,
+        "spellCheck": "attack",
+        "strikeDegree": "success",
+        "weaponAgile": false
+      },
+      "expect": {
+        "actionsRemaining": 1,
+        "strikeMap": -5,
+        "spellDegree": "success",
+        "attackCountAfter": 3,
+        "rechargedAfter": false,
+        "separateSpellAttackRoll": false
+      }
+    },
+    {
+      "id": "E28",
+      "source": "spellstrike",
+      "scenario": "Save-based Spellstrike rolls the save unless the Strike critically fails.",
+      "input": {
+        "activity": "spellstrike",
+        "recharged": true,
+        "spellActions": 2,
+        "spellCheck": "save",
+        "strikeDegree": "critical-failure"
+      },
+      "expect": {
+        "targetSaveRolled": false,
+        "spellEffectApplied": false,
+        "attackCountAfter": 2
+      }
+    },
+    {
+      "id": "E29",
+      "source": "subordinate",
+      "scenario": "Disruption of a three-action spell loses all committed actions and costs.",
+      "input": {
+        "activity": "cast-a-spell",
+        "actions": 3,
+        "spellActions": 3,
+        "spellSlots": 1,
+        "disruptedBeforeEffect": true
+      },
+      "expect": {
+        "actionsRemaining": 0,
+        "spellSlotsRemaining": 0,
+        "spellEffectApplied": false,
+        "actionStatus": "disrupted"
+      }
+    },
+    {
+      "id": "E30",
+      "source": "actions",
+      "scenario": "Unspent normal reaction is replaced at start of the creature's turn, not accumulated.",
+      "input": {
+        "normalReactions": 1,
+        "event": "own-turn-start"
+      },
+      "expect": {
+        "normalReactions": 1
+      }
+    },
+    {
+      "id": "E31",
+      "source": "actions",
+      "scenario": "No blanket reaction entitlement before first turn; encounter decision controls it.",
+      "input": {
+        "event": "encounter-start",
+        "gmAllowsPreTurnReaction": false
+      },
+      "expect": {
+        "normalReactions": 0
+      }
+    },
+    {
+      "id": "E32",
+      "source": "actions",
+      "scenario": "An unavailable or declined reaction does not spend a resource.",
+      "input": {
+        "event": "attack-targeted",
+        "availableReactions": 1,
+        "choice": "decline"
+      },
+      "expect": {
+        "reactionsSpent": 0,
+        "actionsRemainingUnchanged": true
+      }
+    },
+    {
+      "id": "E33",
+      "source": "subordinate",
+      "scenario": "Nested triggered action resolves before suspended parent resumes.",
+      "input": {
+        "event": "outer-trigger",
+        "choice": "reaction-a",
+        "nestedEvent": "inner-trigger",
+        "nestedChoice": "reaction-b"
+      },
+      "expect": {
+        "resolutionOrder": [
+          "outer-trigger",
+          "reaction-a-start",
+          "inner-trigger",
+          "reaction-b-start",
+          "reaction-b-complete",
+          "reaction-a-complete",
+          "outer-resume"
+        ]
+      }
+    },
+    {
+      "id": "E34",
+      "source": "subordinate",
+      "scenario": "Retrying an already accepted continuation cannot repeat resource or damage effects.",
+      "input": {
+        "event": "outer-trigger",
+        "choice": "reaction-a",
+        "continuationAttempts": 2
+      },
+      "expect": {
+        "acceptedContinuations": 1,
+        "reactionsSpent": 1,
+        "reactionEffectApplications": 1
+      }
+    },
+    {
+      "id": "E35",
+      "source": "subordinate",
+      "scenario": "If a nested reaction incapacitates the acting creature, revalidate before the next child.",
+      "input": {
+        "activity": "sudden-charge",
+        "actions": 3,
+        "incapacitatedAfterStep": 0
+      },
+      "expect": {
+        "actionsRemaining": 1,
+        "completedSteps": [
+          "stride"
+        ],
+        "laterStepsExecuted": false
+      }
+    }
+  ]
+}
