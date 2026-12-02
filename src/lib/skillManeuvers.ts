@@ -1,3 +1,4 @@
+import { canAttemptTrainedAction } from './skillProficiency';
 import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../types/pf2e';
 
 export type AthleticsManeuver = 'trip' | 'shove' | 'grapple' | 'disarm' | 'reposition';
@@ -17,7 +18,7 @@ export function clearOwnGrapple(conditions: ConditionInstance[], sourceId: strin
   return conditions.filter(c => !((c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === sourceId));
 }
 export function maneuverEligibility(actor: Combatant, target: Combatant, kind: AthleticsManeuver, distance: number): { error?: string; weapon?: WeaponAttack } {
-  if (kind === 'disarm' && actor.skillRanks?.athletics !== undefined && actor.skillRanks.athletics < 2) {
+  if (kind === 'disarm' && !canAttemptTrainedAction(actor.skillRanks?.athletics,actor.feats)) {
     return { error: 'Disarm requires trained Athletics.' };
   }
   const actorSize = combatantSizeIndex(actor), targetSize = combatantSizeIndex(target);
