@@ -115,6 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1442,14 +1443,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.id === actionPoolOwnerId && poolCost > 0) {
           next = { ...next, actionsRemaining: Math.max(0, next.actionsRemaining - poolCost) };
         }
-        if (addAttacks > 0) {
+        if (addAttacks !== 0) {
           const sharesMap =
             c.id === actor.id ||
             (eidolonMasterId && c.id === eidolonMasterId) ||
             (linkedEidolonId && c.id === linkedEidolonId) ||
             (mountedPartnerId && c.id === mountedPartnerId);
           if (sharesMap) {
-            next = { ...next, attacksThisTurn: next.attacksThisTurn + addAttacks };
+            next = { ...next, attacksThisTurn: Math.max(0,next.attacksThisTurn + addAttacks) };
           }
         }
         return next;
@@ -1533,6 +1534,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
       autoTripOnHit?: boolean;
+      exactingStrike?: boolean;
+      priorExactingMap?: number;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
@@ -1545,7 +1548,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
   ): boolean => {
     const actionCost = options?.actionCost ?? 1;
-    const mapInc = options?.mapIncrement ?? 1;
+    const mapInc = options?.exactingStrike ? 0 : (options?.mapIncrement ?? 1);
     const basic=options?.basicStrike??!options;
     if(attacker.side==='pc'&&!canPay(attacker,actionCost,basic?'strike':'ordinary'))return false;
     if(attacker.finisherUsed&&actionCost>0)return false;
@@ -1652,6 +1655,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (vis.flatCheckDC > 0 && !hasSureStrike) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
+        if(options?.exactingStrike) spendActions(attacker.id,0,1-(options.priorExactingMap??0));
         playSfx('miss');
         spawnVfx(
           {
@@ -1744,6 +1748,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const total = nat + bonus;
     const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    if(options?.exactingStrike) spendActions(attacker.id,0,exactingMapIncrement(degree)-(options.priorExactingMap??0));
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
     setCombatants((prev) =>
@@ -1755,8 +1760,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             targetsAttackedThisTurn: Array.from(new Set([...(c.targetsAttackedThisTurn ?? []), target.id])),
           };
         }
-        if (c.id === target.id && !weapon.isRanged) {
-          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)) };
+        if (c.id === target.id) {
+          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id && (!weapon.isRanged || k.attackScope === 'any'))) };
         }
         return c;
       })
@@ -1802,6 +1807,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actionCost: 0,
             mapIncrement: 0,
             mapOverride: attacker.attacksThisTurn,
+            priorExactingMap: options?.exactingStrike ? exactingMapIncrement(degree) : undefined,
             skipHeroPrompt: true,
           });
         },
@@ -2161,7 +2167,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
     }
-    if (options?.frightenOnHit) {
+    const exploitForStrike=attacker.exploitedVulnerability?.targetId===target.id?attacker.exploitedVulnerability:undefined;
+    const effectiveStrikeDamage=options?.frightenOnHit||options?.autoTripOnHit?resolveDamagePackets(target,damagePackets,exploitForStrike).total:0;
+    if (options?.frightenOnHit && damagingStrikeEffect(effectiveStrikeDamage,target.immunities,true)) {
       const fVal = isCrit ? 2 : 1;
       setCombatants((prev) =>
         prev.map((c) =>
@@ -2172,8 +2180,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
       extraNote += ` Target is Frightened ${fVal}!`;
     }
-    if (options?.autoTripOnHit) {
-      const ath = getEffectiveSkill(attacker,'athletics')+computeMAP(attacker.attacksThisTurn,weapon.traits);
+    const tripTraits=options?.autoTripOnHit?slamDownTripTraits(attacker,weapon,target.size,dist):null;
+    if (options?.autoTripOnHit && damagingStrikeEffect(effectiveStrikeDamage) && tripTraits !== null) {
+      const ath = getEffectiveSkill(attacker,'athletics')+computeMAP(options.mapOverride??attacker.attacksThisTurn,tripTraits,attacker.rangerEdge==='flurry'&&attacker.huntedPreyId===target.id);
       spendActions(attacker.id,0,1);
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
@@ -2293,7 +2302,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (hasTumbleBehind) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, durationRounds: 1, expiresOnId: activeCombatant.id }) } : c
+              c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, attackScope:'any', durationRounds: 1, expiresAt:'end', expiresOnId: activeCombatant.id }) } : c
             )
           );
         }
@@ -2332,7 +2341,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     } else {
       const cost = moveMode === 'sudden_charge' ? 2 : 1;
+      if(moveMode==='sudden_charge'&&(activeCombatant.flourishUsed||activeCombatant.finisherUsed)){setMoveMode('none');return;}
       spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
+      if(moveMode==='sudden_charge')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2409,7 +2420,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Sudden Charge immediate melee Strike if adjacent to an enemy!
     if (moveMode === 'sudden_charge') {
       const meleeWpn = movedActor.weapons.find((w) => !w.isRanged&&weaponReady(movedActor,w));
-      const adjacentFoe = combatants.find(
+      const adjacentFoe = [...combatants].sort((a,b)=>Number(b.id===selectedTargetId)-Number(a.id===selectedTargetId)).find(
         (c) =>
           c.side === 'enemy' &&
           !c.defeated &&
@@ -3451,6 +3462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     if (key === 'sudden_charge') {
       if (!canPay(activeCombatant,2)||activeCombatant.finisherUsed) return;
+      if(activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
       setMoveMode('sudden_charge');
       return;
     }
@@ -3528,9 +3540,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const flourish=['hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
+    const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3545,7 +3557,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       return true;
     };
-    if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
+    if(key==='exacting_strike') {
+      if(activeCombatant.attacksThisTurn<1||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn and one action.'});return;}
+      const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&(!w.isRanged||w.reload===0||w.loaded!==false));
+      if(weapon)executeStrike(activeCombatant,target,weapon,{actionCost:1,exactingStrike:true,labelOverride:'Exacting Strike'});
+    } else if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
       if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
@@ -3572,7 +3588,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(rangedWpn.reload!==0)return;
       if(combined('Hunted Shot',[rangedWpn,rangedWpn],1))markFlourish();
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
-      const unarmed=activeCombatant.weapons.find(w=>!w.isRanged&&w.traits.includes('unarmed'));
+      const unarmed=activeCombatant.weapons.find(w=>!w.isRanged&&w.traits.some(t=>t.toLowerCase()==='unarmed'));
       if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack.'});return;}
       if(combined('Flurry of Blows',[unarmed,unarmed],1))markFlourish();
     } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
@@ -4197,6 +4213,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     name: 'Off-Guard',
                     vsId: activeCombatant.id,
                     consumeOnAttack: deg !== 'criticalSuccess',
+                    attackScope: 'melee',
                     durationRounds: deg === 'criticalSuccess' ? 2 : 1,
                     expiresOnId: activeCombatant.id,
                     expiresAt: 'end',
