@@ -64,7 +64,6 @@ import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, re
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   applySubtierTemplate,
-  chooseMedicineTier,
   creatureXp,
   degreeLabel,
   evaluateDegreeOfSuccess,
@@ -960,7 +959,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
     const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
     const delta =
-      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
+      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -Math.max(0, rollFormula('2d6').total - owner.shield.hardness) : 0;
     const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
