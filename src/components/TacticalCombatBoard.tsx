@@ -49,6 +49,7 @@ import {
   addOrUpdateCondition,
   canReact,
   restoreTurnEconomy,
+  resolveDyingRecovery,
   criticalDamageMultiplier,
   isPhysicalDamageType,
   reduceConditionValue,
@@ -4843,26 +4844,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const dc = 10 + dyingVal;
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
-    const deathAt = Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'));
-    let newDying = dyingVal;
-    if (deg === 'criticalSuccess') newDying = Math.max(0, dyingVal - 2);
-    else if (deg === 'success') newDying = Math.max(0, dyingVal - 1);
-    else if (deg === 'failure') newDying = Math.min(deathAt, dyingVal + 1);
-    else newDying = Math.min(deathAt, dyingVal + 2);
-
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id !== activeCombatant.id) return c;
-        const nextCond =
-          newDying === 0
-            ? addOrUpdateCondition(removeCondition(c.conditions, 'Dying'), {
-                name: 'Wounded',
-                value: getConditionValue(c, 'Wounded') + 1,
-              })
-            : addOrUpdateCondition(removeCondition(c.conditions, 'Dying'), { name: 'Dying', value: newDying });
-        return { ...c, conditions: nextCond, defeated: newDying >= deathAt };
-      })
-    );
+    const recovered = resolveDyingRecovery(activeCombatant, deg);
+    const newDying = getConditionValue(recovered, 'Dying');
+    setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? resolveDyingRecovery(c, deg) : c));
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',

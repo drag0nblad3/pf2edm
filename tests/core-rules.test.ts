@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { calculateFallingDamage, evaluateDegreeOfSuccess, computeMAP } from '../src/lib/pf2eRules';
-import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType } from '../src/lib/combatEngine';
+import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType, resolveDyingRecovery } from '../src/lib/combatEngine';
 import { newRestClock, takeShortRest, logTreatWounds, treatWoundsCooldown, advanceMinutes, takeDailyRest } from '../src/lib/restTracking';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -74,3 +74,15 @@ assert.equal(criticalDamageMultiplier({immunities:['precision']},true),2);
 assert.equal(criticalDamageMultiplier({},false),1);
 assert.equal(isPhysicalDamageType('bleed'),true);
 assert.equal(isPhysicalDamageType('fire'),false);
+
+const dying = {...a, currentHp:0, conditions:[{name:'Dying',value:3},{name:'Unconscious'},{name:'Wounded',value:1}]} as Combatant;
+const improving = resolveDyingRecovery(dying,'success');
+assert.equal(getConditionValue(improving,'Dying'),2);
+const stable = resolveDyingRecovery(improving,'criticalSuccess');
+assert.equal(getConditionValue(stable,'Dying'),0);
+assert.equal(getConditionValue(stable,'Wounded'),2);
+assert.equal(getConditionValue(stable,'Unconscious'),1);
+assert.equal(stable.currentHp,0);
+assert.equal(resolveDyingRecovery(dying,'failure').defeated,true);
+const doomed = {...dying, conditions:[{name:'Dying',value:2},{name:'Doomed',value:1}]} as Combatant;
+assert.equal(resolveDyingRecovery(doomed,'failure').defeated,true);

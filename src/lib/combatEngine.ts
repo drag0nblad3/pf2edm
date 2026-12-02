@@ -159,6 +159,18 @@ export function restoreTurnEconomy(c: Combatant): Combatant {
   return { ...c, conditions, actionsRemaining: actions, reactionAvailable: !(c.masterCombatantId && c.companionKind !== 'eidolon') };
 }
 
+/** Recovery checks change Dying by degree, then either stabilize or reach the death threshold. */
+export function resolveDyingRecovery(c: Combatant, degree: DegreeOfSuccess): Combatant {
+  if (!hasCondition(c, 'Dying') || c.defeated) return c;
+  const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
+  const adjustment = degree === 'criticalSuccess' ? -2 : degree === 'success' ? -1 : degree === 'failure' ? 1 : 2;
+  const value = Math.max(0, Math.min(deathAt, getConditionValue(c, 'Dying') + adjustment));
+  let conditions = removeCondition(c.conditions, 'Dying');
+  if (value > 0) conditions = addOrUpdateCondition(conditions, { name: 'Dying', value });
+  else conditions = addOrUpdateCondition(conditions, { name: 'Wounded', value: getConditionValue(c, 'Wounded') + 1 });
+  return { ...c, conditions, defeated: value >= deathAt };
+}
+
 export function criticalDamageMultiplier(target: Pick<Combatant, 'immunities'>, critical: boolean): number {
   return critical && !(target.immunities ?? []).some((im) => /^critical(?:[ -]hits?)?$/i.test(im.trim())) ? 2 : 1;
 }

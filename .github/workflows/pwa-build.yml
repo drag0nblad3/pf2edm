@@ -28,6 +28,8 @@ jobs:
         run: |
           bun run compendium:check
           bun run compendium:test
+      - name: Core rules regression tests
+        run: bun run rules:test
       - name: Type check
         run: bun run lint
       - name: Test backup, synchronization and adjudication
