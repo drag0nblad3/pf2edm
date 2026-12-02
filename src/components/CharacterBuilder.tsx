@@ -33,7 +33,7 @@ import {
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { contextFromCharacter } from '../lib/rulesFilter';
+import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -190,7 +190,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     });
   };
 
+  const [featError, setFeatError] = useState<string | null>(null);
+  const selectionIssue = (name: string) => {
+    const hit = lookupCompendiumFeat(name);
+    if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    const eligibility = checkFeatEligibility(hit, builderCtx);
+    return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
+  };
   const toggleFeat = (featName: string) => {
+    const issue = !draft.selectedFeats.includes(featName) && selectionIssue(featName);
+    if (issue) { setFeatError(issue); return; }
+    setFeatError(null);
     setDraft((prev) => {
       const exists = prev.selectedFeats.includes(featName);
       const nextFeats = exists
@@ -220,6 +230,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const handleAddCustomFeat = (picked?: string) => {
     const clean = (picked ?? customFeatInput).trim();
     if (!clean) return;
+    const issue = selectionIssue(clean);
+    if (issue) { setFeatError(issue); return; }
+    setFeatError(null);
     setDraft((prev) => ({
       ...prev,
       selectedFeats: Array.from(new Set([...prev.selectedFeats, clean])),
@@ -727,24 +740,29 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {Array.from(new Set([...selectedClass.recommendedFeats, ...QUICK_GENERAL_FEATS])).map((featName) => {
                     const active = draft.selectedFeats.includes(featName);
+                    const issue = active ? null : selectionIssue(featName);
                     return (
                       <button
                         key={featName}
                         type="button"
                         onClick={() => toggleFeat(featName)}
+                        disabled={Boolean(issue)}
+                        title={issue ?? undefined}
+                        aria-label={issue ? `${featName}: ${issue}` : featName}
                         className={`px-3 py-2.5 min-h-[44px] rounded-md border text-left text-xs flex items-center justify-between transition-colors ${
                           active
                             ? 'bg-[#D4A24C]/20 border-[#D4A24C] text-[#F3F4F6] font-semibold'
                             : 'bg-[#11141B] border-white/10 text-[#B4BAC6] hover:border-white/25'
                         }`}
                       >
-                        <span>{featName}</span>
+                        <span>{featName}{issue && <span className="block text-[10px] text-[#9CA3AF]">{issue}</span>}</span>
                         {active && <Check className="w-3.5 h-3.5 text-[#E5B85C] shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
 
+                {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
