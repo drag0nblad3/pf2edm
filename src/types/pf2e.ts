@@ -99,6 +99,8 @@ export interface SpellEntry {
   isFocus?: boolean;
   isCantrip?: boolean;
   isInnate?: boolean;
+  /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  innateUsesPerDay?: number;
   targetType:
     | 'singleEnemy'
     | 'singleAlly'
@@ -185,6 +187,8 @@ export interface DailyResources {
   preparedTactics?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
+  /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
+  innateUsed?: Record<string,number>;
 }
 
 export interface ImportedFeat {
@@ -477,7 +481,12 @@ export type ConditionName =
   | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Frostbite Weakness'
-  | 'Chilling Spray';
+  | 'Chilling Spray'
+  | 'Bless Aura'
+  | 'Sure Strike Immunity'
+  | 'Guidance'
+  | 'Guidance Immunity'
+  | 'Guidance Armed';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -498,6 +507,8 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   damageType?: string;
+  auraRadiusFt?: number;
+  sustainedRound?: number;
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
@@ -697,6 +708,10 @@ export interface Combatant {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   huntedPreyId?: string;
   devisedRoll?: number | null;
+  devisedTargetId?: string;
+  devisedThisTurn?: boolean;
+  /** A spellshape must be immediately followed by the spell it modifies. */
+  reachSpellPending?: boolean;
   actionsRemaining: number;
   reactionAvailable: boolean;
   attacksThisTurn: number;

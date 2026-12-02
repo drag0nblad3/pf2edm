@@ -8,7 +8,8 @@ assert.equal(spell('Daze',0).conditionApplied?.onCriticalFailureOnly,true);
 assert.equal(spell('Command').manualOnly,true);
 assert.equal(spell('Runic Weapon').manualOnly,true);
 assert.equal(spell('Bane').manualOnly,true);
-assert.equal(spell('Guidance',0).manualOnly,true);
+assert.notEqual(spell('Guidance',0).manualOnly,true);
+assert.equal(spell('Bless').conditionApplied?.name,'Bless Aura');
 assert.equal(spell('Harm').actions,'variable');
 assert.equal(spell('Hydraulic Push').damageFormula,'3d6');
 assert.equal(spell('Caustic Blast',0,3).damageFormula,'1d8');
@@ -41,3 +42,18 @@ assert.deepEqual(scaleBasicPackets([{amount:5,type:'electricity'},{amount:3,type
 assert.equal(vitalSpellMode('heal',{traits:['undead']},false),'damage');
 assert.equal(vitalSpellMode('harm',{traits:['undead']},true),'heal');
 assert.equal(vitalSpellMode('heal',{traits:['construct']},true),'none');
+
+import {devisedForTarget,lowerFrightened,guidanceBonus,consumeGuidance,eligibleSpellstrike} from '../src/lib/playerRules';
+assert.equal(devisedForTarget({devisedTargetId:'a',devisedRoll:4},'b'),undefined);
+assert.equal(devisedForTarget({devisedTargetId:'a',devisedRoll:4},'a'),4);
+assert.equal(lowerFrightened([{name:'Frightened',value:3}])[0].value,2);
+assert.equal(lowerFrightened([{name:'Frightened',value:1}]).length,0);
+assert.equal(guidanceBonus([{name:'Guidance'},{name:'Guidance Armed'}]),1);
+assert.equal(guidanceBonus([{name:'Guidance'},{name:'Guidance Armed'}],1),0);
+assert.deepEqual(consumeGuidance([{name:'Guidance'},{name:'Guidance Armed'},{name:'Guidance Immunity'}]),[{name:'Guidance Immunity'}]);
+assert.equal(buildCastOptions({level:3,spellcasters:[caster,{...caster,spellDC:19}]}).length,2);
+assert.equal(eligibleSpellstrike({...options[0],spell:spell('Ignition',0)}),true);
+assert.equal(eligibleSpellstrike(options[0]),false);
+const innate={...caster,castingType:'innate' as const,spells:[{...spell('Fear'),innateUsesPerDay:1}]};
+const io=buildCastOptions({level:3,spellcasters:[innate]})[0];
+assert.equal(buildCastOptions({level:3,spellcasters:[innate],daily:{innateUsed:{[io.key]:1}}})[0].usable,false);
