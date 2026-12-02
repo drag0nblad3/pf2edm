@@ -684,6 +684,7 @@ export interface Combatant {
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
+  toolkits?: import('../lib/skillEquipment').ToolkitAccess[];
   ammunitionStacks?: Array<{id:string;name:string;quantity:number;family:NonNullable<WeaponAttack['ammunition']>}>;
   abilities?: EnemyAbility[];
   weaknesses?: Array<{ type: string; value: number }>;
@@ -1371,6 +1372,7 @@ export interface InventoryItem {
   /** Flat ordinary backpack containment, not a separate item copy. */
   containerId?: string;
   wornContainer?: boolean;
+  wornToolkit?: boolean;
   wandSpell?: string;
   itemCondition?: 'broken'|'destroyed';
   /** Usage stored with an item in the party vault. */

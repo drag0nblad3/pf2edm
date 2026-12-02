@@ -1,6 +1,7 @@
 import type { CampaignState, CharacterSheet, InventoryItem, CampaignVaultItem } from '../types/pf2e';
 import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './equipmentCompendium';
 import { baseWeaponName } from './equipmentRunes';
+import { itemToolkit, toolkitKind } from './skillEquipment';
 import { importedConsumable } from './importedEquipment';
 import { auditConsumable, matchLootToConsumable } from '../data/outfitterCatalog';
 import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon, applyMinorReinforcingRune, repairShieldHp } from './equipmentLoadout';
@@ -50,7 +51,7 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
    if(qty<1)continue;
    general.push({id:pc.id+':legacy:'+i,name,quantity:qty,compendiumId:record?.id,location:'carried',
      // Do not move legacy armor: the flat AC value may still depend on it.
-     review:!record||record.type==='armor'||record.type==='weapon'||record.type==='shield'});
+     review:(!record&&!toolkitKind(name))||record?.type==='armor'||record?.type==='weapon'||record?.type==='shield',wornToolkit:!!toolkitKind(record?.n??name)});
  }
  return {...pc,inventory:general,consumables:(pc.consumables??[]).filter(c=>!reusable.some(x=>x.id===c.id)).map(auditConsumable)};
 }
@@ -126,6 +127,7 @@ export type InventoryAction=
  | {type:'deposit';pcId:string;itemId:string}
  | {type:'packContainer';pcId:string;itemId:string;containerId:string|null}
  | {type:'wearContainer';pcId:string;itemId:string;worn:boolean}
+ | {type:'wearToolkit';pcId:string;itemId:string;worn:boolean}
  | {type:'invest';pcId:string;itemId:string;invest:boolean}
  | {type:'bindWand';pcId:string;itemId:string;spell:string}
  | {type:'wandCast';pcId:string;itemId:string;overcharge:boolean;flatRoll?:number}
@@ -221,7 +223,10 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(action.type==='discardDestroyed'){
+   if(action.type==='wearToolkit'){
+     if(!itemToolkit(item)||item.review||item.location!=='carried'||item.containerId||item.itemCondition||item.quantity!==1)return bad('Wear a reviewed, unpacked, intact individual toolkit.');
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,wornToolkit:action.worn}:i)));message=action.worn?'Toolkit worn and ready.':'Toolkit no longer worn.';
+   }else if(action.type==='discardDestroyed'){
      if(item.itemCondition!=='destroyed')return bad('Only destroyed items may be discarded here.');
      replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));message='Destroyed item discarded; no resale value.';
    }else if(action.type==='confirmWandRepair'){
@@ -285,7 +290,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      }
    }else if(item.review)return bad('Legacy item is linked to existing statistics or needs ownership review.');
    else if(action.type==='move'){
-     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location,wornContainer:false}:i)));
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location,wornContainer:false,wornToolkit:false}:i)));
      message='Moved '+item.name+' to '+action.location+'.';
    }else if(action.type==='transfer'){
      const target=roster.find(p=>p.id===action.toPcId);

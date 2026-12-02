@@ -86,6 +86,7 @@ import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { applyConsumableUses, consumableUseName, mayHaveUsedConsumable } from '../lib/consumableLedger';
 import { deductAmmunition } from '../lib/ammunition';
+import { availableToolkits, bestToolkit, toolkitBonus, repairDelta, shieldRepairLevel } from '../lib/skillEquipment';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
@@ -926,7 +927,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
     if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
-    const mod = medic.skills?.medicine?.modifier ?? 0;
+    const kit=bestToolkit(availableToolkits(medic),'medicine');
+    if(!kit)return;
+    const mod = (medic.skills?.medicine?.modifier ?? 0)+toolkitBonus(kit);
     // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
     const tier = chooseMedicineTier(mod, rank);
     const nat = rollD20();
@@ -956,17 +959,17 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
     if (!owner.shield) return;
+    const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
+    if(cur<=0||cur>=owner.shield.maxHp)return;
+    const kit=bestToolkit(availableToolkits(crafter),'repair');
+    const level=shieldRepairLevel(owner.shield);
+    if(!kit||level===undefined)return;
     const rank = crafter.skills?.crafting?.profRank ?? 0;
-    if (rank < 2) return;
-    const mod = crafter.skills?.crafting?.modifier ?? 0;
-    // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
-    const dc = getLevelDC(0);
+    const mod = (crafter.skills?.crafting?.modifier ?? 0)+toolkitBonus(kit);
+    const dc = getLevelDC(level);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
-    const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
-    const delta =
-      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
-    const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
+    const delta=repairDelta(rank,deg,owner.shield.hardness,deg==='criticalFailure'?rollFormula('2d6').total:0);
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
     playSfx(delta > 0 ? 'heal' : 'miss');
@@ -1748,11 +1751,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
               const bestMedic = [...party]
-                .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+                .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2 && bestToolkit(availableToolkits(a),'medicine'))
+                .sort((a, b) => ((b.skills?.medicine?.modifier ?? 0)+(bestToolkit(availableToolkits(b),'medicine')?.itemBonus??0))-((a.skills?.medicine?.modifier ?? 0)+(bestToolkit(availableToolkits(a),'medicine')?.itemBonus??0)))[0];
               const bestCrafter = [...party]
-                .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+                .filter((a) => bestToolkit(availableToolkits(a),'repair'))
+                .sort((a, b) => ((b.skills?.crafting?.modifier ?? 0)+(bestToolkit(availableToolkits(b),'repair')?.itemBonus??0))-((a.skills?.crafting?.modifier ?? 0)+(bestToolkit(availableToolkits(a),'repair')?.itemBonus??0)))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
@@ -1817,10 +1820,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   {pc.shield && (
                     <div className="text-[10px] text-[#9CA3AF]">
                       {pc.shield.name}: {shieldHp}/{pc.shield.maxHp} HP
-                      {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
+                      {shieldHp===0?' (destroyed)':shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
                     </div>
                   )}
-                  {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
+                  {pc.shield && shieldHp>0 && shieldHp < pc.shield.maxHp && bestCrafter && shieldRepairLevel(pc.shield)!==undefined && (
                     <button
                       type="button"
                       onClick={() => handleRepairShield(bestCrafter, pc)}

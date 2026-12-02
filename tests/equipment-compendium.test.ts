@@ -54,11 +54,11 @@ const extras: SessionCompletionExtras = {
     {id:'unassigned',name:'Minor Healing Potion',gpValue:4,description:'',assignedToPcId:''},
   ],
 };
-const settled = settleCompletedSession(campaign,record,[],[],{faction:'test',amount:0} as Parameters<typeof settleCompletedSession>[4],{},extras);
+const settled = settleCompletedSession(campaign,record,[],[],{faction:'Grand Archive',amount:0} as Parameters<typeof settleCompletedSession>[4],{},extras);
 assert.equal(settled.roster[0].consumables[0]?.quantity,1);
 assert.equal(settled.roster[0].consumables[0]?.usedThisSession,0);
 assert.deepEqual(settled.vaultItems?.map(v=>v.id),['unassigned']);
-const spent = settleCompletedSession(campaign,record,[],[],{faction:'test',amount:0} as Parameters<typeof settleCompletedSession>[4],{},{
+const spent = settleCompletedSession(campaign,record,[],[],{faction:'Grand Archive',amount:0} as Parameters<typeof settleCompletedSession>[4],{},{
   ...extras,consumablesUsedByPc:{pc:['Minor Healing Potion','Minor Healing Potion']},
 });
 assert.equal(spent.roster[0].consumables.length,0);
@@ -203,7 +203,7 @@ if(arrowsRecord){
 
 // Shield HP persists across the final encounter and session boundary.
 const shieldCampaign={...campaign,roster:[{...campaign.roster[0],shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}}]};
-const shieldSettled=settleCompletedSession(shieldCampaign,record,[],[],{faction:'test',amount:0} as Parameters<typeof settleCompletedSession>[4],{}, {...extras,shieldHpByPc:{pc:7}});
+const shieldSettled=settleCompletedSession(shieldCampaign,record,[],[],{faction:'Grand Archive',amount:0} as Parameters<typeof settleCompletedSession>[4],{}, {...extras,shieldHpByPc:{pc:7}});
 assert.equal(shieldSettled.roster[0].shield?.currentHp,7);
 const splitCampaign={...invCamp,roster:[{...inventoryPc,inventory:[{...ownedSword,quantity:2,gpValue:2}]}]};
 const split=performInventoryAction(splitCampaign,{type:'split',pcId:inventoryPc.id,itemId:ownedSword.id,quantity:1,newId:'split-sword'});
@@ -336,3 +336,29 @@ if(etch.ok){
   if(reequipped.ok)assert.equal(reequipped.campaign.roster[0].shield?.currentHp,59);
  }
 }
+
+import { toolkitKind, availableToolkits, bestToolkit, toolkitBonus, repairDelta, shieldRepairLevel } from '../src/lib/skillEquipment';
+assert.equal(toolkitKind('Healer’s Toolkit (Expanded)')?.itemBonus,1);
+assert.equal(toolkitKind('Expanded Healer’s Tools')?.family,'medicine');
+assert.equal(toolkitKind('Infiltrator Thieves’ Tools')?.itemBonus,1);
+assert.equal(toolkitKind('Superb Repair Kit')?.itemBonus,1);
+assert.equal(toolkitKind('Replacement Picks'),undefined);
+const kitPc={equipment:['Healer’s Toolkit'],inventory:undefined};
+assert.equal(bestToolkit(availableToolkits(kitPc),'medicine',{wornOnly:true,freeHands:1})?.itemBonus,0);
+assert.equal(bestToolkit(availableToolkits({...kitPc,inventory:[]}),'medicine'),undefined);
+const toolkitItem={id:'kit-test',name:'Healer’s Toolkit (Expanded)',quantity:1,location:'carried' as const,wornToolkit:true};
+assert.equal(bestToolkit(availableToolkits({...kitPc,inventory:[toolkitItem]}),'medicine',{wornOnly:true,freeHands:0}),undefined);
+assert.equal(bestToolkit(availableToolkits({...kitPc,inventory:[{...toolkitItem,containerId:'bag'}]}),'medicine'),undefined);
+assert.equal(bestToolkit(availableToolkits({...kitPc,inventory:[{...toolkitItem,location:'stored'}]}),'medicine'),undefined);
+assert.equal(bestToolkit(availableToolkits({...kitPc,inventory:[{...toolkitItem,itemCondition:'broken'}]}),'medicine'),undefined);
+const bestKit=bestToolkit(availableToolkits({...kitPc,inventory:[toolkitItem]}),'medicine',{wornOnly:true,freeHands:1})!;
+assert.equal(toolkitBonus(bestKit),1);
+assert.equal(toolkitBonus(bestKit,1),0);
+assert.equal(repairDelta(0,'success',5),5);
+assert.equal(repairDelta(2,'success',5),10);
+assert.equal(repairDelta(4,'criticalSuccess',5),30);
+assert.equal(repairDelta(2,'criticalFailure',5,9),-4);
+assert.equal(repairDelta(2,'criticalFailure',8,6),0);
+assert.equal(shieldRepairLevel(steel),0);
+assert.equal(shieldRepairLevel(reinforced),4);
+assert.equal(shieldRepairLevel(sturdy),4);

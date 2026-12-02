@@ -3,6 +3,7 @@ import type { CampaignVaultItem,CharacterSheet,ProficiencyRank } from '../types/
 import { ensureInventory, inventoryBulk, inventoryRecord, isOrdinaryBackpack, containerLoad, type InventoryAction } from '../lib/inventory';
 import { searchEquipment,equipmentPrice } from '../lib/equipmentCompendium';
 import { weaponAmmunition } from '../lib/ammunition';
+import { itemToolkit } from '../lib/skillEquipment';
 import { investedTrait,investmentLimit,activeInvestment,wandRank,itemMagicUse,wandCaster } from '../lib/magicEquipment';
 import { weaponHands,twoHandOption,gripWithWeapon,gripWithShield,handsUsed } from '../lib/equipmentHands';
 const btn='px-2 py-1.5 rounded border border-white/15 text-xs disabled:opacity-40';
@@ -34,6 +35,7 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  <div className="text-[#9CA3AF]">{inventoryRecord(item)?.type??'Unresolved item'}{item.review?' · Legacy gear needs review before moving':''}</div>
  {item.review&&inventoryRecord(item)?.type==='armor'&&!pc.equippedArmor&&<button className={btn} onClick={()=>act({type:'adoptArmor',pcId:pc.id,itemId:item.id,rank})}>Link as currently worn armor</button>}
  {!item.review&&<div className="flex flex-wrap gap-1">
+ {itemToolkit(item)&&item.location==='carried'&&!item.containerId&&!item.itemCondition&&item.quantity===1&&<button className={btn} onClick={()=>act({type:'wearToolkit',pcId:pc.id,itemId:item.id,worn:!item.wornToolkit})}>{item.wornToolkit?'Remove worn toolkit':'Wear toolkit'} · {itemToolkit(item)?.itemBonus?'+1 item bonus':'standard'}</button>}
  {isOrdinaryBackpack(item)&&item.location==='carried'&&<button className={btn} onClick={()=>act({type:'wearContainer',pcId:pc.id,itemId:item.id,worn:!item.wornContainer})}>{item.wornContainer?'Remove backpack':'Wear backpack'}</button>}
  {!isOrdinaryBackpack(item)&&item.location==='carried'&&<select className="bg-[#11141B] border border-white/15 rounded p-1" value={item.containerId??''} onChange={e=>act({type:'packContainer',pcId:pc.id,itemId:item.id,containerId:e.target.value||null})}><option value="">Unpacked</option>{pc.inventory?.filter(i=>isOrdinaryBackpack(i)&&i.location==='carried').map(i=><option key={i.id} value={i.id}>Pack in {i.name}</option>)}</select>}
  {item.quantity>1&&<button className={btn} onClick={()=>act({type:'split',pcId:pc.id,itemId:item.id,quantity:1,newId:'item:'+crypto.randomUUID()})}>Split one</button>}

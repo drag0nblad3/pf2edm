@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { consumableUseToken } from '../lib/consumableLedger';
 import { auditConsumable } from '../data/outfitterCatalog';
+import { bestToolkit, toolkitBonus } from '../lib/skillEquipment';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
   ChevronDown,
@@ -2385,12 +2386,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Sudden Charge immediate melee Strike if adjacent to an enemy!
     if (moveMode === 'sudden_charge') {
-      const meleeWpn = movedActor.weapons.find((w) => !w.isRanged && canStrikeHeld(r,w)) ?? movedActor.weapons[0];
+      const meleeWpn = movedActor.weapons.find((w) => !w.isRanged && canStrikeHeld(movedActor,w));
       const adjacentFoe = combatants.find(
         (c) =>
           c.side === 'enemy' &&
           !c.defeated &&
-          getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
+          !!meleeWpn && getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
       );
       if (adjacentFoe && meleeWpn) {
         executeStrike(movedActor, adjacentFoe, meleeWpn, { actionCost: 0, labelOverride: 'Sudden Charge Strike' });
@@ -3339,7 +3340,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     if (key === 'battle_medicine') {
       if (activeActionsRemaining < 1) return;
+      const kit=bestToolkit(activeCombatant.toolkits??[],'medicine',{wornOnly:true,freeHands:freeHandCount(activeCombatant)});
+      if (!kit) {
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Battle Medicine',detail:'Requires a worn healer’s toolkit and a free hand. A separately held kit requires GM adjudication.'});return;
+      }
       const ally = selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
+      if (ally.defeated) return;
       if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
@@ -3349,7 +3355,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       spendActions(activeCombatant.id, 1);
-      const med = getEffectiveSkill(activeCombatant, 'medicine');
+      const med = getEffectiveSkill(activeCombatant, 'medicine') + toolkitBonus(kit);
       const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
@@ -5037,7 +5043,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({ actorName: reactor.name, side: 'pc', action: 'Champion’s Reaction ↺', detail });
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
-          const melee = reactor.weapons.find((w) => !w.isRanged && canStrikeHeld(r,w));
+          const melee = reactor.weapons.find((w) => !w.isRanged && canStrikeHeld(reactor,w));
           if (melee && getPf2eDistanceFt3D(reactor.x, reactor.y, reactor.zFt, foe.x, foe.y, foe.zFt) <= melee.reachFt) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
