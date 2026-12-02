@@ -305,6 +305,21 @@ export function energySpellHealing(base: number, rank: number, cost: 1 | 2 | 3):
   return base + (cost === 2 ? 8 * rank : 0);
 }
 
+/** Resolve the selected casting activity before targeting, previewing or spending. */
+export function spellForActions(spell: SpellEntry, cost: 1 | 2 | 3): SpellEntry {
+  const name=spell.name.toLowerCase();
+  if (name==='concordant choir') {
+    const traits=[...new Set([...(spell.traits ?? []),...(cost>1?['manipulate']:[])])];
+    return {...spell, traits, targetType:cost===1?'singleEnemy':cost===2?'aoeBurst':'emanation',
+      rangeFt:30, areaRadiusFt:cost===1?undefined:cost===2?10:30, damageFormula:`${spell.rank*(cost===1?1:2)}d4`};
+  }
+  if (name==='disorienting flash') {
+    const effects:import('../types/pf2e').ConditionInstance[]=[{name:'Dazzled',durationRounds:1,expiresAt:'end'},...(cost===3?[{name:'Deafened' as const,durationRounds:1,expiresAt:'end' as const}]:[])];
+    return {...spell, targetType:'aoeBurst',rangeFt:60,areaRadiusFt:cost===1?5:cost===2?10:20,singleSquareArea:cost===1,
+      damageFormula:`${Math.max(1,spell.rank-(cost===1?1:0))}d10`,saveEffects:{failure:effects,criticalFailure:effects}};
+  }
+  return spell;
+}
 export function spellActionChoices(spell: SpellEntry): Array<1 | 2 | 3> {
   return typeof spell.actions === 'number' ? [spell.actions] : spell.actions === 'variable' ? spell.actionChoices ?? [] : [];
 }
