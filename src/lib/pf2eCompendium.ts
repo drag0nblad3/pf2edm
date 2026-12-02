@@ -473,7 +473,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 6 ? 10 : 1, rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
-    return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
+    return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start', restrictedActions:'strike-stride' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     const tier = runicWeaponTier(effRank);
@@ -487,7 +487,7 @@ function resolveSpellEntryInternal(
   }
   if (norm === 'command' || norm === 'grease') {
     const hit = lookupCompendiumSpell(rawName);
-    return { ...base, actions: norm === 'guidance' ? 1 : 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
+    return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
   }
   if (norm === 'lay on hands') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 5, healFormula: `${effRank * 6}`, description: `Focus spell restoring ${effRank * 6} HP (+2 status AC for 1 round).` };
@@ -496,7 +496,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 'variable', actionChoices: [1, 2], targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `Focus spell restoring ${effRank}d8+${effRank * 8} HP to an animal companion.` };
   }
   if (norm === 'evil eye') {
-    return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
+    return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (2 on critical failure); Sustain up to 1 minute to prevent reducing below 1 while target visible.' };
   }
   if (norm === 'ancestral memories') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell granting +1 status bonus to your next check or attack this round.' };

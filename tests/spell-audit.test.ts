@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -105,4 +105,11 @@ assert.equal(saveAgainstMentalBonus({conditions:[{name:'Soothed',value:2}]},[],1
 assert.deepEqual(splitHasteActions(4,true),{ordinary:3,restricted:true});
 assert.deepEqual(splitHasteActions(2,false),{ordinary:2,restricted:false});
 assert.equal(cast('Haste',7).maxTargets,6);
+const hex:ConditionInstance={name:'Evil Eye Sustain',sustainedTargetId:'enemy',sustainRound:2,sustainRemaining:10};
+assert.equal(canSustainEffect(hex,2),false);
+assert.equal(canSustainEffect(hex,3),true);
+assert.equal(finishSustainTurn(hex,2)?.sustainRemaining,9);
+assert.equal(finishSustainTurn(hex,3),undefined);
+assert.equal(finishSustainTurn({...hex,sustainRound:3,sustainRemaining:1},3),undefined);
+assert.equal(cast('Haste',3).conditionApplied?.restrictedActions,'strike-stride');
 console.log('Spell audit regression checks passed');

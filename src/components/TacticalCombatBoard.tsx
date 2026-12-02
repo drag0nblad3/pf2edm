@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -429,20 +429,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
   const [rawCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
+  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => [
+    ...(encounter.lightSources ?? []),
+    ...initBundle.extraLightSources,
+  ]);
+  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => encounter.darknessZones ?? []);
   // Auras are derived from current positions and source state, never copied into saved conditions.
   const combatants = useMemo(() => {
-    const sources = rawCombatants.flatMap(c=>c.defeated ? [] : c.conditions.filter(isMovingSpellAura).map(a=>({caster:c,aura:a})));
+    const sources = rawCombatants.flatMap(c=>c.defeated ? [] : c.conditions.filter(a=>isMovingSpellAura(a)||a.name==='Evil Eye Sustain').map(a=>({caster:c,aura:a})));
     if (!sources.length && !rawCombatants.some(c=>c.conditions.some(x=>x.derivedAura))) return rawCombatants;
     return rawCombatants.map(c=>{
       const conditions = c.conditions.filter(x=>!x.derivedAura);
       for (const {caster,aura} of sources) {
+        if (aura.name==='Evil Eye Sustain') {
+          if (!c.defeated && c.id===aura.sustainedTargetId && !hasCondition(caster,'Blinded') && !checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked && getTargetVisibilityState(caster,c,encounter,tileMap,lightSources,darknessZones).flatCheckDC<11) conditions.push({name:'Evil Eye Floor',value:1,sourceId:caster.id,derivedAura:true,effectDC:aura.effectDC});
+          continue;
+        }
         if (c.defeated || getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt)>(aura.auraRadiusFt ?? 0) || checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked) continue;
         const effect = auraRecipientEffect(aura,caster,c);
         if (effect) conditions.push(effect);
       }
       return {...c,conditions};
     });
-  },[rawCombatants,tileMap]);
+  },[rawCombatants,tileMap,encounter,lightSources,darknessZones]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
@@ -452,12 +462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
 
-  // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
-  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => [
-    ...(encounter.lightSources ?? []),
-    ...initBundle.extraLightSources,
-  ]);
-  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => encounter.darknessZones ?? []);
+
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -2484,6 +2489,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+aura.name,detail:`Expanded to ${radius} ft.`});
   };
 
+  const sustainOngoingSpell = (effect: ConditionInstance) => {
+    if (!activeCombatant || activeActionsRemaining<1 || !canSustainEffect(effect,round)) return;
+    spendActions(activeCombatant.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.map(x=>x.name===effect.name && x.sustainedTargetId===effect.sustainedTargetId ? {...x,sustainRound:round} : x)} : c));
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain Evil Eye',detail:'Extended the spell until the end of the next turn.'});
+  };
+  const endOngoingSpell = (effect: ConditionInstance) => {
+    if (!activeCombatant) return;
+    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.filter(x=>!(x.name===effect.name && x.sustainedTargetId===effect.sustainedTargetId))} : c));
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'End spell',detail:'Stopped sustaining Evil Eye; existing Sickened remains until reduced.'});
+  };
+
   const initiateSpellCast = (
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
@@ -2504,6 +2521,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if (activeActionsRemaining < cost) return;
+    if (spell.name.toLowerCase()==='evil eye' && activeCombatant.conditions.some(x=>x.name==='Evil Eye Sustain') && !window.confirm('Casting Evil Eye again ends your existing Evil Eye. Continue?')) return;
     if (spell.name.toLowerCase() === 'shield' && hasCondition(activeCombatant, 'Shield Immunity')) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Shield unavailable', detail: 'After magical Shield Block, Shield cannot be cast for 10 minutes.', tone: 'info' });
       return;
@@ -3398,8 +3416,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (parts.length && !spell.saveDamage) summaryParts.push(`${foe.name}: ${degreeLabel(deg)} — adjudicate damage from rules text`);
+      if (lowerSpellName==='evil eye') {
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:removeCondition(c.conditions,'Evil Eye Sustain')} : c));
+        if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Evil Eye Sustain',sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,effectDC:spellDC})} : c));
+      }
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(lowerSpellName==='evil eye'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
@@ -4892,12 +4914,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const slowed = getConditionValue(nextActor, 'Slowed');
     const stunned = getConditionValue(nextActor, 'Stunned');
-    const quickened = hasCondition(nextActor, 'Quickened') ? 1 : 0;
+    const liveQuickened = nextActor.conditions.filter(c=>c.name==='Quickened' && !(c.durationRounds===1 && c.expiresAt==='start' && (c.expiresOnId ?? nextActor.id)===nextActor.id));
+    const quickened = liveQuickened.length ? 1 : 0;
     const regain = 3 + quickened;
     const helpless = cannotAct(nextActor);
     const lostToStun = Math.min(regain, stunned);
     const baseActions = helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
-    const hastePool = splitHasteActions(baseActions,Boolean(quickened && nextActor.side!=='enemy'));
+    const restrictedHaste = nextActor.side!=='enemy' && liveQuickened.some(c=>c.restrictedActions==='strike-stride');
+    const hastePool = splitHasteActions(baseActions,restrictedHaste);
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -4933,6 +4957,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           updated = { ...updated, currentHp: 0, defeated: true, actionsRemaining: 0 };
         }
 
+        // Sustained effects expire at the end of the owner's turn unless renewed.
+        if (endingUnitIds.has(c.id) && updated.conditions.some(x=>x.name==='Evil Eye Sustain')) updated={...updated,conditions:updated.conditions.flatMap(x=>{const kept=finishSustainTurn(x,round);return kept?[kept]:[];})};
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
           const fr = getConditionValue(updated, 'Frightened');
@@ -4954,7 +4980,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
           return {
             ...updated,
-            actionsRemaining: nextActor.side==='enemy' ? baseActions : hastePool.ordinary,
+            actionsRemaining: restrictedHaste ? hastePool.ordinary : baseActions,
             hasteActionAvailable: hastePool.restricted,
             reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
@@ -7249,6 +7275,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
+                            {activeCombatant.conditions.filter(x=>x.name==='Evil Eye Sustain').map(effect=>(
+                              <div key={effect.sustainedTargetId} className="flex flex-wrap items-center gap-2 rounded bg-[#11141B] px-2 py-1.5 text-xs">
+                                <span>Evil Eye · {combatants.find(c=>c.id===effect.sustainedTargetId)?.name ?? 'target'} · {effect.sustainRemaining} rounds</span>
+                                <button type="button" disabled={activeActionsRemaining<1 || !canSustainEffect(effect,round)} onClick={()=>sustainOngoingSpell(effect)} className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] disabled:opacity-35">Sustain 1◆</button>
+                                <button type="button" onClick={()=>endOngoingSpell(effect)} className="px-2 py-1 rounded bg-white/10">End</button>
+                              </div>
+                            ))}
                             {activeCombatant.conditions.filter(isMovingSpellAura).map(aura=>(
                               <div key={aura.name} className="flex items-center justify-between gap-2 rounded bg-[#11141B] px-2 py-1.5 text-xs">
                                 <span>{aura.name} · {aura.auraRadiusFt} ft · {aura.durationRounds} rounds</span>

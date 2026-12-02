@@ -48,6 +48,14 @@ export function temporaryWeaknesses(target: Pick<Combatant,'conditions'>): Array
 export function splitHasteActions(regained: number, quickened: boolean): {ordinary:number;restricted:boolean} {
   return {ordinary:Math.min(3,Math.max(0,regained-(quickened && regained>0 ? 1 : 0))),restricted:quickened && regained>0};
 }
+export function canSustainEffect(effect: ConditionInstance, round: number): boolean {
+  return effect.name==='Evil Eye Sustain' && (effect.sustainRemaining ?? 0)>0 && (effect.sustainRound ?? -1)<round;
+}
+export function finishSustainTurn(effect: ConditionInstance, round: number): ConditionInstance | undefined {
+  if (effect.name!=='Evil Eye Sustain') return effect;
+  if (effect.sustainRound!==round || (effect.sustainRemaining ?? 0)<=1) return undefined;
+  return {...effect,sustainRemaining:(effect.sustainRemaining ?? 0)-1};
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

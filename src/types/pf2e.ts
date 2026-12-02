@@ -127,6 +127,7 @@ export interface SpellEntry {
     durationRounds?: number;
     onSuccess?: boolean;
     criticalFailureOnly?: boolean;
+    restrictedActions?: 'strike-stride';
     expiresAt?: 'start' | 'end';
   };
   lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
@@ -523,6 +524,8 @@ export interface ConditionInstance {
   sustainedTargetId?: string;
   sustainRound?: number;
   sustainRemaining?: number;
+  effectDC?: number;
+  restrictedActions?: 'strike-stride';
   damageFormula?: string;
   damageType?: string;
 }

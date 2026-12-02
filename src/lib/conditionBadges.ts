@@ -55,6 +55,16 @@ export function modTypeLetter(t?: ModifierKind): string {
 function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   const val = c.value ?? 1;
   switch (c.name) {
+    case 'Evil Eye Floor':
+      return [{id:'evil-eye-floor',stat:'ALL',deltaLabel:'−1 min',polarity:'debuff',modType:'status',sourceName:'Evil Eye',tooltip:'Sickened cannot be reduced below 1 while the sustaining caster sees the target.'}];
+    case 'Frostbite Weakness':
+      return [{id:'frostbite',stat:'HP',deltaLabel:`Weak ${val}`,polarity:'debuff',sourceName:'Frostbite',tooltip:`Temporary weakness ${val} to bludgeoning.`}];
+    case 'Lay on Hands AC Bonus':
+      return [{id:'holy-ac',stat:'AC',deltaLabel:'+2',polarity:'buff',modType:'status',sourceName:'Lay on Hands',tooltip:'+2 status AC for one round.'}];
+    case 'Lay on Hands AC Penalty':
+      return [{id:'holy-ac-penalty',stat:'AC',deltaLabel:'−2',polarity:'debuff',modType:'status',sourceName:'Lay on Hands',tooltip:'−2 status AC for one round.'}];
+    case 'Soothed':
+      return [{id:'soothed',stat:'SAVE',deltaLabel:'+2 mental',polarity:'buff',modType:'status',sourceName:'Soothe',tooltip:'+2 status to saves against mental effects.'}];
     case 'Bane Penalty':
       return [{id:'bane',stat:'ATK',deltaLabel:'-1',polarity:'debuff',modType:'status',sourceName:'Bane',tooltip:'-1 status to attacks while within the Bane aura.'}];
     case 'Guidance':

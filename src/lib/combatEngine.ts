@@ -72,7 +72,7 @@ export function getPf2eDistanceFt3D(
 }
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some((cond) => cond.name === name);
+  return c.conditions.some((cond) => cond.name === name || (name === 'Sickened' && cond.name === 'Evil Eye Floor'));
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
