@@ -401,12 +401,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
-    const isFocusCantrip = sp.isCantrip;
+    const isFocusCantrip = Boolean(sp.isCantrip||lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
       casterIndex: -1,
-      spell: isFocusCantrip ? refreshCantrip(sp, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank)),
+      spell: isFocusCantrip ? refreshCantrip({...sp,isFocus:true,isCantrip:true,rank:0}, pc.level) : heightenSpell(refreshPublishedRanked(sp,pc.level), Math.max(sp.rank, focusRank)),
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,
