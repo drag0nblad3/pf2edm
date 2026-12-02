@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance } from '../lib/skillManeuvers';
 import {
   ChevronDown,
   ChevronRight,
@@ -3628,7 +3629,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
     // Restrained PCs may only attempt Escape!
-    if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
+    if (hasCondition(activeCombatant, 'Restrained') && ['trip', 'shove', 'grapple', 'disarm', 'regrip'].includes(kind)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3730,7 +3731,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
         )[0];
       const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
+        ? 10 + (grappler.skills.athletics === undefined ? grappler.level + 6 : getEffectiveSkill(grappler, 'athletics'))
         : 15 + activeCombatant.level;
 
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
@@ -3845,44 +3846,35 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Weapon maneuver trait synergy (Trip / Shove / Grapple / Disarm) -> reach + Agile MAP!
-    const maneuverTraitName =
-      kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
-    const traitWeapon = maneuverTraitName
-      ? activeCombatant.weapons.find(
-          (w) => !w.isRanged && w.traits.some((t) => t.toLowerCase().includes(maneuverTraitName))
-        )
-      : undefined;
-
     const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
-    const meleeReachFt = traitWeapon
-      ? traitWeapon.reachFt
-      : Math.max(5, ...activeCombatant.weapons.filter((w) => !w.isRanged).map((w) => w.reachFt));
+    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
+    const eligibility = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
+    const traitWeapon = eligibility.weapon;
+    const meleeReachFt = Math.max(5, ...activeCombatant.weapons.filter(w => !w.isRanged).map(w => w.reachFt));
     const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
-    if (distFt > maxSkillDistFt) {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: kind.charAt(0).toUpperCase() + kind.slice(1),
-        detail: `${target.name} is too far away (${distFt} ft vs ${maxSkillDistFt} ft max).`,
-      });
+    const blocked = checkLineAndCover(activeCombatant.x, activeCombatant.y, target.x, target.y, tileMap).blocked;
+    const error = eligibility.error ?? (!isAttackManeuver && distFt > maxSkillDistFt ? 'Target is out of range.' : undefined) ??
+      (blocked ? 'A solid obstacle blocks the target.' : undefined);
+    if (error) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: kind.charAt(0).toUpperCase() + kind.slice(1), detail: error });
+      return;
+    }
+    if (kind === 'demoralize' && target.immunities?.some(i => ['mental', 'fear', 'emotion', 'frightened'].includes(i.trim().toLowerCase()))) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Demoralize', detail: 'This target is immune to Demoralize.' });
       return;
     }
 
-    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
     const mapPenalty = isAttackManeuver
-      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget)
+      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? ['agile'], isFlurryTarget)
       : 0;
     const maneuverSkill: SkillKey =
       kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
     const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
-    const noSharedLanguage =
-      kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
-      !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
+    const noSharedLanguage = kind === 'demoralize' && demoralizeLanguagePenalty(activeCombatant, target) < 0;
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
@@ -3905,7 +3897,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
 
     const skillMap = {
-      demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation') - (noSharedLanguage ? 4 : 0), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
+      demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation'), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
       trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
       shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
@@ -3913,7 +3905,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
+    const effectiveMod = skillMap.baseMod + mapPenalty + netCircumstance(aidCircBonus, disarmBonus, noSharedLanguage ? -4 : 0);
     const nat = rollD20();
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
@@ -3936,6 +3928,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     let extraNote = '';
     let appliedLabel = '';
+    if (kind === 'grapple') {
+      setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, conditions: clearOwnGrapple(c.conditions, activeCombatant.id) } : c));
+    }
     if (succeeded) {
       if (kind === 'demoralize') {
         const val = deg === 'criticalSuccess' ? 2 : 1;
@@ -4039,7 +4034,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 withoutOld,
                 deg === 'criticalSuccess'
                   ? { name: 'Disarmed', value: 2 }
-                  : { name: 'Disarmed', value: 1, durationRounds: 1, expiresOnId: target.id, expiresAt: 'start' }
+                  : { name: 'Disarmed', value: 1 }
               ),
             };
           })
@@ -4047,7 +4042,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         extraNote =
           deg === 'criticalSuccess'
             ? ' The weapon falls to the ground (it must be picked up with an Interact before it can Strike again).'
-            : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
+            : ' Weakened grip: -2 circumstance to attacks with that weapon until regripped (and +2 to further Disarms).'
       } else if (kind === 'feint') {
         appliedLabel = 'OFF-GUARD';
         // Success: off-guard against your next melee attack this turn. Crit: against your melee attacks until the end of your next turn.
@@ -5740,7 +5735,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     disarm: {
       title: 'Disarm (1◆)',
       subtitle: 'Athletics vs Target Reflex DC (Attack · MAP)',
-      body: 'Remastered Disarm: Success inflicts Disarmed (-2 circ to weapon attacks until 1◆ Interact regrip, and +2 to further Disarms). Crit Success: Disarmed & Off-Guard. Crit Failure: You become Off-Guard!',
+      body: 'Remastered Disarm: Success inflicts Disarmed (-2 circ to weapon attacks until 1◆ Interact regrip, and +2 to further Disarms). Crit Success: the weapon is dropped and must be recovered. Crit Failure: You become Off-Guard!',
     },
     feint: {
       title: 'Feint (1◆)',
