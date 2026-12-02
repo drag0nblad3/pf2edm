@@ -185,7 +185,7 @@ export function classifyImportedFeat(
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
-  if (cached) {
+  if (cached?.ruleStatus==='custom') {
     return {
       id,
       name,
@@ -321,11 +321,29 @@ export function classifyImportedFeat(
       rulesText: compendiumHit?.d,
       traits: compendiumHit?.t,
       prerequisites: compendiumHit?.pre,
+      trigger:compendiumHit?.tr,
+      frequency:compendiumHit?.fr,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
+
+  if (cached) {
+    return {
+      id,
+      name,
+      category,
+      level,
+      extra,
+      actions: cached.actions ?? 'passive',
+      summary: cached.summary ?? `${category} Feat (Level ${level})`,
+      combatActionKey: cached.combatActionKey,
+      customRule: cached.customRule,
+      ruleStatus: cached.ruleStatus ?? 'resolved',
+    };
+  }
+
 
   if (compendiumHit) {
     return featFromCompendium(compendiumHit, { id, name, category, level, extra });
