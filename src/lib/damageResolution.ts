@@ -29,13 +29,13 @@ function defenseList(target:DefenseTarget, kind:'weaknesses'|'resistances'|'immu
  return [...map.values()];
 }
 export function strikeDamageTraits(weapon:Pick<import('../types/pf2e').WeaponAttack,'traits'|'propertyRunes'>):string[]{
- const tags=new Set(weapon.traits.map(norm));
+ const tags=new Set([...weapon.traits.map(norm),'targeted-damage']);
  if(weapon.propertyRunes.length)tags.add('magical');
  if(weapon.propertyRunes.some(r=>/^(?:greater-)?ghost-touch$/.test(norm(r.name))))tags.add('ghost-touch');
  return [...tags];
 }
 export function spellDamageTraits(traits:string[]|undefined,area:boolean):string[]{
- return [...new Set([...(traits??[]),'magical',...(area?['area-damage']:[])])];
+ return [...new Set([...(traits??[]),'magical',...(area?['area-damage']:['targeted-damage'])])];
 }
 export function immuneToCriticalDamage(target:DefenseTarget):boolean {
  return defenseList(target,'immunities').some(d=>norm(d.type)==='critical-hits'&&!d.exceptions?.length);
@@ -78,7 +78,7 @@ export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:s
  }
  for(const [k] of amounts){
   // Mental damage is itself a mental effect; do not suppress other parts of a mixed effect.
-  const inherited=k==='mental'?effectImmunity(target,['mental'],tags.has('area-damage')):undefined;
+  const inherited=k==='mental'?effectImmunity(target,['mental'],tags.has('area-damage')?true:tags.has('targeted-damage')?false:undefined):undefined;
   if(inherited){amounts.delete(k);precisionAmounts.delete(k);if(!immunities.includes(inherited))immunities.push(inherited);continue;}
   const hit=defs.immunities.find(d=>applicable(d,k));
   if(hit){amounts.delete(k);precisionAmounts.delete(k);if(!immunities.includes(hit.type))immunities.push(hit.type);}
