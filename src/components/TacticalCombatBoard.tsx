@@ -99,6 +99,7 @@ import {
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
+import { persistentRecoveryDC } from '../lib/ancestryEffects';
 import {
   calculateFallingDamage,
   chooseMedicineTier,
@@ -3195,7 +3196,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
-      deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
+      deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear, emotion: (spell.traits??[]).includes('emotion') });
       if (isIncapacitationVs(foe)) deg = improveDegree(deg);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
@@ -3882,7 +3883,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
-      kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
+      kind === 'demoralize' && !activeCombatant.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating glare') && Array.isArray(target.languages) && target.languages.length > 0 &&
       !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
@@ -4651,7 +4652,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
         const flat = rollD20();
-        const recovered = flat >= 15;
+        const recoveryDC=persistentRecoveryDC(unit.heritage??party.find(pc=>pc.id===unit.sourceCharacterId)?.heritage,pType);
+        const recovered = flat >= recoveryDC;
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
@@ -4665,14 +4667,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actionName: `Persistent ${pType}`,
           headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
           highlightValue: `-${pdmg} HP`,
-          detail: `Took ${pdmg} ${pType} damage · Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Took ${pdmg} ${pType} damage · Recovery flat check ${flat} vs DC ${recoveryDC} → ${recovered ? 'Stopped!' : 'Continues.'}`,
           tone: 'hit',
         });
         pushLog({
           actorName: unit.name,
           side: unit.side,
           action: 'Persistent Damage',
-          detail: `Took ${pdmg} ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Took ${pdmg} ${pType} damage. Recovery flat check ${flat} vs DC ${recoveryDC} → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
     }
@@ -7100,7 +7102,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
                                   opt.kind === 'cantrip'
-                                    ? 'C'
+                                    ? (sp.isInnate?'Innate C':'C')
                                     : opt.kind === 'focus'
                                     ? 'Focus'
                                     : opt.kind === 'innate'

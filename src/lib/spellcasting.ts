@@ -268,7 +268,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         ? sc.preparedCantrips.map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
     for (const sp of castableCantrips) {
-      const k = normalizeRulesName(sp.name);
+      const k = ci+':'+normalizeRulesName(sp.name);
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
       out.push({

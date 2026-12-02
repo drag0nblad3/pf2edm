@@ -628,6 +628,8 @@ export interface EnemyKnowledge {
 export interface Combatant {
   id: string;
   sourceCharacterId?: string;
+  /** Player heritage for narrowly scoped runtime rules. */
+  heritage?: string;
   sourceEnemyId?: string;
   name: string;
   side: 'pc' | 'enemy' | 'ally';

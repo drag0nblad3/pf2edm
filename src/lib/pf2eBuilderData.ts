@@ -24,6 +24,7 @@ import { baseAncestryLanguages, resolveAncestryVision, validAncestryBoosts } fro
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, sourceBoostProfile, sourceHeritages, sourceRuleText, sourceVision } from './ancestrySource';
 import { ancestryKey } from './ancestryRules';
+import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
 import { assignAncestryFeats, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
@@ -247,7 +248,7 @@ const LEGACY_BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 1,
     heritages: [
       { name: 'Dragonscaled Kobold', note: 'Energy resistance matching your draconic exemplar.' },
-      { name: 'Spellscale Kobold', note: 'Innate Arcane cantrip.' },
+      { name: 'Spellhorn Kobold', note: 'Choose a common arcane innate cantrip.' },
       { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
     ],
@@ -748,6 +749,8 @@ export interface CharacterBuilderDraft {
   heritageName: string;
   heritageSkill?: SkillKey;
   heritageGeneralFeat?: string;
+  heritageCantrip?: string;
+  heritageCantripTradition?: InnateTradition;
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
@@ -1133,6 +1136,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
     }
   }
+
+  const heritageCaster=buildHeritageCaster(anc.name,heritage.name,lvl,mods,tradition&&cls.castingType?spellProf:2,draft.heritageCantripTradition,draft.heritageCantrip);
+  if(heritageCaster)spellcasters.push(heritageCaster);
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];

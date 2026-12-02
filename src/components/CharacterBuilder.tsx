@@ -36,6 +36,7 @@ import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRul
 import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { validAncestryBoosts } from '../lib/ancestryRules';
 import { assignAncestryFeats, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
+import { heritageCantripSpec, heritageCantripOptions, resolveHeritageCantrip, type InnateTradition } from '../lib/ancestryEffects';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -126,6 +127,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const heritageSkillKeys=Object.keys(heritageRanks) as SkillKey[];
   const lockedSkills=new Set<SkillKey>([...baseLockedSkills,...heritageSkillKeys]);
   const maxExtraTrainedSkills=Math.max(1,selectedClass.baseTrainedSkills+Math.max(0,liveMods.int)+heritageSkillKeys.filter(k=>baseLockedSkills.has(k)).length);
+  const innateSpec=heritageCantripSpec(draft.ancestryName,draft.heritageName);
+  const innateTradition=innateSpec?.traditions.length===1?innateSpec.traditions[0]:draft.heritageCantripTradition;
+  const innateOptions=useMemo(()=>innateTradition?heritageCantripOptions(innateTradition):[],[innateTradition]);
+  const innateComplete=!innateSpec||!!resolveHeritageCantrip(draft.ancestryName,draft.heritageName,innateTradition,draft.heritageCantrip);
   const skilledHuman=isSkilledHuman(draft.ancestryName,draft.heritageName);
   const versatileHuman=isVersatileHuman(draft.ancestryName,draft.heritageName);
   const grantedHeritageFeats=heritageGrantedFeats(draft.ancestryName,draft.heritageName);
@@ -144,6 +149,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageName: prev.heritageName,
       heritageSkill: prev.heritageSkill,
       heritageGeneralFeat: prev.heritageGeneralFeat,
+      heritageCantrip: prev.heritageCantrip,
+      heritageCantripTradition: prev.heritageCantripTradition,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -164,6 +171,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageName: anc.heritages[0].name,
       heritageSkill: undefined,
       heritageGeneralFeat: undefined,
+      heritageCantrip: undefined,
+      heritageCantripTradition: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -284,7 +293,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const heritageFeatContext={...builderCtx,owned:new Set(builderCtx.owned)};
   if(generalChoice)heritageFeatContext.owned.delete(normalizeRulesName(generalChoice.n));
   const duplicateGeneral=generalChoice&&[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat].some(n=>normalizeRulesName(n)===normalizeRulesName(generalChoice.n));
-  const heritageChoiceComplete=(!skilledHuman||(!!draft.heritageSkill&&!baseLockedSkills.has(draft.heritageSkill)))&&(!versatileHuman||(!!generalChoice&&!duplicateGeneral&&checkFeatEligibility(generalChoice,heritageFeatContext,{slotLevel:1}).status!=='blocked'));
+  const heritageChoiceComplete=innateComplete&&(!skilledHuman||(!!draft.heritageSkill&&!baseLockedSkills.has(draft.heritageSkill)))&&(!versatileHuman||(!!generalChoice&&!duplicateGeneral&&checkFeatEligibility(generalChoice,heritageFeatContext,{slotLevel:1}).status!=='blocked'));
   const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete;
   const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
@@ -393,7 +402,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageSkill: undefined, heritageGeneralFeat: undefined })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageSkill: undefined, heritageGeneralFeat: undefined, heritageCantrip: undefined, heritageCantripTradition: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -719,6 +728,22 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 ))}
                 <p className="text-[11px] text-[#9CA3AF]">Use the feat browser below (Ancestry filter). Picks fill slots in order; remove and re-add to change order. Complex prerequisites and repeatable feat choices require GM review.</p>
                 {grantedHeritageFeats.length>0&&<p className="text-xs text-[#62C38E]">Heritage grants: {grantedHeritageFeats.join(', ')}</p>}
+                {innateSpec&&<div className="space-y-2 text-xs">
+                  <p className="text-[#62C38E]">Innate cantrip · Charisma · at will</p>
+                  {innateSpec.fixed?<p>{innateSpec.fixed} ({innateTradition})</p>:<>
+                    {innateSpec.traditions.length>1&&<label className="block">Tradition
+                      <select value={innateTradition??''} onChange={e=>setDraft(prev=>({...prev,heritageCantripTradition:(e.target.value||undefined) as InnateTradition|undefined,heritageCantrip:undefined}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2">
+                        <option value="">Select tradition</option>{innateSpec.traditions.map(t=><option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </label>}
+                    <label className="block">Cantrip
+                      <select value={draft.heritageCantrip??''} disabled={!innateTradition} onChange={e=>setDraft(prev=>({...prev,heritageCantrip:e.target.value||undefined}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2">
+                        <option value="">Select cantrip</option>{innateOptions.map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                      </select>
+                    </label>
+                  </>}
+                  <p className="text-[11px] text-[#9CA3AF]">Automatically heightened. Spell-specific effects and Fey-Touched daily changes may need manual review.</p>
+                </div>}
                 {skilledHuman&&<label className="block text-xs">Skilled Human: choose a skill (expert at level 5)
                   <select value={draft.heritageSkill??''} onChange={e=>{const skill=e.target.value as SkillKey;setDraft(prev=>({...prev,heritageSkill:skill||undefined,trainedSkills:prev.trainedSkills.filter(k=>k!==skill)}));}} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2">
                     <option value="">Select skill</option>

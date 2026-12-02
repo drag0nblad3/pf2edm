@@ -11,6 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
+import { ancestryResistances, ancestrySaveDegree } from './ancestryEffects';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -253,10 +254,10 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean }
+  opts?: { fear?: boolean; emotion?: boolean }
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  return degree;
+  return ancestrySaveDegree(c.heritage,degree,opts??{});
 }
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -1154,6 +1155,8 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      heritage: pc.heritage,
+      resistances: ancestryResistances(pc.ancestry,pc.heritage,pc.level),
       name: pc.name,
       side: 'pc',
       level: pc.level,
