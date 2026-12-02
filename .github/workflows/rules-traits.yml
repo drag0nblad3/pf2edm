@@ -1,0 +1,47 @@
+name: Rules trait checks
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/traits/**'
+      - 'tests/trait-registry.test.ts'
+      - 'tests/traits-core-integration.test.mjs'
+      - '.github/workflows/rules-traits.yml'
+  push:
+    branches:
+      - 'rules/B-traits'
+    paths:
+      - 'src/lib/rules/traits/**'
+      - 'tests/trait-registry.test.ts'
+      - 'tests/traits-core-integration.test.mjs'
+      - '.github/workflows/rules-traits.yml'
+permissions:
+  contents: read
+jobs:
+  rules-traits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/trait-registry.test.ts
+      - run: bun src/lib/rules/traits/inventory.ts --report > trait-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trait-inventory
+          path: trait-inventory.json
+
+  cross-agent-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 591867531d19f6fa50e2c1dda82bad618c71b86e
+          path: .rules-deps/core
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d7db404d97ade94f09085d9f2097f7a8ccfe9a00
+          path: .rules-deps/effects
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/traits-core-integration.test.mjs
