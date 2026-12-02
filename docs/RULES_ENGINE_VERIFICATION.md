@@ -92,3 +92,42 @@ node scripts/audit-rules-coverage.mjs --json > rules-inventory.json
 The CLI checks count and SHA-256 integrity against the committed manifest, without network requests or compendium regeneration. The raw inventory module handles all seven datasets and separates absent, invalid, empty and populated trait lists. Nested IDs use parent ID, slug/name and occurrence index; these are snapshot-scoped, not permanent upstream IDs. The new inventory-to-coverage adapter accepts contextual canonicalization and explicit evidence keyed by source. Missing/malformed trait fields and known data-loss flags block completion.
 
 Verification performed in this session: nine synthetic assertions executed against the exact JavaScript inventory function before committing; all passed. Actual snapshot counts and exact raw trait frequencies were calculated through the GitHub connector. The persisted Node and Bun test suites, CLI hash verification and TypeScript compilation were not run in a full checkout; direct GitHub clone is unavailable from the execution container. The new mapping adapter is provisional pending integration contracts. Live automation percentages, deterministic runtime parity and save compatibility remain unverified.
+
+
+## Batch 3: cross-agent integration gate
+
+As inspected on 2026-12-02, PRs #34 (A), #38 (B), #36 (C), #33 (D), #32 (E), #31 (F), and #37 (H) are open, not merged to main. Agent G intentionally does not merge another workstream or copy its implementation. The following gates use the current published interfaces and must be exercised on an integration branch after their dependencies land.
+
+### Execution parity harness
+
+`src/lib/rules/diagnostics/executionParity.mjs` supplies independent initial JSON snapshots and identical finite deterministic random tapes to each adapter. It compares the returned mechanical result (including trace, ordered events and receipt if exposed by the adapter), authoritative snapshot and consumed random samples after each step. Preview must consume no randomness and leave state unchanged. Each step can provide an independent exact expected observation; equivalent wrong outcomes across all three callers do not satisfy that oracle. Missing adapters and exhausted random tapes fail closed. Object-key order is ignored, but event/trace sequence is significant. No presentation data should enter the mechanical projection.
+
+The adapters must expose actual player dispatch, AI dispatch and simulator dispatch before recording live parity evidence. The harness cannot establish that they are independent or real; using one synthetic factory for all three is deliberately marked only as a gateway contract test. Save compatibility requires a separate real migration test; comparing JSON snapshots is not a save migration.
+
+### Combined module gate
+
+Run after A/B/C/H modules are available together:
+```sh
+node --test tests/rules-execution-parity.test.mjs
+bun tests/rules-cross-agent.integration.mjs
+```
+
+| Case | Boundary and expected result |
+| --- | --- |
+| B/C exact Agile | Case-normalized Agile applies; not-agile and creature-scoped Agile do not |
+| B/C MAP | First attack zero; ordinary -5/-10, agile -4/-8; off-turn zero; masterful agile third -2 |
+| B/C incapacitation | Spell rank 2 vs level 4 no shift; level 5 shifts one degree; rank 3 vs level 5 no shift; non-spell generating level 4 uses same boundary; resisting and incapacitating roles shift opposite directions |
+| B/C missing inputs | Invalid effective cast rank unresolved; unrelated checks unaffected |
+| C probability parity | Enumerate all 20 or 400 die outcomes and compare against exact preview distribution, including fortune/misfortune cancellation and cross-source typed modifier stacking |
+| A/H/C gateway | Pure availability; rejected invalid target; successful one-cost one-roll transaction; replay without extra cost or RNG; state, receipt and trace equal across synthetic clients |
+
+The gateway fixture executes the actual core resolver, numerical check helper, memory snapshot store and H runtime gateway with synthetic state mutation ports. It does not exercise the existing TacticalCombatBoard, enemy AI, or fight simulator; these remain pending H's live routing. B/C tests use actual canonical normalization and numeric resolution rather than duplicating formulas in Agent G.
+
+### Remaining integration requirements
+
+- A/B: bind trait coverage to scope-specific canonical recognition and explicit handler evidence. B's bindingAudit is authoritative for phase capability completeness; G aggregates it rather than implementing duplicate trait dispatch.
+- H: supply independent actual player, AI and simulator adapters, with consistent mechanical projection, replay receipts and authoritative state. Add disruption, reaction pause/resume, CAS conflict, deterministic retries, and real save import/migration cases.
+- D/E: connect condition lifecycle, restricted quickened actions, activity cost and delayed MAP, and ordered reaction decisions as shared cross-module cases.
+- F: feed preserved source mechanics and diagnostics into source evidence before claiming complete automation.
+
+Verification this batch: five synthetic parity harness assertions executed successfully in the JavaScript execution isolate before commit. The persisted Node test suite and combined Bun integration fixture were authored but not run. Git clone is blocked by DNS in the container; the required dependency branches are also not merged. No integration test results or live caller coverage have been certified.
