@@ -26,8 +26,7 @@ import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, source
 import { ancestryKey } from './ancestryRules';
 import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, hasVoidHealing } from './ancestryPhysical';
-import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
-import { heritageCantripOptions } from './ancestryEffects';
+import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestryMagicOptions, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
 import { assignAncestryFeats, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
@@ -1157,7 +1156,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
 
   const heritageCaster=buildHeritageCaster(anc.name,heritage.name,lvl,mods,tradition&&cls.castingType?spellProf:2,draft.heritageCantripTradition,draft.heritageCantrip);
   if(heritageCaster)spellcasters.push(heritageCaster);
-  for(const kind of ancestryChoiceKinds(ancestryPicks)){const trad=ancestryChoiceTradition(kind,ancestryKey(heritage.name)==='wellspring gnome'?draft.heritageCantripTradition:undefined);const choice=draft.ancestryFeatChoices?.[kind];if(trad&&choice&&heritageCantripOptions(trad).some(s=>s.n===choice))spellcasters.push(buildAncestryCaster(kind,choice,trad,lvl,mods.cha,tradition&&cls.castingType?spellProf:2));}
+  for(const kind of ancestryChoiceKinds(ancestryPicks)){const trad=ancestryChoiceTradition(kind,ancestryKey(heritage.name)==='wellspring gnome'?draft.heritageCantripTradition:undefined);const choice=draft.ancestryFeatChoices?.[kind];if(trad&&choice&&ancestryMagicOptions(kind,trad).some(s=>s.n===choice))spellcasters.push(buildAncestryCaster(kind,choice,trad,lvl,mods.cha,tradition&&cls.castingType?spellProf:2));}
 
   // Companion / Eidolon / Familiar
   const companions: CompanionProfile[] = [];

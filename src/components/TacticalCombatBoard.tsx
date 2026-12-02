@@ -118,7 +118,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, innateRemaining } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -2419,6 +2419,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (activeActionsRemaining < cost) return;
 
     if (spell.isFocus && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if(option?.kind==='innate'&&!option.usable)return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
@@ -2596,6 +2597,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             : c
         )
       );
+    } else if(castChoice?.option.kind==='innate'){
+      const caster=activeCombatant.spellcasters?.[castChoice.option.casterIndex];if(!caster||innateRemaining(caster,spell)<=0)return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellcasters:expendSlot(c.spellcasters??[],castChoice.option,spell.rank)}:c));
     } else if (castChoice && castChoice.option.kind === 'staff') {
       const cost = castChoice.option.staffCost ?? 0;
       if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
@@ -7137,7 +7141,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     : opt.kind === 'focus'
                                     ? 'Focus'
                                     : opt.kind === 'innate'
-                                    ? 'Innate'
+                                    ? `Innate · ${opt.remaining===Infinity?'at will':opt.remaining+' left'}`
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'

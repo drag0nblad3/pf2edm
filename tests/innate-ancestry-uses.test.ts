@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { buildAncestryCaster } from '../src/lib/ancestryFeats';
+import { buildCastOptions, expendSlot, innateRemaining, refreshSlots, hasSpentResources } from '../src/lib/spellcasting';
+const caster=buildAncestryCaster('Otherworldly Acumen','Invisibility','arcane',9,2,2);
+const other=buildAncestryCaster('Otherworldly Acumen','Darkness','arcane',9,2,2);
+const profile={...caster,spells:[...caster.spells,...other.spells],innateUsesMax:{...caster.innateUsesMax,...other.innateUsesMax}};
+let options=buildCastOptions({level:9,spellcasters:[profile]});
+assert.equal(options.length,2);assert.equal(options[0].remaining,1);
+const used=expendSlot([profile],options[0],2)[0];
+assert.equal(innateRemaining(used,profile.spells[0]),0);assert.equal(innateRemaining(used,profile.spells[1]),1);
+assert.equal(hasSpentResources(used),true);
+assert.equal(buildCastOptions({level:9,spellcasters:[used]})[0].usable,false);
+assert.deepEqual(expendSlot([used],options[0],2),[used]);
+assert.equal(innateRemaining(refreshSlots(used),profile.spells[0]),1);
+const cantrip=buildAncestryCaster('Otherworldly Magic','Electric Arc','arcane',9,2,2);
+assert.equal(buildCastOptions({level:9,spellcasters:[cantrip]})[0].remaining,Infinity);
+console.log('Innate daily resource checks passed');

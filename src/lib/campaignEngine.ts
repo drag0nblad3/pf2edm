@@ -551,6 +551,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   let unlockedSpellRankNote: string | null = null;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
+    if(sc.castingType==='innate')return {...sc,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.

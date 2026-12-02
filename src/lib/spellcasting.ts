@@ -8,7 +8,7 @@
  *   spend any free slot of the spell's rank. Signature spells can be cast from any higher
  *   slot as well, heightened.
  * - Cantrips are at will and heighten to half your level; focus spells cost a Focus Point;
- *   innate spells are tracked by the GM.
+ *   ranked innate spells use their own per-spell daily uses.
  */
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
@@ -258,6 +258,14 @@ export interface CasterLike {
   daily?: DailyResources;
 }
 
+export const innateSpellKey=(spell:Pick<SpellEntry,'name'|'rank'>)=>normalizeRulesName(spell.name)+'@'+spell.rank;
+export function innateRemaining(sc:SpellcasterProfile,sp:SpellEntry){
+ if(sp.isCantrip||sp.rank===0)return Infinity;
+ const key=innateSpellKey(sp);
+ // Old saves did not store per-spell frequency. Default to once daily; explicit unlimited is -1.
+ const max=sc.innateUsesMax?.[key]??1;
+ return max===-1?Infinity:Math.max(0,max-(sc.innateUsesUsed?.[key]??0));
+}
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   const seenCantrips = new Set<string>();
@@ -284,8 +292,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
 
     if (sc.castingType === 'innate') {
+      const seen=new Set<string>();
       for (const sp of rankedSpells(sc)) {
-        out.push({ key: `i${ci}-${sp.id}`, kind: 'innate', casterIndex: ci, spell: sp, ranks: [], defaultRank: null, remaining: 1, usable: true });
+        const key=innateSpellKey(sp);if(seen.has(key))continue;seen.add(key);
+        const remaining=innateRemaining(sc,sp);
+        out.push({key:`i${ci}-${key}`,kind:'innate',casterIndex:ci,spell:sp,ranks:[],defaultRank:sp.rank,remaining,usable:remaining>0});
       }
       return;
     }
@@ -396,10 +407,15 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
-  if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
+  if (option.kind !== 'prepared' && option.kind !== 'spontaneous' && option.kind !== 'innate') return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex) return raw;
     const sc = ensurePreparedSlots(raw);
+    if(option.kind==='innate'){
+      if(sc.castingType!=='innate'||!sc.spells.some(s=>innateSpellKey(s)===innateSpellKey(option.spell)))return raw;
+      const remaining=innateRemaining(sc,option.spell);if(!Number.isFinite(remaining)||remaining<=0)return raw;
+      const key=innateSpellKey(option.spell);return {...sc,innateUsesUsed:{...sc.innateUsesUsed,[key]:(sc.innateUsesUsed?.[key]??0)+1}};
+    }
     if (option.kind === 'prepared' && sc.preparedSlots) {
       const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
       const target = list.find(
@@ -423,7 +439,7 @@ export function refreshSlots(sc: SpellcasterProfile): SpellcasterProfile {
   const preparedSlots = sc.preparedSlots
     ? Object.fromEntries(Object.entries(sc.preparedSlots).map(([r, list]) => [r, list.map((s) => ({ ...s, expended: false }))]))
     : undefined;
-  return { ...sc, slotsUsed, ...(preparedSlots ? { preparedSlots } : {}) };
+  return { ...sc, slotsUsed, ...(sc.castingType==='innate'?{innateUsesUsed:{}}:{}), ...(preparedSlots ? { preparedSlots } : {}) };
 }
 
 export interface SlotSummary {
@@ -439,5 +455,5 @@ export function slotSummary(sc: SpellcasterProfile): SlotSummary[] {
 
 /** True when any slot or Focus Point has been spent since the last daily preparations. */
 export function hasSpentResources(sc: SpellcasterProfile): boolean {
-  return slotSummary(sc).some((s) => s.free < s.max);
+  return slotSummary(sc).some((s) => s.free < s.max)||Object.values(sc.innateUsesUsed??{}).some(n=>n>0);
 }

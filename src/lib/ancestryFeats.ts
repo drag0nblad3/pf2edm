@@ -1,5 +1,5 @@
 import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack } from '../types/pf2e';
-import {normalizeRulesName,lookupCompendiumFeat,listCompendiumFeats} from './pf2eRulesCompendium';
+import {normalizeRulesName,lookupCompendiumFeat,listCompendiumFeats,listCompendiumSpells} from './pf2eRulesCompendium';
 import type {InnateTradition} from './ancestryEffects';
 import {resolveSpellEntry} from './pf2eCompendium';
 type Named=Pick<ImportedFeat,'name'>;
@@ -19,12 +19,12 @@ export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:Iterable<S
  for(const skill of [...heritage,...lore]){if(locked.has(skill))replacements++;else locked.add(skill);}
  return {locked,replacements};
 }
-export const CHOICE_KINDS=['Natural Ambition','General Training','Otherworldly Magic','First World Magic'] as const;
+export const CHOICE_KINDS=['Natural Ambition','General Training','Otherworldly Magic','First World Magic','Otherworldly Acumen'] as const;
 export type AncestryChoiceKind=typeof CHOICE_KINDS[number];
 export type AncestryChoices=Partial<Record<AncestryChoiceKind,string>>;
-export const ancestryChoiceKinds=(feats:readonly Named[])=>CHOICE_KINDS.filter(k=>hasAncestryFeat(feats,k));
+export const ancestryChoiceKinds=(feats:readonly Named[])=>CHOICE_KINDS.filter(k=>hasAncestryFeat(feats,k)&&(k!=='Otherworldly Acumen'||hasAncestryFeat(feats,'Otherworldly Magic')));
 export function ancestryChoiceTradition(kind:AncestryChoiceKind,wellspring?:InnateTradition):InnateTradition|undefined{
- return kind==='Otherworldly Magic'?'arcane':kind==='First World Magic'?wellspring??'primal':undefined;
+ return kind==='Otherworldly Magic'||kind==='Otherworldly Acumen'?'arcane':kind==='First World Magic'?wellspring??'primal':undefined;
 }
 export function bonusFeatOptions(kind:AncestryChoiceKind,cls:string){
  return listCompendiumFeats(f=>f.l===1&&!f.t.includes('archetype')&&(kind==='Natural Ambition'?f.c==='class'&&f.t.includes(cls.toLowerCase()):kind==='General Training'?f.t.includes('general'):false));
@@ -33,9 +33,11 @@ export function resolveBonusFeat(kind:AncestryChoiceKind,choice:string|undefined
  const f=choice?lookupCompendiumFeat(choice):null;
  return f&&bonusFeatOptions(kind,cls).some(o=>o.n===f.n)?f:null;
 }
+export function ancestryMagicOptions(kind:AncestryChoiceKind,tradition:InnateTradition){return listCompendiumSpells(s=>!s.fo&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&(kind==='Otherworldly Acumen'?s.r===2&&!s.t.includes('cantrip'):s.r===0||s.t.includes('cantrip'))).sort((a,b)=>a.n.localeCompare(b.n));}
 export function buildAncestryCaster(kind:AncestryChoiceKind,choice:string,tradition:InnateTradition,level:number,cha:number,rank:ProficiencyRank){
  const attackBonus=level+Math.max(2,rank)+cha;
- return {name:kind+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(choice,0,tradition,level,false,true)]};
+ const spellRank=kind==='Otherworldly Acumen'?2:0;const spell=resolveSpellEntry(choice,spellRank,tradition,level,false,true);
+ return {name:kind+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},...(spellRank?{innateUsesMax:{[normalizeRulesName(spell.name)+'@'+spellRank]:1},innateUsesUsed:{}}:{}),spells:[spell]};
 }
 export const ancestrySpeedBonus=(f:readonly Named[])=>hasAncestryFeat(f,'Nimble Elf')?5:0;
 export const ancestryEncumberedPenalty=(f?:readonly Named[])=>hasAncestryFeat(f,'Unburdened Iron')?5:10;
@@ -56,5 +58,5 @@ export function ancestryWeaponCriticalSpecialization(feats:readonly Named[]|unde
  if(level<5)return false;
  const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(greater |major )?striking /,'');
  const traits=weapon.traits.map(normalizeRulesName);
- return ([['Elven Weapon Familiarity','elf',['longbow','composite longbow','rapier','shortbow','composite shortbow']],['Catfolk Weapon Familiarity','catfolk',['kama','kukri','scimitar','sickle']]] as [string,string,string[]][]).some(([feat,trait,names])=>hasAncestryFeat(feats,feat)&&(traits.includes(trait)||names.includes(name)));
+ return ([['Elven Weapon Familiarity','elf',['longbow','composite longbow','rapier','shortbow','composite shortbow']],['Catfolk Weapon Familiarity','catfolk',['kama','kukri','scimitar','sickle']],['Dwarven Weapon Familiarity','dwarf',['battle axe','battleaxe','pick','warhammer']],['Orc Weapon Familiarity','orc',['falchion','greataxe']],['Goblin Weapon Familiarity','goblin',[]],['Halfling Weapon Familiarity','halfling',['sling','shortsword']],['Gnome Weapon Familiarity','gnome',['glaive','kukri']],['Kobold Weapon Familiarity','kobold',['greatpick','light pick','pick']]] as [string,string,string[]][]).some(([feat,trait,names])=>hasAncestryFeat(feats,feat)&&(traits.includes(trait)||names.includes(name)));
 }

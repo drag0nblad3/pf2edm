@@ -144,6 +144,9 @@ export interface SpellcasterProfile {
   spellDC: number;
   slotsMax: Record<number, number>;
   slotsUsed: Record<number, number>;
+  /** Innate spells use separate per-spell daily pools, keyed by normalized name and rank. -1 means at will. */
+  innateUsesMax?: Record<string,number>;
+  innateUsesUsed?: Record<string,number>;
   /**
    * Prepared casters: the spellbook / known list, or the spells they've prepared before.
    * Spontaneous casters: the repertoire. Cantrips are included in both.

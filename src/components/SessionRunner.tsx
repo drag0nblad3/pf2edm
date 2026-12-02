@@ -175,7 +175,7 @@ function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfil
   return fresh.map((sc, i) => {
     const old = saved?.[i];
     if (!old || old.name !== sc.name) return refreshSlots(sc);
-    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
+    return { ...sc, slotsUsed: old.slotsUsed, innateUsesUsed: old.innateUsesUsed ?? sc.innateUsesUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
   });
 }
 

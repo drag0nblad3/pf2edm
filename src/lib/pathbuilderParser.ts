@@ -879,6 +879,11 @@ export function parsePathbuilderJson(
         ? rsc.signatureSpells.filter((n): n is string => typeof n === 'string')
         : undefined;
 
+      const innateUsesMax:Record<string,number>={};
+      if(isInnate){
+        for(const spell of spells.filter(s=>!s.isCantrip&&s.rank>0)){const key=spell.name.trim().toLowerCase().replace(/[’‘\x60]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ')+'@'+spell.rank;innateUsesMax[key]=(innateUsesMax[key]??0)+1;}
+        for(const rank of Object.keys(slotsMax).map(Number)){const keys=Object.keys(innateUsesMax).filter(k=>k.endsWith('@'+rank));if(keys.length===1)innateUsesMax[keys[0]]=Math.max(innateUsesMax[keys[0]],slotsMax[rank]);}
+      }
       if (!isSlicedDown || spells.length > 0 || Object.keys(slotsMax).length > 0) {
         spellcasters.push({
           ...(preparedSlots ? { preparedSlots } : {}),
@@ -891,6 +896,7 @@ export function parsePathbuilderJson(
           spellDC,
           slotsMax,
           slotsUsed,
+          ...(isInnate?{innateUsesMax,innateUsesUsed:{}}:{}),
           spells,
         });
       }
