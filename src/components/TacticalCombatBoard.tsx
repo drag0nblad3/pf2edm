@@ -2407,14 +2407,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? heightenSpell(option.spell, rank)
         : option.spell
       : (spellOrOption as SpellEntry);
-    if (spell.manualOnly) {
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Use adjudication to apply effects and account for actions/resources.' });
+    if (spell.manualOnly && typeof spell.actions !== 'number') {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Resolve the casting time or trigger at the table.' });
+      setAdjNote(spell.name+': '+spell.description);
+      setShowAdjudicate(true);
       return;
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (activeActionsRemaining < cost) return;
 
-    if (spell.isFocus && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
@@ -2423,7 +2425,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const lower = spell.name.toLowerCase();
     const isImmediateNoTarget =
-      spell.targetType === 'self' ||
+      spell.manualOnly || spell.targetType === 'self' ||
       spell.targetType === 'emanation' ||
       (lower === 'heal' && cost === 3) ||
       (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
@@ -2573,7 +2575,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
 
     // Spend Slot or Focus Point
-    if (spell.isFocus) {
+    if (spell.isFocus && !spell.isCantrip) {
       if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
       setCombatants((prev) =>
         prev.map((c) =>
@@ -2626,10 +2628,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
       )
     );
-    // Casting a spell (manipulate) provokes Reactive Strike.
-    triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
+    // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
+    const isManipulate = !spell.traits || spell.traits.includes('manipulate');
+    if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
     // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
-    if (hasCondition(activeCombatant, 'Grabbed')) {
+    if (isManipulate && hasCondition(activeCombatant, 'Grabbed')) {
       const flat = rollD20();
       if (flat < 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Grabbed: flat check ${flat} vs DC 5 failed, so the spell is lost.` });
@@ -2637,6 +2640,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if (spell.manualOnly) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
+      setAdjNote(spell.name+': '+spell.description);
+      setShowAdjudicate(true);
+      return;
+    }
     const spellColors = vfxColorForDamageType(spell.damageType);
 
     // Summon Spells
@@ -3365,7 +3374,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if (key === 'custom_active' && feat.customRule?.rollType === 'none' && !feat.customRule.damageFormula && !feat.customRule.conditionName) {
+      const cost = feat.customRule.actions;
+      if (typeof cost === 'number') { if (activeActionsRemaining < cost) return; spendActions(activeCombatant.id,cost); }
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: 'Manual adjudication: '+(feat.rulesText ?? feat.customRule.notes) });
+      setAdjNote(feat.name+': '+(feat.rulesText ?? feat.customRule.notes));
+      setShowAdjudicate(true);
       return;
     }
     if (!target) {
@@ -5941,6 +5954,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     )}
                   </button>
+                  {dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
+                    <details className="text-xs text-[#E5B85C] mt-1 max-h-36 overflow-y-auto p-2 bg-[#11141B] rounded">
+                      <summary>DM: published abilities and review notes</summary>
+                      {(selectedTarget.manualReview ?? []).map((note,i)=><p key={i}>{note}</p>)}
+                      {(selectedTarget.abilities ?? []).filter(a=>a.type==='manual'||a.type==='passive').map((a,i)=><p key={i} className="mt-1"><strong>{a.name}</strong> · {a.actions}: {a.description}</p>)}
+                    </details>
+                  )}
                 </div>
               );
             })()}
@@ -7133,6 +7153,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center gap-1.5">
                                         <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}</span>
+                                        {sp.manualOnly && <span className="text-[10px] text-[#E5B85C]">Manual</span>}
                                         {opt.isSignature && <span className="text-[10px] text-[#E5B85C]" title="Signature spell">✦</span>}
                                         <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">{badge}</span>
                                       </div>
@@ -7182,7 +7203,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                             : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
                                         }`}
                                       >
-                                        {isPending ? 'Target…' : `Cast ${sp.actions}◆`}
+                                        {sp.manualOnly ? (typeof sp.actions === 'number' ? `Manual ${sp.actions}◆` : 'Rules') : isPending ? 'Target…' : `Cast ${sp.actions}◆`}
                                       </button>
                                     )}
                                   </div>
