@@ -174,7 +174,7 @@ export type AncestryReactionName = 'Orc Ferocity' | 'Halfling Luck' | "Cat's Luc
 export interface DailyResources {
   /** Daily use of limited triggered ancestry abilities. Luck is a free action; Ferocity is a reaction. */
   ancestryReactionsUsed?: AncestryReactionName[];
-  ancestryActionsUsed?: ('Jinx'|'Fruit Leshy')[];
+  ancestryActionsUsed?: ('Jinx'|'Fruit Leshy'|'Energized Font')[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
   /** Alchemist versatile vials. */
