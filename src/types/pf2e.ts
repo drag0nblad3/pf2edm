@@ -798,6 +798,7 @@ export interface Combatant {
   psychicCastThisTurn?:boolean;
   psychicCastLastTurn?:boolean;
   psychicTurnStartActions?:number;
+  psychicActionTaken?:boolean;
   psiBurstRound?:number;
   justUnleashed?:boolean;
   rageTempHp?: boolean;
