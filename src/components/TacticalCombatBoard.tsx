@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest } from '../lib/rules/integration/basicCombatActions';
 import {
   ChevronDown,
   ChevronRight,
@@ -431,7 +432,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
-  const [storedCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  const [combatantSnapshot, setCombatantSnapshot] = useState(() => initialCombatantSnapshot(initBundle.combatants));
+  const storedCombatants = combatantSnapshot.state;
+  const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
+    setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
+  }, []);
+  const pilotSequence = useRef(0);
+  const presentedPilotReceipts = useRef(0);
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
     if(c.defeated)return c;
@@ -587,6 +594,27 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       ...prev.slice(0, 80),
     ]);
   };
+
+  const previewRaiseShield = activeCombatant && !pendingReaction && !pendingHeroReroll && battleOutcome === 'active'
+    ? previewBasicAction(combatantSnapshot, shieldRequest('preview:shield', activeCombatant.id)) : null;
+  const canRaiseShield = previewRaiseShield?.route === 'resolver' && previewRaiseShield.result.allowed;
+  const raiseShield = () => {
+    if (!activeCombatant || !canRaiseShield) return;
+    const request = shieldRequest('board:shield:' + (++pilotSequence.current), activeCombatant.id);
+    const expectedRevision = combatantSnapshot.revision;
+    setCombatantSnapshot(previous => executeBasicAction(previous, request, expectedRevision));
+  };
+  // Publish presentation only after React commits the authoritative snapshot.
+  useEffect(() => {
+    const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
+    presentedPilotReceipts.current = combatantSnapshot.receipts.length;
+    for (const receipt of receipts) {
+      const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
+      if (receipt.request.actionId !== 'basic:raise-shield' || receipt.status !== 'completed' || !actor) continue;
+      setReachSpellActive(false);
+      pushLog({ actorName: actor.name, side: actor.side, action: 'Raise Shield (1◆)', detail: '+' + (actor.shield?.acBonus ?? 0) + ' circumstance AC.' });
+    }
+  }, [combatantSnapshot]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -7073,18 +7101,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     },
                                   ],
                                 }))}
-                                disabled={!canPay(activeCombatant,1)||activeCombatant.shieldHeld===false||isShieldBroken(activeCombatant.shield)||hasCondition(activeCombatant, 'Shield Raised')}
-                                onClick={() => {
-                                  spendActions(activeCombatant.id, 1);
-                                  setCombatants((prev) =>
-                                    prev.map((c) =>
-                                      c.id === activeCombatant.id
-                                        ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }) }
-                                        : c
-                                    )
-                                  );
-                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Raise Shield (1◆)', detail: `+${activeCombatant.shield!.acBonus} circumstance AC.` });
-                                }}
+                                disabled={!canRaiseShield}
+                                onClick={raiseShield}
                                 className="w-full px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between cursor-pointer"
                               >
                                 <span className="inline-flex items-center gap-1.5 text-[#F3F4F6] font-medium truncate">
