@@ -34,6 +34,32 @@ export function getLevelDC(level: number): number {
   return LEVEL_BASED_DCS[clamped] ?? 15;
 }
 
+/**
+ * Treat Wounds / Battle Medicine DC tiers (Player Core): trained DC 15, expert DC 20 (+10 HP),
+ * master DC 30 (+30 HP), legendary DC 40 (+50 HP). Picks the tier with the best expected healing for this modifier.
+ */
+export function chooseMedicineTier(mod: number, rank: number): { dc: number; bonus: number } {
+  const tiers = [
+    { dc: 15, bonus: 0, rank: 2 },
+    { dc: 20, bonus: 10, rank: 4 },
+    { dc: 30, bonus: 30, rank: 6 },
+    { dc: 40, bonus: 50, rank: 8 },
+  ].filter((t) => rank >= t.rank);
+  if (tiers.length === 0) return { dc: 15, bonus: 0 };
+  const expected = (t: { dc: number; bonus: number }) => {
+    let total = 0;
+    for (let d = 1; d <= 20; d++) {
+      const r = d + mod;
+      let deg = r >= t.dc + 10 ? 3 : r >= t.dc ? 2 : r <= t.dc - 10 ? 0 : 1;
+      if (d === 20) deg = Math.min(3, deg + 1);
+      if (d === 1) deg = Math.max(0, deg - 1);
+      total += deg === 3 ? 18 + t.bonus : deg === 2 ? 9 + t.bonus : deg === 0 ? -4.5 : 0;
+    }
+    return total / 20;
+  };
+  return tiers.reduce((best, t) => (expected(t) > expected(best) ? t : best), tiers[0]);
+}
+
 export function formatMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
@@ -177,7 +203,7 @@ export function computeMAP(
   return isAgile ? -8 : -10;
 }
 
-export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal'): number | null {
+export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal' | 'two-hand'): number | null {
   for (const trait of traits) {
     const lower = trait.toLowerCase();
     if (lower.includes(keyword)) {
@@ -195,6 +221,8 @@ export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acro
   if (dropFt < 5) return 0;
   let effectiveDrop = dropFt;
   if (hasCatFall) {
+    // Cat Fall: treat falls as 10 ft shorter (trained), 25 ft (expert), 50 ft (master); legendary takes no fall damage.
+    if (acrobaticsProfRank >= 8) return 0;
     const reduction = acrobaticsProfRank >= 6 ? 50 : acrobaticsProfRank >= 4 ? 25 : 10;
     effectiveDrop = Math.max(0, effectiveDrop - reduction);
   }

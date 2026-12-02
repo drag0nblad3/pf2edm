@@ -61,6 +61,9 @@ export type WeaponGroup =
   | 'firearm'
   | 'sling'
   | 'crossbow'
+  | 'dart'
+  | 'shield'
+  | 'bomb'
   | 'other';
 
 export interface WeaponAttack {
@@ -113,12 +116,15 @@ export interface SpellEntry {
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;
+    expiresAt?: 'start' | 'end';
   };
   lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
   summonSubtype?: 'animal' | 'elemental' | 'construct' | 'undead' | 'fey';
   description: string;
   sourceBook?: string;
   ruleStatus: 'automated' | 'resolved' | 'custom';
+  /** Spell traits from the compendium (fear, incapacitation, manipulate...). */
+  traits?: string[];
 }
 
 /** One prepared spell slot: the spell placed in it at daily preparations, and whether it's been cast. */
@@ -255,6 +261,8 @@ export interface ShieldProfile {
   hardness: number;
   maxHp: number;
   currentHp: number;
+  /** Broken Threshold (defaults to half max HP). A broken shield gives no AC bonus. */
+  brokenThreshold?: number;
 }
 
 export type CompanionKind = 'animal_companion' | 'eidolon' | 'minion' | 'familiar';
@@ -372,6 +380,10 @@ export interface CharacterSheet {
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
   importReport?: CharacterImportReport;
+  /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued...), carried by the session. */
+  persistentConditions?: ConditionInstance[];
+  /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
+  battleMedicineImmuneFrom?: string[];
 }
 
 export interface CharacterDiffItem {
@@ -413,13 +425,42 @@ export type ConditionName =
   | 'Immobilized'
   | 'Boosted'
   | 'Disarmed'
-  | 'Aided';
+  | 'Aided'
+  | 'Blinded'
+  | 'Confused'
+  | 'Controlled'
+  | 'Deafened'
+  | 'Doomed'
+  | 'Drained'
+  | 'Fascinated'
+  | 'Fatigued'
+  | 'Fleeing'
+  | 'Paralyzed'
+  | 'Petrified'
+  | 'Stupefied'
+  | 'Unconscious'
+  | 'Undetected'
+  | 'Unnoticed'
+  | 'Encumbered'
+  | 'Climbing';
 
 export interface ConditionInstance {
   name: ConditionName;
   value?: number;
+  /**
+   * How many turns the condition lasts. It counts down on the turn of `expiresOnId`
+   * (default: the creature that has it), at the start or end of that turn (`expiresAt`,
+   * default 'end'), and is removed at 0. Leave unset for conditions that last until removed.
+   */
   durationRounds?: number;
+  expiresOnId?: string;
+  expiresAt?: 'start' | 'end';
+  /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Off-Guard (etc.) that only applies against this creature's attacks. */
+  vsId?: string;
+  /** Removed after `vsId` makes its next melee attack (Feint). */
+  consumeOnAttack?: boolean;
   damageFormula?: string;
   damageType?: string;
 }
@@ -646,6 +687,32 @@ export interface Combatant {
   demoralizedTargetIds?: string[];
   escapeLockedThisTurn?: boolean;
   aidBonus?: number;
+  /** Proficiency ranks (0/2/4/6/8) used for Aid crits, Cat Fall and similar rank-based rules. */
+  skillRanks?: Partial<Record<SkillKey, ProficiencyRank>>;
+  attackProfRank?: ProficiencyRank;
+  /** Critical specialization effects apply only to creatures that have the feature. */
+  hasCritSpecialization?: boolean;
+  /** Class DC (for crit specialization saves). */
+  classDC?: number;
+  /** Constitution modifier (Rage temporary HP). */
+  conMod?: number;
+  /** Ally this creature has prepared to Aid (Aid reaction fires on that ally's next check). */
+  preparedAidForId?: string;
+  /** Immune to precision damage (many constructs, oozes, swarms). */
+  hasPrecisionImmunity?: boolean;
+  /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
+  freeHands?: number;
+  className?: string;
+  /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
+  antithesis?: { byId: string; amount: number };
+  /** Spellstrike is expended until Recharge Spellstrike. */
+  spellstrikeSpent?: boolean;
+  /** Targets this creature has attacked this turn (sweep). */
+  targetsAttackedThisTurn?: string[];
+  /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
+  championCause?: string;
+  /** Languages spoken (Demoralize takes -4 without a shared language). Unknown when unset. */
+  languages?: string[];
 }
 
 export interface CombatEncounterData {
@@ -710,6 +777,8 @@ export interface PendingReaction {
   isCrit?: boolean;
   degree?: DegreeOfSuccess;
   attackSummary?: string;
+  /** Precision part of incomingDamage (ignored by precision-immune targets). */
+  precisionDamage?: number;
 }
 
 export interface PendingHeroReroll {

@@ -33,6 +33,7 @@ interface InfluenceSubsystemProps {
     noticedSeeds: string[];
     summary: string;
     npcPoints: Record<string, number>;
+    heroPointsByPc: Record<string, number>;
   }) => void;
 }
 
@@ -105,7 +106,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
     () => saved?.discoveredNotes ?? {}
   );
   const [heroPointsByPc, setHeroPointsByPc] = useState<Record<string, number>>(() => {
-    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(1, p.heroPoints)]));
+    const defaults = Object.fromEntries(party.map((p) => [p.id, Math.max(0, Math.min(3, p.heroPoints ?? 0))]));
     return saved?.heroPointsByPc ? { ...defaults, ...saved.heroPointsByPc } : defaults;
   });
   const [pendingReroll, setPendingReroll] = useState<PendingInfluenceReroll | null>(null);
@@ -334,6 +335,7 @@ export const InfluenceSubsystem: React.FC<InfluenceSubsystemProps> = ({
       noticedSeeds,
       summary: `Influence Parley concluded — ${parts.join(' · ')}.`,
       npcPoints: pointsByNpc,
+      heroPointsByPc,
     });
   };
 

@@ -95,6 +95,8 @@ export function inferWeaponGroup(name: string): WeaponGroup {
   if (n.includes('crossbow')) return 'crossbow';
   if (n.includes('pistol') || n.includes('musket') || n.includes('arquebus') || n.includes('blunderbuss') || n.includes('jezail')) return 'firearm';
   if (n.includes('sling')) return 'sling';
+  if (n.includes('dart') || n.includes('shuriken')) return 'dart';
+  if (n.includes('shield') && (n.includes('bash') || n.includes('boss') || n.includes('spikes'))) return 'shield';
   if (n.includes('dagger') || n.includes('kukri') || n.includes('starknife') || n.includes('knife') || n.includes('kris')) return 'knife';
   if (n.includes('sword') || n.includes('rapier') || n.includes('scimitar') || n.includes('katana') || n.includes('falchion') || n.includes('wakizashi') || n.includes('aldori')) return 'sword';
   if (n.includes('axe') || n.includes('hatchet')) return 'axe';
@@ -108,23 +110,61 @@ export function inferWeaponGroup(name: string): WeaponGroup {
   return 'other';
 }
 
-export function getCritSpecDescription(group: WeaponGroup): { label: string; condition?: ConditionName; saveType?: 'fortitude'; extraDamagePerDie?: number; bleedDice?: string } {
+/**
+ * Weapon critical specialization effects (Player Core / Foundry PF2e remaster text).
+ * Only creatures with a critical specialization feature get these (see Combatant.hasCritSpecialization).
+ * Saves are against the attacker's class DC; "until the start of your next turn" effects expire on the attacker's clock.
+ */
+export interface CritSpecEffect {
+  label: string;
+  condition?: ConditionName;
+  conditionValue?: number;
+  /** Save the target can attempt against the attacker's class DC to avoid the condition. */
+  saveType?: 'fortitude' | 'reflex';
+  /** How long the condition lasts on the attacker's clock. */
+  until?: 'startOfYourNextTurn' | 'endOfYourNextTurn';
+  extraDamagePerDie?: number;
+  bleedDice?: string;
+  /** Forced movement away from the attacker, in feet. */
+  pushFt?: number;
+  /** Axe: damage equal to the weapon dice rolled, to another creature adjacent to the target. */
+  splashToAdjacent?: boolean;
+  /** Bow: only if the target is adjacent to a surface. */
+  needsAdjacentSurface?: boolean;
+}
+
+export function getCritSpecDescription(group: WeaponGroup): CritSpecEffect {
   switch (group) {
     case 'sword':
-      return { label: 'Sword Crit Spec: Target is Off-Guard until start of your next turn.', condition: 'Off-Guard' };
+      return { label: 'Sword: target is Off-Guard until the start of your next turn.', condition: 'Off-Guard', until: 'startOfYourNextTurn' };
     case 'hammer':
+      return { label: 'Hammer: target falls Prone unless it succeeds at a Fortitude save.', condition: 'Prone', saveType: 'fortitude' };
     case 'flail':
-      return { label: 'Hammer/Flail Crit Spec: Target falls Prone (Fortitude save negates).', condition: 'Prone', saveType: 'fortitude' };
+      return { label: 'Flail: target falls Prone unless it succeeds at a Reflex save.', condition: 'Prone', saveType: 'reflex' };
     case 'knife':
-      return { label: 'Knife Crit Spec: Target takes 1d6 persistent bleed damage.', bleedDice: '1d6' };
+      return { label: 'Knife: target takes 1d6 persistent bleed.', bleedDice: '1d6' };
+    case 'dart':
+      return { label: 'Dart: target takes 1d6 persistent bleed.', bleedDice: '1d6' };
     case 'spear':
-      return { label: 'Spear Crit Spec: Target becomes Clumsy 1 until start of your next turn.', condition: 'Clumsy' };
+      return { label: 'Spear: target is Clumsy 1 until the start of your next turn.', condition: 'Clumsy', conditionValue: 1, until: 'startOfYourNextTurn' };
     case 'pick':
-      return { label: 'Pick Crit Spec: Deals +2 extra damage per weapon damage die.', extraDamagePerDie: 2 };
+      return { label: 'Pick: +2 damage per weapon damage die.', extraDamagePerDie: 2 };
     case 'bow':
-      return { label: 'Bow Crit Spec: Target is pinned (Immobilized until Escape).', condition: 'Immobilized' };
+    case 'crossbow':
+      return { label: 'Bow: if next to a surface, the target is pinned (Immobilized until it pulls the missile free).', condition: 'Immobilized', needsAdjacentSurface: true };
     case 'brawling':
-      return { label: 'Brawling Crit Spec: Target is Slowed 1 (Fortitude save negates).', condition: 'Slowed', saveType: 'fortitude' };
+      return { label: 'Brawling: target is Slowed 1 until the end of your next turn unless it succeeds at a Fortitude save.', condition: 'Slowed', conditionValue: 1, saveType: 'fortitude', until: 'endOfYourNextTurn' };
+    case 'club':
+      return { label: 'Club: target is knocked up to 10 ft away.', pushFt: 10 };
+    case 'polearm':
+      return { label: 'Polearm: target is moved 5 ft.', pushFt: 5 };
+    case 'shield':
+      return { label: 'Shield: target is knocked back 5 ft.', pushFt: 5 };
+    case 'axe':
+      return { label: 'Axe: an adjacent creature takes damage equal to the weapon dice rolled.', splashToAdjacent: true };
+    case 'firearm':
+    case 'sling':
+      return { label: `${group === 'sling' ? 'Sling' : 'Firearm'}: target is Stunned 1 unless it succeeds at a Fortitude save.`, condition: 'Stunned', conditionValue: 1, saveType: 'fortitude' };
     default:
       return { label: '' };
   }
@@ -358,7 +398,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1 }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
   if (norm === 'shield') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1 }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
+    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
@@ -453,7 +493,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
   }
   if (norm === 'reinforce eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Shield Raised', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon gains +1 status bonus to AC and saving throws for 1 round.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Summoner Focus Cantrip: Eidolon gains +1 status bonus to AC and saving throws for 1 round.' };
   }
   if (norm === 'summon animal') {
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'animal', description: `3◆ Conjures a Rank ${effRank} Animal Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };
