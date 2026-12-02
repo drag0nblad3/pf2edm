@@ -3,7 +3,7 @@ name: Build installable web app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, audit/standalone-pf2e-rules]
   pull_request:
     branches: [main]
 
