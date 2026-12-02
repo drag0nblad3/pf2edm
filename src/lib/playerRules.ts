@@ -1,4 +1,4 @@
-import type {Combatant, ConditionInstance, WeaponAttack} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -30,4 +30,24 @@ export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
  if(!runicWeaponEligible(w))return w;
  const potency=rank>=9?3:rank>=6?2:1, dice=potency+1, existing=weaponPotency(w);
  return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
+}
+
+export type PlayerActionKind='ordinary'|'stride'|'strike';
+export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
+ const total=helpless?0:Math.max(0,3+Number(quickened)-Math.max(stunned,slowed));
+ return {regular:Math.min(3,total),quickened:total>3};
+}
+export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary'){
+ if(cost===0)return {regularCost:0,useQuickened:false,useTandem:false};
+ const useQuickened=cost===1&&quickened&&(kind==='stride'||kind==='strike');
+ const useTandem=!useQuickened&&cost===1&&tandem;
+ const regularCost=useQuickened||useTandem?0:cost;
+ return regularCost<=regular?{regularCost,useQuickened,useTandem}:null;
+}
+export const magicShieldHardness=(level:number)=>5*Math.max(1,Math.ceil(Math.ceil(level/2)/2));
+/** Double Slice allows precision on one Strike only. Keep the larger eligible contribution. */
+export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnce=false):DamagePacket[]{
+ const precision=hits.map(ps=>ps.reduce((sum,p)=>sum+(p.precision??0),0));
+ const chosen=precision.indexOf(Math.max(...precision));
+ return hits.flatMap((ps,i)=>ps.map(p=>precisionOnce&&i!==chosen?{...p,amount:p.amount-(p.precision??0),precision:0}:p)).filter(p=>p.amount>0);
 }
