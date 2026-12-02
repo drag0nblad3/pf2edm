@@ -34,6 +34,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -114,6 +115,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
+  const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -777,6 +779,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   })}
                 </div>
 
+                <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
+                {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
                 {/* Selected feats that aren't in the quick-pick list */}
                 {draft.selectedFeats.filter((f) => !selectedClass.recommendedFeats.includes(f) && !QUICK_GENERAL_FEATS.includes(f)).length > 0 && (
