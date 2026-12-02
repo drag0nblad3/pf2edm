@@ -175,6 +175,8 @@ export interface DailyResources {
   preparedTactics?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
+  /** Item IDs locked by a critical failure to Trick Magic Item until daily preparations. */
+  trickMagicLocked?: string[];
 }
 
 export interface ImportedFeat {
