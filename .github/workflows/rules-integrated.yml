@@ -1,0 +1,64 @@
+name: Merged rules foundation checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/lib/rules/**'
+      - 'scripts/*foundry*'
+      - 'scripts/build-pf2e-rule-sources.mjs'
+      - 'scripts/audit-rules-coverage.mjs'
+      - 'src/data/compendium/**'
+      - 'tests/*rules*.ts'
+      - 'tests/*rules*.mjs'
+      - 'tests/trait-registry.test.ts'
+      - 'tests/agent-e-*.mjs'
+      - 'tests/foundry-*.mjs'
+      - '.github/workflows/rules-integrated.yml'
+permissions:
+  contents: read
+jobs:
+  merged-foundations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Core, traits and numerics
+        run: |
+          bun tests/rules-core.test.ts
+          bun tests/trait-registry.test.ts
+          bun tests/rules-numerics.test.ts
+      - name: Effects and resources
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-effects.test.ts
+          bun tests/rules-effects-lifecycle.test.ts
+          bun tests/rules-effects-checks.test.ts
+          bun tests/rules-effects-recovery.test.ts
+          bun tests/rules-effects-declarations.test.ts
+      - name: Reactions, activities and source fidelity
+        if: ${{ !cancelled() }}
+        run: node --test tests/agent-e-*.test.mjs tests/foundry-*.test.mjs
+      - name: Coverage and gateway
+        if: ${{ !cancelled() }}
+        run: |
+          node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
+          bun tests/rules-coverage.test.ts
+          bun tests/rules-runtime-adapter.test.ts
+      - name: Actual merged checkout cross-agent fixtures (no pinned overlays)
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-core-integration.fixture.mjs
+          bun tests/rules-cross-agent.integration.mjs
+      - name: Offline coverage inventory
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/audit-rules-coverage.mjs --summary-json > merged-source-inventory.json
+          bun src/lib/rules/traits/inventory.ts --report > merged-trait-inventory.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: merged-rules-inventory
+          path: |
+            merged-source-inventory.json
+            merged-trait-inventory.json
