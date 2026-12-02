@@ -27,9 +27,9 @@ export function sheetAssurance(pc: CharacterSheet, skill: SkillKey): number | un
   const has = (pc.feats ?? []).some(f => f.name.trim().toLowerCase() === `assurance (${skill})` || (f.name.trim().toLowerCase() === 'assurance' && f.extra?.trim().toLowerCase() === skill));
   return has ? 10 + pc.level + rank : undefined;
 }
-export function medicineCheck(pc: CharacterSheet, mod: number, assurance: boolean, natural = rollD20()) {
-  const rank = pc.skills.medicine?.profRank ?? 0;
-  const fixed = assurance ? sheetAssurance(pc, 'medicine') : undefined;
+export function medicineCheck(pc: CharacterSheet, mod: number, assurance: boolean, natural = rollD20(), skill: 'medicine' | 'nature' = 'medicine') {
+  const rank = pc.skills[skill]?.profRank ?? 0;
+  const fixed = assurance ? sheetAssurance(pc, skill) : undefined;
   const tiers = [{ dc: 15, bonus: 0, rank: 2 }, { dc: 20, bonus: 10, rank: 4 }, { dc: 30, bonus: 30, rank: 6 }, { dc: 40, bonus: 50, rank: 8 }];
   const tier = fixed === undefined ? chooseMedicineTier(mod, rank) : tiers.filter(t => rank >= t.rank && fixed >= t.dc).pop() ?? tiers[0];
   const total = fixed ?? natural + mod;
