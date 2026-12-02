@@ -180,7 +180,7 @@ export function classifyImportedFeat(
   level: number,
   extra?: string
 ): ImportedFeat {
-  const norm = name.trim().toLowerCase();
+  const norm = name.trim().toLowerCase().replace(/[’‘]/g,"'");
   const id = `feat-${norm.replace(/[^a-z0-9]/g, '_')}-${level}`;
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
@@ -215,6 +215,17 @@ export function classifyImportedFeat(
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'lunge': {actions:1,summary:'Make a melee weapon Strike with 5 feet of additional reach.',combatActionKey:'lunge'},
+    "hunter's aim": {actions:2,summary:'Ranged Strike against hunted prey, +2 circumstance attack; ignores concealment and lesser cover.',combatActionKey:'hunters_aim'},
+    'assisting shot': {actions:1,summary:'Press: ranged Strike; on hit, the next other attacker gains +1 circumstance (+2 on critical hit).',combatActionKey:'assisting_shot'},
+    'twin parry': {actions:1,summary:'Wield two melee weapons for +1 circumstance AC (+2 with parry trait) until next turn.',combatActionKey:'twin_parry'},
+    'point blank stance': {actions:1,summary:'Ranged stance: removes volley penalty or grants +2 circumstance damage in first range increment.',combatActionKey:'combat_stance'},
+    'crane stance': {actions:1,summary:'Unarmored stance: crane wing attacks only; +1 circumstance AC. Jump benefits require manual adjudication.',combatActionKey:'combat_stance'},
+    'tiger stance': {actions:1,summary:'Unarmored stance: tiger claw attacks, persistent bleed on critical damage, longer Steps.',combatActionKey:'combat_stance'},
+    'dragon stance': {actions:1,summary:'Unarmored stance: dragon tail attacks. First difficult-terrain square benefit.',combatActionKey:'combat_stance'},
+    'mountain stance': {actions:1,summary:'Unarmored grounded stance: falling stone attacks only; +4 item AC, Dex cap 0, reduced speed.',combatActionKey:'combat_stance'},
+    'moment of clarity': {actions:1,summary:'Allow concentrate actions during Rage until the end of your turn.',combatActionKey:'moment_of_clarity'},
+    'raging intimidation': {actions:'passive',summary:'Demoralize and Scare to Death gain rage trait; skill-feat grants require builder choices.'},
     'combat grab': {actions:1,summary:'Press: Strike with a free hand; on hit grab the target until the end of your next turn or Escape.',combatActionKey:'combat_grab'},
     'snagging strike': {actions:1,summary:'Strike with a free hand; on hit, off-guard until your next turn or the target leaves hand reach.',combatActionKey:'snagging_strike'},
     'dueling parry': {actions:1,summary:'+2 circumstance AC until your next turn while wielding one one-handed melee weapon with other hand free.',combatActionKey:'dueling_parry'},
