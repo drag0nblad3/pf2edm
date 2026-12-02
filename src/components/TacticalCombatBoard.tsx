@@ -1,5 +1,5 @@
 import { canAttemptTrainedAction } from '../lib/skillProficiency';
-import { crawlDistance, movementAllowedWhileProne, jumpCells, jumpLimits, jumpFallback, quickJump, leapLimits } from '../lib/skillMobility';
+import { crawlDistance, movementAllowedWhileProne, jumpCells, jumpLimits, jumpFallback, quickJump, leapLimits, climbDistance, canClimbWithHands } from '../lib/skillMobility';
 import { automaticKnowledgeOptions, automaticKnowledgeAvailable } from '../lib/skillAutomaticKnowledge';
 import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, medicOverrideMinutes } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
@@ -2326,17 +2326,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
+      if (!canClimbWithHands(activeCombatant)) return;
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const check = checkSkill(activeCombatant, 'athletics', ath, 15);
       const deg = check.degree;
       spendActions(activeCombatant.id, 1);
-      if (deg === 'failure' || deg === 'criticalFailure') {
+      if (deg === 'failure' || deg === 'criticalFailure' || cellInfo.cost > climbDistance(activeCombatant,deg)) {
+        if (deg === 'criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+        triggerReactiveStrikes(activeCombatant,activeCombatant,'movement');
         playSfx('miss');
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Climb',
-          detail: `Athletics ${skillCheckText(check)} vs DC 15 failed to scale the ledge.`,
+          detail: `Athletics ${skillCheckText(check)} vs DC 15 did not reach the selected ledge.`,
           degree: deg,
         });
         setMoveMode('none');
@@ -6002,8 +6005,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     {
       mode: 'climb',
       label: 'Climb',
-      shortDesc: 'Scale +7.5ft',
-      rules: 'Scale steep ledges or +7.5 ft elevation drops using Athletics.',
+      shortDesc: activeCombatant ? `${climbDistance(activeCombatant,'success')}/${climbDistance(activeCombatant,'criticalSuccess')} ft` : 'Athletics',
+      rules: 'Climb an adjacent represented ledge using Athletics. The distance depends on the degree of success. Normally requires both hands free; Combat Climber requires one.',
     },
     {
       mode: 'fly',
