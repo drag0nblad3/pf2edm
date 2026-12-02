@@ -314,7 +314,7 @@ export function spellForActions(spell: SpellEntry, cost: 1 | 2 | 3): SpellEntry 
       rangeFt:30, areaRadiusFt:cost===1?undefined:cost===2?10:30, damageFormula:`${spell.rank*(cost===1?1:2)}d4`};
   }
   if (name==='disorienting flash') {
-    const effects:import('../types/pf2e').ConditionInstance[]=[{name:'Dazzled',durationRounds:1,expiresAt:'end'},...(cost===3?[{name:'Deafened' as const,durationRounds:1,expiresAt:'end' as const}]:[])];
+    const effects:import('../types/pf2e').ConditionInstance[]=[{name:'Dazzled',durationRounds:2,expiresAt:'end'},...(cost===3?[{name:'Deafened' as const,durationRounds:2,expiresAt:'end' as const}]:[])];
     return {...spell, targetType:'aoeBurst',rangeFt:60,areaRadiusFt:cost===1?5:cost===2?10:20,singleSquareArea:cost===1,
       damageFormula:`${Math.max(1,spell.rank-(cost===1?1:0))}d10`,saveEffects:{failure:effects,criticalFailure:effects}};
   }
