@@ -1,3 +1,4 @@
+import { defendSummonerBonus } from './specializedClassFeats';
 import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
@@ -558,7 +559,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,activeStance(target,'Crane Stance')?1:0);
+  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,defendSummonerBonus(target,allCombatants,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)),activeStance(target,'Crane Stance')?1:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -1287,7 +1288,7 @@ export function initializeEncounterWithExploration(
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
-          speedFt: comp.speedFt,
+          speedFt: comp.speedFt+(isEidolon&&pc.feats.some(f=>featName(f.name)==='alacritous action')?10:0),
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
           saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
@@ -1300,6 +1301,7 @@ export function initializeEncounterWithExploration(
                 }
               : { ...comp.skills },
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
+          feats:isEidolon?pc.feats.filter(f=>['bloodletting claws','defend summoner'].includes(featName(f.name))).map(f=>({...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id})):[],
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
