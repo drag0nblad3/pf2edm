@@ -611,16 +611,19 @@ export function parsePathbuilderJson(
   const hasBattleMedicine = allFeatureLower.some((t) => t.includes('battle medicine'));
   const hasGangUp = allFeatureLower.some((t) => t.includes('gang up'));
   const hasCatFall = allFeatureLower.some((t) => t.includes('cat fall'));
-  const hasBravery = classLower === 'fighter' || allFeatureLower.some((t) => t.includes('bravery'));
+  const hasBravery = classLower === 'fighter' ? level >= 3 : allFeatureLower.some((t) => t.includes('bravery'));
 
   const sneak = computeSneakAttack(className, [...featNameStrings, ...specials], level);
   const sneakAttackDice = sneak.dice;
   const sneakAttackDie = sneak.die;
 
   let rangerEdge: CharacterSheet['rangerEdge'];
-  if (allFeatureLower.some((t) => t.includes('flurry'))) rangerEdge = 'flurry';
-  else if (allFeatureLower.some((t) => t.includes('precision'))) rangerEdge = 'precision';
-  else if (allFeatureLower.some((t) => t.includes('outwit'))) rangerEdge = 'outwit';
+  if (classLower === 'ranger') {
+    const matches = (edge: string) => allFeatureLower.some((t) => t.trim() === edge || t.includes(edge + ' edge') || t.includes('hunter\u2019s edge (' + edge) || t.includes("hunter's edge (" + edge));
+    if (matches('flurry')) rangerEdge = 'flurry';
+    else if (matches('precision')) rangerEdge = 'precision';
+    else if (matches('outwit')) rangerEdge = 'outwit';
+  }
 
   // Shield
   let shield: CharacterSheet['shield'];

@@ -137,3 +137,11 @@ assert.equal(usesAttackStratagem({devisedRoll:20,devisedTargetId:t.id},'other'),
 const investigator = {...a,className:'Investigator',intMod:4,strMod:1,dexMod:2,level:5};
 assert.deepEqual(strategicStrikeModifier(investigator,{...weapon,traits:['finesse']}),{attackDelta:2,precisionDice:2});
 assert.deepEqual(strategicStrikeModifier(investigator,{...weapon,traits:[]}),{attackDelta:0,precisionDice:0});
+
+import { innateCombatActions } from '../src/lib/combatEngine';
+assert.equal(innateCombatActions({className:'Ranger',feats:[]})[0].combatActionKey,'hunt_prey');
+assert.equal(innateCombatActions({className:'Monk',feats:[]})[0].category,'Feature');
+assert.equal(innateCombatActions({className:'Wizard',feats:[]}).length,0);
+const original = {id:'original',name:'Rage',category:'Feature' as const,level:1,summary:'Rage'};
+assert.equal(innateCombatActions({className:'Barbarian',feats:[original]})[0].id,'original');
+assert.equal(innateCombatActions({className:'Barbarian',feats:[original]}).length,1);

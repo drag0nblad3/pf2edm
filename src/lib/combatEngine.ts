@@ -6,6 +6,7 @@ import {
   ConditionName,
   DarknessZone,
   EnemyStatblock,
+  ImportedFeat,
   GridTile,
   LightLevel,
   MapLightSource,
@@ -1042,6 +1043,25 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 
   return /blessed armament|critical specialization|initiate benefit \(weapon\)/.test(names);
 }
 
+/** Innate combat actions must not depend on export format or selected feat records. */
+export function innateCombatActions(pc: Pick<CharacterSheet,'className'|'feats'>): ImportedFeat[] {
+  const profiles: Record<string,{name:string; key: NonNullable<ImportedFeat['combatActionKey']>; actions:1|2; summary:string}> = {
+    barbarian:{name:'Rage',key:'rage',actions:1,summary:'Enter Rage.'},
+    ranger:{name:'Hunt Prey',key:'hunt_prey',actions:1,summary:'Designate your prey.'},
+    monk:{name:'Flurry of Blows',key:'flurry_of_blows',actions:1,summary:'Make two eligible Strikes.'},
+    investigator:{name:'Devise a Stratagem',key:'devise_stratagem',actions:1,summary:'Plan an attack against a chosen creature.'},
+    magus:{name:'Spellstrike',key:'spellstrike',actions:2,summary:'Channel a spell through a Strike.'},
+    thaumaturge:{name:'Exploit Vulnerability',key:'exploit_vulnerability',actions:1,summary:'Identify and exploit a vulnerability.'},
+  };
+  const profile = profiles[pc.className.trim().toLowerCase()];
+  const feats = [...(pc.feats ?? [])];
+  if (!profile || feats.some((f) => f.combatActionKey === profile.key)) return feats;
+  const existing = feats.findIndex((f) => f.name.trim().toLowerCase() === profile.name.toLowerCase());
+  if (existing >= 0) feats[existing] = {...feats[existing],combatActionKey:profile.key,actions:profile.actions};
+  else feats.push({id:'innate-'+profile.key,name:profile.name,category:'Feature',level:1,actions:profile.actions,summary:profile.summary,combatActionKey:profile.key});
+  return feats;
+}
+
 function championCauseFrom(subclass?: string): string | undefined {
   const s = (subclass ?? '').toLowerCase();
   return ['justice', 'liberation', 'redemption', 'grandeur', 'obedience', 'desecration', 'iniquity'].find((k) => s.includes(k));
@@ -1248,7 +1268,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats],
+      feats: innateCombatActions(pc),
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
@@ -1257,7 +1277,7 @@ export function initializeEncounterWithExploration(
       hasBattleMedicine: pc.hasBattleMedicine,
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
-      hasBravery: pc.hasBravery,
+      hasBravery: pc.className.toLowerCase() === 'fighter' ? pc.level >= 3 : pc.hasBravery,
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
