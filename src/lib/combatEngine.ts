@@ -1338,7 +1338,7 @@ export function initializeEncounterWithExploration(
       attributes: enemy.attributes,
       languages: enemy.languages,
       alternateSpeeds: enemy.alternateSpeeds,
-      size: enemy.size,
+      creatureSize: enemy.creatureSize,
       senses: enemy.senses,
       rawRules: enemy.rawRules,
       referenceAbilities: enemy.referenceAbilities,

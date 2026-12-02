@@ -27,6 +27,9 @@ for(const name of files){
    for(const c of data)if(!c.n||!Number.isFinite(c.l))throw Error('Invalid equipment: '+c.id);
   }
  }else if(!data||Array.isArray(data)||typeof data!=='object'||Object.values(data).some(v=>!v||typeof v.n!=='string'))throw Error('Invalid rules snapshot '+name);
+ const records=Array.isArray(data)?data:Object.values(data);
+ if(records.some(c=>!c.rawRules?.id||!c.rawRules.system))throw Error('Lossy or stale source snapshot: '+name+'; run the explicit all refresh.');
+ if(name==='spells.json'&&records.some(c=>c.dm?.some(d=>!d.id)))throw Error('Missing spell damage component IDs');
  const hash=createHash('sha256').update(bytes).digest('hex'),prior=previous?.datasets?.[name];
  const refreshed=record==='--record-all'||(record==='--record-new'&&!rules.includes(name))||(record==='--record-creatures'&&name==='creatures.json')||(record==='--record-equipment'&&name==='equipment.json')||(record==='--record-rules'&&rules.includes(name));
  if(!record||(!refreshed&&prior)){

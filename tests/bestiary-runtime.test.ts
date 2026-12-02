@@ -20,3 +20,9 @@ assert.equal(node.type,'combat');
 if(node.type==='combat')assert.equal(node.encounter.enemies[0].maxHp,24);
 assert.ok(creatureHandoff(1,'wolf').some(l=>l.includes(wolf.id)));
 console.log('Bestiary runtime tests passed');
+
+assert.equal(enemy.attributes?.int,wolf.attributes?.int);
+assert.deepEqual(enemy.senses,wolf.senses);
+assert.equal(enemy.creatureSize,wolf.size);
+assert.deepEqual(enemy.weapons[0].damageComponents,wolf.strikes[0].damageComponents);
+assert.ok(wolf.rawRules?.id,'Regenerate snapshots before shipping');

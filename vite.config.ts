@@ -50,7 +50,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,gif,svg,woff,woff2,webmanifest}'],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          // Full mechanical source records increase offline database chunk sizes.
+          maximumFileSizeToCacheInBytes: 32 * 1024 * 1024,
           navigateFallbackDenylist: [/\/api\//],
           runtimeCaching: [
             {

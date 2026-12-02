@@ -455,6 +455,7 @@ export function parsePathbuilderJson(
 
   const allFeatureLower = [...featNameStrings, ...specials].map((s) => s.toLowerCase());
 
+  if(isSlicedDown)report.warnings.push('Lower-level reconstruction uses inferred progression and gear limits; review the sheet against a native export at this level.');
   const rawAttrs = (build.attributes ?? {}) as Record<string, unknown>;
   const ancestryHp = typeof rawAttrs.ancestryhp === 'number' ? rawAttrs.ancestryhp : 8;
   const classHp = typeof rawAttrs.classhp === 'number' ? rawAttrs.classhp : 8;
@@ -676,6 +677,7 @@ export function parsePathbuilderJson(
       const damageTypeMap: Record<string, string> = { S: 'slashing', P: 'piercing', B: 'bludgeoning' };
       const rawDt = String(rw.damageType ?? 'S');
       const damageType = damageTypeMap[rawDt] ?? rawDt.toLowerCase();
+      if(ranged && typeof rw.range !== 'number')report.warnings.push('Missing range increment for '+rawName+'; verify against its published weapon entry.');
       const reload = inferReload(rawName, rw);
       const allPropRunes = parsePropertyRunes(rw.runes);
       const propertyRunes = isSlicedDown
@@ -708,7 +710,7 @@ export function parsePathbuilderJson(
         damageType,
         propertyRunes,
         isRanged: ranged,
-        rangeIncrementFt: ranged ? (typeof rw.range === 'number' ? rw.range : 60) : undefined,
+        rangeIncrementFt: ranged ? (typeof rw.range === 'number' ? rw.range : undefined) : undefined,
         reachFt,
         reload,
         loaded: true,
@@ -998,7 +1000,8 @@ export function parsePathbuilderJson(
     }
   }
 
-  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
+  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : [];
+  if(!Array.isArray(build.languages))report.warnings.push('Export did not specify languages; confirm them instead of assuming Common.');
   const colorIdx =
     Math.abs(
       String(build.name ?? 'Agent')
@@ -1015,6 +1018,7 @@ export function parsePathbuilderJson(
       const pType = String(p.type ?? '').toLowerCase();
       const pName = p.name ? String(p.name) : undefined;
       const pAnimal = String(p.animal ?? p.specific ?? p.subtype ?? 'Wolf');
+      if(!p.animal&&!p.specific&&!p.subtype&&!pType.includes('familiar'))report.warnings.push('Missing companion subtype; generated companion is provisional.');
       if (pType.includes('eidolon')) {
         companions.push(createEidolon(pAnimal, level, maxHp, pName));
       } else if (pType.includes('familiar')) {

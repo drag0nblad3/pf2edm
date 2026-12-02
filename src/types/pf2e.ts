@@ -70,9 +70,9 @@ export interface CompendiumSourceRecord { id?:string;name?:string;type?:string;s
 export interface ImportedDamageComponent { id?:string;formula:string;type:string;category?:string;healing?:boolean;applyModifier?:boolean }
 export interface CreatureSourceFields {
   attributes?: Partial<Record<AttributeKey,number>>;
-  languages?:unknown;
+  languages?:string[];
   alternateSpeeds?:unknown[];
-  size?:string;
+  creatureSize?:string;
   senses?:Array<{type:string;range?:number;acuity?:string}>;
   rawRules?:CompendiumSourceRecord;
   referenceAbilities?:Array<{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}>;

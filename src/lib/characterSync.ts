@@ -5,7 +5,7 @@ const preserveDeficit = (current: number, oldMax: number, newMax: number) => cur
 function preserveSpell(old: SpellEntry[], spell: SpellEntry): SpellEntry {
   const match = old.find(s => norm(s.name) === norm(spell.name) && s.rank === spell.rank && s.tradition === spell.tradition);
   // External adjudication applies to the same spell and rank only.
-  return match?.ruleStatus === 'resolved' && spell.ruleStatus === 'custom' ? { ...match, id: spell.id } : spell;
+  return match?.ruleStatus === 'resolved' && spell.ruleStatus === 'custom' ? { ...spell, ...match, rawRules:spell.rawRules??match.rawRules, damageComponents:spell.damageComponents??match.damageComponents, id: spell.id } : spell;
 }
 function preserveCaster(old: SpellcasterProfile | undefined, next: SpellcasterProfile): SpellcasterProfile {
   if (!old) return next;
