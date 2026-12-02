@@ -515,7 +515,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  const flanked = attacker&&!ranged ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
     (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee')
   );
