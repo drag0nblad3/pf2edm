@@ -50,7 +50,17 @@ export function translatePredicate(raw, options = new Map()) {
       if (op === 'iff') return {any:[{all:children},{all:children.map(x=>({not:x}))}]};
       return {any:children.map((x,i)=>({all:[x,...children.filter((_,j)=>i!==j).map(y=>({not:y}))]}))};
     };
-    return {status:'candidate',predicate:{all:raw.map(x=>walk(x))}};
+    const predicate = {all:raw.map(x=>walk(x))};
+    // XOR/IFF lower to repeated subtrees: cap the serialized expansion too.
+    let expanded = 0;
+    const checkSize = p => {
+      if (++expanded > 4096) fail('predicate-budget','Expanded predicate exceeds adapter limit');
+      if (p.all) p.all.forEach(checkSize);
+      if (p.any) p.any.forEach(checkSize);
+      if (p.not) checkSize(p.not);
+    };
+    checkSize(predicate);
+    return {status:'candidate',predicate};
   } catch(e) {
     if (!e.code) throw e;
     return {status:'unsupported',code:e.code,message:e.message};
