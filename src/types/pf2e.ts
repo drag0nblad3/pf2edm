@@ -443,6 +443,9 @@ export type ConditionName =
   | 'Concealed'
   | 'Hidden'
   | 'Blessed'
+  | 'Bane Penalty'
+  | 'Bless Aura'
+  | 'Bane Aura'
   | 'Courageous'
   | 'Sure Strike'
   | 'Sure Strike Immunity'
@@ -502,6 +505,12 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   /** Weapon ID for temporary fundamental-rune effects. */
   weaponId?: string;
+  /** Moving spell aura state is stored on its caster, not the recipients. */
+  auraRadiusFt?: number;
+  auraDC?: number;
+  auraAffectedIds?: string[];
+  auraLastExpandedRound?: number;
+  derivedAura?: boolean;
   damageFormula?: string;
   damageType?: string;
 }

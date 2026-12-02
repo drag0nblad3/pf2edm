@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -428,7 +428,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
-  const [combatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  const [rawCombatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
+  // Auras are derived from current positions and source state, never copied into saved conditions.
+  const combatants = useMemo(() => {
+    const sources = rawCombatants.flatMap(c=>c.defeated ? [] : c.conditions.filter(isMovingSpellAura).map(a=>({caster:c,aura:a})));
+    if (!sources.length && !rawCombatants.some(c=>c.conditions.some(x=>x.derivedAura))) return rawCombatants;
+    return rawCombatants.map(c=>{
+      const conditions = c.conditions.filter(x=>!x.derivedAura);
+      for (const {caster,aura} of sources) {
+        if (c.defeated || getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt)>(aura.auraRadiusFt ?? 0) || checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked) continue;
+        const effect = auraRecipientEffect(aura,caster,c);
+        if (effect) conditions.push(effect);
+      }
+      return {...c,conditions};
+    });
+  },[rawCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
@@ -2441,6 +2455,28 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (first) executeSpellCast(spell,actionCost,first,{x:first.x,y:first.y},false,targetIds);
   };
 
+  const baneAffected = (caster: Combatant, radius: number, dc: number, already: string[]): string[] => {
+    const ids = new Set(already);
+    for (const target of combatants) {
+      if (target.defeated || (target.side==='enemy')===(caster.side==='enemy') || ids.has(target.id) || target.immunities?.some(x=>x.toLowerCase()==='mental')) continue;
+      if (getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,target.x,target.y,target.zFt)>radius || checkLineAndCover(caster.x,caster.y,target.x,target.y,tileMap).blocked) continue;
+      const mod = getEffectiveSave(target,'will') + chooseGuidance(target,'Bane Will save');
+      const nat = rollD20();
+      const degree = evaluateDegreeOfSuccess(nat,nat+mod,dc);
+      if (degree==='failure' || degree==='criticalFailure') ids.add(target.id);
+      pushLog({actorName:caster.name,side:caster.side,action:'Bane',detail:`${target.name}: Will save ${degreeLabel(degree)}.`,degree});
+    }
+    return [...ids];
+  };
+  const expandSpellAura = (aura: ConditionInstance) => {
+    if (!activeCombatant || activeActionsRemaining<1 || !canExpandAura(aura,round)) return;
+    const radius = (aura.auraRadiusFt ?? 0)+10;
+    const affected = aura.name==='Bane Aura' ? baneAffected(activeCombatant,radius,aura.auraDC ?? 0,aura.auraAffectedIds ?? []) : undefined;
+    spendActions(activeCombatant.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:c.conditions.map(x=>x.name===aura.name ? {...x,auraRadiusFt:radius,auraAffectedIds:affected,auraLastExpandedRound:round} : x)} : c));
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+aura.name,detail:`Expanded to ${radius} ft.`});
+  };
+
   const initiateSpellCast = (
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
@@ -2754,6 +2790,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     if (manual) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
+      return;
+    }
+    if (lowerSpellName==='bless' || lowerSpellName==='bane') {
+      const radius = lowerSpellName==='bless' ? 15 : 10;
+      const effect: ConditionInstance = {name:lowerSpellName==='bless' ? 'Bless Aura' : 'Bane Aura',durationRounds:10,expiresAt:'start',auraRadiusFt:radius,auraDC:spellDC,auraLastExpandedRound:round,auraAffectedIds:lowerSpellName==='bane' ? baneAffected(activeCombatant,radius,spellDC,[]) : undefined};
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,effect)} : c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Created moving ${radius}-ft emanation for 1 minute.`});
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:`${radius}-ft aura`,detail:spell.description,tone:'buff'});
       return;
     }
     if (runicWeaponId && chosenTarget && spell.conditionApplied) {
@@ -7176,6 +7220,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
+                            {activeCombatant.conditions.filter(isMovingSpellAura).map(aura=>(
+                              <div key={aura.name} className="flex items-center justify-between gap-2 rounded bg-[#11141B] px-2 py-1.5 text-xs">
+                                <span>{aura.name} · {aura.auraRadiusFt} ft · {aura.durationRounds} rounds</span>
+                                <button type="button" disabled={activeActionsRemaining<1 || !canExpandAura(aura,round)} onClick={()=>expandSpellAura(aura)} className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] disabled:opacity-35">Sustain 1◆</button>
+                              </div>
+                            ))}
                             {castOptions.length > 5 && (
                               <CombatActionFilter
                                 query={actionQuery}

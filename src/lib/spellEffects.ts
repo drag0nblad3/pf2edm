@@ -1,4 +1,4 @@
-import type { ConditionInstance, WeaponAttack, SpellEntry } from '../types/pf2e';
+import type { ConditionInstance, WeaponAttack, SpellEntry, Combatant } from '../types/pf2e';
 
 export function barrageShardCount(rank: number, actions: number): number {
   return Math.max(1, Math.ceil(rank / 2)) * actions;
@@ -26,6 +26,19 @@ export function guidanceIncrement(existingStatusBonus: number): number {
   return Math.max(0, 1 - Math.max(0, existingStatusBonus));
 }
 
+export function isMovingSpellAura(c: ConditionInstance): boolean {
+  return c.name === 'Bless Aura' || c.name === 'Bane Aura';
+}
+export function canExpandAura(c: ConditionInstance, round: number): boolean {
+  return isMovingSpellAura(c) && (c.auraLastExpandedRound ?? -1) < round && (c.durationRounds ?? 0)>0;
+}
+export function auraRecipientEffect(aura: ConditionInstance, caster: Pick<Combatant,'side'|'id'>, target: Pick<Combatant,'side'|'id'|'immunities'>): ConditionInstance | undefined {
+  if (target.immunities?.some(x=>x.toLowerCase()==='mental')) return undefined;
+  const friendly = (caster.side==='enemy') === (target.side==='enemy');
+  if (aura.name==='Bless Aura' && friendly) return {name:'Blessed',value:1,sourceId:caster.id,derivedAura:true};
+  if (aura.name==='Bane Aura' && !friendly && aura.auraAffectedIds?.includes(target.id)) return {name:'Bane Penalty',value:1,sourceId:caster.id,derivedAura:true};
+  return undefined;
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

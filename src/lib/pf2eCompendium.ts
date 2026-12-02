@@ -440,7 +440,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
   }
   if (norm === 'bless') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
+    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10, expiresAt:'start' }, description: '15-ft moving aura granting allies +1 status to attacks; Sustain on subsequent turns to expand by 10 ft.' };
   }
   if (norm === 'fear') {
     return { ...base, actions: 2, targetType: effRank >= 3 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 3 ? 5 : 1, rangeFt: 30, saveType: 'will', saveEffects: { success: [{ name: 'Frightened', value: 1 }], failure: [{ name: 'Frightened', value: 2 }], criticalFailure: [{ name: 'Frightened', value: 3 }, { name: 'Fleeing', durationRounds: 1 }] }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
@@ -482,7 +482,10 @@ function resolveSpellEntryInternal(
   if (norm === 'guidance') {
     return { ...base, actions:1, targetType:'singleAlly', rangeFt:30, conditionApplied:{name:'Guidance',value:1,durationRounds:1,expiresAt:'start'},description:'Choose +1 status to one attack, Perception, save, or skill check before the start of your next turn. Target then immune for 1 hour.' };
   }
-  if (norm === 'command' || norm === 'grease' || norm === 'bane') {
+  if (norm === 'bane') {
+    return { ...base,actions:2,targetType:'emanation',rangeFt:10,areaRadiusFt:10,saveType:'will',conditionApplied:{name:'Bane Aura',durationRounds:10,expiresAt:'start'},description:'10-ft moving aura; enemies that fail Will take -1 status to attacks while inside. Sustain to expand by 10 ft and retry unaffected enemies.' };
+  }
+  if (norm === 'command' || norm === 'grease') {
     const hit = lookupCompendiumSpell(rawName);
     return { ...base, actions: norm === 'guidance' ? 1 : 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
   }

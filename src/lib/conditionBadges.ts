@@ -55,6 +55,8 @@ export function modTypeLetter(t?: ModifierKind): string {
 function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   const val = c.value ?? 1;
   switch (c.name) {
+    case 'Bane Penalty':
+      return [{id:'bane',stat:'ATK',deltaLabel:'-1',polarity:'debuff',modType:'status',sourceName:'Bane',tooltip:'-1 status to attacks while within the Bane aura.'}];
     case 'Guidance':
       return [{id:'guidance',stat:'ALL',deltaLabel:'+1 once',polarity:'buff',modType:'status',sourceName:'Guidance',tooltip:'Optional +1 status bonus to one eligible roll; does not increase DCs.'}];
     case 'Magic Shield':
