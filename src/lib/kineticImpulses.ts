@@ -27,9 +27,5 @@ const extraTypes:Record<BlastElement,string>={air:'cold',earth:'poison',fire:'co
 export function blastDamageTypes(actor:Pick<Combatant,'feats'>,element:BlastElement):string[]{
  return [...blastElements[element].types,...(hasFeat(actor,'Versatile Blasts')?[extraTypes[element]]:[])];
 }
-export function persistentBasicFormula(formula:string,degree:DegreeOfSuccess):string|undefined{
- if(degree==='criticalSuccess')return;
- // Keep a formula, not a pre-rolled fixed amount; persistent damage rolls anew each turn.
- return degree==='criticalFailure'?'('+formula+')*2':degree==='success'?'('+formula+')/2':formula;
-}
+export function persistentBasicMultiplier(degree:DegreeOfSuccess):number {return degree==='criticalSuccess'?0:degree==='success'?0.5:degree==='criticalFailure'?2:1;}
 export function oceanBalmResistance(level:number){return 1+impulseDice(level);}
