@@ -105,3 +105,9 @@ assert.deepEqual(playerClassFeatures('Investigator'),['Devise a Stratagem']);
 import {knownKineticElements,blastElements,blastDamageDice} from '../src/lib/playerRules';
 assert.deepEqual(knownKineticElements(['Single Gate (Fire)','Weapon Infusion','Air Cushion']),['fire']);
 assert.equal(blastDamageDice(5),2);assert.equal(blastElements.earth.die,8);assert.equal(blastElements.air.range,60);
+
+import {playerRecoveryDC,panacheSpeedBonus,stylishBonus,rageDamageProfile,canQuickTemper} from '../src/lib/playerRules';
+assert.equal(playerRecoveryDC(2,true),11);assert.equal(panacheSpeedBonus(3),10);assert.equal(panacheSpeedBonus(19),30);assert.equal(stylishBonus(9),2);
+assert.deepEqual(rageDamageProfile(7,'Spirit Instinct',false,'spirit'),{damage:7,damageType:'spirit'});
+assert.equal(rageDamageProfile(15,'Giant Instinct',false,'normal').damage,2);
+assert.equal(canQuickTemper(true,[]),false);assert.equal(canQuickTemper(false,[{name:'Encumbered'}]),false);assert.equal(canQuickTemper(false,[]),true);

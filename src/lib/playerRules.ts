@@ -106,3 +106,17 @@ export function knownKineticElements(specials:readonly string[]):BlastElement[]{
  }));
 }
 export function blastDamageDice(level:number){return 1+Math.floor((Math.max(level,1)-1)/4);}
+
+export function playerRecoveryDC(dying:number,toughness:boolean){return 10+dying-Number(toughness);}
+export function panacheSpeedBonus(level:number){return level<3?5:10+5*Math.floor((level-3)/4);}
+export function stylishBonus(level:number){return level>=9?2:1;}
+export function rageDamageProfile(level:number,instinct:string,agile:boolean,mode:'normal'|'spirit'|'dragon'|'giant'='normal',type?:string){
+ const s=instinct.toLowerCase();let damage=2,damageType:string|undefined;
+ if(s.includes('fury'))damage=level>=15?13:level>=7?7:3;
+ else if(s.includes('spirit')&&mode==='spirit'){damage=level>=15?13:level>=7?7:3;damageType='spirit';}
+ else if(s.includes('dragon')&&mode==='dragon'&&type){damage=level>=15?16:level>=7?8:4;damageType=type;}
+ else if(s.includes('giant')&&mode==='giant'){damage=level>=15?18:level>=7?10:6;}
+ return {damage:agile?Math.floor(damage/2):damage,damageType};
+}
+export function canQuickTemper(heavyArmor:boolean|undefined,conditions:readonly ConditionInstance[]){return heavyArmor===false&&!conditions.some(c=>['Encumbered','Fatigued','Raging','Unconscious','Dying','Paralyzed'].includes(c.name));}
+export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devisedTargetId'|'devisedRoll'>,id:string){return actor.stratagemMode==='skill'&&actor.devisedTargetId===id&&actor.devisedRoll!=null;}

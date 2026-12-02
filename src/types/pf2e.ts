@@ -731,6 +731,10 @@ export interface Combatant {
   kineticAuraActive?: boolean;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
+  rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
+  rageDamageType?: string;
+  heavyArmor?: boolean;
+  quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
   exploitRound?: number;
