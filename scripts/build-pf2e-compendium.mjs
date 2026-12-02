@@ -11,6 +11,7 @@
  * Output: src/data/compendium/feats.json, spells.json, familiar-abilities.json, staves.json and tactics.json
  */
 import fs from 'node:fs';
+import {sourceRecord,retainPrinting} from './compendium-source.mjs';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
@@ -60,7 +61,7 @@ function cleanText(html) {
     const name = SAVE_NAMES[type] ?? type.charAt(0).toUpperCase() + type.slice(1);
     return `${dc ? `DC ${dc} ` : ''}${basic}${name}`;
   });
-  t = t.replace(/@Localize\[[^\]]*\]/g, '');
+  t = t.replace(/@Localize\[([^\]]*)\]/g, (_m,key) => '[Reference: '+key+']');
   t = t.replace(/\[\[\/(?:r|br)\s+([^\]#]+?)(?:#[^\]]*)?\]\](?:\{([^}]*)\})?/g, (_m, f, label) => label || f);
   t = t.replace(/<\/(p|li|h\d|tr)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n').replace(/<hr\s*\/?>/gi, '\n');
   t = t.replace(/<[^>]+>/g, '');
@@ -78,9 +79,7 @@ function actionCode(actionType, actionsValue) {
 
 /** Keep the remastered printing when a legacy item shares its name. */
 function preferEntry(existing, incoming) {
-  if (!existing) return incoming;
-  if (incoming.rm && !existing.rm) return incoming;
-  return existing;
+  return retainPrinting(existing,incoming);
 }
 
 // ---------- Feats ----------
@@ -92,14 +91,15 @@ for (const file of walk(path.join(packsDir, 'feats'))) {
   const level = s.level?.value ?? 0;
   const category = s.category ?? 'class';
   if (level > MAX_FEAT_LEVEL) continue;
-  if (category === 'mythic' || file.includes(`${path.sep}mythic${path.sep}`)) continue;
-  // Bonus feats are deity boons and adventure rewards, not character choices.
-  if (category === 'bonus') continue;
+  // Retain these rules but do not advertise them as ordinary character choices.
+  const referenceOnly = category === 'bonus' || category === 'mythic' || file.includes(`${path.sep}mythic${path.sep}`);
   const traits = s.traits?.value ?? [];
   const entry = {
     n: d.name,
     l: level,
     c: category,
+    ...(referenceOnly ? { referenceOnly: true } : {}),
+    rawRules: sourceRecord(d),
     a: actionCode(s.actionType?.value, s.actions?.value),
     t: traits,
     ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
@@ -111,7 +111,7 @@ for (const file of walk(path.join(packsDir, 'feats'))) {
     src: s.publication?.title ?? '',
     rm: s.publication?.remaster ? 1 : 0,
   };
-  const key = d.name.trim().toLowerCase();
+  const key = referenceOnly ? 'reference:'+d._id : d.name.trim().toLowerCase();
   feats[key] = preferEntry(feats[key], entry);
 }
 
@@ -126,11 +126,13 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const isCantrip = traits.includes('cantrip');
   const isFocus = traits.includes('focus');
   const isRitual = Boolean(s.ritual) || file.includes(`${path.sep}rituals${path.sep}`);
-  if (isRitual) continue;
+  // Rituals are reference entries, not ordinary spell-slot choices.
   if (!isCantrip && rank > MAX_SPELL_RANK) continue;
-  const damage = Object.values(s.damage ?? {})
-    .filter((dm) => dm && dm.formula)
-    .map((dm) => ({
+  const damage = Object.entries(s.damage ?? {})
+    .filter(([,dm]) => dm && dm.formula)
+    .map(([id,dm]) => ({
+      id,
+      ...(dm.category ? { category: dm.category } : {}),
       f: dm.formula,
       t: dm.type || 'untyped',
       ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
@@ -155,6 +157,8 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const entry = {
     n: d.name,
     r: isCantrip ? 0 : rank,
+    ...(isRitual ? { referenceOnly:true, ritual:true } : {}),
+    rawRules: sourceRecord(d),
     a: s.time?.value || '2',
     tr: s.traits?.traditions ?? [],
     t: traits,
@@ -175,7 +179,8 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
     rm: s.publication?.remaster ? 1 : 0,
   };
   const key = d.name.trim().toLowerCase();
-  spells[key] = preferEntry(spells[key], entry);
+  const spellKey = isRitual ? 'reference:'+d._id : key;
+  spells[spellKey] = preferEntry(spells[spellKey], entry);
 }
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -188,11 +193,13 @@ if (fs.existsSync(famDir)) {
   const fam = {};
   for (const file of walk(famDir)) {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (d.type !== 'action' || d.folder) continue;
+    if (d.type !== 'action') continue;
     const s = d.system;
-    const key = d.name.trim().toLowerCase();
+    const key = d.folder ? 'reference:'+d._id : d.name.trim().toLowerCase();
     fam[key] = preferEntry(fam[key], {
       n: d.name,
+      rawRules: sourceRecord(d),
+      ...(d.folder ? { referenceOnly:true } : {}),
       ...(MASTER_ABILITIES.has(key) ? { m: 1 } : {}),
       ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
       d: cleanText(s.description?.value),
@@ -222,13 +229,14 @@ if (fs.existsSync(equipDir)) {
         spells.push({ n: m[1], r: rank });
       }
     }
-    if (!spells.length) continue;
-    const key = d.name.trim().toLowerCase();
+    const key = !spells.length ? 'reference:'+d._id : d.name.trim().toLowerCase();
     staves[key] = preferEntry(staves[key], {
       n: d.name,
       l: s.level?.value ?? 0,
       ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
       sp: spells,
+      rawRules: sourceRecord(d),
+      ...(spells.length ? {} : { referenceOnly:true }),
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,
     });
@@ -250,7 +258,8 @@ if (fs.existsSync(actionsDir)) {
     tactics[key] = preferEntry(tactics[key], {
       n: d.name,
       a: actionCode(s.actionType?.value, s.actions?.value),
-      t: traits.filter((t) => t !== 'tactic' && t !== 'commander'),
+      t: traits,
+      rawRules: sourceRecord(d),
       d: cleanText(s.description?.value),
       src: s.publication?.title ?? '',
       rm: s.publication?.remaster ? 1 : 0,

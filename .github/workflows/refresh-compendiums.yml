@@ -1,5 +1,8 @@
 name: Explicit compendium snapshot refresh
 on:
+  push:
+    branches: [fix/compendium-raw-fidelity]
+    paths: ['scripts/**', '.github/workflows/refresh-compendiums.yml']
   workflow_dispatch:
     inputs:
       scope:
@@ -23,7 +26,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Generate pinned snapshots once
         env:
-          SCOPE: ${{ inputs.scope || 'new' }}
+          SCOPE: ${{ inputs.scope || 'all' }}
         run: node scripts/refresh-compendiums.mjs "$SCOPE"
       - name: Verify data and build
         env:

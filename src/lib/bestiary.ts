@@ -3,6 +3,7 @@ import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord {
+ attributes?:EnemyStatblock['attributes'];languages?:unknown;alternateSpeeds?:unknown[];rawRules?:import('../types/pf2e').CompendiumSourceRecord;
  id:string;name:string;level:number;source:string;license:string;remaster:boolean;rarity:string;size:string;traits:string[];
  hp:number;ac:number;speed:number;perception:number;saves:EnemyStatblock['saves'];skills:EnemyStatblock['skills'];
  senses:{type:string;range?:number;acuity?:string}[];weaknesses:NonNullable<EnemyStatblock['weaknesses']>;
@@ -31,25 +32,26 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
 export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const c=lookupCreature(ref.compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+ref.compendiumId);
- if(!c.strikes.length)throw Error(c.name+' has no supported Strike; author a custom statblock.');
+ // A creature with only unsupported actions remains a valid reference; manual review is required.
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(w=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
- const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes],
+ const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes,...(!c.strikes.length?['No automated Strike; use published actions manually.']:[])],
+  attributes:c.attributes,languages:c.languages,alternateSpeeds:c.alternateSpeeds,size:c.size,senses:c.senses,rawRules:c.rawRules,referenceAbilities:c.abilities,referenceSpells:c.spells,
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
   weapons,abilities:c.abilities.filter(a=>a.action==='passive').map(a=>({name:a.name,actions:'free',type:'passive',description:'Manual rule: '+(a.text||a.name)})),
   hasReactiveStrike:c.abilities.some(a=>['reactive-strike','attack-of-opportunity'].includes(a.slug??'')||/^(reactive strike|attack of opportunity)$/i.test(a.name)),
-  recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',
+  recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),tactics:!weapons.length&&c.spells.length?'caster_support':weapons.length>0&&weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',
   spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');
 }
 export function creatureHandoff(level:number,context=''):string[]{
  const words=new Set(context.toLowerCase().match(/[a-z]{4,}/g)??[]);
  const score=(c:CreatureRecord)=>[...words].filter(t=>[c.name.toLowerCase(),...c.traits].some(v=>v.includes(t)||t.includes(v))).length*10-Math.abs(c.level-level);
- const candidates=searchCreatures({minLevel:level-4,maxLevel:level+4}).filter(c=>c.strikes.length).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name)).slice(0,90);
+ const candidates=searchCreatures({minLevel:level-4,maxLevel:level+4}).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name)).slice(0,90);
  return ['## Local creature compendium','Use the exact compendiumId below for published creatures. A combat enemy may be {compendiumId,id,spawnX,spawnY,name?,portraitUrl?,template?,falseRecallFact?}; the importer fills published statistics. Use a full custom EnemyStatblock for unsupported creatures or bespoke mechanics. Unique placement IDs are required. Review unautomated abilities against the source.',
  ...candidates.map(c=>'- '+c.id+' | '+c.name+' | level '+c.level+' | '+creatureXp(c.level,level)+' XP | '+c.traits.join(', ')+' | '+c.source+(c.notes.length?' | manual review':''))];
 }

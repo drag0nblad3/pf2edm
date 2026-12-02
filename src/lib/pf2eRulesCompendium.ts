@@ -10,9 +10,11 @@ import spellsData from '../data/compendium/spells.json';
 import familiarData from '../data/compendium/familiar-abilities.json';
 import stavesData from '../data/compendium/staves.json';
 import tacticsData from '../data/compendium/tactics.json';
-import type { ImportedFeat, SpellEntry } from '../types/pf2e';
+import type { ImportedFeat, SpellEntry, CompendiumSourceRecord } from '../types/pf2e';
 
-export interface CompendiumFeat {
+interface SourcePrinting { rawRules?: CompendiumSourceRecord; alternatePrintings?: SourcePrinting[]; referenceOnly?: boolean }
+
+export interface CompendiumFeat extends SourcePrinting {
   n: string; // name
   l: number; // level
   c: string; // foundry category: class | ancestry | skill | general | bonus
@@ -28,7 +30,7 @@ export interface CompendiumFeat {
   rm: number; // 1 = remastered printing
 }
 
-export interface CompendiumSpell {
+export interface CompendiumSpell extends SourcePrinting {
   n: string;
   r: number; // base rank (0 = cantrip)
   a: string; // casting time: '1' | '2' | '3' | 'reaction' | 'free' | '1 to 3' | '10 minutes' ...
@@ -43,7 +45,7 @@ export interface CompendiumSpell {
   b?: number; // basic save
   pd?: string; // passive defense (e.g. "ac")
   atk?: number; // spell attack roll
-  dm?: Array<{ f: string; t: string; h?: number; p?: number; m?: number }>;
+  dm?: Array<{ id?: string; category?: string; f: string; t: string; h?: number; p?: number; m?: number }>;
   hi?: { i?: number; dmg?: Record<string, string>; area?: number; fixed?: Record<string, Record<string, string>> };
   du?: string;
   su?: number;
@@ -99,17 +101,20 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
   return null;
 }
 
+/** Includes reference-only records and retained alternate printings for audits. */
+export function listAllRulesRecords() { return { feats:Object.values(FEATS), spells:Object.values(SPELLS), familiar:Object.values(familiarData), staves:Object.values(stavesData), tactics:Object.values(tacticsData) }; }
+
 export function getCompendiumStats() {
   return { feats: Object.keys(FEATS).length, spells: Object.keys(SPELLS).length };
 }
 
 /** All compendium feats, for builder pickers. */
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
-  const all = Object.values(FEATS);
+  const all = Object.values(FEATS).filter(f=>!f.referenceOnly);
   return filter ? all.filter(filter) : all;
 }
 
-export interface CompendiumFamiliarAbility {
+export interface CompendiumFamiliarAbility extends SourcePrinting {
   n: string;
   m?: number; // 1 = master ability
   ra?: string;
@@ -120,12 +125,12 @@ export interface CompendiumFamiliarAbility {
 
 /** General familiar and master abilities (familiar-specific ones are left out). */
 export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
-  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
+  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).filter(f=>!f.referenceOnly).sort((a, b) =>
     a.n.localeCompare(b.n)
   );
 }
 
-export interface CompendiumStaff {
+export interface CompendiumStaff extends SourcePrinting {
   n: string;
   l: number;
   ra?: string;
@@ -136,14 +141,14 @@ export interface CompendiumStaff {
 }
 
 export function listStaves(): CompendiumStaff[] {
-  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>).filter(f=>!f.referenceOnly).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
 }
 
 export function lookupStaff(name: string): CompendiumStaff | undefined {
   return (stavesData as unknown as Record<string, CompendiumStaff>)[name.trim().toLowerCase()];
 }
 
-export interface CompendiumTactic {
+export interface CompendiumTactic extends SourcePrinting {
   n: string;
   /** '1' | '2' | '3' | 'r' | 'f' | 'p' */
   a: string;
@@ -163,7 +168,7 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
 
 /** All compendium spells, for spell browsers. */
 export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): CompendiumSpell[] {
-  const all = Object.values(SPELLS);
+  const all = Object.values(SPELLS).filter(s=>!s.referenceOnly);
   return filter ? all.filter(filter) : all;
 }
 
@@ -205,6 +210,8 @@ export function featFromCompendium(
     rulesText: hit.d,
     traits: hit.t,
     prerequisites: hit.pre,
+    requirements: hit.rq,
+    rawRules: hit.rawRules,
     trigger: hit.tr,
     frequency: hit.fr,
     sourceBook: hit.src,
@@ -216,7 +223,7 @@ export function featFromCompendium(
           notes: `${hit.tr ? `Trigger: ${hit.tr} ` : ''}${summary}`,
         }
       : undefined,
-    ruleStatus: 'resolved',
+    ruleStatus: 'custom',
   };
 }
 
@@ -264,20 +271,21 @@ function heightenedFormula(spell: CompendiumSpell, index: number, effRank: numbe
   if (!entry) return undefined;
   const baseRank = Math.max(1, spell.r);
   const hi = spell.hi;
+  const componentId = entry.id ?? String(index);
   if (hi?.fixed) {
     const ranks = Object.keys(hi.fixed)
       .map(Number)
       .filter((r) => r <= effRank)
       .sort((x, y) => y - x);
     for (const r of ranks) {
-      const f = hi.fixed[String(r)]?.[String(index)];
+      const f = hi.fixed[String(r)]?.[componentId];
       if (f) return f;
     }
     return entry.f;
   }
-  if (hi?.dmg && hi.dmg[String(index)]) {
+  if (hi?.dmg && hi.dmg[componentId]) {
     const steps = Math.floor((effRank - baseRank) / (hi.i || 1));
-    return addDice(entry.f, hi.dmg[String(index)], steps);
+    return addDice(entry.f, hi.dmg[componentId], steps);
   }
   return entry.f;
 }
@@ -294,12 +302,12 @@ function parseRangeFt(rng?: string): number {
   if (!rng) return 0;
   const v = rng.toLowerCase();
   if (v.includes('touch')) return 5;
-  if (v.includes('planetary') || v.includes('unlimited')) return 1000;
+  if (v.includes('planetary') || v.includes('unlimited')) return 0; // manual range, not an invented limit
   const m = /(\d+)\s*(feet|foot|ft)/.exec(v);
   if (m) return Number(m[1]);
   const miles = /(\d+)\s*mile/.exec(v);
   if (miles) return Number(miles[1]) * 5280;
-  return 30;
+  return 0;
 }
 
 /** Builds a SpellEntry from compendium data, heightening damage to `effRank`. */
@@ -353,7 +361,12 @@ export function spellFromCompendium(
     ...base,
     actions: spellActions(hit.a),
     targetType,
-    rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
+    rangeFt,
+    rangeText: hit.rng,
+    targetText: hit.tg,
+    basicSave: hit.b === 1,
+    rawRules: hit.rawRules,
+    damageComponents: (hit.dm??[]).map((d,i)=>({id:d.id??String(i),formula:heightenedFormula(hit,i,effRank)??d.f,type:d.t,category:d.category??(d.p?'persistent':undefined),healing:Boolean(d.h),applyModifier:Boolean(d.m)})),
     areaRadiusFt,
     saveType: hit.sv,
     isSpellAttack: Boolean(hit.atk),
@@ -366,7 +379,7 @@ export function spellFromCompendium(
         : undefined,
     description,
     sourceBook: hit.src,
-    ruleStatus: 'resolved',
+    ruleStatus: 'custom',
     traits,
   };
 }

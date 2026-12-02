@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {sourceRecord} from './compendium-source.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const allowed=new Set(['weapon','armor','shield','consumable','equipment','backpack','treasure','book','ammo']);
@@ -9,7 +10,7 @@ export function convertEquipment(d){
  if(!allowed.has(d.type)||!d._id||!d.name||p.license!=='ORC')return null;
  const price=s.price?.value??{},pricePer=s.price?.per??1;
  const priceGp=Object.values(price).length&&Object.keys(price).every(k=>['pp','gp','sp','cp'].includes(k))&&Object.values(price).every(v=>typeof v==='number'&&Number.isFinite(v))?((price.pp??0)*10+(price.gp??0)+(price.sp??0)/10+(price.cp??0)/100):undefined;
- return {id:'equipment:'+d._id,n:d.name,type:d.type,l:s.level?.value??0,t:s.traits?.value??[],ra:s.traits?.rarity??'common',src:p.title??'',rm:!!p.remaster,license:p.license,price,pricePer,priceGp,bulk:s.bulk?.value,usage:s.usage?.value,category:s.category,group:s.group,baseItem:s.baseItem??undefined,d:clean(s.description?.value),stats:pick(s,['damage','acBonus','dexCap','checkPenalty','speedPenalty','strength','hardness','hp','range','reload','runes','uses','splashDamage','bonusDamage','material','capacity']),manual:true};
+ return {id:'equipment:'+d._id,n:d.name,type:d.type,l:s.level?.value??0,t:s.traits?.value??[],ra:s.traits?.rarity??'common',src:p.title??'',rm:!!p.remaster,license:p.license,price,pricePer,priceGp,bulk:s.bulk?.value,usage:s.usage?.value,category:s.category,group:s.group,baseItem:s.baseItem??undefined,d:clean(s.description?.value),stats:pick(s,['damage','acBonus','dexCap','checkPenalty','speedPenalty','strength','hardness','hp','range','reload','runes','uses','splashDamage','bonusDamage','material','capacity']),manual:true,rawRules:sourceRecord(d)};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function buildEquipment(dir){

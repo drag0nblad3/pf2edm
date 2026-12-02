@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {sourceRecord} from './compendium-source.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import {execFileSync} from 'node:child_process';
@@ -15,6 +16,8 @@ export function convert(d,pack){
   const saves=Object.fromEntries(['fortitude','reflex','will'].map(k=>[k,s.saves?.[k]?.value]));
   if(![level,hp,ac,speed,perception,...Object.values(saves)].every(finite)||hp<=0)return null;
   const notes=[],strikes=[],abilities=[],spells=[];
+  const attributes=Object.fromEntries(Object.entries(s.abilities??{}).map(([k,v])=>[k,v.mod]).filter(([,v])=>finite(v)));
+  if(Object.keys(attributes).length!==6)notes.push('Missing upstream ability modifiers; do not assume zero.');
   const traits=list(s.traits?.value),senses=list(s.perception?.senses).map(x=>({type:x.type,range:x.range,acuity:x.acuity}));
   const skills=Object.fromEntries(Object.entries(s.skills??{}).map(([k,v])=>[k,v.base??v.value]).filter(([,v])=>finite(v)));
   const defense=(xs,kind)=>list(xs).flatMap(x=>{
@@ -47,14 +50,14 @@ export function convert(d,pack){
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
-  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
+  return {id:pack+':'+d._id,name:d.name,level,attributes,languages:s.details?.languages??s.languages,alternateSpeeds:list(a.speed?.otherSpeeds),rawRules:sourceRecord(d,{creature:true}),source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){
   const entries=[];
   for(const pack of packs){
     let count=0;
-    for(const file of walk(path.join(dir,pack))){const c=convert(JSON.parse(fs.readFileSync(file,'utf8')),pack);if(c){entries.push(c);count++;}}
+    for(const file of walk(path.join(dir,pack))){const c=convert(JSON.parse(fs.readFileSync(file,'utf8')),pack);if(c){entries.push(c);count++;}else{console.warn('Skipped creature: '+file);}}
     if(!count)throw Error('Empty eligible pack: '+pack);
     console.log(pack+': '+count);
   }

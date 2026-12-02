@@ -5,3 +5,7 @@ Normal builds, tests and the installed app consume the seven checked-in JSON sna
 Explicit maintainer commands: npm run bestiary:generate; npm run equipment:generate; npm run compendium:refresh (five existing rules datasets); npm run compendium:refresh-all. Update the upstream pin in scripts/build-pf2e-bestiary.mjs intentionally, inspect diffs, and commit generated data and snapshots.json together. Normal builds fail on missing or partial snapshots rather than downloading them.
 
 Source: https://github.com/foundryvtt/pf2e ; original rules by Paizo Inc., ORC and legacy OGL as applicable. Preserve applicable original notices; legacy creature/equipment packs are deferred for licensing review. Session creature references use {compendiumId,id,spawnX,spawnY,name?,template?,portraitUrl?,falseRecallFact?}; full statblocks remain unchanged. Manual review required for unautomated abilities.
+
+## Source fidelity
+
+The normalized projections are not authoritative for unsupported rules. Explicit refreshes retain mechanical source records (including original structured rule elements, damage identifiers and alternate printings), and reference-only variants remain outside ordinary character choice lists. Creature lore and art are excluded. Generic rules remain manual until implemented. The migration must regenerate all seven snapshots and pass the existing integrity checks before deployment; do not merge a code-only refresh if the new snapshots are absent.

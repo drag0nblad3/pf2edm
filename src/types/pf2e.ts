@@ -66,7 +66,21 @@ export type WeaponGroup =
   | 'bomb'
   | 'other';
 
+export interface CompendiumSourceRecord { id?:string;name?:string;type?:string;system:Record<string,unknown>;items?:CompendiumSourceRecord[] }
+export interface ImportedDamageComponent { id?:string;formula:string;type:string;category?:string;healing?:boolean;applyModifier?:boolean }
+export interface CreatureSourceFields {
+  attributes?: Partial<Record<AttributeKey,number>>;
+  languages?:unknown;
+  alternateSpeeds?:unknown[];
+  size?:string;
+  senses?:Array<{type:string;range?:number;acuity?:string}>;
+  rawRules?:CompendiumSourceRecord;
+  referenceAbilities?:Array<{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}>;
+  referenceSpells?:Array<{name:string;rank?:number;location?:string}>;
+}
 export interface WeaponAttack {
+  damageComponents?:ImportedDamageComponent[];
+  attackEffects?:string[];
   id: string;
   name: string;
   group: WeaponGroup;
@@ -85,6 +99,11 @@ export interface WeaponAttack {
 }
 
 export interface SpellEntry {
+  rawRules?:CompendiumSourceRecord;
+  damageComponents?:ImportedDamageComponent[];
+  basicSave?:boolean;
+  rangeText?:string;
+  targetText?:string;
   id: string;
   name: string;
   rank: number; // 0 = cantrip
@@ -178,6 +197,8 @@ export interface DailyResources {
 }
 
 export interface ImportedFeat {
+  rawRules?:CompendiumSourceRecord;
+  requirements?:string;
   id: string;
   name: string;
   category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';
@@ -533,7 +554,7 @@ export interface EnemyAbility {
   conditionApplied?: { name: ConditionName; value?: number };
 }
 
-export interface EnemyStatblock {
+export interface EnemyStatblock extends CreatureSourceFields {
   compendiumId?: string;
   sourceBook?: string;
   manualReview?: string[];
@@ -625,7 +646,7 @@ export interface EnemyKnowledge {
   recalledFacts: RecalledFactEntry[];
 }
 
-export interface Combatant {
+export interface Combatant extends CreatureSourceFields {
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
