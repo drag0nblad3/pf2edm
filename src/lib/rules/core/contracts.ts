@@ -1,0 +1,216 @@
+/** Stable, engine-neutral contracts. Do not import React or legacy combat state here. */
+export type RuleId = string;
+export type EntityId = string;
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
+export type SourceKind = 'basic' | 'skill' | 'feat' | 'spell' | 'item' | 'creature' | 'condition' | 'class' | 'ancestry' | 'hazard';
+export interface RuleSource {
+  readonly id: RuleId;
+  readonly kind: SourceKind;
+  readonly name: string;
+  readonly edition?: 'remaster' | 'legacy';
+  readonly origin?: string;
+}
+export interface TraitRef {
+  readonly id: string;
+  readonly parameter?: string | number;
+}
+export type TraitDomain = 'action' | 'weapon' | 'spell' | 'effect' | 'creature';
+export type TraitSets = Readonly<Partial<Record<TraitDomain, readonly TraitRef[]>>>;
+export type Predicate =
+  | { readonly all: readonly Predicate[] }
+  | { readonly any: readonly Predicate[] }
+  | { readonly not: Predicate }
+  | { readonly option: string }
+  | { readonly trait: { readonly domain: TraitDomain; readonly id: string; readonly parameter?: string | number } }
+  | { readonly fact: string; readonly equals: Json };
+/** E creates child instances within the root transaction; callers cannot authorize a child by inventing a request. */
+export interface ActionInstance {
+  readonly id: string;
+  readonly rootId: string;
+  readonly actionId: RuleId;
+  readonly actorId: EntityId;
+  readonly mode: 'ordinary' | 'subordinate' | 'reaction';
+  readonly parentId?: string;
+}
+/** A check/damage occurrence has its own subject and opposing entity.
+ * The actor of the root action is not necessarily the creature rolling a save.
+ * Scope is created by trusted execution adapters, never external action requests.
+ */
+export interface RuleRollScope {
+  readonly id: string;
+  readonly kind: 'attack' | 'save' | 'skill' | 'perception' | 'flat' | 'damage' | 'other';
+  readonly selector: string;
+  readonly subjectId: EntityId;
+  readonly opposingId?: EntityId;
+  readonly effectId?: RuleId;
+}
+export interface RuleContext {
+  readonly actorId: EntityId;
+  readonly targetIds: readonly EntityId[];
+  readonly source: RuleSource;
+  readonly actionId: RuleId;
+  readonly traits: TraitSets;
+  readonly options: readonly string[];
+  /** Facts must be derived from the current authoritative snapshot, never caller-supplied assertions. */
+  readonly facts: Readonly<Record<string, Json>>;
+  readonly parentActionId?: RuleId;
+  readonly instance?: ActionInstance;
+  readonly roll?: RuleRollScope;
+}
+/** A named prerequisite or inherited restriction. Predicate is true when legal. */
+export interface RuleRequirement {
+  readonly id: RuleId;
+  readonly predicate: Predicate;
+  readonly source?: RuleSource;
+  readonly message?: string;
+}
+export interface RuleCost {
+  readonly id: RuleId;
+  readonly resource: string;
+  readonly amount: number;
+}
+export interface RuleElement {
+  readonly id: RuleId;
+  readonly type: string;
+  readonly source: RuleSource;
+  readonly predicate?: Predicate;
+  readonly data: Readonly<Record<string, Json>>;
+}
+export interface EffectDefinition {
+  readonly id: RuleId;
+  readonly type: string;
+  readonly traits?: readonly TraitRef[];
+  readonly data: Readonly<Record<string, Json>>;
+}
+export interface ActionDefinition {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly traits: TraitSets;
+  readonly costs: readonly RuleCost[];
+  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string };
+  /** Bare predicates remain supported for early Wave 1 callers; new rules must use named requirements. */
+  readonly requirements?: readonly (RuleRequirement | Predicate)[];
+  readonly effects: readonly EffectDefinition[];
+  readonly elements?: readonly RuleElement[];
+  readonly exceptions?: readonly RuleException[];
+  /** A known but not fully automated definition must not silently execute. */
+  readonly automation: 'automated' | 'partial' | 'manual';
+}
+export type ModifierType = 'circumstance' | 'status' | 'item' | 'untyped' | 'proficiency';
+export interface RuleModifier {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly type: ModifierType;
+  readonly value: number;
+  readonly predicate?: Predicate;
+}
+export type ExceptionDomain = 'restriction' | 'cost' | 'modifier' | 'trigger';
+export interface RuleException {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly domain: ExceptionDomain;
+  /** Exact rule ID, never a wildcard or a trait-wide exemption. */
+  readonly targetRuleId: RuleId;
+  readonly predicate?: Predicate;
+  /** Explicit authored precedence; equal-priority conflicting values fail closed. */
+  readonly priority: number;
+  readonly operation: { readonly type: 'suppress' } | { readonly type: 'replace'; readonly value: Json };
+}
+export interface RuleIssue {
+  readonly code: string;
+  readonly ruleId: RuleId;
+  readonly message: string;
+  readonly source?: RuleSource;
+}
+export interface RuleTrace {
+  readonly phase: string;
+  readonly ruleId: RuleId;
+  readonly outcome: 'applied' | 'suppressed' | 'rejected' | 'observed';
+  readonly detail: string;
+  readonly source?: RuleSource;
+}
+export interface StateChange {
+  readonly id: string;
+  readonly type: string;
+  readonly entityId: EntityId;
+  readonly source: RuleSource;
+  readonly data: Readonly<Record<string, Json>>;
+}
+export type RuleEventType =
+  | 'encounter.start' | 'encounter.end' | 'turn.start' | 'turn.end' | 'turn.recover'
+  | 'action.declared' | 'action.started' | 'action.completed' | 'action.disrupted'
+  | 'movement.leave' | 'movement.enter' | 'movement.crossReach'
+  | 'check.before' | 'check.after' | 'check.degree'
+  | 'damage.before' | 'damage.after' | 'damage.hpLost'
+  | 'condition.apply' | 'condition.increase' | 'condition.reduce' | 'condition.remove'
+  | 'creature.dying' | 'creature.unconscious' | 'creature.defeated'
+  | 'exploration.rest' | 'exploration.dailyPreparations' | 'exploration.elapsed';
+export interface RuleEvent {
+  readonly id: string;
+  readonly type: RuleEventType;
+  readonly transactionId: string;
+  readonly actorId: EntityId;
+  readonly actionId: RuleId;
+  readonly targetIds: readonly EntityId[];
+  readonly parentEventId?: string;
+  /** Root and child execution identities are distinct from definition IDs. */
+  readonly instance?: ActionInstance;
+  readonly data: Readonly<Record<string, Json>>;
+}
+/** Choice IDs are scoped to an explicit reaction window. Null choice means decline. */
+export interface ReactionDecision {
+  readonly id: string;
+  readonly transactionId: string;
+  readonly windowId: string;
+  readonly choiceId: string | null;
+}
+export interface ReactionChoice {
+  readonly id: string;
+  readonly reactorId: EntityId;
+  readonly eventId: string;
+  readonly actionId: RuleId;
+}
+export type ContinuationPhase = 'start' | 'resolution';
+export type EventResolution =
+  | { readonly status: 'continue' | 'disrupted'; readonly changes: readonly StateChange[]; readonly events: readonly RuleEvent[]; readonly trace: readonly RuleTrace[] }
+  | { readonly status: 'pending'; readonly choices: readonly ReactionChoice[]; readonly continuation: Json;
+      /** Required by the resumable resolver; legacy synchronous ports may omit it. */
+      readonly windowId?: string;
+      /** Legitimate partial effects before the choice; applied once to working state. */
+      readonly changes?: readonly StateChange[];
+      readonly events?: readonly RuleEvent[];
+      readonly trace?: readonly RuleTrace[] };
+export interface RandomSource { next(): number; }
+export interface ActionRequest {
+  readonly id: string;
+  readonly actionId: RuleId;
+  readonly actorId: EntityId;
+  readonly targetIds: readonly EntityId[];
+  readonly choices?: Readonly<Record<string, Json>>;
+}
+export interface ActionAvailability {
+  readonly allowed: boolean;
+  readonly issues: readonly RuleIssue[];
+  readonly trace: readonly RuleTrace[];
+}
+export interface ResolutionOutput {
+  readonly changes: readonly StateChange[];
+  readonly events: readonly RuleEvent[];
+  readonly trace: readonly RuleTrace[];
+}
+/** Providers return only mechanically applicable contributions for this context.
+ * IDs identify occurrences (including owner/instance when necessary), not just compendium names.
+ */
+export interface RuleContributions {
+  readonly elements?: readonly RuleElement[];
+  readonly modifiers?: readonly RuleModifier[];
+  readonly exceptions?: readonly RuleException[];
+  readonly requirements?: readonly RuleRequirement[];
+  readonly issues?: readonly RuleIssue[];
+}
+export interface RuleElementHandler {
+  readonly type: string;
+  /** Pure translation/collection; execution is delegated to the owning subsystem. */
+  collect(element: RuleElement, context: RuleContext): Omit<RuleContributions, 'elements'>;
+}
