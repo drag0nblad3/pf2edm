@@ -71,17 +71,18 @@ export function formatWeaponNameWithRunes(
 }
 
 /**
- * Inspects a Party Vault item name/description to detect transferable PF2e fundamental runes.
+ * Legacy vault records identify their runes by item name, never flavor/history text.
  */
 export function detectVaultFundamentalRunes(item: CampaignVaultItem): FundamentalRuneSpec[] {
   if (item.sold) return [];
-  const text = `${item.name} ${item.description}`.toLowerCase();
   const nameLower = item.name.toLowerCase();
+  const text = nameLower;
   const found: FundamentalRuneSpec[] = [];
+  const withFee = (runes: FundamentalRuneSpec[]) => /\brunestone\b/i.test(item.name) ? runes.map(r => ({ ...r, transferCostGp: 0 })) : runes;
 
   const isArmorItem =
     /\b(armor|breastplate|chain|leather|plate|studded|scale|hide|robes?|explorer'?s clothing|resilient)\b/i.test(nameLower);
-  const isStandaloneWeaponRune = /\bweapon potency\b|\bstriking rune\b/i.test(nameLower);
+  const isStandaloneWeaponRune = /\bweapon potency\b|\bstriking rune\b|\bstriking runestone\b/i.test(nameLower);
   const isWeaponLike =
     isStandaloneWeaponRune ||
     /\b(handwraps|dagger|sword|rapier|bow|crossbow|axe|mace|hammer|spear|halberd|staff|blade|club|flail|glaive|scimitar|katana|kukri|starknife|sling|musket|pistol|potency rune)\b/i.test(
@@ -101,7 +102,7 @@ export function detectVaultFundamentalRunes(item: CampaignVaultItem): Fundamenta
     } else if (/\bresilient\b/i.test(nameLower)) {
       found.push(FUNDAMENTAL_RUNE_SPECS.armor_resilient[1]);
     }
-    return found;
+    return withFee(found);
   }
 
   // Weapon fundamental runes
@@ -119,17 +120,13 @@ export function detectVaultFundamentalRunes(item: CampaignVaultItem): Fundamenta
     }
   }
 
-  return found;
+  return withFee(found);
 }
 
 function isStandaloneRunestone(item: CampaignVaultItem): boolean {
-  const n = item.name.toLowerCase();
-  const hasRuneWord = /\brune\b|\brunestone\b/i.test(n);
-  const hasBaseGearWord =
-    /\b(handwraps|dagger|sword|rapier|bow|crossbow|axe|mace|hammer|spear|halberd|staff|blade|club|armor|plate|mail|leather|breastplate|robes?)\b/i.test(
-      n
-    );
-  return hasRuneWord && !hasBaseGearWord;
+  const n = item.name.toLowerCase().trim();
+  if (/\brunestone\b/.test(n)) return true;
+  return /^(?:\+[1-3]\s+(?:weapon|armor)\s+potency|(?:(?:greater|major)\s+)?(?:striking|resilient))\s+rune(?:\s*\([^)]*\))?$/.test(n);
 }
 
 function stripRuneFromVaultItem(item: CampaignVaultItem, rune: FundamentalRuneSpec): CampaignVaultItem {
@@ -156,7 +153,7 @@ function stripRuneFromVaultItem(item: CampaignVaultItem, rune: FundamentalRuneSp
       .trim();
   }
 
-  const remainingGp = Math.max(1, Math.round((item.gpValue - rune.priceGp) * 100) / 100);
+  const remainingGp = Math.max(0, Math.round((item.gpValue - rune.priceGp) * 100) / 100);
   return {
     ...item,
     name: nextName || `${item.name} (Rune Removed)`,
@@ -232,16 +229,16 @@ export function executeFundamentalRuneTransfer(
 
     const curPot = getWeaponPotencyTier(targetWeapon);
     const curStr = getWeaponStrikingTier(targetWeapon);
-    if (req.runeKind === 'weapon_potency' && curPot >= rune.tier) {
+    if (req.runeKind === 'weapon_potency' && curPot > 0) {
       return {
         ok: false,
-        error: `${targetWeapon.name} already has a +${curPot} potency rune (equal or higher).`,
+        error: `${targetWeapon.name} already has a +${curPot} potency rune; remove or swap it first.`,
       };
     }
-    if (req.runeKind === 'weapon_striking' && curStr >= rune.tier) {
+    if (req.runeKind === 'weapon_striking' && curStr > 0) {
       return {
         ok: false,
-        error: `${targetWeapon.name} already has an equal or higher Striking rune.`,
+        error: `${targetWeapon.name} already has a Striking rune; remove or swap it first.`,
       };
     }
 
@@ -312,11 +309,11 @@ export function executeFundamentalRuneTransfer(
 
     const curPot = getArmorPotencyTier(targetPc);
     const curRes = getArmorResilientTier(targetPc);
-    if (req.runeKind === 'armor_potency' && curPot >= rune.tier) {
+    if (req.runeKind === 'armor_potency' && curPot > 0) {
       return { ok: false, error: `${targetPc.name}’s armor already has +${curPot} Armor Potency.` };
     }
-    if (req.runeKind === 'armor_resilient' && curRes >= rune.tier) {
-      return { ok: false, error: `${targetPc.name}’s armor already has an equal or higher Resilient rune.` };
+    if (req.runeKind === 'armor_resilient' && curRes > 0) {
+      return { ok: false, error: `${targetPc.name}’s armor already has a Resilient rune; remove or swap it first.` };
     }
 
     const updatedPc: CharacterSheet =

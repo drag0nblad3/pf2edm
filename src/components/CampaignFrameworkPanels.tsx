@@ -1345,7 +1345,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Grand Lodge Rune Forge · Transfer Fundamental Runes</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              PF2e Remastered rune-smithing: move or swap Weapon Potency, Striking, Armor Potency, and Resilient runes between Party Vault items and squad gear for 10% of the moved rune’s Price (10% of the higher-level rune when swapping).
+              PF2e Remastered rune-smithing: move or swap Weapon Potency, Striking, Armor Potency, and Resilient runes between Party Vault items and squad gear for 10% of the moved rune’s Price (10% of the higher-level rune when swapping); transfers from a runestone are free. Existing runes are not overwritten.
             </p>
           </div>
           <div className="inline-flex rounded-lg bg-[#11141B] border border-white/10 p-0.5 text-[11px] shrink-0 self-start">
@@ -1412,10 +1412,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               if (isWeaponRune && runeDstWeapon) {
                 const curPot = getWeaponPotencyTier(runeDstWeapon);
                 const curStr = getWeaponStrikingTier(runeDstWeapon);
-                if (activeVaultRune.kind === 'weapon_potency' && curPot >= activeVaultRune.tier) {
+                if (activeVaultRune.kind === 'weapon_potency' && curPot > 0) {
                   blockReason = `${runeDstWeapon.name} already has +${curPot} Potency.`;
-                } else if (activeVaultRune.kind === 'weapon_striking' && curStr >= activeVaultRune.tier) {
-                  blockReason = `${runeDstWeapon.name} already has an equal or higher Striking rune.`;
+                } else if (activeVaultRune.kind === 'weapon_striking' && curStr > 0) {
+                  blockReason = `${runeDstWeapon.name} already has a Striking rune; remove or swap it first.`;
                 } else {
                   const nextPot = (activeVaultRune.kind === 'weapon_potency' ? activeVaultRune.tier : curPot) as 0 | 1 | 2 | 3;
                   const nextStr = (activeVaultRune.kind === 'weapon_striking' ? activeVaultRune.tier : curStr) as 0 | 1 | 2 | 3;
@@ -1433,10 +1433,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               } else if (!isWeaponRune) {
                 const curPot = getArmorPotencyTier(runeDstPc);
                 const curRes = getArmorResilientTier(runeDstPc);
-                if (activeVaultRune.kind === 'armor_potency' && curPot >= activeVaultRune.tier) {
+                if (activeVaultRune.kind === 'armor_potency' && curPot > 0) {
                   blockReason = `${runeDstPc.name}’s armor already has +${curPot} Potency.`;
-                } else if (activeVaultRune.kind === 'armor_resilient' && curRes >= activeVaultRune.tier) {
-                  blockReason = `${runeDstPc.name}’s armor already has an equal or higher Resilient rune.`;
+                } else if (activeVaultRune.kind === 'armor_resilient' && curRes > 0) {
+                  blockReason = `${runeDstPc.name}’s armor already has a Resilient rune; remove or swap it first.`;
                 } else if (activeVaultRune.kind === 'armor_potency') {
                   previewText = `${runeDstPc.name} Armor AC ${runeDstPc.ac} → AC ${runeDstPc.ac + (activeVaultRune.tier - curPot)}`;
                 } else {

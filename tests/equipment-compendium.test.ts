@@ -72,3 +72,19 @@ for (const milestone of [2,4,5,8,10,11,12,14,16,18,19,20]) {
   assert.equal(after.armorPotency,0);
   assert.equal(after.armorResilient,0);
 }
+
+import { detectVaultFundamentalRunes, executeFundamentalRuneTransfer } from '../src/lib/runeTransfer';
+const vaultArmor = {id:'armor',name:'+1 Greater Resilient Breastplate',description:'Once held a major resilient rune',gpValue:3600,originSession:1};
+assert.equal(detectVaultFundamentalRunes(vaultArmor).find(r=>r.kind==='armor_resilient')?.tier,2);
+assert.equal(detectVaultFundamentalRunes({...vaultArmor,name:'Breastplate',description:'Greater resilient rune transferred off'}).length,0);
+const runestone = {...vaultArmor,id:'stone',name:'Runestone (+1 Armor Potency Rune)',gpValue:160};
+assert.equal(detectVaultFundamentalRunes(runestone)[0]?.transferCostGp,0);
+const runeCampaign = {...campaign,roster:[mundane],vaultItems:[runestone],treasuryGp:0};
+const applied = executeFundamentalRuneTransfer(runeCampaign,{mode:'vault_to_armor',vaultItemId:'stone',runeKind:'armor_potency',targetPcId:mundane.id});
+assert.equal(applied.ok,true);
+assert.equal(applied.costGp,0);
+assert.equal(applied.updatedCampaign?.roster[0].armorPotency,1);
+assert.equal(applied.updatedCampaign?.roster[0].ac,mundane.ac+1);
+assert.equal(applied.updatedCampaign?.vaultItems?.[0].sold,true);
+const occupied = executeFundamentalRuneTransfer({...runeCampaign,roster:[{...mundane,armorPotency:1}]},{mode:'vault_to_armor',vaultItemId:'stone',runeKind:'armor_potency',targetPcId:mundane.id});
+assert.equal(occupied.ok,false);
