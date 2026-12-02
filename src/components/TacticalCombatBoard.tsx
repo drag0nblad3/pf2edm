@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1282,7 +1282,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           currentHp: newHp,
           reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
           actionsRemaining: nextActions,
-          conditions: nextConditions,
+          conditions: newHp===0&&c.secondWindRage&&hasCondition(c,'Raging')?addOrUpdateCondition(nextConditions,{name:'Fatigued'}):nextConditions,
+          secondWindRage:newHp===0?false:c.secondWindRage,
           defeated,
         };
       });
@@ -1996,7 +1997,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged ? (!isThrown||isAgile||isFinesse) : isAgile||isFinesse||(/ruffian/i.test(attacker.playerSubclass??'')&&weapon.damageDie<=8);
+    const sneakWeaponOk = sneakAttackWeaponEligible(attacker,weapon,usesTwoHands&&twoHandDie?twoHandDie:weapon.damageDie);
     const sneakDiceUsed=attacker.sneakAttackDice>0&&isOffGuard&&sneakWeaponOk&&!target.hasPrecisionImmunity&&!target.immunities?.includes('precision');
     if (sneakDiceUsed) {
       precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
@@ -5822,7 +5823,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
-        conditionsByPc[c.sourceCharacterId] = c.conditions
+        conditionsByPc[c.sourceCharacterId] = (c.secondWindRage&&hasCondition(c,'Raging')?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions)
           .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
           .map((cond) => ({ name: cond.name, value: cond.value }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
