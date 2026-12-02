@@ -530,3 +530,15 @@ assert.deepEqual(playerClassFeatures('Inventor'),['Overdrive','Explode']);
 assert.deepEqual(playerClassFeatures('Psychic'),['Unleash Psyche']);
 for(const [name,key] of [['Overdrive','overdrive'],['Explode','explode'],['Searing Restoration','searing_restoration'],['Megaton Strike','megaton_strike'],['Unleash Psyche','unleash_psyche'],['Psi Burst','psi_burst'],['Violent Unleash','violent_unleash'],['Defend Summoner','defend_summoner'],['Cackle','cackle']])assert.equal(classifyImportedFeat(name,'Class',1).combatActionKey,key);
 console.log('Inventor resource, Psychic lifecycle and eidolon feat regressions passed.');
+
+import {psiStrikeEffect,endPsychicPsyche} from '../src/lib/specializedClassFeats';
+assert.equal(psiStrikeEffect({...psycheFixture,heldWeaponHands:{}},sword,false),undefined);
+assert.equal(psiStrikeEffect({...psycheFixture,heldWeaponHands:{sword:1}},sword,false)?.durationRounds,1);
+assert.equal(psiStrikeEffect({...unleashed,heldWeaponHands:{sword:1}},sword,true)?.durationRounds,undefined);
+assert.equal(psiStrikeEffect({...unleashed,heldWeaponHands:{sword:1}},sword,true)?.damageType,'mental');
+const recoveredPsyche=endPsychicPsyche({...unleashed,conditions:[...unleashed.conditions,{name:'Psi Strikes',weaponId:sword.id}]});
+assert.equal(recoveredPsyche.conditions.some(c=>c.name==='Unleashed Psyche'||c.name==='Psi Strikes'),false);
+assert.equal(recoveredPsyche.conditions.find(c=>c.name==='Psyche Recovery')?.durationRounds,2);
+assert.equal(recoveredPsyche.conditions.find(c=>c.name==='Stupefied')?.value,1);
+assert.equal(endPsychicPsyche({...unleashed,conditions:[...unleashed.conditions,{name:'Stupefied',value:3,durationRounds:8}]}).conditions.find(c=>c.name==='Stupefied')?.durationRounds,8);
+assert.equal(classifyImportedFeat('Psi Strikes','Class',4).combatActionKey,'psi_strikes');
