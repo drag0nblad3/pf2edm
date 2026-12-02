@@ -213,4 +213,60 @@ assert(confirming.status === 'pending', 'completion fixture starts');
 const completedResume = accepted.resume(confirming.snapshot, { ...response1, windowId: 'confirm', choiceId: null }, 1, random);
 assert(completedResume.status === 'completed' && completedResume.snapshot.state.actions === 2 && completedResume.snapshot.state.hits === 1,
   'decline resumes and completes normal effect once');
+
+let startCalls = 0, effectCalls = 0, laterCalls = 0, laterDraws = 0;
+const laterRandom = { next: () => ++laterDraws / 10 };
+const later = new ActionResolver(registry, { ...ports,
+  onStart: () => { startCalls++; return { status: 'pending', windowId: 'declare', choices: [offer('one')], continuation: null }; },
+  resumeStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
+  resolve: () => { throw Error('legacy effect path must never run with phased execution'); },
+  resolvePhased: (_state, _action, rng) => {
+    effectCalls++;
+    const roll = rng.next();
+    return { status: 'pending', windowId: 'damage', choices: [offer('two')], continuation: { roll },
+      changes: [change('movement-before-damage', 'hits', 1)] };
+  },
+  resumeResolution: (state, _action, continuation, decision, rng) => {
+    laterCalls++;
+    assert(state.actions === 2 && state.hits === 1, 'later phase observes already committed working effects');
+    assert(JSON.stringify(continuation) === '{"roll":0.1}', 'pre-damage roll preserved in continuation');
+    assert(decision.windowId === 'damage' && decision.choiceId === 'choice:two', 'damage window decision routed to correct phase');
+    assert(rng.next() === 0.2, 'subsequent roll is next draw, not replay of prior roll');
+    return { status: 'continue', changes: [change('damage-after-reaction', 'hits', 2)], events: [], trace: [] };
+  },
+});
+const lateRequest = { ...request, id: 'late-phase' };
+const lateStart = later.execute(initial, lateRequest, 0, laterRandom);
+assert(lateStart.status === 'pending' && lateStart.pending.phase === 'start', 'start phase persists');
+const lateFirst = later.resume(lateStart.snapshot, { id: 'late1', transactionId: lateRequest.id, windowId: 'declare', choiceId: null }, 1, laterRandom);
+assert(lateFirst.status === 'pending' && lateFirst.pending.phase === 'resolution', 'start window advances to resolution window');
+assert(lateFirst.pending.workingState.hits === 1 && lateFirst.pending.random.draws.length === 1, 'partial resolution preserved');
+const lateDecision = { id: 'late2', transactionId: lateRequest.id, windowId: 'damage', choiceId: 'choice:two' };
+const lateFinal = later.resume(JSON.parse(JSON.stringify(lateFirst.snapshot)), lateDecision, 2, laterRandom);
+assert(lateFinal.status === 'completed' && lateFinal.snapshot.state.actions === 2 && lateFinal.snapshot.state.hits === 3, 'later window finishes once');
+assert(Number(startCalls) === 1 && Number(effectCalls) === 1 && Number(laterCalls) === 1 && Number(laterDraws) === 2, 'no repeated start/effect/roll');
+assert(later.resume(lateFinal.snapshot, lateDecision, 2, laterRandom).status === 'replayed' && Number(laterCalls) === 1, 'later-phase response replay');
+const lateDisruption = new ActionResolver(registry, { ...ports,
+  resolvePhased: () => ({ status: 'pending', windowId: 'mid-move', choices: [offer('one')], continuation: null,
+    changes: [change('first-square', 'hits', 1)] }),
+  resumeResolution: () => ({ status: 'disrupted', changes: [change('interrupt', 'disruptions', 1)], events: [], trace: [] }),
+});
+const moving = lateDisruption.execute(initial, lateRequest, 0, random);
+assert(moving.status === 'pending' && moving.pending.phase === 'resolution', 'direct mid-effect suspension');
+const stopped = lateDisruption.resume(moving.snapshot, { id: 'stop', transactionId: lateRequest.id, windowId: 'mid-move', choiceId: 'choice:one' }, 1, random);
+assert(stopped.status === 'disrupted' && stopped.snapshot.state.actions === 2 && stopped.snapshot.state.hits === 1 && stopped.snapshot.state.disruptions === 1,
+  'mid-effect disruption preserves prior effects without completing the rest');
+
+const scoped = new ActionResolver(registry, { ...ports,
+  contextForRoll: (state, d, r, scope) => ({ ...ports.context(state, d, r), facts: { subject: scope.subjectId }, options: ['subject:' + scope.subjectId] }),
+  contribute: (_state, _definition, ctx) => ({ modifiers: ctx.roll?.subjectId === 'b' ? [modifier] : [] }),
+});
+const multiTargetRequest = { ...request, targetIds: ['b', 'c'] };
+const saveB = scoped.collectForRoll(initial.state, multiTargetRequest, { id: 'save-b', kind: 'save', selector: 'reflex', subjectId: 'b', opposingId: 'a' });
+const saveC = scoped.collectForRoll(initial.state, multiTargetRequest, { id: 'save-c', kind: 'save', selector: 'reflex', subjectId: 'c', opposingId: 'a' });
+assert(saveB.context.actorId === 'a' && saveB.context.roll?.subjectId === 'b' && saveB.modifiers.length === 1, 'save subject distinct from root actor');
+assert(saveC.context.facts.subject === 'c' && saveC.modifiers.length === 0 && !saveC.context.options.includes('subject:b'), 'fresh roll context prevents target leakage');
+let absentProvider = false;
+try { resolver.collectForRoll(initial.state, request, { id: 'roll', kind: 'save', selector: 'reflex', subjectId: 'b' }); } catch { absentProvider = true; }
+assert(absentProvider, 'missing roll provider fails explicitly');
 console.log('Rules core fixture checks passed');
