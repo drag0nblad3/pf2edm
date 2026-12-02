@@ -6,8 +6,10 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  BookOpen,
   Clock,
   Coins,
+  Feather,
   Compass,
   Copy,
   Heart,
@@ -24,8 +26,11 @@ import {
   CharacterSheet,
   CompletedSessionRecord,
   ConsumableItem,
+  CharacterNote,
   ConversationScene,
   DebriefScene,
+  DialogueOption,
+  DowntimeScene,
   ExplorationActivity,
   ExplorationScene,
   HubLead,
@@ -34,6 +39,8 @@ import {
   SessionCompletionExtras,
   SessionModule,
   SkillKey,
+  StoryChoiceRecord,
+  StoryChoiceSpec,
 } from '../types/pf2e';
 import {
   degreeLabel,
@@ -44,6 +51,7 @@ import {
   rollD20,
   rollFormula,
   rollSecretCheck,
+  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { InfluenceSubsystem } from './InfluenceSubsystem';
@@ -55,6 +63,18 @@ import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
+import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
+import {
+  buildChoiceNote,
+  buildChoiceRecord,
+  choiceFlag,
+  describeFlagGate,
+  isChoiceDecided,
+  meetsFlagGate,
+  selectReflectionQuestion,
+} from '../lib/storyChoices';
+import { DowntimeSceneView, DowntimeProgress } from './DowntimeSceneView';
+import { ChoiceChronicle } from './ChoiceChronicle';
 
 interface XpLedgerEntry {
   id: string;
@@ -83,6 +103,8 @@ interface ConvLogEntry {
   npcId?: string;
   text: string;
   isSecret?: boolean;
+  /** Raw secret roll + DC (DM Mode only) */
+  gmDetail?: string;
   isNarrator?: boolean;
   isPc?: boolean;
   hubPrompt?: string;
@@ -168,6 +190,10 @@ interface SavedSessionProgress {
   xpLedger?: XpLedgerEntry[];
   goldPurseGp?: number;
   purchasedConsumablesByPc?: Record<string, ConsumableItem[]>;
+  storyChoices?: StoryChoiceRecord[];
+  sessionNotes?: CharacterNote[];
+  reflectionAnswers?: Record<string, string>;
+  downtimeProgress?: DowntimeProgress;
 }
 
 function sessionProgressKey(campaignId: string, sessionId: string): string {
@@ -300,6 +326,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 }) => {
   const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
+  const { dmMode } = useDmMode();
 
   const [currentNodeId, setCurrentNodeId] = useState<string>(
     () => savedProgress?.currentNodeId ?? session.startNodeId
@@ -345,6 +372,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
     () => savedProgress?.hotspotResults ?? {}
   );
+  // Behind-the-screen roll details for secret hotspot checks (DM Mode only, not saved)
+  const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
     () => savedProgress?.discoveredMarkerIds ?? []
   );
@@ -431,6 +460,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   );
   const convLogEndRef = useRef<HTMLDivElement | null>(null);
 
+  // Role-play choices, downtime moments and end-of-session reflection
+  const [storyChoices, setStoryChoices] = useState<StoryChoiceRecord[]>(
+    () => savedProgress?.storyChoices ?? []
+  );
+  const [sessionNotes, setSessionNotes] = useState<CharacterNote[]>(
+    () => savedProgress?.sessionNotes ?? []
+  );
+  const [reflectionAnswers, setReflectionAnswers] = useState<Record<string, string>>(
+    () => savedProgress?.reflectionAnswers ?? {}
+  );
+  const [downtimeProgress, setDowntimeProgress] = useState<DowntimeProgress>(
+    () => savedProgress?.downtimeProgress ?? {}
+  );
+
   // Collapsible UI Sections (compact defaults to reduce scrolling)
   const [showSquadDossier, setShowSquadDossier] = useState(false);
   const [showExplorationBar, setShowExplorationBar] = useState(false);
@@ -466,6 +509,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xpLedger,
         goldPurseGp,
         purchasedConsumablesByPc,
+        storyChoices,
+        sessionNotes,
+        reflectionAnswers,
+        downtimeProgress,
       };
       localStorage.setItem(sessionProgressKey(campaign.id, session.id), JSON.stringify(payload));
     } catch {
@@ -495,6 +542,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     xpLedger,
     goldPurseGp,
     purchasedConsumablesByPc,
+    storyChoices,
+    sessionNotes,
+    reflectionAnswers,
+    downtimeProgress,
   ]);
 
   const handleRestartSession = () => {
@@ -522,6 +573,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setConvTranscript(startNode?.type === 'conversation' ? buildInitialConvLog(startNode) : []);
     setConvCompleted(false);
     setAskedOptionIds([]);
+    setStoryChoices([]);
+    setSessionNotes([]);
+    setReflectionAnswers({});
+    setDowntimeProgress({});
     setShowRecoveryBar(false);
     setConfirmRestart(false);
   };
@@ -643,7 +698,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 10,
         category: 'accomplishment',
       });
-    } else if (currentNodeId === 'node-victory-parley' && targetId === 'node-debrief') {
+    } else if (currentNodeId === 'node-victory-parley' && targetId !== 'node-victory-parley') {
       awardXp({
         id: 'xp-milestone-core-secured',
         label: 'Resonance Core Secured & Factor Captured (Moderate)',
@@ -658,7 +713,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           xp: 30,
           category: 'accomplishment',
         });
-      } else if (target.type === 'debrief' && currentNode.type !== 'combat') {
+      } else if (target.type === 'debrief' && currentNode.type !== 'combat' && currentNode.type !== 'downtime') {
         awardXp({
           id: `xp-climax-resolve-${currentNode.id}`,
           label: `${currentNode.title} (Moderate)`,
@@ -687,6 +742,35 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (seeds.length > 0) {
       setNoticedSeeds((prev) => Array.from(new Set([...prev, ...seeds])));
     }
+  };
+
+  /** Choices made this session plus every earlier one, for gating and "already decided" checks. */
+  const allKnownChoices: StoryChoiceRecord[] = [...(campaign.choiceLog ?? []), ...storyChoices];
+
+  const recordStoryChoice = (
+    spec: StoryChoiceSpec,
+    actor: CharacterSheet | undefined,
+    sceneTitle: string,
+    source?: string,
+    noteKind: CharacterNote['kind'] = 'choice'
+  ): StoryChoiceRecord | null => {
+    if (isChoiceDecided(spec, allKnownChoices, actor?.id)) return null;
+    const record = buildChoiceRecord(spec, { session, nodeId: currentNodeId, sceneTitle, actor });
+    setStoryChoices((prev) => [...prev, record]);
+    addFlagsAndSeeds([choiceFlag(spec.id, spec.value)], []);
+    const note = buildChoiceNote(spec, record, noteKind, source);
+    if (note) setSessionNotes((prev) => [...prev, note]);
+    return record;
+  };
+
+  /** Option visibility: flag gates and already-decided choices. */
+  const optionAvailability = (
+    opt: Pick<DialogueOption, 'choice' | 'requiresFlag' | 'requiresAllFlags' | 'requiresAnyFlag' | 'hiddenIfAnyFlag'>,
+    actor?: CharacterSheet
+  ): 'open' | 'gated' | 'decided' => {
+    if (!meetsFlagGate(opt, sessionFlags)) return 'gated';
+    if (opt.choice && isChoiceDecided(opt.choice, allKnownChoices, actor?.id)) return 'decided';
+    return 'open';
   };
 
   const handleGrantExplorationExtras = (payload: {
@@ -744,7 +828,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (hs.skill && hs.dc) {
       const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
       if (hs.isSecret) {
-        const { degree } = rollSecretCheck(mod, hs.dc);
+        const secretRoll = rollSecretCheck(mod, hs.dc);
+        const { degree } = secretRoll;
+        const gmLine = `${actor.name} · ${hs.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
+        }`;
+        setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
         succeeded = degree === 'success' || degree === 'criticalSuccess';
         resultText =
           (degree === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -807,11 +896,16 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let text = opt.outcomes.success;
     let succeeded = true;
     const secret = Boolean(opt.isSecret);
+    let gmDetail: string | undefined;
 
     if (opt.skill && opt.dc) {
       const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
       if (opt.isSecret) {
-        const { degree } = rollSecretCheck(mod, opt.dc);
+        const secretRoll = rollSecretCheck(mod, opt.dc);
+        const { degree } = secretRoll;
+        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
+        }`;
         succeeded = degree === 'success' || degree === 'criticalSuccess';
         text =
           (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
@@ -831,6 +925,13 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           opt.outcomes.success;
         text = `[${actor.name}: ${opt.skill} ${nat + mod} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
       }
+    }
+
+    if (opt.choice) {
+      // A party decision only gets a named speaker when the player picked one (or a skill picked one).
+      const voicedBy =
+        (opt.choice.scope ?? 'party') === 'party' && isAutoBest && !opt.skill ? undefined : actor;
+      recordStoryChoice(opt.choice, voicedBy, scene.title, turn.speakerName);
     }
 
     if (succeeded) {
@@ -853,6 +954,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         npcId: secret ? undefined : scene.npcId,
         text,
         isSecret: secret,
+        gmDetail,
       },
     ];
 
@@ -874,6 +976,24 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
     setConvTranscript((prev) => [...prev, ...nextEntries]);
   };
+
+  // ---------- End-of-Session Reflection ----------
+  const reflection = selectReflectionQuestion(session, sessionFlags, storyChoices);
+
+  const buildReflectionNotes = (): CharacterNote[] =>
+    party
+      .filter((pc) => reflectionAnswers[pc.id]?.trim())
+      .map((pc) => ({
+        id: `note-reflection-${session.id}-${pc.id}`,
+        characterId: pc.id,
+        characterName: pc.name,
+        sessionNumber: session.sessionNumber,
+        kind: 'reflection' as const,
+        prompt: reflection.question,
+        text: reflectionAnswers[pc.id].trim(),
+        source: session.title,
+        createdAt: new Date().toISOString(),
+      }));
 
   // ---------- Build Debrief Record & Per-Character Changes ----------
   const buildCompletedRecord = (debrief: DebriefScene): CompletedSessionRecord => {
@@ -941,6 +1061,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       adjudicationNotes,
       chronicleSummary: debrief.baseSummary,
       perCharacterDeltas,
+      storyChoices,
+      reflectionQuestion: reflection.question,
     };
   };
 
@@ -1439,8 +1561,13 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 onSelectPc={setSelectedPcId}
                 hotspots={currentNode.hotspots}
                 hotspotResults={hotspotResults}
+                hotspotGmDetails={hotspotGmDetails}
                 onInspectHotspot={(hsId) => handleInspectHotspot(currentNode, hsId)}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                storyChoices={allKnownChoices}
+                onRecordChoice={(spec, actor, sourceName) =>
+                  recordStoryChoice(spec, actor, currentNode.title, sourceName)
+                }
                 resolveNpcPortrait={resolveNpcPortrait}
                 onNavigateNode={navigateToNode}
                 climaxLockedReason={lockReason}
@@ -1585,6 +1712,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                         subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
                         badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
                         accent: res ? 'green' : 'gold',
+                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${hs.dc ?? '—'}`, dmOnly: true }] : undefined,
                         sections: [
                           { heading: 'Description', body: hs.description },
                           ...(res ? [{ heading: 'Findings', body: res }] : []),
@@ -1606,12 +1734,18 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             {hs.skill
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
                               : 'Inspect'}
+                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {hs.dc}]</span>}
                           </button>
                         )}
                       </div>
                       {res && (
                         <div className="text-xs text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded p-2 leading-relaxed">
                           {res}
+                        </div>
+                      )}
+                      {dmMode && hotspotGmDetails[hs.id] && (
+                        <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                          <DmTag /> {hotspotGmDetails[hs.id]}
                         </div>
                       )}
                     </div>
@@ -1714,6 +1848,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 selectedPcId={selectedPcId}
                 onSelectPc={setSelectedPcId}
                 onGrantFlagsSeedsLoot={handleGrantExplorationExtras}
+                storyChoices={allKnownChoices}
+                onRecordChoice={(spec, actor, sourceName) =>
+                  recordStoryChoice(spec, actor, currentNode.title, sourceName)
+                }
                 resolveNpcPortrait={resolveNpcPortrait}
                 hubLeads={currentNode.leads}
                 visitedLeadIds={visitedLeadIds}
@@ -1932,6 +2070,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     <p className="text-xs md:text-sm leading-relaxed whitespace-pre-line">
                       {entry.text}
                     </p>
+                    {dmMode && entry.gmDetail && (
+                      <p className={`text-[11px] not-italic ${DM_DIM_TEXT_CLASS}`}>
+                        <DmTag /> {entry.gmDetail}
+                      </p>
+                    )}
                     {entry.hubPrompt && (
                       <p className="text-xs text-[#E5B85C]/90 italic pt-0.5">{entry.hubPrompt}</p>
                     )}
@@ -1946,8 +2089,16 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           <div className="shrink-0 max-h-[48%] overflow-y-auto p-2.5 sm:p-3.5 space-y-2 bg-[#151923]">
             {(() => {
               const activeTurn = !convCompleted && convTurnId ? currentNode.turns[convTurnId] : null;
-              const remainingOptions = activeTurn
+              const unaskedOptions = activeTurn
                 ? activeTurn.options.filter((opt) => !askedOptionIds.includes(opt.id))
+                : [];
+              const remainingOptions = unaskedOptions.filter(
+                (opt) => optionAvailability(opt, resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword)) === 'open'
+              );
+              const gatedOptions = dmMode
+                ? unaskedOptions.filter(
+                    (opt) => optionAvailability(opt, resolveSkillActor(opt.skill, opt.requiresTraitOrBgKeyword)) === 'gated'
+                  )
                 : [];
 
               if (activeTurn && remainingOptions.length > 0) {
@@ -2008,6 +2159,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                                   ? [
                                       { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
+                                      ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
                                   : [{ label: 'Check', value: 'No roll required' }]),
                               ],
@@ -2051,6 +2203,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                                 </span>
                               )}
                               <span>{opt.label}</span>
+                              {opt.choice && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
+                                  title="A role-play decision. The chronicle remembers it."
+                                >
+                                  <Feather className="w-2.5 h-2.5" />
+                                  Choice
+                                </span>
+                              )}
                               {bgMatch && (
                                 <span className="text-[11px] text-[#E5B85C]">· {actor?.name} Tie</span>
                               )}
@@ -2059,11 +2220,26 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest && actor ? `${actor.name} · ` : ''}
                                 {opt.isSecret ? `${opt.skill} (${formatMod(mod)})` : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {dmMode && opt.isSecret && (
+                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                )}
                               </span>
                             )}
                           </button>
                         );
                       })}
+                      {gatedOptions.map((opt) => (
+                        <div
+                          key={opt.id}
+                          className={`${DM_DIM_CLASS} px-3 py-2 text-xs text-[#DDD6FE] flex items-start gap-1.5`}
+                        >
+                          <DmTag label="Locked" className="mt-[1px]" />
+                          <div className="min-w-0">
+                            <div className="font-semibold">{opt.label}</div>
+                            <div className="text-[11px] opacity-80">{describeFlagGate(opt)}</div>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </>
                 );
@@ -2240,6 +2416,33 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         </SceneErrorBoundary>
       )}
 
+      {/* ==================== NODE TYPE: DOWNTIME (NPC VIGNETTES) ==================== */}
+      {currentNode.type === 'downtime' && (
+        <SceneErrorBoundary sceneKey={currentNode.id} onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}>
+          <DowntimeSceneView
+            scene={currentNode as DowntimeScene}
+            sessionNumber={session.sessionNumber}
+            party={party}
+            sessionFlags={sessionFlags}
+            storyChoices={allKnownChoices}
+            progress={downtimeProgress}
+            onProgressChange={setDowntimeProgress}
+            onRecordChoice={(spec, actor, source) =>
+              recordStoryChoice(spec, actor, currentNode.title, source, 'downtime')
+            }
+            onSetFlag={(flag) => addFlagsAndSeeds([flag], [])}
+            onAddNote={(note) =>
+              setSessionNotes((prev) => [...prev.filter((n) => n.id !== note.id), note])
+            }
+            resolveNpcPortrait={resolveNpcPortrait}
+            onContinue={() => navigateToNode(currentNode.nextNodeId)}
+            continueLabel={
+              currentNode.nextLabel ?? `Continue to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`
+            }
+          />
+        </SceneErrorBoundary>
+      )}
+
       {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
       {currentNode.type === 'debrief' && (() => {
         const record = buildCompletedRecord(currentNode);
@@ -2250,6 +2453,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             foreshadowingLedger: campaign.foreshadowingLedger.map((s) =>
               noticedSeeds.includes(s.id) ? { ...s, status: 'noticed' } : s
             ),
+            choiceLog: [...(campaign.choiceLog ?? []), ...storyChoices],
+            characterNotes: [...(campaign.characterNotes ?? []), ...sessionNotes, ...buildReflectionNotes()],
           },
           record
         );
@@ -2380,6 +2585,56 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </div>
             </div>
 
+            {/* Role-Play Choices This Session */}
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2.5">
+              <h3 className="font-display text-sm font-bold text-[#E5B85C] flex items-center gap-1.5">
+                <Feather className="w-4 h-4 shrink-0" />
+                <span>Choices the Chronicle Remembers</span>
+              </h3>
+              <p className="text-xs text-[#9CA3AF]">
+                These decisions carry into later chapters. People you helped, crossed, or confided in will remember.
+              </p>
+              <ChoiceChronicle records={storyChoices} emptyText="No role-play choices were made this session." />
+            </div>
+
+            {/* End-of-Session Reflection */}
+            <div className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/35 p-4 space-y-3">
+              <div className="space-y-1">
+                <h3 className="font-display text-sm font-bold text-[#8FD9AE] flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span>End-of-Session Reflection</span>
+                </h3>
+                <p className="text-sm md:text-base text-[#F3F4F6] leading-relaxed">{reflection.question}</p>
+                <p className="text-xs text-[#9CA3AF]">
+                  Answer in each character's voice. Answers are saved to their journal and shape how future chapters treat them.
+                </p>
+                <DmOnly>
+                  {reflection.reason}
+                  {reflection.dmNote ? ` ${reflection.dmNote}` : ''}
+                </DmOnly>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {party.map((pc) => (
+                  <label key={pc.id} className="block rounded-lg bg-[#11141B] border border-white/10 p-2.5 space-y-1.5">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-[#E5B85C]">
+                      {renderAvatar(pc.portraitUrl, pc.name, pc.portraitColor, 'w-6 h-6 rounded-full shrink-0')}
+                      {pc.name}
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={reflectionAnswers[pc.id] ?? ''}
+                      onChange={(e) => setReflectionAnswers((prev) => ({ ...prev, [pc.id]: e.target.value }))}
+                      placeholder={`How does ${pc.name} answer?`}
+                      className="w-full px-2.5 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]"
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#9CA3AF] tabular-nums">
+                {party.filter((pc) => reflectionAnswers[pc.id]?.trim()).length} of {party.length} answered. Blank answers are skipped.
+              </p>
+            </div>
+
             {/* Copy Chat Handoff Packet & Finish */}
             <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
               <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
@@ -2412,6 +2667,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                         lootFound,
                         purchasedConsumablesByPc,
                         consumablesUsedByPc,
+                        storyChoices,
+                        characterNotes: [...sessionNotes, ...buildReflectionNotes()],
                       }
                     );
                   }}
