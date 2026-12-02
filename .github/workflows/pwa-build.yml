@@ -13,7 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      WAYFINDER_BASE: /pf2edm/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +26,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Type check
         run: bun run lint
+      - name: Test backup, synchronization and adjudication
+        run: bun test tests/standalone.test.ts
       - name: Build PWA
         run: bun run build
       - name: Check installability assets
@@ -34,28 +38,44 @@ jobs:
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const manifest = JSON.parse(fs.readFileSync('dist/manifest.webmanifest', 'utf8'));
-          if (manifest.display !== 'standalone') throw new Error('Standalone display required');
+          if (manifest.display !== 'standalone' || manifest.start_url !== '/pf2edm/' || manifest.scope !== '/pf2edm/') throw new Error('Incorrect app display or repository scope');
           for (const icon of manifest.icons ?? []) {
-            const file = 'dist/' + icon.src.replace(/^\//, '');
+            const file = 'dist/' + icon.src.replace(/^\/pf2edm\//, '').replace(/^\//, '');
             if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
           }
           if (!manifest.icons?.some(i => i.sizes.includes('192x192')) || !manifest.icons?.some(i => i.sizes.includes('512x512'))) throw new Error('Required PWA icons missing');
           JS
-      - name: Smoke test production server
+      - name: Browser offline smoke test
         run: |
-          NODE_ENV=production PORT=3000 bun run start > /tmp/wayfinder-server.log 2>&1 &
+          bun add --no-save playwright
+          bunx playwright install --with-deps chromium
+          mkdir -p /tmp/wayfinder-site
+          ln -s "$PWD/dist" /tmp/wayfinder-site/pf2edm
+          python3 -m http.server 8765 --directory /tmp/wayfinder-site >/tmp/wayfinder-http.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://localhost:3000/api/health; then break; fi
-            sleep 1
-          done
-          curl -fsS http://localhost:3000/api/health
-          curl -fsS http://localhost:3000/manifest.webmanifest > /dev/null
-          curl -fsS http://localhost:3000/sw.js > /dev/null
+          node scripts/check-pwa.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: wayfinder-chronicle-pwa
           path: dist/
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

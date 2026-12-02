@@ -1,3 +1,4 @@
+import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
   CampaignActPlan,
@@ -1015,5 +1016,5 @@ export function parseCampaignBackupJson(rawText: string): CampaignState {
     throw new Error('File is not a valid Wayfinder Chronicle campaign backup (.json).');
   }
 
-  return migrateCampaignState(candidate);
+  return migrateCampaignState(validateBackupCampaign(candidate));
 }
