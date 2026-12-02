@@ -105,7 +105,7 @@ import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '..
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
-import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie } from '../lib/ancestryFeats';
+import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -2154,6 +2154,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
     });
 
+    const bloodyFormula=bloodyBlowsFormula(attacker.feats,weapon,isCrit);
+    if(bloodyFormula){
+      setCombatants(prev=>prev.map(c=>c.id===target.id&&!c.defeated?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Persistent Damage',damageFormula:bloodyFormula,damageType:'bleed',sourceId:attacker.id})}:c));
+      pushLog({actorName:attacker.name,side:attacker.side,action:'Bloody Blows',detail:target.name+' takes 1d4 persistent bleed damage.'});
+    }
     if(isCrit&&isSeedpod(attacker.feats,weapon)){
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Seedpod Snare',value:10,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start',sourceId:attacker.id})}:c));
       pushLog({actorName:attacker.name,side:attacker.side,action:'Seedpod',detail:target.name+' takes a -10-foot circumstance Speed penalty until the start of '+attacker.name+"'s next turn."});
@@ -2318,7 +2323,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const ath = getEffectiveSkill(activeCombatant,'athletics')+ancestryClimbBonus(activeCombatant.heritage);
       const nat = rollWithAncestryLuck(activeCombatant,ath,15,'skill',undefined,'athletics');
       const rolledDegree=evaluateDegreeOfSuccess(nat,nat+ath,15);
-      const deg=hasAncestryFeat(activeCombatant.feats,'Sure Feet')&&rolledDegree==='success'?'criticalSuccess':ancestryClimbDegree(activeCombatant.heritage,rolledDegree);
+      const deg=ancestryClimbDegree(activeCombatant.heritage,ancestryMobilityDegree(activeCombatant.feats,rolledDegree,'climb'));
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -4765,7 +4770,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
         const flat = rollD20();
-        const recoveryDC=persistentRecoveryDC(unit.heritage??party.find(pc=>pc.id===unit.sourceCharacterId)?.heritage,pType);
+        const recoveryDC=persistentRecoveryDC(unit.heritage??party.find(pc=>pc.id===unit.sourceCharacterId)?.heritage,pType,unit.feats);
         const recovered = flat >= recoveryDC;
         if (recovered) {
           setCombatants((prev) =>
@@ -4955,7 +4960,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const heritage=party.find(pc=>pc.id===activeCombatant.sourceCharacterId)?.heritage;
+    const heritage=activeCombatant.heritage??party.find(pc=>pc.id===activeCombatant.sourceCharacterId)?.heritage;
     const dc = recoveryCheckDC(dyingVal,activeCombatant.feats,heritage);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
