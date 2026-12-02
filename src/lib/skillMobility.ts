@@ -66,3 +66,33 @@ export function jumpFallback(actor: Combatant, x: number, y: number, cells: Map<
   }
   return undefined;
 }
+
+/** Remaster Climb: 5 ft on success, +5 ft per 20 ft of land Speed above 20,
+ * and another 5 ft on critical success. */
+export function climbDistance(actor: Combatant, degree: DegreeOfSuccess): number {
+  if(degree==='failure'||degree==='criticalFailure')return 0;
+  return 5+Math.max(0,Math.floor((jumpSpeed(actor)-20)/20))*5+(degree==='criticalSuccess'?5:0);
+}
+export function combatClimber(actor: Combatant): boolean {
+  return (actor.skillRanks?.athletics??0)>=2 && !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='combat climber');
+}
+export function canClimbWithHands(actor: Combatant): boolean {
+  return actor.freeHands===undefined||actor.freeHands>=(combatClimber(actor)?1:2);
+}
+export function climbCells(actor: Combatant, distance: number, width: number,height: number,tiles: Map<string,GridTile>, combatants: Combatant[]): Map<string,{cost:number;dropFt?:number}> {
+  const result=new Map<string,{cost:number;dropFt?:number}>();
+  if(distance<=0||!canClimbWithHands(actor)||actor.defeated||actor.conditions.some(c=>['Prone','Grabbed','Restrained','Immobilized','Unconscious','Paralyzed','Petrified','Dying'].includes(c.name)))return result;
+  const key=(x:number,y:number)=>`${x},${y}`;
+  const occupied=new Set(combatants.filter(c=>!c.defeated&&c.id!==actor.id).map(c=>key(c.x,c.y)));
+  // A Climb crosses a single represented incline/ledge, not an arbitrary chain of walkable squares.
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    if(!dx&&!dy)continue;
+    const x=actor.x+dx,y=actor.y+dy,k=key(x,y),tile=tiles.get(k);
+    if(x<0||y<0||x>=width||y>=height||tile?.terrain==='wall'||tile?.terrain==='water'||occupied.has(k))continue;
+    if(dx&&dy&&(tiles.get(key(x-dx,y))?.terrain==='wall'||tiles.get(key(x,y-dy))?.terrain==='wall'))continue;
+    const rise=Math.abs((tile?.elevationFt??0)-actor.zFt);
+    if(rise===0||Math.max(5,rise)>distance)continue;
+    result.set(k,{cost:Math.max(5,rise)});
+  }
+  return result;
+}
