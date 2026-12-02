@@ -14,7 +14,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[]){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  let total=0;
@@ -25,7 +25,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   if(immune){immunities.push(immune);continue;}
   if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
   if(amount<=0)continue;
-  const weak=(target.weaknesses??[]).filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
+  const weak=[...(target.weaknesses??[]),...temporaryWeakness].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(weak){amount+=weak.value;weaknesses.push(weak);}
   const res=(target.resistances??[]).filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}

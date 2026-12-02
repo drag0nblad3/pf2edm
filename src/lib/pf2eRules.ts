@@ -367,6 +367,8 @@ export function applySubtierTemplate(
     return {
       ...ab,
       dc: nextDc,
+      spellAttackBonus:typeof ab.spellAttackBonus==='number'?ab.spellAttackBonus+delta:undefined,
+      spell:ab.spell?{...ab.spell,damageFormula:ab.spell.damageFormula?adjustDamageFormula(ab.spell.damageFormula,delta):undefined}:undefined,
       damageFormula: nextDmg,
       description: nextDesc,
     };

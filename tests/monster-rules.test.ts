@@ -15,3 +15,8 @@ assert.equal(followupAbility(c,target,w),'knockdown');
 assert.equal(followupAbility({...c,lastStrikeHit:undefined},target,w),undefined);
 assert.equal(followupAbility(c,{...target,conditions:[{name:'Prone'}]},w),undefined);
 console.log('Published monster features passed.');
+
+import {publishedEnemyCantrip} from '../src/lib/monsterSpells';
+const adept=enemy('Adept');assert.ok(adept.abilities.some(a=>a.name==='Daze'&&a.type==='spell'&&a.dc===15));
+assert.equal(publishedEnemyCantrip('Daze',1,['Manual spellcasting: Arcane (DC 16, attack 8).','Manual spellcasting: Occult (DC 15, attack 7).']),undefined);
+assert.equal(publishedEnemyCantrip('Fireball',5,['Manual spellcasting: Arcane (DC 21, attack 11).']),undefined);

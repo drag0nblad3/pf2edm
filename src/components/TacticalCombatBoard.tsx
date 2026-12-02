@@ -3081,6 +3081,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (deg === 'success' || deg === 'criticalSuccess') {
         const dmg = rollFormula(spell.damageFormula ?? '2d6').total * (deg === 'criticalSuccess' ? 2 : 1);
         applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name);
+        if(lowerSpellName==='hydraulic push'){
+          let x=primaryTarget.x,y=primaryTarget.y;
+          const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
+          for(let i=0;i<(deg==='criticalSuccess'?2:1);i++){
+            const nx=x+dx,ny=y+dy;
+            if(nx<0||ny<0||nx>=encounter.gridWidth||ny>=encounter.gridHeight||tileMap.get(tileKey(nx,ny))?.terrain==='wall'||combatants.some(c=>c.id!==primaryTarget.id&&!c.defeated&&c.x===nx&&c.y===ny))break;
+            x=nx;y=ny;
+          }
+          if(x!==primaryTarget.x||y!==primaryTarget.y){
+            const zFt=getTileElevationFt(x,y,tileMap),drop=primaryTarget.zFt-zFt;
+            triggerUnitSlide([primaryTarget.id],primaryTarget.x,primaryTarget.y,x,y,primaryTarget.side);
+            setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:drop>=5?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
+            if(drop>=5)applyDamageToCombatant(primaryTarget.id,calculateFallingDamage(drop,primaryTarget.hasCatFall,primaryTarget.skillRanks?.acrobatics??0),'bludgeoning',false,'Hydraulic Push fall');
+          }
+        }
         if (deg === 'criticalSuccess' && spell.persistentDamage) {
           setCombatants((prev) =>
             prev.map((c) =>
@@ -5239,6 +5254,48 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               observedAbilities: Array.from(new Set([...intel.observedAbilities, ab.name])),
             }))
           );
+          if(ab.type==='spell'&&ab.spell){
+            const spell=ab.spell;
+            const target=combatants.find(c=>c.id===decision.targetId);
+            if(!target)return;
+            const manipulate=spell.traits?.includes('manipulate');
+            if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name);
+            if(manipulate&&hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:'Grabbed flat check failed.'});return;}
+            const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
+            const base=rollFormula(spell.damageFormula??'0').total;
+            const notes:string[]=[];
+            if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
+            for(const pc of candidates){
+              if(pc.immunities?.includes('mental')&&spell.traits?.includes('mental')){notes.push(pc.name+' immune');continue;}
+              const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
+              if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
+              const nat=rollD20();
+              const save=spell.saveType??'will';
+              let deg:DegreeOfSuccess;
+              let damage:number;
+              if(spell.isSpellAttack){
+                const mod=(ab.spellAttackBonus??0)+computeMAP(activeCombatant.attacksThisTurn)-statusPenalty(activeCombatant,'attack-spell')+statusBonus(activeCombatant,'attack');
+                deg=evaluateDegreeOfSuccess(nat,nat+mod,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac);
+                damage=deg==='criticalSuccess'?base*2:deg==='success'?base:0;
+              }else{
+                const mental=spell.traits?.includes('mental');
+                deg=applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(pc,save)+(mental?getConditionValue(pc,'Soothe'):0),(ab.dc??0)-statusPenalty(activeCombatant,'spell-dc')));
+                damage=basicDamage(base,deg);
+              }
+              const persistent=spell.isSpellAttack&&deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+              if(damage>0||persistent)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{persistent});
+              if(!spell.isSpellAttack&&deg==='criticalFailure')setCombatants(prev=>prev.map(c=>{
+                if(c.id!==pc.id)return c;
+                if(spell.name.toLowerCase()==='frostbite')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frostbite Weakness',value:Math.max(1,Math.ceil(activeCombatant.level/2)),durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})};
+                if(spell.conditionApplied)return {...c,conditions:addOrUpdateCondition(c.conditions,{...spell.conditionApplied,expiresOnId:spell.name.toLowerCase()==='void warp'?activeCombatant.id:undefined})};
+                return c;
+              }));
+              notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
+            }
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
+            showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
+            return;
+          }
           if (ab.type === 'aoe') {
             const centerTarget = decision.targetId ? combatants.find((c) => c.id === decision.targetId) : null;
             const shape = ab.areaShape ?? ((ab.rangeFt ?? 0) > (ab.areaRadiusFt ?? 15) ? 'burst' : 'emanation');
