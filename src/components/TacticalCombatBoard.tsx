@@ -124,6 +124,7 @@ import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidan
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { impulseProfiles, impulseEligible, impulseKey, oceanBalmResistance, persistentBasicMultiplier, blastInfusions, blastInfusionProfile, blastStrengthDamage, infusedBlastTypes, infusionMode } from '../lib/kineticImpulses';
+import { overdriveOutcome, unstableOutcome, innovationDamageType, explodeDice, restorationDice, innovationWeapon, psycheAvailable, psychicSpellDamage, eidolonBleed } from '../lib/specializedClassFeats';
 import type { BlastInfusion } from '../lib/kineticImpulses';
 import type { Spellshape } from '../lib/classFeatCombat';
 import { lookupTactic, lookupCompendiumSpell } from '../lib/pf2eRulesCompendium';
@@ -471,6 +472,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [sharedStratagemChoice,setSharedStratagemChoice]=useState<{actorId:string;targetId:string}|null>(null);
   const [brutishShoveChoice,setBrutishShoveChoice]=useState<{actorId:string;targetId:string;feet:number}|null>(null);
   const [doubleShotChoice,setDoubleShotChoice]=useState<{actorId:string;firstId:string;weaponId:string}|null>(null);
+  const [specialFeatChoice,setSpecialFeatChoice]=useState<{actorId:string;key:'restoration'|'megaton'|'cackle'|'psi_burst';targetId?:string}|null>(null);
   const [impulseChoice,setImpulseChoice]=useState<{actorId:string;key:string}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null;infusion?:BlastInfusion;choosingInfusion?:boolean}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
@@ -1439,7 +1441,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const spendActions = (actorId: string, cost: number, addAttacks = 0, kind:PlayerActionKind='ordinary',preserveSpellshape=false) => {
     if(cost>0&&!preserveSpellshape&&actorId===activeCombatant?.id)setSpellshape(null);
-    if(cost>0&&actorId===activeCombatant?.id){setBrutishShoveChoice(null);setSharedStratagemChoice(null);setBlastChoice(null);setImpulseChoice(null);}
+    if(cost>0&&actorId===activeCombatant?.id){setBrutishShoveChoice(null);setSharedStratagemChoice(null);setBlastChoice(null);setImpulseChoice(null);setSpecialFeatChoice(null);}
     setCombatants((prev) => {
       const actor = prev.find((c) => c.id === actorId);
       if (!actor) return prev;
@@ -1460,6 +1462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       return prev.map((c) => {
         let next = c;
+        if(c.id===actorId&&cost>0)next={...next,justUnleashed:false};
         if (c.id === actor.id && useTandem) {
           next = { ...next, tandemBonusAction: false };
         }
@@ -2006,7 +2009,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
+    const overdrive=attacker.conditions.find(c=>c.name==='Overdrive');
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
+    if(overdrive&&!overdrive.damageType)baseDmg+=overdrive.value??0;
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -2056,6 +2061,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
+    if(overdrive?.damageType&&overdrive.value)extraPackets.push({amount:overdrive.value*(isCrit?2:1),type:overdrive.damageType});
+    const eidolonBleedFormula=eidolonBleed(attacker,weapon,isCrit);
+    if(eidolonBleedFormula)persistentOnHit.push({formula:eidolonBleedFormula,type:'bleed',category:'persistent'});
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
     const runeNotes: string[] = [];
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
@@ -2753,7 +2761,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const effectiveRange=shapedRange(spell,baseRange,spellshape);
     const effectiveArea=widenedArea(spell,spellshape,instantaneous);
     const nonlethal=spellshape==='nonlethal'&&!!spell.damageFormula&&!spell.persistentDamage;
-    const sorceryBonus=hasFeat(activeCombatant,'Dangerous Sorcery')&&instantaneous&&(castChoice?.option.kind==='prepared'||castChoice?.option.kind==='spontaneous')&&spell.damageFormula?Math.max(spell.rank,statusBonus(activeCombatant,'damage')):statusBonus(activeCombatant,'damage');
+    const psychicSource=activeCombatant.className?.toLowerCase()==='psychic'&&sc?.tradition==='occult'&&(!castChoice||!['innate','staff','scroll','wand'].includes(castChoice.option.kind));
+    const sorceryBonus=Math.max(statusBonus(activeCombatant,'damage'),hasFeat(activeCombatant,'Dangerous Sorcery')&&instantaneous&&(castChoice?.option.kind==='prepared'||castChoice?.option.kind==='spontaneous')&&spell.damageFormula?spell.rank:0,psychicSpellDamage(activeCombatant,spellRankFor(spell,activeCombatant),psychicSource));
 
     // Validate chosen tile/target range & LOS before spending slots/focus/actions
     // Cones & Lines originate from caster and use chosenTile purely as aim direction!
@@ -2880,6 +2889,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     spendActions(activeCombatant.id, cost,0,'ordinary',true);
     setSpellshape(null);
+    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,psychicCastThisTurn:true,justUnleashed:false}:c));
 
     // Casting a spell reveals a hidden or undetected caster.
     setCombatants((prev) =>
@@ -3680,11 +3690,100 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const reinforced=hasCondition(actor,'Reinforced')?1:0;
     return Math.max(0,Math.max(existing,value,reinforced)-reinforced);
   };
+  const innovationReady=(a:Combatant)=>/armor/i.test(a.playerSubclass??'')?!a.unarmored:/weapon/i.test(a.playerSubclass??'')?!!innovationWeapon(a):false;
+  const finishUnstable=(a:Combatant)=>{
+    const flat=rollD20(),res=unstableOutcome(flat);
+    if(res.locked)setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,unstableLocked:true}:c));
+    if(res.damage)applyDamageToCombatant(a.id,Math.ceil(a.level/2),innovationDamageType(a),false,'Unstable backlash');
+    pushLog({actorName:a.name,side:'pc',action:'Unstable',detail:'Flat check '+flat+' vs DC 15: '+(res.locked?'innovation needs retuning':'innovation remains usable')+(res.damage?'; backlash damage':'')});
+  };
+  const useRestoration=(targetId:string)=>{
+    const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&!c.defeated);
+    if(!a||!t||a.unstableLocked||!innovationReady(a)||!canPay(a,1)||auraDistance(a,t)>5||auraBlocked(a,t)||t.voidHealing||t.traits?.some(x=>['construct','undead'].includes(x)))return;
+    spendActions(a.id,1);triggerReactiveStrikes(a,a,'Searing Restoration');
+    if(hasCondition(a,'Grabbed')&&rollD20()<5)return;
+    const hp=rollFormula(restorationDice(a.level)+'d10').total;
+    healCombatant(t.id,hp);
+    if(t.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed')&&rollD20()>=10)setCombatants(prev=>prev.map(c=>c.id===t.id?{...c,conditions:c.conditions.filter(k=>!(k.name==='Persistent Damage'&&k.damageType==='bleed'))}:c));
+    finishUnstable(a);pushLog({actorName:a.name,side:'pc',action:'Searing Restoration',detail:t.name+' healed '+hp+' HP.'});
+  };
+  const useMegaton=(unstable:boolean)=>{
+    const a=activeCombatant,t=combatants.find(c=>c.id===specialFeatChoice?.targetId&&!c.defeated);
+    if(!a||!t||!canPay(a,2)||!innovationReady(a)||unstable&&a.unstableLocked)return;
+    const w=/weapon/i.test(a.playerSubclass??'')?innovationWeapon(a):a.weapons.find(w=>!w.isRanged&&weaponReady(a,w));
+    if(!w||auraDistance(a,t)>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||auraBlocked(a,t))return;
+    setSpecialFeatChoice(null);
+    if(executeStrike(a,t,w,{actionCost:2,extraDice:1+Number(unstable),labelOverride:'Megaton Strike'+(unstable?' (Unstable)':''),skipHeroPrompt:unstable})&&unstable)finishUnstable(a);
+  };
+  const usePsiBurst=(mental:boolean)=>{
+    const a=activeCombatant,t=combatants.find(c=>c.id===specialFeatChoice?.targetId&&!c.defeated);
+    if(!a||!t||!hasCondition(a,'Unleashed Psyche')||a.psiBurstRound===round||!canPay(a,1)||auraDistance(a,t)>30||auraBlocked(a,t))return;
+    const dc=a.spellcasters?.find(s=>s.tradition==='occult')?.spellDC;if(dc===undefined)return;
+    spendActions(a.id,1);setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,psiBurstRound:round}:c));setSpecialFeatChoice(null);
+    const nat=rollD20(),degree=applySaveFeatures(t,'reflex',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(t,'reflex'),dc-statusPenalty(a,'spell-dc')));
+    const damage=basicDamage(rollFormula(restorationDice(a.level)+'d4').total,degree);
+    if(damage)applyDamageToCombatant(t.id,damage,mental?'mental':'bludgeoning',degree==='criticalFailure','Psi Burst',{magical:true,attackerId:a.id});
+    pushLog({actorName:a.name,side:'pc',action:'Psi Burst',detail:t.name+' '+degreeLabel(degree)+' ('+damage+' damage).'});
+  };
+  const useCackle=(targetId:string)=>{
+    const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===a?.id);
+    if(!a||!t||(a.focusPointsCurrent??0)<=0||!concentrateAllowed(a))return;
+    setSpecialFeatChoice(null);setSpellshape(null);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??0)-1),justUnleashed:false}:c.id===t.id?{...c,sustainedThisTurn:true,commandedThisTurn:true,actionsRemaining:2}:c));
+    pushLog({actorName:a.name,side:'pc',action:'Cackle',detail:'Sustained '+t.name+' without spending an action; 1 Focus Point expended.'});
+  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
     if(key!=='kinetic_impulse')setImpulseChoice(null);
+    if(key==='overdrive'){
+      const a=activeCombatant;if(a.className?.toLowerCase()!=='inventor'||a.overdriveRound===round||hasCondition(a,'Overdrive Cooldown')||!canPay(a,1)||hasCondition(a,'Restrained'))return;
+      spendActions(a.id,1);setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,overdriveRound:round}:c));
+      triggerReactiveStrikes(a,a,'Overdrive');if(hasCondition(a,'Grabbed')&&rollD20()<5)return;
+      const nat=rollD20(),dc=getLevelDC(a.level),degree=evaluateDegreeOfSuccess(nat,nat+getEffectiveSkill(a,'crafting'),dc),result=overdriveOutcome(a,degree,rollDie(4));
+      setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,conditions:result.conditions}:c));
+      if(result.damage)applyDamageToCombatant(a.id,result.damage,innovationDamageType(a),false,'Overdrive backlash');
+      pushLog({actorName:a.name,side:'pc',action:'Overdrive',detail:degreeLabel(degree)+(result.damage?' — backlash '+result.damage:'')});return;
+    }
+    if(key==='explode'){
+      const a=activeCombatant;if(a.unstableLocked||!innovationReady(a)||!canPay(a,2)||a.classDC===undefined||hasCondition(a,'Restrained')){setAdjNote('Requires a ready, identified armor or weapon innovation and available Unstable use. Construct innovation is not automated.');setShowAdjudicate(true);return;}
+      spendActions(a.id,2);triggerReactiveStrikes(a,a,'Explode');if(hasCondition(a,'Grabbed')&&rollD20()<5)return;
+      const type=innovationDamageType(a),raw=rollFormula(explodeDice(a.level)+'d6').total,notes:string[]=[];
+      for(const t of combatants.filter(c=>!c.defeated&&c.id!==a.id&&auraDistance(a,c)<=5&&!auraBlocked(a,c))){
+        const nat=rollD20(),degree=applySaveFeatures(t,'reflex',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(t,'reflex'),a.classDC!)),damage=basicDamage(raw,degree);
+        if(damage)applyDamageToCombatant(t.id,damage,type,degree==='criticalFailure','Explode',{attackerId:a.id});
+        notes.push(t.name+' '+degreeLabel(degree)+' ('+damage+')');
+      }
+      finishUnstable(a);pushLog({actorName:a.name,side:'pc',action:'Explode',detail:notes.join('; ')||'No nearby targets.'});return;
+    }
+    if(key==='searing_restoration'||key==='megaton_strike'){
+      if(!innovationReady(activeCombatant)||hasCondition(activeCombatant,'Restrained')){setAdjNote('Record your armor or weapon innovation before using this feat. Construct innovation requires manual resolution.');setShowAdjudicate(true);return;}
+      if(key==='searing_restoration'&&activeCombatant.unstableLocked||!canPay(activeCombatant,key==='searing_restoration'?1:2))return;
+      setSpecialFeatChoice({actorId:activeCombatant.id,key:key==='searing_restoration'?'restoration':'megaton',targetId:selectedTarget?.side==='enemy'?selectedTarget.id:undefined});return;
+    }
+    if(key==='unleash_psyche'){
+      const a=activeCombatant;if(!psycheAvailable(a))return;
+      setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,justUnleashed:true,conditions:addOrUpdateCondition(c.conditions,{name:'Unleashed Psyche',durationRounds:2,expiresAt:'start'})}:c));pushLog({actorName:a.name,side:'pc',action:'Unleash Psyche',detail:'Unleashed for 2 rounds.'});return;
+    }
+    if(key==='psi_burst'){
+      if(!hasCondition(activeCombatant,'Unleashed Psyche')||activeCombatant.psiBurstRound===round||!canPay(activeCombatant,1)||selectedTarget?.side!=='enemy')return;
+      setSpecialFeatChoice({actorId:activeCombatant.id,key:'psi_burst',targetId:selectedTarget.id});return;
+    }
+    if(key==='violent_unleash'){
+      const a=activeCombatant,dc=a.spellcasters?.find(s=>s.tradition==='occult')?.spellDC;if(!a.justUnleashed||!hasCondition(a,'Unleashed Psyche')||!canPay(a,1)||dc===undefined)return;
+      spendActions(a.id,1);const raw=rollFormula(restorationDice(a.level)+'d6').total;
+      for(const t of combatants.filter(c=>!c.defeated&&c.id!==a.id&&auraDistance(a,c)<=20&&!auraBlocked(a,c))){const nat=rollD20(),degree=applySaveFeatures(t,'reflex',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(t,'reflex'),dc-statusPenalty(a,'spell-dc'))),damage=basicDamage(raw,degree);if(damage)applyDamageToCombatant(t.id,damage,'force',degree==='criticalFailure',feat.name,{magical:true,attackerId:a.id});}
+      pushLog({actorName:a.name,side:'pc',action:feat.name,detail:'20-foot psychic shock wave resolved.'});return;
+    }
+    if(key==='defend_summoner'){
+      const a=activeCombatant,master=combatants.find(c=>c.id===a.masterCombatantId&&!c.defeated);if(a.companionKind!=='eidolon'||!master||!canPay(a,1))return;
+      spendActions(a.id,1);setCombatants(prev=>prev.map(c=>c.id===master.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Defend Summoner',sourceId:a.id,durationRounds:1,expiresAt:'start'})}:c));return;
+    }
+    if(key==='cackle'){
+      if((activeCombatant.focusPointsCurrent??0)<=0||!concentrateAllowed(activeCombatant))return;
+      setSpecialFeatChoice({actorId:activeCombatant.id,key:'cackle'});return;
+    }
     if(key==='lay_on_hands'){
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
@@ -5063,7 +5162,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setSpellshape(null);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setImpulseChoice(null);setRageChoice(null);setDoubleShotChoice(null);setBrutishShoveChoice(null);setSharedStratagemChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setImpulseChoice(null);setSpecialFeatChoice(null);setRageChoice(null);setDoubleShotChoice(null);setBrutishShoveChoice(null);setSharedStratagemChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -5213,6 +5312,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return {
             ...updated,
             actionsRemaining: baseActions,
+            psychicCastLastTurn:updated.psychicCastThisTurn,psychicCastThisTurn:false,psychicTurnStartActions:baseActions,justUnleashed:false,
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
@@ -5257,6 +5357,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
+        if(hasCondition(before??c,'Overdrive')&&!hasCondition(c,'Overdrive'))c={...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overdrive Cooldown',durationRounds:10,expiresAt:'start'})};
+        if(hasCondition(before??c,'Unleashed Psyche')&&(!hasCondition(c,'Unleashed Psyche')||hasCondition(c,'Unconscious')))c={...c,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(c.conditions,'Unleashed Psyche'),{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}),{name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'}),justUnleashed:false};
         return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
@@ -7091,6 +7193,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {brutishShoveChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Brutish Shove: <button type="button" className="border rounded px-2 py-1" onClick={()=>{const target=combatants.find(c=>c.id===brutishShoveChoice.targetId&&!c.defeated);if(target&&!cannotAct(activeCombatant)){const moved=shoveTarget(activeCombatant,target,brutishShoveChoice.feet/5);pushLog({actorName:activeCombatant.name,side:'pc',action:'Brutish Shove',detail:moved.note||'No movement.'});}setBrutishShoveChoice(null);}}>Shove {brutishShoveChoice.feet} ft</button><button type="button" className="border rounded px-2 py-1" onClick={()=>setBrutishShoveChoice(null)}>Decline</button></div>}
                     {doubleShotChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Double Shot: choose a different target {combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==doubleShotChoice.firstId).map(c=><button key={c.id} type="button" className="border rounded px-2 py-1" onClick={()=>finishDoubleShot(c.id)}>{c.name}</button>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setDoubleShotChoice(null)}>Cancel</button></div>}
                     {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
+                    {specialFeatChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">
+                      {specialFeatChoice.key==='restoration'&&<>Searing Restoration: {combatants.filter(c=>!c.defeated&&c.side===activeCombatant.side&&auraDistance(c,activeCombatant)<=5).map(c=><button type="button" key={c.id} className="border rounded px-2 py-1" onClick={()=>useRestoration(c.id)}>{c.name}</button>)}</>}
+                      {specialFeatChoice.key==='megaton'&&<>Megaton Strike <button type="button" className="border rounded px-2 py-1" onClick={()=>useMegaton(false)}>Normal</button><button type="button" disabled={activeCombatant.unstableLocked} className="border rounded px-2 py-1" onClick={()=>useMegaton(true)}>Unstable</button></>}
+                      {specialFeatChoice.key==='psi_burst'&&<>Psi Burst <button type="button" className="border rounded px-2 py-1" onClick={()=>usePsiBurst(false)}>Bludgeoning</button><button type="button" className="border rounded px-2 py-1" onClick={()=>usePsiBurst(true)}>Mental</button></>}
+                      {specialFeatChoice.key==='cackle'&&<>Cackle: {combatants.filter(c=>c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===activeCombatant.id).map(c=><button type="button" key={c.id} className="border rounded px-2 py-1" onClick={()=>useCackle(c.id)}>{c.name}</button>)}<span>Other sustained spells require manual resolution.</span></>}
+                      <button type="button" className="border rounded px-2 py-1" onClick={()=>setSpecialFeatChoice(null)}>Cancel</button>
+                    </div>}
                     {impulseChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">{impulseProfiles[impulseChoice.key].name}: {impulseProfiles[impulseChoice.key].shape==='touch'?'tap a willing adjacent ally':impulseProfiles[impulseChoice.key].shape==='burst'?'tap burst center':'tap direction on map'} {impulseChoice.key.startsWith('shard strike')&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setImpulseChoice({...impulseChoice,key:impulseChoice.key==='shard strike'?'shard strike spines':'shard strike'})}>Switch cone / line</button>}{impulseChoice.key==="ocean's balm"&&<button type="button" className="border rounded px-2 py-1" onClick={()=>resolveImpulse(activeCombatant.x,activeCombatant.y)}>Self</button>}<button type="button" className="border rounded px-2 py-1" onClick={()=>setImpulseChoice(null)}>Cancel</button></div>}
                     {blastChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">{blastChoice.channel?'Channel Elements (1◆)':blastChoice.choosingInfusion?'Weapon Infusion':'Elemental Blast'} {blastChoice.choosingInfusion&&blastInfusions.map(infusion=><button key={infusion} type="button" className={'border rounded px-2 py-1 '+(blastChoice.infusion===infusion?'bg-[#62C38E]/25':'')} onClick={()=>setBlastChoice({...blastChoice,infusion})}>{infusion}</button>)} {blastChoice.choosingInfusion&&!blastChoice.targetId&&selectedTarget?.side==='enemy'&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setBlastChoice({...blastChoice,targetId:selectedTarget.id})}>Target {selectedTarget.name}</button>} {blastChoice.channel&&<button className="border rounded px-2 py-1" type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:true}:c));setBlastChoice(null);}}>Activate only</button>}{blastChoice.targetId&&(!blastChoice.choosingInfusion||!!blastChoice.infusion)&&knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]).flatMap(el=>infusedBlastTypes(activeCombatant,el,blastChoice.infusion).flatMap(type=>(['melee','ranged'] as const).filter(mode=>!blastChoice.infusion||infusionMode(blastChoice.infusion)===mode).flatMap(mode=>(blastChoice.channel?[1] as const:[1,2] as const).map(cost=><button type="button" key={el+type+mode+cost} className="border rounded px-2 py-1" disabled={!canPay(activeCombatant,cost)} onClick={()=>castElementalBlast(el,type,mode,cost)}>{el} {type} {mode} {cost}◆</button>))))}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setBlastChoice(null)}>Cancel</button></div>}
                     {activeCombatant.stratagemMode==='pending'&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">Stratagem d20: {activeCombatant.devisedRoll}. Choose {(['attack','skill'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border rounded" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemMode:mode}:c))}>{mode==='attack'?'Attack Stratagem':'Skill Stratagem'}</button>)}</div>}
