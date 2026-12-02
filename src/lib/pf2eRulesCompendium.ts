@@ -52,8 +52,17 @@ export interface CompendiumSpell {
   rm: number;
 }
 
-const FEATS = featsData as unknown as Record<string, CompendiumFeat>;
-const SPELLS = spellsData as unknown as Record<string, CompendiumSpell>;
+// Snapshot keys historically used only lowercase; canonicalize both sides of lookup.
+function normalizedIndex<T extends {n:string;rm:number}>(records: Record<string,T>): Record<string,T> {
+  const out: Record<string,T> = Object.create(null);
+  for (const record of Object.values(records)) {
+    const key = normalizeRulesName(record.n);
+    if (!out[key] || record.rm > out[key].rm) out[key] = record;
+  }
+  return out;
+}
+const FEATS = normalizedIndex(featsData as unknown as Record<string, CompendiumFeat>);
+const SPELLS = normalizedIndex(spellsData as unknown as Record<string, CompendiumSpell>);
 
 /** Lower-cases, unifies apostrophes/dashes and trims a rules name for lookup. */
 export function normalizeRulesName(name: string): string {
