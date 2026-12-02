@@ -1,3 +1,4 @@
+import { incomeSkillData, type IncomeSkill } from './lib/skillRecovery';
 import React, { useEffect, useState } from 'react';
 import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -722,12 +723,12 @@ export default function App() {
 
   const handleEarnIncome = (
     pcId: string,
-    skill: SkillKey,
+    skill: IncomeSkill,
     taskLevel: number,
     days: number
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
-    if (!pc || (pc.skills?.[skill]?.profRank ?? 0) < 2) return null;
+    if (!pc || (incomeSkillData(pc, skill)?.profRank ?? 0) < 2) return null;
     const afterSessionNumber = campaign.completedSessions.length;
     if (pc.downtimeCompletedSession === afterSessionNumber) return null;
 
