@@ -115,7 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
 import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -2511,6 +2511,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
     }
+    if (option && !option.usable) return;
     castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
 
     const lower = spell.name.toLowerCase();
@@ -2742,6 +2743,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             : c
         )
       );
+    } else if (castChoice && castChoice.option.kind === 'innate') {
+      const profile=activeCombatant.spellcasters?.[castChoice.option.casterIndex];
+      if (!profile || innateRemaining(profile,spell)<=0) return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,spellcasters:expendSlot(c.spellcasters ?? [],castChoice.option,spell.rank)} : c));
     } else if (castChoice && castChoice.option.kind === 'staff') {
       const cost = castChoice.option.staffCost ?? 0;
       if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
@@ -7280,7 +7285,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     : opt.kind === 'focus'
                                     ? 'Focus'
                                     : opt.kind === 'innate'
-                                    ? 'Innate'
+                                    ? `Innate · ${Number.isFinite(opt.remaining) ? opt.remaining + ' left' : 'at will'}`
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'

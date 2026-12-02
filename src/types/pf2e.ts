@@ -155,6 +155,9 @@ export interface SpellcasterProfile {
   spellDC: number;
   slotsMax: Record<number, number>;
   slotsUsed: Record<number, number>;
+  /** Innate frequency overrides and daily expenditure, keyed by normalized spell name@rank. */
+  innateLimits?: Record<string, number | 'at-will'>;
+  innateUsed?: Record<string, number>;
   /**
    * Prepared casters: the spellbook / known list, or the spells they've prepared before.
    * Spontaneous casters: the repertoire. Cantrips are included in both.

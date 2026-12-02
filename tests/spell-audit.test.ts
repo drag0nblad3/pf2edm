@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura } from '../src/lib/spellEffects';
-import type { WeaponAttack, ConditionInstance } from '../src/types/pf2e';
+import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
-import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip } from '../src/lib/spellcasting';
+import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip, expendSlot, refreshSlots, innateSpellKey, innateRemaining } from '../src/lib/spellcasting';
 
 const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
 assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
@@ -89,4 +89,13 @@ const baneAura: ConditionInstance = {...blessAura,name:'Bane Aura',auraAffectedI
 assert.equal(auraRecipientEffect(baneAura,{id:'pc',side:'pc'},{id:'enemy',side:'enemy'})?.name,'Bane Penalty');
 assert.equal(auraRecipientEffect(baneAura,{id:'pc',side:'pc'},{id:'other',side:'enemy'}),undefined);
 assert.equal(cast('Bane',1).conditionApplied?.name,'Bane Aura');
+const innate = {...cast('Fear',1),isInnate:true,tradition:'innate' as const};
+const profile: SpellcasterProfile = {name:'Innate',tradition:'innate',castingType:'innate',ability:'cha',attackBonus:7,spellDC:17,slotsMax:{},slotsUsed:{},spells:[innate,innate]};
+const innateOpt=buildCastOptions({level:1,spellcasters:[profile]});
+assert.equal(innateOpt.length,1);
+assert.equal(innateOpt[0].remaining,2);
+const spent=expendSlot([profile],innateOpt[0],1)[0];
+assert.equal(innateRemaining(spent,innate),1);
+assert.equal(innateRemaining(refreshSlots(spent),innate),2);
+assert.equal(innateRemaining({...spent,innateLimits:{[innateSpellKey(innate)]:'at-will'}},innate),Infinity);
 console.log('Spell audit regression checks passed');

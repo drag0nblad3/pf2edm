@@ -8,7 +8,7 @@
  *   spend any free slot of the spell's rank. Signature spells can be cast from any higher
  *   slot as well, heightened.
  * - Cantrips are at will and heighten to half your level; focus spells cost a Focus Point;
- *   innate spells are tracked by the GM.
+ *   ranked innate spells track per-spell daily uses.
  */
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
@@ -303,6 +303,15 @@ export function spellActionChoices(spell: SpellEntry): Array<1 | 2 | 3> {
   return typeof spell.actions === 'number' ? [spell.actions] : spell.actions === 'variable' ? spell.actionChoices ?? [] : [];
 }
 
+export function innateSpellKey(spell: Pick<SpellEntry,'name'|'rank'>): string {
+  return `${normalizeRulesName(spell.name)}@${spell.rank}`;
+}
+export function innateRemaining(sc: SpellcasterProfile, spell: SpellEntry): number {
+  if (spell.isCantrip || spell.rank===0) return Infinity;
+  const key=innateSpellKey(spell);
+  const limit=sc.innateLimits?.[key] ?? Math.max(1,sc.spells.filter(x=>innateSpellKey(x)===key).length);
+  return limit==='at-will' ? Infinity : Math.max(0,limit-(sc.innateUsed?.[key] ?? 0));
+}
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   const seenCantrips = new Set<string>();
@@ -332,8 +341,13 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
 
     if (sc.castingType === 'innate') {
+      const seen = new Set<string>();
       for (const sp of rankedSpells(sc)) {
-        out.push({ key: `i${ci}-${sp.id}`, kind: 'innate', casterIndex: ci, spell: refreshKnownSpell(sp, pc.level), ranks: [], defaultRank: null, remaining: 1, usable: true });
+        const key = innateSpellKey(sp);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const remaining = innateRemaining(sc,sp);
+        out.push({ key: `i${ci}-${key}`, kind: 'innate', casterIndex: ci, spell: refreshKnownSpell(sp, pc.level), ranks: [], defaultRank: null, remaining, usable: remaining>0 });
       }
       return;
     }
@@ -374,7 +388,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     for (const sp of rankedSpells(sc)) {
       const isSig = signatures.has(normalizeRulesName(sp.name));
       const ranks = allRanks
-        .filter((r) => (isSig ? r >= sp.rank : r === sp.rank))
+        .filter((r) => (isSig ? r >= (lookupCompendiumSpell(sp.name)?.r || sp.rank) : r === sp.rank))
         .map((r) => ({ rank: r, free: freeSlots(sc, r) }));
       const firstFree = ranks.find((r) => r.free > 0);
       const defaultRank = firstFree?.rank ?? ranks[0]?.rank ?? sp.rank;
@@ -444,6 +458,13 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
+  if (option.kind === 'innate') return spellcasters.map((sc,i)=>{
+    if (i!==option.casterIndex || sc.castingType!=='innate') return sc;
+    const remaining=innateRemaining(sc,option.spell);
+    if (!Number.isFinite(remaining) || remaining<=0) return sc;
+    const key=innateSpellKey(option.spell);
+    return {...sc,innateUsed:{...sc.innateUsed,[key]:(sc.innateUsed?.[key] ?? 0)+1}};
+  });
   if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
   if (!option.ranks.some((choice) => choice.rank === rank && choice.free > 0)) return spellcasters;
   return spellcasters.map((raw, i) => {
@@ -472,7 +493,7 @@ export function refreshSlots(sc: SpellcasterProfile): SpellcasterProfile {
   const preparedSlots = sc.preparedSlots
     ? Object.fromEntries(Object.entries(sc.preparedSlots).map(([r, list]) => [r, list.map((s) => ({ ...s, expended: false }))]))
     : undefined;
-  return { ...sc, slotsUsed, ...(preparedSlots ? { preparedSlots } : {}) };
+  return { ...sc, slotsUsed, ...(sc.castingType==='innate' ? {innateUsed:{}} : {}), ...(preparedSlots ? { preparedSlots } : {}) };
 }
 
 export interface SlotSummary {
@@ -488,5 +509,5 @@ export function slotSummary(sc: SpellcasterProfile): SlotSummary[] {
 
 /** True when any slot or Focus Point has been spent since the last daily preparations. */
 export function hasSpentResources(sc: SpellcasterProfile): boolean {
-  return slotSummary(sc).some((s) => s.free < s.max);
+  return slotSummary(sc).some((s) => s.free < s.max) || Object.values(sc.innateUsed ?? {}).some(n=>n>0);
 }
