@@ -542,7 +542,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean }
+  opts?: { ranged?: boolean; area?: boolean; circumstanceReduction?: number }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[] } {
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
@@ -587,6 +587,7 @@ export function getEffectiveAC(
   if (coverBonus > 0) {
     circBonus = Math.max(circBonus, coverBonus);
   }
+  circBonus = Math.max(0, circBonus - Math.max(0, opts?.circumstanceReduction ?? 0));
   if (circBonus > 0) {
     ac += circBonus;
     breakdown.push(`+${circBonus} Circ`);
