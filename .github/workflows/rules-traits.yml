@@ -1,0 +1,28 @@
+name: Rules trait checks
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/traits/**'
+      - 'tests/trait-registry.test.ts'
+      - '.github/workflows/rules-traits.yml'
+  push:
+    branches:
+      - 'rules/B-traits'
+    paths:
+      - 'src/lib/rules/traits/**'
+      - 'tests/trait-registry.test.ts'
+      - '.github/workflows/rules-traits.yml'
+permissions:
+  contents: read
+jobs:
+  rules-traits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/trait-registry.test.ts
+      - run: bun src/lib/rules/traits/inventory.ts --report > trait-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trait-inventory
+          path: trait-inventory.json
