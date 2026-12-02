@@ -1206,7 +1206,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','dueling parry','quick draw','distracting feint'].includes(f.name.trim().toLowerCase())&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','combat grab','dueling parry','quick draw','distracting feint'].includes(f.name.trim().toLowerCase())&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
