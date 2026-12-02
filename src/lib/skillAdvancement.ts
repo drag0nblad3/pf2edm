@@ -1,3 +1,4 @@
+import { skillProficiency } from './skillProficiency';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
 
@@ -13,6 +14,8 @@ export function advanceSkills(
   toLevel: number,
   attributeDeltas: Record<AttributeKey, number>,
   grantIncrease: boolean,
+  fromUntrainedBonus = 0,
+  toUntrainedBonus = 0,
 ): { skills: CharacterSheet['skills']; promotedSkill: SkillKey | null; increase: number } {
   const cap = toLevel >= 15 ? 8 : toLevel >= 7 ? 6 : 4;
   const candidates = (Object.keys(skills) as SkillKey[]).filter(k => skills[k].profRank < cap);
@@ -22,13 +25,12 @@ export function advanceSkills(
     skills[b].modifier - skills[a].modifier
   );
   const promotedSkill = grantIncrease ? candidates[0] ?? null : null;
-  const proficiency = (rank: ProficiencyRank, level: number) => rank > 0 ? rank + level : 0;
   let increase = 0;
   const updated = Object.fromEntries(
     (Object.entries(skills) as [SkillKey, CharacterSheet['skills'][SkillKey]][]).map(([key, value]) => {
       const rank = key === promotedSkill ? (value.profRank + 2) as ProficiencyRank : value.profRank;
-      const delta = proficiency(rank, toLevel) - proficiency(value.profRank, fromLevel);
-      if (key === promotedSkill) increase = rank === 2 ? toLevel + 2 : 2;
+      const delta = skillProficiency(toLevel, rank, toUntrainedBonus) - skillProficiency(fromLevel, value.profRank, fromUntrainedBonus);
+      if (key === promotedSkill) increase = delta;
       return [key, { ...value, profRank: rank, modifier: value.modifier + delta + attributeDeltas[skillAbilities[key]] }];
     })
   ) as CharacterSheet['skills'];
