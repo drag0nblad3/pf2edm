@@ -7,6 +7,7 @@ import {
   Compass,
   DoorOpen,
   Eye,
+  Feather,
   MessageSquare,
   Minus,
   Plus,
@@ -24,7 +25,10 @@ import {
   ExplorationMapMarker,
   HubLead,
   SkillKey,
+  StoryChoiceRecord,
+  StoryChoiceSpec,
 } from '../types/pf2e';
+import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 import {
   degreeLabel,
   evaluateDegreeOfSuccess,
@@ -77,6 +81,9 @@ interface ExplorationMapBoardProps {
   // Optional Outfitter Shop hook for provisioner waypoints
   partyGoldGp?: number;
   onOpenOutfitter?: () => void;
+  // Role-play choices made on inline dialogue
+  storyChoices?: StoryChoiceRecord[];
+  onRecordChoice?: (spec: StoryChoiceSpec, actor: CharacterSheet, sourceName: string) => void;
 }
 
 const MIN_ZOOM = 1;
@@ -109,6 +116,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   onDiscoverMarker,
   partyGoldGp,
   onOpenOutfitter,
+  storyChoices = [],
+  onRecordChoice,
 }) => {
   const [partyPos, setPartyPos] = useState<{ x: number; y: number }>({
     x: mapConfig.startXPct,
@@ -412,13 +421,25 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
       </div>
     );
 
+  /** Character-scoped choices can be answered once per PC, so their results are keyed per speaker. */
+  const inlineResultKey = (opt: ExplorationInlineDialogueOption, actor: CharacterSheet) =>
+    opt.choice?.scope === 'character' ? `${opt.id}:${actor.id}` : opt.id;
+
+  const isInlineOptionAvailable = (opt: ExplorationInlineDialogueOption): boolean => {
+    const actor = resolveSkillActor(opt.skill);
+    if (inlineOptionResults[inlineResultKey(opt, actor)]) return false;
+    if (!meetsFlagGate(opt, sessionFlags)) return false;
+    if (opt.choice && isChoiceDecided(opt.choice, storyChoices, actor.id)) return false;
+    return true;
+  };
+
   const isMarkerResolved = (m: ExplorationMapMarker): boolean => {
     if (m.hotspotId && hotspotResults[m.hotspotId]) return true;
     if (m.hubLeadId && visitedLeadIds.includes(m.hubLeadId)) return true;
     if (m.kind === 'event' && visitedMarkerIds.includes(m.id) && !m.inlineDialogue) return true;
     if (m.inlineDialogue) {
       const opts = m.inlineDialogue.options;
-      if (opts.length > 0 && opts.every((o) => Boolean(inlineOptionResults[o.id]))) return true;
+      if (opts.length > 0 && opts.every((o) => !isInlineOptionAvailable(o))) return true;
     }
     return false;
   };
@@ -436,9 +457,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     marker: ExplorationMapMarker,
     opt: ExplorationInlineDialogueOption
   ) => {
-    if (inlineOptionResults[opt.id]) return;
-
     const actor = resolveSkillActor(opt.skill);
+    const resultKey = inlineResultKey(opt, actor);
+    if (inlineOptionResults[resultKey]) return;
     let text = opt.outcomes.success;
     let succeeded = true;
     let gmDetail: string | undefined;
@@ -472,6 +493,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
       }
     }
 
+    if (opt.choice) {
+      onRecordChoice?.(opt.choice, actor, marker.npcName || marker.label);
+    }
+
     if (succeeded) {
       playSfx('hit');
       onGrantFlagsSeedsLoot({
@@ -485,7 +510,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
     setInlineOptionResults((prev) => ({
       ...prev,
-      [opt.id]: {
+      [resultKey]: {
         speaker: opt.isSecret ? 'Impression' : marker.npcName || marker.label,
         question: opt.label,
         pcName: actor.name,
@@ -496,9 +521,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     }));
     setInlineDialogueOrder((prev) => ({
       ...prev,
-      [marker.id]: prev[marker.id]?.includes(opt.id)
+      [marker.id]: prev[marker.id]?.includes(resultKey)
         ? prev[marker.id]
-        : [...(prev[marker.id] ?? []), opt.id],
+        : [...(prev[marker.id] ?? []), resultKey],
     }));
   };
 
@@ -1040,9 +1065,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             {/* Case 2: Unified Inline Multi-Topic Chat Log + Remaining Choices */}
             {activeMarker.inlineDialogue && (() => {
               const askedIds = inlineDialogueOrder[activeMarker.id] ?? [];
-              const remainingOptions = activeMarker.inlineDialogue.options.filter(
-                (opt) => !inlineOptionResults[opt.id]
-              );
+              const remainingOptions = activeMarker.inlineDialogue.options.filter(isInlineOptionAvailable);
               return (
                 <div className="space-y-2 pt-0.5">
                   <div className="rounded-lg bg-[#1A1F2B] border border-white/10 p-2.5 space-y-2 max-h-60 overflow-y-auto">
@@ -1127,6 +1150,15 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                 </span>
                               )}
                               <span>{opt.label}</span>
+                              {opt.choice && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
+                                  title="A role-play decision. The chronicle remembers it."
+                                >
+                                  <Feather className="w-2.5 h-2.5" />
+                                  {opt.choice.scope === 'character' ? `${actor.name}'s choice` : 'Choice'}
+                                </span>
+                              )}
                             </span>
                             {opt.skill && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">

@@ -666,6 +666,72 @@ export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
     summary: 'Attuned your four Wayfinders to the relay’s golden chime, imprinting a faint bearing toward the southern seas.',
     rippleEffect: 'Your Wayfinders quietly vibrate whenever you draw near dormant Azlanti relays across the Inner Sea.',
   },
+  // ---- Session 1 role-play consequences ----
+  dalen_confessed: {
+    flag: 'dalen_confessed',
+    title: 'Dalen Korr’s Confession',
+    category: 'intel',
+    summary: 'Dalen admitted he sold a copy of his Tower Seven survey to a stranger to pay his sister Lira’s debt-bond.',
+    rippleEffect: 'Whoever bought the survey knew exactly where to dig. Lira’s bond is still held in the Puddles.',
+  },
+  docks_kid_spared: {
+    flag: 'docks_kid_spared',
+    title: 'A Puddles Runner Spared',
+    category: 'alliance',
+    summary: 'You warned a Puddles rope-runner to flee before the pier fight.',
+    rippleEffect: 'The kid remembers your faces, and the Puddles hears that Pathfinders look before they swing.',
+  },
+  korvyn_released: {
+    flag: 'korvyn_released',
+    title: 'Factor Korvyn Walks Free',
+    category: 'faction',
+    summary: 'You traded Korvyn’s freedom for his buyer’s courier route.',
+    rippleEffect: 'Korvyn is loose in the Inner Sea and owes you a debt he resents. Valsin will ask about the missing prisoner.',
+  },
+  korvyn_traded_truth: {
+    flag: 'korvyn_traded_truth',
+    title: 'A Truth for a Truth',
+    category: 'intel',
+    summary: 'Korvyn revealed that his buyer knew your squad’s names before the sparring trial.',
+    rippleEffect: 'Someone inside the Grand Lodge has been passing names to the split-astrolabe buyer.',
+  },
+  // Choice flags (choice:<id>:<value>) are listed under Role-Play Choices, not here,
+  // but they can still drive NPC attitude changes when the session is recorded.
+  'choice:s1_dalen_secret:kept': {
+    flag: 'choice:s1_dalen_secret:kept',
+    title: 'Kept Dalen’s Secret',
+    category: 'alliance',
+    summary: 'You kept Dalen’s survey sale from Tessa.',
+    rippleEffect: 'Dalen owes you. Tessa may learn the truth later.',
+    npcUpdates: [{ npcId: 'npc-dalen', newAttitude: 'Friendly', note: 'Trusts the squad with a secret about his sister’s debt.' }],
+  },
+  'choice:s1_dalen_secret:urged_confession': {
+    flag: 'choice:s1_dalen_secret:urged_confession',
+    title: 'Urged Dalen to Confess',
+    category: 'alliance',
+    summary: 'You pushed Dalen to tell Tessa himself.',
+    rippleEffect: 'Dalen plans to confess after the Confirmation.',
+    npcUpdates: [{ npcId: 'npc-dalen', newAttitude: 'Friendly', note: 'Respects the squad for pushing him to come clean.' }],
+  },
+  'choice:s1_dalen_secret:told_tessa': {
+    flag: 'choice:s1_dalen_secret:told_tessa',
+    title: 'Told Tessa About Dalen',
+    category: 'alliance',
+    summary: 'You reported Dalen’s survey sale to Tessa.',
+    rippleEffect: 'Dalen’s license is suspended. Tessa trusts your reports.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Unfriendly', note: 'Lost his Archive license after the squad reported his survey sale.' },
+      { npcId: 'npc-tessa-vane', newAttitude: 'Friendly', note: 'Trusts the squad to report the truth, even when it costs a friend.' },
+    ],
+  },
+  'choice:s1_korvyn_fate:society': {
+    flag: 'choice:s1_korvyn_fate:society',
+    title: 'Korvyn Held by the Society',
+    category: 'faction',
+    summary: 'You brought Korvyn to Valsin instead of the Watch.',
+    rippleEffect: 'Korvyn is held beneath the Grand Lodge.',
+    npcUpdates: [{ npcId: 'npc-ambrus-valsin', note: 'Holding Factor Korvyn beneath the Lodge for quiet questioning.' }],
+  },
 };
 
 export function describeWorldFlag(flag: string): WorldFlagMetadata {
