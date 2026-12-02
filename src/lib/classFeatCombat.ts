@@ -2,7 +2,7 @@ import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../types/pf2e';
 import { availableHands, weaponHands, weaponHeld, weaponReady, weaponAttackHands } from './playerRules';
 
 export function classFeatFlourish(key: string | undefined, traits: readonly string[] = []): boolean {
-  return ['sudden_charge','hunted_shot','flurry_of_blows','vicious_swing','slam_down','double_shot'].includes(key ?? '') ||
+  return ['sudden_charge','hunted_shot','flurry_of_blows','vicious_swing','slam_down','double_shot','defensive_advance'].includes(key ?? '') ||
     traits.some(t => t.toLowerCase() === 'flourish');
 }
 export function damagingStrikeEffect(damage: number, immunities: readonly string[] = [], fear = false): boolean {
@@ -74,7 +74,7 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
 
 export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
 export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
-export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife'];
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife','twin feint','brutal beating','unbalancing blow','strong arm','overextending feint','defensive advance','shielded stride','aura of courage','aura of despair','weight of guilt','nimble reprisal','ranged reprisal'];
 export function twinParryBonus(actor:HandActor):number {
  const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
  return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
@@ -147,7 +147,10 @@ export function endRageAfterFinish(actor:Combatant):Combatant{
  return {...actor,tempHp:actor.rageTempHp?0:actor.tempHp,rageTempHp:false,secondWindRage:false,rageTempCooldown:10,quickTemperAvailable:false,conditions:[...actor.conditions.filter(c=>c.name!=='Raging'&&c.name!=='Fatigued'),{name:'Fatigued'}]};
 }
 export function featRangeWeapon(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack):WeaponAttack{
- return hasFeat(actor,'Far Shot')&&weapon.isRanged&&weapon.rangeIncrementFt?{...weapon,rangeIncrementFt:weapon.rangeIncrementFt*2}:weapon;
+ if(!weapon.isRanged||!weapon.rangeIncrementFt)return weapon;
+ const strong=hasFeat(actor,'Strong Arm')&&weapon.traits.some(t=>/^thrown\b/i.test(t))?10:0;
+ const range=weapon.rangeIncrementFt*(hasFeat(actor,'Far Shot')?2:1)+strong;
+ return range!==weapon.rangeIncrementFt?{...weapon,rangeIncrementFt:range}:weapon;
 }
 export function rageStrikeEligible(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack):boolean{
  return !weapon.isRanged||hasFeat(actor,'Raging Thrower')&&weapon.traits.some(t=>/^thrown\b/i.test(t));
@@ -161,4 +164,27 @@ export function sneakAttackWeaponEligible(actor:Pick<Combatant,'playerSubclass'>
  if(weapon.isRanged&&!weapon.traits.some(t=>/^thrown\b/i.test(t)))return true;
  if(agileFinesse)return true;
  return /ruffian/i.test(actor.playerSubclass??'')&&(weapon.weaponCategory==='simple'?damageDie<=8:weapon.weaponCategory==='martial'||weapon.weaponCategory==='advanced'?damageDie<=6:false);
+}
+
+export function shieldAdvanceEligible(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>):boolean {
+ return !!actor.shield&&actor.shieldHeld!==false&&actor.shield.currentHp>(actor.shield.brokenThreshold??Math.floor(actor.shield.maxHp/2))&&!actor.conditions.some(k=>['Grabbed','Restrained','Immobilized','Unconscious','Paralyzed'].includes(k.name));
+}
+export function shieldedStrideEligible(actor:Pick<Combatant,'feats'|'shield'|'shieldHeld'|'conditions'|'speedFt'>,cost:number){
+ return hasFeat(actor,'Shielded Stride')&&shieldAdvanceEligible(actor)&&actor.conditions.some(k=>k.name==='Shield Raised')&&cost<=actor.speedFt/2;
+}
+export function criticalRogueEffects(actor:Pick<Combatant,'feats'>,damage:number,immunities:readonly string[]=[]){
+ return {frightened:hasFeat(actor,'Brutal Beating')&&damagingStrikeEffect(damage,immunities,true),offGuard:hasFeat(actor,'Unbalancing Blow')&&damage>0};
+}
+export function overextendedPenalty(actor:Pick<Combatant,'conditions'>,targetId:string){
+ return actor.conditions.some(c=>c.name==='Overextended'&&c.vsId===targetId)?2:0;
+}
+export function inChampionAura(source:Combatant,target:Combatant,distance:(a:Combatant,b:Combatant)=>number,blocked:(a:Combatant,b:Combatant)=>boolean){
+ return source.id!==target.id&&!source.defeated&&!source.conditions.some(k=>['Unconscious','Dying','Paralyzed'].includes(k.name))&&distance(source,target)<=15&&!blocked(source,target);
+}
+export function canReduceFearInAura(actor:Combatant,units:Combatant[],distance:(a:Combatant,b:Combatant)=>number,blocked:(a:Combatant,b:Combatant)=>boolean){
+ return !units.some(source=>source.side!==actor.side&&hasFeat(source,'Aura of Despair')&&inChampionAura(source,actor,distance,blocked));
+}
+export function reprisalWeapon(actor:Combatant,distance:number):WeaponAttack|undefined{
+ const nimble=hasFeat(actor,'Nimble Reprisal')||hasFeat(actor,'Ranged Reprisal');
+ return actor.weapons.find(w=>!w.isRanged&&weaponReady(actor,w)&&distance<=w.reachFt)??(nimble?actor.weapons.find(w=>w.isRanged&&weaponReady(actor,w)&&(!w.reload||w.loaded!==false)&&distance<=(w.rangeIncrementFt??60)*6):undefined);
 }
