@@ -1181,7 +1181,9 @@ export function initializeEncounterWithExploration(
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=lookupEquipmentByName(name),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
-      return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
+      const category=item?.category;
+      const weaponCategory=category==='simple'||category==='martial'||category==='advanced'||category==='unarmed'?category:w.weaponCategory;
+      return {...w,weaponCategory,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
