@@ -251,6 +251,7 @@ export interface ImportedFeat {
     | 'unbalancing_finisher'
     | 'spellstrike'
     | 'elemental_blast'
+    | 'kinetic_impulse'
     | 'exploit_vulnerability'
     | 'devise_stratagem'
     | 'battle_medicine'
@@ -527,7 +528,11 @@ export type ConditionName =
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
-  | 'Reinforced';
+  | 'Reinforced'
+  | 'Ocean Balm Resistance'
+  | 'Ocean Balm Immunity'
+  | 'Esoteric Ward AC'
+  | 'Esoteric Ward Save';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -545,6 +550,7 @@ export interface ConditionInstance {
   /** Distinguishes a target-bound attack penalty from ordinary Off-Guard. */
   overextendOnce?:boolean;
   onlyWeaponId?:string;
+  damageMultiplier?:number;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -770,6 +776,7 @@ export interface Combatant {
   playerSpecials?: string[];
   playerSubclass?: string;
   kineticAuraActive?: boolean;
+  wardedEnemyIds?:string[];
   rageTempHp?: boolean;
   rageTempCooldown?: number;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
