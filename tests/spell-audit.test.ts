@@ -58,7 +58,7 @@ const legacyMixed = {...hit, dm:[{f:'1d4',t:'fire'},{f:'1d4',t:'cold'}],hi:{i:1,
 assert.deepEqual(spellFromCompendium(legacyMixed, cast('Ignition',0),3).damageComponents,[{formula:'3d4',type:'fire'},{formula:'3d4',type:'cold'}]);
 assert.equal(runicWeaponTier(6),2);
 assert.equal(runicWeaponTier(9),3);
-const sword = {id:'sword',name:'+1 Sword',damageDice:1,traits:[]} as WeaponAttack;
+const sword: WeaponAttack = {id:'sword',name:'+1 Sword',group:'sword',attackBonus:8,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:[]};
 const enchant: ConditionInstance = {name:'Runic Weapon',value:2,weaponId:'sword'};
 assert.deepEqual(runicWeaponBonus(sword,[enchant]),{attack:1,dice:3});
 assert.deepEqual(runicWeaponBonus({...sword,id:'other'},[enchant]),{attack:0,dice:1});

@@ -614,8 +614,7 @@ function resolveSpellEntryInternal(
     // The structured damage record alone cannot prove the secondary effects,
     // targeting, duration and action requirements are implemented. Low-rank
     // spells without an explicit reviewed handler remain available for manual casting.
-    if (compendiumHit.r<=2) return {...imported,ruleStatus:'custom',description:imported.description+'\
-Manual adjudication: imported rules; full automation not yet reviewed.'};
+    if (compendiumHit.r<=2) return {...imported,ruleStatus:'custom',description:imported.description+'\nManual adjudication: imported rules; full automation not yet reviewed.'};
     return imported;
   }
 

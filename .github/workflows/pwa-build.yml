@@ -30,6 +30,8 @@ jobs:
           bun run compendium:test
       - name: Type check
         run: bun run lint
+      - name: Spell audit regression tests
+        run: bun tests/spell-audit.test.ts
       - name: Test backup, synchronization and adjudication
         run: bun tests/standalone.test.ts
       - name: Build PWA
