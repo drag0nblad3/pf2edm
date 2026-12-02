@@ -3,7 +3,7 @@ import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockRedu
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
-import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip, expendSlot, refreshSlots, innateSpellKey, innateRemaining, staffCasterIndex, validPreparedSpell, isCantripEntry } from '../src/lib/spellcasting';
+import { buildCastOptions, heightenSpell, spellActionChoices, spellForActions, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip, expendSlot, refreshSlots, innateSpellKey, innateRemaining, staffCasterIndex, validPreparedSpell, isCantripEntry } from '../src/lib/spellcasting';
 
 const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
 assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
@@ -248,4 +248,29 @@ assert.equal(cast('Phase Bolt',0).attackCircumstanceACReduction,2);
 assert.deepEqual(cast('Live Wire',0,5).damageComponents,[{formula:'2d4',type:'slashing'},{formula:'2d4',type:'electricity'}]);
 assert.deepEqual(cast('Live Wire',0).attackDamageByType?.failure,{slashing:0,electricity:1});
 assert.equal(cast('Live Wire',0,5).persistentDamage?.formula,'2d4');
+// Variable-action effects must be resolved before the tactical target picker.
+const choir=cast('Concordant Choir',1);
+assert.deepEqual(spellActionChoices(choir),[1,2,3]);
+assert.equal(spellForActions(choir,1).targetType,'singleEnemy');
+assert.equal(spellForActions(choir,1).damageFormula,'1d4');
+assert.equal(spellForActions(choir,1).traits?.includes('manipulate'),false);
+assert.equal(spellForActions(choir,2).targetType,'aoeBurst');
+assert.equal(spellForActions(choir,2).areaRadiusFt,10);
+assert.equal(spellForActions(choir,2).traits?.includes('manipulate'),true);
+assert.equal(spellForActions(choir,3).targetType,'emanation');
+assert.equal(spellForActions(choir,3).areaRadiusFt,30);
+assert.equal(spellForActions(heightenSpell(choir,3),3).damageFormula,'6d4');
+const flash=cast('Disorienting Flash',2);
+assert.equal(spellForActions(flash,1).singleSquareArea,true);
+assert.equal(spellForActions(flash,1).damageFormula,'1d10');
+assert.equal(spellForActions(flash,2).singleSquareArea,false);
+assert.equal(spellForActions(flash,2).areaRadiusFt,10);
+assert.equal(spellForActions(flash,3).areaRadiusFt,20);
+assert.equal(spellForActions(flash,3).saveEffects?.criticalFailure?.[1].name,'Deafened');
+assert.equal(spellForActions(flash,3).saveEffects?.failure?.[0].durationRounds,2);
+assert.equal(spellForActions(heightenSpell(flash,4),2).damageFormula,'4d10');
+assert.equal(cast('Stabilize',0).ruleStatus,'automated');
+assert.equal(cast('Stabilize',0).rangeFt,30);
+assert.equal(cast('Rousing Splash',0,5).temporaryHpFormula,'3d4');
+assert.equal(cast('Rousing Splash',0).ruleStatus,'automated');
 console.log('Spell audit regression checks passed');
