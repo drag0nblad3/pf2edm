@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import './class-feats.test';
 import type { CampaignState, CharacterSheet, SpellEntry } from '../src/types/pf2e';
 import { preserveCampaignCharacterState } from '../src/lib/characterSync';
 import { applyExternalRuleResults, queueExternalRule, buildExternalRulesExport } from '../src/lib/externalRules';
