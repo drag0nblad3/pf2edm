@@ -86,6 +86,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
   const values = c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value ?? 1);
+  if (name==='Slowed' && c.conditions.some(cond=>cond.name==='Persistent Damage' && cond.spellEffectSource==='blood-runs-cold' && (cond.damageMultiplier??1)===2)) values.push(1);
   if (name==='Sickened' && c.conditions.some(cond=>cond.name==='Evil Eye Floor')) values.push(1);
   return Math.max(0,...values);
 }
@@ -119,7 +120,7 @@ export function addOrUpdateCondition(
       if (!m) return Number(f) || 0;
       return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
     };
-    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
+    next.push(avg(existing.damageFormula)*(existing.damageMultiplier??1) >= avg(incoming.damageFormula)*(incoming.damageMultiplier??1) ? existing : incoming);
     return next;
   }
   if (existing && incoming.name==='Sickened' && (existing.value ?? 1)>(effectiveValue ?? 1)) return conditions;
@@ -183,7 +184,8 @@ export function cannotAct(c: Combatant): boolean {
     hasCondition(c, 'Dying') ||
     hasCondition(c, 'Unconscious') ||
     hasCondition(c, 'Paralyzed') ||
-    hasCondition(c, 'Petrified')
+    hasCondition(c, 'Petrified') ||
+    hasCondition(c, 'Stunned Duration')
   );
 }
 
