@@ -1,3 +1,5 @@
+import { advanceSkills } from './skillAdvancement';
+import { additionalLoreRank } from './skillRankReconstruction';
 import { incomeSkillData, type IncomeSkill } from './skillRecovery';
 import { validateBackupCampaign } from './deviceBackup';
 import {
@@ -251,24 +253,6 @@ export interface LevelUpPreview {
   highlights: string[];
 }
 
-const SKILL_ABILITY_MAP: Record<SkillKey, AttributeKey> = {
-  acrobatics: 'dex',
-  arcana: 'int',
-  athletics: 'str',
-  crafting: 'int',
-  deception: 'cha',
-  diplomacy: 'cha',
-  intimidation: 'cha',
-  medicine: 'wis',
-  nature: 'wis',
-  occultism: 'int',
-  performance: 'cha',
-  religion: 'wis',
-  society: 'int',
-  stealth: 'dex',
-  survival: 'wis',
-  thievery: 'dex',
-};
 
 function normalizeAttrMod(raw: number | undefined): number {
   const val = raw ?? 0;
@@ -462,55 +446,22 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
   const shouldGrantSkillIncrease =
     profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
-  const maxAllowedRank: ProficiencyRank = toLevel >= 15 ? 8 : toLevel >= 7 ? 6 : 4;
-
-  let promotedSkillKey: SkillKey | null = null;
-  if (shouldGrantSkillIncrease) {
-    const candidates = (Object.keys(pc.skills) as SkillKey[])
-      .filter((k) => pc.skills[k].profRank >= 2 && pc.skills[k].profRank < maxAllowedRank)
-      .sort((a, b) => {
-        // Prefer skills matching keyAbility or highest current modifier
-        const aKey = SKILL_ABILITY_MAP[a] === pc.keyAbility ? 1 : 0;
-        const bKey = SKILL_ABILITY_MAP[b] === pc.keyAbility ? 1 : 0;
-        if (bKey !== aKey) return bKey - aKey;
-        return pc.skills[b].modifier - pc.skills[a].modifier;
-      });
-    promotedSkillKey = candidates[0] ?? null;
-  }
-
-  const updatedSkills = Object.fromEntries(
-    (Object.entries(pc.skills) as [SkillKey, { modifier: number; profRank: ProficiencyRank }][]).map(([k, val]) => {
-      const abilityDelta = attrDeltas[SKILL_ABILITY_MAP[k]];
-      const levelBump = val.profRank > 0 ? 1 : 0;
-      const isPromoted = k === promotedSkillKey;
-      const nextProfRank: ProficiencyRank = isPromoted
-        ? (Math.min(8, val.profRank + 2) as ProficiencyRank)
-        : val.profRank;
-      return [
-        k,
-        {
-          profRank: nextProfRank,
-          modifier: val.modifier + levelBump + abilityDelta + (isPromoted ? 2 : 0),
-        },
-      ];
-    })
-  ) as CharacterSheet['skills'];
-
+  const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
+    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease,
+  );
   if (promotedSkillKey) {
-    const rankName =
-      updatedSkills[promotedSkillKey].profRank >= 8
-        ? 'Legendary'
-        : updatedSkills[promotedSkillKey].profRank >= 6
-        ? 'Master'
-        : 'Expert';
+    const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
     const label = promotedSkillKey.charAt(0).toUpperCase() + promotedSkillKey.slice(1);
-    highlights.push(`${label} → ${rankName} (+2)`);
+    highlights.push(`${label} → ${rankName} (+${increase})`);
   }
 
-  const updatedLores = pc.lores.map((l) => ({
-    ...l,
-    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
-  }));
+  const updatedLores = pc.lores.map(l => {
+    const rank = Math.max(l.profRank, additionalLoreRank(pc.feats, l.name, toLevel)) as ProficiencyRank;
+    const oldProf = l.profRank > 0 ? fromLevel + l.profRank : 0;
+    const newProf = rank > 0 ? toLevel + rank : 0;
+    if (rank > l.profRank) highlights.push(`${l.name} advanced via Additional Lore`);
+    return { ...l, profRank: rank, modifier: l.modifier + newProf - oldProf + attrDeltas.int };
+  });
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
   const updatedWeapons = pc.weapons.map((w) => {
