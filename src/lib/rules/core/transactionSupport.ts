@@ -1,4 +1,4 @@
-import type { RandomSource } from './contracts';
+import type { RandomSource, Json } from './contracts';
 import type { RuleSnapshot } from './transactions';
 
 /** Store an entire encounter envelope with a compare-and-swap revision.
@@ -23,9 +23,56 @@ export class MemoryRuleSnapshotStore<S> implements RuleSnapshotStore<S> {
   }
 }
 
+/** Transaction-local sources only; do not rewind a shared/global RNG. */
+export interface CheckpointRandomSource extends RandomSource {
+  readonly algorithm: string;
+  checkpoint(): Json;
+  restore(checkpoint: Json): void;
+}
+export interface SourceCheckpoint {
+  readonly algorithm: string;
+  readonly state: Json;
+}
+export function isCheckpointRandom(source: RandomSource): source is CheckpointRandomSource {
+  const candidate = source as Partial<CheckpointRandomSource>;
+  return typeof candidate.algorithm === 'string' && typeof candidate.checkpoint === 'function' && typeof candidate.restore === 'function';
+}
+export function sourceCheckpoint(source: RandomSource): SourceCheckpoint | undefined {
+  return isCheckpointRandom(source) ? { algorithm: source.algorithm, state: structuredClone(source.checkpoint()) } : undefined;
+}
+export function restoreSource(source: RandomSource, checkpoint: SourceCheckpoint): void {
+  if (!isCheckpointRandom(source) || source.algorithm !== checkpoint.algorithm) throw new Error('Random source algorithm mismatch');
+  source.restore(structuredClone(checkpoint.state));
+}
+
+/** Versioned deterministic PRNG for headless tests and transaction-local streams.
+ * Not cryptographic; seed must be supplied by trusted runtime/simulator.
+ */
+export class SeededRandom implements CheckpointRandomSource {
+  readonly algorithm = 'mulberry32-v1';
+  private state: number;
+  constructor(seed: number) {
+    this.state = 0;
+    this.restore(seed);
+  }
+  checkpoint(): Json { return this.state; }
+  restore(checkpoint: Json): void {
+    if (typeof checkpoint !== 'number' || !Number.isSafeInteger(checkpoint) || checkpoint < 0 || checkpoint > 0xffffffff) throw new Error('Invalid seed/state');
+    this.state = checkpoint;
+  }
+  next(): number {
+    this.state = (this.state + 0x6D2B79F5) >>> 0;
+    let t = this.state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
 export interface RandomCheckpoint {
   readonly cursor: number;
   readonly draws: readonly number[];
+  readonly source?: SourceCheckpoint;
 }
 function validDraw(value: number): boolean {
   return Number.isFinite(value) && value >= 0 && value < 1;
@@ -33,7 +80,7 @@ function validDraw(value: number): boolean {
 /** Per-transaction recorded random stream for E's pause/resume implementation.
  * Restore with a source positioned AFTER the recorded draws (or independent
  * entropy); rewinding reuses the tape without pulling new values.
- * Checkpoint is serializable, but does not encode the external RNG's own seed/state.
+ * Checkpointable sources additionally restore their versioned state automatically.
  */
 export class RecordedRandom implements RandomSource {
   private cursor: number;
@@ -45,6 +92,7 @@ export class RecordedRandom implements RandomSource {
     }
     this.cursor = checkpoint.cursor;
     this.draws = [...checkpoint.draws];
+    if (checkpoint.source) restoreSource(source, checkpoint.source);
   }
   next(): number {
     if (this.cursor < this.draws.length) return this.draws[this.cursor++];
@@ -54,7 +102,7 @@ export class RecordedRandom implements RandomSource {
     this.cursor++;
     return draw;
   }
-  checkpoint(): RandomCheckpoint { return { cursor: this.cursor, draws: [...this.draws] }; }
+  checkpoint(): RandomCheckpoint { return { cursor: this.cursor, draws: [...this.draws], source: sourceCheckpoint(this.source) }; }
   rewind(cursor: number): void {
     if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > this.draws.length) throw new Error('Invalid random cursor');
     this.cursor = cursor;
