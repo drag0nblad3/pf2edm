@@ -252,6 +252,7 @@ export interface ImportedFeat {
     | 'spellstrike'
     | 'elemental_blast'
     | 'kinetic_impulse'
+    | 'weapon_infusion'
     | 'exploit_vulnerability'
     | 'devise_stratagem'
     | 'battle_medicine'
@@ -776,6 +777,7 @@ export interface Combatant {
   playerSpecials?: string[];
   playerSubclass?: string;
   kineticAuraActive?: boolean;
+  kineticBlastHistory?:Array<{element:string;targetId:string;hit:boolean}>;
   wardedEnemyIds?:string[];
   rageTempHp?: boolean;
   rageTempCooldown?: number;
