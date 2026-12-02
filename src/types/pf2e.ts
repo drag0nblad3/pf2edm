@@ -259,6 +259,9 @@ export interface ImportedFeat {
     | 'nimble_dodge'
     | 'champions_reaction'
     | 'reach_spell'
+    | 'widen_spell'
+    | 'nonlethal_spell'
+    | 'dangerous_sorcery'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';
@@ -540,6 +543,7 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Distinguishes a target-bound attack penalty from ordinary Off-Guard. */
   overextendOnce?:boolean;
+  onlyWeaponId?:string;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
