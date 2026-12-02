@@ -1,4 +1,4 @@
-import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json } from './contracts';
+import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json, ActionInstance } from './contracts';
 import { matchesPredicate } from './predicates';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
@@ -49,7 +49,7 @@ export class ActionResolver<S> {
   private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution') {
     const supplied = this.ports.context(state, definition, request);
     const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
-      actorId: request.actorId, targetIds: [...request.targetIds] };
+      actorId: request.actorId, targetIds: [...request.targetIds], instance: this.rootInstance(request) };
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
     const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
     const issues = [...(active.issues ?? []), ...elements.issues];
@@ -201,9 +201,13 @@ export class ActionResolver<S> {
     }
   }
 
+  private rootInstance(input: ActionRequest): ActionInstance {
+    return { id: input.id, rootId: input.id, actionId: input.actionId, actorId: input.actorId, mode: 'ordinary' };
+  }
+
   private event(input: ActionRequest, type: RuleEvent['type']): RuleEvent {
     return { id: input.id + ':' + type, transactionId: input.id, type, actorId: input.actorId,
-      targetIds: input.targetIds, actionId: input.actionId, data: {} };
+      targetIds: input.targetIds, actionId: input.actionId, instance: this.rootInstance(input), data: {} };
   }
 
   private advance(snapshot: RuleSnapshot<S>, input: ActionRequest, action: PreparedAction, state: S,
