@@ -7,9 +7,6 @@ on:
         type: choice
         options: [creatures, equipment, rules, new, all]
         default: new
-  push:
-    branches: [feat/foundry-bestiary]
-    paths: [.github/workflows/refresh-compendiums.yml]
 permissions:
   contents: write
 jobs:
