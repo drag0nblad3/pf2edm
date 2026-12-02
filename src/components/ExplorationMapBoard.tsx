@@ -32,10 +32,12 @@ import {
   getBestPcForSkill,
   rollD20,
   rollSecretCheck,
+  formatSecretRollText,
 } from '../lib/pf2eRules';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { playSfx } from '../lib/sfx';
 import { buildCharacterInspect, InspectDetail, useInspect } from './InspectOverlay';
+import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 interface ExplorationMapBoardProps {
   sceneId: string;
@@ -49,6 +51,8 @@ interface ExplorationMapBoardProps {
   // Exploration hotspots (optional)
   hotspots?: ExplorationHotspot[];
   hotspotResults?: Record<string, string>;
+  /** Raw secret-check details per hotspot, shown only in DM Mode */
+  hotspotGmDetails?: Record<string, string>;
   onInspectHotspot?: (hsId: string) => void;
   // Inline events & mini-conversations
   onGrantFlagsSeedsLoot: (payload: {
@@ -89,6 +93,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   onSelectPc,
   hotspots = [],
   hotspotResults = {},
+  hotspotGmDetails = {},
   onInspectHotspot,
   onGrantFlagsSeedsLoot,
   resolveNpcPortrait,
@@ -113,7 +118,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [visitedMarkerIds, setVisitedMarkerIds] = useState<string[]>([]);
   const [inlineOptionResults, setInlineOptionResults] = useState<
-    Record<string, { speaker: string; question: string; pcName: string; text: string; isSecret?: boolean }>
+    Record<string, { speaker: string; question: string; pcName: string; text: string; isSecret?: boolean; gmDetail?: string }>
   >({});
   const [inlineDialogueOrder, setInlineDialogueOrder] = useState<Record<string, string[]>>({});
   const [showDirectory, setShowDirectory] = useState(false);
@@ -123,6 +128,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     reason: 'proximity' | 'unlocked';
   } | null>(null);
   const { longPressProps } = useInspect();
+  const { dmMode } = useDmMode();
   const prevVisibleIdsRef = useRef<Set<string> | null>(null);
 
   // Pinch-zoom & wheel-zoom state
@@ -152,6 +158,20 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     () => mapConfig.markers.filter((m) => isMarkerVisible(m)),
     [mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults]
   );
+  // DM Mode: undiscovered secret waypoints, drawn as dimmed ghost pins the party cannot use
+  const dmHiddenMarkers = useMemo(
+    () => (dmMode ? mapConfig.markers.filter((m) => !isMarkerVisible(m)) : []),
+    [dmMode, mapConfig.markers, discoveredMarkerIds, localDiscoveredIds, sessionFlags, hotspotResults]
+  );
+  const describeHiddenReveal = (m: ExplorationMapMarker): string => {
+    const parts: string[] = [];
+    if (m.hiddenUntilAnyFlag && m.hiddenUntilAnyFlag.length > 0) {
+      parts.push(`appears when flag set: ${m.hiddenUntilAnyFlag.join(' or ')}`);
+    }
+    if (m.discoverRadiusPct) parts.push('found by walking close to it');
+    if (m.hotspotId) parts.push('revealed by its linked investigation');
+    return parts.length > 0 ? parts.join('; ') : 'hidden until discovered';
+  };
 
   // Reset party position when switching to a different scene map
   useEffect(() => {
@@ -421,11 +441,16 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
     const actor = resolveSkillActor(opt.skill);
     let text = opt.outcomes.success;
     let succeeded = true;
+    let gmDetail: string | undefined;
 
     if (opt.skill && opt.dc) {
       const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
       if (opt.isSecret) {
-        const { degree } = rollSecretCheck(mod, opt.dc);
+        const secretRoll = rollSecretCheck(mod, opt.dc);
+        const { degree } = secretRoll;
+        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
+          degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
+        }`;
         succeeded = degree === 'success' || degree === 'criticalSuccess';
         text =
           (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
@@ -466,6 +491,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
         pcName: actor.name,
         text,
         isSecret: opt.isSecret,
+        gmDetail,
       },
     }));
     setInlineDialogueOrder((prev) => ({
@@ -729,6 +755,23 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             );
           })}
 
+          {/* DM Mode: undiscovered secret waypoints as dimmed, non-interactive ghost pins */}
+          {dmHiddenMarkers.map((m) => (
+            <div
+              key={`dm-${m.id}`}
+              style={{ left: `${m.xPct}%`, top: `${m.yPct}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 p-1.5 z-[9] flex flex-col items-center pointer-events-none opacity-50"
+              title={`DM: ${m.label} (${describeHiddenReveal(m)})`}
+            >
+              <span className="w-6 h-6 md:w-7 md:h-7 rounded-full border-2 border-dashed border-[#A78BFA] bg-[#A78BFA]/15 flex items-center justify-center text-[#DDD6FE]">
+                {renderMarkerIcon(m, false)}
+              </span>
+              <span className="mt-0.5 px-1.5 py-[1px] rounded border border-dashed border-[#A78BFA]/70 bg-[#1B1530]/90 text-[9px] md:text-[10px] leading-tight font-semibold whitespace-nowrap text-[#DDD6FE] max-w-[120px] md:max-w-[150px] truncate">
+                DM · {m.label}
+              </span>
+            </div>
+          ))}
+
           {/* Condensed Single Party Token (4 Agents Represented as One Medallion) */}
           <div
             style={{
@@ -926,6 +969,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   {hotspotResults[activeHotspot.id] ? (
                     <div className="text-xs md:text-sm text-[#E5B85C] bg-[#D4A24C]/10 border border-[#D4A24C]/25 rounded-md p-2.5 leading-relaxed">
                       {hotspotResults[activeHotspot.id]}
+                      {dmMode && hotspotGmDetails[activeHotspot.id] && (
+                        <div className={`mt-1 text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                          <DmTag /> {hotspotGmDetails[activeHotspot.id]}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <button
@@ -951,6 +999,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   label: 'Difficulty',
                                   value: activeHotspot.isSecret ? 'Secret DC' : `DC ${activeHotspot.dc ?? '—'}`,
                                 },
+                                ...(activeHotspot.isSecret
+                                  ? [{ label: 'True DC', value: `DC ${activeHotspot.dc ?? '—'}`, dmOnly: true }]
+                                  : []),
                               ]
                             : []),
                         ],
@@ -976,6 +1027,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                               hsActor.skills?.[activeHotspot.skill]?.modifier ?? 0
                             )}${activeHotspot.isSecret ? '' : ` vs DC ${activeHotspot.dc}`})`
                           : `Inspect with ${hsActor.name}`}
+                        {dmMode && activeHotspot.isSecret && (
+                          <span className="ml-1 opacity-60 italic">[DM: DC {activeHotspot.dc}]</span>
+                        )}
                       </span>
                     </button>
                   )}
@@ -1017,6 +1071,11 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             </span>
                             {entry.text}
                           </div>
+                          {dmMode && entry.gmDetail && (
+                            <div className={`text-[11px] ${DM_DIM_TEXT_CLASS}`}>
+                              <DmTag /> {entry.gmDetail}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -1042,6 +1101,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   ? [
                                       { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
+                                      ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
                                   : [{ label: 'Check', value: 'No roll required' }]),
                               ],
@@ -1074,6 +1134,9 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                 {opt.isSecret
                                   ? `${opt.skill} (${formatMod(mod)})`
                                   : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                {dmMode && opt.isSecret && (
+                                  <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
+                                )}
                               </span>
                             )}
                           </button>
@@ -1207,6 +1270,16 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                   </button>
                 );
               })}
+              {dmHiddenMarkers.map((m) => (
+                <div
+                  key={`dm-dir-${m.id}`}
+                  className={`px-2.5 py-2 min-h-[36px] text-xs flex items-center justify-between gap-2 text-[#DDD6FE] ${DM_DIM_CLASS}`}
+                  title={describeHiddenReveal(m)}
+                >
+                  <span className="font-semibold truncate">{m.label}</span>
+                  <DmTag label="DM · Hidden" />
+                </div>
+              ))}
             </div>
           )}
         </div>
