@@ -131,6 +131,7 @@ export interface SpellEntry {
   livingTargetsOnly?: boolean;
   saveMoveFt?: Partial<Record<DegreeOfSuccess, number>>;
   temporaryHp?: number;
+  temporaryHpFormula?: string;
   singleSquareArea?: boolean;
   terrainSpell?: 'mud' | 'scree';
   persistentDamage?: { formula: string; type: string };
@@ -505,6 +506,7 @@ export type ConditionName =
   | 'Ancestral Attack'
   | 'Ancestral Save Penalty'
   | 'Mirror Images'
+  | 'Rousing Splash Immunity'
   | 'Spell Temporary HP'
   | 'Protective Wards Aura'
   | 'Ward AC'
