@@ -72,7 +72,8 @@ export const ancestryEmotionSaveBonus=(f:readonly Named[]|undefined,emotion:bool
 export const cooperativeNatureBonus=(f:readonly Named[]|undefined)=>hasAncestryFeat(f,'Cooperative Nature')?4:0;
 export const illusionSenseBonus=(f:readonly Named[]|undefined,explicitIllusion:boolean,check:'will'|'perception'|'other')=>explicitIllusion&&check!=='other'&&hasAncestryFeat(f,'Illusion Sense')?1:0;
 const degrees:DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
-export function ancestryFeatSaveDegree(f:readonly Named[]|undefined,degree:DegreeOfSuccess,context:{emotion?:boolean;fear?:boolean;sleep?:boolean;controlled?:boolean}):DegreeOfSuccess{
+export function ancestryFeatSaveDegree(f:readonly Named[]|undefined,degree:DegreeOfSuccess,context:{emotion?:boolean;fear?:boolean;sleep?:boolean;controlled?:boolean;restraining?:boolean}):DegreeOfSuccess{
+ if(degree==='success'&&context.restraining&&hasAncestryFeat(f,'Unfettered Halfling'))return 'criticalSuccess';
  if(degree==='success'&&ancestralSuspicionBonus(f,!!context.controlled))return 'criticalSuccess';
  if(context.sleep&&hasAncestryFeat(f,'Unwavering Mien'))return degrees[Math.min(3,degrees.indexOf(degree)+1)];
  if(degree==='success'&&(context.emotion||context.fear)&&ancestryEmotionSaveBonus(f,true))return 'criticalSuccess';
@@ -137,3 +138,10 @@ export function ancestryMobilityDegree(feats:readonly Named[]|undefined,degree:D
 
 /** Explicit control effects only; mental or emotion traits alone are insufficient. */
 export function ancestralSuspicionBonus(feats:readonly Named[]|undefined,controlled:boolean){return controlled&&hasAncestryFeat(feats,'Ancestral Suspicion')?2:0;}
+
+export function unfetteredEscapeDegree(feats:readonly Named[]|undefined,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='success'&&hasAncestryFeat(feats,'Unfettered Halfling')?'criticalSuccess':degree;
+}
+export function unfetteredGrappleDegree(targetFeats:readonly Named[]|undefined,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='failure'&&hasAncestryFeat(targetFeats,'Unfettered Halfling')?'criticalFailure':degree;
+}
