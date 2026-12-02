@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance } from '../src/lib/skillManeuvers';
+import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../src/lib/skillManeuvers';
 import { computeMAP } from '../src/lib/pf2eRules';
-import type { Combatant, ConditionInstance, WeaponAttack } from '../src/types/pf2e';
+import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../src/types/pf2e';
 
 function actor(overrides: Partial<Combatant> = {}): Combatant {
   return { id: 'actor', size: 'Medium', skills: { athletics: 8 }, skillRanks: { athletics: 2 }, weapons: [], conditions: [], feats: [], languages: ['Common'], freeHands: 1, ...overrides } as Combatant;
@@ -34,4 +34,18 @@ assert.equal(netCircumstance(2, 3, -4, -1), -1);
 assert.equal(computeMAP(1, ['agile']), -4);
 assert.equal(computeMAP(2, ['agile']), -8);
 assert.equal(computeMAP(2, ['trip']), -10);
+const mover = actor({ x: 2, y: 2, zFt: 0 });
+const movingTarget = actor({ id: 'target', x: 3, y: 2, zFt: 0 });
+assert.equal(maneuverEligibility(actor({ skillRanks: { athletics: 0 } }), enemy, 'reposition', 5).error, undefined);
+const tiles = new Map<string, GridTile>([
+  ['3,3', { x: 3, y: 3, terrain: 'wall' } as GridTile],
+  ['2,1', { x: 2, y: 1, terrain: 'hazard' } as GridTile],
+]);
+const cells = repositionCells(mover, movingTarget, 5, 5, 6, 6, tiles, [mover, movingTarget]);
+assert.ok(cells.has('3,1'));
+assert.ok(!cells.has('3,3'));
+assert.ok(!cells.has('2,1'));
+assert.ok(!cells.has('2,2'));
+assert.ok(!cells.has('4,2'));
+assert.ok(!cells.has('3,2'));
 console.log('Skill maneuver regressions passed');
