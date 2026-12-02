@@ -1,3 +1,4 @@
+import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { toolkit, repairable } from '../lib/skillToolkits';
 import { medicalHealingBonus, treatmentSkills } from '../lib/skillMedicalFeats';
 import { sheetSkillModifier, wardMedicCapacity, sheetAssurance, medicineCheck, treatmentHealing, hasRecoveryFeat, riskySurgeryCheck, repairMinutes, repairDurationLabel } from '../lib/skillRecovery';
@@ -981,8 +982,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (!owner.shield || toolkit(crafter.equipment,'repair').present===false || !repairable(partyShieldHp[owner.id]??owner.shield.currentHp,owner.shield.maxHp)) return;
     const rank = crafter.skills?.crafting?.profRank ?? 0;
     const mod = effectiveSheetSkill(crafter, 'crafting') + toolkit(crafter.equipment,'repair').bonus;
-    // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
-    const dc = getLevelDC(0);
+    // Use the identified item's level, with a mundane shield fallback for legacy imports.
+    const dc = getLevelDC(lookupEquipmentByName(owner.shield.name)?.l ?? 0);
     const fixed = sceneAssurance(crafter,'crafting');
     const nat = fixed===undefined ? rollD20() : 10;
     const total = fixed ?? nat+mod;
