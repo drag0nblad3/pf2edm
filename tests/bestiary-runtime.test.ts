@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature} from '../src/lib/bestiary';
+import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature,bestiaryCreatureSize} from '../src/lib/bestiary';
 import {resolveCreatureReferences} from '../src/lib/bestiary';
 import type {SessionNode} from '../src/types/pf2e';
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf')!;
@@ -20,3 +20,8 @@ assert.equal(node.type,'combat');
 if(node.type==='combat')assert.equal(node.encounter.enemies[0].maxHp,24);
 assert.ok(creatureHandoff(1,'wolf').some(l=>l.includes(wolf.id)));
 console.log('Bestiary runtime tests passed');
+
+assert.equal(enemy.size,bestiaryCreatureSize(wolf.size));
+assert.equal(instantiateCreature({...ref,template:'elite'}).size,enemy.size);
+assert.deepEqual(['tiny','sm','med','lg','huge','grg'].map(bestiaryCreatureSize),['Tiny','Small','Medium','Large','Huge','Gargantuan']);
+assert.equal(bestiaryCreatureSize('unknown'),undefined);
