@@ -1537,6 +1537,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
       snaggingStrike?: boolean;
+      combatGrab?: boolean;
       priorExactingMap?: number;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
@@ -2167,6 +2168,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         })
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
+    }
+    if(options?.combatGrab){
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Grabbed',sourceId:attacker.id,combatGrab:true,durationRounds:2,expiresOnId:attacker.id,expiresAt:'end'})}:c));
+      extraNote+=' Target grabbed using a free hand.';
     }
     if(options?.snaggingStrike){
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',sourceId:attacker.id,snaggingStrike:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'})}:c));
@@ -3569,7 +3574,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['snagging_strike','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3584,11 +3589,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       return true;
     };
-    if(key==='snagging_strike'){
+    if(key==='snagging_strike'||key==='combat_grab'){
+      if(key==='combat_grab'&&activeCombatant.attacksThisTurn<1){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn.'});return;}
       const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
       const weapon=snaggingWeapon(activeCombatant,distance);
       if(!weapon||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a free hand, a ready attack, and a target within hand reach.'});return;}
-      executeStrike(activeCombatant,target,weapon,{actionCost:1,snaggingStrike:true,labelOverride:'Snagging Strike'});
+      executeStrike(activeCombatant,target,weapon,{actionCost:1,snaggingStrike:key==='snagging_strike',combatGrab:key==='combat_grab',labelOverride:feat.name});
     } else if(key==='exacting_strike') {
       if(activeCombatant.attacksThisTurn<1||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn and one action.'});return;}
       const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
@@ -7047,6 +7053,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   : 'No weapons equipped on this unit.'}
                               </p>
                             )}
+                            {combatants.filter(c=>c.conditions.some(k=>k.combatGrab&&k.sourceId===activeCombatant.id)).map(c=><button key={'release-'+c.id} type="button" className="w-full min-h-[44px] rounded border border-white/20 text-xs" onClick={()=>{if(cannotAct(activeCombatant))return;setCombatants(prev=>prev.map(unit=>unit.id===c.id?{...unit,conditions:unit.conditions.filter(k=>!(k.combatGrab&&k.sourceId===activeCombatant.id))}:unit));pushLog({actorName:activeCombatant.name,side:'pc',action:'Release',detail:'Released '+c.name+'.'});}}>Release {c.name} (free)</button>)}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             {activeCombatant.weapons.map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget);
