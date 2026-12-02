@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
-import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell } from '../src/lib/spellcasting';
+import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing } from '../src/lib/spellcasting';
 
 const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
 assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
@@ -35,4 +35,13 @@ assert.deepEqual(spellActionChoices(cast('Force Barrage', 1)), [1,2,3]);
 assert.equal(cast('Fear', 3).ruleStatus, 'custom');
 assert.equal(refreshKnownSpell({...cast('Noise Blast', 2), damageFormula:'99d10'}, 3).damageFormula, '2d10');
 assert.equal(cast('Chilling Spray', 1).saveDamage?.failure, 1);
+assert.equal(energySpellEffect('heal', {traits:['undead']}), 'damage');
+assert.equal(energySpellEffect('harm', {traits:['undead']}), 'heal');
+assert.equal(energySpellEffect('heal', {traits:['construct']}), 'none');
+assert.equal(energySpellEffect('harm', {healingPhysiology:'void-healing'}), 'heal');
+assert.equal(canTargetEnergySpell('heal','pc',{side:'enemy',traits:['undead']}), true);
+assert.equal(canTargetEnergySpell('heal','pc',{side:'enemy',traits:['humanoid']}), false);
+assert.equal(canTargetEnergySpell('harm','pc',{side:'ally',traits:['undead']}), true);
+assert.equal(energySpellHealing(11, 2, 2), 27);
+assert.equal(energySpellHealing(11, 2, 3), 11);
 console.log('Spell audit regression checks passed');

@@ -1157,6 +1157,7 @@ export function initializeEncounterWithExploration(
       name: pc.name,
       side: 'pc',
       level: pc.level,
+      healingPhysiology: pc.healingPhysiology ?? (/skeleton|dhampir/i.test(`${pc.ancestry} ${pc.heritage}`) ? 'void-healing' : 'living'),
       vision: pc.vision,
       explorationActivity: activity,
       x: spawn.x,

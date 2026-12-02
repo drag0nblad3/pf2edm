@@ -268,6 +268,30 @@ export interface CasterLike {
   daily?: DailyResources;
 }
 
+/** A side is not a creature type. Explicit physiology takes priority over traits. */
+export function healingPhysiology(target: { healingPhysiology?: 'living' | 'void-healing' | 'construct'; traits?: string[] }): 'living' | 'void-healing' | 'construct' {
+  if (target.healingPhysiology) return target.healingPhysiology;
+  const traits = (target.traits ?? []).map(t => t.toLowerCase());
+  if (traits.some(t => ['undead', 'void healing', 'negative healing', 'void-healing', 'negative-healing'].includes(t))) return 'void-healing';
+  return traits.includes('construct') ? 'construct' : 'living';
+}
+
+export function energySpellEffect(name: 'heal' | 'harm', target: Parameters<typeof healingPhysiology>[0]): 'heal' | 'damage' | 'none' {
+  const type = healingPhysiology(target);
+  if (type === 'construct') return 'none';
+  return (name === 'heal') === (type === 'living') ? 'heal' : 'damage';
+}
+
+/** Willingness is approximated by friendly allegiance for single-target healing. */
+export function canTargetEnergySpell(name: 'heal' | 'harm', casterSide: string, target: Parameters<typeof healingPhysiology>[0] & { side: string; defeated?: boolean }): boolean {
+  const effect = energySpellEffect(name, target);
+  return !target.defeated && (effect === 'damage' || (effect === 'heal' && (target.side === casterSide || casterSide === 'pc' && target.side === 'ally')));
+}
+
+export function energySpellHealing(base: number, rank: number, cost: 1 | 2 | 3): number {
+  return base + (cost === 2 ? 8 * rank : 0);
+}
+
 export function spellActionChoices(spell: SpellEntry): Array<1 | 2 | 3> {
   return typeof spell.actions === 'number' ? [spell.actions] : spell.actions === 'variable' ? spell.actionChoices ?? [] : [];
 }

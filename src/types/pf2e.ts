@@ -338,6 +338,8 @@ export interface CharacterSheet {
   lastUpdatedAt: string;
   name: string;
   ancestry: string;
+  /** Explicit override when ancestry/heritage does not identify healing physiology. */
+  healingPhysiology?: 'living' | 'void-healing' | 'construct';
   heritage: string;
   background: string;
   className: string;
@@ -641,6 +643,7 @@ export interface Combatant {
   side: 'pc' | 'enemy' | 'ally';
   level: number;
   traits?: string[];
+  healingPhysiology?: 'living' | 'void-healing' | 'construct';
   vision: VisionType;
   x: number;
   y: number;

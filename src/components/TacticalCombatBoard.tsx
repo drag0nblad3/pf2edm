@@ -115,7 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -872,7 +872,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const spellTargetingInfo = useMemo(() => {
     if (!pendingSpellCast || !activeCombatant) {
       return {
-        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
+        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile' | 'creature',
         effectiveRangeFt: 0,
         validTargets: [] as Combatant[],
         previewCells: new Set<string>(),
@@ -904,7 +904,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       !isTileSpell &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
 
-    const mode: 'enemy' | 'ally' | 'tile' = isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
+    const energy = lower === 'heal' || lower === 'harm' ? lower : undefined;
+    const mode: 'enemy' | 'ally' | 'tile' | 'creature' = energy ? 'creature' : isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
 
     const shapeLabel =
       spell.targetType === 'aoeCone'
@@ -917,7 +918,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
-      if (mode === 'ally' && c.side !== 'pc') return false;
+      if (energy && !canTargetEnergySpell(energy, activeCombatant.side, c)) return false;
+      if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
       if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
       if (d > effectiveRangeFt) return false;
@@ -2423,7 +2425,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const lower = spell.name.toLowerCase();
     // Manual spells still spend their legal casting resources if the player confirms.
-    if (spell.ruleStatus === 'custom' || lower === 'harm') {
+    if (spell.ruleStatus === 'custom') {
       if (window.confirm(`${spell.name}: manually adjudicate this spell and spend ${cost} action(s)?\n\n${spell.description}`)) executeSpellCast(spell, cost, null, null, true);
       else castChoiceRef.current = null;
       return;
@@ -2431,7 +2433,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isImmediateNoTarget =
       spell.targetType === 'self' ||
       spell.targetType === 'emanation' ||
-      (lower === 'heal' && cost === 3) ||
+      ((lower === 'heal' || lower === 'harm') && cost === 3) ||
       (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
       lower.includes('eidolon');
 
@@ -2454,7 +2456,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spell.targetType !== 'aoeLine' &&
       spell.targetType !== 'aoeCone' &&
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-    const cands = combatants.filter((c) => !c.defeated && (isAlly ? c.side === 'pc' : c.side === 'enemy'));
+    const energy = lower === 'heal' || lower === 'harm' ? lower : undefined;
+    const cands = combatants.filter((c) => !c.defeated && (energy ? canTargetEnergySpell(energy, activeCombatant.side, c) : isAlly ? c.side !== 'enemy' : c.side === 'enemy'));
     if (cands.length > 0) {
       focusActionAndReturn(
         [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],
@@ -2575,7 +2578,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    if (lowerSpellName === 'heal animal' && !manual && (!chosenTarget || !(chosenTarget.traits ?? []).some(t => t.toLowerCase() === 'animal') && chosenTarget.companionKind !== 'animal_companion')) {
+    const energy = lowerSpellName === 'heal' || lowerSpellName === 'harm' ? lowerSpellName : undefined;
+    if (energy && cost !== 3 && !manual && (!chosenTarget || !canTargetEnergySpell(energy, activeCombatant.side, chosenTarget))) {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'This spell requires an eligible creature; healing targets must be willing.', tone: 'info' });
+      return;
+    }
+    if (lowerSpellName === 'heal animal' && !manual && (!chosenTarget || healingPhysiology(chosenTarget) !== 'living' || !(chosenTarget.traits ?? []).some(t => t.toLowerCase() === 'animal') && chosenTarget.companionKind !== 'animal_companion')) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'Heal Animal requires a willing living animal.', tone: 'info' });
       return;
     }
@@ -2783,66 +2791,35 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Variable 1/2/3-action Heal!
-    if (lowerSpellName === 'heal') {
-      const die = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
+    // Heal and Harm: shared vitality/void resolution, not allegiance-based damage.
+    if (energy) {
       const rank = Math.max(1, spell.rank);
-      if (cost === 3) {
-        const amt = rollFormula(`${rank}${die}`).total;
-        const allies = combatants.filter(
-          (c) =>
-            c.side === 'pc' &&
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 30
-        );
-        spawnVfx(
-          {
-            kind: 'spell_burst',
-            fromX: activeCombatant.x,
-            fromY: activeCombatant.y,
-            toX: activeCombatant.x,
-            toY: activeCombatant.y,
-            color: '#62C38E',
-            secondaryColor: '#DCFCE7',
-            radiusFt: 30,
-          },
-          880
-        );
-        allies.forEach((a) => healCombatant(a.id, amt));
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: 'Heal (3◆ Emanation)',
-          headline: `Restored ${allies.length} Allies`,
-          highlightValue: `+${amt} HP`,
-          detail: `30-ft wave of vitality restored ${amt} HP to every ally in range.`,
-          tone: 'heal',
-        });
-        pushLog({
-          actorName: activeCombatant.name,
-          side: 'pc',
-          action: 'Heal (3◆ Emanation)',
-          detail: `Restored ${amt} HP to ${allies.length} allies within 30 ft.`,
-        });
-        return;
+      const die = activeCombatant.feats?.some(f => f.name.toLowerCase() === (energy === 'heal' ? 'healing hands' : 'harming hands')) ? 'd10' : 'd8';
+      const base = rollFormula(`${rank}${die}`).total;
+      const area = cost === 3 ? getEmanationCells(activeCombatant.x, activeCombatant.y, 30, encounter, tileMap, true) : null;
+      const targets = area ? combatants.filter(c => !c.defeated && area.has(tileKey(c.x,c.y)) &&
+        getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 30 &&
+        !checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap).blocked) : chosenTarget ? [chosenTarget] : [];
+      const details: string[] = [];
+      for (const target of targets) {
+        const effect = energySpellEffect(energy, target);
+        if (effect === 'none') continue;
+        if (effect === 'heal') {
+          const amount = energySpellHealing(base, rank, cost);
+          healCombatant(target.id, amount);
+          details.push(`${target.name}: +${amount} HP`);
+        } else {
+          const nat = rollD20();
+          const degree = applySaveFeatures(target, 'fortitude', evaluateDegreeOfSuccess(nat, nat + getEffectiveSave(target, 'fortitude'), spellDC));
+          const amount = degree === 'criticalSuccess' ? 0 : degree === 'success' ? Math.floor(base/2) : degree === 'criticalFailure' ? base*2 : base;
+          if (amount) applyDamageToCombatant(target.id, amount, energy === 'heal' ? 'vitality' : 'void', degree === 'criticalFailure', spell.name);
+          details.push(`${target.name}: ${degreeLabel(degree)}, ${amount} damage`);
+        }
       }
-      const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
-      const formula = cost === 2 ? `${rank}${die}+${rank * 8}` : `${rank}${die}`;
-      const amt = rollFormula(formula).total;
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt);
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: `Heal (${cost}◆)`,
-        headline: `Healed ${target.name}`,
-        highlightValue: `+${amt} HP`,
-        detail: `Restored ${amt} HP (${formula}).`,
-        tone: 'heal',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: `Heal (${cost}◆)`,
-        detail: `Restored ${amt} HP to ${target.name}.`,
-      });
+      if (area) spawnVfx({kind:'spell_burst', fromX:activeCombatant.x, fromY:activeCombatant.y, toX:activeCombatant.x, toY:activeCombatant.y, color:energy === 'heal' ? '#62C38E' : '#A78BFA', secondaryColor:'#EDE9FE', radiusFt:30}, 880);
+      const detail = details.join(' · ') || 'No eligible creatures affected.';
+      showResultBanner({ actorName:activeCombatant.name, actionName:`${spell.name} (${cost}◆)`, headline: `${targets.length} creature(s) in range`, detail, tone:'info' });
+      pushLog({actorName:activeCombatant.name, side:'pc', action:spell.name, detail});
       return;
     }
 
