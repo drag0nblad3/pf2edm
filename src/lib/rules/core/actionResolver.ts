@@ -87,8 +87,8 @@ export class ActionResolver<S> {
     for (const [kind, entries] of [['modifier', modifiers], ['exception', exceptions], ['requirement', requirements]] as const) {
       const seen = new Set<string>();
       for (const entry of entries) {
-        if (!entry.id || seen.has(entry.id)) issues.push(issue('duplicate-' + kind, entry.id, 'Missing or duplicate contribution ID'));
-        seen.add(entry.id);
+        if (!entry?.id || seen.has(entry.id)) issues.push(issue('duplicate-' + kind, entry?.id ?? 'unknown', 'Missing or duplicate contribution ID'));
+        else seen.add(entry.id);
       }
     }
     return { context, issues, modifiers, exceptions, requirements };
