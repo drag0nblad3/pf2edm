@@ -224,19 +224,19 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   };
 
   const handleCopyPartyExport = () => {
-    const dossier = buildOpeningPartyExportPacket(activeParty, campaign.campaignTitle);
+    const dossier = buildOpeningPartyExportPacket(activeParty, campaign.campaignTitle, campaign.roster);
     navigator.clipboard?.writeText(dossier);
     setCopiedPartyExport(true);
     setTimeout(() => setCopiedPartyExport(false), 2500);
   };
 
   const handleDownloadPartyMd = () => {
-    const dossier = buildOpeningPartyExportPacket(activeParty, campaign.campaignTitle);
+    const dossier = buildOpeningPartyExportPacket(activeParty, campaign.campaignTitle, campaign.roster);
     downloadTextFile('wayfinder-party-opening-export.md', dossier, 'text/markdown;charset=utf-8');
   };
 
   const handleDownloadPartyJson = () => {
-    const json = buildPartyJsonExport(activeParty);
+    const json = buildPartyJsonExport(activeParty, campaign.roster);
     downloadTextFile('wayfinder-party-export.json', json, 'application/json;charset=utf-8');
   };
 
