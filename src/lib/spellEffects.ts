@@ -46,18 +46,28 @@ export function saveAgainstMentalBonus(target: Pick<Combatant,'conditions'>, tra
   return Math.max(existing, traits.includes('mental') && target.conditions.some(c=>c.name==='Soothed') ? 2 : 0);
 }
 export function temporaryWeaknesses(target: Pick<Combatant,'conditions'>): Array<{type:string;value:number}> {
-  return target.conditions.filter(c=>c.name==='Frostbite Weakness').map(c=>({type:c.damageType ?? 'bludgeoning',value:c.value ?? 1}));
+  return target.conditions.filter(c=>c.name==='Frostbite Weakness' || c.name==='Leaden Steps Weakness').map(c=>({type:c.damageType ?? 'bludgeoning',value:c.value ?? 1}));
 }
 export function splitHasteActions(regained: number, quickened: boolean): {ordinary:number;restricted:boolean} {
   return {ordinary:Math.min(3,Math.max(0,regained-(quickened && regained>0 ? 1 : 0))),restricted:quickened && regained>0};
 }
+export function isSustainedSpell(effect:ConditionInstance):boolean {
+  return effect.name==='Evil Eye Sustain' || effect.name==='Leaden Steps Sustain';
+}
 export function canSustainEffect(effect: ConditionInstance, round: number): boolean {
-  return effect.name==='Evil Eye Sustain' && (effect.sustainRemaining ?? 0)>0 && (effect.sustainRound ?? -1)<round;
+  return isSustainedSpell(effect) && (effect.sustainRemaining ?? 0)>0 && (effect.sustainRound ?? -1)<round;
 }
 export function finishSustainTurn(effect: ConditionInstance, round: number): ConditionInstance | undefined {
-  if (effect.name!=='Evil Eye Sustain') return effect;
+  if (!isSustainedSpell(effect)) return effect;
   if (effect.sustainRound!==round || (effect.sustainRemaining ?? 0)<=1) return undefined;
   return {...effect,sustainRemaining:(effect.sustainRemaining ?? 0)-1};
+}
+export function leadenStepsEffects(effect:ConditionInstance):ConditionInstance[] {
+  return [{name:'Encumbered',sourceId:effect.sourceId,derivedAura:true,spellEffectSource:'leaden-steps'},
+    {name:'Leaden Steps Weakness',value:effect.value??2,damageType:'electricity',sourceId:effect.sourceId,derivedAura:true,spellEffectSource:'leaden-steps'}];
+}
+export function persistentDamageAmount(effect:ConditionInstance, rolled:number):number {
+  return Math.max(0,Math.floor(rolled*(effect.damageMultiplier??1)));
 }
 export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: number): number {
   const largest = (name: ConditionInstance['name'])=>Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value ?? 0));
