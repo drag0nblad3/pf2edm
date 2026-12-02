@@ -66,7 +66,13 @@ export type WeaponGroup =
   | 'bomb'
   | 'other';
 
+export interface DamageComponent { formula: string; type: string; category?: string }
+export interface DamagePacket { amount: number; type: string; precision?: number }
+
 export interface WeaponAttack {
+  /** Published additional strike damage and on-hit effect names. */
+  damageComponents?: DamageComponent[];
+  attackEffects?: string[];
   id: string;
   name: string;
   group: WeaponGroup;
@@ -802,6 +808,8 @@ export interface PendingReaction {
   allyProtectedId?: string;
   triggerActionLabel: string;
   incomingDamage?: number;
+  damagePackets?: DamagePacket[];
+  persistentOnHit?: DamageComponent[];
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;
