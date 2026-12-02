@@ -4,7 +4,7 @@ import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
 import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type MutationPort, type RuleSnapshot, type TransactionReceipt, type PendingTransaction } from './transactions';
 
-import { RecordedRandom } from './transactionSupport';
+import { RecordedRandom, sourceCheckpoint, restoreSource } from './transactionSupport';
 
 export interface PreparedAction {
   readonly definition: ActionDefinition;
@@ -38,6 +38,10 @@ export interface ResolverPorts<S> {
   resumeResolution?(state: Readonly<S>, action: PreparedAction, continuation: Json,
     decision: ReactionDecision, random: RandomSource): EventResolution;
   /** Derive roll-specific facts/options from current state, not a previous roll's context. */
+  /** E validates the child against the active activity/trigger and paid parent costs.
+   * Missing policy means no child execution is authorized.
+   */
+  authorizeChild?(state: Readonly<S>, invocation: ChildPreparation): readonly RuleIssue[];
   contextForRoll?(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest,
     scope: RuleRollScope, instance?: ActionInstance): RuleContext;
 }
@@ -95,6 +99,23 @@ export class ActionResolver<S> {
     return this.collect(structuredClone(state), definition, structuredClone(request), 'resolution', structuredClone(scope));
   }
 
+  /** Derive a fresh roll context for an already authorized internal child.
+   * E retains ownership of active instance identity and sequencing.
+   */
+  collectForChildRoll(state: Readonly<S>, request: ActionRequest, prepared: PreparedAction, scope: RuleRollScope) {
+    const instance = prepared.context.instance;
+    if (!instance || instance.mode === 'ordinary' || !instance.parentId ||
+        instance.id !== request.id || instance.actionId !== request.actionId || instance.actorId !== request.actorId ||
+        prepared.definition.id !== request.actionId ||
+        prepared.context.targetIds.length !== request.targetIds.length ||
+        !prepared.context.targetIds.every((id, i) => id === request.targetIds[i]))
+      throw new Error('Child roll does not match prepared execution identity');
+    if (!scope.id || !scope.subjectId || !scope.selector) throw new Error('Incomplete roll scope');
+    const definition = this.registry.action(request.actionId);
+    if (!definition) throw new Error('Unknown child action');
+    return this.collect(structuredClone(state), definition, structuredClone(request), 'resolution', structuredClone(scope), structuredClone(instance));
+  }
+
   /** Prepare a child using the same legality and cost pipeline. E owns actual
    * sequencing, uniqueness within the activity, and applying the planned costs.
    * This pure method never commits a transaction or authorizes an external request.
@@ -109,6 +130,9 @@ export class ActionResolver<S> {
         return fail('Child requires a distinct execution ID and valid parent/root');
       if (mode !== 'subordinate' && mode !== 'reaction') return fail('Unknown child mode');
       if (mode === 'subordinate' && request.actorId !== parent.actorId) return fail('Subordinate actor must match parent; linked-actor exceptions require explicit integration');
+      if (!this.ports.authorizeChild) return fail('Child authorization policy unavailable');
+      const authorization = this.ports.authorizeChild(structuredClone(state), structuredClone(invocation));
+      if (authorization.length) return { allowed: false, issues: authorization, trace: [] };
       const parentDefinition = this.registry.action(parent.actionId), definition = this.registry.action(request.actionId);
       if (!parentDefinition || !definition) return fail('Unregistered parent or child action');
       const covered = invocation.coveredActionCostIds ?? [];
@@ -197,7 +221,23 @@ export class ActionResolver<S> {
     }
   }
 
+  /** Rejected attempts restore checkpointable transaction-local entropy. */
+  private withRandomRecovery(snapshot: RuleSnapshot<S>, ruleId: string, random: RandomSource, run: () => ExecutionResult<S>): ExecutionResult<S> {
+    try {
+      const checkpoint = sourceCheckpoint(random);
+      const result = run();
+      if (result.status === 'rejected' && checkpoint) restoreSource(random, checkpoint);
+      return result;
+    } catch (error) {
+      return { status: 'rejected', snapshot, issues: [issue('random-recovery-failed', ruleId, String(error))], trace: [] };
+    }
+  }
+
   execute(snapshot: RuleSnapshot<S>, request: ActionRequest, expectedRevision: number, random: RandomSource): ExecutionResult<S> {
+    return this.withRandomRecovery(snapshot, request.actionId, random, () => this.executeInternal(snapshot, request, expectedRevision, random));
+  }
+
+  private executeInternal(snapshot: RuleSnapshot<S>, request: ActionRequest, expectedRevision: number, random: RandomSource): ExecutionResult<S> {
     const reject = (issues: readonly RuleIssue[], trace: readonly RuleTrace[] = []): ExecutionResult<S> =>
       ({ status: 'rejected', snapshot, issues, trace });
     try {
@@ -232,6 +272,10 @@ export class ActionResolver<S> {
    * Store owners must CAS each returned revision before exposing it to callers.
    */
   resume(snapshot: RuleSnapshot<S>, decision: ReactionDecision, expectedRevision: number, random: RandomSource): ExecutionResult<S> {
+    return this.withRandomRecovery(snapshot, decision.transactionId, random, () => this.resumeInternal(snapshot, decision, expectedRevision, random));
+  }
+
+  private resumeInternal(snapshot: RuleSnapshot<S>, decision: ReactionDecision, expectedRevision: number, random: RandomSource): ExecutionResult<S> {
     const reject = (code: string, detail: string): ExecutionResult<S> =>
       ({ status: 'rejected', snapshot, issues: [issue(code, decision.transactionId, detail)], trace: [] });
     try {
