@@ -55,6 +55,8 @@ export function modTypeLetter(t?: ModifierKind): string {
 function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   const val = c.value ?? 1;
   switch (c.name) {
+    case 'Bon Mot':
+      return [{ id: `bon-mot-${val}`, stat: 'SAVE', deltaLabel: `Will/Perc -${val}`, polarity: 'debuff', modType: 'status', sourceName: 'Bon Mot', tooltip: `-${val} status penalty to Will saves and Perception. A retort can end an opponent's successful Bon Mot.` }];
     case 'Frightened':
       return [
         {
