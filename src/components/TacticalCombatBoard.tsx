@@ -1,3 +1,4 @@
+import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
 import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../lib/skillManeuvers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { assuranceSkills, assuranceTotal, assuredMedicineTier, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
@@ -3658,6 +3659,44 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
+  const handleFirstAid = (mode: 'stabilize' | 'bleeding') => {
+    const medic = activeCombatant;
+    const patient = selectedTarget;
+    if (!medic || medic.side !== 'pc' || activeActionsRemaining < 2 || pendingReposition || cannotAct(medic) || !patient || patient.side === 'enemy' || patient.defeated || hasCondition(medic, 'Restrained')) return;
+    if (getPf2eDistanceFt3D(medic.x, medic.y, medic.zFt, patient.x, patient.y, patient.zFt) > 5 ||
+      checkLineAndCover(medic.x, medic.y, patient.x, patient.y, tileMap).blocked) return;
+    const bleeds = patient.conditions.filter(isBleeding);
+    if (mode === 'stabilize' ? (patient.currentHp !== 0 || !hasCondition(patient, 'Dying')) : !bleeds.length) return;
+    const sheet = party.find(p => p.id === medic.sourceCharacterId);
+    if (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e))) {
+      pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: "A healer's toolkit is required." });
+      return;
+    }
+    spendActions(medic.id, 2);
+    triggerReactiveStrikes(medic, medic, 'manipulate');
+    if (hasCondition(medic, 'Grabbed') && rollD20() < 5) {
+      pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: 'Grabbed: failed DC 5 flat check to manipulate.' });
+      return;
+    }
+    // Persistent bleed effects do not consistently retain their source DC.
+    const dc = mode === 'stabilize' ? stabilizationDC(patient) : (bleeds[0].sourceDC ?? getLevelDC(patient.level));
+    const check = checkSkill(medic, 'medicine', getEffectiveSkill(medic, 'medicine'), dc);
+    let outcome = '';
+    if (mode === 'stabilize') {
+      setCombatants(prev => prev.map(c => c.id === patient.id ? stabilizePatient(c, check.degree) : c));
+      outcome = check.degree === 'success' || check.degree === 'criticalSuccess' ? 'Stabilized at 0 HP; remains unconscious and gains Wounded.' : check.degree === 'criticalFailure' ? 'Dying increases by 1.' : 'No change.';
+    } else if (check.degree === 'success' || check.degree === 'criticalSuccess') {
+      const flat = rollD20();
+      if (flat >= 10) setCombatants(prev => prev.map(c => c.id === patient.id ? { ...c, conditions: removeBleeding(c.conditions) } : c));
+      outcome = `Assisted recovery: ${flat} vs DC 10 → ${flat >= 10 ? 'bleeding stopped' : 'bleeding continues'}.`;
+    } else if (check.degree === 'criticalFailure') {
+      const damage = bleeds.reduce((sum, b) => sum + rollFormula(b.damageFormula ?? '0').total, 0);
+      if (damage > 0) applyDamageToCombatant(patient.id, damage, 'bleed', false, 'First Aid');
+      outcome = `Bleeding worsens: ${damage} damage.`;
+    } else outcome = 'Bleeding continues.';
+    pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid (2◆)', detail: `${patient.name}: ${skillCheckText(check)} vs DC ${dc} → ${degreeLabel(check.degree)}. ${outcome}`, degree: check.degree });
+  };
+
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'reposition' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
   ) => {
@@ -4682,8 +4721,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistent = unit.conditions.find((c) => c.name === 'Persistent Damage');
-      if (persistent && persistent.damageFormula) {
+      for (const persistent of unit.conditions.filter(c => c.name === 'Persistent Damage' && c.damageFormula)) {
+        if (!persistent.damageFormula) continue;
         const pdmg = rollFormula(persistent.damageFormula).total;
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
@@ -4705,7 +4744,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: c.conditions.filter(k => k.name !== 'Persistent Damage' || (k.damageType ?? 'bleed') !== (persistent.damageType ?? 'bleed')) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -4891,7 +4930,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = 10 + dyingVal;
+    const dc = stabilizationDC(activeCombatant) - 5;
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const deathAt = Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'));
@@ -4910,7 +4949,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 name: 'Wounded',
                 value: getConditionValue(c, 'Wounded') + 1,
               })
-            : addOrUpdateCondition(c.conditions, { name: 'Dying', value: newDying });
+            : addOrUpdateCondition(removeCondition(c.conditions, 'Dying'), { name: 'Dying', value: newDying });
         return { ...c, conditions: nextCond, defeated: newDying >= deathAt };
       })
     );
@@ -7346,6 +7385,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               })}
                             </div>
 
+                            {selectedTarget && selectedTarget.side !== 'enemy' && !selectedTarget.defeated && (
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {hasCondition(selectedTarget, 'Dying') && <button type="button" disabled={activeActionsRemaining < 2} onClick={() => handleFirstAid('stabilize')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Stabilize (2◆)</button>}
+                                {selectedTarget.conditions.some(isBleeding) && <button type="button" disabled={activeActionsRemaining < 2} onClick={() => handleFirstAid('bleeding')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Stop Bleeding (2◆)</button>}
+                              </div>
+                            )}
                             {/* Consumables */}
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
                               <div className="space-y-1">
