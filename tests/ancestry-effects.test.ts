@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ancestryResistances, persistentRecoveryDC, ancestrySaveDegree, resolveHeritageCantrip, buildHeritageCaster } from '../src/lib/ancestryEffects';
+import { ancestryResistances, persistentRecoveryDC, ancestrySaveDegree, heritageSaveContext, resolveHeritageCantrip, buildHeritageCaster } from '../src/lib/ancestryEffects';
 import { buildCastOptions } from '../src/lib/spellcasting';
 import { BUILDER_ANCESTRIES } from '../src/lib/pf2eBuilderData';
 assert.deepEqual(ancestryResistances('Dwarf','Forge Dwarf',1),[{type:'fire',value:1}]);
@@ -31,3 +31,7 @@ assert.equal(persistentRecoveryDC('Hold-Scarred Orc','fire',scar),15);
 assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',[]),15);
 assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',[],true),10);
 assert.equal(persistentRecoveryDC('Charhide Goblin','fire',[],true),5);
+
+for(const condition of ['Grabbed','Restrained','Immobilized'])assert.equal(heritageSaveContext([],[],condition).restraining,true);
+assert.equal(heritageSaveContext(['mental'],[],'Controlled').restraining,false);
+assert.equal(heritageSaveContext([],[],undefined).restraining,false);
