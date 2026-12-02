@@ -802,6 +802,7 @@ export interface CharacterBuilderDraft {
   ancestryOtherLanguages?: string;
   adoptedAncestry?: string;
   adoptedApprovedFeats?: string[];
+  culturalBonusFeat?: string;
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
@@ -964,12 +965,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
 
   const adopted=adoptedAccess(anc.name,heritage.name,lvl,draft.selectedFeats,draft.adoptedAncestry,draft.adoptedApprovedFeats,draft.heritageGeneralFeat,draft.ancestryFeatChoices?.['General Training']);
   const paragon=lvl>=3&&draft.selectedFeats.some(n=>n.trim().toLowerCase()==='ancestral paragon');
-  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,anc.name,heritage.name,lvl,lookupCompendiumFeat,{adopted,paragon});
+  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,anc.name,heritage.name,lvl,lookupCompendiumFeat,{adopted,paragon,culturalBonus:draft.culturalBonusFeat});
   const legalSelectedFeats = draft.selectedFeats.filter(name=>{const hit=lookupCompendiumFeat(name);if(hit?.c==='ancestry')return ancestryProgress.assigned.some(a=>a.name===name);if(name.toLowerCase()==='ancestral paragon')return paragon;if(name.toLowerCase()==='adopted ancestry')return !!adopted;return true;});
   const granted=heritageGrantedFeats(anc.name,heritage.name);
   const generalChoice=isVersatileHuman(anc.name,heritage.name)?validHeritageGeneralFeat(draft.heritageGeneralFeat):null;
   if(generalChoice)granted.push(generalChoice.n);
-  const vision: VisionType = resolveAncestryVision(anc.name, heritage.name, legalSelectedFeats, anc.vision);
+  const cultural=ancestryProgress.culturalGrant;
+  const effectiveAncestryNames=[...legalSelectedFeats,...(cultural?[cultural.name]:[])];
+  const vision: VisionType = resolveAncestryVision(anc.name, heritage.name, effectiveAncestryNames, anc.vision);
 
   // Feats
   const allFeatNames = Array.from(
@@ -994,7 +997,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     if(fn.toLowerCase()==='ancestral paragon')return classifyImportedFeat(fn,'General',3);
     return classifyImportedFeat(fn, 'Class', Math.min(lvl, 2));
   });
-  const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
+  if(cultural){const bonus=classifyImportedFeat(cultural.name,'Ancestry',cultural.slotLevel);bonus.slot='Ancestry grant: Cultural Adaptability';feats.push(bonus);
+    if(adopted&&!feats.some(f=>f.name.toLowerCase()==='adopted ancestry')){const grant=classifyImportedFeat('Adopted Ancestry','General',cultural.slotLevel,adopted.name);grant.slot='Ancestry grant: Cultural Adaptability';feats.push(grant);}}
+  const ancestryPicks=[...ancestryProgress.assigned,...(cultural?[cultural]:[])].map(a=>({name:a.name}));
   const loreGrants=ancestryLoreGrants(ancestryPicks,lvl,mods.int,draft.obsessionLore);
   const obsession=feats.find(f=>f.name.toLowerCase()==='gnome obsession');
   const obsessionName=validObsessionLore(draft.obsessionLore);
