@@ -718,6 +718,8 @@ export interface Combatant {
 export interface CombatEncounterData {
   id: string;
   title: string;
+  /** Enemies lie in wait: they roll Stealth for initiative and start undetected by PCs whose Perception DC they beat. */
+  isAmbush?: boolean;
   subtitle: string;
   severity: 'Low' | 'Moderate' | 'Severe';
   xpReward: number;

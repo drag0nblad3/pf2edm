@@ -316,7 +316,8 @@ export function createAnimalCompanion(
     name: options?.name?.trim() || preset.defaultName,
     kind: 'animal_companion',
     subtype: preset.subtype,
-    size: isMature && preset.size === 'Small' ? 'Medium' : preset.size,
+    // Mature Animal Companion: grows one size (Small → Medium, Medium → Large).
+    size: isMature ? (preset.size === 'Small' ? 'Medium' : preset.size === 'Medium' ? 'Large' : preset.size) : preset.size,
     isMature,
     isMount: options?.isMount ?? preset.isMount,
     supportBenefit: preset.supportBenefit,

@@ -59,6 +59,7 @@ import {
   statusBonus,
   statusPenalty,
   tickConditionDurations,
+  unseenStateFor,
   computeReachableCells,
   computeSquareLightLevel,
   decideEnemyAction,
@@ -418,6 +419,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 }) => {
   const { inspect, longPressProps } = useInspect();
   const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
+  const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
@@ -1580,7 +1582,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return false;
     }
 
-    const attackedFromHidden = hasCondition(attacker, 'Hidden');
+    // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
+    const attackedFromHidden = unseenStateFor(attacker, target) !== null;
 
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc);
@@ -1588,7 +1591,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
-        if (attackedFromHidden) nextConds = removeCondition(nextConds, 'Hidden');
+        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
         return {
           ...c,
           devisedRoll: null,
@@ -2344,18 +2347,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Check Arcane Sigil Hazard
     const destTile = tileMap.get(tileKey(x, y));
-    if (destTile?.terrain === 'hazard' && destTile.hazardDC && destTile.hazardDamage) {
+    if (destTile?.terrain === 'hazard') {
       const saveMod = getEffectiveSave(movedActor, 'reflex');
       const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, destTile.hazardDC);
-      const dmg = rollFormula(destTile.hazardDamage).total;
+      const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
+      const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
+      const dmg = rollFormula(destTile.hazardDamage ?? '1d8').total;
       const final = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(dmg / 2) : deg === 'criticalFailure' ? dmg * 2 : dmg;
       if (final > 0) applyDamageToCombatant(movedActor.id, final, 'force', deg === 'criticalFailure', destTile.label ?? 'Hazard');
       pushLog({
         actorName: movedActor.name,
         side: 'pc',
         action: destTile.label ?? 'Hazard Triggered',
-        detail: `Reflex ${nat + saveMod} vs DC ${destTile.hazardDC} → ${degreeLabel(deg)} (${final} damage).`,
+        detail: `Reflex ${nat + saveMod} vs DC ${hazDc} → ${degreeLabel(deg)} (${final} damage).`,
         degree: deg,
       });
     }
@@ -2609,6 +2613,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     spendActions(activeCombatant.id, cost);
     setReachSpellActive(false);
 
+    // Casting a spell reveals a hidden or undetected caster.
+    setCombatants((prev) =>
+      prev.map((c) =>
+        c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
+      )
+    );
     // Casting a spell (manipulate) provokes Reactive Strike.
     triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
     // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
@@ -3971,7 +3981,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
           const destTile = tileMap.get(tileKey(destX, destY));
           if (destTile?.terrain === 'hazard') {
-            const hazDc = destTile.hazardDC ?? 16;
+            // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
+            const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
             const hazRoll = rollD20();
             const hazDeg = evaluateDegreeOfSuccess(hazRoll, hazRoll + getEffectiveSave(target, 'reflex'), hazDc);
             const rawHaz = rollFormula(destTile.hazardDamage ?? '1d8').total;
@@ -5617,7 +5628,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (terrain === 'greater_difficult') {
       rulesList.push('Greater Difficult Terrain (costs 15 ft of movement per square).');
     } else if (terrain === 'hazard') {
-      rulesList.push(`Hazard: Reflex DC ${tile?.hazardDC ?? 16} (${tile?.hazardDamage ?? '1d6'} damage).`);
+      rulesList.push(`Hazard: Reflex DC ${tile?.hazardDC ?? getLevelDC(encounterLevel)} (${tile?.hazardDamage ?? '1d8'} damage).`);
     } else {
       rulesList.push('Open floor (5 ft movement per square).');
     }

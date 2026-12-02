@@ -54,7 +54,9 @@ import { refreshSlots, slotSummary } from '../lib/spellcasting';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
+  applySubtierTemplate,
   chooseMedicineTier,
+  creatureXp,
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
@@ -2581,10 +2583,16 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   currentNode.id === 'node-vault-combat' && !sessionFlags.includes('courier_intercepted')
                     ? 20
                     : 0;
+                // XP comes from each creature's level against the party's level (after Weak/Elite adjustments).
+                const partyLevel = Math.round(avgLevel);
+                const creatureXpTotal = currentNode.encounter.enemies.reduce(
+                  (sum, e) => sum + creatureXp(applySubtierTemplate(e, subtierTemplate).level, partyLevel),
+                  0
+                );
                 awardXp({
                   id: `xp-combat-${currentNode.id}`,
                   label: `${currentNode.encounter.title} (${currentNode.encounter.severity})`,
-                  xp: currentNode.encounter.xpReward + extraReinforcementXp,
+                  xp: (currentNode.encounter.enemies.length > 0 ? creatureXpTotal : currentNode.encounter.xpReward) + extraReinforcementXp,
                   category: 'combat',
                 });
                 addFlagsAndSeeds(
