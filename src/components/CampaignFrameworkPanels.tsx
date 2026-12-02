@@ -57,7 +57,7 @@ import {
   downloadTextFile,
   parseImportedSessionJson,
 } from '../lib/handoffPacket';
-import { formatMod, formatSessionLevelLabel, validatePartyForSession } from '../lib/pf2eRules';
+import { formatMod, formatSessionLevelLabel, getLevelDC, validatePartyForSession } from '../lib/pf2eRules';
 import { CHAPTER_BATTLEMAP_PREVIEWS } from '../data/tokenAssets';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
@@ -862,12 +862,13 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     ? dtSkill
     : (trainedSkills[0]?.key ?? 'crafting');
   const activeSkillMod = selectedDtPc?.skills[activeSkillKey]?.modifier ?? 0;
-  const levelDcs: Record<number, number> = { 0: 14, 1: 15, 2: 16, 3: 18, 4: 19, 5: 20, 6: 22 };
-  const previewDc = levelDcs[dtTaskLevel] ?? 15;
+  const maxTaskLevel = Math.max(0, Math.min(20, selectedDtPc?.level ?? 1));
+  const activeTaskLevel = Math.max(0, Math.min(maxTaskLevel, dtTaskLevel));
+  const previewDc = getLevelDC(activeTaskLevel);
 
   const handleRunEarnIncome = () => {
-    if (!selectedDtPc || alreadyDidDowntime) return;
-    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, dtDays);
+    if (!selectedDtPc || alreadyDidDowntime || !trainedSkills.length) return;
+    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, activeTaskLevel, dtDays);
     if (res) setLastEarnResult(res);
   };
 
@@ -1062,13 +1063,13 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <label className="space-y-1">
             <span className="text-[#9CA3AF] block tabular-nums">Task Level (DC {previewDc})</span>
             <select
-              value={dtTaskLevel}
+              value={activeTaskLevel}
               onChange={(e) => setDtTaskLevel(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
-              {Array.from({ length: Math.min(6, (selectedDtPc?.level ?? 1) + 1) }, (_, lvl) => (
+              {Array.from({ length: maxTaskLevel + 1 }, (_, lvl) => (
                 <option key={lvl} value={lvl}>
-                  Level {lvl} Task (DC {levelDcs[lvl] ?? 15})
+                  Level {lvl} Task (DC {getLevelDC(lvl)})
                 </option>
               ))}
             </select>
@@ -1091,7 +1092,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
           <button
             type="button"
-            disabled={!selectedDtPc || alreadyDidDowntime}
+            disabled={!selectedDtPc || alreadyDidDowntime || !trainedSkills.length}
             onClick={handleRunEarnIncome}
             className="w-full px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
           >
