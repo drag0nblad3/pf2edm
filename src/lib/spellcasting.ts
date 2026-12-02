@@ -50,12 +50,16 @@ export function freeSlots(sc: SpellcasterProfile, rank: number): number {
 }
 
 /** Spells in the caster's list (spellbook / repertoire), excluding cantrips and focus spells. */
+export function isCantripEntry(s: SpellEntry): boolean {
+  return Boolean(s.isCantrip || s.rank === 0 || lookupCompendiumSpell(s.name)?.t.includes('cantrip'));
+}
+
 export function rankedSpells(sc: SpellcasterProfile): SpellEntry[] {
-  return sc.spells.filter((s) => !s.isCantrip && !s.isFocus && s.rank > 0);
+  return sc.spells.filter((s) => !isCantripEntry(s) && !s.isFocus && !lookupCompendiumSpell(s.name)?.fo && s.rank > 0);
 }
 
 export function cantrips(sc: SpellcasterProfile): SpellEntry[] {
-  return sc.spells.filter((s) => s.isCantrip || s.rank === 0);
+  return sc.spells.filter((s) => isCantripEntry(s) && !s.isFocus && !lookupCompendiumSpell(s.name)?.fo);
 }
 
 /**
@@ -197,7 +201,9 @@ export function refreshKnownSpell(spell: SpellEntry, level: number): SpellEntry 
 }
 
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
-  if (spell.isCantrip) return spell;
+  if (isCantripEntry(spell)) return spell;
+  const minimum = lookupCompendiumSpell(spell.name)?.r ?? spell.rank;
+  if (rank < minimum) return spell;
   if (lookupCompendiumSpell(spell.name)) return { ...resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2 - 1, spell.isFocus, spell.isInnate), id: spell.id };
   if (rank === spell.rank) return spell;
   if (spell.ruleStatus === 'automated') return { ...resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2 - 1, spell.isFocus, spell.isInnate), id: spell.id };
@@ -312,6 +318,25 @@ export function innateRemaining(sc: SpellcasterProfile, spell: SpellEntry): numb
   const limit=sc.innateLimits?.[key] ?? Math.max(1,sc.spells.filter(x=>innateSpellKey(x)===key).length);
   return limit==='at-will' ? Infinity : Math.max(0,limit-(sc.innateUsed?.[key] ?? 0));
 }
+/** Eligibility is independent of remaining slots: spent slots do not reduce spell rank access. */
+export function staffCasterIndex(casters: SpellcasterProfile[], name: string, rank: number): number {
+  const hit = lookupCompendiumSpell(name);
+  let best = -1;
+  casters.forEach((sc, i) => {
+    if (sc.castingType === 'innate' || sc.tradition === 'innate') return;
+    const highest = Math.max(0, ...slotRanks(sc));
+    if (rank > highest || (rank === 0 && highest === 0 && cantrips(sc).length === 0)) return;
+    if (!hit || hit.fo || rank < hit.r || (rank === 0) !== (hit.r === 0 || hit.t.includes('cantrip'))) return;
+    const known = sc.spells.some(s => normalizeRulesName(s.name) === normalizeRulesName(name) && !s.isFocus && !s.isInnate);
+    if (!hit.tr.includes(sc.tradition) && !known) return;
+    if (best < 0 || sc.spellDC > casters[best].spellDC || (sc.spellDC === casters[best].spellDC && sc.attackBonus > casters[best].attackBonus)) best = i;
+  });
+  return best;
+}
+export function validPreparedSpell(spell: SpellEntry, rank: number): boolean {
+  const hit = lookupCompendiumSpell(spell.name);
+  return rank > 0 && !isCantripEntry(spell) && !spell.isFocus && !spell.isInnate && !hit?.fo && rank >= (hit?.r ?? spell.rank);
+}
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   const seenCantrips = new Set<string>();
@@ -325,6 +350,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         ? sc.preparedCantrips.map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
     for (const sp of castableCantrips) {
+      if (!isCantripEntry(sp) || sp.isFocus || lookupCompendiumSpell(sp.name)?.fo) continue;
       const k = `${ci}:${normalizeRulesName(sp.name)}`;
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
@@ -367,6 +393,9 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       }
       for (const g of groups.values()) {
         const base = findOrResolveSpell(sc, g.name, pc.level);
+        // Older imported or edited saves can contain illegal preparations. Never cast
+        // a ranked spell below its published minimum, or a focus spell from a slot.
+        if (!validPreparedSpell(base, g.rank)) continue;
         out.push({
           key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}`,
           kind: 'prepared',
@@ -412,15 +441,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const staff = staffState ? lookupStaff(staffState.name) : undefined;
   if (staff && staffState) {
     const casters = pc.spellcasters ?? [];
-    let best = -1;
-    casters.forEach((sc, i) => {
-      if (sc.castingType !== 'innate' && (best < 0 || sc.spellDC > casters[best].spellDC)) best = i;
-    });
-    const sc = best >= 0 ? casters[best] : undefined;
     for (const entry of staff.sp) {
-      const base = sc
-        ? findOrResolveSpell({ ...sc, spells: [] }, entry.n, pc.level)
-        : resolveSpellEntry(entry.n, entry.r, 'arcane', pc.level);
+      const best = staffCasterIndex(casters, entry.n, entry.r);
+      if (best < 0) continue;
+      const sc = casters[best];
+      const base = findOrResolveSpell({ ...sc, spells: [] }, entry.n, pc.level);
       const isCantrip = entry.r === 0;
       const spell = isCantrip ? base : heightenSpell(base, entry.r);
       const cost = isCantrip ? 0 : entry.r;
@@ -441,7 +466,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
-    const isFocusCantrip = Boolean(sp.isCantrip || sp.rank === 0 || lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
+    const isFocusCantrip = isCantripEntry(sp);
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
@@ -470,7 +495,9 @@ export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOptio
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex) return raw;
     const sc = ensurePreparedSlots(raw);
+    if (option.kind === 'prepared' && sc.castingType !== 'prepared' || option.kind === 'spontaneous' && sc.castingType !== 'spontaneous') return raw;
     if (option.kind === 'prepared' && sc.preparedSlots) {
+      if (!validPreparedSpell(option.spell, rank) || !slotRanks(sc).includes(rank)) return raw;
       const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
       const target = list.find(
         (s) => !s.expended && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
