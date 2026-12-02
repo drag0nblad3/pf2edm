@@ -1,3 +1,4 @@
+import { untrainedImprovisationBonus } from './skillProficiency';
 import type { CharacterSheet, ConditionInstance } from '../types/pf2e';
 import { sheetSkillModifier } from './skillRecovery';
 
@@ -18,5 +19,5 @@ export function explorationPerception(pc: CharacterSheet, conditions: ConditionI
 }
 export function followExpertStealth(pc: CharacterSheet, conditions: ConditionInstance[], leaderRank: number): { modifier: number; circumstance: number } {
   const untrained = (pc.skills.stealth?.profRank ?? 0) === 0;
-  return { modifier: sheetSkillModifier(pc,'stealth',conditions)+(untrained?pc.level:0), circumstance: leaderRank>=8?4:leaderRank>=6?3:2 };
+  return { modifier: sheetSkillModifier(pc,'stealth',conditions)+(untrained?Math.max(0,pc.level-untrainedImprovisationBonus(pc.level,pc.feats,pc.specials)):0), circumstance: leaderRank>=8?4:leaderRank>=6?3:2 };
 }
