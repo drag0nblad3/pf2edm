@@ -1,3 +1,4 @@
+import { bonMotPenalty } from './skillSocial';
 import {
   CharacterSheet,
   Combatant,
@@ -216,6 +217,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
   if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
   if (tag === 'fortitude') candidates.push(v('Drained'));
+  if (tag === 'will' || tag === 'perception') candidates.push(bonMotPenalty(c.conditions));
   if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
   if (hasCondition(c, 'Unconscious') && ['ac', 'perception', 'reflex'].includes(tag)) candidates.push(4);
   if (hasCondition(c, 'Fatigued') && ['ac', 'fortitude', 'reflex', 'will'].includes(tag)) candidates.push(1);
@@ -1173,7 +1175,7 @@ export function initializeEncounterWithExploration(
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
-      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
+      lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier, profRank: l.profRank })),
       weapons: pc.weapons.map((w) => ({ ...w, loaded: true })),
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
