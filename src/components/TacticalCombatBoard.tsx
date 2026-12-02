@@ -1,7 +1,7 @@
 import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
 import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
-import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../lib/skillManeuvers';
+import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells, intimidatingProwessBonus } from '../lib/skillManeuvers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { assuranceSkills, assuranceTotal, assuredMedicineTier, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
 import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
@@ -4086,7 +4086,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const aidRes: { value: number; aiderName?: string } = useAssuranceFor(activeCombatant, maneuverSkill) ? { value: 0 } : resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
-    const noSharedLanguage = kind === 'demoralize' && demoralizeLanguagePenalty(activeCombatant, target) < 0;
+    const prowess = kind === 'demoralize' ? intimidatingProwessBonus(activeCombatant, party.find(p => p.id === activeCombatant.sourceCharacterId)?.attributes.str ?? 0, distFt <= 5 && !hasCondition(target,'Blinded') && !stealthShelter(activeCombatant,target).unseen) : 0;
+    const noSharedLanguage = kind === 'demoralize' && !prowess && demoralizeLanguagePenalty(activeCombatant, target) < 0;
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
@@ -4118,7 +4119,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + netCircumstance(aidCircBonus, disarmBonus, noSharedLanguage ? -4 : 0);
+    const effectiveMod = skillMap.baseMod + mapPenalty + netCircumstance(aidCircBonus, disarmBonus, prowess, noSharedLanguage ? -4 : 0);
     const check = checkSkill(activeCombatant, maneuverSkill, effectiveMod, skillMap.dc);
     const { total, degree: deg } = check;
     const statDeducedNote = check.natural === null ? '' : recordEnemySaveOrPercDeduction(target, skillMap.stat, check.natural, total, deg, skillMap.dc);
