@@ -2689,6 +2689,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const castChoice = castChoiceRef.current;
+    // Targeting can outlive the original menu snapshot. Revalidate against live
+    // casting resources before applying effects, including zero-charge staff cantrips.
+    if (castChoice) {
+      const current = buildCastOptions(activeCombatant).find(o => o.key === castChoice.option.key);
+      if (!current?.usable || (current.casterIndex !== castChoice.option.casterIndex) ||
+        ((current.kind === 'prepared' || current.kind === 'spontaneous') &&
+          !current.ranks.some(r => r.rank === castChoice.rank && r.free > 0))) {
+        castChoiceRef.current = null;
+        setPendingSpellCast(null);
+        setSpellHoverTile(null);
+        showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Spell no longer available',detail:'Casting eligibility or resources changed; select the spell again.',tone:'info'});
+        return;
+      }
+    }
     const sc =
       (castChoice && castChoice.option.casterIndex >= 0
         ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
