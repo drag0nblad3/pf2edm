@@ -940,8 +940,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     playSfx(heal > 0 ? 'heal' : 'miss');
     const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
       deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
-    }. ${patient.name} can't be treated again for 1 hour.`;
-    // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
+    }. ${patient.name} can't be treated again for 50 minutes.`;
+    // Treat Wounds takes 10 minutes, included in the 1-hour immunity.
     setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -1059,7 +1059,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
     if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
     const nextDay = restClock.day + 1;
-    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours. Day ${nextDay} begins with daily preparations.`));
+    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours and spends 1 hour on daily preparations. Day ${nextDay} begins.`));
     setRecoveryLog((prev) => [`Night's rest: Day ${nextDay} begins.`, ...prev.slice(0, 12)]);
     setConfirmDailyRest(false);
     playSfx('heal');

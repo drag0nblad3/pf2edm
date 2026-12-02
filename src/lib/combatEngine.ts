@@ -427,12 +427,25 @@ function tinyHasReach(c: Combatant): boolean {
   return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
 }
 
+/** Does a segment cross opposite edges (including corners) of a unit grid square? */
+export function crossesOppositeSquareSides(ax: number, ay: number, bx: number, by: number, tx: number, ty: number): boolean {
+  const dx = bx - ax, dy = by - ay;
+  const crosses = (start: number, delta: number, other: number, otherDelta: number, center: number, otherCenter: number) => {
+    if (delta === 0) return false;
+    const a = (center - 0.5 - start) / delta;
+    const b = (center + 0.5 - start) / delta;
+    return [a, b].every((t) => t >= 0 && t <= 1 && Math.abs(other + t * otherDelta - otherCenter) <= 0.5 + 1e-9);
+  };
+  return crosses(ax, dx, ay, dy, tx, ty) || crosses(ay, dy, ax, dx, ty, tx);
+}
+
 export function isFlankedBy(
   target: Combatant,
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
+  // Both flankers must be able to attack the target in melee.
+  if (attacker.side === target.side || cannotAct(attacker) || hasCondition(attacker, 'Restrained') || !attacker.weapons.some((w) => !w.isRanged)) return false;
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
   const allies = allCombatants.filter(
@@ -445,8 +458,8 @@ export function isFlankedBy(
       c.weapons.some((w) => !w.isRanged)
   );
 
-  const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
-  const attackerReach = attackerMelee?.reachFt ?? 5;
+  const meleeReach = (c: Combatant) => Math.max(...c.weapons.filter((w) => !w.isRanged).map((w) => w.reachFt ?? 5));
+  const attackerReach = meleeReach(attacker);
   if (getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt) > attackerReach) {
     return false;
   }
@@ -454,22 +467,19 @@ export function isFlankedBy(
   // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
-      const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
+      const allyReach = meleeReach(ally);
       return getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) <= allyReach;
     });
   }
 
-  const dxA = Math.sign(attacker.x - target.x);
-  const dyA = Math.sign(attacker.y - target.y);
-
+  // Trace the line between the two creature centers through the target's square.
+  // The current board represents a creature by a single occupied square.
   return allies.some((ally) => {
-    const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
+    const allyReach = meleeReach(ally);
     if (getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) > allyReach) {
       return false;
     }
-    const dxB = Math.sign(ally.x - target.x);
-    const dyB = Math.sign(ally.y - target.y);
-    return dxA === -dxB && dyA === -dyB;
+    return crossesOppositeSquareSides(attacker.x, attacker.y, ally.x, ally.y, target.x, target.y);
   });
 }
 
@@ -503,11 +513,11 @@ function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[
 }
 
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], ranged = false): {
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  const flanked = attacker && !ranged ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
     (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
   );
@@ -539,7 +549,8 @@ export function getEffectiveAC(
     breakdown.push(`-${statusPen} Status`);
   }
 
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
+  // A ranged Strike does not benefit from flanking, but other off-guard sources still apply.
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, Boolean(opts?.ranged));
 
   if (isOffGuard) {
     ac -= 2;
@@ -565,7 +576,7 @@ export function getEffectiveAC(
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
-    else coverBonus = Math.max(coverBonus, 2);
+    else if (!hasCondition(target, 'Prone')) coverBonus = Math.max(coverBonus, 2);
   }
   if (coverBonus > 0) {
     circBonus = Math.max(circBonus, coverBonus);
@@ -586,7 +597,10 @@ export function getAreaCoverBonus(
   tileMap: Map<string, GridTile>
 ): number {
   let cover = checkLineAndCover(ox, oy, target.x, target.y, tileMap).coverBonus;
-  if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
+  if (hasCondition(target, 'Taking Cover')) {
+    if (cover >= 2) cover = 4;
+    else if (!hasCondition(target, 'Prone')) cover = Math.max(cover, 2);
+  }
   return cover;
 }
 

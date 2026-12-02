@@ -242,7 +242,7 @@ export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal
  * PF2e Falling Damage (half the distance fallen in ft, reduced by Cat Fall)
  */
 export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acrobaticsProfRank = 0): number {
-  if (dropFt < 5) return 0;
+  if (dropFt <= 5) return 0;
   let effectiveDrop = dropFt;
   if (hasCatFall) {
     // Cat Fall: treat falls as 10 ft shorter (trained), 25 ft (expert), 50 ft (master); legendary takes no fall damage.
@@ -250,8 +250,8 @@ export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acro
     const reduction = acrobaticsProfRank >= 6 ? 50 : acrobaticsProfRank >= 4 ? 25 : 10;
     effectiveDrop = Math.max(0, effectiveDrop - reduction);
   }
-  if (effectiveDrop < 5) return 0;
-  return Math.floor(effectiveDrop / 2);
+  if (effectiveDrop <= 5) return 0;
+  return Math.floor(Math.min(effectiveDrop, 1500) / 2);
 }
 
 /**

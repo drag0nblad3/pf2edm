@@ -22,7 +22,7 @@ export interface RestClock {
   /** Minutes since the last daily preparations (or session start). */
   minutesSinceDailyPrep: number;
   shortRestsToday: number;
-  /** When each PC last received Treat Wounds (they're immune for 1 hour after). */
+  /** When each PC started their last Treat Wounds (the 10 minutes count toward immunity). */
   treatWoundsAt: Record<string, number>;
   log: RestLogEntry[];
 }
@@ -52,7 +52,7 @@ export function takeShortRest(clock: RestClock, text: string): RestClock {
 }
 
 export function logTreatWounds(clock: RestClock, patientId: string, text: string): RestClock {
-  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: clock.totalMinutes } }, 'treat', text);
+  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: Math.max(0, clock.totalMinutes - 10) } }, 'treat', text);
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
@@ -62,9 +62,9 @@ export function treatWoundsCooldown(clock: RestClock, patientId: string): number
   return Math.max(0, at + 60 - clock.totalMinutes);
 }
 
-/** 8 hours of rest, then daily preparations: a new day begins. */
+/** 8 hours of rest and 1 hour of daily preparations: a new day begins. */
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
-  const slept = advanceMinutes(clock, 8 * 60);
+  const slept = advanceMinutes(clock, 9 * 60);
   return withLog(
     { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {} },
     'daily',
