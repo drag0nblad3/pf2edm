@@ -53,6 +53,7 @@ function runFight(party:CharacterSheet[],encounter:CombatEncounterData,o:FightOp
   let cs=init.combatants;
   const map=buildTileMap(encounter.terrainTiles);
   const initialPcs=cs.filter(c=>c.side==='pc'),initialEnemies=cs.filter(c=>c.side==='enemy');
+  const pcMaxHp=sum(initialPcs.map(c=>c.maxHp)),enemyMaxHp=sum(initialEnemies.map(c=>c.maxHp));
   if(!initialEnemies.length)throw Error('No enemies spawned; check encounter flags.');
   const warnings=new Set<string>();
   for(const e of encounter.enemies){if(e.manualReview?.length)warnings.add(e.name+': reference-only mechanics not simulated');}
@@ -195,12 +196,12 @@ function runFight(party:CharacterSheet[],encounter:CombatEncounterData,o:FightOp
       const t=targets[0];if(!t||!up(t))return;
       const dc=getEffectiveAC(t,a,cs,map,{ranged:true}).ac,visibility=flat(a,t);
       if(visibility&&rollD20()<visibility)return;
-      const bonus=sc.attackBonus+computeMAP(a.attacksThisTurn-1)-statusPenalty(a,'attack');
+      const bonus=sc.attackBonus+computeMAP(a.attacksThisTurn-1)-statusPenalty(a,'attack-spell')+statusBonus(a,'attack');
       const {nat,degree}=attackCheck(a,bonus,dc,a.attacksThisTurn===1);
       if(hit(degree)){const dmg=damage(a,t,rollFormula(s.damageFormula).total*(degree==='criticalSuccess'?2:1),s.damageType??'untyped',degree==='criticalSuccess');result.trace?.push({round:result.rounds,actor:a.id,action:'spell_result',target:t.id,roll:nat,degree,damage:dmg});if(degree==='criticalSuccess'&&s.persistentDamage)condition(t,{name:'Persistent Damage',damageFormula:s.persistentDamage.formula,damageType:s.persistentDamage.type});}
     }else for(const t of targets){
       if(t.defeated)continue;
-      const degree=s.saveType?saveDegree(t,s.saveType,sc.spellDC):'failure';
+      const degree=s.saveType?saveDegree(t,s.saveType,sc.spellDC-statusPenalty(a,'spell-dc')):'failure';
       const amount=/force barrage|magic missile/i.test(s.name)?sum(Array.from({length:d.cost},()=>rollFormula(s.damageFormula!).total)):rollFormula(s.damageFormula).total;
       const n=damage(a,t,Math.floor(amount*basicMultiplier(degree)),s.damageType??'untyped',degree==='criticalFailure');
       result.trace?.push({round:result.rounds,actor:a.id,action:'spell_result',target:t.id,degree,damage:n});
@@ -363,8 +364,8 @@ function runFight(party:CharacterSheet[],encounter:CombatEncounterData,o:FightOp
     const end=outcome();if(end){result.outcome=end;break;}
   }
   result.survivors=cs.filter(c=>c.side==='pc'&&up(c)).length;
-  result.remainingHp=sum(cs.filter(c=>c.side==='pc').map(c=>c.currentHp))/sum(initialPcs.map(c=>c.maxHp));
-  result.enemyRemainingHp=sum(cs.filter(c=>c.side==='enemy').map(c=>c.currentHp))/sum(initialEnemies.map(c=>c.maxHp));
+  result.remainingHp=sum(cs.filter(c=>c.side==='pc').map(c=>c.currentHp))/pcMaxHp;
+  result.enemyRemainingHp=sum(cs.filter(c=>c.side==='enemy').map(c=>c.currentHp))/enemyMaxHp;
   result.enemiesDefeated=cs.filter(c=>c.side==='enemy'&&c.defeated).length;
   result.warnings=[...warnings].sort();return result;
 }
