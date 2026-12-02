@@ -10,14 +10,40 @@ const LORE:Record<string,{name:string;skills:SkillKey[]}>={
  'Orc Lore':{name:'Orc Lore',skills:['athletics','survival']},'Catfolk Lore':{name:'Catfolk Lore',skills:['acrobatics','survival']},
  'Kobold Lore':{name:'Kobold Lore',skills:['stealth','thievery']},'Leshy Lore':{name:'Leshy Lore',skills:['nature','stealth']}
 };
-export function ancestryLoreGrants(feats:readonly Named[],level:number,int:number){
+export function validObsessionLore(raw?:string){const clean=(raw??'').trim().replace(/\s+/g,' ').replace(/\s+lore$/i,'').trim();return clean&&clean.length<=60&&/^[\p{L}\p{N}][\p{L}\p{N} '\-]*$/u.test(clean)?clean+' Lore':undefined;}
+export function ancestryLoreGrants(feats:readonly (Named&{extra?:string})[],level:number,int:number,obsessionChoice?:string){
  const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
- return Object.entries(LORE).flatMap(([source,info])=>hasAncestryFeat(feats,source)?[{...info,source,profRank,modifier:int+level+profRank}]:[]);
+ const grants=Object.entries(LORE).flatMap(([source,info])=>hasAncestryFeat(feats,source)?[{...info,source,profRank,modifier:int+level+profRank}]:[]);
+ if(hasAncestryFeat(feats,'Gnome Obsession')){const name=validObsessionLore(obsessionChoice??feats.find(f=>normalizeRulesName(f.name)==='gnome obsession')?.extra);if(name&&!grants.some(g=>normalizeRulesName(g.name)===normalizeRulesName(name)))grants.push({name,skills:[],source:'Gnome Obsession',profRank,modifier:int+level+profRank});}
+ return grants;
 }
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:Iterable<SkillKey>,lore:Iterable<SkillKey>){
  const locked=new Set(base);let replacements=0;
  for(const skill of [...heritage,...lore]){if(locked.has(skill))replacements++;else locked.add(skill);}
  return {locked,replacements};
+}
+export function naturalSkillGrants(feats:readonly Named[],choices:readonly SkillKey[]=[],alreadyTrained:Iterable<SkillKey>=[]){
+ if(!hasAncestryFeat(feats,'Natural Skill'))return {active:false,skills:[] as SkillKey[],complete:true};
+ const blocked=new Set(alreadyTrained);
+ const legal=new Set<SkillKey>(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+ const skills=[...new Set(choices)].filter(s=>legal.has(s)&&!blocked.has(s)).slice(0,2);
+ return {active:true,skills,complete:skills.length===2};
+}
+export function adaptedCantripOptions(tradition:InnateTradition){
+ return listCompendiumSpells(s=>(s.r===0||s.t.includes('cantrip'))&&!s.fo&&!s.tr.includes(tradition)&&s.tr.length>0&&(!s.ra||s.ra==='common')).sort((a,b)=>a.n.localeCompare(b.n));
+}
+export function adaptedCantripPlan(feats:readonly Named[],tradition:InnateTradition|undefined,castingType:string|undefined,selected:readonly string[],choice?:string,replacement?:string){
+ const active=hasAncestryFeat(feats,'Adapted Cantrip');
+ const names=[...new Set(selected)];
+ if(!active)return {active,complete:true,spells:names};
+ const cantrip=tradition&&castingType&&adaptedCantripOptions(tradition).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choice??''));
+ if(!cantrip)return {active,complete:false,spells:names};
+ if(castingType==='spontaneous'){
+  const index=names.findIndex(n=>normalizeRulesName(n)===normalizeRulesName(replacement??''));
+  if(index<0)return {active,complete:false,spells:names};
+  names[index]=cantrip.n;
+ }else if(!names.some(n=>normalizeRulesName(n)===normalizeRulesName(cantrip.n)))names.push(cantrip.n);
+ return {active,complete:true,spells:[...new Set(names)],name:cantrip.n};
 }
 export const CHOICE_KINDS=['Natural Ambition','General Training','Otherworldly Magic','First World Magic','Otherworldly Acumen'] as const;
 export type AncestryChoiceKind=typeof CHOICE_KINDS[number];

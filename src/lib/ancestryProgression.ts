@@ -1,7 +1,7 @@
 import type { AttributeKey, ImportedFeat, ProficiencyRank, SkillKey, WeaponAttack } from '../types/pf2e';
 import { ancestryKey, matchesAncestryFeat, matchesAdoptedAncestryFeat } from './ancestryRules';
 import { sourceHeritage, sourceAncestry, ancestrySourceEntries } from './ancestrySource';
-import { lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
+import { listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 
 export const ANCESTRY_FEAT_LEVELS=[1,5,9,13,17] as const;
 export function ancestryFeatSlots(level:number,paragon=false):number[]{return [...ANCESTRY_FEAT_LEVELS,...(paragon?[3]:[])].filter(l=>l<=level).sort((a,b)=>a-b);}
@@ -63,6 +63,14 @@ export function heritageSkillRanks(ancestry:string,heritage:string,level:number,
  return {};
 }
 
+export function isAncientElf(ancestry:string,heritage:string){return ancestryKey(ancestry)==='elf'&&ancestryKey(heritage)==='ancient elf';}
+export function ancientElfOptions(className:string){
+ return listCompendiumFeats(f=>f.l===2&&f.t.includes('dedication')&&f.t.includes('multiclass')&&!f.n.toLowerCase().startsWith(className.toLowerCase()+' ')&&/ dedication$/i.test(f.n)).sort((a,b)=>a.n.localeCompare(b.n));
+}
+export function ancientElfDedication(ancestry:string,heritage:string,cls:string,choice?:string){
+ if(!isAncientElf(ancestry,heritage)||!choice)return undefined;
+ return ancientElfOptions(cls).find(f=>normalizeRulesName(f.n)===normalizeRulesName(choice));
+}
 export function isVersatileHuman(ancestry:string,heritage:string){
  return ancestryKey(ancestry)==='human'&&ancestryKey(heritage)==='versatile human';
 }

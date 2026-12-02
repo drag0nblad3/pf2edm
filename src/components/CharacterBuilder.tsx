@@ -38,9 +38,9 @@ import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRul
 import { nativeWeaponRank } from '../lib/ancestryWeapons';
 import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { chosenAncestryLanguages, matchesAncestryFeat, matchesAdoptedAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
-import { assignAncestryFeats, adoptedAccess, commonAdoptionOptions, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
+import { assignAncestryFeats, adoptedAccess, commonAdoptionOptions, isAncientElf, ancientElfOptions, ancientElfDedication, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
 import { heritageCantripSpec, heritageCantripOptions, resolveHeritageCantrip, type InnateTradition } from '../lib/ancestryEffects';
-import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, ancestryMagicOptions, bonusFeatOptions, resolveBonusFeat } from '../lib/ancestryFeats';
+import { ancestryLoreGrants, naturalSkillGrants, adaptedCantripOptions, adaptedCantripPlan, validObsessionLore, hasAncestryFeat, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, ancestryMagicOptions, bonusFeatOptions, resolveBonusFeat } from '../lib/ancestryFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -137,9 +137,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const adoptionFeats=adopted?draft.selectedFeats.filter(n=>{const hit=lookupCompendiumFeat(n);return hit?.c==='ancestry'&&!matchesAncestryFeat(hit.t,draft.ancestryName,draft.heritageName)&&matchesAdoptedAncestryFeat(hit.t,adopted.name);}):[];
   const adoptionComplete=(!adoptionRequested||!!adopted)&&(!draft.selectedFeats.some(n=>normalizeRulesName(n)==='ancestral paragon')||paragon);
   const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
-  const loreGrants=ancestryLoreGrants(ancestryPicks,draft.level,liveMods.int);
+  const loreGrants=ancestryLoreGrants(ancestryPicks,draft.level,liveMods.int,draft.obsessionLore);
   const training=ancestryTrainingPlan(baseLockedSkills,heritageSkillKeys,loreGrants.flatMap(l=>l.skills));
-  const lockedSkills=training.locked;
+  const natural=naturalSkillGrants(ancestryPicks,draft.naturalSkillChoices,[...training.locked,...draft.trainedSkills]);
+  const lockedSkills=new Set([...training.locked,...natural.skills]);
+  const obsessionActive=hasAncestryFeat(ancestryPicks,'Gnome Obsession');
+  const ancientActive=isAncientElf(draft.ancestryName,draft.heritageName);
+  const ancientChoice=ancientElfDedication(draft.ancestryName,draft.heritageName,draft.className,draft.ancientElfDedication);
+  const adapted=adaptedCantripPlan(ancestryPicks,tradition,selectedClass.castingType,draft.selectedCantrips,draft.adaptedCantrip,draft.adaptedCantripReplacement);
   const maxExtraTrainedSkills=Math.max(1,selectedClass.baseTrainedSkills+Math.max(0,liveMods.int)+training.replacements);
   const innateSpec=heritageCantripSpec(draft.ancestryName,draft.heritageName);
   const innateTradition=innateSpec?.traditions.length===1?innateSpec.traditions[0]:draft.heritageCantripTradition;
@@ -163,6 +168,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageName: prev.heritageName,
       heritageSkill: prev.heritageSkill,
       heritageGeneralFeat: prev.heritageGeneralFeat,
+      naturalSkillChoices: prev.naturalSkillChoices,
+      obsessionLore: prev.obsessionLore,
+      ancientElfDedication: undefined,
+      adaptedCantrip: undefined,
+      adaptedCantripReplacement: undefined,
       heritageCantrip: prev.heritageCantrip,
       heritageCantripTradition: prev.heritageCantripTradition,
       selectedFeats: [...rec.selectedFeats,...prev.selectedFeats.filter(n=>lookupCompendiumFeat(n)?.c==='ancestry')],
@@ -191,6 +201,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageName: anc.heritages[0].name,
       heritageSkill: undefined,
       heritageGeneralFeat: undefined,
+      ancientElfDedication: undefined,
+      naturalSkillChoices: [],
+      obsessionLore: undefined,
+      adaptedCantrip: undefined,
+      adaptedCantripReplacement: undefined,
       heritageCantrip: undefined,
       heritageCantripTradition: undefined,
       adoptedAncestry: undefined,
@@ -321,7 +336,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const activeAncestryChoices=ancestryChoiceKinds(ancestryPicks);
   const bonusNames=new Set<string>();
   const ancestryChoicesComplete=activeAncestryChoices.every(kind=>{const value=draft.ancestryFeatChoices?.[kind];const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);if(trad)return !!value&&ancestryMagicOptions(kind,trad).some(s=>s.n===value);const feat=resolveBonusFeat(kind,value,draft.className);if(!feat)return false;const key=normalizeRulesName(feat.n);if(bonusNames.has(key)||[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat,...grantedHeritageFeats,draft.heritageGeneralFeat??''].some(n=>normalizeRulesName(n)===key))return false;bonusNames.add(key);const ctx={...builderCtx,owned:new Set(builderCtx.owned)};ctx.owned.delete(key);return checkFeatEligibility(feat,ctx,{slotLevel:1}).status!=='blocked';});
-  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
+  const ancientCtx={...builderCtx,owned:new Set(builderCtx.owned)};if(ancientChoice)ancientCtx.owned.delete(normalizeRulesName(ancientChoice.n));
+  const ancientComplete=!ancientActive||!!ancientChoice&&![...draft.selectedFeats,...(draft.freeArchetypeFeats??[])].some(n=>normalizeRulesName(n)===normalizeRulesName(ancientChoice.n))&&checkFeatEligibility(ancientChoice,ancientCtx,{slotLevel:2,ignoreDedicationLock:true}).status!=='blocked';
+  const extraAncestryChoicesComplete=natural.complete&&(!obsessionActive||!!validObsessionLore(draft.obsessionLore))&&adapted.complete&&ancientComplete;
+  const ancestryComplete=extraAncestryChoicesComplete&&ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
   const fighterGroup=draft.fighterWeaponGroup??WEAPON_CATALOG.find(w=>w.id===draft.primaryWeaponId)?.group??'brawling';
   const permittedWeapons=WEAPON_CATALOG.filter(w=>builderWeaponAccess(w,livePreview.feats,draft.gmWeaponAccess));
   const equipmentComplete=[draft.primaryWeaponId,draft.secondaryWeaponId].every(id=>!id||permittedWeapons.some(w=>w.id===id));
@@ -361,6 +379,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {!ancestryBoostsComplete && 'Complete your distinct ancestry boosts in the attributes step. '}
           {invalidAncestryFeats.length > 0 && ('Remove or reorder invalid ancestry feat picks: ' + invalidAncestryFeats.join(', ') + '. ')}
           {ancestryProgress.remaining>0 && ('Choose '+ancestryProgress.remaining+' remaining ancestry feat(s) in Skills & Feats. ')}
+          {!extraAncestryChoicesComplete && 'Complete Natural Skill, Gnome Obsession, Ancient Elf or Adapted Cantrip choices as applicable. '}
           {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats. '}
           {!ancestryChoicesComplete && 'Complete ancestry feat bonus choices in Skills & Feats. '}
           {!adoptionComplete && 'Choose an eligible adopted ancestry; Ancestral Paragon requires level 3. '}
@@ -437,7 +456,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageSkill: undefined, heritageGeneralFeat: undefined, heritageCantrip: undefined, heritageCantripTradition: undefined })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageSkill: undefined, heritageGeneralFeat: undefined, ancientElfDedication: undefined, heritageCantrip: undefined, heritageCantripTradition: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -763,6 +782,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 ))}
                 <p className="text-[11px] text-[#9CA3AF]">Use the feat browser below (Ancestry filter). Picks fill slots in order; remove and re-add to change order. Complex prerequisites and repeatable feat choices require GM review.</p>
                 {adoptionRequested&&<div className="space-y-2 text-xs"><label className="block">Adopted Ancestry (common ancestries; GM access needed for others)<select value={draft.adoptedAncestry??''} onChange={e=>setDraft(prev=>({...prev,adoptedAncestry:e.target.value||undefined,adoptedApprovedFeats:[]}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Choose ancestry</option>{commonAdoptionOptions(draft.ancestryName,draft.heritageName).map(n=><option key={n}>{n}</option>)}</select></label><p className="text-[#9CA3AF]">Approval does not change your ancestry, senses, size, or heritage. Each adopted feat must be checked for physiology and level.</p>{adoptionFeats.map(n=><label key={n} className="flex gap-2 items-center"><input type="checkbox" checked={draft.adoptedApprovedFeats?.includes(n)??false} onChange={e=>setDraft(prev=>({...prev,adoptedApprovedFeats:e.target.checked?[...new Set([...(prev.adoptedApprovedFeats??[]),n])]:prev.adoptedApprovedFeats?.filter(x=>x!==n)}))}/>GM approved {n}</label>)}</div>}
+                {ancientActive&&<label className="block text-xs">Ancient Elf — level-1 multiclass dedication (other prerequisites still apply)<select value={draft.ancientElfDedication??''} onChange={e=>setDraft(prev=>({...prev,ancientElfDedication:e.target.value||undefined}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Select dedication</option>{ancientElfOptions(draft.className).map(f=><option key={f.n} value={f.n}>{f.n}{f.pre?' — '+f.pre:''}</option>)}</select><span className="text-[11px] text-[#9CA3AF]">Age and other eligibility require GM review; some dedication effects remain manual.</span></label>}
+                {natural.active&&<div className="space-y-1"><p className="text-xs text-[#62C38E]">Natural Skill: choose two otherwise untrained skills.</p>{[0,1].map(index=><select key={index} value={draft.naturalSkillChoices?.[index]??''} onChange={e=>setDraft(prev=>{const next=[...(prev.naturalSkillChoices??[])];next[index]=e.target.value as SkillKey;return {...prev,naturalSkillChoices:next};})} className="block w-full bg-[#11141B] border border-white/15 rounded p-2 text-xs"><option value="">Choose skill {index+1}</option>{ALL_SKILLS.filter(s=>!training.locked.has(s.key)&&!draft.trainedSkills.includes(s.key)&&!draft.naturalSkillChoices?.some((k,i)=>i!==index&&k===s.key)).map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>)}</div>}
+                {obsessionActive&&<label className="block text-xs">Gnome Obsession — chosen Lore (Additional Lore and Assurance)<input value={draft.obsessionLore??''} onChange={e=>setDraft(prev=>({...prev,obsessionLore:e.target.value}))} placeholder="e.g. Architecture" className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2"/></label>}
+                {adapted.active&&<div className="space-y-1 text-xs"><p>Adapted Cantrip — from another tradition, cast as your class tradition.</p>{tradition&&selectedClass.castingType?<><select value={draft.adaptedCantrip??''} onChange={e=>setDraft(prev=>({...prev,adaptedCantrip:e.target.value||undefined}))} className="block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Choose cantrip</option>{adaptedCantripOptions(tradition).map(s=><option key={s.n} value={s.n}>{s.n}</option>)}</select>{selectedClass.castingType==='spontaneous'&&<select value={draft.adaptedCantripReplacement??''} onChange={e=>setDraft(prev=>({...prev,adaptedCantripReplacement:e.target.value||undefined}))} className="block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Choose repertoire cantrip to replace</option>{draft.selectedCantrips.map(n=><option key={n}>{n}</option>)}</select>}</>:<p className="text-amber-300">Requires a spellcasting class tradition.</p>}</div>}
                 {loreGrants.map(l=><p key={l.name} className="text-xs text-[#62C38E]">{l.name}: {l.skills.join(' & ')} trained; Lore proficiency +{l.profRank}. Duplicate training adds a free skill pick.</p>)}
                 {activeAncestryChoices.map(kind=>{const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);const options=trad?ancestryMagicOptions(kind,trad):bonusFeatOptions(kind,draft.className).sort((a,b)=>a.n.localeCompare(b.n));return <label key={kind} className="block text-xs">{kind} — choose {trad?trad+(kind==='Otherworldly Acumen'?' rank 2 spell':' cantrip'):'bonus feat'}<select value={draft.ancestryFeatChoices?.[kind]??''} onChange={e=>setDraft(prev=>({...prev,ancestryFeatChoices:{...prev.ancestryFeatChoices,[kind]:e.target.value||undefined}}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2"><option value="">Select</option>{options.map(opt=><option key={opt.n} value={opt.n}>{opt.n}</option>)}</select></label>;})}
                 {grantedHeritageFeats.length>0&&<p className="text-xs text-[#62C38E]">Heritage grants: {grantedHeritageFeats.join(', ')}</p>}

@@ -27,8 +27,8 @@ import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, source
 import { ancestryKey } from './ancestryRules';
 import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, hasVoidHealing } from './ancestryPhysical';
-import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestryMagicOptions, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
-import { assignAncestryFeats, adoptedAccess, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
+import { ancestryLoreGrants, naturalSkillGrants, adaptedCantripPlan, validObsessionLore, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, resolveBonusFeat, buildAncestryCaster, ancestryMagicOptions, ancestrySpeedBonus, buildAncestryFeatWeapons, hasAncestryFeat, type AncestryChoices } from './ancestryFeats';
+import { assignAncestryFeats, adoptedAccess, ancientElfDedication, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
   name: string;
@@ -772,6 +772,11 @@ export interface CharacterBuilderDraft {
   ancestryName: string;
   heritageName: string;
   heritageSkill?: SkillKey;
+  ancientElfDedication?: string;
+  naturalSkillChoices?: SkillKey[];
+  obsessionLore?: string;
+  adaptedCantrip?: string;
+  adaptedCantripReplacement?: string;
   heritageGeneralFeat?: string;
   heritageCantrip?: string;
   heritageCantripTradition?: InnateTradition;
@@ -990,7 +995,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     return classifyImportedFeat(fn, 'Class', Math.min(lvl, 2));
   });
   const ancestryPicks=ancestryProgress.assigned.map(a=>({name:a.name}));
-  const loreGrants=ancestryLoreGrants(ancestryPicks,lvl,mods.int);
+  const loreGrants=ancestryLoreGrants(ancestryPicks,lvl,mods.int,draft.obsessionLore);
+  const obsession=feats.find(f=>f.name.toLowerCase()==='gnome obsession');
+  const obsessionName=validObsessionLore(draft.obsessionLore);
+  if(obsession&&obsessionName){obsession.extra=obsessionName;const assurance=classifyImportedFeat('Assurance','Skill',1,obsessionName);assurance.id+='-gnome-obsession';assurance.slot='Ancestry grant: Gnome Obsession';feats.push(assurance);}
+  const ancient=ancientElfDedication(anc.name,heritage.name,cls.name,draft.ancientElfDedication);
+  if(ancient&&!feats.some(f=>f.name.toLowerCase()===ancient.n.toLowerCase())){const feat=classifyImportedFeat(ancient.n,'Archetype',1);feat.slot='Heritage: Ancient Elf';feats.push(feat);}
   for(const kind of ancestryChoiceKinds(ancestryPicks)){
     const hit=resolveBonusFeat(kind,draft.ancestryFeatChoices?.[kind],cls.name);
     if(!hit||feats.some(f=>f.name.toLowerCase()===hit.n.toLowerCase()))continue;
@@ -1115,7 +1125,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   // Skills
   const heritageRanks=heritageSkillRanks(anc.name,heritage.name,lvl,draft.heritageSkill);
   const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],Object.keys(heritageRanks) as SkillKey[],loreGrants.flatMap(l=>l.skills));
-  const trainedSet = new Set<SkillKey>([...training.locked,...draft.trainedSkills]);
+  const natural=naturalSkillGrants(ancestryPicks,draft.naturalSkillChoices,[...training.locked,...draft.trainedSkills]);
+  const trainedSet = new Set<SkillKey>([...training.locked,...draft.trainedSkills,...natural.skills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -1154,8 +1165,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       }
     }
 
+    const adapted=adaptedCantripPlan(ancestryPicks,tradition,cls.castingType,draft.selectedCantrips,draft.adaptedCantrip,draft.adaptedCantripReplacement);
     const spells: SpellEntry[] = [
-      ...draft.selectedCantrips.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...adapted.spells.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
@@ -1244,6 +1256,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const movement=ancestryMovement(anc.name,heritage.name);
   const senses=ancestrySpecialSenses(anc.name,heritage.name);
   const specials: string[] = [
+    ...(ancient?['Ancient Elf: '+ancient.n+' (dedication-granted features require normal archetype handling)']:[]),
     ...(hasVoidHealing(anc.name,heritage.name)?['Void Healing']:[]),
     ...(['swim','climb','fly','burrow'] as const).flatMap(mode=>movement[mode]?[mode.charAt(0).toUpperCase()+mode.slice(1)+' Speed '+movement[mode]+' ft (alternate movement requires adjudication)']:[]),
     ...senses.map(s=>s.type+' ('+s.acuity+', '+s.rangeFt+' ft)'),
