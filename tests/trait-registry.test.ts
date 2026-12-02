@@ -19,7 +19,8 @@ assert.equal(normalizeTrait('not-agile','weapon').status,'unknown');
 assert.equal(normalizeTrait('agile-looking','weapon').status,'unknown');
 assert.equal(normalizeTrait('agile','action').status,'wrong-scope');
 assert.equal(normalizeTrait('attack','creature').status,'wrong-scope');
-assert.equal(normalizeTrait('spellshape','action').status,'unknown'); // not silently aliased to legacy metamagic
+assert.equal(normalizeTrait('spellshape','action').id,'spellshape');
+assert.equal(normalizeTrait('metamagic','action').id,'metamagic'); // editions remain distinct
 const duplicate = normalizeTraits(['AGILE','agile','Deadly d8','deadly-1d8'],'weapon');
 assert.equal(duplicate.inputs.length,4);
 assert.equal(duplicate.active.length,2);
@@ -60,3 +61,32 @@ assert.throws(()=>planTraitInheritance([
   {sourceId:'a',scope:'action',traits:['move']},
 ], 'remaster'),/Duplicate trait subject/);
 console.log('Trait dispatch grouping and source isolation fixtures passed.');
+
+import { fromCoreTraitRefs, toCoreTraitRefs, projectActionTraits } from '../src/lib/rules/traits/coreProjection.ts';
+import { actionTraitRequirements, effectTraitRequirements } from '../src/lib/rules/traits/applicability.ts';
+assert.deepEqual(normalizeTrait('reach-0','weapon').parameter,{kind:'feet',value:0});
+assert.equal(normalizeTrait('thrown','weapon').status,'recognized');
+assert.equal(normalizeTrait('range-0','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('propulsive','weapon').status,'recognized');
+assert.equal(normalizeTrait('mental','weapon').status,'recognized');
+assert.equal(traitCapabilities(normalizeTraits(['mental','poison'],'weapon')).length,0);
+assert.equal(traitCapabilities(normalizeTraits(['fear','flourish'],'feat')).length,0);
+const typed=normalizeTraits(['deadly-2d8','reach-0','reload-0','versatile-s','thrown'],'weapon');
+const wire=toCoreTraitRefs(typed);
+assert.deepEqual(wire,[{id:'deadly',parameter:'2d8'},{id:'reach',parameter:0},{id:'reload',parameter:0},{id:'versatile',parameter:'slashing'},{id:'thrown'}]);
+assert.deepEqual(toCoreTraitRefs(fromCoreTraitRefs(wire,'weapon')),wire);
+assert.throws(()=>toCoreTraitRefs(normalizeTraits(['agile','unknown-tag'],'weapon')),/requires review/);
+assert.throws(()=>toCoreTraitRefs(normalizeTraits(['reach-0','reach-15'],'weapon')),/requires review/);
+assert.equal(fromCoreTraitRefs([{id:'agile',parameter:1}],'weapon').inputs[0].status,'unknown');
+const spell=projectActionTraits(['attack','manipulate','fire','incapacitation','cantrip'],'spell');
+assert.deepEqual(spell.action.active.map(t=>t.id),['attack','manipulate']);
+assert.equal(spell.source.active.length,5);
+const actionSet=normalizeTraits(['attack','press','finisher','auditory','stance'],'action');
+const checks=actionTraitRequirements(actionSet,{onOwnTurn:false,affectedByMAP:true,attackLocked:true,hasPanache:true,finisherWeaponEligible:false,canProduceRequiredSound:true,inEncounter:false});
+const results=Object.fromEntries(checks.map(c=>[c.ruleId,c.result]));
+assert.deepEqual(results,{'trait:attack:finisher-lock':'not-met','trait:press:own-turn':'not-met','trait:press:map':'met','trait:finisher:panache':'met','trait:finisher:weapon':'not-met','trait:auditory:production':'met','trait:stance:encounter':'not-met'});
+assert.equal(actionTraitRequirements(normalizeTraits(['press'],'action'),{})[0].result,'unresolved');
+assert.deepEqual(effectTraitRequirements(normalizeTraits(['auditory','visual','linguistic'],'effect'),{targetCanHearEffect:false,targetCanSeeEffect:true}).map(r=>r.result),['not-met','met','unresolved']);
+assert.equal(effectTraitRequirements(normalizeTraits(['sonic'],'effect'),{targetCanHearEffect:false}).length,0);
+assert.equal(effectTraitRequirements(normalizeTraits(['visual'],'effect'),{targetCanSeeEffect:true,targetCanHearEffect:false})[0].result,'met');
+console.log('Core projection, applicability, inventory-derived trait fixtures passed.');
