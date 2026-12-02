@@ -124,7 +124,7 @@ import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidan
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { impulseProfiles, impulseEligible, impulseKey, oceanBalmResistance, persistentBasicMultiplier, blastInfusions, blastInfusionProfile, blastStrengthDamage, infusedBlastTypes, infusionMode } from '../lib/kineticImpulses';
-import { overdriveOutcome, unstableOutcome, innovationDamageType, explodeDice, restorationDice, innovationWeapon, psycheAvailable, psychicSpellDamage, eidolonBleed } from '../lib/specializedClassFeats';
+import { overdriveOutcome, unstableOutcome, innovationDamageType, explodeDice, restorationDice, innovationWeapon, psycheAvailable, psychicSpellDamage, eidolonBleed, psiStrikeEffect, endPsychicPsyche } from '../lib/specializedClassFeats';
 import type { BlastInfusion } from '../lib/kineticImpulses';
 import type { Spellshape } from '../lib/classFeatCombat';
 import { lookupTactic, lookupCompendiumSpell } from '../lib/pf2eRulesCompendium';
@@ -443,7 +443,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const setCombatants = (update: React.SetStateAction<Combatant[]>) => setStoredCombatants(prev=>{
     const next=typeof update==='function'?update(prev):update;
     const courage=next.map(c=>{if(!hasFeat(c,'Aura of Courage'))return c;const old=prev.find(p=>p.id===c.id),value=getConditionValue(c,'Frightened');if(value<=getConditionValue(old??c,'Frightened'))return c;const reduced=Math.max(getConditionValue(old??c,'Frightened'),value-1);return {...c,conditions:reduced?c.conditions.map(k=>k.name==='Frightened'?{...k,value:reduced}:k):removeCondition(c.conditions,'Frightened')};});
-    return pruneClassFeatConditions(courage,auraDistance);
+    return pruneClassFeatConditions(courage.map(c=>hasCondition(c,'Unleashed Psyche')&&(hasCondition(c,'Unconscious')||c.defeated)?endPsychicPsyche(c):c),auraDistance);
   });
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
@@ -2891,7 +2891,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     spendActions(activeCombatant.id, cost,0,'ordinary',true);
     setSpellshape(null);
-    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,psychicCastThisTurn:true,justUnleashed:false,justCastSpell:true}:c));
+    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,psychicCastThisTurn:true,justUnleashed:false,justCastSpell:false}:c));
 
     // Casting a spell reveals a hidden or undetected caster.
     setCombatants((prev) =>
@@ -2913,6 +2913,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if(activeCombatant.className?.toLowerCase()==='psychic')setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,justCastSpell:true}:c));
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
       setAdjNote(spell.name+': '+spell.description);
@@ -3731,9 +3732,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({actorName:a.name,side:'pc',action:'Psi Burst',detail:t.name+' '+degreeLabel(degree)+' ('+damage+' damage).'});
   };
   const usePsiStrikes=(weaponId:string,mental:boolean)=>{
-    const a=activeCombatant;if(!a||a.psiStrikesRound===round||!a.justCastSpell&&!a.justUnleashed||!a.weapons.some(w=>w.id===weaponId&&weaponReady(a,w)))return;
+    const a=activeCombatant;if(!a||a.psiStrikesRound===round||!a.justCastSpell&&!a.justUnleashed)return;
+    const w=a.weapons.find(w=>w.id===weaponId),effect=w&&psiStrikeEffect(a,w,mental);if(!effect)return;
     setSpecialFeatChoice(null);setSpellshape(null);
-    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,psiStrikesRound:round,justCastSpell:false,justUnleashed:false,conditions:addOrUpdateCondition(c.conditions,{name:'Psi Strikes',weaponId,damageType:mental?'mental':'force',...(hasCondition(a,'Unleashed Psyche')?{}:{durationRounds:1,expiresAt:'end' as const})})}:c));
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,psiStrikesRound:round,justCastSpell:false,justUnleashed:false,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
   };
   const useCackle=(targetId:string)=>{
     const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===a?.id);
@@ -5374,7 +5376,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         if(hasCondition(before??c,'Overdrive')&&!hasCondition(c,'Overdrive')&&!hasCondition(c,'Overdrive Cooldown'))c={...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overdrive Cooldown',durationRounds:10,expiresAt:'start'})};
-        if(hasCondition(before??c,'Unleashed Psyche')&&(!hasCondition(c,'Unleashed Psyche')||hasCondition(c,'Unconscious')))c={...c,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(removeCondition(c.conditions,'Unleashed Psyche'),'Psi Strikes'),{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}),{name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'}),justUnleashed:false};
+        if(hasCondition(before??c,'Unleashed Psyche')&&!hasCondition(c,'Unleashed Psyche')&&!hasCondition(c,'Psyche Recovery'))c=endPsychicPsyche(c);
         return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
