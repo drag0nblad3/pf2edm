@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {ancestryActionReady,spendAncestryAction,fruitHealingDice,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits} from '../src/lib/ancestryActions';
+import type {Combatant} from '../src/types/pf2e';
+import {ancestryActionReady,spendAncestryAction,fruitHealingDice,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontPrerequisite,energizedFontReady} from '../src/lib/ancestryActions';
 assert.equal(ancestryActionReady('Jinxed Halfling',undefined,'Jinx'),true);
 assert.equal(ancestryActionReady('Gutsy Halfling',undefined,'Jinx'),false);
 assert.equal(ancestryActionReady('Jinxed Halfling',spendAncestryAction(undefined,'Jinx'),'Jinx'),false);
@@ -21,3 +22,17 @@ assert.equal(magicDefenseReady({...actor,reactionAvailable:false},true),false);
 assert.equal(explicitMagicalTraits(['fire']),false);
 assert.equal(explicitMagicalTraits(['occult']),true);
 console.log('Core ancestry action checks passed');
+
+const font={feats:[{name:'Energized Font'}],focusPointsMax:2,focusPointsCurrent:1,focusSpells:[{name:'Fixture Focus Spell',tradition:'primal'}],spellcasters:[{name:'Fey-Touched Gnome (Innate)',castingType:'innate',tradition:'primal',spells:[{name:'Fixture Cantrip'}]}]} as unknown as Combatant;
+assert.equal(energizedFontPrerequisite(font),true);
+assert.equal(energizedFontReady(font),true);
+assert.equal(energizedFontReady({...font,focusPointsCurrent:2}),false);
+assert.equal(energizedFontReady({...font,focusPointsMax:0}),false);
+assert.equal(energizedFontReady({...font,feats:[]}),false);
+assert.equal(energizedFontReady({...font,daily:spendAncestryAction(undefined,'Energized Font')}),false);
+assert.equal(energizedFontPrerequisite({...font,spellcasters:[]}),false);
+assert.equal(energizedFontPrerequisite({...font,spellcasters:font.spellcasters!.map(sc=>({...sc,name:'Unrelated Innate'}))}),false);
+assert.equal(energizedFontPrerequisite({...font,spellcasters:font.spellcasters!.map(sc=>({...sc,tradition:'arcane'}))}),false);
+assert.equal(energizedFontPrerequisite({...font,spellcasters:font.spellcasters!.map(sc=>({...sc,spells:[]}))}),false);
+assert.equal(energizedFontPrerequisite({...font,focusSpells:[]}),false);
+assert.equal(ancestryActionReady('Fey-Touched Gnome',undefined,'Energized Font'),false);
