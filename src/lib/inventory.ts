@@ -6,6 +6,7 @@ import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
 import { weaponAmmunition } from './ammunition';
+import { normalizeGrip,validateGrip } from './equipmentHands';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'");
 const money=(n:number)=>Math.round(n*100)/100;
@@ -53,7 +54,7 @@ export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterShee
    ...(pc.equippedArmor?[pc.equippedArmor.item.name]:[]),
    ...(pc.consumables??[]).filter(c=>c.quantity>0).map(c=>c.name+(c.quantity>1?' (×'+c.quantity+')':'')),
  ];
- return {...pc,inventory:items,equipment};
+ return {...pc,inventory:items,equipment,startingGrip:normalizeGrip(pc,pc.startingGrip)};
 }
 export function inventoryBulk(pc:CharacterSheet){
  const p=ensureInventory(pc);let tenths=0;const unresolved:string[]=[];
@@ -82,6 +83,7 @@ export type InventoryAction=
  | {type:'deposit';pcId:string;itemId:string}
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
+ | {type:'startingGrip';pcId:string;grip:import('../types/pf2e').EquipmentGrip|null}
  | {type:'trackAmmunition';pcId:string;weaponId:string;enabled:boolean}
  | {type:'split';pcId:string;itemId:string;quantity:number;newId:string}
  | {type:'weaponRank';pcId:string;weaponId:string;rank:ProficiencyRank}
@@ -130,6 +132,9 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      replace(withItems(pc,[...items,gear]));
    }
    vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
+ }else if(action.type==='startingGrip'){
+   if(action.grip&&!validateGrip(pc,action.grip))return bad('Invalid grip or more than two occupied hands.');
+   replace({...pc,startingGrip:action.grip??undefined});message=action.grip?'Starting grip saved.':'Legacy hand handling restored.';
  }else if(action.type==='weaponRank'){
    const w=pc.weapons.find(w=>w.id===action.weaponId);
    if(!w?.ownedItem||!validRank(action.rank))return bad('Select a managed weapon and its actual proficiency.');

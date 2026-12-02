@@ -379,6 +379,8 @@ export interface CharacterSheet {
   /** General item instances. Combat profiles and consumable stacks remain authoritative for their own items. */
   inventory?: InventoryItem[];
   equippedArmor?: { item: InventoryItem; proficiencyRank: ProficiencyRank };
+  /** Confirmed starting grip; undefined keeps legacy hand behavior. */
+  startingGrip?: EquipmentGrip;
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
@@ -742,6 +744,7 @@ export interface Combatant {
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
+  equipmentGrip?: EquipmentGrip;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
   antithesis?: { byId: string; amount: number };
@@ -1334,6 +1337,11 @@ export interface CampaignActPlan {
   region: string;
   summary: string;
   chapters: CampaignChapterSlot[];
+}
+
+export interface EquipmentGrip {
+  weapons: Record<string,1|2>;
+  shield: boolean;
 }
 
 export interface InventoryItem {

@@ -192,3 +192,14 @@ if(split.ok){
  assert.deepEqual(split.campaign.roster[0].inventory?.map(i=>i.quantity),[1,1]);
  assert.equal(split.campaign.roster[0].inventory?.reduce((sum,i)=>sum+(i.gpValue??0),0),2);
 }
+
+import { validateGrip,gripWithWeapon,handsUsed,canStrikeHeld,freeHandCount,canReloadHeld } from '../src/lib/equipmentHands';
+const loadout={weapons:[managedWeapon!],shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}};
+const grip={weapons:{[managedWeapon!.id]:1 as const},shield:true};
+assert.equal(validateGrip(loadout,grip),true);
+assert.equal(handsUsed(grip),2);
+assert.equal(freeHandCount({equipmentGrip:grip}),0);
+assert.equal(canStrikeHeld({equipmentGrip:grip},managedWeapon!),true);
+assert.equal(canReloadHeld({equipmentGrip:grip},managedWeapon!),false);
+assert.equal(gripWithWeapon(loadout,grip,'unknown',1),undefined);
+assert.equal(canStrikeHeld({equipmentGrip:{weapons:{},shield:false}},managedWeapon!),false);

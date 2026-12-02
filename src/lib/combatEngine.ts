@@ -14,6 +14,7 @@ import {
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import { ammunitionStacks } from './ammunition';
 import { inventoryBulk } from './inventory';
+import { normalizeGrip } from './equipmentHands';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   createInitialEnemyKnowledge,
@@ -1102,7 +1103,7 @@ export function initializeEncounterWithExploration(
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
     if (activity === 'Defend') {
-      if (pc.shield) {
+      if (pc.shield && (!pc.startingGrip || pc.startingGrip.shield)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
@@ -1184,6 +1185,7 @@ export function initializeEncounterWithExploration(
       lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
       weapons: pc.weapons.map((w) => ({ ...w, loaded: true })),
       ammunitionStacks: ammunitionStacks(pc),
+      equipmentGrip: normalizeGrip(pc,pc.startingGrip),
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
