@@ -98,6 +98,8 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
     vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems : [],
     downtimeLog: Array.isArray(raw.downtimeLog) ? raw.downtimeLog : [],
+    choiceLog: Array.isArray(raw.choiceLog) ? raw.choiceLog : [],
+    characterNotes: Array.isArray(raw.characterNotes) ? raw.characterNotes : [],
     campaignArc: syncedArc,
   };
 }
@@ -802,6 +804,13 @@ export function settleCompletedSession(
     },
     roster: updatedRoster,
     completedSessions: allCompleted,
+    choiceLog: [...(prev.choiceLog ?? []), ...(extras?.storyChoices ?? record.storyChoices ?? [])],
+    characterNotes: [
+      ...(prev.characterNotes ?? []).filter(
+        (n) => !(extras?.characterNotes ?? []).some((incoming) => incoming.id === n.id)
+      ),
+      ...(extras?.characterNotes ?? []),
+    ],
   };
 }
 
@@ -912,6 +921,11 @@ export function validateSessionModule(session: SessionModule): SessionValidation
       }
       if (!node.encounter?.pcSpawns || node.encounter.pcSpawns.length < 4) {
         warnings.push(`Combat "${id}" defines fewer than 4 pcSpawns.`);
+      }
+    } else if (node.type === 'downtime') {
+      enqueueIfValid(node.nextNodeId, `Downtime "${id}" nextNodeId`);
+      if (!node.vignettes || node.vignettes.length === 0) {
+        warnings.push(`Downtime "${id}" has no NPC vignettes.`);
       }
     } else if (node.type === 'debrief') {
       debriefFound = true;

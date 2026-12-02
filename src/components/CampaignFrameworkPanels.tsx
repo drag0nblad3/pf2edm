@@ -28,6 +28,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
+import { isChoiceFlag } from '../lib/storyChoices';
+import { ChoiceChronicle } from './ChoiceChronicle';
 import {
   CampaignState,
   CampaignVaultItem,
@@ -1243,7 +1245,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
     setTimeout(() => setCopiedParty(false), 2500);
   };
 
-  const flagEntries = campaign.worldFlags.map((flag) => describeWorldFlag(flag));
+  const flagEntries = campaign.worldFlags.filter((flag) => !isChoiceFlag(flag)).map((flag) => describeWorldFlag(flag));
 
   return (
     <div className="space-y-4">
@@ -1409,6 +1411,16 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
             ))}
           </div>
         )}
+        <div className="pt-1 space-y-2">
+          <h4 className="text-xs uppercase tracking-wider text-[#8FD9AE] font-semibold">
+            Role-Play Choices ({(campaign.choiceLog ?? []).length})
+          </h4>
+          <ChoiceChronicle
+            records={campaign.choiceLog ?? []}
+            showSession
+            emptyText="No role-play choices yet. Decisions marked “Choice” in conversations and downtime are recorded here."
+          />
+        </div>
       </section>
 
       {/* 3. Completed Sessions Chronicle Archive */}
