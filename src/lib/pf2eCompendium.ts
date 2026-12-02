@@ -392,17 +392,20 @@ function resolveSpellEntryInternal(
   if (norm === 'ignition' || norm === 'produce flame') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, isSpellAttack: true, damageFormula: `${effRank + 1}d4`, damageType: 'fire', persistentDamage: { formula: `${effRank}d4`, type: 'fire' }, description: `Spell attack dealing ${effRank + 1}d4 fire (melee d6; crit inflicts persistent fire).` };
   }
+  if (norm === 'gouging claw') {
+    return { ...base, actions:2, targetType:'singleEnemy', rangeFt:5, isSpellAttack:true, meleeSpellAttack:true, damageFormula:`${effRank+1}d6`, damageType:'slashing', persistentDamage:{formula:String(effRank+1),type:'bleed'}, attackPersistentOnHit:true, description:lookupCompendiumSpell(rawName)?.d ?? 'Melee spell attack; slashing or piercing and persistent bleed.' };
+  }
   if (norm === 'telekinetic projectile') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, isSpellAttack: true, damageFormula: `${effRank + 1}d6`, damageType: 'bludgeoning', description: `Hurls debris with a spell attack for ${effRank + 1}d6 bludgeoning/piercing/slashing.` };
   }
   if (norm === 'needle darts') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${effRank + 2}d4`, damageType: 'piercing', persistentDamage: { formula: '1', type: 'bleed' }, description: `Fires metal needles for ${effRank + 2}d4 piercing (crit inflicts persistent bleed).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${effRank + 2}d4`, damageType: 'piercing', persistentDamage: { formula: String(effRank), type: 'bleed' }, description: `Fires metal needles for ${effRank + 2}d4 piercing (crit inflicts persistent bleed).` };
   }
   if (norm === 'frostbite' || norm === 'ray of frost') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'cold', description: `Basic Fortitude save dealing ${effRank + 1}d4 cold damage (weakness triggers on crit fail).` };
   }
   if (norm === 'caustic blast' || norm === 'acid splash') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${Math.ceil(effRank / 2)}d8`, damageType: 'acid', description: `5-ft acid burst dealing ${Math.ceil(effRank / 2)}d8 acid damage (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${Math.ceil(effRank / 2)}d8`, damageType: 'acid', saveEffects: { criticalFailure: [{name:'Persistent Damage', damageFormula:String(Math.ceil(effRank/2)), damageType:'acid'}] }, description: `5-ft acid burst dealing ${Math.ceil(effRank / 2)}d8 acid damage (basic Reflex).` };
   }
   if (norm === 'void warp' || norm === 'chill touch') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', conditionApplied: { name: 'Enfeebled', value: 1, durationRounds: 1, expiresAt: 'start', criticalFailureOnly: true }, description: `Basic Fortitude save dealing ${effRank + 1}d4 void damage (Enfeebled 1 on crit fail).` };

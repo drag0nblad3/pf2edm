@@ -107,6 +107,7 @@ export interface SpellEntry {
   areaRadiusFt?: number;
   saveType?: SaveKey;
   isSpellAttack?: boolean;
+  meleeSpellAttack?: boolean;
   /** Legal action costs for a variable-action spell. */
   actionChoices?: Array<1 | 2 | 3>;
   damageFormula?: string;
@@ -117,6 +118,7 @@ export interface SpellEntry {
   saveDamage?: Partial<Record<DegreeOfSuccess, number>>;
   saveEffects?: Partial<Record<DegreeOfSuccess, ConditionInstance[]>>;
   persistentDamage?: { formula: string; type: string };
+  attackPersistentOnHit?: boolean;
   conditionApplied?: {
     name: ConditionName;
     value?: number;

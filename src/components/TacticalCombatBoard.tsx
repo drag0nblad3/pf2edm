@@ -2606,6 +2606,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if (!manual && chosenTarget && lowerSpellName === 'ignition') {
+      const meleeReach = Math.max(5, ...activeCombatant.weapons.filter(w => !w.isRanged && w.traits.some(t => /unarmed/i.test(t))).map(w => w.reachFt));
+      const distance = getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,chosenTarget.x,chosenTarget.y,chosenTarget.zFt);
+      if (distance <= meleeReach && window.confirm('Cast Ignition as a melee spell attack (d6 instead of d4)? Cancel selects the ranged version.')) {
+        spell = {...spell, meleeSpellAttack:true, damageFormula:spell.damageFormula?.replace(/d4/g,'d6'), persistentDamage:spell.persistentDamage ? {...spell.persistentDamage, formula:spell.persistentDamage.formula.replace(/d4/g,'d6')} : undefined};
+      }
+    }
+    if (!manual && chosenTarget && ['telekinetic projectile','gouging claw'].includes(lowerSpellName)) {
+      const options = lowerSpellName === 'gouging claw' ? ['slashing','piercing'] : ['bludgeoning','piercing','slashing'];
+      const input = window.prompt(`Choose damage type:\n${options.map((x,i)=>`${i+1}. ${x}`).join('\n')}`, '1');
+      if (input === null || !/^\d+$/.test(input.trim()) || !options[Number(input)-1]) return;
+      spell = {...spell, damageType:options[Number(input)-1]};
+    }
     let runicWeaponId: string | undefined;
     if (!manual && ['runic weapon', 'magic weapon'].includes(lowerSpellName)) {
       const eligible = chosenTarget?.weapons.filter(isRunicWeaponTarget) ?? [];
@@ -3115,7 +3128,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const spellMap = computeMAP(activeCombatant.attacksThisTurn, []);
       const sureStrike = hasCondition(activeCombatant, 'Sure Strike');
       const atkMod =
-        spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack');
+        spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack') - (!sureStrike && hasCondition(activeCombatant, 'Prone') ? 2 : 0);
       setCombatants((prev) =>
         prev.map((c) => (c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1, conditions: removeCondition(c.conditions, 'Sure Strike') } : c))
       );
@@ -3137,7 +3150,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const nat = sureStrike ? Math.max(rollD20(), rollD20()) : rollD20();
       const total = nat + atkMod;
-      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true });
+      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: !spell.meleeSpellAttack });
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
@@ -3146,7 +3159,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const components = parts.map(p => ({ type: p.type, amount: rollFormula(p.formula).total * (deg === 'criticalSuccess' ? 2 : 1) }));
         const dmg = components.reduce((sum, p) => sum + p.amount, 0);
         if (dmg > 0) applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name, { components });
-        if (deg === 'criticalSuccess' && spell.persistentDamage) {
+        if (spell.persistentDamage && (deg === 'criticalSuccess' || spell.attackPersistentOnHit)) {
+          const formula = spell.attackPersistentOnHit && deg === 'criticalSuccess' && /^\d+$/.test(spell.persistentDamage.formula) ? String(Number(spell.persistentDamage.formula)*2) : spell.persistentDamage.formula;
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === primaryTarget.id
@@ -3154,14 +3168,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     ...c,
                     conditions: addOrUpdateCondition(c.conditions, {
                       name: 'Persistent Damage',
-                      damageFormula: spell.persistentDamage!.formula,
+                      damageFormula: formula,
                       damageType: spell.persistentDamage!.type,
                     }),
                   }
                 : c
             )
           );
-          spawnFloat(primaryTarget.x, primaryTarget.y, `+${spell.persistentDamage.formula} ${spell.persistentDamage.type.toUpperCase()}`, 'condition');
+          spawnFloat(primaryTarget.x, primaryTarget.y, `+${formula} ${spell.persistentDamage.type.toUpperCase()}`, 'condition');
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
         showResultBanner({
