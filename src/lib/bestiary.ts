@@ -34,7 +34,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!c.strikes.length)throw Error(c.name+' has no supported Strike; author a custom statblock.');
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes],
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,

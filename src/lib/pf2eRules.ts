@@ -126,22 +126,19 @@ export function rollD20(): number {
 
 export function rollFormula(formula: string): { total: number; rolls: number[]; bonus: number } {
   const clean = formula.replace(/\s+/g, '').toLowerCase();
-  const match = clean.match(/^(\d+)d(\d+)([+-]\d+)?$/);
-  if (!match) {
-    const flat = parseInt(clean, 10);
-    return { total: Number.isNaN(flat) ? 1 : flat, rolls: [], bonus: Number.isNaN(flat) ? 1 : flat };
+  // Full additive formulas (e.g. 1d12+1d4 or 2d6+3), not parseInt's partial prefix.
+  if (!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)) return {total:0,rolls:[],bonus:0};
+  const rolls:number[]=[];let bonus=0,total=0,hasDice=false;
+  for(const term of clean.match(/[+-]?[^+-]+/g)??[]){
+    const sign=term.startsWith('-')?-1:1;
+    const token=term.replace(/^[+-]/,'');
+    const m=/^(\d*)d(\d+)$/.exec(token);
+    if(!m){const n=sign*Number(token);bonus+=n;total+=n;continue;}
+    hasDice=true;
+    const count=Math.min(100,Number(m[1]||1)),sides=Math.max(2,Math.min(1000,Number(m[2])));
+    for(let i=0;i<count;i++){const n=sign*rollDie(sides);rolls.push(n);total+=n;}
   }
-  const count = Math.max(1, Math.min(24, parseInt(match[1], 10)));
-  const sides = Math.max(2, Math.min(100, parseInt(match[2], 10)));
-  const bonus = match[3] ? parseInt(match[3], 10) : 0;
-  const rolls: number[] = [];
-  let sum = 0;
-  for (let i = 0; i < count; i++) {
-    const r = rollDie(sides);
-    rolls.push(r);
-    sum += r;
-  }
-  return { total: Math.max(1, sum + bonus), rolls, bonus };
+  return {total:hasDice?Math.max(1,total):total,rolls,bonus};
 }
 
 /**

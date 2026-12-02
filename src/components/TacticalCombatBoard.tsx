@@ -115,6 +115,8 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
+import type { DamagePacket, DamageComponent } from '../types/pf2e';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -1137,7 +1139,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[] }
   ): number => {
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1150,52 +1152,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? target.masterCombatantId
           : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
-      let dmg = Math.max(0, rawDamage);
-      const dt = damageType.toLowerCase();
-      const triggeredWeaknesses: Array<{ type: string; value: number }> = [];
-      const triggeredResistances: Array<{ type: string; value: number }> = [];
-      const triggeredImmunities: string[] = [];
-
-      // Precision damage is ignored by creatures immune to precision (or to critical hits).
-      const precision = Math.min(dmg, Math.max(0, extra?.precision ?? 0));
-      const precisionImmune =
-        target.hasPrecisionImmunity ||
-        (target.immunities ?? []).some((im) => /precision|critical/i.test(im));
-      if (precision > 0 && precisionImmune) {
-        dmg -= precision;
-        triggeredImmunities.push('precision');
-      }
-
-      const isPhysical = ['slashing', 'piercing', 'bludgeoning'].some((p) => dt.includes(p));
-      const typeMatches = (t: string) => {
-        const k = t.toLowerCase();
-        return (
-          dt.includes(k) ||
-          k === 'all' ||
-          k === 'all-damage' ||
-          (k === 'physical' && isPhysical) ||
-          (k === 'precision' && precision > 0)
-        );
-      };
-
-      if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && dt.includes(im.toLowerCase()))) {
-        for (const im of target.immunities) {
-          if (dt.includes(im.toLowerCase())) triggeredImmunities.push(im);
-        }
-        dmg = 0;
-      } else if (dmg > 0) {
-        // Only the highest applicable weakness and the highest applicable resistance apply.
-        const weak = (target.weaknesses ?? []).filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
-        if (weak) {
-          dmg += weak.value;
-          triggeredWeaknesses.push(weak);
-        }
-        const res = (target.resistances ?? []).filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
-        if (res) {
-          dmg = Math.max(0, dmg - res.value);
-          triggeredResistances.push(res);
-        }
-      }
+      const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}]);
+      const dmg = result.total;
+      const triggeredWeaknesses = result.weaknesses;
+      const triggeredResistances = result.resistances;
+      const triggeredImmunities = result.immunities;
 
       finalApplied = dmg;
       let remDmg = dmg;
@@ -1207,7 +1168,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const newHp = Math.max(0, target.currentHp - remDmg);
 
-      if (triggeredImmunities.length > 0) {
+      if (triggeredImmunities.length > 0 && dmg === 0) {
         spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
       } else {
         const tag =
@@ -1226,6 +1187,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       let updatedList = prev.map((c) => {
         if (c.id !== targetId && c.id !== sharedPartnerId) return c;
         let nextConditions = [...c.conditions];
+        if(c.id===targetId) for(const p of extra?.persistent ?? []) {
+          if (!(target.immunities??[]).includes(p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
+        }
         let defeated = c.defeated;
         let nextActions = c.actionsRemaining;
 
@@ -1898,7 +1862,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
+    const extraPackets: DamagePacket[] = [];
+    const persistentOnHit: DamageComponent[] = [];
     const runeNotes: string[] = [];
+    for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
+      if(d.category==='persistent') { persistentOnHit.push(d); continue; }
+      const amount=rollFormula(d.formula).total*(isCrit?2:1);
+      extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
+      runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
+    }
     if (hasCondition(attacker, 'Boosted')) {
       const boostDmg = 2 * totalDice * (isCrit ? 2 : 1);
       runeBonus += boostDmg;
@@ -1907,7 +1879,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
         const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
-        runeBonus += rDmg;
+        extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
         runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
       }
     }
@@ -1929,11 +1901,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (key === 'bear_bonus_damage') {
         const isDrake = sup.subtitle.toLowerCase().includes('drake');
         const supDmg = rollFormula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
-        runeBonus += supDmg;
+        extraPackets.push({amount:supDmg,type:isDrake?'fire':'slashing'});
         runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
       } else if (key === 'badger_rage_damage') {
         const supDmg = rollFormula('1d4').total * (isCrit ? 2 : 1);
-        runeBonus += supDmg;
+        extraPackets.push({amount:supDmg,type:'piercing'});
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
       } else if (key === 'horse_charge_bonus') {
         const supDmg = 2 * totalDice * (isCrit ? 2 : 1);
@@ -1956,6 +1928,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
       spellExtra = rollFormula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
+      extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 
@@ -2044,19 +2017,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    const totalRawDmg = Math.max(1, baseDmg + runeBonus + spellExtra);
-    const precisionPart = Math.min(totalRawDmg, precisionDmg);
+    const primaryDamage=Math.max(1,baseDmg+runeBonus);
+    const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
+    const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
+    const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
+    if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
-      if (target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > 0) {
+      if (damagePackets.some(p=>physicalDamage(p.type)) && target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > target.shield.brokenThreshold) {
         setPendingReaction({
           type: 'shield_block',
           reactorId: target.id,
           triggerActorId: attacker.id,
           triggerActionLabel: `${attacker.name}’s ${weapon.name} (${totalRawDmg} ${weapon.damageType}${isCrit ? ', CRIT' : ''})`,
           incomingDamage: totalRawDmg,
+          damagePackets,
+          persistentOnHit,
           precisionDamage: precisionPart,
           damageType: weapon.damageType,
           isCrit,
@@ -2083,6 +2061,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           allyProtectedId: target.id,
           triggerActionLabel: `${attacker.name} struck ${target.name} for ${totalRawDmg} dmg${isCrit ? ' (CRIT)' : ''}`,
           incomingDamage: totalRawDmg,
+          damagePackets,
+          persistentOnHit,
           precisionDamage: precisionPart,
           damageType: weapon.damageType,
           isCrit,
@@ -2108,6 +2088,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
     applyDamageToCombatant(target.id, totalRawDmg, weapon.damageType, isCrit, attacker.name, {
       precision: precisionPart,
+      packets: damagePackets,
+      persistent: persistentOnHit,
       attackerId: attacker.id,
     });
 
@@ -4909,13 +4891,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const reactor = combatants.find((c) => c.id === pr.reactorId);
     const targetId = pr.allyProtectedId ?? pr.reactorId;
     let dmg = pr.incomingDamage ?? 0;
+    let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
     if (accept && reactor) {
       if (pr.type === 'shield_block' && reactor.shield) {
         const hard = reactor.shield.hardness;
-        const reduced = Math.max(0, dmg - hard);
-        const shieldDmg = Math.max(0, dmg - hard);
-        dmg = reduced;
+        packets=reduceDamagePackets(packets,hard,true);
+        const shieldDmg=packets.filter(p=>physicalDamage(p.type)).reduce((sum,p)=>sum+p.amount,0);
+        dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id && c.shield
@@ -5043,9 +5026,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     }
 
-    if (dmg > 0) {
+    if(pr.type!=='shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
+    if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { precision: Math.min(dmg, pr.precisionDamage ?? 0) });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit });
     } else if (accept) {
       playSfx('shieldBlock');
     }
