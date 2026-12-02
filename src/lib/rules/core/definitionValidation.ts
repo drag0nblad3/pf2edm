@@ -31,7 +31,7 @@ export function validRequirement(v: unknown): boolean {
 export function validException(v: unknown): boolean {
   return record(v) && str(v.id) && source(v.source) && typeof v.domain === 'string' &&
     ['restriction','cost','modifier','trigger'].includes(v.domain) && str(v.targetRuleId) &&
-    Number.isSafeInteger(v.priority) && optionalPredicate(v.predicate) && record(v.operation) &&
+    typeof v.priority === 'number' && Number.isSafeInteger(v.priority) && optionalPredicate(v.predicate) && record(v.operation) &&
     ((v.operation.type === 'suppress' && Object.keys(v.operation).length === 1) ||
       (v.operation.type === 'replace' && Object.keys(v.operation).length === 2 && isJson(v.operation.value)));
 }
@@ -47,7 +47,7 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
   if (!record(input)) { fail('action object'); return issues; }
   if (!str(input.id)) fail('action ID');
   if (!source(input.source)) fail('source');
-  if (!['automated','partial','manual'].includes(String(input.automation))) fail('automation status');
+  if (typeof input.automation !== 'string' || !['automated','partial','manual'].includes(input.automation)) fail('automation status');
   if (!record(input.traits) || !Object.entries(input.traits).every(([domain, entries]) => domains.has(domain) && traits(entries))) fail('trait sets');
   const t = input.target;
   if (!record(t) || !integer(t.min) || !integer(t.max) || t.min > t.max || !str(t.kind) ||
