@@ -1,0 +1,33 @@
+# Agent D — effects and resources, wave 1
+
+Branch: rules/D-effects. Ownership: rules/effects, rules/resolution/resources.ts and focused tests. No changes to legacy runtime or shared core contracts.
+
+## Legacy inventory and integration handoff
+
+| Existing owner/path | Finding | Replacement or requirement |
+| --- | --- | --- |
+| combatEngine.ts addOrUpdateCondition/getConditionValue | Same-slot replacement can combine high value with unrelated duration; lookup uses first match | Keep source instances; derive maximum; reduce all; expire independently |
+| combatEngine.ts tickConditionDurations | Relative clocks lack a boundary identity | durations.ts uses explicit clock owner/phase or elapsed time; E must dispatch once and preserve ordering |
+| combatEngine.ts statusPenalty | Attribute assumptions (e.g. melee = Strength); no provenance | conditionModifiers returns typed candidates; C owns stacking, caller supplies actual attribute/selector |
+| TacticalCombatBoard.tsx endTurn | First persistent damage only; success clears every type; damage applied individually | persistentDamage.ts rolls a single multi-type event, then checks recovery per source |
+| TacticalCombatBoard.tsx turn recovery | Stunned 1 + slowed 2 loses only one action; quickened pooled unrestricted | resources.ts tracks overlapping losses and restricted extra action |
+| TacticalCombatBoard.tsx frightened decay | addOrUpdateCondition takes max so decay can fail | decayFrightened reduces all sources |
+| dailyResources.ts, spellcasting.ts | Resource-specific debit paths, some clamp overspend | Atomic resource debit primitive; H adapts existing persistence |
+| restTracking.ts | Treat Wounds-specific cooldown clock | Frequency ledger with caller-supplied scope / elapsed seconds |
+| conditionBadges.ts | UI independently describes conditions | Keep presentation; H should consume resolved effective values |
+
+## Interfaces and limits
+
+The local types are pure subsystem payloads pending A's contracts, not a competing transaction or persisted combat state. A owns state mutation and idempotence; E owns boundary dispatch and reaction windows; C owns IWR and modifier stacking; H owns the legacy adapter and runtime migration.
+
+Condition identifiers and action IDs are canonical lower-case hyphenated strings; source/instance IDs and the actual check attribute must be supplied by the adapter. Overlapping conditions retain separate duration sources and derive effective values; a general removal removes all instances. Quickened unions eligible single actions but never grants multiple extra actions. Unknown quickened eligibility is surfaced and cannot be spent as unrestricted. Player choice of which action to lose/spend is exposed via a boolean; default preserves flexible actions. Stunned value gained on the actor's turn is handled separately per Player Core errata; caller controls timing.
+
+Persistent damage amount selection uses provably ordered bounds or an explicit choice for ambiguous formula ranges; do not substitute an average silently. Caller provides formula rolls, commits the single multi-type damage event and then runs per-type recovery. Assisted recovery, natural expiration and immunity are not fully wired.
+
+Not complete: affliction stages/onset/exposure and virulent recovery; grabbed flat checks, sensory flat checks, confused/controlled/fleeing action choice, fascinated concentrate restrictions, slowed/quickened edge timing, drained HP changes, dying/wounded recovery, temporary HP, stance lifecycle, generic effect declarations, save migration, event deduplication, and all live integration. Do not declare coverage complete. Source-specific rules may require explicit exceptions via A.
+
+## Verification
+
+Focused fixtures: `bun tests/rules-effects.test.ts` (same standalone convention as existing tests). The connector cannot execute repository commands; local checkout unavailable. CI or local execution is required before merge.
+
+Rules references: Player Core Conditions and Gaining and Losing Actions (https://marketplace.roll20.net/compendium/pf2/List%20of%20Conditions); Paizo official FAQ and errata (https://paizo.com/pathfinder/faq). Verify current errata during integration.
