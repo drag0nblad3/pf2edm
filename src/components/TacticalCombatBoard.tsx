@@ -3628,7 +3628,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
-    // Restrained PCs may only attempt Escape!
+    // Restrained blocks attack and manipulate actions other than Escape.
     if (hasCondition(activeCombatant, 'Restrained') && ['trip', 'shove', 'grapple', 'disarm', 'regrip'].includes(kind)) {
       pushLog({
         actorName: activeCombatant.name,
@@ -3848,7 +3848,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
-    const eligibility = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
+    const eligibility: ReturnType<typeof maneuverEligibility> = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
     const traitWeapon = eligibility.weapon;
     const meleeReachFt = Math.max(5, ...activeCombatant.weapons.filter(w => !w.isRanged).map(w => w.reachFt));
     const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
@@ -5730,7 +5730,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     grapple: {
       title: 'Grapple (1◆)',
       subtitle: 'Athletics vs Target Fortitude DC (Attack · MAP)',
-      body: 'Success: Target is Grabbed (Off-Guard & Immobilized). Crit Success: Restrained. Crit Failure: You become Off-Guard!',
+      body: 'Success: Grabbed. Crit Success: Restrained. Failure releases your existing hold; on Crit Failure the target can counter-grab or knock you prone (the app chooses counter-grab).',
     },
     disarm: {
       title: 'Disarm (1◆)',
