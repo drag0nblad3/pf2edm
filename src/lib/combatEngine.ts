@@ -533,8 +533,8 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean }
-): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[] } {
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
 
@@ -552,7 +552,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = 0;
+  let circBonus = opts?.extraCircumstanceAC??0;
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -582,7 +582,7 @@ export function getEffectiveAC(
     breakdown.push(`+${circBonus} Circ`);
   }
 
-  return { ac, isOffGuard, coverBonus, breakdown };
+  return { ac, isOffGuard, coverBonus, breakdown, circumstanceBonus:circBonus };
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */

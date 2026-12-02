@@ -111,3 +111,9 @@ assert.equal(playerRecoveryDC(2,true),11);assert.equal(panacheSpeedBonus(3),10);
 assert.deepEqual(rageDamageProfile(7,'Spirit Instinct',false,'spirit'),{damage:7,damageType:'spirit'});
 assert.equal(rageDamageProfile(15,'Giant Instinct',false,'normal').damage,2);
 assert.equal(canQuickTemper(true,[]),false);assert.equal(canQuickTemper(false,[{name:'Encumbered'}]),false);assert.equal(canQuickTemper(false,[]),true);
+
+import {additionalCircumstanceBonus,canOfferReaction,championReactionInRange} from '../src/lib/playerRules';
+assert.equal(additionalCircumstanceBonus(1,2),1);assert.equal(additionalCircumstanceBonus(4,2),0);
+assert.equal(canOfferReaction({reactionAvailable:true,defeated:false,conditions:[]}),true);
+assert.equal(canOfferReaction({reactionAvailable:true,defeated:false,conditions:[{name:'Dying'}]}),false);
+assert.equal(championReactionInRange(15,15,false,false),true);assert.equal(championReactionInRange(15,20,false,false),false);assert.equal(championReactionInRange(5,5,true,false),false);
