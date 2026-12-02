@@ -32,9 +32,10 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
-import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { contextFromCharacter } from '../lib/rulesFilter';
-import { matchesAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
+import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { validAncestryBoosts } from '../lib/ancestryRules';
+import { assignAncestryFeats, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -117,14 +118,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
-  const maxExtraTrainedSkills = Math.max(
-    1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
-  );
-  const lockedSkills = useMemo(
+  const baseLockedSkills = useMemo(
     () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
     [selectedClass, selectedBackground]
   );
+  const heritageRanks=heritageSkillRanks(draft.ancestryName,draft.heritageName,draft.level,draft.heritageSkill);
+  const heritageSkillKeys=Object.keys(heritageRanks) as SkillKey[];
+  const lockedSkills=new Set<SkillKey>([...baseLockedSkills,...heritageSkillKeys]);
+  const maxExtraTrainedSkills=Math.max(1,selectedClass.baseTrainedSkills+Math.max(0,liveMods.int)+heritageSkillKeys.filter(k=>baseLockedSkills.has(k)).length);
+  const skilledHuman=isSkilledHuman(draft.ancestryName,draft.heritageName);
+  const versatileHuman=isVersatileHuman(draft.ancestryName,draft.heritageName);
+  const grantedHeritageFeats=heritageGrantedFeats(draft.ancestryName,draft.heritageName);
+  const generalChoices=useMemo(()=>listCompendiumFeats(f=>f.l===1&&f.t.includes('general')&&!f.t.includes('archetype')).sort((a,b)=>a.n.localeCompare(b.n)),[]);
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -137,6 +142,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       faction: prev.faction,
       ancestryName: prev.ancestryName,
       heritageName: prev.heritageName,
+      heritageSkill: prev.heritageSkill,
+      heritageGeneralFeat: prev.heritageGeneralFeat,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -155,6 +162,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ...prev,
       ancestryName: anc.name,
       heritageName: anc.heritages[0].name,
+      heritageSkill: undefined,
+      heritageGeneralFeat: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -269,13 +278,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     }));
   };
 
-  const invalidAncestryFeats = draft.selectedFeats.filter(name => {
-    const hit = lookupCompendiumFeat(name);
-    return hit?.c === 'ancestry' && (hit.l > draft.level || !matchesAncestryFeat(hit.t, draft.ancestryName, draft.heritageName));
-  });
+  const ancestryProgress=assignAncestryFeats(draft.selectedFeats,draft.ancestryName,draft.heritageName,draft.level);
+  const invalidAncestryFeats=ancestryProgress.rejected;
+  const generalChoice=validHeritageGeneralFeat(draft.heritageGeneralFeat);
+  const heritageFeatContext={...builderCtx,owned:new Set(builderCtx.owned)};
+  if(generalChoice)heritageFeatContext.owned.delete(normalizeRulesName(generalChoice.n));
+  const duplicateGeneral=generalChoice&&[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat].some(n=>normalizeRulesName(n)===normalizeRulesName(generalChoice.n));
+  const heritageChoiceComplete=(!skilledHuman||(!!draft.heritageSkill&&!baseLockedSkills.has(draft.heritageSkill)))&&(!versatileHuman||(!!generalChoice&&!duplicateGeneral&&checkFeatEligibility(generalChoice,heritageFeatContext,{slotLevel:1}).status!=='blocked'));
+  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete;
   const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
-    if (!ancestryBoostsComplete || invalidAncestryFeats.length) return;
+    if (!ancestryBoostsComplete || !ancestryComplete) return;
     const built = buildCharacterSheetFromDraft(draft);
     onCreate(built);
   };
@@ -302,10 +315,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
         </button>
       </div>
 
-      {(!ancestryBoostsComplete || invalidAncestryFeats.length > 0) && (
+      {(!ancestryBoostsComplete || !ancestryComplete) && (
         <p role="alert" className="text-xs text-amber-300">
           {!ancestryBoostsComplete && 'Complete your distinct ancestry boosts in the attributes step. '}
-          {invalidAncestryFeats.length > 0 && ('Remove ineligible ancestry feats in the feats step: ' + invalidAncestryFeats.join(', '))}
+          {invalidAncestryFeats.length > 0 && ('Remove or reorder invalid ancestry feat picks: ' + invalidAncestryFeats.join(', ') + '. ')}
+          {ancestryProgress.remaining>0 && ('Choose '+ancestryProgress.remaining+' remaining ancestry feat(s) in Skills & Feats. ')}
+          {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats.'}
         </p>
       )}
       {/* Stepper Tabs */}
@@ -378,7 +393,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageSkill: undefined, heritageGeneralFeat: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -694,6 +709,30 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 3: Skills & Feats */}
           {step === 3 && (
             <div className="space-y-4">
+              <div className="rounded-md border border-white/15 p-3 space-y-2">
+                <p className="text-xs font-semibold text-[#E5B85C]">Ancestry feat slots</p>
+                {ancestryProgress.slots.map((level,i)=>(
+                  <div key={level} className="flex items-center justify-between text-xs">
+                    <span>Level {level}</span>
+                    <span>{ancestryProgress.assigned[i]?.name??'Not selected'}</span>
+                  </div>
+                ))}
+                <p className="text-[11px] text-[#9CA3AF]">Use the feat browser below (Ancestry filter). Picks fill slots in order; remove and re-add to change order. Complex prerequisites and repeatable feat choices require GM review.</p>
+                {grantedHeritageFeats.length>0&&<p className="text-xs text-[#62C38E]">Heritage grants: {grantedHeritageFeats.join(', ')}</p>}
+                {skilledHuman&&<label className="block text-xs">Skilled Human: choose a skill (expert at level 5)
+                  <select value={draft.heritageSkill??''} onChange={e=>{const skill=e.target.value as SkillKey;setDraft(prev=>({...prev,heritageSkill:skill||undefined,trainedSkills:prev.trainedSkills.filter(k=>k!==skill)}));}} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2">
+                    <option value="">Select skill</option>
+                    {ALL_SKILLS.filter(s=>!baseLockedSkills.has(s.key)).map(s=><option key={s.key} value={s.key}>{s.label}</option>)}
+                  </select>
+                </label>}
+                {versatileHuman&&<label className="block text-xs">Versatile Human: choose a 1st-level general feat
+                  <select value={draft.heritageGeneralFeat??''} onChange={e=>setDraft(prev=>({...prev,heritageGeneralFeat:e.target.value||undefined}))} className="mt-1 block w-full bg-[#11141B] border border-white/15 rounded p-2">
+                    <option value="">Select feat</option>
+                    {generalChoices.map(f=><option key={f.n} value={f.n}>{f.n}{f.pre?' — '+f.pre:''}</option>)}
+                  </select>
+                  <span className="block text-[11px] text-[#9CA3AF]">Prerequisites must be met at level 1; complex requirements need review.</span>
+                </label>}
+              </div>
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-semibold text-[#E5B85C]">
@@ -731,7 +770,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#E5B85C]">
-                    Class &amp; General Feats (All Automated in Combat)
+                    Class, Ancestry &amp; General Feats (some require manual adjudication)
                   </span>
                   <span className="text-[11px] text-[#9CA3AF] tabular-nums">
                     {draft.selectedFeats.length} selected + {selectedClass.autoFeats.length + 1} automatic
@@ -1157,8 +1196,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
-                disabled={!ancestryBoostsComplete || invalidAncestryFeats.length > 0}
-                title={!ancestryBoostsComplete ? 'Complete ancestry boosts first' : invalidAncestryFeats.length ? 'Remove ineligible ancestry feats: ' + invalidAncestryFeats.join(', ') : undefined}
+                disabled={!ancestryBoostsComplete || !ancestryComplete}
+                title={!ancestryBoostsComplete || !ancestryComplete ? 'Complete ancestry and heritage choices first' : undefined}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />

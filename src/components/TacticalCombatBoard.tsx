@@ -98,6 +98,7 @@ import {
 } from '../lib/enemyIntel';
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
+import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import {
   calculateFallingDamage,
   chooseMedicineTier,
@@ -1246,7 +1247,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const currentDying = getConditionValue(c, 'Dying');
             // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
             const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-            const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
+            const deathAt = deathThreshold(getConditionValue(c, 'Doomed'),c.feats,party.find(pc=>pc.id===c.sourceCharacterId)?.heritage);
             nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
             nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
             nextConditions = addOrUpdateCondition(nextConditions, { name: 'Unconscious' });
@@ -4840,10 +4841,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = 10 + dyingVal;
+    const heritage=party.find(pc=>pc.id===activeCombatant.sourceCharacterId)?.heritage;
+    const dc = recoveryCheckDC(dyingVal,activeCombatant.feats,heritage);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
-    const deathAt = Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'));
+    const deathAt = deathThreshold(getConditionValue(activeCombatant, 'Doomed'),activeCombatant.feats,heritage);
     let newDying = dyingVal;
     if (deg === 'criticalSuccess') newDying = Math.max(0, dyingVal - 2);
     else if (deg === 'success') newDying = Math.max(0, dyingVal - 1);

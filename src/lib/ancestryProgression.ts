@@ -1,0 +1,100 @@
+import type { AttributeKey, ImportedFeat, ProficiencyRank, SkillKey, WeaponAttack } from '../types/pf2e';
+import { ancestryKey, matchesAncestryFeat } from './ancestryRules';
+import { sourceHeritage } from './ancestrySource';
+import { lookupCompendiumFeat, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
+
+export const ANCESTRY_FEAT_LEVELS=[1,5,9,13,17] as const;
+export function ancestryFeatSlots(level:number){return ANCESTRY_FEAT_LEVELS.filter(l=>l<=level);}
+
+/** Assign in selection order. A higher-level feat cannot consume an earlier slot.
+ * The existing general feat browser uses names; only known ancestry feats are handled here.
+ * Complex prerequisites and repeatable choices still require GM review.
+ */
+export function assignAncestryFeats(names:string[],ancestry:string,heritage:string,level:number,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat){
+ const slots=ancestryFeatSlots(level);
+ const assigned:{name:string;slotLevel:number;feat:CompendiumFeat}[]=[];
+ const rejected:string[]=[];
+ const seen=new Set<string>();
+ let lineage=false;
+ for(const name of names){
+  const feat=lookup(name);if(feat?.c!=='ancestry')continue;
+  const key=normalizeRulesName(feat.n);
+  const slotLevel=slots[assigned.length];
+  const isLineage=feat.t.includes('lineage');
+  if(slotLevel===undefined||feat.l>slotLevel||seen.has(key)||!matchesAncestryFeat(feat.t,ancestry,heritage)||(isLineage&&(lineage||slotLevel!==1))){
+   rejected.push(name);continue;
+  }
+  seen.add(key);lineage ||= isLineage;
+  assigned.push({name,slotLevel,feat});
+ }
+ return {assigned,rejected,remaining:slots.length-assigned.length,slots};
+}
+
+export function heritageGrantedFeats(ancestry:string,heritage:string):string[]{
+ const source=sourceHeritage(ancestry,heritage);
+ const grants=(source?.system.rules??[]).flatMap(r=>{
+  if(r.key!=='GrantItem'||r.predicate?.length||typeof r.uuid!=='string')return [];
+  const m=/^Compendium\.pf2e\.feats-srd\.Item\.(.+)$/.exec(r.uuid);
+  // Foundry IDs are not names; leave arbitrary references unautomated.
+  return m&&lookupCompendiumFeat(m[1])?[m[1]]:[];
+ });
+ // Verified Player Core 2 heritage, not in the initial source snapshot.
+ if(ancestryKey(ancestry)==='catfolk'&&ancestryKey(heritage)==='nine lives catfolk')grants.push('Diehard');
+ return [...new Set(grants)];
+}
+
+export function heritageSkillRanks(ancestry:string,heritage:string,level:number,choice?:SkillKey):Partial<Record<SkillKey,ProficiencyRank>>{
+ if(ancestryKey(ancestry)==='human'&&ancestryKey(heritage)==='skilled human'&&choice)return {[choice]:level>=5?4:2};
+ if(ancestryKey(ancestry)==='orc'&&ancestryKey(heritage)==='battle ready orc')return {intimidation:2};
+ return {};
+}
+
+export function isVersatileHuman(ancestry:string,heritage:string){
+ return ancestryKey(ancestry)==='human'&&ancestryKey(heritage)==='versatile human';
+}
+export function isSkilledHuman(ancestry:string,heritage:string){
+ return ancestryKey(ancestry)==='human'&&ancestryKey(heritage)==='skilled human';
+}
+export function validHeritageGeneralFeat(name?:string){
+ if(!name)return null;
+ const f=lookupCompendiumFeat(name);
+ return f&&f.l===1&&f.t.includes('general')&&!f.t.includes('archetype')?f:null;
+}
+
+interface NaturalStrike {name:string;die:number;damageType:string;traits:string[]}
+export function heritageNaturalStrikes(ancestry:string,heritage:string):NaturalStrike[]{
+ const strikes:NaturalStrike[]=[];
+ for(const r of sourceHeritage(ancestry,heritage)?.system.rules??[]){
+  if(r.key!=='Strike'||r.category!=='unarmed'||r.group!=='brawling'||r.predicate?.length||r.range)continue;
+  const base=(r.damage as {base?:{damageType?:unknown;dice?:unknown;die?:unknown}}|undefined)?.base;
+  if(!base||base.dice!==1||typeof base.damageType!=='string'||typeof base.die!=='string'||!/^d[468]$/.test(base.die))continue;
+  const slug=typeof r.baseType==='string'?r.baseType:typeof r.label==='string'?r.label.split('.').at(-1):undefined;
+  if(!slug||!['jaws','claw','spine'].includes(slug.toLowerCase()))continue;
+  const name=slug.charAt(0).toUpperCase()+slug.slice(1).toLowerCase();
+  const traits=[...new Set(['unarmed',...(Array.isArray(r.traits)?r.traits.filter((t):t is string=>typeof t==='string'):[])])];
+  strikes.push({name,die:Number(base.die.slice(1)),damageType:base.damageType,traits});
+ }
+ if(ancestryKey(ancestry)==='kobold'&&ancestryKey(heritage)==='strongjaw kobold'&&!strikes.length)
+  strikes.push({name:'Jaws',die:6,damageType:'piercing',traits:['unarmed','finesse']});
+ return strikes;
+}
+
+/** Natural attacks do not inherit the runes on a held weapon. Handwraps are separate equipment. */
+export function buildHeritageWeapons(ancestry:string,heritage:string,level:number,attributes:Record<AttributeKey,number>,prof:ProficiencyRank,specialization:number,thief=false):WeaponAttack[]{
+ return heritageNaturalStrikes(ancestry,heritage).map((s,i)=>{
+  const finesse=s.traits.includes('finesse');
+  return {id:'heritage-strike-'+i,name:s.name,group:'brawling',attackBonus:level+prof+(finesse?Math.max(attributes.str,attributes.dex):attributes.str),
+   damageDice:1,damageDie:s.die,damageBonus:(thief&&finesse?attributes.dex:attributes.str)+specialization,
+   damageType:s.damageType,propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:s.traits};
+ });
+}
+
+type DyingFeat=Pick<ImportedFeat,'name'>;
+const has=(feats:readonly DyingFeat[]|undefined,name:string)=>feats?.some(f=>normalizeRulesName(f.name)===name)??false;
+export function deathThreshold(doomed:number,feats?:readonly DyingFeat[],heritage?:string){
+ const diehard=has(feats,'diehard')||['hold scarred orc','nine lives catfolk'].includes(ancestryKey(heritage??''));
+ return Math.max(1,(diehard?5:4)-doomed);
+}
+export function recoveryCheckDC(dying:number,feats?:readonly DyingFeat[],heritage?:string){
+ return (has(feats,'toughness')?9:10)+(ancestryKey(heritage??'')==='nine lives catfolk'?0:dying);
+}
