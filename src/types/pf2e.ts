@@ -252,6 +252,15 @@ export interface ImportedFeat {
     | 'spellstrike'
     | 'elemental_blast'
     | 'kinetic_impulse'
+    | 'overdrive'
+    | 'explode'
+    | 'searing_restoration'
+    | 'megaton_strike'
+    | 'unleash_psyche'
+    | 'psi_burst'
+    | 'violent_unleash'
+    | 'defend_summoner'
+    | 'cackle'
     | 'weapon_infusion'
     | 'exploit_vulnerability'
     | 'devise_stratagem'
@@ -533,7 +542,12 @@ export type ConditionName =
   | 'Ocean Balm Resistance'
   | 'Ocean Balm Immunity'
   | 'Esoteric Ward AC'
-  | 'Esoteric Ward Save';
+  | 'Esoteric Ward Save'
+  | 'Overdrive'
+  | 'Overdrive Cooldown'
+  | 'Unleashed Psyche'
+  | 'Psyche Recovery'
+  | 'Defend Summoner';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -779,6 +793,13 @@ export interface Combatant {
   kineticAuraActive?: boolean;
   kineticBlastHistory?:Array<{element:string;targetId:string;hit:boolean}>;
   wardedEnemyIds?:string[];
+  unstableLocked?:boolean;
+  overdriveRound?:number;
+  psychicCastThisTurn?:boolean;
+  psychicCastLastTurn?:boolean;
+  psychicTurnStartActions?:number;
+  psiBurstRound?:number;
+  justUnleashed?:boolean;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
