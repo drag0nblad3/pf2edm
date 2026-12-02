@@ -1,3 +1,4 @@
+import { canDuelingParry, distractingFeintPenalty } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -109,7 +110,7 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
-    (incoming.name !== 'Off-Guard' || (c.attackScope ?? 'any') === (incoming.attackScope ?? 'any'));
+    (incoming.name !== 'Off-Guard' || ((c.attackScope ?? 'any') === (incoming.attackScope ?? 'any') && !!c.snaggingStrike===!!incoming.snaggingStrike && (!incoming.snaggingStrike || c.sourceId===incoming.sourceId)));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -248,8 +249,8 @@ export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
   return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
 }
 
-export function getEffectivePerception(c: Combatant): number {
-  return c.perception - statusPenalty(c, 'perception');
+export function getEffectivePerception(c: Combatant, isCheck = false): number {
+  return c.perception - statusPenalty(c, 'perception') - (isCheck ? distractingFeintPenalty(c.conditions) : 0);
 }
 
 /**
@@ -553,7 +554,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = opts?.extraCircumstanceAC??0;
+  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -668,7 +669,7 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
+  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0)-(save==='reflex'?distractingFeintPenalty(c.conditions):0);
 }
 
 /**
@@ -1205,7 +1206,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats.map(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,actions:1 as const,combatActionKey:'exacting_strike' as const,ruleStatus:'automated' as const,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','dueling parry','quick draw','distracting feint'].includes(f.name.trim().toLowerCase())&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
