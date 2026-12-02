@@ -1,4 +1,4 @@
-import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance } from '../lib/skillManeuvers';
+import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../lib/skillManeuvers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { assuranceSkills, assuranceTotal, assuredMedicineTier, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
 import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
@@ -435,6 +435,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
@@ -1009,14 +1010,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   }, [combatants, battleOutcome]);
 
   // Reachable cells for active PC movement mode
-  const reachableCells = useMemo(() => {
+  const reachableCells = useMemo<Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>>(() => {
+    if (pendingReposition && activeCombatant?.id === pendingReposition.actorId) {
+      const target = combatants.find(c => c.id === pendingReposition.targetId && !c.defeated);
+      return target ? repositionCells(activeCombatant, target, pendingReposition.distance, pendingReposition.reach, encounter.gridWidth, encounter.gridHeight, tileMap, combatants) : new Map<string, {cost:number; passedEnemyId?: string; dropFt?:number}>();
+    }
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
     const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
-  }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
+  }, [activeCombatant, moveMode, encounter, tileMap, combatants, pendingReposition]);
 
   // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist
   const lightGrid = useMemo(() => {
@@ -2192,6 +2197,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleTileClick = (x: number, y: number) => {
     if (dragStateRef.current.moved) return;
+    if (pendingReposition && activeCombatant?.id === pendingReposition.actorId) {
+      if (!reachableCells.has(tileKey(x,y))) return;
+      const target = combatants.find(c => c.id === pendingReposition.targetId && !c.defeated);
+      if (!target) { setPendingReposition(null); return; }
+      triggerUnitSlide([target.id], target.x, target.y, x, y, target.side);
+      setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, x, y, zFt: getTileElevationFt(x,y,tileMap), conditions: removeCondition(c.conditions, 'Taking Cover') } : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reposition', detail: `${target.name} moved to (${x}, ${y}).` });
+      setPendingReposition(null);
+      return;
+    }
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
@@ -3644,12 +3659,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
   const handleTacticalSkill = (
-    kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
+    kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'reposition' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
   ) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1 || pendingReposition) return;
 
     // Restrained blocks attack and manipulate actions other than Escape.
-    if (hasCondition(activeCombatant, 'Restrained') && ['trip', 'shove', 'grapple', 'disarm', 'regrip'].includes(kind)) {
+    if (hasCondition(activeCombatant, 'Restrained') && ['trip', 'shove', 'grapple', 'disarm', 'reposition', 'regrip'].includes(kind)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3865,7 +3880,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
-    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
+    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm' || kind === 'reposition';
     const eligibility: ReturnType<typeof maneuverEligibility> = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
     const traitWeapon = eligibility.weapon;
     const meleeReachFt = Math.max(5, ...activeCombatant.weapons.filter(w => !w.isRanged).map(w => w.reachFt));
@@ -3919,6 +3934,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
       shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
+      reposition: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Reposition' },
       disarm: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
@@ -4019,6 +4035,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         } else {
           extraNote = ' Blocked from moving further back.';
         }
+      } else if (kind === 'reposition') {
+        const distance = deg === 'criticalSuccess' ? 10 : 5;
+        const reach = traitWeapon?.reachFt ?? 5;
+        const cells = repositionCells(activeCombatant, target, distance, reach, encounter.gridWidth, encounter.gridHeight, tileMap, combatants);
+        if (cells.size) {
+          setMoveMode('none');
+          setPendingReposition({ actorId: activeCombatant.id, targetId: target.id, distance, reach });
+          extraNote = ' Choose a highlighted safe destination within reach.';
+        } else extraNote = ' No legal relocation destination.';
       } else if (kind === 'grapple') {
         const cond: ConditionName = deg === 'criticalSuccess' ? 'Restrained' : 'Grabbed';
         appliedLabel = cond.toUpperCase();
@@ -4110,6 +4135,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         spawnFloat(activeCombatant.x, activeCombatant.y, 'GRABBED!', 'miss');
         extraNote = ` Critical Failure: ${target.name} turns the hold around and grabs ${activeCombatant.name}!`;
+      } else if (kind === 'reposition') {
+        const cells = repositionCells(target, activeCombatant, 5, 5, encounter.gridWidth, encounter.gridHeight, tileMap, combatants);
+        const destination = cells.keys().next().value;
+        if (destination) {
+          const [x,y] = destination.split(',').map(Number);
+          triggerUnitSlide([activeCombatant.id], activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
+          setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, x, y, zFt: getTileElevationFt(x,y,tileMap), conditions: removeCondition(c.conditions, 'Taking Cover') } : c));
+          extraNote = ` ${target.name} counter-repositions you.`;
+        }
       } else if (kind === 'disarm') {
         setCombatants((prev) =>
           prev.map((c) =>
@@ -4632,6 +4666,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const handleEndTurn = () => {
+    setPendingReposition(null);
     if (!turnOwner || battleOutcome !== 'active') return;
     setMoveMode('none');
     setPendingSpellCast(null);
@@ -5717,7 +5752,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ];
 
   const tacticalSkillInfos: Record<
-    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
+    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'reposition' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
     { title: string; subtitle: string; body: string }
   > = {
     recall: {
@@ -5754,6 +5789,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       title: 'Grapple (1◆)',
       subtitle: 'Athletics vs Target Fortitude DC (Attack · MAP)',
       body: 'Success: Grabbed. Crit Success: Restrained. Failure releases your existing hold; on Crit Failure the target can counter-grab or knock you prone (the app chooses counter-grab).',
+    },
+    reposition: {
+      title: 'Reposition (1◆)', subtitle: 'Athletics vs Fortitude DC (Attack · MAP)', body: 'Success: move the target 5 ft (10 ft on critical success) within reach, through legal squares. Critical failure permits a counter-reposition.',
     },
     disarm: {
       title: 'Disarm (1◆)',
@@ -6143,6 +6181,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 </div>
               )}
 
+              {pendingReposition && activeCombatant?.id === pendingReposition.actorId && (
+                <div className="pointer-events-auto rounded-lg bg-[#0F1E18] border border-[#62C38E] px-3 py-1.5 flex items-center gap-2 text-xs">
+                  <span>Reposition: tap a highlighted destination (up to {pendingReposition.distance} ft).</span>
+                  <button type="button" onClick={() => setPendingReposition(null)} className="px-2 py-1 rounded bg-white/10">Finish without moving</button>
+                </div>
+              )}
               {/* Active Movement Mode Strip */}
               {!pendingSpellCast && moveMode !== 'none' && activeCombatant && (
                 <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
@@ -6703,6 +6747,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         key={t.id}
                         type="button"
                         onClick={() => {
+                          setPendingReposition(null);
                           setActionTab(t.id);
                           setShowAdjudicate(false);
                           if (t.id !== 'move') setMoveMode('none');
@@ -7242,6 +7287,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   { key: 'trip', label: 'Trip (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('trip') },
                                   { key: 'shove', label: 'Shove (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('shove') },
                                   { key: 'grapple', label: 'Grapple (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('grapple') },
+                                  { key: 'reposition', label: 'Reposition (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('reposition') },
                                   { key: 'disarm', label: 'Disarm (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('disarm') },
                                   { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
                                   { key: 'aid', label: 'Aid Ally (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('aid') },
