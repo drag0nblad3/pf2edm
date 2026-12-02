@@ -46,7 +46,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
 
   const [primaryQuestion, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
   const [bonusQuestion, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
-  const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
+  const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions.find(opt => opt.assuredTotal === undefined)?.id ?? '');
 
   const selectedSkill =
     skillOptions.find((s) => s.id === selectedSkillId) ?? skillOptions[0];
