@@ -4,7 +4,7 @@
  */
 export type TraitCoverage = 'classification' | 'implemented' | 'partial' | 'unsupported';
 export type RuleCoverage = 'implemented' | 'partial' | 'unsupported' | 'manual';
-export type SourceKind = 'basic-action' | 'skill-action' | 'feat' | 'spell' | 'item' | 'creature' | 'class-feature' | 'ancestry' | 'hazard';
+export type SourceKind = 'basic-action' | 'skill-action' | 'feat' | 'spell' | 'item' | 'creature' | 'class-feature' | 'ancestry' | 'hazard' | 'creature-strike' | 'creature-ability' | 'staff-reference' | 'familiar-ability' | 'commander-tactic';
 export type ExecutionPath = 'player' | 'ai' | 'simulator';
 export interface CoverageSource {
   kind: SourceKind;
@@ -16,6 +16,9 @@ export interface CoverageSource {
   /** Must be populated by a source-specific mechanical review, not inferred from tags. */
   requiredRules: readonly string[];
   unsupportedElements?: readonly string[];
+  /** Snapshot fidelity gaps and raw traits that cannot yet be normalized. */
+  dataGaps?: readonly string[];
+  unmappedTraits?: readonly string[];
   /** A reviewed declaration that the complete source mechanics were inventoried. */
   reviewed: boolean;
   /** Paths applicable to this source, declared by its integration owner. */
@@ -29,7 +32,7 @@ export interface CoverageRegistry {
   rules: Readonly<Record<string, RuleCoverage>>;
 }
 export interface CoverageIssue {
-  code: 'unknown-trait' | 'partial-trait' | 'unsupported-trait' | 'missing-rule' | 'partial-rule' | 'unsupported-rule' | 'manual-rule' | 'unsupported-element' | 'unreviewed-source' | 'unverified-path' | 'unspecified-paths' | 'duplicate-handler' | 'duplicate-source';
+  code: 'unknown-trait' | 'partial-trait' | 'unsupported-trait' | 'missing-rule' | 'partial-rule' | 'unsupported-rule' | 'manual-rule' | 'unsupported-element' | 'source-data-gap' | 'unmapped-trait' | 'unreviewed-source' | 'unverified-path' | 'unspecified-paths' | 'duplicate-handler' | 'duplicate-source';
   detail: string;
 }
 export interface CoverageRow {
@@ -75,6 +78,8 @@ export function reportCoverage(sources: readonly CoverageSource[], registry: Cov
       else if (status === 'manual') add('manual-rule', rule);
     }
     for (const element of unique(s.unsupportedElements ?? [])) add('unsupported-element', element);
+    for (const gap of unique(s.dataGaps ?? [])) add('source-data-gap', gap);
+    for (const trait of unique(s.unmappedTraits ?? [])) add('unmapped-trait', trait);
     if (!s.reviewed) add('unreviewed-source', 'Complete mechanical definition not reviewed');
     if (!s.requiredPaths.length) add('unspecified-paths', 'No applicable runtime execution paths declared');
     for (const path of unique(s.requiredPaths)) {
@@ -93,7 +98,7 @@ export function reportCoverage(sources: readonly CoverageSource[], registry: Cov
       if (handlers.length > 1) add('duplicate-handler', group + ': ' + handlers.sort().join(', '));
     }
     if ((counts.get(key) ?? 0) > 1) add('duplicate-source', key);
-    const blocked = issues.some(i => ['missing-rule','unsupported-rule','unsupported-trait','unknown-trait','unsupported-element','duplicate-handler','duplicate-source'].includes(i.code));
+    const blocked = issues.some(i => ['missing-rule','unsupported-rule','unsupported-trait','unknown-trait','unsupported-element','source-data-gap','unmapped-trait','duplicate-handler','duplicate-source'].includes(i.code));
     const unverified = issues.some(i => ['unreviewed-source','unverified-path','unspecified-paths'].includes(i.code));
     const automation: CoverageRow['automation'] = blocked ? 'blocked' : unverified ? 'unverified' : issues.length ? 'partial' : 'complete';
     return {key,name:s.name,kind:s.kind,level:s.level,traits,requiredRules,recognizedTraits,implementedTraits,classificationTraits,automation,issues};
