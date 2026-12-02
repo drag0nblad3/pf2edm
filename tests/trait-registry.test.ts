@@ -195,3 +195,17 @@ assert.equal(auditTraitBindings(bindingPlan,expected,[...bound,{...bound[0],hand
 assert.equal(auditTraitBindings(bindingPlan,expected,[{...bound[0],phase:'start'},bound[1]]).complete,false);
 assert.equal(auditTraitBindings(planTraitInheritance([{sourceId:'strike',scope:'action',traits:['unknown-tag']}],'remaster'),[],[]).complete,false);
 console.log('Phase-specific handler binding and duplicate-application guards passed.');
+
+import { conditionalActionTraits } from '../src/lib/rules/traits/conditionalTraits.ts';
+const holyCast=conditionalActionTraits(['sanctified','fire'],'spell',{sanctification:'holy'});
+assert.equal(holyCast.issues.length,0);
+assert.deepEqual(holyCast.traits.active.map(t=>t.id),['sanctified','fire','holy']);
+assert.equal(holyCast.traits.active.find(t=>t.id==='holy')?.impliedBy,'sanctified');
+assert.equal(holyCast.traits.inputs.length,2);
+assert.deepEqual(conditionalActionTraits(['sanctified'],'action',{sanctification:'none'}).traits.active.map(t=>t.id),['sanctified']);
+assert.deepEqual(conditionalActionTraits(['attack'],'action',{sanctification:'holy'}).traits.active.map(t=>t.id),['attack']);
+assert.equal(conditionalActionTraits(['sanctified'],'action',{}).issues[0].code,'unresolved-sanctification');
+assert.equal(conditionalActionTraits(['sanctified','holy'],'spell',{sanctification:'unholy'}).issues[0].code,'conflicting-sanctification');
+assert.equal(conditionalActionTraits(['holy','unholy'],'action',{sanctification:'none'}).issues[0].code,'conflicting-sanctification');
+assert.equal(conditionalActionTraits(['sanctified','holy'],'spell',{sanctification:'holy'}).traits.active.filter(t=>t.id==='holy').length,1);
+console.log('Conditional sanctification and scope fixtures passed.');
