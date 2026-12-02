@@ -17,3 +17,5 @@ assert.equal(luckEligible(cat,'save','failure','reflex'),"Cat's Luck");
 assert.equal(chooseLuckRoll("Cat's Luck",8,3,4,20),8);
 assert.equal(chooseLuckRoll('Halfling Luck',8,3,4,20),3);
 console.log('Ancestry reaction checks passed');
+
+assert.equal(luckEligible({...cat,reactionAvailable:false},'save','failure','reflex'),"Cat's Luck");

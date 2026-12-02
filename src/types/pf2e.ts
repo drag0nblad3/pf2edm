@@ -169,7 +169,7 @@ export interface SpellcasterProfile {
 /** Resources set at daily preparations that aren't spell slots. */
 export type AncestryReactionName = 'Orc Ferocity' | 'Halfling Luck' | "Cat's Luck";
 export interface DailyResources {
-  /** Daily use of limited ancestry reactions, independent of encounter reaction refresh. */
+  /** Daily use of limited triggered ancestry abilities. Luck is a free action; Ferocity is a reaction. */
   ancestryReactionsUsed?: AncestryReactionName[];
   /** The staff prepared today and its charges. */
   staff?: { name: string; charges: number; maxCharges: number };
@@ -468,7 +468,8 @@ export type ConditionName =
   | 'Undetected'
   | 'Unnoticed'
   | 'Encumbered'
-  | 'Climbing';
+  | 'Climbing'
+  | 'Seedpod Snare';
 
 export interface ConditionInstance {
   name: ConditionName;

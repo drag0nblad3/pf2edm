@@ -107,7 +107,8 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name!=='Seedpod Snare'||c.sourceId===incoming.sourceId);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -679,6 +680,13 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+export function effectiveAncestrySpeed(actor:Combatant,customSpeedFt?:number){
+  const base=customSpeedFt??actor.speedFt;if(base<=0)return 0;
+  const enc=hasCondition(actor,'Encumbered')?10:0;
+  const snare=Math.max(0,...actor.conditions.filter(c=>c.name==='Seedpod Snare').map(c=>c.value??10));
+  const reduction=ancestryEncumberedPenalty(actor.feats)===5?Math.min(5,Math.max(enc,snare)):0;
+  return Math.max(5,base-enc-snare+reduction);
+}
 export function computeReachableCells(
   actor: Combatant,
   encounter: CombatEncounterData,
@@ -699,14 +707,15 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? ancestryEncumberedPenalty(actor.feats) : 0));
+  const speed = effectiveAncestrySpeed(actor,customSpeedFt);
+  if(mode==='step'&&speed<10)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
+      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();

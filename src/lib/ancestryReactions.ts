@@ -4,7 +4,7 @@ import { evaluateDegreeOfSuccess } from './pf2eRules';
 import { deathThreshold } from './ancestryProgression';
 export const DAILY_ANCESTRY_REACTIONS:readonly AncestryReactionName[]=['Orc Ferocity','Halfling Luck',"Cat's Luck"];
 export function ancestryReactionReady(c:Pick<Combatant,'feats'|'reactionAvailable'|'defeated'|'conditions'|'daily'>,name:AncestryReactionName){
- return c.reactionAvailable&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Petrified','Confused'].includes(k.name))&&hasAncestryFeat(c.feats,name)&&!(c.daily?.ancestryReactionsUsed??[]).includes(name);
+ return (name!=='Orc Ferocity'||c.reactionAvailable)&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned'].includes(k.name))&&hasAncestryFeat(c.feats,name)&&!(c.daily?.ancestryReactionsUsed??[]).includes(name);
 }
 export function spendAncestryReaction(daily:DailyResources|undefined,name:AncestryReactionName):DailyResources{
  return {...daily,ancestryReactionsUsed:[...new Set([...(daily?.ancestryReactionsUsed??[]),name])]};

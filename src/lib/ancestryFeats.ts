@@ -60,3 +60,19 @@ export function ancestryWeaponCriticalSpecialization(feats:readonly Named[]|unde
  const traits=weapon.traits.map(normalizeRulesName);
  return ([['Elven Weapon Familiarity','elf',['longbow','composite longbow','rapier','shortbow','composite shortbow']],['Catfolk Weapon Familiarity','catfolk',['kama','kukri','scimitar','sickle']],['Dwarven Weapon Familiarity','dwarf',['battle axe','battleaxe','pick','warhammer']],['Orc Weapon Familiarity','orc',['falchion','greataxe']],['Goblin Weapon Familiarity','goblin',[]],['Halfling Weapon Familiarity','halfling',['sling','shortsword']],['Gnome Weapon Familiarity','gnome',['glaive','kukri']],['Kobold Weapon Familiarity','kobold',['greatpick','light pick','pick']]] as [string,string,string[]][]).some(([feat,trait,names])=>hasAncestryFeat(feats,feat)&&(traits.includes(trait)||names.includes(name)));
 }
+
+/** Burn It! adds a status bonus, never a second stacking status modifier. */
+export function burnItBonus(feats:readonly Named[]|undefined,damageType:string,kind:'spell'|'alchemical'|'persistent',rankOrLevel=0){
+ if(!hasAncestryFeat(feats,'Burn It!')||damageType.toLowerCase()!=='fire')return 0;
+ return kind==='persistent'?1:Math.max(1,Math.floor(Math.max(0,rankOrLevel)/(kind==='spell'?2:4)));
+}
+export function addAncestryDamageBonus(formula:string,bonus:number){
+ if(!bonus)return formula;
+ const m=/^(\d+d\d+)([+-]\d+)?$/i.exec(formula.replace(/\s+/g,''));
+ if(m){const b=Number(m[2]??0)+bonus;return m[1]+(b>0?'+'+b:b<0?String(b):'');}
+ if(/^\d+$/.test(formula.trim()))return String(Number(formula)+bonus);
+ return formula;
+}
+export function isSeedpod(feats:readonly Named[]|undefined,weapon:Pick<WeaponAttack,'name'|'id'|'traits'>){
+ return weapon.id==='ancestry-feat-seedpod'||(hasAncestryFeat(feats,'Seedpod')&&normalizeRulesName(weapon.name)==='seedpod'&&weapon.traits.some(t=>t.toLowerCase()==='unarmed'));
+}

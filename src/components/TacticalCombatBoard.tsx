@@ -100,8 +100,9 @@ import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC } from '../lib/ancestryEffects';
+import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
-import { ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
+import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -1143,11 +1144,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will')=>{
     const first=rollD20(),degree=evaluateDegreeOfSuccess(first,first+mod,dc);
     const name=luckEligible(actor,kind,degree,save);
-    if(!name||luckSpentRef.current.has(actor.id)||cannotAct(actor))return first;
-    luckSpentRef.current.add(actor.id);
+    const key=actor.id+':'+name;
+    if(!name||luckSpentRef.current.has(key)||cannotAct(actor))return first;
+    luckSpentRef.current.add(key);
     const second=rollD20(),kept=chooseLuckRoll(name,first,second,mod,dc);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,reactionAvailable:false,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,name)}:c));
-    pushLog({actorName:actor.name,side:'pc',action:name+' ↺',detail:'Rerolled failed '+kind+' check: '+first+' → '+second+'; kept '+kept+'.'});
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,name)}:c));
+    pushLog({actorName:actor.name,side:'pc',action:name+' (free)',detail:'Rerolled failed '+kind+' check: '+first+' → '+second+'; kept '+kept+'.'});
     return kept;
   };
   const applyDamageToCombatant = (
@@ -1890,7 +1892,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += rollDie(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
-    const dmgStatusBonus = statusBonus(attacker, 'damage');
+    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),traitsLower.includes('alchemical')?burnItBonus(attacker.feats,weapon.damageType,'alchemical',lookupEquipmentByName(weapon.name)?.l??0):0);
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -1988,7 +1990,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
-    const critSpecActive = weapon.id!=='ancestry-feat-seedpod' && (ancestryWeaponCriticalSpecialization(attacker.feats,attacker.level,weapon) || (attacker.hasCritSpecialization && (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged))));
+    const critSpecActive = !isSeedpod(attacker.feats,weapon) && (ancestryWeaponCriticalSpecialization(attacker.feats,attacker.level,weapon) || (attacker.hasCritSpecialization && (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged))));
     if (isCrit && critSpecActive) {
       const spec = getCritSpecDescription(weapon.group);
       if (spec.label) critSpecText = ` ${spec.label}`;
@@ -2136,6 +2138,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
     });
 
+    if(isCrit&&isSeedpod(attacker.feats,weapon)){
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Seedpod Snare',value:10,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start',sourceId:attacker.id})}:c));
+      pushLog({actorName:attacker.name,side:attacker.side,action:'Seedpod',detail:target.name+' takes a -10-foot circumstance Speed penalty until the start of '+attacker.name+"'s next turn."});
+    }
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';
     if (supportConditionsToApply.length > 0) {
@@ -2525,6 +2531,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellDC = sc?.spellDC ?? 10 + activeCombatant.level + 6;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    const burn=burnItBonus(activeCombatant.feats,spell.damageType??'','spell',spellRankFor(spell,activeCombatant));
+    const fireSpellStatus=burn?Math.max(burn,statusBonus(activeCombatant,'damage')):0;
+    const persistentFormula=spell.persistentDamage?addAncestryDamageBonus(spell.persistentDamage.formula,burnItBonus(activeCombatant.feats,spell.persistentDamage.type,'persistent')):undefined;
     const baseRange =
       lowerSpellName === 'heal'
         ? cost === 1
@@ -3148,7 +3157,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const dmg = rollFormula(spell.damageFormula ?? '2d6').total * (deg === 'criticalSuccess' ? 2 : 1);
+        const dmg = (rollFormula(spell.damageFormula ?? '2d6').total+fireSpellStatus) * (deg === 'criticalSuccess' ? 2 : 1);
         applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name);
         if (deg === 'criticalSuccess' && spell.persistentDamage) {
           setCombatants((prev) =>
@@ -3158,14 +3167,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     ...c,
                     conditions: addOrUpdateCondition(c.conditions, {
                       name: 'Persistent Damage',
-                      damageFormula: spell.persistentDamage!.formula,
+                      damageFormula: persistentFormula??spell.persistentDamage!.formula,
                       damageType: spell.persistentDamage!.type,
                     }),
                   }
                 : c
             )
           );
-          spawnFloat(primaryTarget.x, primaryTarget.y, `+${spell.persistentDamage.formula} ${spell.persistentDamage.type.toUpperCase()}`, 'condition');
+          spawnFloat(primaryTarget.x, primaryTarget.y, `+${persistentFormula} ${spell.persistentDamage.type.toUpperCase()}`, 'condition');
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
         showResultBanner({
@@ -3229,7 +3238,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const sharedBaseDamage = spell.damageFormula ? rollFormula(spell.damageFormula).total : 0;
+    const sharedBaseDamage = spell.damageFormula ? rollFormula(spell.damageFormula).total+fireSpellStatus : 0;
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
@@ -3259,7 +3268,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (spell.damageFormula) {
-        const base = targets.length > 1 ? sharedBaseDamage : rollFormula(spell.damageFormula).total;
+        const base = sharedBaseDamage;
         const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
         totalDamageDealt += dmg;
         if (dmg > 0) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name);
@@ -4324,7 +4333,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
         const isHit = deg === 'success' || deg === 'criticalSuccess';
         const isCrit = deg === 'criticalSuccess';
-        const baseRoll = rollFormula(item.damageFormula).total;
+        const alch=lookupEquipmentByName(item.name);
+        const burn=item.category==='bomb'||alch?.t.includes('alchemical')?burnItBonus(activeCombatant.feats,dType,'alchemical',alch?.l??0):0;
+        const baseRoll = rollFormula(item.damageFormula).total+(burn?Math.max(burn,statusBonus(activeCombatant,'damage')):0);
+        const persistentFormula=item.persistentDamage?addAncestryDamageBonus(item.persistentDamage.formula,burnItBonus(activeCombatant.feats,item.persistentDamage.type,'persistent')):undefined;
         const splash = item.splashDamage ?? 0;
 
         setCombatants((prev) =>
@@ -4343,7 +4355,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if (item.persistentDamage) {
                 nextConds = addOrUpdateCondition(nextConds, {
                   name: 'Persistent Damage',
-                  damageFormula: item.persistentDamage.formula,
+                  damageFormula: persistentFormula??item.persistentDamage.formula,
                   damageType: item.persistentDamage.type,
                 });
               }
@@ -4360,7 +4372,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             headline: `${isCrit ? 'Critical ' : ''}${item.name} Hits ${target.name}`,
             highlightValue: `${totalDmg} ${dType}`,
             detail: `Rolled ${total} (d20=${nat} ${formatMod(atkInfo.bonus)}).${
-              item.persistentDamage ? ` + ${item.persistentDamage.formula} persistent ${item.persistentDamage.type}.` : ''
+              item.persistentDamage ? ` + ${persistentFormula} persistent ${item.persistentDamage.type}.` : ''
             }${item.appliesConditionToTarget ? ` Applied ${item.appliesConditionToTarget.name}.` : ''}${bombAcNote}`,
             tone: isCrit ? 'crit' : 'hit',
             degree: deg,
@@ -4372,7 +4384,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             degree: deg,
             rollSummary: `Roll ${total}`,
             detail: `Deals ${totalDmg} ${dType} damage to ${target.name}${
-              item.persistentDamage ? ` + ${item.persistentDamage.formula} persistent ${item.persistentDamage.type}` : ''
+              item.persistentDamage ? ` + ${persistentFormula} persistent ${item.persistentDamage.type}` : ''
             }${item.appliesConditionToTarget ? ` & ${item.appliesConditionToTarget.name}` : ''}!${bombAcNote}`,
           });
         } else {
@@ -4688,8 +4700,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistent = unit.conditions.find((c) => c.name === 'Persistent Damage');
-      if (persistent && persistent.damageFormula) {
+      for(const persistent of unit.conditions.filter(c=>c.name==='Persistent Damage')){
+        if(!persistent.damageFormula)continue;
         const pdmg = rollFormula(persistent.damageFormula).total;
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
@@ -4712,7 +4724,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: c.conditions.filter(k=>k.name!=='Persistent Damage'||(k.damageType??'bleed')!==pType) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -6703,7 +6715,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 </div>
               )}
 
-              {DAILY_ANCESTRY_REACTIONS.some(name=>hasAncestryFeat(activeCombatant.feats,name))&&<div className="px-2 py-1 flex flex-wrap gap-1 items-center text-[10px] border-b border-white/10"><span className="text-[#9CA3AF]">Reserve next eligible reaction:</span>{DAILY_ANCESTRY_REACTIONS.filter(name=>hasAncestryFeat(activeCombatant.feats,name)).map(name=>{const used=activeCombatant.daily?.ancestryReactionsUsed?.includes(name);const armed=activeCombatant.armedAncestryReaction===name;return <button key={name} type="button" aria-pressed={armed} disabled={!!used||activeCombatant.defeated} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,armedAncestryReaction:armed?undefined:name}:c))} className={'px-2 py-1 rounded border disabled:opacity-40 '+(armed?'bg-[#D4A24C]/25 border-[#D4A24C]':'border-white/15 bg-white/5')}>{name}{used?' · spent':armed?' · armed':''}</button>;})}</div>}
+              {DAILY_ANCESTRY_REACTIONS.some(name=>hasAncestryFeat(activeCombatant.feats,name))&&<div className="px-2 py-1 flex flex-wrap gap-1 items-center text-[10px] border-b border-white/10"><span className="text-[#9CA3AF]">Reserve next eligible ability:</span>{DAILY_ANCESTRY_REACTIONS.filter(name=>hasAncestryFeat(activeCombatant.feats,name)).map(name=>{const used=activeCombatant.daily?.ancestryReactionsUsed?.includes(name);const armed=activeCombatant.armedAncestryReaction===name;return <button key={name} type="button" aria-pressed={armed} disabled={!!used||activeCombatant.defeated} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,armedAncestryReaction:armed?undefined:name}:c))} className={'px-2 py-1 rounded border disabled:opacity-40 '+(armed?'bg-[#D4A24C]/25 border-[#D4A24C]':'border-white/15 bg-white/5')}>{name}{used?' · spent':armed?' · armed':name==='Orc Ferocity'?' · reaction':' · free'}</button>;})}</div>}
               {/* Dying Recovery Override OR 6-Tab Command Deck */}
               {hasCondition(activeCombatant, 'Dying') ? (
                 <div className="p-3 space-y-2 flex-1 overflow-y-auto">
