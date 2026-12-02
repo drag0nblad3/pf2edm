@@ -278,6 +278,18 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setPortraitNote({ tone: 'ok', text: `Linked portrait URL for ${selected.name}.` });
   };
 
+  const handleRequestCompanionArt = (compId: string) => {
+    if (!selected) return;
+    onUpdateCharacter({
+      ...selected,
+      companions: (selected.companions ?? []).map(c => {
+        if (c.id !== compId) return c;
+        const pending = c.tokenArtRequest && !resolveRequestedTokenAsset(c.tokenArtRequest.id);
+        return { ...c, tokenArtRequest: pending ? undefined : { id: crypto.randomUUID(), requestedAt: new Date().toISOString() } };
+      }),
+    });
+  };
+
   const handleUploadCompanionPortrait = async (compId: string, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -287,7 +299,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       onUpdateCharacter({
         ...selected,
         companions: (selected.companions ?? []).map((c) =>
-          c.id === compId ? { ...c, portraitUrl: compressed } : c
+          c.id === compId ? { ...c, portraitUrl: compressed, tokenArtRequest: undefined } : c
         ),
       });
     } catch (err) {
@@ -1350,6 +1362,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                         />
                       </label>
                     </div>
+                    {/^[0-9]{1,10}$/.test(updatePbId.trim()) && (
+                      <a href={`https://pathbuilder2e.com/json.php?id=${updatePbId.trim()}`} target="_blank" rel="noopener noreferrer" className="text-xs text-[#E5B85C] underline">Open raw Pathbuilder JSON to copy or save</a>
+                    )}
                     <textarea
                       rows={2}
                       value={updateRawJson}
@@ -1631,6 +1646,12 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                                 className="hidden"
                               />
                             </label>
+                            <button type="button" onClick={() => handleRequestCompanionArt(comp.id)}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-[#E5B85C] cursor-pointer"
+                              title="Queue or cancel external companion token art">
+                              <Wand2 className="w-3.5 h-3.5" />
+                              <span>{comp.tokenArtRequest && !resolveRequestedTokenAsset(comp.tokenArtRequest.id) ? 'Cancel request' : 'Request art'}</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveCompanion(comp.id)}

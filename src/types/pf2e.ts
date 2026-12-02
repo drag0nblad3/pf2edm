@@ -301,6 +301,7 @@ export interface CompanionProfile {
   baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;
   portraitUrl?: string;
+  tokenArtRequest?: TokenArtRequest;
 }
 
 export interface PathbuilderBlueprint {

@@ -71,7 +71,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number): CampaignS
       resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
     const nextCompanions = pc.companions?.map((c) => ({
       ...c,
-      portraitUrl: isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl,
+      portraitUrl: resolveRequestedTokenAsset(c.tokenArtRequest?.id) || (isLegacyCodeArtUrl(c.portraitUrl) ? undefined : c.portraitUrl),
     }));
     return {
       ...pc,
