@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {persistentConditions,persistentAmount,persistentAverage,recoverPersistent,persistentLabel} from '../src/lib/persistentDamage';
-import {addOrUpdateCondition} from '../src/lib/combatEngine';
+import {mergePersistentCondition as addOrUpdateCondition} from '../src/lib/persistentDamage';
 const riders=persistentConditions([{formula:'1d6',type:'fire',category:'persistent'},{formula:'2d4+1',type:'bleed',category:'persistent'},{formula:'@mod',type:'acid',category:'persistent'}],true);
 assert.equal(riders.length,2);
 assert.equal(persistentAmount(riders[0],()=>4),8);

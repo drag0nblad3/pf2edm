@@ -23,3 +23,11 @@ export function samePersistentType(a:ConditionInstance,b:ConditionInstance):bool
 export function recoverPersistent(conditions:ConditionInstance[],condition:ConditionInstance):ConditionInstance[]{
  return conditions.filter(c=>!samePersistentType(c,condition));
 }
+
+export function mergePersistentCondition(conditions:ConditionInstance[],incoming:ConditionInstance):ConditionInstance[]{
+ const existing=conditions.find(c=>samePersistentType(c,incoming));
+ if(!existing)return [...conditions,incoming];
+ const oldAvg=persistentAverage(existing),newAvg=persistentAverage(incoming);
+ const chosen=oldAvg===null?(newAvg===null?existing:incoming):newAvg===null||oldAvg>=newAvg?existing:incoming;
+ return [...recoverPersistent(conditions,incoming),chosen];
+}
