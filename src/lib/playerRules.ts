@@ -8,7 +8,7 @@ export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devised
  return actor.devisedTargetId===id&&typeof actor.devisedRoll==='number'?actor.devisedRoll:undefined;
 }
 export function canDualWield(w:WeaponAttack):boolean{
- return !w.isRanged&&!w.traits.some(t=>/unarmed|two-hand/i.test(t))&&w.group!=='shield';
+ return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
 }
 export function lowerFrightened(conditions:ConditionInstance[]):ConditionInstance[]{
  return conditions.flatMap(c=>c.name!=='Frightened'?[c]:(c.value??1)>1?[{...c,value:(c.value??1)-1}]:[]);
@@ -125,3 +125,44 @@ export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devis
 export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
 export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Stunned'].includes(k.name));}
 export function championReactionInRange(allyDistance:number,foeDistance:number,allyBlocked:boolean,foeBlocked:boolean){return allyDistance<=15&&foeDistance<=15&&!allyBlocked&&!foeBlocked;}
+
+export function weaponHands(w:WeaponAttack):0|1|2{
+ if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
+ if(w.handsRequired!==undefined)return w.handsRequired;
+ if(w.group==='bow')return 1;
+ if(w.group==='crossbow'||w.group==='polearm'||/\b(greatsword|greataxe|maul|guisarme|halberd|longspear|greatpick|greatclub|scythe|glaive|heavy crossbow)\b/i.test(w.name))return 2;
+ return 1;
+}
+export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.group==='bow'?2:weaponHands(w));}
+export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
+ const heldWeaponHands:Record<string,number>={};let used=0;
+ const first=weapons.find(w=>weaponHands(w)>0);
+ if(first){heldWeaponHands[first.id]=weaponHands(first);used+=weaponHands(first);}
+ const shieldHeld=hasShield&&used<2;
+ if(shieldHeld)used++;
+ if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
+ return {heldWeaponHands,shieldHeld,freeHands:2-used};
+}
+type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>;
+export function availableHands(actor:HandState):number{
+ if(!actor.heldWeaponHands)return actor.freeHands??2;
+ return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+}
+export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
+export function weaponReady(actor:HandState,w:WeaponAttack){
+ if(!actor.heldWeaponHands)return true;
+ if(!weaponHeld(actor,w))return false;
+ const held=actor.heldWeaponHands[w.id]??0;
+ return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
+}
+export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
+export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
+ if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
+ const hands={...actor.heldWeaponHands};
+ if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld})};
+}
+export function equipShield(actor:HandState,draw:boolean){
+ if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;
+ return {shieldHeld:draw,freeHands:availableHands({...actor,shieldHeld:draw})};
+}

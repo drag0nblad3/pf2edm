@@ -1,4 +1,4 @@
-import {playerClassFeatures,panacheSpeedBonus,canQuickTemper} from './playerRules';
+import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
 import { publishedMonsterFeatures, followupAbility } from './monsterRules';
@@ -554,7 +554,7 @@ export function getEffectiveAC(
 
   let circBonus = opts?.extraCircumstanceAC??0;
   const shield = target.shield;
-  if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
+  if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
     // Legacy spell effect.
@@ -1162,6 +1162,13 @@ export function initializeEncounterWithExploration(
     const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
     const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
+    const playerWeapons=pc.weapons.map(w=>{
+      const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
+      const item=lookupEquipmentByName(name),usage=item?.usage??'';
+      const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
+      return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
+    });
+    const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -1185,7 +1192,8 @@ export function initializeEncounterWithExploration(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
       lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
-      weapons: pc.weapons.map((w) => ({ ...w, loaded: true })),
+      weapons: playerWeapons,
+      ...held,
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,
@@ -1228,7 +1236,7 @@ export function initializeEncounterWithExploration(
       actionsRemaining: 3,
       reactionAvailable: true,
       attacksThisTurn: 0,
-      conditions,
+      conditions:held.shieldHeld?conditions:conditions.filter(c=>c.name!=='Shield Raised'),
       heroPoints: Math.max(0, Math.min(3, pc.heroPoints ?? 0)),
       tokenColor: pc.portraitColor,
       portraitUrl:

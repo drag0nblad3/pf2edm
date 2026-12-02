@@ -117,3 +117,15 @@ assert.equal(additionalCircumstanceBonus(1,2),1);assert.equal(additionalCircumst
 assert.equal(canOfferReaction({reactionAvailable:true,defeated:false,conditions:[]}),true);
 assert.equal(canOfferReaction({reactionAvailable:true,defeated:false,conditions:[{name:'Dying'}]}),false);
 assert.equal(championReactionInRange(15,15,false,false),true);assert.equal(championReactionInRange(15,20,false,false),false);assert.equal(championReactionInRange(5,5,true,false),false);
+
+import {initialHeldEquipment,weaponReady,weaponHeld,availableHands,equipWeapon,equipShield,canReloadWeapon,canDualWield} from '../src/lib/playerRules';
+const bow:WeaponAttack={...sword,id:'bow',name:'Shortbow',group:'bow',isRanged:true,handsRequired:1,attackHands:2};
+const great:WeaponAttack={...sword,id:'great',name:'Greatsword',handsRequired:2};
+const startHands=initialHeldEquipment([sword,bow],true);
+assert.equal(startHands.freeHands,0);assert.equal(weaponHeld(startHands,sword),true);assert.equal(weaponReady(startHands,bow),false);
+assert.equal(equipWeapon(startHands,bow,true),null);
+const noShield={...startHands,...equipShield(startHands,false)};
+assert.equal(availableHands(noShield),1);const bowAndSword={...noShield,...equipWeapon(noShield,bow,true)};assert.equal(weaponReady(bowAndSword,bow),false);
+const bowOnly={...bowAndSword,...equipWeapon(bowAndSword,sword,false)};assert.equal(weaponReady(bowOnly,bow),true);
+assert.equal(initialHeldEquipment([great],true).shieldHeld,false);assert.equal(canDualWield(great),false);assert.equal(canDualWield({...sword,traits:['two-hand d10']}),true);
+assert.equal(canReloadWeapon(bowAndSword,bow),false);
