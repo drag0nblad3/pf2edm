@@ -2423,7 +2423,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const lower = spell.name.toLowerCase();
     // Manual spells still spend their legal casting resources if the player confirms.
-    if (spell.ruleStatus === 'custom' || lower === 'harm' && cost === 3) {
+    if (spell.ruleStatus === 'custom' || lower === 'harm') {
       if (window.confirm(`${spell.name}: manually adjudicate this spell and spend ${cost} action(s)?\n\n${spell.description}`)) executeSpellCast(spell, cost, null, null, true);
       else castChoiceRef.current = null;
       return;
@@ -2575,7 +2575,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    if (lowerSpellName === 'heal animal' && !manual && (!chosenTarget || !(chosenTarget.traits ?? []).some(t => t.toLowerCase() === 'animal') && chosenTarget.companionKind !== 'animal')) {
+    if (lowerSpellName === 'heal animal' && !manual && (!chosenTarget || !(chosenTarget.traits ?? []).some(t => t.toLowerCase() === 'animal') && chosenTarget.companionKind !== 'animal_companion')) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'Heal Animal requires a willing living animal.', tone: 'info' });
       return;
     }
