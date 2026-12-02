@@ -40,3 +40,10 @@ assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'Halfling Lu
 assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'Halfling Luck or GM-approved feature'},new Set(),findChain),[]);
 assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'trained in Stealth; Halfling Luck'},new Set(),findChain),['Halfling Luck']);
 console.log('Ancestry progression checks passed');
+
+const defy=[{name:'Orc Ferocity'},{name:'Defy Death'}];
+assert.equal(recoveryCheckDC(2,defy),11);
+assert.equal(recoveryCheckDC(2,[...defy,{name:'Toughness'}]),10);
+assert.equal(recoveryCheckDC(2,[{name:'Defy Death'}]),12);
+assert.equal(recoveryCheckDC(2,[{name:'Orc Ferocity'}]),12);
+assert.equal(deathThreshold(0,defy),4);
