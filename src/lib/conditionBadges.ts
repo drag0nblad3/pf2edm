@@ -1,3 +1,4 @@
+import { persistentLabel } from './persistentDamage';
 import { Combatant, ConditionInstance } from '../types/pf2e';
 
 export type ModifierKind = 'status' | 'circumstance' | 'item' | 'untyped';
@@ -366,7 +367,7 @@ export function getCombatantConditionSummary(
 
   for (const c of combatant.conditions) {
     if (c.name === 'Persistent Damage') {
-      const formula = c.damageFormula ?? '1d4';
+      const formula = persistentLabel(c);
       const damageType = c.damageType ?? 'bleed';
       const style = styleForPersistentType(damageType);
       persistentDamages.push({

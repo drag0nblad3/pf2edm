@@ -77,6 +77,7 @@ export interface CreatureSourceFields {
   rawRules?:CompendiumSourceRecord;
   referenceAbilities?:Array<{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}>;
   referenceSpells?:Array<{name:string;rank?:number;location?:string}>;
+  fastHealing?:number;
 }
 export interface WeaponAttack {
   damageComponents?:ImportedDamageComponent[];
@@ -504,6 +505,7 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   damageType?: string;
+  damageMultiplier?:number;
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
@@ -648,6 +650,7 @@ export interface EnemyKnowledge {
 
 export interface Combatant extends CreatureSourceFields {
   ignoreImportedResistances?:boolean;
+  manualReview?:string[];
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
@@ -816,6 +819,8 @@ export interface FloatingText {
 export interface PendingReaction {
   damageParts?:import('../lib/damageResolution').DamagePart[];
   damageTraits?:string[];
+  persistentRiders?:ConditionInstance[];
+  manualRiders?:string[];
   type: 'reactive_strike' | 'shield_block' | 'nimble_dodge' | 'champions_reaction';
   reactorId: string;
   triggerActorId: string;

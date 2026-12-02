@@ -115,6 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { persistentConditions,persistentAmount,persistentLabel,recoverPersistent } from '../lib/persistentDamage';
 import { resolveDamage, immuneToCriticalDamage, rollImportedDamage, type DamagePart } from '../lib/damageResolution';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
@@ -1156,7 +1157,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const triggeredWeaknesses = damage.weaknesses;
       const triggeredResistances = damage.resistances;
       const triggeredImmunities = damage.immunities;
-      if(damage.manual.length) console.warn('Manual defense adjudication required:',target.name,damage.manual);
+      if(damage.manual.length) {
+        console.warn('Manual defense adjudication required:',target.name,damage.manual);
+        setLogs(logs=>[{id:'defense-review-'+Date.now()+'-'+target.id,round,actorName:target.name,side:'system',action:'Manual review',detail:'A conditional defense requires adjudication.',gmDetail:damage.manual.join('; ')},...logs]);
+      }
       finalApplied = dmg;
       let remDmg = dmg;
       let newTemp = target.tempHp;
@@ -1464,6 +1468,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         labelOverride: `Reactive Strike (${melee.name})`,
       });
     }
+  };
+
+  const applyStrikeRiders = (targetId:string,actorName:string,riders:ConditionInstance[],manual:string[])=>{
+    if(riders.length)setCombatants(prev=>prev.map(c=>c.id!==targetId||c.defeated?c:{...c,conditions:riders.reduce((conds,rider)=>addOrUpdateCondition(conds,rider),c.conditions)}));
+    if(manual.length)pushLog({actorName,side:'system',action:'Strike riders',detail:'Additional published effects require manual adjudication.',gmDetail:manual.join('; ')});
   };
 
   const executeStrike = (
@@ -1860,8 +1869,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const typedExtras:DamagePart[]=[];
+    const riderComponents=(weapon.damageComponents??[]).slice(1);
+    const persistentRiders=persistentConditions(riderComponents,damageCrit);
+    const manualRiders=[...(weapon.attackEffects??[]).map(x=>'On-hit effect: '+x),...riderComponents.filter(d=>((d.category&&d.category!=='precision'&&d.category!=='persistent')||d.applyModifier||rollImportedDamage(d.formula,()=>1)===null)).map(d=>d.formula+' '+d.type+' '+(d.category??''))];
     for(const component of (weapon.damageComponents??[]).slice(1)){
-      if(component.category && component.category!=='precision')continue; // persistent/splash require their own timing
+      if(component.applyModifier||component.category && component.category!=='precision')continue; // persistent/splash require their own timing
       const amount=rollImportedDamage(component.formula,rollDie);
       if(amount===null)continue;
       const scaled=amount*(damageCrit?2:1);
@@ -2031,6 +2043,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           incomingDamage: totalRawDmg,
           damageParts,
           damageTraits:weapon.traits,
+          persistentRiders,
+          manualRiders,
           precisionDamage: precisionPart,
           damageType: weapon.damageType,
           isCrit,
@@ -2059,6 +2073,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           incomingDamage: totalRawDmg,
           damageParts,
           damageTraits:weapon.traits,
+          persistentRiders,
+          manualRiders,
           precisionDamage: precisionPart,
           damageType: weapon.damageType,
           isCrit,
@@ -2088,6 +2104,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       traits: weapon.traits,
       attackerId: attacker.id,
     });
+    applyStrikeRiders(target.id,attacker.name,persistentRiders,manualRiders);
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';
@@ -2489,6 +2506,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : 30;
     const effectiveRange = baseRange + (reachSpellActive ? 30 : 0);
 
+    if(spell.ruleStatus==='custom'&&spell.rawRules&&spell.rangeText&&spell.rangeFt===0&&lowerSpellName!=='heal'){
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Manual range required',detail:spell.rangeText,tone:'info'});return;
+    }
     // Validate chosen tile/target range & LOS before spending slots/focus/actions
     // Cones & Lines originate from caster and use chosenTile purely as aim direction!
     const isDirectionalFromCaster = spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine';
@@ -3089,7 +3109,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const parts=components?.length?components.map(d=>({type:d.type,amount:(rollImportedDamage(d.formula,rollDie)??0)*multiplier})): [{type:spell.damageType??'force',amount:spell.damageFormula?rollFormula(spell.damageFormula).total*multiplier:0}];
         const dmg=parts.reduce((sum,d)=>sum+d.amount,0);
         if(dmg>0)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{parts,traits:spell.traits});
-        if (deg === 'criticalSuccess' && spell.persistentDamage) {
+        if(spell.rawRules&&spell.damageComponents?.some(d=>d.category==='persistent')) {
+          pushLog({actorName:activeCombatant.name,side:'system',action:spell.name,detail:'Review published persistent damage trigger and apply manually.'});
+        } else if (deg === 'criticalSuccess' && spell.persistentDamage) {
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === primaryTarget.id
@@ -3206,6 +3228,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (dmg > 0) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name,{parts,traits:spell.traits});
         else spawnFloat(foe.x, foe.y, 'SAVED!', 'miss');
         summaryParts.push(`${foe.name}: ${degreeLabel(deg)} (${dmg} dmg)`);
+        if(spell.rawRules&&spell.damageComponents?.some(d=>d.category==='persistent'))summaryParts.push('Review persistent damage trigger manually.');
       }
 
       if (spell.conditionApplied) {
@@ -4618,9 +4641,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistent = unit.conditions.find((c) => c.name === 'Persistent Damage');
-      if (persistent && persistent.damageFormula) {
-        const pdmg = rollFormula(persistent.damageFormula).total;
+      for (const persistent of unit.conditions.filter(c=>c.name==='Persistent Damage')) {
+        const pdmg = persistentAmount(persistent,rollDie);
+        if(pdmg===null){pushLog({actorName:unit.name,side:'system',action:'Persistent Damage',detail:'Manual damage roll required.',gmDetail:persistentLabel(persistent)});continue;}
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
         spawnVfx(
@@ -4641,7 +4664,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: recoverPersistent(c.conditions,persistent) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -4695,6 +4718,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const nextActor = combatants[nextIdx];
     if (!nextActor) return;
+    if(nextActor.fastHealing&&nextActor.currentHp<nextActor.maxHp&&nextActor.currentHp>0){
+      pushLog({actorName:nextActor.name,side:'system',action:'Fast Healing',detail:'Regains up to '+nextActor.fastHealing+' HP.'});
+    }
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
     const slowed = getConditionValue(nextActor, 'Slowed');
     const stunned = getConditionValue(nextActor, 'Stunned');
@@ -4745,7 +4771,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const nextCond =
               fr === 1
                 ? removeCondition(updated.conditions, 'Frightened')
-                : addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: fr - 1 });
+                : addOrUpdateCondition(removeCondition(updated.conditions,'Frightened'), { name: 'Frightened', value: fr - 1 });
             updated = { ...updated, conditions: nextCond };
           }
         }
@@ -4759,6 +4785,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
           return {
             ...updated,
+            currentHp:updated.fastHealing&&!updated.defeated&&updated.currentHp>0?Math.min(updated.maxHp,updated.currentHp+updated.fastHealing):updated.currentHp,
             actionsRemaining: baseActions,
             reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
@@ -5011,6 +5038,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (accept) {
       playSfx('shieldBlock');
     }
+    applyStrikeRiders(targetId,attacker?.name??'Enemy',pr.persistentRiders??[],pr.manualRiders??[]);
   };
 
   /**
@@ -5244,11 +5272,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
+            const sharedAbilityDamage=ab.damageFormula?rollFormula(ab.damageFormula).total:0;
             for (const pc of victims) {
               const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex');
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
-              const base = rollFormula(ab.damageFormula ?? '2d6').total;
+              const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
                 persistentVictimIds.push(pc.id);
@@ -5270,6 +5299,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               } else {
                 prevRes.notes.push(`${pc.name} ${degreeLabel(deg)} (${dmg} — Shared HP takes worse once)`);
                 if (dmg > prevRes.dmg) {
+                  prevRes.targetId=pc.id;
                   prevRes.dmg = dmg;
                   prevRes.isCritFail = deg === 'criticalFailure';
                 }
@@ -7333,6 +7363,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 )}
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto space-y-1 border-t border-white/10 pt-1.5">
+                {dmMode&&activeCombatant?.side==='enemy'&&((activeCombatant.referenceAbilities?.length??0)>0||(activeCombatant.referenceSpells?.length??0)>0) && <details className="text-[11px] text-[#D1D5DB]"><summary className="cursor-pointer text-[#E5B85C]">Published enemy rules (GM reference)</summary>{activeCombatant.manualReview?.map((note,i)=><p key={i}>{note}</p>)}{activeCombatant.referenceAbilities?.map((a,i)=><div key={i} className="mt-1"><strong>{a.name} ({a.actions??a.action})</strong><p className="whitespace-pre-line">{a.text}</p></div>)}{activeCombatant.referenceSpells?.map((s,i)=><div key={i}>{s.name} · rank {s.rank??'?'}</div>)}</details>}
                 {logs.slice(0, 8).map((l) => (
                   <div key={l.id} className="text-[11px] leading-snug text-[#D1D5DB]">
                     <span className="text-[#6B7280] font-mono">R{l.round}</span>{' '}

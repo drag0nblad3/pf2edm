@@ -11,6 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
+import { persistentAverage,samePersistentType } from './persistentDamage';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -103,18 +104,13 @@ export function addOrUpdateCondition(
   // Off-Guard against one creature (Feint) is tracked per creature.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
-    (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (incoming.name === 'Persistent Damage' ? samePersistentType(c,incoming) : (c.vsId ?? '') === (incoming.vsId ?? ''));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
   if (incoming.name === 'Persistent Damage' && existing?.damageFormula && incoming.damageFormula) {
-    const avg = (f: string) => {
-      const m = f.replace(/\s+/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/i);
-      if (!m) return Number(f) || 0;
-      return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
-    };
-    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
+    const oldAvg=persistentAverage(existing),newAvg=persistentAverage(incoming);
+    next.push(oldAvg===null||newAvg===null||oldAvg>=newAvg?existing:incoming);
     return next;
   }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
@@ -1343,6 +1339,8 @@ export function initializeEncounterWithExploration(
       rawRules: enemy.rawRules,
       referenceAbilities: enemy.referenceAbilities,
       referenceSpells: enemy.referenceSpells,
+      fastHealing:enemy.fastHealing,
+      manualReview:enemy.manualReview,
       name: enemy.name,
       side: 'enemy',
       level: enemy.level,

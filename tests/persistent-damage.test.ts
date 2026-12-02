@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {persistentConditions,persistentAmount,persistentAverage,recoverPersistent,persistentLabel} from '../src/lib/persistentDamage';
+import {addOrUpdateCondition} from '../src/lib/combatEngine';
+const riders=persistentConditions([{formula:'1d6',type:'fire',category:'persistent'},{formula:'2d4+1',type:'bleed',category:'persistent'},{formula:'@mod',type:'acid',category:'persistent'}],true);
+assert.equal(riders.length,2);
+assert.equal(persistentAmount(riders[0],()=>4),8);
+assert.equal(persistentAverage(riders[0]),7);
+assert.equal(persistentLabel(riders[0]),'2 × (1d6)');
+let conditions=addOrUpdateCondition([],riders[0]);
+conditions=addOrUpdateCondition(conditions,riders[1]);
+assert.equal(conditions.length,2);
+conditions=addOrUpdateCondition(conditions,{name:'Persistent Damage',damageType:'fire',damageFormula:'1d10'});
+assert.equal(conditions.length,2);
+assert.equal(conditions.find(c=>c.damageType==='fire')?.damageMultiplier,2);
+conditions=recoverPersistent(conditions,riders[0]);
+assert.equal(conditions.length,1);
+assert.equal(conditions[0].damageType,'bleed');
+console.log('Persistent damage regression tests passed');
