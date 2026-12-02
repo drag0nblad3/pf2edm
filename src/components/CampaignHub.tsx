@@ -45,6 +45,7 @@ import {
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { createStarterRoster } from '../lib/pathbuilderParser';
 import { buildCharacterInspect, useInspect } from './InspectOverlay';
+import { DmOnly } from '../lib/dmMode';
 import {
   ArcRoadmapPanel,
   ChronicleSavesPanel,
@@ -286,6 +287,9 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
 
   const discoveredClues = campaign.foreshadowingLedger.filter(
     (s) => s.status === 'noticed' || s.status === 'paidOff'
+  );
+  const hiddenClues = campaign.foreshadowingLedger.filter(
+    (s) => s.status === 'seeded' || s.status === 'missed'
   );
 
   return (
@@ -1329,6 +1333,22 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                           <p className="text-[#9CA3AF] leading-snug">{seed.hintText}</p>
                         </div>
                       ))
+                    )}
+                    {hiddenClues.length > 0 && (
+                      <DmOnly label="DM · Unfound Clues">
+                        <div className="space-y-1">
+                          {hiddenClues.map((seed) => (
+                            <div key={seed.id} className="leading-snug">
+                              <span className="font-semibold">{seed.title}</span>{' '}
+                              <span className="text-[11px]">
+                                (S{seed.originSession} · {seed.status === 'missed' ? 'Missed' : 'Not yet noticed'}
+                                {seed.triggerFlag ? ` · trigger: ${seed.triggerFlag}` : ''})
+                              </span>
+                              <div>{seed.hintText}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </DmOnly>
                     )}
                   </div>
                 )}

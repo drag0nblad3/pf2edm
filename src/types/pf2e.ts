@@ -687,6 +687,8 @@ export interface CombatLogEntry {
   degree?: DegreeOfSuccess;
   rollSummary?: string;
   isSecret?: boolean;
+  /** Behind-the-screen detail (raw roll, DC, true outcome). Shown only in DM Mode. */
+  gmDetail?: string;
 }
 
 export interface FloatingText {
@@ -722,6 +724,126 @@ export interface PendingHeroReroll {
   onReroll: () => void;
 }
 
+// ---------- Role-Play Choices, Character Notes & Reflection ----------
+
+/**
+ * A role-play decision authored on a dialogue option or downtime response.
+ * Picking it records a StoryChoiceRecord and sets the world flag
+ * `choice:<id>:<value>` (see choiceFlag in lib/storyChoices) so later chapters
+ * can gate options, vignettes and reflection questions on what the party did.
+ */
+export interface StoryChoiceSpec {
+  /** Decision key, unique across the campaign (e.g. "s1_dalen_secret"). */
+  id: string;
+  /** Which answer this option represents (e.g. "kept"). */
+  value: string;
+  /** Past-tense, player-facing line for the chronicle ("Kept Dalen's secret from Tessa."). */
+  summary: string;
+  /** 'party' = one answer for the whole squad; 'character' = each PC can answer once. */
+  scope?: 'party' | 'character';
+  /** What the choice says about the speaker (e.g. "loyal", "honest"). */
+  traits?: string[];
+  /** Character note for the speaker. "{pc}" is replaced with their name. */
+  note?: string;
+  /** GM-only guidance on how later chapters should pay this off. */
+  dmHook?: string;
+}
+
+export interface StoryChoiceRecord {
+  /** Unique record id */
+  id: string;
+  choiceId: string;
+  value: string;
+  summary: string;
+  scope: 'party' | 'character';
+  traits: string[];
+  dmHook?: string;
+  characterId?: string;
+  characterName?: string;
+  sessionNumber: number;
+  sessionId: string;
+  nodeId: string;
+  sceneTitle: string;
+  madeAt: string;
+}
+
+export type CharacterNoteKind = 'reflection' | 'downtime' | 'choice';
+
+export interface CharacterNote {
+  id: string;
+  characterId: string;
+  characterName: string;
+  sessionNumber: number;
+  kind: CharacterNoteKind;
+  /** The question or scene that prompted the note */
+  prompt?: string;
+  text: string;
+  /** NPC or scene the note came from */
+  source?: string;
+  createdAt: string;
+}
+
+/** Flag conditions shared by gated options, vignettes and reflection questions. */
+export interface FlagGate {
+  /** Every flag must be set */
+  requiresFlag?: string;
+  requiresAllFlags?: string[];
+  /** At least one must be set */
+  requiresAnyFlag?: string[];
+  /** Hidden once any of these flags is set */
+  hiddenIfAnyFlag?: string[];
+}
+
+/**
+ * Candidate end-of-session reflection question. The runner picks the highest
+ * priority question whose gate matches what happened this session, so the
+ * question is driven by the session's events and choices.
+ */
+export interface ReflectionQuestionSpec extends FlagGate {
+  id: string;
+  question: string;
+  priority?: number;
+  /** GM-only note on why this question matters */
+  dmNote?: string;
+}
+
+export interface DowntimeResponse extends FlagGate {
+  id: string;
+  label: string;
+  tone?: string;
+  /** What the NPC says back */
+  reply: string;
+  setsFlag?: string;
+  choice?: StoryChoiceSpec;
+}
+
+export interface DowntimeVignette extends FlagGate {
+  id: string;
+  title: string;
+  npcId?: string;
+  npcName: string;
+  npcRole: string;
+  location: string;
+  /** Short narration setting the scene */
+  setup: string;
+  /** The NPC's opening line or question */
+  prompt: string;
+  responses: DowntimeResponse[];
+}
+
+export interface DowntimeScene {
+  id: string;
+  type: 'downtime';
+  title: string;
+  location: string;
+  backdropUrl?: string;
+  narration: string;
+  /** Each PC spends the evening with one NPC; a vignette hosts one PC. */
+  vignettes: DowntimeVignette[];
+  nextNodeId: string;
+  nextLabel?: string;
+}
+
 // ---------- Non-Linear Branching Session Graph Types ----------
 
 export interface ForeshadowingSeed {
@@ -755,8 +877,9 @@ export type ExplorationMarkerKind =
   | 'hub_lead'
   | 'climax';
 
-export interface ExplorationInlineDialogueOption {
+export interface ExplorationInlineDialogueOption extends FlagGate {
   id: string;
+  choice?: StoryChoiceSpec;
   label: string;
   topicTag?: string;
   stayOnTurn?: boolean;
@@ -827,8 +950,10 @@ export interface HubScene {
   mapConfig?: ExplorationMapConfig;
 }
 
-export interface DialogueOption {
+export interface DialogueOption extends FlagGate {
   id: string;
+  /** Records a role-play decision; options sharing a choice id are mutually exclusive. */
+  choice?: StoryChoiceSpec;
   label: string;
   tone?: string;
   topicTag?: string;
@@ -837,7 +962,6 @@ export interface DialogueOption {
   skill?: SkillKey;
   dc?: number;
   isSecret?: boolean; // Behind-the-DM-screen Sense Motive / Recall Knowledge!
-  requiresFlag?: string;
   requiresTraitOrBgKeyword?: string; // Highlights if a PC's background/description/class matches!
   setsFlag?: string;
   noticesSeedId?: string;
@@ -1009,6 +1133,7 @@ export type SessionNode =
   | InfluenceScene
   | ChaseScene
   | CombatScene
+  | DowntimeScene
   | DebriefScene;
 
 export interface SessionModule {
@@ -1024,6 +1149,8 @@ export interface SessionModule {
   summary: string;
   continuityNotes: string;
   foreshadowingSeeds: ForeshadowingSeed[];
+  /** End-of-session reflection candidates; one is picked from the session's events. */
+  reflectionQuestions?: ReflectionQuestionSpec[];
   startNodeId: string;
   nodes: Record<string, SessionNode>;
   authoredBy: 'builtin' | 'imported';
@@ -1071,6 +1198,8 @@ export interface CompletedSessionRecord {
   adjudicationNotes: string[];
   chronicleSummary: string;
   perCharacterDeltas: PerCharacterSessionDelta[];
+  storyChoices?: StoryChoiceRecord[];
+  reflectionQuestion?: string;
 }
 
 export interface CampaignChapterSlot {
@@ -1158,6 +1287,8 @@ export interface SessionCompletionExtras {
   }>;
   purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
   consumablesUsedByPc: Record<string, string[]>;
+  storyChoices?: StoryChoiceRecord[];
+  characterNotes?: CharacterNote[];
 }
 
 export interface CampaignState {
@@ -1181,6 +1312,10 @@ export interface CampaignState {
   vaultItems?: CampaignVaultItem[];
   downtimeLog?: DowntimeActivityRecord[];
   campaignArc?: CampaignActPlan[];
+  /** Every role-play decision the party has made, oldest first */
+  choiceLog?: StoryChoiceRecord[];
+  /** Reflection answers, downtime moments and choice notes per character */
+  characterNotes?: CharacterNote[];
   partyName?: string;
   lastPlayedAt?: string;
   /** Optional PF2e variant rules chosen when the campaign was started. */

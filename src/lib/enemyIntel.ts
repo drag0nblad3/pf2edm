@@ -8,7 +8,7 @@ import {
   SaveKey,
   SkillKey,
 } from '../types/pf2e';
-import { formatMod, rollSecretCheck } from './pf2eRules';
+import { formatMod, formatSecretRollText, rollSecretCheck } from './pf2eRules';
 
 /**
  * Pathfinder 2e Remastered & Pathfinder Society (Organized Play)
@@ -718,6 +718,8 @@ export interface RecallResolutionResult {
   applyToIntel: (intel: EnemyKnowledge) => EnemyKnowledge;
   /** True only when a visible Failure occurred (or retry after secret crit-fail) */
   visiblyFailed: boolean;
+  /** Raw secret roll + DC + true outcome, for DM Mode only */
+  gmDetail?: string;
 }
 
 export function resolveOrganizedPlayRecallKnowledge(
@@ -726,6 +728,19 @@ export function resolveOrganizedPlayRecallKnowledge(
   primaryQuestion: RecallQuestionKey,
   bonusQuestion: RecallQuestionKey | null,
   skillOption: RecallSkillOption
+): RecallResolutionResult {
+  const gm: { detail?: string } = {};
+  const res = resolveRecallKnowledgeInner(actor, target, primaryQuestion, bonusQuestion, skillOption, gm);
+  return { ...res, gmDetail: gm.detail };
+}
+
+function resolveRecallKnowledgeInner(
+  actor: Combatant,
+  target: Combatant,
+  primaryQuestion: RecallQuestionKey,
+  bonusQuestion: RecallQuestionKey | null,
+  skillOption: RecallSkillOption,
+  gm: { detail?: string }
 ): RecallResolutionResult {
   const currentIntel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(currentIntel);
@@ -737,6 +752,9 @@ export function resolveOrganizedPlayRecallKnowledge(
 
   // If this PC previously crit-failed secretly, a follow-up attempt yields nothing and visibly locks them out (PF2e RAW!)
   if (currentIntel.rkSecretFailedPcIds.includes(actor.id) || esc.exhausted) {
+    gm.detail = esc.exhausted
+      ? 'No roll: Recall Knowledge on this foe is exhausted.'
+      : `No roll: ${actor.name} critically failed earlier and is locked out.`;
     return {
       logText: `${target.name} (${qSpec.label}): Nothing further springs to mind about this foe.`,
       entriesAdded: [],
@@ -750,7 +768,11 @@ export function resolveOrganizedPlayRecallKnowledge(
 
   const baseDC = target.recallKnowledgeDC ?? 16;
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
-  const { degree } = rollSecretCheck(skillOption.modifier, effectiveDC);
+  const secretRoll = rollSecretCheck(skillOption.modifier, effectiveDC);
+  const { degree } = secretRoll;
+  gm.detail = `${skillOption.label}: ${formatSecretRollText(secretRoll)}${
+    degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
+  }`;
 
   const nowId = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 

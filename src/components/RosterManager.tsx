@@ -24,6 +24,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { CharacterBuilder } from './CharacterBuilder';
+import { CharacterJournal } from './CharacterJournal';
 import {
   CharacterDiffItem,
   CharacterSheet,
@@ -31,6 +32,8 @@ import {
   ImportedFeat,
   PfsFaction,
   SpellEntry,
+  CharacterNote,
+  StoryChoiceRecord,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
 import {
@@ -84,6 +87,9 @@ interface RosterManagerProps {
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
   onTogglePartyMember: (id: string) => void;
+  /** Reflection answers, downtime moments and choice notes from play */
+  characterNotes?: CharacterNote[];
+  choiceLog?: StoryChoiceRecord[];
 }
 
 const FACTIONS: PfsFaction[] = [
@@ -135,6 +141,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   onUpdateCharacter,
   onDeleteCharacter,
   onTogglePartyMember,
+  characterNotes = [],
+  choiceLog = [],
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
   const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
@@ -2187,6 +2195,13 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       </button>
                     </div>
                   </div>
+                )}
+                {selected && (
+                  <CharacterJournal
+                    characterName={selected.name}
+                    notes={characterNotes.filter((n) => n.characterId === selected.id)}
+                    choices={choiceLog.filter((c) => c.characterId === selected.id)}
+                  />
                 )}
               </div>
             )}
