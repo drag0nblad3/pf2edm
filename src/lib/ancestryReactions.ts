@@ -1,4 +1,4 @@
-import type { AncestryReactionName, Combatant, DailyResources, DegreeOfSuccess, SaveKey } from '../types/pf2e';
+import type { AncestryReactionName, Combatant, DailyResources, DegreeOfSuccess, SaveKey, SkillKey } from '../types/pf2e';
 import { hasAncestryFeat } from './ancestryFeats';
 import { evaluateDegreeOfSuccess } from './pf2eRules';
 import { deathThreshold } from './ancestryProgression';
@@ -15,10 +15,16 @@ export function canFerocity(c:Combatant,remainingDamage:number,isCrit:boolean){
  return !c.conditions.some(k=>k.name==='Dying')&&(isCrit?2:1)+value('Wounded')<deathThreshold(value('Doomed'),c.feats,c.heritage);
 }
 const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:2,criticalSuccess:3};
-export function luckEligible(c:Combatant,kind:'skill'|'save',degree:DegreeOfSuccess,save?:SaveKey):AncestryReactionName|undefined{
+export function luckEligible(c:Combatant,kind:'skill'|'save',degree:DegreeOfSuccess,save?:SaveKey,skill?:SkillKey):AncestryReactionName|undefined{
  const name=c.armedAncestryReaction;
  if(order[degree]>1||!name||!ancestryReactionReady(c,name))return;
- if(name==='Halfling Luck'||(name==="Cat's Luck"&&kind==='save'&&save==='reflex'))return name;
+ if(name==='Halfling Luck')return name;
+ if(name==="Cat's Luck"){
+  const luckyBreak=hasAncestryFeat(c.feats,'Lucky Break');
+  const expanded=luckyBreak||hasAncestryFeat(c.feats,'Expanded Luck');
+  if(kind==='save'&&(save==='reflex'||(expanded&&(save==='fortitude'||save==='will'))))return name;
+  if(kind==='skill'&&luckyBreak&&(skill==='acrobatics'||skill==='athletics'))return name;
+ }
 }
 export function chooseLuckRoll(name:AncestryReactionName,first:number,second:number,mod:number,dc:number){
  const a=evaluateDegreeOfSuccess(first,first+mod,dc),b=evaluateDegreeOfSuccess(second,second+mod,dc);
