@@ -59,6 +59,7 @@ import {
   getEffectiveSkill,
   isOffGuardAgainst,
   isShieldBroken,
+  canOrdinaryShieldBlock,
   statusBonus,
   statusPenalty,
   tickConditionDurations,
@@ -2065,7 +2066,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
-      if (target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > 0) {
+      if (canOrdinaryShieldBlock(target,weapon.damageType)) {
         setPendingReaction({
           type: 'shield_block',
           reactorId: target.id,
@@ -4182,6 +4183,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const rawItem = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!rawItem) return;
     const item = auditConsumable(rawItem);
+    if ((item.category==='potion'||item.category==='elixir') && hasCondition(activeCombatant,'Sickened')) {
+      pushLog({actorName:activeCombatant.name,side:'pc',action:item.name,detail:'Sickened creatures cannot willingly ingest potions or elixirs.'});return;
+    }
     if (item.manualOnly) {
       // Record-only workflow: the GM resolves the published effect, targeting,
       // reactions, prerequisites, hands and any MAP outside this shortcut.
@@ -4953,7 +4957,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         showResultBanner({
           actorName: reactor.name,
           actionName: 'Shield Block ↺',
-          headline: `Blocked ${hard} Damage!`,
+          headline: `Blocked ${Math.min(hard,pr.incomingDamage??0)} Damage!`,
           highlightValue: `-${dmg} HP`,
           detail: `Hardness ${hard} absorbed blow (${dmg} HP to self & shield).`,
           tone: 'buff',

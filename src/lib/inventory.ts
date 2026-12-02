@@ -3,7 +3,7 @@ import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './
 import { baseWeaponName } from './equipmentRunes';
 import { importedConsumable } from './importedEquipment';
 import { auditConsumable, matchLootToConsumable } from '../data/outfitterCatalog';
-import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon } from './equipmentLoadout';
+import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon, applyMinorReinforcingRune, repairShieldHp } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
 import { weaponAmmunition } from './ammunition';
 import { normalizeGrip,validateGrip } from './equipmentHands';
@@ -26,7 +26,10 @@ function sameItem(a:string,b:string){
 }
 export function ensureInventory(pc:CharacterSheet):CharacterSheet{
  const reusable=(pc.consumables??[]).filter(c=>reusableEquipment(c.compendiumId?lookupEquipment(c.compendiumId):lookupEquipmentByName(c.name)));
- if(Array.isArray(pc.inventory)&&!reusable.length)return pc;
+ if(Array.isArray(pc.inventory)&&!reusable.length){
+   const current=pc.consumables??[], audited=current.map(auditConsumable);
+   return audited.every((c,i)=>JSON.stringify(c)===JSON.stringify(current[i]))?pc:{...pc,consumables:audited};
+ }
  const general:InventoryItem[]=[...(pc.inventory??[])];
  for(const c of reusable)if(!general.some(i=>i.id===c.id))general.push({id:c.id,name:c.name,quantity:c.quantity,compendiumId:c.compendiumId??lookupEquipmentByName(c.name)?.id,location:'carried'});
  if(Array.isArray(pc.inventory))return {...pc,inventory:general,consumables:pc.consumables.filter(c=>!reusable.some(x=>x.id===c.id)).map(auditConsumable)};
@@ -137,6 +140,8 @@ export type InventoryAction=
  | {type:'weaponRank';pcId:string;weaponId:string;rank:ProficiencyRank}
  | {type:'equipShield';pcId:string;itemId:string}
  | {type:'stowShield';pcId:string}
+ | {type:'recordShieldRepair';pcId:string;hpRestored:number}
+ | {type:'etchMinorReinforcing';pcId:string;itemId:string}
  | {type:'adoptArmor';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'equipArmor';pcId:string;itemId:string;rank:ProficiencyRank};
 export type InventoryResult={ok:true;campaign:CampaignState;message:string}|{ok:false;message:string};
@@ -197,6 +202,19 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    const w=pc.weapons.find(w=>w.id===action.weaponId);
    if(!w||!canStowWeapon(w)||!w.ownedItem)return bad('Only managed mundane weapons can be stowed; review runes first.');
    replace(withItems({...pc,weapons:pc.weapons.filter(x=>x.id!==w.id)},[...items,w.ownedItem]));message='Stowed '+w.name+'.';
+ }else if(action.type==='recordShieldRepair'){
+   const shield=pc.shield&&repairShieldHp(pc.shield,action.hpRestored);
+   if(!shield)return bad('Repair needs a damaged, non-destroyed shield and positive whole HP restored.');
+   replace({...pc,shield});message='Recorded resolved Repair; shield HP '+shield.currentHp+'/'+shield.maxHp+'.';
+ }else if(action.type==='etchMinorReinforcing'){
+   const rune=items.find(i=>i.id===action.itemId),r=rune&&inventoryRecord(rune);
+   if(!rune||r?.n.toLowerCase()!=='reinforcing rune (minor)'||r.l!==4||rune.location!=='carried'||rune.containerId||rune.review||rune.itemCondition||rune.quantity<1)return bad('An owned, unpacked minor reinforcing rune is required.');
+   const shield=pc.shield&&applyMinorReinforcingRune(pc.shield);
+   if(!shield)return bad('Requires a managed, non-destroyed shield without this rune that benefits from it.');
+   const remaining=items.flatMap(i=>i.id!==rune.id?[i]:i.quantity>1?[{...i,quantity:i.quantity-1,gpValue:i.gpValue===undefined?undefined:i.gpValue*(i.quantity-1)/i.quantity}]:[]);
+   // The GM has resolved Craft/transfer time and any other costs before recording this.
+   replace(withItems({...pc,shield:{...shield,ownedItem:{...shield.ownedItem,gpValue:(shield.ownedItem.gpValue??0)+(rune.gpValue!==undefined?rune.gpValue/rune.quantity:r.priceGp??0)}}},remaining));
+   message='Recorded minor reinforcing rune etching; one owned rune consumed.';
  }else if(action.type==='stowShield'){
    if(!pc.shield?.ownedItem)return bad('Legacy shield requires review before removing.');
    replace(withItems({...pc,shield:undefined},[...items,{...pc.shield.ownedItem,shieldHp:pc.shield.currentHp}]));message='Stowed shield.';
@@ -245,7 +263,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(pc.ac!==10+contribution.ac)return bad('Existing AC does not match the selected armor and rank; review manually rather than overwriting bonuses.');
      replace(withItems({...pc,equippedArmor:{item:{...item,review:false},proficiencyRank:action.rank}},items.filter(i=>i.id!==item.id)));message='Linked current armor; existing AC unchanged.';
    }else if(action.type==='equipWeapon'||action.type==='equipShield'||action.type==='equipArmor'){
-     if(item.review||item.itemCondition||item.location!=='carried'||item.quantity!==1)return bad('Equip a reviewed, carried single item. Split stacks before equipping.');
+     if(item.review||item.itemCondition||item.containerId||item.location!=='carried'||item.quantity!==1)return bad('Equip a reviewed, carried single item. Split stacks before equipping.');
      const remainder=items.filter(i=>i.id!==item.id);
      if(action.type==='equipWeapon'){
        const weapon=buildOwnedWeapon(pc,item,action.rank);
@@ -253,7 +271,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
        replace(withItems({...pc,weapons:[...pc.weapons,weapon]},remainder));message='Added '+item.name+' to combat loadout.';
      }else if(action.type==='equipShield'){
        if(pc.shield)return bad('Stow current shield first; legacy shield requires review.');
-       const shield=buildOwnedShield(item);if(!shield)return bad('Unsupported or magical shield.');
+       const shield=buildOwnedShield(item);if(!shield)return bad('Unsupported shield; ordinary shields and minor sturdy shields are supported.');
        replace(withItems({...pc,shield},remainder));message='Equipped '+item.name+'.';
      }else{
        if(pc.armorPotency||pc.armorResilient)return bad('Transfer existing armor runes before changing armor.');

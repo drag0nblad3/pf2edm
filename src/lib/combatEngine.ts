@@ -551,7 +551,7 @@ export function getEffectiveAC(
 
   let circBonus = 0;
   const shield = target.shield;
-  if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
+  if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield) && (!target.equipmentGrip || target.equipmentGrip.shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
     // Shield cantrip
@@ -1103,7 +1103,7 @@ export function initializeEncounterWithExploration(
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
     if (activity === 'Defend') {
-      if (pc.shield && (!pc.startingGrip || pc.startingGrip.shield)) {
+      if (pc.shield && !isShieldBroken(pc.shield) && (!pc.startingGrip || pc.startingGrip.shield)) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
@@ -1113,8 +1113,8 @@ export function initializeEncounterWithExploration(
       } else {
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Defend (no shield)',
-          detail: `${pc.name} has no shield to hold raised, so Defend has no effect.`,
+          summary: 'Exploration · Defend (shield unavailable)',
+          detail: `${pc.name} has no usable held shield, so Defend has no effect.`,
         });
       }
     }
@@ -1744,4 +1744,9 @@ export function decideEnemyAction(
   }
 
   return { type: 'end' };
+}
+
+/** Ordinary Shield Block only; special reactions have their own eligibility. */
+export function canOrdinaryShieldBlock(target:Pick<Combatant,'shield'|'equipmentGrip'|'conditions'|'reactionAvailable'|'hasShieldBlock'>,damageType:string):boolean {
+ return !!target.shield&&target.reactionAvailable&&target.hasShieldBlock&&(!target.equipmentGrip||target.equipmentGrip.shield)&&!isShieldBroken(target.shield)&&target.conditions.some(c=>c.name==='Shield Raised')&&['bludgeoning','piercing','slashing'].includes(damageType.toLowerCase());
 }

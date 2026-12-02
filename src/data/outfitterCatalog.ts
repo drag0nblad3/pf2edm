@@ -355,7 +355,7 @@ export function auditConsumable(item: ConsumableItem): ConsumableItem {
   if (known) {
     const { id, quantity, usedThisSession, compendiumId } = item;
     // Rebuild mechanical fields rather than retaining old, fabricated effects.
-    return { ...known, id, quantity, usedThisSession, compendiumId: compendiumId ?? known.compendiumId };
+    return { ...known, name:item.name, priceGp:item.priceGp??known.priceGp, id, quantity, usedThisSession, compendiumId: compendiumId ?? known.compendiumId };
   }
   // Unsupported activations must never fall through to the old generic attack/buff path.
   if (item.category === 'bomb' || item.category === 'scroll' || item.category === 'talisman') return { ...item, manualOnly: true };

@@ -287,3 +287,52 @@ if(wandRec){
   assert.equal(recordWandCast(restored,restored.inventory![0],true)?.item.itemCondition,'destroyed');
  }
 }
+
+import { buildOwnedShield, minorReinforcedStats, applyMinorReinforcingRune, repairShieldHp } from '../src/lib/equipmentLoadout';
+import { canOrdinaryShieldBlock } from '../src/lib/combatEngine';
+const steelRecord=lookupEquipmentByName('Steel Shield','shield')!;
+const steelItem={id:'steel-test',name:steelRecord.n,compendiumId:steelRecord.id,location:'carried' as const,quantity:1,shieldHp:15};
+const steel=buildOwnedShield(steelItem)!;
+assert.equal(steel.currentHp,15);
+const reinforced=applyMinorReinforcingRune(steel)!;
+assert.equal(reinforced.hardness,8);
+assert.equal(reinforced.maxHp,64);
+assert.equal(reinforced.brokenThreshold,32);
+assert.equal(reinforced.currentHp,59);
+assert.equal(applyMinorReinforcingRune(reinforced),undefined);
+const stowedReinforced=buildOwnedShield({...reinforced.ownedItem,shieldHp:41})!;
+assert.equal(stowedReinforced.maxHp,64);
+assert.equal(stowedReinforced.currentHp,41);
+assert.equal(repairShieldHp(stowedReinforced,100)?.currentHp,64);
+assert.equal(repairShieldHp({...steel,currentHp:0},10),undefined);
+assert.equal(repairShieldHp(steel,-1),undefined);
+const sturdyRecord=lookupEquipmentByName('Sturdy Shield (Minor)','shield')!;
+assert.ok(sturdyRecord);
+const sturdy=buildOwnedShield({id:'sturdy-test',name:sturdyRecord.n,compendiumId:sturdyRecord.id,quantity:1,location:'carried'})!;
+assert.equal(sturdy.hardness,8);
+assert.equal(sturdy.maxHp,64);
+assert.equal(applyMinorReinforcingRune(sturdy),undefined);
+assert.equal(minorReinforcedStats({hardness:10,maxHp:80,brokenThreshold:40}).maxHp,80);
+const blocking={shield:steel,hasShieldBlock:true,reactionAvailable:true,conditions:[{name:'Shield Raised' as const}],equipmentGrip:{weapons:{},shield:true}};
+assert.equal(canOrdinaryShieldBlock(blocking,'slashing'),true);
+assert.equal(canOrdinaryShieldBlock(blocking,'fire'),false);
+assert.equal(canOrdinaryShieldBlock({...blocking,shield:{...steel,currentHp:10}},'piercing'),false);
+assert.equal(canOrdinaryShieldBlock({...blocking,equipmentGrip:{weapons:{},shield:false}},'bludgeoning'),false);
+const runeRecord=lookupEquipmentByName('Reinforcing Rune (Minor)')!;
+assert.ok(runeRecord);
+const runeItem={id:'rune-test',name:runeRecord.n,compendiumId:runeRecord.id,quantity:1,location:'carried' as const,gpValue:75};
+const shieldOwner={...inventoryPc,shield:steel,inventory:[runeItem]};
+const etch=performInventoryAction({...invCamp,roster:[shieldOwner]},{type:'etchMinorReinforcing',pcId:shieldOwner.id,itemId:runeItem.id});
+assert.equal(etch.ok,true);
+if(etch.ok){
+ assert.equal(etch.campaign.roster[0].inventory?.length,0);
+ assert.equal(etch.campaign.roster[0].shield?.maxHp,64);
+ assert.equal(performInventoryAction(etch.campaign,{type:'etchMinorReinforcing',pcId:shieldOwner.id,itemId:runeItem.id}).ok,false);
+ const stowed=performInventoryAction(etch.campaign,{type:'stowShield',pcId:shieldOwner.id});
+ assert.equal(stowed.ok,true);
+ if(stowed.ok){
+  const reequipped=performInventoryAction(stowed.campaign,{type:'equipShield',pcId:shieldOwner.id,itemId:steelItem.id});
+  assert.equal(reequipped.ok,true);
+  if(reequipped.ok)assert.equal(reequipped.campaign.roster[0].shield?.currentHp,59);
+ }
+}

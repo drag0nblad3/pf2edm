@@ -45,10 +45,11 @@ export function canStowWeapon(w:WeaponAttack){
 }
 export function buildOwnedShield(item:InventoryItem){
  const record=rec(item);
- if(!record||record.type!=='shield'||!mundane(record))return;
+ if(!record||record.type!=='shield'||(!mundane(record)&&!(record.l===4&&record.n.toLowerCase()==='sturdy shield (minor)')))return;
  const shield=importedShield(record.n);
  if(!shield)return;
- return {...shield,ownedItem:{...item,quantity:1,location:'carried' as const},currentHp:Math.max(0,Math.min(shield.maxHp,item.shieldHp??shield.maxHp))};
+ const stats=item.minorReinforcingRune?minorReinforcedStats(shield):shield;
+ return {...stats,ownedItem:{...item,quantity:1,location:'carried' as const},currentHp:Math.max(0,Math.min(stats.maxHp,item.shieldHp??stats.maxHp))};
 }
 export function armorStats(item:InventoryItem){
  const r=rec(item);
@@ -69,4 +70,21 @@ export function refreshOwnedWeapon(pc:CharacterSheet,w:WeaponAttack,rank:Profici
  const base=buildOwnedWeapon(pc,w.ownedItem,rank);
  if(!base)return w;
  return {...w,proficiencyRank:rank,attackBonus:base.attackBonus+weaponPotency(w),damageBonus:base.damageBonus};
+}
+
+// A reinforcing rune cannot reduce stats already above its caps.
+export function minorReinforcedStats<T extends {hardness:number;maxHp:number;brokenThreshold?:number}>(shield:T):T {
+ const bt=shield.brokenThreshold??Math.floor(shield.maxHp/2);
+ return {...shield,hardness:Math.max(shield.hardness,Math.min(8,shield.hardness+3)),maxHp:Math.max(shield.maxHp,Math.min(64,shield.maxHp+44)),brokenThreshold:Math.max(bt,Math.min(32,bt+22))};
+}
+export function applyMinorReinforcingRune(shield:NonNullable<CharacterSheet['shield']>){
+ if(!shield.ownedItem||shield.ownedItem.minorReinforcingRune||shield.currentHp<=0)return;
+ const stats=minorReinforcedStats(shield);
+ if(stats.maxHp===shield.maxHp&&stats.hardness===shield.hardness&&stats.brokenThreshold===shield.brokenThreshold)return;
+ return {...stats,currentHp:Math.min(stats.maxHp,shield.currentHp+stats.maxHp-shield.maxHp),
+   ownedItem:{...shield.ownedItem,minorReinforcingRune:true}};
+}
+export function repairShieldHp(shield:NonNullable<CharacterSheet['shield']>,hpRestored:number){
+ if(shield.currentHp<=0||shield.currentHp>=shield.maxHp||!Number.isSafeInteger(hpRestored)||hpRestored<=0)return;
+ return {...shield,currentHp:Math.min(shield.maxHp,shield.currentHp+hpRestored)};
 }

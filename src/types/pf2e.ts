@@ -1366,6 +1366,8 @@ export interface InventoryItem {
   gpValue?: number;
   originSession?: number;
   shieldHp?: number;
+  /** Explicitly etched minor reinforcing rune, not character-level scaling. */
+  minorReinforcingRune?: boolean;
   /** Flat ordinary backpack containment, not a separate item copy. */
   containerId?: string;
   wornContainer?: boolean;
