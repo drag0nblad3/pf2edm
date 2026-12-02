@@ -59,7 +59,7 @@ export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnc
 
 export function playerClassFeatures(className:string):string[]{
  switch(className.trim().toLowerCase()){
-  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
+  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];case 'inventor':return ['Overdrive','Explode'];case 'psychic':return ['Unleash Psyche'];default:return [];
  }
 }
 export function investigatorWeapon(w:WeaponAttack,actor?:Pick<Combatant,'feats'|'heldWeaponHands'>):boolean{
