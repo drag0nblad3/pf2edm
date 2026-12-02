@@ -80,6 +80,7 @@ import {
   rageDamage,
   enterRage,
   endRage,
+  rageAllowsAction,
   chooseVulnerability,
   vulnerabilityFor,
   computeSquareLightLevel,
@@ -1796,7 +1797,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if (degree === 'failure' || degree === 'criticalFailure') {
-      if (options?.halfPrecisionOnFail && options.bonusPrecisionDice) {
+      if (degree === 'failure' && options?.halfPrecisionOnFail && options.bonusPrecisionDice) {
         const halfDmg = Math.max(1, Math.floor(rollFormula(`${options.bonusPrecisionDice}d6`).total / 2));
         spawnVfx(
           {
@@ -2513,6 +2514,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (activeActionsRemaining < cost) return;
+    if (activeCombatant.finisherUsedThisTurn && (spell.isSpellAttack || (spell.traits ?? []).some(t=>t.toLowerCase()==='attack'))) return;
+    if (!rageAllowsAction(activeCombatant,spell.traits ?? [],spell.name)) {
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use a concentrate action while raging unless it has the rage trait.'}); return;
+    }
     incapSpellCtx = { spell, caster: activeCombatant };
     if (hasCondition(activeCombatant, 'Restrained')) {
       pushLog({
@@ -3324,6 +3329,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const handleClassFeat = (feat: ImportedFeat) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
+    if (!rageAllowsAction(activeCombatant,feat.traits ?? [],feat.name)) return;
+    if (activeCombatant.finisherUsedThisTurn && (feat.traits ?? []).some(t=>t.toLowerCase()==='attack')) return;
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged) ?? activeCombatant.weapons[0];
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged) ?? activeCombatant.weapons[0];
@@ -3647,6 +3654,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
+    if (!rageAllowsAction(activeCombatant,kind === 'demoralize' ? ['concentrate',...(activeCombatant.feats?.some(f=>/raging intimidation/i.test(f.name)) ? ['rage'] : [])] : [],kind)) return;
     // Restrained PCs may only attempt Escape!
     if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
       pushLog({
@@ -3720,6 +3728,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // 3. Escape (1◆ Attack — Athletics / Acrobatics / Unarmed vs Grappler Athletics DC with MAP!)
     if (kind === 'escape') {
+      if (activeCombatant.finisherUsedThisTurn) return;
       if (!hasCondition(activeCombatant, 'Grabbed') && !hasCondition(activeCombatant, 'Restrained') && !hasCondition(activeCombatant, 'Immobilized')) {
         pushLog({
           actorName: activeCombatant.name,
@@ -4404,6 +4413,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               ? {
                   ...c,
                   tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
+                  rageTempActive: item.category === 'talisman' && c.tempHp < 5 ? false : c.rageTempActive,
                   conditions: addOrUpdateCondition(c.conditions, cond),
                 }
               : c

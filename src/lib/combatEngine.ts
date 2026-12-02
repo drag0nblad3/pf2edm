@@ -213,6 +213,11 @@ export function rageDamage(c: Combatant, agile: boolean): number {
   const damage = fury ? (c.level >= 15 ? 13 : c.level >= 7 ? 7 : 3) : (c.level >= 15 ? 12 : c.level >= 7 ? 6 : 2);
   return agile ? Math.floor(damage/2) : damage;
 }
+export function rageAllowsAction(c: Combatant, traits: string[], action: string): boolean {
+  if (!hasCondition(c,'Raging')) return true;
+  const names = traits.map(t=>t.toLowerCase());
+  return action.toLowerCase() === 'seek' || !names.includes('concentrate') || names.includes('rage');
+}
 export function enterRage(c: Combatant, round: number): Combatant {
   if (hasCondition(c,'Raging') || hasCondition(c,'Fatigued') || cannotAct(c)) return c;
   const temp = round < (c.rageCooldownUntilRound ?? 0) ? 0 : Math.max(0,c.level+(c.conMod ?? 0));

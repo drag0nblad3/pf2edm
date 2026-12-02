@@ -174,3 +174,9 @@ assert.equal(chooseVulnerability(thaum,weakTarget,'failure')?.amount,4);
 assert.equal(chooseVulnerability(thaum,weakTarget,'criticalFailure'),undefined);
 assert.equal(vulnerabilityFor({...thaum,vulnerability:mortal},{...weakTarget,id:'another'} )?.value,6);
 assert.equal(vulnerabilityFor({...thaum,vulnerability:mortal},{...weakTarget,id:'another',sourceEnemyId:'other'}),undefined);
+
+import { rageAllowsAction } from '../src/lib/combatEngine';
+assert.equal(rageAllowsAction(raging,['concentrate'],'Recall Knowledge'),false);
+assert.equal(rageAllowsAction(raging,['concentrate'],'Seek'),true);
+assert.equal(rageAllowsAction(raging,['concentrate','rage'],'Demoralize'),true);
+assert.equal(rageAllowsAction(ended,['concentrate'],'Cast a Spell'),true);
