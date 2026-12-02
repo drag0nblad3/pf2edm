@@ -27,7 +27,7 @@ export function persistentRecoveryDC(heritage:string|undefined,type:string,feats
 export interface HeritageSaveContext {
  fear?:boolean;emotion?:boolean;void?:boolean;death?:boolean;undeadOrigin?:boolean;illusion?:boolean;mental?:boolean;
  disease?:boolean;prone?:boolean;forcedMovement?:boolean;paralyzed?:boolean;sleep?:boolean;dragonBreath?:boolean;
- ingested?:boolean;affliction?:boolean;sickened?:boolean;
+ ingested?:boolean;affliction?:boolean;sickened?:boolean;controlled?:boolean;
 }
 export function heritageSaveBonus(heritage:string|undefined,ctx:HeritageSaveContext):number{
  const h=ancestryKey(heritage??'');
@@ -41,7 +41,7 @@ export function heritageSaveBonus(heritage:string|undefined,ctx:HeritageSaveCont
 export function heritageSaveContext(traits:readonly string[]=[],originTraits:readonly string[]=[],condition?:string):HeritageSaveContext{
  const has=(s:string)=>traits.some(t=>t.toLowerCase()===s);
  return {fear:has('fear'),emotion:has('emotion'),illusion:has('illusion'),mental:has('mental'),void:has('void'),death:has('death'),disease:has('disease'),sleep:has('sleep'),
- undeadOrigin:originTraits.some(t=>t.toLowerCase()==='undead'),prone:condition?.toLowerCase()==='prone',paralyzed:condition?.toLowerCase()==='paralyzed',sickened:condition?.toLowerCase()==='sickened',
+ undeadOrigin:originTraits.some(t=>t.toLowerCase()==='undead'),prone:condition?.toLowerCase()==='prone',paralyzed:condition?.toLowerCase()==='paralyzed',sickened:condition?.toLowerCase()==='sickened',controlled:condition?.toLowerCase()==='controlled',
  ingested:has('ingested'),affliction:has('affliction'),dragonBreath:has('breath-weapon')&&originTraits.some(t=>t.toLowerCase()==='dragon')};
 }
 export function ancestrySaveDegree(heritage:string|undefined,degree:DegreeOfSuccess,traits:HeritageSaveContext,save?:'fortitude'|'reflex'|'will'):DegreeOfSuccess{
