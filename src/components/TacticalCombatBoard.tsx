@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
 import {
   ChevronDown,
   ChevronRight,
@@ -111,7 +112,6 @@ import {
   rollD20,
   rollDie,
   rollFormula,
-  rollSecretCheck,
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -433,7 +433,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
 
@@ -1007,8 +1007,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
-    const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
-    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
+    const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
+    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
   }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
 
@@ -2233,7 +2233,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = activeCombatant.skills.acrobatics ?? 0;
+        const acro = getEffectiveSkill(activeCombatant, 'acrobatics');
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
@@ -2268,7 +2268,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = activeCombatant.skills.athletics ?? 0;
+      const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
       spendActions(activeCombatant.id, 1);
@@ -2300,6 +2300,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action:
           moveMode === 'step'
             ? 'Step'
+            : moveMode === 'sneak'
+            ? 'Sneak'
             : moveMode === 'fly'
             ? 'Fly'
             : moveMode === 'sudden_charge'
@@ -2325,6 +2327,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Move token smoothly (and carry mounted rider simultaneously if moving a Mount!)
     const movedActor: Combatant = { ...activeCombatant, x, y, zFt: nextZ };
+    const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
+    const observerIds = opponents.map(c => c.id);
+    let movedConditions = removeCondition(activeCombatant.conditions, 'Taking Cover');
+    const sneakNatural = moveMode === 'sneak' ? rollD20() : 0;
+    const sneakDetails: string[] = [];
+    for (const foe of opponents) {
+      const before = detectionFor(activeCombatant.conditions, foe.id);
+      if (before === 'observed') continue;
+      const shelter = stealthShelter(movedActor, foe);
+      const degree = sharedSecretRoll(sneakNatural, getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe)).degree;
+      const next = moveMode === 'sneak' ? sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
+      movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
+      if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${degree})`);
+    }
+    if (moveMode === 'sneak') pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Sneak (Secret)', detail: 'You move carefully, trying to avoid detection.', isSecret: true, gmDetail: sneakDetails.join(' · ') || 'No observer was already unaware of you.' });
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
@@ -2332,7 +2349,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...c, x, y, zFt: nextZ, conditions: c.id === activeCombatant.id ? movedConditions : removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
@@ -3546,6 +3563,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
+  function stealthShelter(actor: Combatant, observer: Combatant) {
+    const line = checkLineAndCover(observer.x, observer.y, actor.x, actor.y, tileMap);
+    // Ignore existing Hidden/Undetected markers when checking physical shelter.
+    const visibleActor = { ...actor, conditions: actor.conditions.filter(c => c.name !== 'Hidden' && c.name !== 'Undetected') };
+    const visibility = getTargetVisibilityState(observer, visibleActor, encounter, tileMap, lightSources, darknessZones);
+    const coverBonus = line.coverBonus >= 2 ? (hasCondition(actor, 'Taking Cover') ? 4 : 2) : 0;
+    return { eligible: line.blocked || coverBonus > 0 || visibility.state !== 'observed', coverBonus, unseen: line.blocked || visibility.state === 'hidden' };
+  }
+
   const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const recallTarget =
@@ -3563,56 +3589,43 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('click');
 
     if (kind === 'hide') {
-      const maxEnemyPercDC = Math.max(
-        14,
-        ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
-      );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
-      const { degree } = hideRoll;
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
-          )
-        );
+      const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
+      const observerIds = opponents.map(c => c.id);
+      const natural = rollD20();
+      let conditions = activeCombatant.conditions;
+      const details: string[] = [];
+      for (const foe of opponents) {
+        const shelter = stealthShelter(activeCombatant, foe);
+        if (!shelter.eligible) continue;
+        const result = sharedSecretRoll(natural, getEffectiveSkill(activeCombatant, 'stealth') + shelter.coverBonus, 10 + getEffectivePerception(foe));
+        const before = detectionFor(conditions, foe.id);
+        const next = hideOutcome(before, result.degree);
+        if (next !== before) conditions = setDetectionFor(conditions, foe.id, next, observerIds);
+        details.push(`${foe.name}: ${formatSecretRollText(result)} (${next})`);
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Hide (Secret)',
-        detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
-        isSecret: true,
-        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
-          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
-        }`,
-      });
+      setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, conditions } : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hide (Secret)', detail: 'You try to conceal yourself from nearby observers.', isSecret: true, gmDetail: details.join(' · ') || 'No observer against whom you have cover or concealment.' });
       return;
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      const observerIds = combatants.filter(c => c.side !== 'enemy' && !c.defeated).map(c => c.id);
+      const foes = combatants.filter(c => c.side === 'enemy' && !c.defeated && detectionFor(c.conditions, activeCombatant.id) !== 'observed' &&
+        getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 15 &&
+        !checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap).blocked);
+      const natural = rollD20();
       let revealed = 0;
-      const seekRolls: string[] = [];
-      for (const foe of hiddenFoes) {
-        const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
-        const { degree } = seekRoll;
-        seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
-        if (degree === 'success' || degree === 'criticalSuccess') {
-          revealed++;
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
-          );
-        }
+      const changes = new Map<string, 'observed' | 'hidden' | 'undetected'>();
+      const details: string[] = [];
+      for (const foe of foes) {
+        const result = sharedSecretRoll(natural, getEffectivePerception(activeCombatant), 10 + getEffectiveSkill(foe, 'stealth'));
+        const before = detectionFor(foe.conditions, activeCombatant.id);
+        const next = seekOutcome(before, result.degree);
+        if (next !== before) { changes.set(foe.id, next); revealed++; }
+        details.push(`${foe.name}: ${formatSecretRollText(result)} (${next})`);
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Seek (Secret)',
-        detail: revealed > 0 ? `Spotted ${revealed} hidden foe(s) in the shadows!` : 'You scan the chamber carefully; nothing new reveals itself.',
-        isSecret: true,
-        gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
-      });
+      setCombatants(prev => prev.map(c => changes.has(c.id) ? { ...c, conditions: setDetectionFor(c.conditions, activeCombatant.id, changes.get(c.id)!, observerIds) } : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Seek (Secret)', detail: revealed ? 'You detect signs of a nearby creature.' : 'You scan the nearby area and notice nothing new.', isSecret: true, gmDetail: details.join(' · ') || 'No hidden or undetected foes in the 15-foot search area.' });
     }
   };
 
@@ -5661,7 +5674,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly';
+    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly';
     label: string;
     shortDesc: string;
     rules: string;
@@ -5677,6 +5690,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       label: 'Step',
       shortDesc: '5 ft Safe',
       rules: 'Carefully move 5 feet into an open square without triggering reactions such as Reactive Strike. Cannot Step into difficult terrain.',
+    },
+    {
+      mode: 'sneak',
+      label: 'Sneak',
+      shortDesc: 'Half Speed',
+      rules: 'Move up to half Speed and attempt a secret Stealth check against foes you were already hidden from. End in cover or concealment to remain unseen.',
     },
     {
       mode: 'tumble',
@@ -5715,7 +5734,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     seek: {
       title: 'Seek (1◆)',
       subtitle: 'Secret Perception Check',
-      body: 'Scan the area for Hidden or Undetected foes, hazards, or concealed details.',
+      body: 'Scan within 15 feet for hidden or undetected foes. Success improves your own detection; critical success reveals them to you.',
     },
     demoralize: {
       title: 'Demoralize (1◆)',
