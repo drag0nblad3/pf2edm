@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -2653,7 +2653,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (castChoice && castChoice.option.casterIndex >= 0
         ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
         : undefined) ?? activeCombatant.spellcasters?.[0];
-    const spellDC = sc?.spellDC ?? 10 + activeCombatant.level + 6;
+    const spellDC = (sc?.spellDC ?? 10 + activeCombatant.level + 6) - statusPenalty(activeCombatant,'spell-dc');
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const baseRange =
@@ -2848,6 +2848,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     spendActions(activeCombatant.id, cost);
     setReachSpellActive(false);
+
+    // Stupefied disrupts the spell after its action and casting resources are spent.
+    const stupefiedDC=stupefiedCastDC(getConditionValue(activeCombatant,'Stupefied'));
+    if(stupefiedDC>0) {
+      const flat=rollD20();
+      if(flat<stupefiedDC) {
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Stupefied: flat check ${flat} vs DC ${stupefiedDC} failed; spell disrupted.`});
+        showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Spell disrupted',detail:`Stupefied flat check ${flat}/${stupefiedDC}; casting resources spent.`,tone:'miss'});
+        return;
+      }
+    }
 
     // Casting a spell reveals a hidden or undetected caster.
     setCombatants((prev) =>
@@ -7580,7 +7591,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||
                                   hasCondition(activeCombatant, 'Restrained') ||
-                                  hasCondition(activeCombatant, 'Immobilized')
+                                  hasCondition(activeCombatant, 'Immobilized') || hasCondition(activeCombatant,'Tangle Vine')
                                     ? [{ key: 'escape' as const, label: 'Escape (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('escape') }]
                                     : []),
                                   ...(hasCondition(activeCombatant, 'Disarmed')

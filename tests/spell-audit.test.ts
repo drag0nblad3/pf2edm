@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, recoverPersistentDamage, reduceSickened, spellRetchDC } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -172,4 +172,7 @@ assert.equal(reduceSickened(pain,2).length,1);
 assert.equal(reduceSickened(pain,2,1)[0].value,1);
 assert.equal(recoverPersistentDamage(pain,'acid').length,2);
 assert.equal(effectiveSpellSpeed({conditions:pain},25),15);
+assert.equal(stupefiedCastDC(0),0);
+assert.equal(stupefiedCastDC(1),6);
+assert.equal(stupefiedCastDC(3),8);
 console.log('Spell audit regression checks passed');

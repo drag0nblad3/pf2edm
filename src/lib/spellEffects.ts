@@ -99,6 +99,9 @@ export function reduceSickened(conditions:ConditionInstance[], reduction:number,
   const result=conditions.flatMap(c=>c.name==='Sickened' ? next>0?[{...c,value:next}]:[]:[c]);
   return next===0?result.filter(c=>!(c.name==='Persistent Damage' && c.spellEffectSource==='phantom-pain')):result;
 }
+export function stupefiedCastDC(value:number):number {
+  return value>0?5+value:0;
+}
 export function spellRetchDC(conditions:ConditionInstance[]):number|undefined {
   return conditions.find(c=>c.name==='Sickened')?.effectDC;
 }
