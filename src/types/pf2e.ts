@@ -220,6 +220,7 @@ export interface ImportedFeat {
   sourceBook?: string;
   combatActionKey?:
     | 'sudden_charge'
+    | 'exacting_strike'
     | 'vicious_swing'
     | 'double_slice'
     | 'slam_down'
@@ -517,6 +518,8 @@ export interface ConditionInstance {
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
+  /** Scoped off-guard from Feint (melee only) or Tumble Behind (any Strike). */
+  attackScope?: 'melee' | 'any';
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
