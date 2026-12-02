@@ -119,6 +119,7 @@ import { playSfx } from '../lib/sfx';
 import {canCastEnemySpell,spendEnemySpell} from '../lib/enemySpellcasting';
 import { persistentConditions,persistentAmount,persistentLabel,recoverPersistent } from '../lib/persistentDamage';
 import { resolveDamage, immuneToCriticalDamage, rollImportedDamage, strikeDamageTraits, spellDamageTraits, type DamagePart } from '../lib/damageResolution';
+import { resolveConstructArmor } from '../lib/constructArmor.mjs';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -1146,7 +1147,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; parts?:DamagePart[]; traits?:string[]; reduction?:number }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; parts?:DamagePart[]; traits?:string[]; reduction?:number; criticalHit?:boolean }
   ): number => {
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1160,13 +1161,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
       const damage = resolveDamage(target,extra?.parts??[{type:damageType,amount:rawDamage,precision:extra?.precision}],extra?.traits);
-      const dmg = Math.max(0,damage.total-(extra?.reduction??0));
+      const armor = resolveConstructArmor(target,Math.max(0,damage.total-(extra?.reduction??0)),extra?.criticalHit===true);
+      const dmg = armor.damage;
       const triggeredWeaknesses = damage.weaknesses;
       const triggeredResistances = damage.resistances;
       const triggeredImmunities = damage.immunities;
       if(damage.manual.length) {
         console.warn('Manual defense adjudication required:',target.name,damage.manual);
         setLogs(logs=>[{id:'defense-review-'+Date.now()+'-'+target.id,round,actorName:target.name,side:'system',action:'Manual review',detail:'A conditional defense requires adjudication.',gmDetail:damage.manual.join('; ')},...logs]);
+      }
+      if (armor.breaks) {
+        spawnFloat(target.x,target.y,'ARMOR BREAKS!','condition');
+        setLogs(logs=>[{id:'armor-break-'+Date.now()+'-'+target.id,round,actorName:target.name,side:'system',action:'Construct Armor',detail:'Its construct armor breaks.'},...logs]);
       }
       finalApplied = dmg;
       let remDmg = dmg;
@@ -1187,7 +1193,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             : triggeredResistances.length > 0
             ? ` (RESIST)`
             : '';
-        spawnFloat(target.x, target.y, `-${dmg}${tag}`, isCrit ? 'crit' : 'hit');
+        spawnFloat(target.x, target.y, `-${dmg}${tag}${armor.absorbed?' (HARDNESS)':''}`, isCrit ? 'crit' : 'hit');
       }
 
       // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
@@ -1235,6 +1241,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ...c,
           tempHp: newTemp,
           currentHp: newHp,
+          ...(c.id===targetId&&armor.breaks?{ac:armor.ac,constructArmorBroken:true,intel:c.intel?{...c.intel,baseAc:{}}:undefined}:{}),
           actionsRemaining: nextActions,
           conditions: nextConditions,
           defeated,
@@ -2110,6 +2117,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       parts: damageParts,
       traits: strikeDamageTraits(weapon),
       attackerId: attacker.id,
+      criticalHit: isCrit,
     });
     applyStrikeRiders(target.id,attacker.name,persistentRiders,manualRiders);
 
@@ -3115,7 +3123,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const components=spell.damageComponents?.filter(d=>!d.healing&&!d.category);
         const parts=components?.length?components.map(d=>({type:d.type,amount:(rollImportedDamage(d.formula,rollDie)??0)*multiplier})): [{type:spell.damageType??'force',amount:spell.damageFormula?rollFormula(spell.damageFormula).total*multiplier:0}];
         const dmg=parts.reduce((sum,d)=>sum+d.amount,0);
-        if(dmg>0)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{parts,traits:spellDamageTraits(spell.traits,false)});
+        if(dmg>0)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{parts,traits:spellDamageTraits(spell.traits,false),criticalHit:deg==='criticalSuccess'});
         if(spell.rawRules&&spell.damageComponents?.some(d=>d.category==='persistent')) {
           pushLog({actorName:activeCombatant.name,side:'system',action:spell.name,detail:'Review published persistent damage trigger and apply manually.'});
         } else if (deg === 'criticalSuccess' && spell.persistentDamage) {
@@ -4295,7 +4303,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
         if (isHit) {
           const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
-          applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name);
+          applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name,{criticalHit:isCrit});
           setCombatants((prev) =>
             prev.map((c) => {
               if (c.id !== target.id) return c;
@@ -5042,7 +5050,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     if (dmg > 0) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { precision: Math.min(dmg, pr.precisionDamage ?? 0), parts:pr.damageParts, traits:pr.damageTraits, reduction:pr.damageParts?Math.max(0,(pr.incomingDamage??0)-dmg):undefined });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { precision: Math.min(dmg, pr.precisionDamage ?? 0), parts:pr.damageParts, traits:pr.damageTraits, criticalHit:Boolean(pr.isCrit), reduction:pr.damageParts?Math.max(0,(pr.incomingDamage??0)-dmg):undefined });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -5254,13 +5262,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }
             const critical=spell.attack?deg==='criticalSuccess':deg==='criticalFailure';
             const multiplier=spell.kind==='force'?1:spell.attack?(deg==='success'?1:deg==='criticalSuccess'?(immuneToCriticalDamage(victim)?1:2):0):deg==='criticalSuccess'?0:deg==='success'?0.5:deg==='criticalFailure'?2:1;
-            const parts=base.map(d=>({...d,amount:Math.floor(d.amount*multiplier)})),total=resolveDamage(victim,parts,spellDamageTraits(spell.traits,Boolean(area))).total;
+            const parts=base.map(d=>({...d,amount:Math.floor(d.amount*multiplier)})),total=resolveConstructArmor(victim,resolveDamage(victim,parts,spellDamageTraits(spell.traits,Boolean(area))).total,Boolean(spell.attack&&critical)).damage;
             const pool=victim.companionKind==='eidolon'&&victim.masterCombatantId?victim.masterCombatantId:victim.id;
             if(!poolResults.has(pool)||poolResults.get(pool)!.total<total)poolResults.set(pool,{victim,parts,crit:critical,total});
             if(spell.persistentOnCrit&&spell.attack&&deg==='criticalSuccess')applyStrikeRiders(victim.id,caster.name,persistentConditions([spell.persistentOnCrit],false),[]);
             notes.push(victim.name+': '+degreeLabel(deg)+' ('+total+' damage)');
           }
-          for(const hit of poolResults.values())if(hit.parts.some(p=>p.amount>0))applyDamageToCombatant(hit.victim.id,hit.parts.reduce((sum,p)=>sum+p.amount,0),hit.parts[0]?.type??'force',hit.crit,spell.name,{parts:hit.parts,traits:spellDamageTraits(spell.traits,Boolean(area))});
+          for(const hit of poolResults.values())if(hit.parts.some(p=>p.amount>0))applyDamageToCombatant(hit.victim.id,hit.parts.reduce((sum,p)=>sum+p.amount,0),hit.parts[0]?.type??'force',hit.crit,spell.name,{parts:hit.parts,traits:spellDamageTraits(spell.traits,Boolean(area)),criticalHit:Boolean(spell.attack&&hit.crit)});
           enemyStepDelayRef.current=940;
           playSfx('hit');
           pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')||'No creatures affected.'});

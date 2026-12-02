@@ -99,3 +99,22 @@ for(const c of searchCreatures({maxLevel:4})){
  assert.ok(area.weaknesses.some(w=>w.type==='area-damage'&&w.value===weakness.value),c.name);
  assert.ok(area.total>=base.total,c.name);
 }
+
+
+import {getConstructArmor,resolveConstructArmor} from '../src/lib/constructArmor.mjs';
+import {getEnemyTypeKey} from '../src/lib/enemyIntel';
+const armorFixtures=[["Animated Broom",-1,2,15,13],["Animated Silverware Swarm",1,3,16,12],["Animated Armor",2,9,17,13],["Animated Statue",3,6,19,15]] as const;
+for(const [name,level,hardness,ac,brokenAc] of armorFixtures){
+ const e=published(name);
+ assert.equal(e.level,level);assert.equal(e.ac,ac);
+ const c={...e,currentHp:e.maxHp,tempHp:0};
+ assert.deepEqual(getConstructArmor(c),{hardness,acLoss:ac-brokenAc});
+ assert.equal(resolveConstructArmor(c,hardness,true).breaks,false);
+ assert.equal(resolveConstructArmor(c,hardness+1,true).ac,brokenAc);
+ assert.equal(resolveConstructArmor({...c,currentHp:Math.ceil(c.maxHp/2)+1},hardness+1).breaks,false);
+ assert.equal(resolveConstructArmor({...c,currentHp:Math.ceil(c.maxHp/2)},hardness+1).breaks,true);
+ assert.equal(resolveConstructArmor({...c,ac:ac+2},hardness+1,true).ac,brokenAc+2);
+ assert.equal(resolveConstructArmor({...c,constructArmorBroken:true,ac:brokenAc},hardness+1,true).damage,hardness+1);
+ assert.notEqual(getEnemyTypeKey(c as unknown as Combatant),getEnemyTypeKey({...c,constructArmorBroken:true} as unknown as Combatant));
+}
+assert.equal(getConstructArmor({referenceAbilities:enemy.referenceAbilities,rawRules:enemy.rawRules}),undefined);
