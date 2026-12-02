@@ -248,6 +248,7 @@ export interface ImportedFeat {
     | 'hunted_shot'
     | 'flurry_of_blows'
     | 'confident_finisher'
+    | 'unbalancing_finisher'
     | 'spellstrike'
     | 'elemental_blast'
     | 'exploit_vulnerability'
@@ -943,6 +944,7 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  nonlethal?:boolean;
 }
 
 export interface PendingHeroReroll {
