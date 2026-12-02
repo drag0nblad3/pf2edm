@@ -13,7 +13,8 @@ export function adoptedAccess(ancestry:string,heritage:string,level:number,selec
  const firstAncestry=selected.find(n=>lookupCompendiumFeat(n)?.c==='ancestry');
  const fromTraining=normalizeRulesName(firstAncestry??'')==='general training'&&matchesAncestryFeat(['human'],ancestry,heritage)&&normalizeRulesName(generalTrainingChoice??'')==='adopted ancestry';
  const direct=level>=3&&selected.some(n=>normalizeRulesName(n)==='adopted ancestry');
- return fromHeritage||fromTraining||direct?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:3,approvedNames}:undefined;
+ const cultural=level>=5&&assignAncestryFeats(selected,ancestry,heritage,level,lookupCompendiumFeat,{paragon:level>=3&&selected.some(n=>normalizeRulesName(n)==='ancestral paragon')}).assigned.some(a=>normalizeRulesName(a.feat.n)==='cultural adaptability');
+ return fromHeritage||fromTraining||direct||cultural?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:direct?3:5,approvedNames}:undefined;
 }
 
 /** Only enforce prerequisites that resolve entirely to named ancestry feats.
@@ -35,12 +36,13 @@ export function missingEarlierAncestryPrerequisites(feat:CompendiumFeat,seen:Rea
  * The existing general feat browser uses names; only known ancestry feats are handled here.
  * Complex prerequisites and repeatable choices still require GM review.
  */
-export function assignAncestryFeats(names:string[],ancestry:string,heritage:string,level:number,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat,options:{adopted?:AdoptedAccess;paragon?:boolean}={}){
+export function assignAncestryFeats(names:string[],ancestry:string,heritage:string,level:number,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat,options:{adopted?:AdoptedAccess;paragon?:boolean;culturalBonus?:string}={}){
  const slots=ancestryFeatSlots(level,options.paragon);
  const assigned:{name:string;slotLevel:number;feat:CompendiumFeat}[]=[];
  const rejected:string[]=[];
  const seen=new Set<string>();
  let lineage=false;
+ let culturalGrant:{name:string;slotLevel:number;feat:CompendiumFeat}|undefined;
  for(const name of names){
   const feat=lookup(name);if(feat?.c!=='ancestry')continue;
   const key=normalizeRulesName(feat.n);
@@ -56,8 +58,24 @@ export function assignAncestryFeats(names:string[],ancestry:string,heritage:stri
   }
   seen.add(key);lineage ||= isLineage;
   assigned.push({name,slotLevel,feat});
+  if(key==='cultural adaptability'&&options.culturalBonus&&adopted){
+   const bonus=lookup(options.culturalBonus);
+   if(bonus&&culturalBonusEligible(bonus,adopted,seen,lookup)){
+    culturalGrant={name:bonus.n,slotLevel,feat:bonus};seen.add(normalizeRulesName(bonus.n));
+   }
+  }
  }
- return {assigned,rejected,remaining:slots.length-assigned.length,slots};
+ return {assigned,rejected,remaining:slots.length-assigned.length,slots,culturalGrant};
+}
+
+export function culturalBonusEligible(feat:CompendiumFeat,adopted:AdoptedAccess,seen:ReadonlySet<string>,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat){
+ const key=normalizeRulesName(feat.n);
+ return feat.c==='ancestry'&&feat.l===1&&!feat.ra&&!seen.has(key)&&matchesAdoptedAncestryFeat(feat.t,adopted.name)&&!(/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d))&&!(feat.t.includes('orc')&&['tusks','tusks (orc)'].includes(key))&&adopted.approvedNames.some(n=>normalizeRulesName(n)===key)&&missingEarlierAncestryPrerequisites(feat,seen,lookup).length===0;
+}
+export function culturalBonusOptions(adopted:AdoptedAccess|undefined,selected:readonly string[]){
+ if(!adopted)return [];
+ const seen=new Set(selected.map(normalizeRulesName));
+ return listCompendiumFeats(f=>culturalBonusEligible(f,{...adopted,approvedNames:[f.n]},seen)).sort((a,b)=>a.n.localeCompare(b.n));
 }
 
 export function heritageGrantedFeats(ancestry:string,heritage:string):string[]{
