@@ -27,7 +27,7 @@ export function slamDownTripTraits(actor: Pick<Combatant,'heldWeaponHands'|'shie
 }
 export function exactingMapIncrement(degree: DegreeOfSuccess): number { return degree === 'failure' ? 0 : 1; }
 
-type HandActor = Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'weapons'>;
+type HandActor = Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'weapons'|'combatGrabHands'>;
 export function canDuelingParry(actor: HandActor): boolean {
   const held = actor.weapons.filter(w=>weaponHands(w)>0 && weaponHeld(actor,w));
   return held.length===1 && !held[0].isRanged && weaponHands(held[0])===1 &&
@@ -45,17 +45,27 @@ export function distractingFeintPenalty(conditions: Combatant['conditions']): nu
  */
 export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combatant,b:Combatant)=>number):Combatant[]{
   let changed=false;
+  const grabCounts=new Map<string,number>();
+  const grabValid=(unit:Combatant,c:Combatant['conditions'][number])=>{
+    const source=units.find(a=>a.id===c.sourceId);
+    return !unit.defeated&&!!source&&!source.defeated&&!source.conditions.some(k=>['Unconscious','Dying','Paralyzed'].includes(k.name))&&distance(source,unit)<=5;
+  };
+  for(const unit of units)for(const c of unit.conditions)if(c.combatGrab&&c.sourceId&&grabValid(unit,c))grabCounts.set(c.sourceId,(grabCounts.get(c.sourceId)??0)+1);
   const next=units.map(unit=>{
+    const count=grabCounts.get(unit.id)??0;
+    const handChanged=(unit.combatGrabHands??0)!==count;
+    const actor=handChanged?{...unit,combatGrabHands:count}:unit;
     const conditions=unit.conditions.filter(c=>{
-      if(c.name==='Dueling Parry') return canDuelingParry(unit) && !unit.defeated && !unit.conditions.some(k=>k.name==='Disarmed'&&(k.value??1)>=2);
+      if(c.combatGrab)return grabValid(unit,c);
+      if(c.name==='Dueling Parry') return canDuelingParry(actor) && !unit.defeated && !unit.conditions.some(k=>k.name==='Disarmed'&&(k.value??1)>=2);
       if(c.name==='Off-Guard'&&c.snaggingStrike){
         const source=units.find(a=>a.id===c.sourceId);
         return !!source&&!source.defeated&&distance(source,unit)<=5;
       }
       return true;
     });
-    if(conditions.length===unit.conditions.length)return unit;
-    changed=true;return {...unit,conditions};
+    if(conditions.length===unit.conditions.length&&!handChanged)return unit;
+    changed=true;return {...actor,conditions};
   });
   return changed?next:units;
 }
