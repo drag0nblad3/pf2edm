@@ -10,7 +10,8 @@ export function removeBleeding(conditions: ConditionInstance[]): ConditionInstan
 export function stabilizationDC(target: Combatant): number {
   const toughness = (target.feats ?? []).some(f => f.name.trim().toLowerCase() === 'toughness') ? 1 : 0;
   const stoutness = (target.feats ?? []).some(f => /mountain.s stoutness/i.test(f.name)) ? 1 : 0;
-  return 15 + getConditionValue(target, 'Dying') - toughness - stoutness;
+  const recoveryBase = toughness && stoutness ? 6 : toughness || stoutness ? 9 : 10;
+  return 5 + recoveryBase + getConditionValue(target, 'Dying');
 }
 export function stabilizePatient(target: Combatant, degree: DegreeOfSuccess): Combatant {
   const dying = getConditionValue(target, 'Dying');
