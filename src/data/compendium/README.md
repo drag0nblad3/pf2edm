@@ -13,3 +13,5 @@ The normalized projections are not authoritative for unsupported rules. Explicit
 Damage resolution targets Player Core Spring 2026 errata (https://paizo.com/pathfinder/faq): aggregate same-type damage, apply independent weaknesses once per effect, and assign broad resistance once to the most beneficial damage type. Unknown exception predicates remain manual. Persistent/splash riders and complex spell effects still need dedicated handlers.
 
 Persistent strike components now become independent conditions with critical scaling; all types tick and recover independently. Unsupported on-hit effects and spell persistent triggers are surfaced for manual adjudication. Unconditional name-matched Fast Healing is supported; regeneration and conditional healing remain manual.
+
+Enemy spellcasting imports embedded published prepared slots, spontaneous rank pools, explicit innate uses, and cantrip heightening. An explicit spell allowlist prevents generic spell descriptions from masquerading as fully executable rules. Focus spells, flexible casting, higher force barrage, ambiguous innate uses and other spells remain manual. No external service is contacted.

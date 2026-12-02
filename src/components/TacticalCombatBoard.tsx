@@ -115,6 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import {canCastEnemySpell,spendEnemySpell} from '../lib/enemySpellcasting';
 import { persistentConditions,persistentAmount,persistentLabel,recoverPersistent } from '../lib/persistentDamage';
 import { resolveDamage, immuneToCriticalDamage, rollImportedDamage, type DamagePart } from '../lib/damageResolution';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -5219,6 +5220,52 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (acted) return;
         }
       }
+      if(decision.type==='spell'&&decision.spellId&&decision.targetId){
+        const caster=activeCombatant,spell=caster.enemyCasting?.options.find(o=>o.id===decision.spellId),target=combatants.find(c=>c.id===decision.targetId);
+        if(spell&&target&&caster.enemyCasting&&canCastEnemySpell(caster.enemyCasting,spell,caster.actionsRemaining)){
+          const area=spell.area;
+          const cells=area?(area.shape==='burst'?getBurstCells(target.x,target.y,area.size,encounter,tileMap):area.shape==='cone'?getConeCells(caster.x,caster.y,target.x,target.y,area.size,encounter,tileMap):getLineCells(caster.x,caster.y,target.x,target.y,area.size,encounter,tileMap)):null;
+          const victims=cells?combatants.filter(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))):[target,...combatants.filter(c=>c.id!==target.id&&c.side==='pc'&&!c.defeated&&!hasCondition(c,'Dying')&&getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked).slice(0,spell.targetCount-1)];
+          spendActions(caster.id,spell.actions,spell.attack?1:0);
+          setCombatants(prev=>prev.map(c=>c.id===caster.id&&c.enemyCasting?{...c,enemyCasting:spendEnemySpell(c.enemyCasting,spell)}:c));
+          const base=spell.damage.map((d,i)=>({type:d.type,amount:Math.max(0,(rollImportedDamage(d.formula,rollDie)??0)*(spell.kind==='force'?spell.actions:1)+(i===0?spell.damageAdjustment??0:0))}));
+          const notes:string[]=[];
+          const poolResults=new Map<string,{victim:Combatant;parts:DamagePart[];crit:boolean;total:number}>();
+          for(const victim of victims){
+            let deg:DegreeOfSuccess='success';
+            if(spell.attack){
+              const visibility=getTargetVisibilityState(caster,victim,encounter,tileMap,lightSources,darknessZones);
+              if(visibility.flatCheckDC>0&&rollD20()<visibility.flatCheckDC){notes.push(victim.name+': flat check missed');continue;}
+              const nat=rollD20(),mod=(spell.attackBonus??0)+computeMAP(caster.attacksThisTurn,[])-statusPenalty(caster,'attack-spell')+statusBonus(caster,'attack');
+              deg=evaluateDegreeOfSuccess(nat,nat+mod,getEffectiveAC(victim,caster,combatants,tileMap,{ranged:true}).ac);
+            }else if(spell.save&&spell.dc!==undefined){
+              const nat=rollD20(),origin=area?.shape==='burst'?target:caster;
+              const cover=spell.save==='reflex'&&area?getAreaCoverBonus(victim,origin.x,origin.y,tileMap):0;
+              const fear=spell.kind==='fear';
+              deg=applySaveFeatures(victim,spell.save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(victim,spell.save)+cover+(fear?statusBonus(victim,'save-fear'):0),spell.dc),{fear});
+            }
+            if(spell.kind==='fear'||spell.kind==='slow'){
+              const name=spell.kind==='fear'?'Frightened':'Slowed';
+              const value=deg==='criticalSuccess'?0:spell.kind==='fear'?(deg==='criticalFailure'?3:deg==='failure'?2:1):deg==='criticalFailure'?2:1;
+              if(value)setCombatants(prev=>prev.map(c=>c.id===victim.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name,value,durationRounds:spell.kind==='slow'?(deg==='success'?1:10):undefined},c.hasBravery)}:c));
+              notes.push(victim.name+': '+degreeLabel(deg)+(value?' '+name+' '+value:''));continue;
+            }
+            const critical=spell.attack?deg==='criticalSuccess':deg==='criticalFailure';
+            const multiplier=spell.kind==='force'?1:spell.attack?(deg==='success'?1:deg==='criticalSuccess'?(immuneToCriticalDamage(victim)?1:2):0):deg==='criticalSuccess'?0:deg==='success'?0.5:deg==='criticalFailure'?2:1;
+            const parts=base.map(d=>({...d,amount:Math.floor(d.amount*multiplier)})),total=resolveDamage(victim,parts,spell.traits).total;
+            const pool=victim.companionKind==='eidolon'&&victim.masterCombatantId?victim.masterCombatantId:victim.id;
+            if(!poolResults.has(pool)||poolResults.get(pool)!.total<total)poolResults.set(pool,{victim,parts,crit:critical,total});
+            if(spell.persistentOnCrit&&spell.attack&&deg==='criticalSuccess')applyStrikeRiders(victim.id,caster.name,persistentConditions([spell.persistentOnCrit],false),[]);
+            notes.push(victim.name+': '+degreeLabel(deg)+' ('+total+' damage)');
+          }
+          for(const hit of poolResults.values())if(hit.parts.some(p=>p.amount>0))applyDamageToCombatant(hit.victim.id,hit.parts.reduce((sum,p)=>sum+p.amount,0),hit.parts[0]?.type??'force',hit.crit,spell.name,{parts:hit.parts,traits:spell.traits});
+          enemyStepDelayRef.current=940;
+          playSfx('hit');
+          pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')||'No creatures affected.'});
+          showResultBanner({actorName:caster.name,actionName:spell.name,headline:spell.name,detail:notes.join(' · ')||'No creatures affected.',tone:'hit'});
+          return;
+        }
+      }
       if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
         if (ab) {
@@ -7374,7 +7421,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 )}
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto space-y-1 border-t border-white/10 pt-1.5">
-                {dmMode&&activeCombatant?.side==='enemy'&&((activeCombatant.referenceAbilities?.length??0)>0||(activeCombatant.referenceSpells?.length??0)>0) && <details className="text-[11px] text-[#D1D5DB]"><summary className="cursor-pointer text-[#E5B85C]">Published enemy rules (GM reference)</summary>{activeCombatant.manualReview?.map((note,i)=><p key={i}>{note}</p>)}{activeCombatant.referenceAbilities?.map((a,i)=><div key={i} className="mt-1"><strong>{a.name} ({a.actions??a.action})</strong><p className="whitespace-pre-line">{a.text}</p></div>)}{activeCombatant.referenceSpells?.map((s,i)=><div key={i}>{s.name} · rank {s.rank??'?'}</div>)}</details>}
+                {dmMode&&activeCombatant?.side==='enemy'&&((activeCombatant.referenceAbilities?.length??0)>0||(activeCombatant.referenceSpells?.length??0)>0) && <details className="text-[11px] text-[#D1D5DB]"><summary className="cursor-pointer text-[#E5B85C]">Published enemy rules (GM reference)</summary>{activeCombatant.manualReview?.map((note,i)=><p key={i}>{note}</p>)}{activeCombatant.referenceAbilities?.map((a,i)=><div key={i} className="mt-1"><strong>{a.name} ({a.actions??a.action})</strong><p className="whitespace-pre-line">{a.text}</p></div>)}{activeCombatant.referenceSpells?.map((s,i)=><div key={i}>{s.name} · rank {s.rank??'?'}</div>)}{activeCombatant.enemyCasting?.options.map(o=><div key={o.id}>{o.name} (rank {o.rank}) · {o.resourceKey?(activeCombatant.enemyCasting?.remaining[o.resourceKey]??0)+' uses':'at will'}</div>)}{activeCombatant.enemyCasting?.manual.map((s,i)=><div key={'manual-'+i}>Manual: {s}</div>)}</details>}
                 {logs.slice(0, 8).map((l) => (
                   <div key={l.id} className="text-[11px] leading-snug text-[#D1D5DB]">
                     <span className="text-[#6B7280] font-mono">R{l.round}</span>{' '}

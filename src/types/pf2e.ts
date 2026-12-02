@@ -78,6 +78,7 @@ export interface CreatureSourceFields {
   referenceAbilities?:Array<{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}>;
   referenceSpells?:Array<{name:string;rank?:number;location?:string}>;
   fastHealing?:number;
+  enemyCasting?:import('../lib/enemySpellcasting').EnemyCastingState;
 }
 export interface WeaponAttack {
   damageComponents?:ImportedDamageComponent[];

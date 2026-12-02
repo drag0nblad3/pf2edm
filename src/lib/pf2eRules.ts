@@ -5,6 +5,8 @@ import {
   SkillKey,
 } from '../types/pf2e';
 
+import {scaleEnemyCasting} from './enemySpellcasting';
+
 export const ALL_SKILLS: Array<{ key: SkillKey; label: string; ability: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha' }> = [
   { key: 'acrobatics', label: 'Acrobatics', ability: 'dex' },
   { key: 'arcana', label: 'Arcana', ability: 'int' },
@@ -400,6 +402,7 @@ export function applySubtierTemplate(
       damageBonus: w.damageBonus + delta,
     })),
     abilities: scaledAbilities,
+    enemyCasting:scaleEnemyCasting(enemy.enemyCasting,delta),
     recallKnowledgeDC: nextRkDc,
   };
 }

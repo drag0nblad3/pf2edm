@@ -1,5 +1,6 @@
 import raw from '../data/compendium/creatures.json';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
+import {importEnemyCasting} from './enemySpellcasting';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord {
@@ -38,8 +39,9 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const weapons:WeaponAttack[]=c.strikes.map(w=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const fastHealing=c.abilities.flatMap(a=>{const m=/^fast healing\s+(\d+)$/i.exec(a.name.trim());return a.action==='passive'&&m&&!/\b(if|while|unless|only|except|deactivat|suppress|until)\b/i.test(a.text)?[Number(m[1])]:[];});
+ const enemyCasting=importEnemyCasting(c.rawRules,c.level);
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes,...(!c.strikes.length?['No automated Strike; use published actions manually.']:[])],
-  fastHealing:fastHealing.length?Math.max(...fastHealing):undefined,attributes:c.attributes,languages:c.languages,alternateSpeeds:c.alternateSpeeds,creatureSize:c.size,senses:c.senses,rawRules:c.rawRules,referenceAbilities:c.abilities,referenceSpells:c.spells,
+  enemyCasting,fastHealing:fastHealing.length?Math.max(...fastHealing):undefined,attributes:c.attributes,languages:c.languages,alternateSpeeds:c.alternateSpeeds,creatureSize:c.size,senses:c.senses,rawRules:c.rawRules,referenceAbilities:c.abilities,referenceSpells:c.spells,
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],

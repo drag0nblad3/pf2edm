@@ -11,6 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
+import {canCastEnemySpell} from './enemySpellcasting';
 import { mergePersistentCondition } from './persistentDamage';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
@@ -1336,6 +1337,7 @@ export function initializeEncounterWithExploration(
       referenceAbilities: enemy.referenceAbilities,
       referenceSpells: enemy.referenceSpells,
       fastHealing:enemy.fastHealing,
+      enemyCasting:enemy.enemyCasting?{...enemy.enemyCasting,remaining:{...enemy.enemyCasting.remaining}}:undefined,
       manualReview:enemy.manualReview,
       name: enemy.name,
       side: 'enemy',
@@ -1557,12 +1559,13 @@ export function initializeCombatants(
 }
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'spell' | 'end';
   targetId?: string;
   destX?: number;
   destY?: number;
   weapon?: WeaponAttack;
   abilityIndex?: number;
+  spellId?:string;
 }
 
 /**
@@ -1622,6 +1625,23 @@ export function decideEnemyAction(
     nearestPc.y,
     nearestPc.zFt
   );
+
+  // Cast from published resources, with restrained targeting (no searching the board for perfect AoE placement).
+  if(!hasCondition(enemy,'Grabbed')&&!hasCondition(enemy,'Confused')&&enemy.attacksThisTurn===0){
+    const options=(enemy.enemyCasting?.options??[]).filter(o=>canCastEnemySpell(enemy.enemyCasting,o,enemy.actionsRemaining));
+    const ordered=[...options].sort((a,b)=>Number(Boolean(b.resourceKey))-Number(Boolean(a.resourceKey))||b.rank-a.rank);
+    for(const spell of ordered){
+      const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=spell.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+      if(!target)continue;
+      if(spell.kind==='fear'&&hasCondition(target,'Frightened')||spell.kind==='slow'&&hasCondition(target,'Slowed'))continue;
+      if(spell.area){
+        const {shape,size}=spell.area;
+        const cells=shape==='burst'?getBurstCells(target.x,target.y,size,encounter,tileMap):shape==='cone'?getConeCells(enemy.x,enemy.y,target.x,target.y,size,encounter,tileMap):getLineCells(enemy.x,enemy.y,target.x,target.y,size,encounter,tileMap);
+        if(allCombatants.some(c=>c.side===enemy.side&&!c.defeated&&cells.has(tileKey(c.x,c.y))))continue;
+      }
+      return {type:'spell',spellId:spell.id,targetId:target.id};
+    }
+  }
 
   // Use special AoE / debuff ability if 2+ actions available and in range
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
