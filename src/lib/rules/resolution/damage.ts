@@ -29,7 +29,10 @@ export function rollWeaponDamage(input: WeaponDamageInput, roll: DieRoller) {
   return { baseDice, size, base, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
 }
 export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
-  return Math.floor(Math.max(0, amount) * multiplier);
+  if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError('Invalid damage amount');
+  if (amount === 0 || multiplier === 0) return 0;
+  // Player Core: halving one point of damage still deals one point.
+  return Math.max(1, Math.floor(amount * multiplier));
 }
 export function basicSaveMultiplier(degree: 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess'): 0 | 0.5 | 1 | 2 {
   return degree === 'criticalFailure' ? 2 : degree === 'failure' ? 1 : degree === 'success' ? 0.5 : 0;
@@ -60,6 +63,9 @@ export interface ValuedDefense extends DamageDefense {
 export interface DamageEffect {
   components: readonly DamageComponent[];
   tags?: readonly string[];
+  /** Explicit GM/rule authorization: an otherwise non-damaging contact may
+   * trigger the named weakness. The damage type is an adjudicated input. */
+  contactWeaknesses?: readonly { defenseId: string; damageType: string; tags?: readonly string[] }[];
 }
 export interface DamageDefenses {
   immunities?: readonly DamageDefense[];
@@ -78,7 +84,35 @@ function valueFor(defense: ValuedDefense, options: Set<string>): number {
   return defense.value * (defense.doubleIf?.length && defense.doubleIf.every(t => options.has(t)) ? 2 : 1);
 }
 interface Bucket { type: string; amount: number; parts: { amount: number; options: Set<string> }[] }
-interface DefenseApplication { id: string; type: string; amount: number }
+export interface DefenseApplication { id: string; type: string; amount: number }
+export interface ResistanceChoice { id: string; type: string; amount: number }
+
+/** Combine only effects whose specific rule explicitly combines damage before
+ * IWR (e.g. qualifying Hunted Shot). Preserve local source traits, so a
+ * magical component never confers magical status to another component. */
+export function combineDamageEffects(effects: readonly DamageEffect[]): DamageEffect {
+  return {
+    components: effects.flatMap(effect => effect.components.map(part => ({
+      ...part, tags: [...new Set([...(effect.tags ?? []), ...(part.tags ?? [])])],
+    }))),
+    contactWeaknesses: effects.flatMap(effect => (effect.contactWeaknesses ?? []).map(contact => ({
+      ...contact, tags: [...new Set([...(effect.tags ?? []), ...(contact.tags ?? [])])],
+    }))),
+  };
+}
+
+/** Apply an attack's critical multiplier to non-splash, non-persistent rolled
+ * damage, including precision. The caller supplies crit-only riders AFTER this
+ * step and separates independent effects. Persistent damage from a critical
+ * hit may be doubled if the action specifies it; use explicit scaleDamage. */
+export function scaleStrikeComponents(components: readonly DamageComponent[],
+  critical: boolean, criticalImmune = false): DamageComponent[] {
+  return components.map(part => ({
+    ...part, amount: scaleDamage(part.amount,
+      critical && !criticalImmune && part.category !== 'splash' && part.category !== 'persistent' ? 2 : 1),
+  }));
+}
+
 
 /** Spring 2026 Player Core p408: one application per weakness/resistance per
  * effect, multiple distinct weaknesses stack, at most one resistance per type.
@@ -86,7 +120,8 @@ interface DefenseApplication { id: string; type: string; amount: number }
  * Explicit weakness destination can resolve ambiguous multi-type effects.
  */
 export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
-  weaknessDestinations: Readonly<Record<string, string>> = {}) {
+  weaknessDestinations: Readonly<Record<string, string>> = {},
+  resistanceDestinations: Readonly<Record<string, string>> = {}) {
   const all = [...(defenses.immunities ?? []), ...(defenses.weaknesses ?? []), ...(defenses.resistances ?? [])];
   if (new Set(all.map(d => d.id)).size !== all.length) throw new Error('Duplicate defense IDs');
   for (const defense of [...(defenses.weaknesses ?? []), ...(defenses.resistances ?? [])]) {
@@ -105,17 +140,39 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     }
     return { source: component.source, type: component.type, amount: component.amount, immune };
   });
-  const groups = Array.from(buckets.values());
+  const contacts = new Map<string, { type: string; options: Set<string> }>();
+  for (const contact of effect.contactWeaknesses ?? []) {
+    if (contacts.has(contact.defenseId)) throw new Error('Duplicate contact weakness: ' + contact.defenseId);
+    const defense = (defenses.weaknesses ?? []).find(d => d.id === contact.defenseId);
+    if (!defense) throw new Error('Unknown contact weakness: ' + contact.defenseId);
+    const options = tokens({ source: contact.defenseId, type: contact.damageType, amount: 0, tags: contact.tags }, effect);
+    if (!matches(defense, options)) throw new Error('Inapplicable contact weakness: ' + contact.defenseId);
+    if (!(defenses.immunities ?? []).some(d => matches(d, options))) contacts.set(defense.id, { type: contact.damageType, options });
+  }
   const weaknesses: DefenseApplication[] = [];
+  const weaknessChoices: { id: string; types: string[]; chosen: string; explicit: boolean }[] = [];
   for (const defense of defenses.weaknesses ?? []) {
-    const candidates = groups.map(bucket => ({ bucket,
+    const candidates = Array.from(buckets.values()).map(bucket => ({ bucket,
       parts: bucket.parts.filter(p => matches(defense, p.options)) })).filter(c => c.parts.length);
+    // A contact authorization does not trigger the same weakness twice.
+    const contact = contacts.get(defense.id);
+    if (!candidates.length && contact) {
+      const bucket = buckets.get(contact.type) ?? { type: contact.type, amount: 0, parts: [] };
+      const amount = valueFor(defense, contact.options);
+      bucket.amount += amount;
+      bucket.parts.push({ amount, options: contact.options });
+      buckets.set(bucket.type, bucket);
+      weaknesses.push({ id: defense.id, type: bucket.type, amount });
+      continue;
+    }
     if (!candidates.length) continue;
     const chosen = weaknessDestinations[defense.id];
     const candidate = chosen === undefined ? candidates[0] : candidates.find(c => c.bucket.type === chosen);
     if (!candidate) throw new Error('Invalid weakness destination: ' + defense.id);
     const part = candidate.parts.reduce((best, p) => valueFor(defense, p.options) > valueFor(defense, best.options) ? p : best);
     const amount = valueFor(defense, part.options);
+    if (candidates.length > 1) weaknessChoices.push({ id: defense.id, types: candidates.map(c => c.bucket.type),
+      chosen: candidate.bucket.type, explicit: chosen !== undefined });
     candidate.bucket.amount += amount;
     candidate.bucket.parts.push({ amount, options: part.options });
     weaknesses.push({ id: defense.id, type: candidate.bucket.type, amount });
@@ -123,7 +180,24 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   // Find the best assignment of resistance entries to damage types. Broad
   // resistances may choose a type; no type gets two entries. Use memoized
   // search over type index and assigned resistance IDs, typically very small.
+  const groups = Array.from(buckets.values());
   const resistances = defenses.resistances ?? [];
+  const choices: ResistanceChoice[] = [];
+  const reductions = groups.map(bucket => resistances.map(defense => {
+    const eligible = bucket.parts.filter(p => matches(defense, p.options));
+    const eligibleAmount = eligible.reduce((total, p) => total + p.amount, 0);
+    const doubleAmount = eligible.filter(p => valueFor(defense, p.options) > defense.value)
+      .reduce((total, p) => total + p.amount, 0);
+    const amount = Math.min(eligibleAmount, defense.value + Math.min(defense.value, doubleAmount));
+    if (amount > 0) choices.push({ id: defense.id, type: bucket.type, amount });
+    return amount;
+  }));
+  const reservedTypes = new Map<string, string>();
+  for (const [id, type] of Object.entries(resistanceDestinations)) {
+    if (!choices.some(c => c.id === id && c.type === type)) throw new Error('Invalid resistance destination: ' + id);
+    if (reservedTypes.has(type)) throw new Error('Multiple resistances assigned to ' + type);
+    reservedTypes.set(type, id);
+  }
   const memo = new Map<string, { amount: number; applications: DefenseApplication[] }>();
   function best(index: number, used: bigint): { amount: number; applications: DefenseApplication[] } {
     if (index === groups.length) return { amount: 0, applications: [] };
@@ -131,17 +205,15 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     const cached = memo.get(key);
     if (cached) return cached;
     const bucket = groups[index];
-    let result = best(index + 1, used);
+    const reserved = reservedTypes.get(bucket.type);
+    let result = reserved === undefined ? best(index + 1, used) : { amount: -Infinity, applications: [] as DefenseApplication[] };
     resistances.forEach((defense, i) => {
       const bit = 1n << BigInt(i);
       if ((used & bit) !== 0n) return;
-      const eligible = bucket.parts.filter(p => matches(defense, p.options));
-      if (!eligible.length) return;
-      // Conditional double resistance is limited to eligible damage; the
-      // base value can cover all matching components of this type.
-      const eligibleAmount = eligible.reduce((total, p) => total + p.amount, 0);
-      const doubleAmount = eligible.filter(p => valueFor(defense, p.options) > defense.value).reduce((total, p) => total + p.amount, 0);
-      const reduction = Math.min(eligibleAmount, defense.value + Math.min(defense.value, doubleAmount));
+      if (reserved !== undefined && reserved !== defense.id) return;
+      const destination = resistanceDestinations[defense.id];
+      if (destination !== undefined && destination !== bucket.type) return;
+      const reduction = reductions[index][i];
       if (!reduction) return;
       const rest = best(index + 1, used | bit);
       if (reduction + rest.amount > result.amount) result = { amount: reduction + rest.amount,
@@ -153,10 +225,11 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   const selected = best(0, 0n).applications;
   const byType = groups.map(bucket => ({ type: bucket.type, beforeResistance: bucket.amount,
     final: bucket.amount - (selected.find(r => r.type === bucket.type)?.amount ?? 0) }));
-  return { immunityTrace, weaknesses, resistances: selected, byType, total: byType.reduce((a, b) => a + b.final, 0) };
+  return { immunityTrace, weaknesses, weaknessChoices, resistanceChoices: choices, resistances: selected, byType, total: byType.reduce((a, b) => a + b.final, 0) };
 }
 /** No dying or condition mutation: D/A own those state transitions. */
 export function absorbTemporaryHP(damage: number, hp: number, temporaryHP: number) {
+  if (![damage, hp, temporaryHP].every(n => Number.isSafeInteger(n) && n >= 0)) throw new RangeError('Invalid HP/damage');
   const absorbed = Math.min(damage, temporaryHP);
   const hpDamage = damage - absorbed;
   return { absorbed, hpDamage, hpLost: Math.min(hp, hpDamage), hp: Math.max(0, hp - hpDamage), temporaryHP: temporaryHP - absorbed };
