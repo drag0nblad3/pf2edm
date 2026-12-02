@@ -207,6 +207,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   const d = ensureDailyResources({ ...pc, daily });
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);
+  d.innateUsed={};
   return d;
 }
 

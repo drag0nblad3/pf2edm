@@ -318,7 +318,7 @@ export function resolveSpellEntry(
       actions: cached.actions ?? 2,
       tradition: isFocus ? 'focus' : isInnate ? 'innate' : tradition,
       isFocus,
-      isCantrip: rank === 0 && !isFocus,
+      isCantrip: rank === 0,
       isInnate,
       targetType: cached.targetType ?? 'singleEnemy',
       rangeFt: cached.rangeFt ?? 30,
@@ -344,7 +344,7 @@ export function resolveSpellEntry(
     rank: isFocus ? effRank : rank,
     tradition: isFocus ? ('focus' as const) : isInnate ? ('innate' as const) : tradition,
     isFocus,
-    isCantrip: rank === 0 && !isFocus,
+    isCantrip: rank === 0,
     isInnate,
     ruleStatus: 'automated' as const,
   };
@@ -407,7 +407,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
   }
   if (norm === 'guidance') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
   }
 
   // Ranked & Focus Spells
@@ -427,7 +427,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
   }
   if (norm === 'bless') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
+    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Turns the target weapon into a +1 striking weapon. Adjudicate weapon changes manually.' };

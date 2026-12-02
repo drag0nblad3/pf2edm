@@ -226,7 +226,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
 /** Largest status bonus to attack rolls / damage (Bless, Courageous Anthem). */
 export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
   let b = 0;
-  if (tag === 'attack' && hasCondition(c, 'Blessed')) b = Math.max(b, 1);
+  if (tag === 'attack' && (hasCondition(c, 'Blessed')||hasCondition(c,'Bless Aura'))) b = Math.max(b, 1);
   if (tag!=='save-fear'&&hasCondition(c, 'Courageous')) b = Math.max(b, 1);
   return b;
 }
@@ -651,7 +651,7 @@ export function getEffectiveAttackBonus(
   if (weapon.isRanged && weapon.rangeIncrementFt && target) {
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
     const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0) {
+    if (increments > 0 && !opts?.ignoreCircumstancePenalties) {
       const rangePen = increments * 2;
       bonus -= rangePen;
       breakdown.push(`-${rangePen} Range`);
