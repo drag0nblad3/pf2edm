@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
 import { resolveCheck, resolveFlatCheck, multipleAttackPenalty, checkDistribution, applyDegreeAdjustments, dieRollerFromRandom } from '../src/lib/rules/resolution/checks';
-import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock } from '../src/lib/rules/resolution/damage';
+import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents, scaleDamageRoll, resolveShieldBlock, maximumResistanceAssignment, groupSharedPoolDamage, splitDamageTransfer } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
   { source: 'shield', type: 'circumstance', value: 2 },
   { source: 'cover', type: 'circumstance', value: 4 },
@@ -204,4 +204,53 @@ assert.equal(resolveShieldBlock({ blockableDamage: 12, hardness: 5 }).shieldHP, 
 assert.equal(resolveShieldBlock({ blockableDamage: 12, hardness: 5, extraPrevention: 5, shield: steel }).creatureDamage, 2);
 assert.throws(() => resolveShieldBlock({ blockableDamage: 0, hardness: 5, shield: steel }));
 assert.throws(() => resolveShieldBlock({ blockableDamage: 8, hardness: 5, shield: { hp: 10, brokenThreshold: 10 } }));
+// Compare polynomial assignment against a brute-force independent oracle.
+function brute(weights: number[][], row = 0, used = new Set<number>()): number {
+  if (row === weights.length) return 0;
+  let best = brute(weights, row + 1, used);
+  weights[row].forEach((w,col) => {
+    if (!used.has(col) && w > 0) {
+      const next = new Set(used); next.add(col);
+      best = Math.max(best, w + brute(weights, row + 1, next));
+    }
+  });
+  return best;
+}
+let seed = 731;
+function nextInt(n: number) { seed = (Math.imul(seed,1664525)+1013904223) >>> 0; return seed % n; }
+for (let n = 1; n <= 5; n++) for (let m = 0; m <= 5; m++) for (let k = 0; k < 15; k++) {
+  const weights = Array.from({length:n}, () => Array.from({length:m}, () => nextInt(12)));
+  const selected = maximumResistanceAssignment(weights);
+  assert.equal(selected.reduce((a,b) => a+b.amount,0), brute(weights));
+  assert.equal(new Set(selected.map(x => x.row)).size,selected.length);
+  assert.equal(new Set(selected.map(x => x.col)).size,selected.length);
+}
+assert.equal(maximumResistanceAssignment([[8,7],[7,0]]).reduce((n,x) => n+x.amount,0),14);
+const large = Array.from({length:32},(_,i) => Array.from({length:80},(_,j) => i === j ? 100 : 1));
+assert.equal(maximumResistanceAssignment(large).reduce((n,x) => n+x.amount,0),3200);
+assert.deepEqual(maximumResistanceAssignment([]),[]);
+assert.deepEqual(maximumResistanceAssignment([[]]),[]);
+assert.throws(() => maximumResistanceAssignment([[1],[]]));
+assert.deepEqual(current.accounting,{ incoming:21, immunityPrevented:3, weaknessAdded:12, resistancePrevented:5,total:25 });
+const mixedResistance = mitigateDamage({ components:[
+  {source:'mundane',type:'slashing',amount:3,tags:['non-magical']},
+  {source:'magical',type:'slashing',amount:9,tags:['magical']},
+]}, { resistances:[{id:'double',require:['physical'],value:5,doubleIf:['non-magical']}] });
+assert.equal(mixedResistance.total,4);
+assert.equal(mixedResistance.resistanceTrace[0].applied?.amount,8);
+const shared = [
+  {id:'a',effectId:'cast1',targetId:'summoner',poolId:'link',amount:8},
+  {id:'b',effectId:'cast1',targetId:'eidolon',poolId:'link',amount:14},
+  {id:'c',effectId:'cast2',targetId:'summoner',poolId:'link',amount:5},
+  {id:'d',effectId:'cast1',targetId:'ally',poolId:'ally',amount:12},
+];
+const grouped = groupSharedPoolDamage(shared);
+assert.deepEqual(grouped.map(g => [g.poolId,g.effectId,g.amount,g.chosenId]),
+  [['link','cast1',14,'b'],['link','cast2',5,'c'],['ally','cast1',12,'d']]);
+assert.equal(grouped[0].trace[0].applied,false);
+assert.equal(absorbTemporaryHP(grouped[0].amount,30,4).hp,20);
+assert.throws(() => groupSharedPoolDamage([shared[0],shared[0]]));
+assert.throws(() => groupSharedPoolDamage([shared[0],{...shared[0],id:'new'}]));
+assert.deepEqual(splitDamageTransfer(10,4),{ original:10,retained:6,transferred:4 });
+assert.throws(() => splitDamageTransfer(3,4));
 console.log('Rules Agent C numerical regression tests passed.');

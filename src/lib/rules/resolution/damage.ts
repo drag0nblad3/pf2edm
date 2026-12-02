@@ -35,7 +35,7 @@ export function rollWeaponDamage(input: WeaponDamageInput, roll: DieRoller) {
   return { baseDice, size, base, modifiers, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
 }
 export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
-  if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError('Invalid damage amount');
+  if (!Number.isSafeInteger(amount) || amount < 0 || ![0, 0.5, 1, 2].includes(multiplier)) throw new RangeError('Invalid damage scaling');
   if (amount === 0 || multiplier === 0) return 0;
   // Player Core: halving one point of damage still deals one point.
   return Math.max(1, Math.floor(amount * multiplier));
@@ -146,7 +146,8 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
       bucket.parts.push({ amount: component.amount, options });
       buckets.set(component.type, bucket);
     }
-    return { source: component.source, type: component.type, amount: component.amount, immune };
+    return { source: component.source, type: component.type, amount: component.amount, immune,
+      prevented: immune.length ? component.amount : 0 };
   });
   // Freeze the triggering damage parts before adding weakness damage. A
   // weakness cannot recursively create a trigger for another weakness.
@@ -197,9 +198,8 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     candidate.bucket.parts.push({ amount, options: part.options });
     weaknesses.push({ id: defense.id, type: candidate.bucket.type, amount });
   }
-  // Find the best assignment of resistance entries to damage types. Broad
-  // resistances may choose a type; no type gets two entries. Use memoized
-  // search over type index and assigned resistance IDs, typically very small.
+  // Find a maximum-weight one-to-one assignment in polynomial time.
+  // Broad defenses can choose a type; no type gets two resistances.
   const groups = Array.from(buckets.values());
   const resistances = defenses.resistances ?? [];
   const choices: ResistanceChoice[] = [];
@@ -218,34 +218,35 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     if (reservedTypes.has(type)) throw new Error('Multiple resistances assigned to ' + type);
     reservedTypes.set(type, id);
   }
-  const memo = new Map<string, { amount: number; applications: DefenseApplication[] }>();
-  function best(index: number, used: bigint): { amount: number; applications: DefenseApplication[] } {
-    if (index === groups.length) return { amount: 0, applications: [] };
-    const key = index + ':' + used;
-    const cached = memo.get(key);
-    if (cached) return cached;
-    const bucket = groups[index];
-    const reserved = reservedTypes.get(bucket.type);
-    let result = reserved === undefined ? best(index + 1, used) : { amount: -Infinity, applications: [] as DefenseApplication[] };
-    resistances.forEach((defense, i) => {
-      const bit = 1n << BigInt(i);
-      if ((used & bit) !== 0n) return;
-      if (reserved !== undefined && reserved !== defense.id) return;
-      const destination = resistanceDestinations[defense.id];
-      if (destination !== undefined && destination !== bucket.type) return;
-      const reduction = reductions[index][i];
-      if (!reduction) return;
-      const rest = best(index + 1, used | bit);
-      if (reduction + rest.amount > result.amount) result = { amount: reduction + rest.amount,
-        applications: [{ id: defense.id, type: bucket.type, amount: reduction }, ...rest.applications] };
-    });
-    memo.set(key, result);
-    return result;
+  const selected: DefenseApplication[] = [];
+  const freeRows = groups.map((_, i) => i).filter(i => !reservedTypes.has(groups[i].type));
+  const freeCols = resistances.map((_, i) => i).filter(i => !Object.prototype.hasOwnProperty.call(resistanceDestinations, resistances[i].id));
+  for (const [type, id] of reservedTypes) {
+    const row = groups.findIndex(g => g.type === type);
+    const col = resistances.findIndex(r => r.id === id);
+    selected.push({ id, type, amount: reductions[row][col] });
   }
-  const selected = best(0, 0n).applications;
+  const optimal = maximumResistanceAssignment(freeRows.map(row => freeCols.map(col => reductions[row][col])));
+  optimal.forEach(({ row, col }) => {
+    const i = freeRows[row], j = freeCols[col];
+    selected.push({ id: resistances[j].id, type: groups[i].type, amount: reductions[i][j] });
+  });
+  selected.sort((a,b) => groups.findIndex(g => g.type === a.type) - groups.findIndex(g => g.type === b.type));
   const byType = groups.map(bucket => ({ type: bucket.type, beforeResistance: bucket.amount,
     final: bucket.amount - (selected.find(r => r.type === bucket.type)?.amount ?? 0) }));
-  return { immunityTrace, weaknesses, weaknessChoices, resistanceChoices: choices, resistances: selected, byType, total: byType.reduce((a, b) => a + b.final, 0) };
+  const incoming = effect.components.reduce((n,p) => n + p.amount,0);
+  const immunityPrevented = immunityTrace.reduce((n,p) => n + p.prevented,0);
+  const weaknessAdded = weaknesses.reduce((n,p) => n + p.amount,0);
+  const resistancePrevented = selected.reduce((n,p) => n + p.amount,0);
+  const total = byType.reduce((a,b) => a + b.final,0);
+  const resistanceTrace = resistances.map(defense => {
+    const candidates = choices.filter(c => c.id === defense.id);
+    const applied = selected.find(c => c.id === defense.id);
+    return { id: defense.id, candidates, applied: applied ?? null,
+      reason: applied ? 'applied' : candidates.length ? 'not-selected' : 'no-matching-positive-damage' };
+  });
+  return { immunityTrace, weaknesses, weaknessChoices, resistanceChoices: choices, resistances: selected, resistanceTrace,
+    byType, total, accounting: { incoming, immunityPrevented, weaknessAdded, resistancePrevented, total } };
 }
 /** No dying or condition mutation: D/A own those state transitions. */
 export function absorbTemporaryHP(damage: number, hp: number, temporaryHP: number) {
@@ -328,4 +329,103 @@ export function resolveShieldBlock(input: ShieldBlockInput) {
     shieldHPLost: input.shield ? input.shield.hp - shieldHP! : 0,
     broken: input.shield !== undefined && shieldHP! <= input.shield.brokenThreshold,
     destroyed: shieldHP === 0 };
+}
+
+
+/** Maximum-weight bipartite matching of damage buckets (rows) and defenses
+ * (columns), with zero-weight dummy columns for unassigned rows. Hungarian
+ * augmenting-path algorithm, O(rows² * (columns + rows)), no exponential
+ * subset enumeration. Input order breaks ties deterministically; zero
+ * assignments are omitted. Exported for independent oracle testing. */
+export function maximumResistanceAssignment(weights: readonly (readonly number[])[]) {
+  const n = weights.length;
+  if (!n) return [];
+  const realCols = weights[0].length;
+  if (!weights.every(row => row.length === realCols &&
+    row.every(w => Number.isSafeInteger(w) && w >= 0 && w <= Number.MAX_SAFE_INTEGER / (n + 1)))) {
+    throw new RangeError('Invalid resistance assignment weights');
+  }
+  if (!realCols) return [];
+  const m = realCols + n;
+  const u = Array(n + 1).fill(0) as number[];
+  const v = Array(m + 1).fill(0) as number[];
+  const p = Array(m + 1).fill(0) as number[];
+  const way = Array(m + 1).fill(0) as number[];
+  for (let i = 1; i <= n; i++) {
+    p[0] = i;
+    let j0 = 0;
+    const minv = Array(m + 1).fill(Infinity) as number[];
+    const used = Array(m + 1).fill(false) as boolean[];
+    do {
+      used[j0] = true;
+      const i0 = p[j0];
+      let delta = Infinity, j1 = 0;
+      for (let j = 1; j <= m; j++) if (!used[j]) {
+        const cost = j <= realCols ? -weights[i0 - 1][j - 1] : 0;
+        const cur = cost - u[i0] - v[j];
+        if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+        if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+      }
+      for (let j = 0; j <= m; j++) {
+        if (used[j]) { u[p[j]] += delta; v[j] -= delta; }
+        else minv[j] -= delta;
+      }
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do {
+      const j1 = way[j0];
+      p[j0] = p[j1];
+      j0 = j1;
+    } while (j0 !== 0);
+  }
+  const result: { row: number; col: number; amount: number }[] = [];
+  for (let j = 1; j <= realCols; j++) {
+    const row = p[j] - 1, col = j - 1;
+    if (row >= 0 && weights[row][col] > 0) result.push({ row, col, amount: weights[row][col] });
+  }
+  return result.sort((a,b) => a.row - b.row);
+}
+
+export interface PoolDamageCandidate {
+  /** Unique resolution ID, not the spell's compendium identifier. */
+  id: string;
+  /** The same effect occurrence across targets, not across repeated casts. */
+  effectId: string;
+  targetId: string;
+  poolId: string;
+  /** Damage after target-specific mitigation and reactions, before shared HP. */
+  amount: number;
+}
+
+/** Summoner/eidolon or other explicitly shared pool: group the SAME effect,
+ * keep the greater amount once. Separate effects stay separate. D/H own
+ * entity linkage, transaction idempotency and HP mutation. Stable input order
+ * resolves equal amounts for provenance only. */
+export function groupSharedPoolDamage(candidates: readonly PoolDamageCandidate[]) {
+  const ids = new Set<string>();
+  const pools = new Map<string, Map<string, PoolDamageCandidate[]>>();
+  for (const candidate of candidates) {
+    if (![candidate.id,candidate.effectId,candidate.targetId,candidate.poolId].every(s => typeof s === 'string' && s.length > 0)
+      || ids.has(candidate.id) || !Number.isSafeInteger(candidate.amount) || candidate.amount < 0) throw new Error('Invalid or duplicate pool damage candidate');
+    ids.add(candidate.id);
+    const effects = pools.get(candidate.poolId) ?? new Map<string, PoolDamageCandidate[]>();
+    const group = effects.get(candidate.effectId) ?? [];
+    if (group.some(c => c.targetId === candidate.targetId)) throw new Error('Resolve all components for one target before grouping');
+    group.push(candidate);
+    effects.set(candidate.effectId,group);
+    pools.set(candidate.poolId,effects);
+  }
+  return [...pools.entries()].flatMap(([poolId,effects]) => [...effects.entries()].map(([effectId,group]) => {
+    const chosen = group.reduce((best,c) => c.amount > best.amount ? c : best);
+    return { poolId, effectId, amount: chosen.amount, chosenId: chosen.id,
+      trace: group.map(c => ({ ...c, applied: c.id === chosen.id })) };
+  }));
+}
+
+/** Split approved damage, without re-running IWR or implicitly copying it.
+ * Specific feature defines how much transfers and which defenses apply;
+ * do not use for effects that create independent damage instead. */
+export function splitDamageTransfer(amount: number, transferred: number) {
+  if (![amount,transferred].every(n => Number.isSafeInteger(n) && n >= 0) || transferred > amount) throw new RangeError('Invalid damage transfer');
+  return { original: amount, retained: amount - transferred, transferred };
 }
