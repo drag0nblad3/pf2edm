@@ -2410,7 +2410,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (activeActionsRemaining < cost) return;
 
-    if (spell.isFocus && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
+    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
@@ -2569,7 +2569,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
 
     // Spend Slot or Focus Point
-    if (spell.isFocus) {
+    if (spell.isFocus && !spell.isCantrip) {
       if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
       setCombatants((prev) =>
         prev.map((c) =>
@@ -2623,9 +2623,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       )
     );
     // Casting a spell (manipulate) provokes Reactive Strike.
-    triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
+    const manipulates = !spell.traits || spell.traits.includes('manipulate');
+    if (manipulates) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
     // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
-    if (hasCondition(activeCombatant, 'Grabbed')) {
+    if (manipulates && hasCondition(activeCombatant, 'Grabbed')) {
       const flat = rollD20();
       if (flat < 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Grabbed: flat check ${flat} vs DC 5 failed, so the spell is lost.` });
@@ -2956,7 +2957,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
         ? chosenTarget
         : combatants.find((c) => c.side === 'enemy' && !c.defeated);
-    const originTile = chosenTile ?? (primaryTarget ? { x: primaryTarget.x, y: primaryTarget.y } : null);
+    const originTile = spell.targetType === 'emanation' ? { x: activeCombatant.x, y: activeCombatant.y } : chosenTile ?? (primaryTarget ? { x: primaryTarget.x, y: primaryTarget.y } : null);
     if (!originTile) return;
 
     let targets: Combatant[] = primaryTarget ? [primaryTarget] : [];
@@ -3222,10 +3223,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (spell.conditionApplied) {
-        const shouldApply =
-          deg === 'failure' ||
-          deg === 'criticalFailure' ||
-          (deg === 'success' && spell.conditionApplied.onSuccess);
+        const shouldApply = spell.conditionApplied.criticalFailureOnly
+          ? deg === 'criticalFailure'
+          : deg === 'failure' || deg === 'criticalFailure' || (deg === 'success' && spell.conditionApplied.onSuccess);
         if (shouldApply) {
           // Use the spell's own values; only Fear (1/2/3) scales by degree here.
           const val =

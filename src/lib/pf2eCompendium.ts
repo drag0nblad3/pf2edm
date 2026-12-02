@@ -303,6 +303,20 @@ export function resolveSpellEntry(
   isFocus = false,
   isInnate = false
 ): SpellEntry {
+  const hit = lookupCompendiumSpell(rawName);
+  const cantrip = rank === 0 || Boolean(hit?.t.includes('cantrip'));
+  const spell = resolveSpellEntryInternal(rawName, cantrip ? 0 : rank, tradition, casterLevel, isFocus, isInnate);
+  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src } : {}) };
+}
+
+function resolveSpellEntryInternal(
+  rawName: string,
+  rank: number,
+  tradition: SpellEntry['tradition'],
+  casterLevel: number,
+  isFocus = false,
+  isInnate = false
+): SpellEntry {
   const norm = rawName.trim().toLowerCase();
   const cantripRank = Math.max(1, Math.ceil(casterLevel / 2));
   const effRank = rank === 0 ? cantripRank : rank;
@@ -386,16 +400,16 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'cold', description: `Basic Fortitude save dealing ${effRank + 1}d4 cold damage (weakness triggers on crit fail).` };
   }
   if (norm === 'caustic blast' || norm === 'acid splash') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${effRank}d8`, damageType: 'acid', description: `5-ft acid burst dealing ${effRank}d8 acid damage (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${Math.ceil(effRank / 2)}d8`, damageType: 'acid', description: `5-ft acid burst dealing ${Math.ceil(effRank / 2)}d8 acid damage (basic Reflex).` };
   }
   if (norm === 'void warp' || norm === 'chill touch') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', description: `Basic Fortitude save dealing ${effRank + 1}d4 void damage (Enfeebled 1 on crit fail).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', conditionApplied: { name: 'Enfeebled', value: 1, durationRounds: 1, expiresAt: 'start', criticalFailureOnly: true }, description: `Basic Fortitude save dealing ${effRank + 1}d4 void damage (Enfeebled 1 on crit fail).` };
   }
   if (norm === 'vitality lash' || norm === 'disrupt undead') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d6`, damageType: 'vitality', description: `Basic Fortitude save dealing ${effRank + 1}d6 vitality damage to undead/void creatures.` };
   }
   if (norm === 'daze') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1 }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, criticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
   if (norm === 'shield') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
@@ -442,7 +456,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 60, areaRadiusFt: 60, saveType: 'reflex', damageFormula: `${effRank * 2 + 2}d6`, damageType: 'cold', description: `60-ft cone of bitter cold dealing ${effRank * 2 + 2}d6 cold damage (basic Reflex).` };
   }
   if (norm === 'noise blast' || norm === 'sound burst') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${effRank + 1}d10`, damageType: 'sonic', description: `10-ft burst dealing ${effRank + 1}d10 sonic damage (basic Fortitude).` };
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${Math.max(2, effRank)}d10`, damageType: 'sonic', description: `10-ft burst dealing ${Math.max(2, effRank)}d10 sonic damage (basic Fortitude).` };
   }
   if (norm === 'thunderstrike') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12+${effRank}d4`, damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
@@ -454,10 +468,10 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 500, areaRadiusFt: 20, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `20-ft burst within 500 ft dealing ${effRank * 2}d6 fire (basic Reflex).` };
   }
   if (norm === 'lightning bolt') {
-    return { ...base, actions: 2, targetType: 'aoeLine', rangeFt: 120, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${effRank + 1}d12`, damageType: 'electricity', description: `120-ft line dealing ${effRank + 1}d12 electricity (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeLine', rangeFt: 120, areaRadiusFt: 120, saveType: 'reflex', damageFormula: `${effRank + 1}d12`, damageType: 'electricity', description: `120-ft line dealing ${effRank + 1}d12 electricity (basic Reflex).` };
   }
   if (norm === 'hydraulic push' || norm === 'horizon thunder sphere' || norm === 'fire ray') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${Math.max(2, effRank * 2)}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: norm === 'horizon thunder sphere' ? 30 : 60, isSpellAttack: true, damageFormula: `${norm === 'fire ray' ? effRank * 2 : effRank * 2 + 1}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
   }
   if (norm === 'slow') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 5, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };

@@ -43,7 +43,7 @@ export interface CompendiumSpell {
   b?: number; // basic save
   pd?: string; // passive defense (e.g. "ac")
   atk?: number; // spell attack roll
-  dm?: Array<{ f: string; t: string; h?: number; p?: number; m?: number }>;
+  dm?: Array<{ id?: string; f: string; t: string; h?: number; p?: number; m?: number }>;
   hi?: { i?: number; dmg?: Record<string, string>; area?: number; fixed?: Record<string, Record<string, string>> };
   du?: string;
   su?: number;
@@ -264,20 +264,26 @@ function heightenedFormula(spell: CompendiumSpell, index: number, effRank: numbe
   if (!entry) return undefined;
   const baseRank = Math.max(1, spell.r);
   const hi = spell.hi;
+  // Older snapshots omitted component IDs. An unambiguous single-component
+  // increment is safe to recover; never guess the mapping for mixed damage.
+  const key = entry.id ?? String(index);
+  const componentFormula = (map?: Record<string, string>) =>
+    map?.[key] ?? (!entry.id && spell.dm?.length === 1 && map && Object.keys(map).length === 1 ? Object.values(map)[0] : undefined);
   if (hi?.fixed) {
     const ranks = Object.keys(hi.fixed)
       .map(Number)
       .filter((r) => r <= effRank)
       .sort((x, y) => y - x);
     for (const r of ranks) {
-      const f = hi.fixed[String(r)]?.[String(index)];
+      const f = componentFormula(hi.fixed[String(r)]);
       if (f) return f;
     }
     return entry.f;
   }
-  if (hi?.dmg && hi.dmg[String(index)]) {
-    const steps = Math.floor((effRank - baseRank) / (hi.i || 1));
-    return addDice(entry.f, hi.dmg[String(index)], steps);
+  const increment = componentFormula(hi?.dmg);
+  if (increment) {
+    const steps = Math.floor((effRank - baseRank) / (hi?.i || 1));
+    return addDice(entry.f, increment, steps);
   }
   return entry.f;
 }
@@ -326,7 +332,7 @@ export function spellFromCompendium(
   let targetType: SpellEntry['targetType'];
   let areaRadiusFt: number | undefined;
   if (hit.ar) {
-    areaRadiusFt = hit.ar.v;
+    areaRadiusFt = hit.ar.v + Math.max(0, Math.floor((effRank - Math.max(1, hit.r)) / (hit.hi?.i || 1))) * (hit.hi?.area ?? 0);
     targetType =
       hit.ar.t === 'cone' ? 'aoeCone' : hit.ar.t === 'line' ? 'aoeLine' : hit.ar.t === 'emanation' ? 'emanation' : 'aoeBurst';
   } else if (isHealing && !damageFormula) {
@@ -353,7 +359,7 @@ export function spellFromCompendium(
     ...base,
     actions: spellActions(hit.a),
     targetType,
-    rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
+    rangeFt: rangeFt || (targetType === 'self' ? 0 : targetType === 'aoeLine' || targetType === 'aoeCone' || targetType === 'emanation' ? areaRadiusFt ?? 0 : 30),
     areaRadiusFt,
     saveType: hit.sv,
     isSpellAttack: Boolean(hit.atk),

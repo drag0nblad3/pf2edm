@@ -192,7 +192,8 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
  * are heightened from the compendium's heightening data; other hand-tuned fields stay.
  */
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
-  if (rank <= spell.rank || spell.isCantrip) return rank === spell.rank ? spell : { ...spell, rank };
+  if (spell.isCantrip || rank === spell.rank) return spell;
+  if (spell.ruleStatus === 'automated') return { ...resolveSpellEntry(spell.name, rank, spell.tradition, rank * 2 - 1, spell.isFocus, spell.isInnate), id: spell.id };
   const hit = lookupCompendiumSpell(spell.name);
   if (!hit) return { ...spell, rank };
   const h = spellFromCompendium(
@@ -214,7 +215,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     damageFormula: spell.damageFormula ? h.damageFormula ?? spell.damageFormula : spell.damageFormula,
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
-    areaRadiusFt: spell.areaRadiusFt,
+    areaRadiusFt: h.areaRadiusFt ?? spell.areaRadiusFt,
   };
 }
 
@@ -261,6 +262,9 @@ export interface CasterLike {
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   const seenCantrips = new Set<string>();
+  const currentCantrip = (sp: SpellEntry) => lookupCompendiumSpell(sp.name)
+    ? { ...resolveSpellEntry(sp.name, 0, sp.tradition, pc.level, sp.isFocus, sp.isInnate), id: sp.id }
+    : sp;
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =
@@ -268,14 +272,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         ? sc.preparedCantrips.map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
     for (const sp of castableCantrips) {
-      const k = normalizeRulesName(sp.name);
+      const k = `${ci}:${normalizeRulesName(sp.name)}`;
       if (seenCantrips.has(k)) continue;
       seenCantrips.add(k);
       out.push({
         key: `c${ci}-${sp.id}`,
         kind: 'cantrip',
         casterIndex: ci,
-        spell: sp,
+        spell: currentCantrip(sp),
         ranks: [],
         defaultRank: null,
         remaining: Infinity,
@@ -379,12 +383,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const fp = pc.focusPointsCurrent ?? 0;
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
-    const isFocusCantrip = sp.isCantrip;
+    const isFocusCantrip = Boolean(sp.isCantrip || sp.rank === 0 || lookupCompendiumSpell(sp.name)?.t.includes('cantrip'));
     out.push({
       key: `f-${sp.id}`,
       kind: isFocusCantrip ? 'cantrip' : 'focus',
       casterIndex: -1,
-      spell: isFocusCantrip ? sp : heightenSpell(sp, Math.max(sp.rank, focusRank)),
+      spell: isFocusCantrip ? { ...currentCantrip(sp), isCantrip: true, rank: 0 } : heightenSpell(sp, Math.max(sp.rank, focusRank)), 
       ranks: [],
       defaultRank: null,
       remaining: isFocusCantrip ? Infinity : fp,
@@ -397,6 +401,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
   if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
+  if (!option.ranks.some((choice) => choice.rank === rank && choice.free > 0)) return spellcasters;
   return spellcasters.map((raw, i) => {
     if (i !== option.casterIndex) return raw;
     const sc = ensurePreparedSlots(raw);

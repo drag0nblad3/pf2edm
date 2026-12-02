@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { buildCastOptions, heightenSpell } from '../src/lib/spellcasting';
+
+const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
+assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
+assert.equal(cast('Caustic Blast', 0, 5).damageFormula, '2d8');
+assert.equal(cast('Noise Blast', 2).damageFormula, '2d10');
+assert.equal(cast('Hydraulic Push', 1).damageFormula, '3d6');
+assert.equal(heightenSpell(cast('Hydraulic Push', 1), 3).damageFormula, '7d6');
+assert.equal(heightenSpell(cast('Force Barrage', 3), 1).damageFormula, '1d4+1');
+assert.equal(cast('Daze', 0).conditionApplied?.criticalFailureOnly, true);
+assert.equal(cast('Lightning Bolt', 3).areaRadiusFt, 120);
+const focus = resolveSpellEntry('Courageous Anthem', 0, 'occult', 1, true);
+const option = buildCastOptions({level: 5, focusSpells: [focus], focusPointsCurrent: 0})[0];
+assert.equal(option.kind, 'cantrip');
+assert.equal(option.spell.isCantrip, true);
+assert.equal(option.usable, true);
+const hit = lookupCompendiumSpell('Ignition')!;
+assert.equal(spellFromCompendium(hit, cast('Ignition', 0), 3).damageFormula, '4d4');
+const keyed = {...hit, dm: [{id: 'primary', f: '2d4', t: 'fire'}], hi: {i: 1, dmg: {primary: '1d4'}}};
+assert.equal(spellFromCompendium(keyed, cast('Ignition', 0), 3).damageFormula, '4d4');
+console.log('Spell audit regression checks passed');

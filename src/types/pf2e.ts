@@ -116,6 +116,7 @@ export interface SpellEntry {
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;
+    criticalFailureOnly?: boolean;
     expiresAt?: 'start' | 'end';
   };
   lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';

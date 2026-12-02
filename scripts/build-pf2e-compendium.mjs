@@ -128,9 +128,10 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
   const isRitual = Boolean(s.ritual) || file.includes(`${path.sep}rituals${path.sep}`);
   if (isRitual) continue;
   if (!isCantrip && rank > MAX_SPELL_RANK) continue;
-  const damage = Object.values(s.damage ?? {})
-    .filter((dm) => dm && dm.formula)
-    .map((dm) => ({
+  const damage = Object.entries(s.damage ?? {})
+    .filter(([, dm]) => dm && dm.formula)
+    .map(([id, dm]) => ({
+      id,
       f: dm.formula,
       t: dm.type || 'untyped',
       ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
