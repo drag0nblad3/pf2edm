@@ -20,6 +20,8 @@ import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile } from './pf2eClassProgression';
+import { baseAncestryLanguages, matchesAncestryFeat, resolveAncestryVision, validAncestryBoosts } from './ancestryRules';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 
 export interface AncestryOption {
   name: string;
@@ -107,7 +109,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 2,
     heritages: [
       { name: 'Versatile Human', note: 'Gain a bonus 1st-level General Feat.' },
-      { name: 'Skilled Human', note: 'Become Trained in one extra skill.' },
+      { name: 'Skilled Human', note: 'Train in one chosen skill; become expert in that skill at level 5 (expert upgrade still requires manual adjudication).' },
       { name: 'Aiuvarin (Half-Elf)', visionOverride: 'low-light', note: 'Low-Light Vision and Elf ancestry access.' },
       { name: 'Dromaar (Half-Orc)', visionOverride: 'low-light', note: 'Low-Light Vision and Orc ancestry access.' },
     ],
@@ -228,7 +230,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Hunting Catfolk', note: 'Imprecise scent 30 ft and Track bonus.' },
       { name: 'Clawed Catfolk', note: '1d6 Agile Finesse Claw unarmed attacks.' },
       { name: 'Liminal Catfolk', note: 'Innate Detect Magic and +1 vs occult effects.' },
-      { name: 'Nine Lives Catfolk', note: 'Die at Dying 5 instead of Dying 4.' },
+      { name: 'Nine Lives Catfolk', note: 'Gain Diehard; recovery checks do not add your dying value to the DC. Recovery benefit requires manual adjudication.' },
     ],
   },
   {
@@ -774,11 +776,11 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
 
   // Step 1: Ancestry
   if (draft.useAlternateAncestryBoosts) {
-    for (const k of draft.ancestryFreeBoosts.slice(0, 2)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts, [], 2)) mods[k] += 1;
   } else {
     for (const k of anc.fixedBoosts) mods[k] += 1;
     if (anc.flaw) mods[anc.flaw] -= 1;
-    for (const k of draft.ancestryFreeBoosts.slice(0, anc.freeBoosts)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts, anc.fixedBoosts, anc.freeBoosts)) mods[k] += 1;
   }
 
   // Step 2: Background (2 unique boosts)
@@ -885,15 +887,23 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
 
-  const vision: VisionType = heritage.visionOverride ?? anc.vision;
+  const legalSelectedFeats = draft.selectedFeats.filter(name => {
+    const hit = lookupCompendiumFeat(name);
+    return hit?.c !== 'ancestry' || (hit.l <= lvl && matchesAncestryFeat(hit.t, anc.name, heritage.name));
+  });
+  const vision: VisionType = resolveAncestryVision(anc.name, heritage.name, legalSelectedFeats, anc.vision);
 
   // Feats
   const allFeatNames = Array.from(
-    new Set([...cls.autoFeats, bg.bonusFeat, ...draft.selectedFeats])
+    new Set([...cls.autoFeats, bg.bonusFeat, ...legalSelectedFeats])
   ).filter(Boolean);
-  const feats: ImportedFeat[] = allFeatNames.map((fn, idx) =>
-    classifyImportedFeat(fn, idx < cls.autoFeats.length ? 'Feature' : 'Class', idx === 0 ? 1 : Math.min(lvl, 2))
-  );
+  const feats: ImportedFeat[] = allFeatNames.map(fn => {
+    const hit = lookupCompendiumFeat(fn);
+    if (cls.autoFeats.includes(fn)) return classifyImportedFeat(fn, 'Feature', 1);
+    if (fn === bg.bonusFeat) return classifyImportedFeat(fn, 'Skill', 1);
+    if (hit?.c === 'ancestry') return classifyImportedFeat(fn, 'Ancestry', hit.l);
+    return classifyImportedFeat(fn, 'Class', Math.min(lvl, 2));
+  });
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))
@@ -1169,7 +1179,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : [])],
+    languages: baseAncestryLanguages(anc.name),
     equipment,
     consumables,
     companions,

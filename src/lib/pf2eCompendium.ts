@@ -12,6 +12,8 @@ import {
   spellFromCompendium,
 } from './pf2eRulesCompendium';
 
+import { resolveAncestryVision } from './ancestryRules';
+
 const RESOLVED_CACHE_KEY = 'wayfinder_resolved_rules_cache_v1';
 
 interface CachedRules {
@@ -56,37 +58,7 @@ export function saveResolvedFeatRule(name: string, patch: Partial<ImportedFeat>)
 }
 
 export function inferAncestryVision(ancestry: string, heritage: string, feats: string[]): VisionType {
-  const all = `${ancestry} ${heritage} ${feats.join(' ')}`.toLowerCase();
-  if (
-    all.includes('darkvision') ||
-    all.includes('dwarf') ||
-    all.includes('orc') ||
-    all.includes('goblin') ||
-    all.includes('kobold') ||
-    all.includes('fetchling') ||
-    all.includes('hobgoblin') ||
-    all.includes('skeleton') ||
-    all.includes('cavern elf') ||
-    all.includes('duskwalker') ||
-    all.includes('nephilim')
-  ) {
-    return 'darkvision';
-  }
-  if (
-    all.includes('low-light') ||
-    all.includes('elf') ||
-    all.includes('gnome') ||
-    all.includes('catfolk') ||
-    all.includes('kitsune') ||
-    all.includes('tengu') ||
-    all.includes('leshy') ||
-    all.includes('changeling') ||
-    all.includes('aiuvarin') ||
-    all.includes('dromaar')
-  ) {
-    return 'low-light';
-  }
-  return 'normal';
+  return resolveAncestryVision(ancestry, heritage, feats);
 }
 
 export function inferWeaponGroup(name: string): WeaponGroup {

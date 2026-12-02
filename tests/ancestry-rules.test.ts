@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { ancestryFeatTraits, matchesAncestryFeat, resolveAncestryVision, validAncestryBoosts, baseAncestryLanguages } from '../src/lib/ancestryRules';
+
+assert.equal(resolveAncestryVision('Human', 'Dromaar (Half-Orc)'), 'low-light');
+assert.equal(resolveAncestryVision('Human', 'Dromaar', ['Orc Weapon Familiarity']), 'low-light');
+assert.equal(resolveAncestryVision('Human', 'Versatile Human', ['Dwarven Lore', 'Goblin Scuttle']), 'normal');
+assert.equal(resolveAncestryVision('Elf', 'Nephilim'), 'darkvision');
+assert.equal(resolveAncestryVision('Human', 'Nephilim'), 'low-light');
+assert.equal(resolveAncestryVision('Dwarf', 'Aiuvarin'), 'darkvision');
+assert.equal(resolveAncestryVision('Leshy', 'Fungus Leshy'), 'darkvision');
+assert.equal(resolveAncestryVision('Halfling', 'Twilight Halfling'), 'low-light');
+assert.equal(resolveAncestryVision('Skeleton', ''), 'normal');
+assert.equal(resolveAncestryVision('Human', 'Dromaar', ['Orc Sight']), 'darkvision');
+assert.equal(matchesAncestryFeat(['orc'], 'Human', 'Dromaar'), true);
+assert.equal(matchesAncestryFeat(['orc'], 'Human', 'Versatile Human'), false);
+assert.equal(matchesAncestryFeat(['goblin'], 'Hobgoblin', ''), false);
+assert.equal(matchesAncestryFeat(['elf'], 'Human', 'Aiuvarin (Half-Elf)'), true);
+assert.equal(matchesAncestryFeat(['gnoll'], 'Kholo', ''), true);
+assert.equal(matchesAncestryFeat(['lineage','magical','nephilim'], 'Human', 'Nephilim'), true);
+assert.equal(ancestryFeatTraits('Grippli', '').has('tripkee'), true);
+assert.deepEqual(validAncestryBoosts(['dex','dex','int','con'], ['int'], 2), ['dex','con']);
+assert.deepEqual(validAncestryBoosts(['con','con'], [], 2), ['con']);
+assert.deepEqual(baseAncestryLanguages('Catfolk'), ['Common','Amurrun']);
+assert.deepEqual(baseAncestryLanguages('Leshy'), ['Common','Fey']);
+console.log('Ancestry rules regression checks passed');

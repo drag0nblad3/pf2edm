@@ -1,0 +1,20 @@
+# Ancestry audit — first pass
+
+Reference: [Foundry PF2e ancestry packs](https://github.com/foundryvtt/pf2e/tree/master/packs/pf2e/ancestries), [heritage packs](https://github.com/foundryvtt/pf2e/tree/master/packs/pf2e/heritages), and Player Core / Player Core 2.
+
+## Corrected
+- Separate ancestry identity and heritage from incidental words in feature names; mixed-heritage feat access uses exact traits, not substring matching.
+- Builder and Pathbuilder share a vision resolver; conditional sight upgrades preserve already-stronger vision.
+- Starting language names for the existing builder ancestries come from the upstream ancestry records; additional Intelligence-based language choices remain unimplemented.
+- Duplicate/fixed ancestry free boost selections cannot grant extra modifiers; completion blocks invalid ancestry boosts or known ineligible ancestry feats.
+- Ancestry feats keep their category and source level; this is not a full feat-slot validator.
+
+## Outstanding (not automated yet)
+- Replace the ten-entry hard-coded builder catalog with generated ancestry/heritage data through the existing Foundry snapshot/refresh pipeline; retain publication, traits, rarity, languages, speeds, size, rules and choice data.
+- Distinguish legacy and remastered heritage entries, enable all eligible versatile heritages, and support campaign access/rarity rules.
+- Add level 1/5/9/13/17 ancestry feat slots, heritage bonus feat and skill choices, lineage constraints, adopted ancestry choice, and prerequisite chronology.
+- Implement heritage-granted attacks, resistance, skill rank upgrades, innate spells, sense types, movement modes, recovery/Diehard, and remaining conditional features. Do not label notes as executable effects.
+- Audit imported builds and existing saves without retroactively changing player selections. Expand the shared vision table and verified vision-granting feat list for non-core content.
+- Regression fixtures for all core ancestry/heritage combinations and supported tactical effects.
+
+Run `bun tests/ancestry-rules.test.ts` for focused checks.

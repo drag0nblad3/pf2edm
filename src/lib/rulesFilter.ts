@@ -5,6 +5,7 @@
  * preparations, and the in-combat action lists. Everything here is pure so it can be
  * shared between screens.
  */
+import { matchesAncestryFeat } from './ancestryRules';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   CompendiumFeat,
@@ -359,9 +360,7 @@ export function checkFeatEligibility(
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
   }
   if (kind === 'ancestry') {
-    const anc = `${ctx.ancestry} ${ctx.heritage}`.toLowerCase();
-    const ok = f.t.some((t) => t !== 'lineage' && (anc.includes(t) || anc.includes(t.replace(/-/g, ' '))));
-    // Versatile heritage / mixed ancestry feats use their own trait; only block when no trait matches.
+    const ok = matchesAncestryFeat(f.t, ctx.ancestry, ctx.heritage);
     if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {

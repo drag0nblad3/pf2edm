@@ -34,6 +34,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { contextFromCharacter } from '../lib/rulesFilter';
+import { matchesAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -268,7 +269,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     }));
   };
 
+  const invalidAncestryFeats = draft.selectedFeats.filter(name => {
+    const hit = lookupCompendiumFeat(name);
+    return hit?.c === 'ancestry' && (hit.l > draft.level || !matchesAncestryFeat(hit.t, draft.ancestryName, draft.heritageName));
+  });
+  const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
+    if (!ancestryBoostsComplete || invalidAncestryFeats.length) return;
     const built = buildCharacterSheetFromDraft(draft);
     onCreate(built);
   };
@@ -295,6 +302,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
         </button>
       </div>
 
+      {(!ancestryBoostsComplete || invalidAncestryFeats.length > 0) && (
+        <p role="alert" className="text-xs text-amber-300">
+          {!ancestryBoostsComplete && 'Complete your distinct ancestry boosts in the attributes step. '}
+          {invalidAncestryFeats.length > 0 && ('Remove ineligible ancestry feats in the feats step: ' + invalidAncestryFeats.join(', '))}
+        </p>
+      )}
       {/* Stepper Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {STEPS.map((s) => (
@@ -1144,6 +1157,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
+                disabled={!ancestryBoostsComplete || invalidAncestryFeats.length > 0}
+                title={!ancestryBoostsComplete ? 'Complete ancestry boosts first' : invalidAncestryFeats.length ? 'Remove ineligible ancestry feats: ' + invalidAncestryFeats.join(', ') : undefined}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />
