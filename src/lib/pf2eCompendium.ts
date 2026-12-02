@@ -387,6 +387,35 @@ function resolveSpellEntryInternal(
 
   // Remastered Cantrips
   const basicDamage = {criticalSuccess:0,success:.5,failure:1,criticalFailure:2};
+  if (norm==='shockwave') {
+    const area=15+5*(effRank-1);
+    return {...base,actions:2,targetType:'aoeCone',rangeFt:area,areaRadiusFt:area,groundedTargetsOnly:true,saveType:'reflex',damageFormula:'1d6',damageType:'bludgeoning',
+      saveDamage:{criticalSuccess:0,success:0,failure:0,criticalFailure:1},saveEffects:{success:[{name:'Off-Guard',durationRounds:1,expiresAt:'start'}],failure:[{name:'Prone'}],criticalFailure:[{name:'Prone'}]},description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm==='dizzying colors') {
+    return {...base,actions:2,targetType:'aoeCone',rangeFt:15,areaRadiusFt:15,saveType:'will',
+      saveEffects:{success:[{name:'Dazzled',durationRounds:1,expiresAt:'start'}],
+        failure:[{name:'Stunned',value:1},{name:'Blinded',durationRounds:1,expiresAt:'start'},{name:'Dazzled',durationRounds:10,expiresAt:'start'}],
+        criticalFailure:[{name:'Stunned Duration',durationRounds:1,expiresAt:'end'},{name:'Blinded',durationRounds:10,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm==='deafness') {
+    const immune:import('../types/pf2e').ConditionInstance={name:'Deafness Immunity',durationRounds:10,expiresAt:'start'};
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,saveType:'fortitude',saveEffects:{criticalSuccess:[immune],
+      success:[immune,{name:'Deafened',durationRounds:1,expiresAt:'start'}],failure:[immune,{name:'Deafened',durationRounds:100,expiresAt:'start'}],
+      criticalFailure:[immune,{name:'Deafened'}]},description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm==='blood runs cold') {
+    const dice=1+Math.floor((effRank-2)/2);
+    const pd=(multiplier:number):import('../types/pf2e').ConditionInstance=>({name:'Persistent Damage',damageFormula:`${dice}d6`,damageType:'cold',damageMultiplier:multiplier,spellEffectSource:'blood-runs-cold'});
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,saveType:'fortitude',saveEffects:{success:[pd(.5)],failure:[pd(1),{name:'Slowed',value:1,durationRounds:1,expiresAt:'start'}],
+      criticalFailure:[pd(2)]},description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm==='leaden steps') {
+    const weak=effRank+1;
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,saveType:'fortitude',
+      saveEffects:{success:[{name:'Encumbered',durationRounds:2,expiresAt:'end',spellEffectSource:'leaden-steps'},{name:'Leaden Steps Weakness',value:weak,damageType:'electricity',durationRounds:2,expiresAt:'end',spellEffectSource:'leaden-steps'}]},
+      description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
   if (norm==='benediction' || norm==='malediction') {
     const hostile=norm==='malediction';
     return {...base,actions:2,targetType:'emanation',rangeFt:hostile?10:15,areaRadiusFt:hostile?10:15,
