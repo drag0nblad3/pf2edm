@@ -54,12 +54,13 @@ export function buildAncestryFeatWeapons(feats:readonly Named[],level:number,mod
  if(hasAncestryFeat(feats,'Seedpod'))add('seedpod','Seedpod',4,'bludgeoning',['manipulate'],30);
  return out;
 }
-export function ancestryWeaponCriticalSpecialization(feats:readonly Named[]|undefined,level:number,weapon:Pick<WeaponAttack,'name'|'traits'>){
- if(level<5)return false;
+export function hasAncestryWeaponFamiliarity(feats:readonly Named[]|undefined,weapon:Pick<WeaponAttack,'name'|'traits'>){
  const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(greater |major )?striking /,'');
  const traits=weapon.traits.map(normalizeRulesName);
  return ([['Elven Weapon Familiarity','elf',['longbow','composite longbow','rapier','shortbow','composite shortbow']],['Catfolk Weapon Familiarity','catfolk',['kama','kukri','scimitar','sickle']],['Dwarven Weapon Familiarity','dwarf',['battle axe','battleaxe','pick','warhammer']],['Orc Weapon Familiarity','orc',['falchion','greataxe']],['Goblin Weapon Familiarity','goblin',[]],['Halfling Weapon Familiarity','halfling',['sling','shortsword']],['Gnome Weapon Familiarity','gnome',['glaive','kukri']],['Kobold Weapon Familiarity','kobold',['greatpick','light pick','pick']]] as [string,string,string[]][]).some(([feat,trait,names])=>hasAncestryFeat(feats,feat)&&(traits.includes(trait)||names.includes(name)));
 }
+
+export function ancestryWeaponCriticalSpecialization(feats:readonly Named[]|undefined,level:number,weapon:Pick<WeaponAttack,'name'|'traits'>){return level>=5&&hasAncestryWeaponFamiliarity(feats,weapon);}
 
 /** Burn It! adds a status bonus, never a second stacking status modifier. */
 export function burnItBonus(feats:readonly Named[]|undefined,damageType:string,kind:'spell'|'alchemical'|'persistent',rankOrLevel=0){

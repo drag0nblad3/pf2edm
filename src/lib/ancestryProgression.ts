@@ -97,7 +97,7 @@ export function heritageNaturalStrikes(ancestry:string,heritage:string):NaturalS
 export function buildHeritageWeapons(ancestry:string,heritage:string,level:number,attributes:Record<AttributeKey,number>,prof:ProficiencyRank,specialization:number,thief=false):WeaponAttack[]{
  return heritageNaturalStrikes(ancestry,heritage).map((s,i)=>{
   const finesse=s.traits.includes('finesse');
-  return {id:'heritage-strike-'+i,name:s.name,group:'brawling',attackBonus:level+prof+(finesse?Math.max(attributes.str,attributes.dex):attributes.str),
+  return {id:'heritage-strike-'+i,name:s.name,group:'brawling',category:'unarmed',profRank:prof,attackBonus:(prof>0?level+prof:0)+(finesse?Math.max(attributes.str,attributes.dex):attributes.str),
    damageDice:1,damageDie:s.die,damageBonus:(thief&&finesse?attributes.dex:attributes.str)+specialization,
    damageType:s.damageType,propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:s.traits};
  });

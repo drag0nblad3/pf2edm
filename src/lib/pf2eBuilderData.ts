@@ -19,7 +19,8 @@ import {
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile } from './pf2eClassProgression';
+import { getClassProgressionProfile, getWeaponSpecializationBonus } from './pf2eClassProgression';
+import { nativeWeaponRank, nativeWeaponAccess, nativeWeaponProficiencyBonus, type WeaponCategory } from './ancestryWeapons';
 import { chosenAncestryLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, sourceBoostProfile, sourceHeritages, sourceRuleText, sourceVision } from './ancestrySource';
@@ -88,6 +89,8 @@ export interface WeaponCatalogItem {
   reload: number;
   traits: string[];
   hands: 1 | 2;
+  category?: WeaponCategory;
+  rarity?: 'common'|'uncommon';
 }
 
 export interface ArmorCatalogItem {
@@ -691,7 +694,26 @@ export const WEAPON_CATALOG: WeaponCatalogItem[] = [
   { id: 'shortbow', name: 'Shortbow', group: 'bow', die: 6, damageType: 'piercing', isRanged: true, rangeIncrementFt: 60, reachFt: 5, reload: 0, traits: ['Deadly d10'], hands: 2 },
   { id: 'longbow', name: 'Longbow', group: 'bow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 100, reachFt: 5, reload: 0, traits: ['Deadly d10', 'Volley 30 ft'], hands: 2 },
   { id: 'crossbow', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
+  { id:'clan-dagger',name:'Clan Dagger',group:'knife',die:4,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Agile','Dwarf','Parry','Versatile B'],hands:1,category:'simple',rarity:'uncommon' },
+  { id:'dogslicer',name:'Dogslicer',group:'sword',die:6,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Agile','Backstabber','Finesse','Goblin'],hands:1,category:'martial',rarity:'uncommon' },
+  { id:'horsechopper',name:'Horsechopper',group:'polearm',die:8,damageType:'slashing',isRanged:false,reachFt:10,reload:0,traits:['Goblin','Reach','Trip','Versatile P'],hands:2,category:'martial',rarity:'uncommon' },
+  { id:'gnome-flickmace',name:'Gnome Flickmace',group:'flail',die:6,damageType:'bludgeoning',isRanged:false,reachFt:10,reload:0,traits:['Gnome','Reach','Sweep'],hands:1,category:'advanced',rarity:'uncommon' },
+  { id:'halfling-sling-staff',name:'Halfling Sling Staff',group:'sling',die:10,damageType:'bludgeoning',isRanged:true,rangeIncrementFt:80,reachFt:5,reload:1,traits:['Halfling','Propulsive'],hands:2,category:'martial',rarity:'uncommon' },
+  { id:'elven-curve-blade',name:'Elven Curve Blade',group:'sword',die:8,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Elf','Finesse','Forceful'],hands:2,category:'martial',rarity:'uncommon' },
+  { id:'orc-knuckle-dagger',name:'Orc Knuckle Dagger',group:'knife',die:6,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Agile','Disarm','Orc'],hands:1,category:'martial',rarity:'uncommon' },
+  { id:'pick',name:'Pick',group:'pick',die:6,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Fatal d10'],hands:1,category:'martial' },
+  { id:'sling',name:'Sling',group:'sling',die:6,damageType:'bludgeoning',isRanged:true,rangeIncrementFt:50,reachFt:5,reload:1,traits:['Propulsive'],hands:1,category:'simple' },
+  { id:'glaive',name:'Glaive',group:'polearm',die:8,damageType:'slashing',isRanged:false,reachFt:10,reload:0,traits:['Deadly d8','Forceful','Reach'],hands:2,category:'martial' },
+  { id:'kukri',name:'Kukri',group:'knife',die:6,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Agile','Finesse','Trip'],hands:1,category:'martial',rarity:'uncommon' },
+  { id:'greataxe',name:'Greataxe',group:'axe',die:12,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Sweep'],hands:2,category:'martial' },
 ];
+export function builderWeaponCategory(item:WeaponCatalogItem):WeaponCategory{
+ return item.category??(item.id==='fist'?'unarmed':['dagger','staff','crossbow'].includes(item.id)?'simple':'martial');
+}
+export function builderWeaponAccess(item:WeaponCatalogItem,feats:readonly Pick<ImportedFeat,'name'>[],gmAccess=false){
+ return nativeWeaponAccess({...item,category:builderWeaponCategory(item)},feats,gmAccess);
+}
+
 
 export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
@@ -779,6 +801,8 @@ export interface CharacterBuilderDraft {
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
   secondaryWeaponId: string;
+  fighterWeaponGroup?: WeaponGroup;
+  gmWeaponAccess?: boolean;
   armorId: string;
   shieldId: string;
   selectedCantrips: string[];
@@ -994,7 +1018,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
-  const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
   const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
   const perception = mods.wis + lvl + percProf;
@@ -1007,8 +1030,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
 
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
-  const armorPotency = lvl >= 5 ? 1 : 0;
-  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + lvl + armorProf + armorPotency;
+  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + lvl + armorProf;
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
@@ -1023,19 +1045,16 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
         }
       : undefined;
 
-  // Weapons with auto-scaling Potency & Striking Runes for higher levels
-  const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
-  const wpnDice = lvl >= 4 ? 2 : 1;
-  // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const specLevel = prog.weaponSpecLevels[0];
-  const greaterSpec = prog.weaponSpecLevels[1];
-  const specBase = weaponProf >= 8 ? 4 : weaponProf >= 6 ? 3 : 2;
-  const weaponSpecBonus = specLevel && lvl >= specLevel ? (greaterSpec && lvl >= greaterSpec ? specBase * 2 : specBase) : 0;
+  // Starting weapons have no automatic fundamental runes. Equipment purchases/imports supply those.
+  const chosenWeaponGroup=draft.fighterWeaponGroup??WEAPON_CATALOG.find(w=>w.id===draft.primaryWeaponId)?.group??'brawling';
   const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
-    if (!item) return null;
+    if (!item||!builderWeaponAccess(item,feats,draft.gmWeaponAccess)) return null;
+    const category=builderWeaponCategory(item);
+    const profRank=nativeWeaponRank(cls.name,draft.subclassName,lvl,{...item,category},feats,chosenWeaponGroup);
+    const weaponSpecBonus=getWeaponSpecializationBonus(cls.name,lvl,profRank);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
     const isThrown = item.traits.some((t) => /^thrown/i.test(t));
@@ -1054,10 +1073,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       : mods.str;
     return {
       id: `wpn-b-${item.id}`,
-      name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
+      name: item.name,
       group: item.group,
-      attackBonus: atkAttr + lvl + weaponProf + wpnPotency,
-      damageDice: wpnDice,
+      category,profRank,
+      attackBonus: atkAttr + nativeWeaponProficiencyBonus(profRank,lvl),
+      damageDice: 1,
       damageDie: item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
       damageType: item.damageType,
@@ -1083,16 +1103,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   }
 
   // Ancestral natural attacks remain unruned until Handwraps are equipped.
-  // Fighter's generic progression overstates unselected weapon groups; use conservative unarmed ranks.
-  const unarmedProf=(cls.name==='Fighter'?(lvl>=19?8:lvl>=13?6:lvl>=5?4:4):weaponProf) as ProficiencyRank;
-  const unarmedSpecBase=unarmedProf>=8?4:unarmedProf>=6?3:2;
-  const unarmedSpec=specLevel&&lvl>=specLevel?(greaterSpec&&lvl>=greaterSpec?unarmedSpecBase*2:unarmedSpecBase):0;
+  const unarmedProf=nativeWeaponRank(cls.name,draft.subclassName,lvl,{name:'Fist',traits:['unarmed'],group:'brawling',category:'unarmed'},feats,chosenWeaponGroup);
+  const unarmedSpec=getWeaponSpecializationBonus(cls.name,lvl,unarmedProf);
   const heritageWeapons=buildHeritageWeapons(anc.name,heritage.name,lvl,mods,unarmedProf,unarmedSpec,isThief);
   // Fist is always available, without held-weapon runes.
-  const fist:WeaponAttack={id:'wpn-b-fist',name:'Fist',group:'brawling',attackBonus:Math.max(mods.str,mods.dex)+lvl+unarmedProf,damageDice:1,damageDie:cls.name==='Monk'?6:4,damageBonus:(isThief?mods.dex:mods.str)+unarmedSpec,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:['Agile','Finesse','Unarmed',...(hasAncestryFeat(ancestryPicks,'Iron Fists')?['Shove']:['Nonlethal'])]};
+  const fist:WeaponAttack={id:'wpn-b-fist',name:'Fist',group:'brawling',category:'unarmed',profRank:unarmedProf,attackBonus:Math.max(mods.str,mods.dex)+nativeWeaponProficiencyBonus(unarmedProf,lvl),damageDice:1,damageDie:cls.name==='Monk'?6:4,damageBonus:(isThief?mods.dex:mods.str)+unarmedSpec,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:['Agile','Finesse','Unarmed',...(hasAncestryFeat(ancestryPicks,'Iron Fists')?['Shove']:['Nonlethal'])]};
   const fi=weapons.findIndex(w=>w.id===fist.id);if(fi>=0)weapons[fi]=fist;else weapons.push(fist);
-  weapons.push(...heritageWeapons);
-  for(const weapon of buildAncestryFeatWeapons(ancestryPicks,lvl,mods,unarmedProf,unarmedSpec,isThief))if(!weapons.some(w=>w.name===weapon.name&&w.damageDie===weapon.damageDie&&w.damageType===weapon.damageType))weapons.push(weapon);
+  weapons.push(...heritageWeapons.map(w=>({...w,category:'unarmed' as const,profRank:unarmedProf})));
+  for(const weapon of buildAncestryFeatWeapons(ancestryPicks,lvl,mods,unarmedProf,unarmedSpec,isThief))if(!weapons.some(w=>w.name===weapon.name&&w.damageDie===weapon.damageDie&&w.damageType===weapon.damageType))weapons.push({...weapon,category:'unarmed',profRank:unarmedProf});
 
   // Skills
   const heritageRanks=heritageSkillRanks(anc.name,heritage.name,lvl,draft.heritageSkill);
@@ -1265,6 +1283,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     skills,
     lores: [...(loreGrants.some(l=>l.name.toLowerCase()===bg.loreName.toLowerCase())?[]:[{name:bg.loreName,modifier:mods.int+lvl+2,profRank:2 as ProficiencyRank}]),...loreGrants.map(({name,modifier,profRank})=>({name,modifier,profRank}))],
     weapons,
+    ...(cls.name==='Fighter'?{fighterWeaponGroup:chosenWeaponGroup}:{}),
     shield,
     spellcasters,
     focusPointsMax: focusSpells.length > 0 ? 1 : 0,

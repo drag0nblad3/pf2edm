@@ -1,3 +1,5 @@
+import { ancestryWeaponLevelDelta } from './ancestryWeapons';
+import { ancestryLoreGrants } from './ancestryFeats';
 import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
@@ -506,10 +508,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     highlights.push(`${label} → ${rankName} (+2)`);
   }
 
-  const updatedLores = pc.lores.map((l) => ({
-    ...l,
-    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
-  }));
+  const loreGrants=ancestryLoreGrants(pc.feats,toLevel,baseAttrs.int);
+  const updatedLores = pc.lores.map(l=>{const grant=loreGrants.find(g=>g.name.toLowerCase()===l.name.toLowerCase());const rank=Math.max(l.profRank,grant?.profRank??0) as ProficiencyRank;return {...l,profRank:rank,modifier:l.modifier+(l.profRank>0?1:0)+attrDeltas.int+(rank-l.profRank)+(rank>0&&l.profRank===0?toLevel:0)};});
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
   const updatedWeapons = pc.weapons.map((w) => {
@@ -520,10 +520,14 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
         ? attrDeltas.str
         : 0
       : attrDeltas.str;
-    const nextDice = Math.max(w.damageDice, strikingTargetDice);
+    const native=ancestryWeaponLevelDelta(pc.className,pc.subclass??'',fromLevel,toLevel,w,pc.feats,pc.fighterWeaponGroup);
+    if(native)return {...w,profRank:native.profRank,attackBonus:w.attackBonus+native.attackDelta+atkAbilityDelta,damageBonus:w.damageBonus+dmgAbilityDelta+native.damageDelta};
+    // Old natural strikes did not carry proficiency metadata. Never give them free weapon runes.
+    const unarmed=w.traits.some(t=>t.toLowerCase()==='unarmed');
+    const nextDice = unarmed?w.damageDice:Math.max(w.damageDice, strikingTargetDice);
     return {
       ...w,
-      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
+      attackBonus: w.attackBonus + 1 + weaponProfBump + (unarmed?0:weaponPotencyBump) + atkAbilityDelta,
       damageDice: nextDice,
       damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
     };

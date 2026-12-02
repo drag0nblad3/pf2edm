@@ -26,6 +26,8 @@ import {
   SHIELD_CATALOG,
   SPELL_POOL_BY_TRADITION,
   WEAPON_CATALOG,
+  builderWeaponAccess,
+  builderWeaponCategory,
   buildCharacterSheetFromDraft,
   computeDraftAttributes,
   createRecommendedDraft,
@@ -33,6 +35,7 @@ import {
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
+import { nativeWeaponRank } from '../lib/ancestryWeapons';
 import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { chosenAncestryLanguages, matchesAncestryFeat, matchesAdoptedAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
 import { assignAncestryFeats, adoptedAccess, commonAdoptionOptions, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
@@ -319,9 +322,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const bonusNames=new Set<string>();
   const ancestryChoicesComplete=activeAncestryChoices.every(kind=>{const value=draft.ancestryFeatChoices?.[kind];const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);if(trad)return !!value&&ancestryMagicOptions(kind,trad).some(s=>s.n===value);const feat=resolveBonusFeat(kind,value,draft.className);if(!feat)return false;const key=normalizeRulesName(feat.n);if(bonusNames.has(key)||[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat,...grantedHeritageFeats,draft.heritageGeneralFeat??''].some(n=>normalizeRulesName(n)===key))return false;bonusNames.add(key);const ctx={...builderCtx,owned:new Set(builderCtx.owned)};ctx.owned.delete(key);return checkFeatEligibility(feat,ctx,{slotLevel:1}).status!=='blocked';});
   const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
+  const fighterGroup=draft.fighterWeaponGroup??WEAPON_CATALOG.find(w=>w.id===draft.primaryWeaponId)?.group??'brawling';
+  const permittedWeapons=WEAPON_CATALOG.filter(w=>builderWeaponAccess(w,livePreview.feats,draft.gmWeaponAccess));
+  const equipmentComplete=[draft.primaryWeaponId,draft.secondaryWeaponId].every(id=>!id||permittedWeapons.some(w=>w.id===id));
+  const weaponLabel=(w:typeof WEAPON_CATALOG[number])=>{const rank=nativeWeaponRank(draft.className,draft.subclassName,draft.level,{...w,category:builderWeaponCategory(w)},livePreview.feats,fighterGroup);return ['Untrained','Trained','Expert','Master','Legendary'][rank/2];};
   const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
-    if (!ancestryBoostsComplete || !ancestryComplete) return;
+    if (!ancestryBoostsComplete || !ancestryComplete || !equipmentComplete) return;
     const built = buildCharacterSheetFromDraft(draft);
     onCreate(built);
   };
@@ -348,8 +355,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
         </button>
       </div>
 
-      {(!ancestryBoostsComplete || !ancestryComplete) && (
+      {(!ancestryBoostsComplete || !ancestryComplete || !equipmentComplete) && (
         <p role="alert" className="text-xs text-amber-300">
+          {!equipmentComplete && 'Select accessible equipment or record GM approval. '}
           {!ancestryBoostsComplete && 'Complete your distinct ancestry boosts in the attributes step. '}
           {invalidAncestryFeats.length > 0 && ('Remove or reorder invalid ancestry feat picks: ' + invalidAncestryFeats.join(', ') + '. ')}
           {ancestryProgress.remaining>0 && ('Choose '+ancestryProgress.remaining+' remaining ancestry feat(s) in Skills & Feats. ')}
@@ -982,15 +990,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
+                  <label className="flex gap-2 text-xs items-center mb-2"><input type="checkbox" checked={draft.gmWeaponAccess??false} onChange={e=>setDraft(prev=>({...prev,gmWeaponAccess:e.target.checked}))}/> GM-approved uncommon weapon access</label>
+                  {draft.className==='Fighter'&&draft.level>=5&&<label className="block text-xs mb-2">Weapon Mastery group<select value={fighterGroup} onChange={e=>setDraft(prev=>({...prev,fighterWeaponGroup:e.target.value as typeof fighterGroup}))} className="w-full p-2 rounded bg-[#11141B] border border-white/15">{Array.from(new Set(WEAPON_CATALOG.map(w=>w.group))).map(g=><option key={g}>{g}</option>)}</select></label>}
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
                   <select
                     value={draft.primaryWeaponId}
                     onChange={(e) => setDraft({ ...draft, primaryWeaponId: e.target.value })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {WEAPON_CATALOG.map((w) => (
+                    {permittedWeapons.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''})
+                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}) · {weaponLabel(w)}
                       </option>
                     ))}
                   </select>
@@ -1003,9 +1013,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     <option value="">None</option>
-                    {WEAPON_CATALOG.map((w) => (
+                    {permittedWeapons.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType})
+                        {w.name} (1d{w.die} {w.damageType}) · {weaponLabel(w)}
                       </option>
                     ))}
                   </select>
@@ -1256,7 +1266,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
-                disabled={!ancestryBoostsComplete || !ancestryComplete}
+                disabled={!ancestryBoostsComplete || !ancestryComplete || !equipmentComplete}
                 title={!ancestryBoostsComplete || !ancestryComplete ? 'Complete ancestry and heritage choices first' : undefined}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >

@@ -70,6 +70,9 @@ export interface WeaponAttack {
   id: string;
   name: string;
   group: WeaponGroup;
+  /** Optional native-builder proficiency metadata; do not recalculate imported totals. */
+  category?: 'simple'|'martial'|'advanced'|'unarmed';
+  profRank?: ProficiencyRank;
   attackBonus: number;
   damageDice: number;
   damageDie: number;
@@ -359,6 +362,7 @@ export interface CharacterSheet {
   skills: Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   lores: Array<{ name: string; modifier: number; profRank: ProficiencyRank }>;
   weapons: WeaponAttack[];
+  fighterWeaponGroup?: WeaponGroup;
   shield?: ShieldProfile;
   spellcasters: SpellcasterProfile[];
   focusPointsMax: number;
