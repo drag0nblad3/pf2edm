@@ -22,6 +22,10 @@ export function groupSpellTargets(ids: string[]): Map<string,number> {
   return result;
 }
 
+export function guidanceIncrement(existingStatusBonus: number): number {
+  return Math.max(0, 1 - Math.max(0, existingStatusBonus));
+}
+
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

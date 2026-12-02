@@ -479,7 +479,10 @@ function resolveSpellEntryInternal(
     const tier = runicWeaponTier(effRank);
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, conditionApplied: { name: 'Runic Weapon', value: tier, durationRounds: 10, expiresAt: 'start' }, description: `A touched weapon gains at least +${tier} item bonus to attacks and ${tier + 1} weapon dice for 1 minute.` };
   }
-  if (norm === 'command' || norm === 'guidance' || norm === 'grease' || norm === 'bane') {
+  if (norm === 'guidance') {
+    return { ...base, actions:1, targetType:'singleAlly', rangeFt:30, conditionApplied:{name:'Guidance',value:1,durationRounds:1,expiresAt:'start'},description:'Choose +1 status to one attack, Perception, save, or skill check before the start of your next turn. Target then immune for 1 hour.' };
+  }
+  if (norm === 'command' || norm === 'grease' || norm === 'bane') {
     const hit = lookupCompendiumSpell(rawName);
     return { ...base, actions: norm === 'guidance' ? 1 : 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
   }

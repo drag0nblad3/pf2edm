@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -29,7 +29,10 @@ assert.equal(cast('Slow', 3).saveEffects?.success?.[0].durationRounds, 1);
 assert.equal(cast('Slow', 3).saveEffects?.criticalFailure?.[0].value, 2);
 assert.equal(cast('Runic Weapon', 1).ruleStatus, 'automated');
 assert.equal(cast('Command', 1).ruleStatus, 'custom');
-assert.equal(cast('Guidance', 0).ruleStatus, 'custom');
+assert.equal(cast('Guidance', 0).conditionApplied?.name, 'Guidance');
+assert.equal(guidanceIncrement(0),1);
+assert.equal(guidanceIncrement(1),0);
+assert.equal(guidanceIncrement(2),0);
 assert.equal(cast('Noise Blast', 2).saveDamage?.success, 0.5);
 assert.deepEqual(spellActionChoices(cast('Heal Animal', 1)), [1,2]);
 assert.deepEqual(spellActionChoices(cast('Harm', 1)), [1,2,3]);

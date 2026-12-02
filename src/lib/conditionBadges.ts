@@ -55,6 +55,8 @@ export function modTypeLetter(t?: ModifierKind): string {
 function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   const val = c.value ?? 1;
   switch (c.name) {
+    case 'Guidance':
+      return [{id:'guidance',stat:'ALL',deltaLabel:'+1 once',polarity:'buff',modType:'status',sourceName:'Guidance',tooltip:'Optional +1 status bonus to one eligible roll; does not increase DCs.'}];
     case 'Magic Shield':
       return [{id:'magic-shield',stat:'AC',deltaLabel:'+1',polarity:'buff',modType:'circumstance',sourceName:'Magic Shield',tooltip:`+1 circumstance AC; magical Shield Block Hardness ${val}.`}];
     case 'Runic Weapon':

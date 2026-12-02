@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -499,6 +499,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [movingUnits, setMovingUnits] = useState<Record<string, number>>({});
   const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
   const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
+  const spentGuidanceRef = useRef(new WeakSet<ConditionInstance>());
   const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3; targetIds: string[] } | null>(null);
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
@@ -922,6 +923,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (c.defeated) return false;
       if (energy && !canTargetEnergySpell(energy, activeCombatant.side, c)) return false;
       if (!canTargetLifeCantrip(lower, c)) return false;
+      if (lower === 'guidance' && hasCondition(c,'Guidance Immunity')) return false;
       if (['runic weapon', 'magic weapon'].includes(lower) && !c.weapons.some(isRunicWeaponTarget)) return false;
       if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
       if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
@@ -1456,6 +1458,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Aid (RAW): an ally who prepared to Aid this creature uses their reaction when it attempts the check.
    * DC 15; success +1, critical success +2 (+3 master, +4 legendary), critical failure -1.
    */
+  const chooseGuidance = (actor: Combatant, label: string, existingStatus = 0): number => {
+    const effect = actor.conditions.find(c=>c.name==='Guidance');
+    const increment = guidanceIncrement(existingStatus);
+    if (!effect || !increment || actor.side === 'enemy' || spentGuidanceRef.current.has(effect)) return 0;
+    if (!window.confirm(`${actor.name}: use Guidance for +${increment} on ${label}?`)) return 0;
+    spentGuidanceRef.current.add(effect);
+    setCombatants(prev=>prev.map(c=>c.id===actor.id ? {...c,conditions:removeCondition(c.conditions,'Guidance')} : c));
+    pushLog({actorName:actor.name,side:actor.side,action:'Guidance',detail:`Used on ${label} (+${increment} status).`});
+    return increment;
+  };
+
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)
@@ -1465,8 +1478,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       ? getEffectiveSkill(aider, skill)
       : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee');
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
+    const guidance = chooseGuidance(aider,'Aid check');
     const aidNat = rollD20();
-    const aidDeg = evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15);
+    const aidDeg = evaluateDegreeOfSuccess(aidNat, aidNat + mod + guidance, 15);
     const value =
       aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' ? -1 : 0;
     setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
@@ -1474,7 +1488,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actorName: aider.name,
       side: aider.side,
       action: 'Aid ↺',
-      detail: `Aids ${helped.name}: ${aidNat + mod} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
+      detail: `Aids ${helped.name}: ${aidNat + mod + guidance} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
       degree: aidDeg,
     });
     return { value, aiderName: aider.name };
@@ -1708,6 +1722,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
+    const guidance = chooseGuidance(attacker,'Strike',statusBonus(attacker,'attack'));
+    bonus += guidance;
+    if (guidance) extraAtkNotes.push('+1 Guidance');
     let nat = rollD20();
     let rollNote = `d20=${nat}`;
     if (attacker.devisedRoll) {
@@ -2363,7 +2380,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Check Arcane Sigil Hazard
     const destTile = tileMap.get(tileKey(x, y));
     if (destTile?.terrain === 'hazard') {
-      const saveMod = getEffectiveSave(movedActor, 'reflex');
+      const saveMod = getEffectiveSave(movedActor, 'reflex') + chooseGuidance(movedActor,'hazard Reflex save');
       const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
       const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
@@ -2661,6 +2678,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if (!manual && lowerSpellName === 'guidance' && (!chosenTarget || chosenTarget.side === 'enemy' || hasCondition(chosenTarget,'Guidance Immunity'))) {
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Target temporarily immune or invalid',detail:'Choose an eligible creature not immune to Guidance.',tone:'info'});
+      return;
+    }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2891,8 +2912,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           healCombatant(target.id, amount);
           details.push(`${target.name}: +${amount} HP`);
         } else {
+          const guidance = chooseGuidance(target,'Fortitude save');
           const nat = rollD20();
-          const degree = applySaveFeatures(target, 'fortitude', evaluateDegreeOfSuccess(nat, nat + getEffectiveSave(target, 'fortitude'), spellDC));
+          const degree = applySaveFeatures(target, 'fortitude', evaluateDegreeOfSuccess(nat, nat + getEffectiveSave(target, 'fortitude') + guidance, spellDC));
           const amount = degree === 'criticalSuccess' ? 0 : degree === 'success' ? Math.floor(base/2) : degree === 'criticalFailure' ? base*2 : base;
           if (amount) applyDamageToCombatant(target.id, amount, energy === 'heal' ? 'vitality' : 'void', degree === 'criticalFailure', spell.name);
           details.push(`${target.name}: ${degreeLabel(degree)}, ${amount} damage`);
@@ -2931,7 +2953,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
-      const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
+      const target = chosenTarget && chosenTarget.side !== 'enemy' ? chosenTarget : activeCombatant;
       const formula = lowerSpellName === 'heal animal' ? `${Math.max(1, spell.rank)}d8${cost === 2 ? `+${Math.max(1, spell.rank) * 8}` : ''}` : spell.healFormula;
       const amt = rollFormula(formula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
@@ -2972,12 +2994,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? [linkedEidolon]
           : emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && emanationCells.has(tileKey(c.x, c.y)))
-          : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
+          : [spell.targetType === 'singleAlly' && chosenTarget && chosenTarget.side !== 'enemy' ? chosenTarget : activeCombatant];
         const targetIds = new Set(targets.map((t) => t.id));
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
+              ? { ...c, conditions: lowerSpellName === 'guidance' ? addOrUpdateCondition(addOrUpdateCondition(c.conditions,{...spell.conditionApplied!,expiresOnId:activeCombatant.id}),{name:'Guidance Immunity',durationRounds:600,expiresAt:'start'}) : ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
               : c
           )
         );
@@ -3134,7 +3156,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const spellMap = computeMAP(activeCombatant.attacksThisTurn, []);
       const sureStrike = hasCondition(activeCombatant, 'Sure Strike');
-      const atkMod =
+      let atkMod =
         spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack') - (!sureStrike && hasCondition(activeCombatant, 'Prone') ? 2 : 0);
       setCombatants((prev) =>
         prev.map((c) => (c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1, conditions: removeCondition(c.conditions, 'Sure Strike') } : c))
@@ -3155,6 +3177,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
+      atkMod += chooseGuidance(activeCombatant,`${spell.name} attack`,statusBonus(activeCombatant,'attack'));
       const nat = sureStrike ? Math.max(rollD20(), rollD20()) : rollD20();
       const total = nat + atkMod;
       const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: !spell.meleeSpellAttack });
@@ -3271,7 +3294,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const fearBonus = isFear ? statusBonus(foe, 'save-fear') : 0;
+      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
@@ -3419,7 +3443,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       spendActions(activeCombatant.id, 1);
-      const med = getEffectiveSkill(activeCombatant, 'medicine');
+      const med = getEffectiveSkill(activeCombatant, 'medicine') + chooseGuidance(activeCombatant,'Battle Medicine');
       const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
@@ -3653,7 +3677,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         14,
         ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
       );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
+      const hideRoll = rollSecretCheck(getEffectiveSkill(activeCombatant,'stealth') + chooseGuidance(activeCombatant,'Hide'), maxEnemyPercDC);
       const { degree } = hideRoll;
       if (degree === 'success' || degree === 'criticalSuccess') {
         setCombatants((prev) =>
@@ -3681,7 +3705,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
         const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
+        const seekRoll = rollSecretCheck(getEffectivePerception(activeCombatant) + chooseGuidance(activeCombatant,'Seek'), stealthDC);
         const { degree } = seekRoll;
         seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
@@ -3825,7 +3849,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
       // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
       const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
-      const mod = bestBase + mapPen;
+      const mod = bestBase + mapPen + chooseGuidance(activeCombatant,'Escape');
 
       spendActions(activeCombatant.id, 1, 1);
       const nat = rollD20();
@@ -3999,7 +4023,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
+    const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus + chooseGuidance(activeCombatant,skillMap.label);
     const nat = rollD20();
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
@@ -5350,7 +5374,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             for (const pc of victims) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex');
+              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex') + chooseGuidance(pc,`${ab.name} save`);
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
               const base = rollFormula(ab.damageFormula ?? '2d6').total;
@@ -5426,7 +5450,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (ab.type === 'debuff' && decision.targetId && ab.conditionApplied) {
             const pc = combatants.find((c) => c.id === decision.targetId);
             if (pc) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will');
+              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will') + chooseGuidance(pc,`${ab.name} save`);
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 16);
               const failed = deg === 'failure' || deg === 'criticalFailure';

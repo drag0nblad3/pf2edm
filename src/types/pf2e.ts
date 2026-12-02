@@ -446,6 +446,8 @@ export type ConditionName =
   | 'Courageous'
   | 'Sure Strike'
   | 'Sure Strike Immunity'
+  | 'Guidance'
+  | 'Guidance Immunity'
   | 'Panache'
   | 'Raging'
   | 'Flying'
