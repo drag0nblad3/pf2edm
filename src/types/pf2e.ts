@@ -222,6 +222,7 @@ export interface ImportedFeat {
     | 'sudden_charge'
     | 'exacting_strike'
     | 'snagging_strike'
+    | 'combat_grab'
     | 'dueling_parry'
     | 'quick_draw'
     | 'vicious_swing'
@@ -525,6 +526,7 @@ export interface ConditionInstance {
   /** Scoped off-guard from Feint (melee only) or Tumble Behind (any Strike). */
   attackScope?: 'melee' | 'any';
   snaggingStrike?: boolean;
+  combatGrab?: boolean;
   distractingFeint?: boolean;
   damageFormula?: string;
   damageType?: string;
@@ -805,6 +807,8 @@ export interface Combatant {
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
   heldWeaponHands?:Record<string,number>;
+  /** Hands occupied by active Combat Grab holds, derived from their target conditions. */
+  combatGrabHands?: number;
   shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
