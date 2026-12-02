@@ -1,0 +1,25 @@
+name: Agent F importer checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-pf2e-rule-sources.mjs'
+      - 'scripts/build-pf2e-bestiary.mjs'
+      - 'scripts/foundry-rule-preflight.mjs'
+      - 'scripts/foundry-source-references.mjs'
+      - 'scripts/audit-foundry-rule-references.mjs'
+      - 'tests/foundry-rule-*.test.mjs'
+      - 'tests/foundry-source-references.test.mjs'
+      - '.github/workflows/agent-f-importer.yml'
+permissions:
+  contents: read
+jobs:
+  importer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/foundry-rule-sources.test.mjs tests/foundry-rule-preflight.test.mjs tests/foundry-source-references.test.mjs
+      - run: node --check scripts/audit-foundry-rule-references.mjs
