@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -3458,6 +3458,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       if (spell.livingTargetsOnly && healingPhysiology(foe)!=='living') continue;
+      const immuneTrait=(spell.traits ?? []).find(t=>['mental','poison','fear','emotion','visual','auditory'].includes(t) && foe.immunities?.some(i=>i.toLowerCase()===t));
+      if (immuneTrait) {summaryParts.push(`${foe.name}: immune to ${immuneTrait}`);continue;}
       if (!isArea) {
         const visibility = getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
         if (visibility.flatCheckDC > 0 && rollD20() < visibility.flatCheckDC) { summaryParts.push(`${foe.name}: targeting flat check failed`); continue; }
@@ -3505,9 +3507,25 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Evil Eye Sustain',sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,effectDC:spellDC})} : c));
       }
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(lowerSpellName==='evil eye'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (lowerSpellName==='spout' && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.name==='Sickened' || effect.spellEffectSource ? {sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (lowerSpellName==='spout' && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
+      }
+      const moveFt=spell.saveMoveFt?.[deg] ?? 0;
+      if (moveFt && foe.id!==activeCombatant.id) {
+        const dirs=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+        const choice=window.prompt(`${spell.name}: move ${foe.name} up to ${moveFt} ft. 0=None, 1=N, 2=NE, 3=E, 4=SE, 5=S, 6=SW, 7=W, 8=NW`,'0');
+        const direction=dirs[Number(choice)-1];
+        if (direction) {
+          const distance=window.prompt(`Distance in feet (0–${moveFt}, multiples of 5)`,String(moveFt));
+          const feet=Number(distance);
+          if (distance!==null && Number.isInteger(feet) && feet>0 && feet<=moveFt && feet%5===0) {
+            const [dx,dy]=direction;
+            let steps=0;
+            while(getPf2eDistanceFt3D(foe.x,foe.y,foe.zFt,foe.x+dx*(steps+1),foe.y+dy*(steps+1),foe.zFt)<=feet && steps<feet/5) steps++;
+            forcedMoveAway(foe.id,foe.x-dx,foe.y-dy,steps);
+          }
+        }
       }
       if (spell.conditionApplied) {
         const shouldApply = spell.conditionApplied.criticalFailureOnly
@@ -3833,6 +3851,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
+  const handleRetch = () => {
+    if (!activeCombatant || activeCombatant.side==='enemy' || activeActionsRemaining<1 || !hasCondition(activeCombatant,'Sickened')) return;
+    const known=spellRetchDC(activeCombatant.conditions);
+    const input=known===undefined?window.prompt('Enter the DC of the effect that made this creature Sickened.','15'):String(known);
+    if (input===null || !/^\d+$/.test(input.trim()) || Number(input)<1) return;
+    const dc=Number(input);
+    const mod=getEffectiveSave(activeCombatant,'fortitude')+chooseGuidance(activeCombatant,'Retch',defensiveStatusBonus(activeCombatant,'save'));
+    spendActions(activeCombatant.id,1);
+    const nat=rollD20(),degree=evaluateDegreeOfSuccess(nat,nat+mod,dc);
+    const reduction=degree==='criticalSuccess'?2:degree==='success'?1:0;
+    const floor=hasCondition(activeCombatant,'Evil Eye Floor')?1:0;
+    if(reduction) setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:reduceSickened(c.conditions,reduction,floor)}:c));
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Retch',detail:`Fortitude ${nat+mod} vs DC ${dc}: ${degreeLabel(degree)}${reduction?`; Sickened reduced by up to ${reduction}.`:''}`,degree});
+  };
   const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const recallTarget =
@@ -4917,8 +4949,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistent = unit.conditions.find((c) => c.name === 'Persistent Damage');
-      if (persistent && persistent.damageFormula) {
+      for (const persistent of unit.conditions.filter(c=>c.name==='Persistent Damage')) {
+        if (!persistent.damageFormula) continue;
         const pdmg = rollFormula(persistent.damageFormula).total;
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
@@ -4940,7 +4972,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: recoverPersistentDamage(c.conditions,pType) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -7508,6 +7540,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
                           <div className="space-y-2">
+                            {hasCondition(activeCombatant,'Sickened') && <button type="button" disabled={activeActionsRemaining<1} onClick={handleRetch} className="w-full rounded bg-[#D4A24C]/20 p-2 text-xs">Retch (1◆)</button>}
                             {hasCondition(activeCombatant,'Briny Eyes') && <button type="button" disabled={activeActionsRemaining<1} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:removeCondition(c.conditions,'Briny Eyes')}:c));}} className="w-full rounded bg-[#D4A24C]/20 p-2 text-xs">Wipe eyes (Interact 1◆)</button>}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(

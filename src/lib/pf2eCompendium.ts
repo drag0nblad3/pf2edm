@@ -516,6 +516,23 @@ function resolveSpellEntryInternal(
   if (norm==='sudden bolt') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,saveType:'reflex',damageFormula:`${effRank+2}d12`,damageType:'electricity',description:lookupCompendiumSpell(rawName)?.d ?? 'Basic Reflex electricity damage.'};
   }
+  if (norm==='enfeeble' || norm==='stupefy' || norm==='befuddle') {
+    const effects = (value:number,durationRounds:number) => {
+      const condition = {value,durationRounds,expiresAt:'start' as const};
+      if (norm==='befuddle') return [{...condition,name:'Clumsy' as const},{...condition,name:'Stupefied' as const},...(value===3?[{name:'Confused' as const,durationRounds,expiresAt:'start' as const}]:[])];
+      return [{...condition,name:norm==='enfeeble'?'Enfeebled' as const:'Stupefied' as const}];
+    };
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,saveType:norm==='enfeeble'?'fortitude':'will',saveEffects:{success:effects(1,1),failure:effects(2,norm==='befuddle'?1:10),criticalFailure:effects(3,norm==='befuddle'?1:10)},description:lookupCompendiumSpell(rawName)?.d ?? 'Degree-dependent conditions.'};
+  }
+  if (norm==='phantom pain') {
+    const effects=(value:number):import('../types/pf2e').ConditionInstance[]=>[{name:'Sickened',value,spellEffectSource:'phantom-pain',durationRounds:10,expiresAt:'start'},{name:'Persistent Damage',damageType:'mental',damageFormula:`${effRank}d4`,spellEffectSource:'phantom-pain',durationRounds:10,expiresAt:'start'}];
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,saveType:'will',damageFormula:`${2*effRank}d4`,damageType:'mental',saveDamage:{criticalSuccess:0,success:1,failure:1,criticalFailure:1},saveEffects:{failure:effects(1),criticalFailure:effects(2)},description:lookupCompendiumSpell(rawName)?.d ?? 'Mental pain and linked Sickened.'};
+  }
+  if (norm==='acid grip') {
+    const dice=Math.max(1,Math.floor(effRank/2));
+    const persistent:import('../types/pf2e').ConditionInstance={name:'Persistent Damage',damageType:'acid',damageFormula:`${dice}d6`,spellEffectSource:'acid-grip'};
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:120,saveType:'reflex',damageFormula:`${2*dice}d8`,damageType:'acid',saveDamage:{criticalSuccess:0,success:.5,failure:1,criticalFailure:2},saveMoveFt:{success:5,failure:10,criticalFailure:20},saveEffects:{failure:[persistent],criticalFailure:[persistent]},description:lookupCompendiumSpell(rawName)?.d ?? 'Acid damage, persistent acid, and chosen forced movement.'};
+  }
   if (norm==='mud pit') {
     return {...base,actions:3,targetType:'aoeBurst',rangeFt:60,areaRadiusFt:15,terrainSpell:'mud',description:lookupCompendiumSpell(rawName)?.d ?? 'Create difficult terrain for one minute.'};
   }

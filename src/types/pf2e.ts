@@ -123,6 +123,7 @@ export interface SpellEntry {
   attackPushFt?: Partial<Record<DegreeOfSuccess, number>>;
   attackDamage?: Partial<Record<DegreeOfSuccess, number>>;
   livingTargetsOnly?: boolean;
+  saveMoveFt?: Partial<Record<DegreeOfSuccess, number>>;
   temporaryHp?: number;
   singleSquareArea?: boolean;
   terrainSpell?: 'mud' | 'scree';
@@ -547,6 +548,7 @@ export interface ConditionInstance {
   sustainRound?: number;
   sustainRemaining?: number;
   effectDC?: number;
+  spellEffectSource?: 'phantom-pain' | 'acid-grip';
   restrictedActions?: 'strike-stride';
   damageFormula?: string;
   damageType?: string;

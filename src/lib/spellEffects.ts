@@ -59,7 +59,7 @@ export function finishSustainTurn(effect: ConditionInstance, round: number): Con
 }
 export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: number): number {
   const largest = (name: ConditionInstance['name'])=>Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value ?? 0));
-  const status=Math.max(largest('Speed Status Penalty'),actor.conditions.some(c=>c.name==='Encumbered')?10:0);
+  const status=Math.max(largest('Speed Status Penalty'),actor.conditions.some(c=>c.name==='Encumbered')?10:0,actor.conditions.some(c=>c.name==='Persistent Damage' && c.spellEffectSource==='acid-grip')?10:0);
   const circumstance=Math.max(largest('Speed Circumstance Penalty'),largest('Tangle Vine'));
   return Math.max(5,base+largest('Speed Status Bonus')-status-circumstance);
 }
@@ -89,6 +89,18 @@ export function replaceSpellTerrain(zones:SpellTerrainZone[], zone:SpellTerrainZ
 }
 export function removeScreeCell(zones:SpellTerrainZone[],cell:string):SpellTerrainZone[] {
   return zones.map(x=>x.kind==='scree'?{...x,cells:x.cells.filter(k=>k!==cell)}:x).filter(x=>x.cells.length);
+}
+export function recoverPersistentDamage(conditions:ConditionInstance[], damageType:string):ConditionInstance[] {
+  return conditions.filter(c=>c.name!=='Persistent Damage' || (c.damageType ?? 'bleed')!==damageType);
+}
+export function reduceSickened(conditions:ConditionInstance[], reduction:number, floor=0):ConditionInstance[] {
+  const value=Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value ?? 1));
+  const next=Math.max(floor,value-reduction);
+  const result=conditions.flatMap(c=>c.name==='Sickened' ? next>0?[{...c,value:next}]:[]:[c]);
+  return next===0?result.filter(c=>!(c.name==='Persistent Damage' && c.spellEffectSource==='phantom-pain')):result;
+}
+export function spellRetchDC(conditions:ConditionInstance[]):number|undefined {
+  return conditions.find(c=>c.name==='Sickened')?.effectDC;
 }
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;

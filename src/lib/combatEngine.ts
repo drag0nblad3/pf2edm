@@ -121,6 +121,7 @@ export function addOrUpdateCondition(
     next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
     return next;
   }
+  if (existing && incoming.name==='Sickened' && (existing.value ?? 1)>(effectiveValue ?? 1)) return conditions;
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
