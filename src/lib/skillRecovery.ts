@@ -41,3 +41,21 @@ export function treatmentHealing(check: ReturnType<typeof medicineCheck>, roll =
     check.degree === 'success' ? roll('2d8').total + check.tier.bonus :
     check.degree === 'criticalFailure' ? -roll('1d8').total : 0;
 }
+
+export type IncomeSkill = SkillKey | `lore:${number}`;
+export function incomeSkillData(pc: CharacterSheet, skill: IncomeSkill) {
+  if (skill.startsWith('lore:')) {
+    const index = Number(skill.slice(5));
+    const lore = Number.isInteger(index) && index >= 0 ? pc.lores?.[index] : undefined;
+    return lore ? { label: lore.name, modifier: lore.modifier, profRank: lore.profRank } : undefined;
+  }
+  const entry = pc.skills[skill as SkillKey];
+  return entry ? { label: ALL_SKILLS.find(s => s.key === skill)?.label ?? skill, ...entry } : undefined;
+}
+export function trainedIncomeSkills(pc: CharacterSheet): Array<{ key: IncomeSkill; label: string; modifier: number; profRank: number }> {
+  const keys: IncomeSkill[] = [...ALL_SKILLS.map(s => s.key), ...(pc.lores ?? []).map((_, i): IncomeSkill => `lore:${i}`)];
+  return keys.flatMap(key => {
+    const data = incomeSkillData(pc, key);
+    return data && data.profRank >= 2 ? [{ key, ...data }] : [];
+  }).sort((a,b) => b.modifier - a.modifier);
+}
