@@ -630,6 +630,9 @@ export interface Combatant {
   sourceCharacterId?: string;
   /** Player heritage for narrowly scoped runtime rules. */
   heritage?: string;
+  voidHealing?: boolean;
+  specialSenses?: Array<{type:string;acuity:'precise'|'imprecise'|'vague';rangeFt:number}>;
+  alternateSpeeds?: Partial<Record<'swim'|'climb'|'fly'|'burrow',number>>;
   sourceEnemyId?: string;
   name: string;
   side: 'pc' | 'enemy' | 'ally';

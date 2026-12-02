@@ -100,8 +100,8 @@ import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC } from '../lib/ancestryEffects';
+import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
 import {
-  calculateFallingDamage,
   chooseMedicineTier,
   computeMAP,
   degreeColorClass,
@@ -920,7 +920,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
       if (mode === 'ally' && c.side !== 'pc') return false;
-      if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
+      if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy' && !(lower==='harm'&&c.side==='pc'&&c.voidHealing)) return false;
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
       if (d > effectiveRangeFt) return false;
       const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap);
@@ -1114,6 +1114,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
     const t = combatants.find((c) => c.id === targetId);
     if (!t || squares <= 0) return;
+    squares=ancestryForcedSquares(t.heritage,squares);
     const dx = Math.sign(t.x - fromX);
     const dy = Math.sign(t.y - fromY);
     if (!dx && !dy) return;
@@ -1131,6 +1132,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     triggerUnitSlide([t.id], t.x, t.y, destX, destY, t.side);
     const nz = getTileElevationFt(destX, destY, tileMap);
     setCombatants((prev) => prev.map((c) => (c.id === t.id ? { ...c, x: destX, y: destY, zFt: nz } : c)));
+    const fall=ancestryFallDamage(t.zFt-nz,t.heritage,t.hasCatFall,t.skillRanks?.acrobatics??0);
+    if(fall>0){applyDamageToCombatant(t.id,fall,'bludgeoning',false,'Forced movement fall');setCombatants(prev=>prev.map(c=>c.id===t.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));}
   };
 
   const applyDamageToCombatant = (
@@ -1180,7 +1183,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
       };
 
-      if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && dt.includes(im.toLowerCase()))) {
+      if(voidDamageImmune(target,dt)){
+        dmg=0;triggeredImmunities.push('void healing');
+      }else if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && dt.includes(im.toLowerCase()))) {
         for (const im of target.immunities) {
           if (dt.includes(im.toLowerCase())) triggeredImmunities.push(im);
         }
@@ -2148,7 +2153,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const ath = attacker.skills.athletics ?? 0;
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
-      const refDC = 10 + getEffectiveSave(target, 'reflex');
+      const refDC = 10 + getEffectiveSave(target, 'reflex')+ancestryManeuverDCBonus(target.heritage,'trip');
       const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
       if (target.side === 'enemy') {
         recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
@@ -2270,9 +2275,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = activeCombatant.skills.athletics ?? 0;
+      const ath = getEffectiveSkill(activeCombatant,'athletics')+ancestryClimbBonus(activeCombatant.heritage);
       const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const deg = ancestryClimbDegree(activeCombatant.heritage,evaluateDegreeOfSuccess(nat, nat + ath, 15));
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -2313,9 +2318,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
-      const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
+      const fallDmg = ancestryFallDamage(cellInfo.dropFt,activeCombatant.heritage,activeCombatant.hasCatFall,activeCombatant.skillRanks?.acrobatics??0);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
@@ -2764,6 +2770,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    // Harm can restore a willing void-healing ally; the existing enemy damage path remains separate.
+    if(lowerSpellName==='harm'&&chosenTarget?.side==='pc'&&chosenTarget.voidHealing){
+      const rank=Math.max(1,spell.rank);const amt=rollFormula(`${rank}d8${cost===2?'+'+rank*8:''}`).total;
+      healCombatant(chosenTarget.id,amt);pushLog({actorName:activeCombatant.name,side:'pc',action:'Harm',detail:'Restored '+amt+' HP to '+chosenTarget.name+' through void healing.'});return;
+    }
     // Variable 1/2/3-action Heal!
     if (lowerSpellName === 'heal') {
       const die = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
@@ -2772,7 +2783,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const amt = rollFormula(`${rank}${die}`).total;
         const allies = combatants.filter(
           (c) =>
-            c.side === 'pc' &&
+            c.side === 'pc' && !c.defeated && !c.voidHealing &&
             getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 30
         );
         spawnVfx(
@@ -2789,6 +2800,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           880
         );
         allies.forEach((a) => healCombatant(a.id, amt));
+        const voidAllies=combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.voidHealing&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30);
+        for(const c of voidAllies){const nat=rollD20();const deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'fortitude'),spellDC);const damage=deg==='criticalSuccess'?0:deg==='success'?Math.floor(amt/2):deg==='criticalFailure'?amt*2:amt;if(damage>0)applyDamageToCombatant(c.id,damage,'vitality',deg==='criticalFailure','Heal');pushLog({actorName:c.name,side:'pc',action:'Void Healing',detail:'Heal affects this creature as vitality damage: '+damage+' HP.',degree:deg});}
         showResultBanner({
           actorName: activeCombatant.name,
           actionName: 'Heal (3◆ Emanation)',
@@ -2806,6 +2819,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
+      if(target.voidHealing){
+        const amt=rollFormula(`${rank}${die}`).total;const nat=rollD20();const deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(target,'fortitude'),spellDC);const damage=deg==='criticalSuccess'?0:deg==='success'?Math.floor(amt/2):deg==='criticalFailure'?amt*2:amt;
+        if(damage>0)applyDamageToCombatant(target.id,damage,'vitality',deg==='criticalFailure','Heal');
+        pushLog({actorName:target.name,side:'pc',action:'Void Healing',detail:'Heal deals '+damage+' vitality damage instead of restoring HP.',degree:deg});return;
+      }
       const formula = cost === 2 ? `${rank}${die}+${rank * 8}` : `${rank}${die}`;
       const amt = rollFormula(formula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
@@ -2871,6 +2889,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
+      if(target.voidHealing&&((spell.traits??[]).includes('vitality')||lowerSpellName==='lay on hands')){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' cannot be restored by vitality healing; use a compatible effect.'});return;
+      }
       const amt = rollFormula(spell.healFormula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
@@ -3592,18 +3613,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      const hiddenFoes = combatants.filter(c=>c.side==='enemy'&&!c.defeated&&unseenStateFor(c,activeCombatant));
       let revealed = 0;
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
         const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
+        const unseen=unseenStateFor(foe,activeCombatant)!;
+        const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,foe.x,foe.y,foe.zFt);
+        const seekRoll = rollSecretCheck(getEffectivePerception(activeCombatant)+ancestrySeekBonus(activeCombatant,foe,distance,unseen), stealthDC);
         const { degree } = seekRoll;
         seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
           revealed++;
           setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
+            prev.map(c=>{
+              if(c.id!==foe.id)return c;
+              const matching=c.conditions.filter(k=>(k.name==='Hidden'||k.name==='Undetected')&&(!k.vsId||k.vsId===activeCombatant.id));
+              // Keep other observers' visibility. Global conditions cannot safely be removed for a single observer.
+              const others=combatants.filter(o=>o.id!==activeCombatant.id&&o.side===activeCombatant.side&&!o.defeated);
+              let conditions=c.conditions.filter(k=>!matching.includes(k));
+              for(const k of matching)if(!k.vsId)for(const o of others)conditions.push({...k,vsId:o.id});
+              if(unseen==='undetected'&&degree==='success')conditions.push({name:'Hidden',vsId:activeCombatant.id});
+              return {...c,conditions};
+            })
           );
         }
       }
@@ -3908,8 +3940,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const skillMap = {
       demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation') - (noSharedLanguage ? 4 : 0), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
-      trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
-      shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
+      trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex')+ancestryManeuverDCBonus(target.heritage,'trip'), stat: 'reflex' as const, label: 'Trip' },
+      shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude')+ancestryManeuverDCBonus(target.heritage,'shove'), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
@@ -3958,7 +3990,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       } else if (kind === 'shove') {
         const dx = Math.sign(target.x - activeCombatant.x);
         const dy = Math.sign(target.y - activeCombatant.y);
-        const steps = deg === 'criticalSuccess' ? 2 : 1;
+        const steps = ancestryForcedSquares(target.heritage,deg === 'criticalSuccess' ? 2 : 1);
         let destX = target.x;
         let destY = target.y;
         for (let s = 1; s <= steps; s++) {
@@ -3984,7 +4016,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           // Check Shove into Elevation Drop or Hazard!
           const dropFt = prevZ - nz;
           if (dropFt >= 5) {
-            const fallDmg = calculateFallingDamage(dropFt, target.hasCatFall, target.skillRanks?.acrobatics ?? 2);
+            const fallDmg = ancestryFallDamage(dropFt,target.heritage,target.hasCatFall,target.skillRanks?.acrobatics??0);
             if (fallDmg > 0) {
               applyDamageToCombatant(target.id, fallDmg, 'bludgeoning', false, 'Shove Fall');
               setCombatants((prev) =>

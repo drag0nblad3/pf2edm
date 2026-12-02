@@ -25,6 +25,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, sourceBoostProfile, sourceHeritages, sourceRuleText, sourceVision } from './ancestrySource';
 import { ancestryKey } from './ancestryRules';
 import { buildHeritageCaster, type InnateTradition } from './ancestryEffects';
+import { ancestryMovement, ancestrySpecialSenses, hasVoidHealing } from './ancestryPhysical';
 import { assignAncestryFeats, buildHeritageWeapons, heritageGrantedFeats, heritageSkillRanks, isVersatileHuman, validHeritageGeneralFeat } from './ancestryProgression';
 
 export interface AncestryOption {
@@ -1195,7 +1196,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
   ];
 
+  const movement=ancestryMovement(anc.name,heritage.name);
+  const senses=ancestrySpecialSenses(anc.name,heritage.name);
   const specials: string[] = [
+    ...(hasVoidHealing(anc.name,heritage.name)?['Void Healing']:[]),
+    ...(['swim','climb','fly','burrow'] as const).flatMap(mode=>movement[mode]?[mode.charAt(0).toUpperCase()+mode.slice(1)+' Speed '+movement[mode]+' ft (alternate movement requires adjudication)']:[]),
+    ...senses.map(s=>s.type+' ('+s.acuity+', '+s.rangeFt+' ft)'),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),
@@ -1225,7 +1231,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     currentHp: maxHp,
     tempHp: 0,
     ac,
-    speedFt: anc.speedFt + (hasFleet ? 5 : 0),
+    speedFt: Math.max(0,anc.speedFt + movement.landAdjustment + (hasFleet ? 5 : 0)),
     perception,
     classDC,
     saves,

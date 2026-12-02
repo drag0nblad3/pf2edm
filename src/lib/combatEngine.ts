@@ -12,6 +12,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { ancestryResistances, ancestrySaveDegree } from './ancestryEffects';
+import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing } from './ancestryPhysical';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -376,16 +377,18 @@ export function getTargetVisibilityState(
   tileMap: Map<string, GridTile>,
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[]
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 3 | 5 | 9 | 11; reason?: string } {
+  const hiddenDC=ancestryVisibilityDC(attacker,target,11);
+  const concealedDC=ancestryVisibilityDC(attacker,target,5);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')) {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };
   }
   if (unseen === 'hidden') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Hidden (DC ${hiddenDC} flat check)` };
   }
 
   const sqLight = computeSquareLightLevel(
@@ -400,21 +403,21 @@ export function getTargetVisibilityState(
   if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
       state: 'hidden',
-      flatCheckDC: 11,
-      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
+      flatCheckDC: hiddenDC,
+      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
   if (hasCondition(target, 'Concealed')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Attacker is Dazzled (everything is concealed; DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
   if (sqLight === 'dim' && attacker.vision === 'normal') {
     return {
       state: 'concealed',
-      flatCheckDC: 5,
-      reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
+      flatCheckDC: concealedDC,
+      reason: `Target is in Dim Light (Normal vision → Concealed, DC ${concealedDC} flat check)`,
     };
   }
 
@@ -1156,6 +1159,9 @@ export function initializeEncounterWithExploration(
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
       heritage: pc.heritage,
+      voidHealing: hasVoidHealing(pc.ancestry,pc.heritage),
+      specialSenses: ancestrySpecialSenses(pc.ancestry,pc.heritage),
+      alternateSpeeds: ancestryMovement(pc.ancestry,pc.heritage),
       resistances: ancestryResistances(pc.ancestry,pc.heritage,pc.level),
       name: pc.name,
       side: 'pc',
