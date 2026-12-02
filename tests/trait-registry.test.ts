@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { normalizeTrait, normalizeTraits, hasTrait, traitCapabilities, flourishFrequency, TRAIT_REGISTRY } from '../src/lib/rules/traits/traitRegistry.ts';
+
+assert.deepEqual(normalizeTrait('  Deadly 2d8 ','weapon').parameter,{kind:'dice',count:2,sides:8});
+assert.deepEqual(normalizeTrait('Fatal Aim d12','weapon').parameter,{kind:'dice',count:1,sides:12});
+assert.deepEqual(normalizeTrait('Two-Hand d10','weapon').parameter,{kind:'dice',count:1,sides:10});
+assert.deepEqual(normalizeTrait('Reach 15 ft.','weapon').parameter,{kind:'feet',value:15});
+assert.deepEqual(normalizeTrait('range-increment-60','weapon').parameter,{kind:'feet',value:60});
+assert.deepEqual(normalizeTrait('range-30','weapon').parameter,{kind:'feet',value:30});
+assert.deepEqual(normalizeTrait('reload-0','weapon').parameter,{kind:'count',value:0});
+assert.deepEqual(normalizeTrait('Versatile P','weapon').parameter,{kind:'damage-type',value:'piercing'});
+assert.equal(normalizeTrait('reach','weapon').status,'recognized');
+assert.equal(normalizeTrait('fatal','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('fatal-2d8','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('thrown-0','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('deadly-d20','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('versatile-fire','weapon').status,'invalid-parameter');
+assert.equal(normalizeTrait('not-agile','weapon').status,'unknown');
+assert.equal(normalizeTrait('agile-looking','weapon').status,'unknown');
+assert.equal(normalizeTrait('agile','action').status,'wrong-scope');
+assert.equal(normalizeTrait('attack','creature').status,'wrong-scope');
+assert.equal(normalizeTrait('spellshape','action').status,'unknown'); // not silently aliased to legacy metamagic
+const duplicate = normalizeTraits(['AGILE','agile','Deadly d8','deadly-1d8'],'weapon');
+assert.equal(duplicate.inputs.length,4);
+assert.equal(duplicate.active.length,2);
+assert.equal(traitCapabilities(duplicate).filter(c=>c.id==='agile-map').length,1);
+assert.ok(hasTrait(duplicate,'agile'));
+const conflict = normalizeTraits(['reach-10','reach-15','fatal-d10','fatal-d20','finesse'],'weapon');
+assert.deepEqual(conflict.conflicts,['reach','fatal']);
+assert.deepEqual(conflict.active.map(t=>t.id),['finesse']);
+assert.equal(traitCapabilities(conflict).length,1);
+assert.ok(!hasTrait(normalizeTraits(['agile'],'spell'),'agile'));
+assert.ok(traitCapabilities(normalizeTraits(['attack','manipulate','flourish'],'action')).some(c=>c.id==='attack-history'));
+assert.ok(traitCapabilities(normalizeTraits(['incapacitation'],'spell')).some(c=>c.id==='incapacitation-degree'));
+assert.ok(traitCapabilities(normalizeTraits(['incapacitation'],'effect')).some(c=>c.id==='incapacitation-degree'));
+assert.equal(traitCapabilities(normalizeTraits(['fighter','rare'],'feat')).length,0);
+assert.equal(flourishFrequency('legacy'),'turn');
+assert.equal(flourishFrequency('remaster'),'round');
+for (const id of ['attack','manipulate','concentrate','move','agile','incapacitation','flourish','finesse','press','finisher','rage','auditory','visual','mental','emotion','fear','fortune','misfortune','linguistic','stance','sweep','forceful','deadly','fatal','poison','disease','bravado']) {
+  assert.ok(TRAIT_REGISTRY.get(id)?.capabilities.length,id);
+}
+console.log('Trait normalization, scope, conflict, capability and edition fixtures passed.');
