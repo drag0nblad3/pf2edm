@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {resolveDamage,immuneToCriticalDamage,rollImportedDamage} from '../src/lib/damageResolution';
+const parts=[{type:'slashing',amount:10},{type:'fire',amount:4},{type:'fire',amount:3}];
+assert.equal(resolveDamage({resistances:[{type:'all-damage',value:5}]},parts).total,12);
+assert.equal(resolveDamage({resistances:[{type:'all-damage',value:5},{type:'slashing',value:6}]},parts).total,6);
+assert.equal(resolveDamage({weaknesses:[{type:'fire',value:3},{type:'slashing',value:2},{type:'cold-iron',value:4}]},parts,['cold-iron']).total,26);
+assert.equal(resolveDamage({immunities:['fire']},parts).total,10);
+assert.equal(resolveDamage({immunities:['critical-hits']},[{type:'slashing',amount:8,precision:3}]).total,8);
+assert.equal(resolveDamage({immunities:['precision']},[{type:'slashing',amount:8,precision:3}]).total,5);
+const rawRules={system:{attributes:{resistances:[{type:'physical',value:5,exceptions:['silver']}],immunities:[{type:'critical-hits'}]}}};
+assert.equal(immuneToCriticalDamage({rawRules}),true);
+assert.equal(resolveDamage({rawRules},parts,['silver']).total,17);
+assert.equal(resolveDamage({rawRules},parts).manual.length,1);
+assert.equal(resolveDamage({rawRules,ignoreImportedResistances:true},parts).total,17);
+assert.equal(rollImportedDamage('2d6+1d4+2',()=>3),11);
+assert.equal(rollImportedDamage('2d6+@mod',()=>3),null);
+console.log('Typed damage and 2026 errata regression tests passed');

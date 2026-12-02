@@ -9,3 +9,5 @@ Source: https://github.com/foundryvtt/pf2e ; original rules by Paizo Inc., ORC a
 ## Source fidelity
 
 The normalized projections are not authoritative for unsupported rules. Explicit refreshes retain mechanical source records (including original structured rule elements, damage identifiers and alternate printings), and reference-only variants remain outside ordinary character choice lists. Creature lore and art are excluded. Generic rules remain manual until implemented. The migration must regenerate all seven snapshots and pass the existing integrity checks before deployment; do not merge a code-only refresh if the new snapshots are absent.
+
+Damage resolution targets Player Core Spring 2026 errata (https://paizo.com/pathfinder/faq): aggregate same-type damage, apply independent weaknesses once per effect, and assign broad resistance once to the most beneficial damage type. Unknown exception predicates remain manual. Persistent/splash riders and complex spell effects still need dedicated handlers.

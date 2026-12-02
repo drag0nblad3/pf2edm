@@ -215,6 +215,8 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
     areaRadiusFt: spell.areaRadiusFt,
+    damageComponents:h.damageComponents??spell.damageComponents,
+    basicSave:h.basicSave??spell.basicSave,
   };
 }
 

@@ -1365,6 +1365,7 @@ export function initializeEncounterWithExploration(
       abilities: enemy.abilities,
       weaknesses: enemy.weaknesses,
       resistances,
+      ignoreImportedResistances: removeConstructRes && enemy.traits.some(t=>t.toLowerCase()==='construct'),
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
       recallKnowledgeDC: enemy.recallKnowledgeDC,
       recallKnowledgeSkills: enemy.recallKnowledgeSkills,

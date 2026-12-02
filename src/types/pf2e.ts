@@ -647,6 +647,7 @@ export interface EnemyKnowledge {
 }
 
 export interface Combatant extends CreatureSourceFields {
+  ignoreImportedResistances?:boolean;
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
@@ -813,6 +814,8 @@ export interface FloatingText {
 }
 
 export interface PendingReaction {
+  damageParts?:import('../lib/damageResolution').DamagePart[];
+  damageTraits?:string[];
   type: 'reactive_strike' | 'shield_block' | 'nimble_dodge' | 'champions_reaction';
   reactorId: string;
   triggerActorId: string;
