@@ -89,3 +89,6 @@ assert.equal(combineStrikePackets(hits,false).reduce((n,p)=>n+p.amount,0),18);
 import {baneAffected,withinSpellAura} from '../src/lib/playerRules';
 assert.deepEqual(baneAffected(['a'],[{id:'a',failed:true},{id:'b',failed:false},{id:'c',failed:true}]),['a','c']);
 assert.equal(withinSpellAura(10,10,false),true);assert.equal(withinSpellAura(10,5,true),false);
+
+import {medicineChoices} from '../src/lib/playerRules';
+assert.equal(medicineChoices(0).length,0);assert.deepEqual(medicineChoices(4).map(t=>t.dc),[15,20]);
