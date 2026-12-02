@@ -57,6 +57,9 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   switch (c.name) {
     case 'Evil Eye Floor':
       return [{id:'evil-eye-floor',stat:'ALL',deltaLabel:'−1 min',polarity:'debuff',modType:'status',sourceName:'Evil Eye',tooltip:'Sickened cannot be reduced below 1 while the sustaining caster sees the target.'}];
+    case 'Speed Status Penalty':
+    case 'Speed Circumstance Penalty':
+      return [{id:c.name,stat:'ALL',deltaLabel:`−${val} ft`,polarity:'debuff',modType:c.name==='Speed Status Penalty'?'status':'circumstance',sourceName:'Reduced Speed',tooltip:`−${val} ft to Speeds.`}];
     case 'Frostbite Weakness':
       return [{id:'frostbite',stat:'HP',deltaLabel:`Weak ${val}`,polarity:'debuff',sourceName:'Frostbite',tooltip:`Temporary weakness ${val} to bludgeoning.`}];
     case 'Lay on Hands AC Bonus':

@@ -11,7 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
-import { runicWeaponBonus } from './spellEffects';
+import { runicWeaponBonus, effectiveSpellSpeed } from './spellEffects';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -703,14 +703,14 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = effectiveSpellSpeed(actor,customSpeedFt ?? actor.speedFt);
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
+      ? Math.max(5, Math.floor(effectiveSpellSpeed(actor,actor.speedFt) / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();

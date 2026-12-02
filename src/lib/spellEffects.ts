@@ -56,6 +56,12 @@ export function finishSustainTurn(effect: ConditionInstance, round: number): Con
   if (effect.sustainRound!==round || (effect.sustainRemaining ?? 0)<=1) return undefined;
   return {...effect,sustainRemaining:(effect.sustainRemaining ?? 0)-1};
 }
+export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: number): number {
+  const largest = (name: ConditionInstance['name'])=>Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value ?? 0));
+  const status=Math.max(largest('Speed Status Penalty'),actor.conditions.some(c=>c.name==='Encumbered')?10:0);
+  const circumstance=largest('Speed Circumstance Penalty');
+  return Math.max(5,base-status-circumstance);
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

@@ -395,6 +395,16 @@ function resolveSpellEntryInternal(
   if (norm === 'gouging claw') {
     return { ...base, actions:2, targetType:'singleEnemy', rangeFt:5, isSpellAttack:true, meleeSpellAttack:true, damageFormula:`${effRank+1}d6`, damageType:'slashing', persistentDamage:{formula:String(effRank+1),type:'bleed'}, attackPersistentOnHit:true, description:lookupCompendiumSpell(rawName)?.d ?? 'Melee spell attack; slashing or piercing and persistent bleed.' };
   }
+  if (norm === 'divine lance') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank+1}d4`,damageType:'spirit',description:lookupCompendiumSpell(rawName)?.d ?? 'Ranged spirit spell attack.'};
+  }
+  if (norm === 'haunting hymn') {
+    return {...base,actions:2,targetType:'aoeCone',rangeFt:15,areaRadiusFt:15,saveType:'fortitude',damageFormula:`${Math.ceil(effRank/2)}d8`,damageType:'sonic',saveEffects:{criticalFailure:[{name:'Deafened',durationRounds:10,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Basic Fortitude; deafened on critical failure.'};
+  }
+  if (norm === 'puff of poison') {
+    const dice=Math.ceil(effRank/2);
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:10,saveType:'fortitude',damageFormula:`${dice}d4`,damageType:'poison',saveDamage:{criticalSuccess:0,success:.5,failure:1,criticalFailure:2},saveEffects:{failure:[{name:'Persistent Damage',damageFormula:`${dice}d4`,damageType:'poison'}],criticalFailure:[{name:'Persistent Damage',damageFormula:`${2*dice}d4`,damageType:'poison'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Poison damage and persistent poison.'};
+  }
   if (norm === 'telekinetic projectile') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, isSpellAttack: true, damageFormula: `${effRank + 1}d6`, damageType: 'bludgeoning', description: `Hurls debris with a spell attack for ${effRank + 1}d6 bludgeoning/piercing/slashing.` };
   }
@@ -448,8 +458,17 @@ function resolveSpellEntryInternal(
   if (norm === 'breathe fire' || norm === 'burning hands') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
   }
+  if (norm === 'grim tendrils') {
+    return {...base,actions:2,targetType:'aoeLine',rangeFt:30,areaRadiusFt:30,saveType:'fortitude',livingTargetsOnly:true,damageFormula:`${effRank*2}d4`,damageType:'void',saveDamage:{criticalSuccess:0,success:.5,failure:1,criticalFailure:2},saveEffects:{failure:[{name:'Persistent Damage',damageFormula:String(effRank),damageType:'bleed'}],criticalFailure:[{name:'Persistent Damage',damageFormula:String(effRank*2),damageType:'bleed'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Void damage and persistent bleed to living creatures.'};
+  }
+  if (norm === 'snowball') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,isSpellAttack:true,damageFormula:`${effRank*2}d4`,damageType:'cold',attackEffects:{success:[{name:'Speed Status Penalty',value:5,durationRounds:1,expiresAt:'start'}],criticalSuccess:[{name:'Speed Status Penalty',value:10,durationRounds:1,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Cold damage and speed penalty.'};
+  }
+  if (norm === 'tempest surge') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:`${effRank}d12`,damageType:'electricity',saveEffects:{failure:[{name:'Clumsy',value:2,durationRounds:1,expiresAt:'start'}],criticalFailure:[{name:'Clumsy',value:2,durationRounds:1,expiresAt:'start'}]},description:lookupCompendiumSpell(rawName)?.d ?? 'Basic Reflex; Clumsy 2 on failure.'};
+  }
   if (norm === 'chilling spray') {
-    return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', saveDamage: { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 }, description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d4`, damageType: 'cold', saveDamage: { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 }, saveEffects:{failure:[{name:'Speed Status Penalty',value:5,durationRounds:2,expiresAt:'start'}],criticalFailure:[{name:'Speed Status Penalty',value:10,durationRounds:2,expiresAt:'start'}]}, description: `15-ft cone of freezing shards dealing ${effRank * 2}d4 cold damage (basic Reflex).` };
   }
   if (norm === 'cone of cold') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 60, areaRadiusFt: 60, saveType: 'reflex', damageFormula: `${effRank * 2 + 2}d6`, damageType: 'cold', description: `60-ft cone of bitter cold dealing ${effRank * 2 + 2}d6 cold damage (basic Reflex).` };
@@ -466,8 +485,14 @@ function resolveSpellEntryInternal(
   if (norm === 'lightning bolt') {
     return { ...base, actions: 2, targetType: 'aoeLine', rangeFt: 120, areaRadiusFt: 120, saveType: 'reflex', damageFormula: `${effRank + 1}d12`, damageType: 'electricity', description: `120-ft line dealing ${effRank + 1}d12 electricity (basic Reflex).` };
   }
-  if (norm === 'hydraulic push' || norm === 'horizon thunder sphere' || norm === 'fire ray') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: norm === 'horizon thunder sphere' ? 30 : 60, isSpellAttack: true, damageFormula: `${norm === 'fire ray' ? effRank * 2 : effRank * 2 + 1}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
+  if (norm === 'hydraulic push') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',attackPushFt:{success:5,criticalSuccess:10},description:lookupCompendiumSpell(rawName)?.d ?? 'Push 5 ft on hit, 10 ft on critical hit.'};
+  }
+  if (norm === 'horizon thunder sphere') {
+    return {...base,actions:'variable',actionChoices:[2,3],targetType:'singleEnemy',rangeFt:30,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'electricity',attackEffects:{criticalSuccess:[{name:'Dazzled',durationRounds:1,expiresAt:'start'}]},description:(lookupCompendiumSpell(rawName)?.d ?? '')+'\\nTwo-round casting requires manual adjudication.'};
+  }
+  if (norm === 'fire ray') {
+    return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2}d6`,damageType:'fire',description:(lookupCompendiumSpell(rawName)?.d ?? '')+'\\nBurning ground requires manual adjudication.',ruleStatus:'custom'};
   }
   if (norm === 'slow') {
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 6 ? 10 : 1, rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
@@ -499,13 +524,13 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (2 on critical failure); Sustain up to 1 minute to prevent reducing below 1 while target visible.' };
   }
   if (norm === 'ancestral memories') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell granting +1 status bonus to your next check or attack this round.' };
+    return {...base,actions:1,targetType:'utility',rangeFt:60,description:lookupCompendiumSpell(rawName)?.d ?? 'Choose next spell attack bonus or penalty to enemy save.',ruleStatus:'custom'};
   }
-  if (norm === 'ki strike') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell empowering your Flurry of Blows with +1 status attack bonus and extra force damage.' };
+  if (norm === 'ki strike' || norm === 'qi strike') {
+    return {...base,actions:1,targetType:'utility',rangeFt:0,description:lookupCompendiumSpell(rawName)?.d ?? 'Make the spell-granted Strike or Flurry with its specific bonus and damage.',ruleStatus:'custom'};
   }
   if (norm === 'counter performance') {
-    return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Focus composition shielding allies within 60 ft with +1 status morale.' };
+    return {...base,actions:'reaction',targetType:'utility',rangeFt:60,description:lookupCompendiumSpell(rawName)?.d ?? 'Reaction: compare Performance check with saves against auditory or visual effects.',ruleStatus:'custom'};
   }
   if (norm === 'force bolt') {
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };

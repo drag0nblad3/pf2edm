@@ -119,6 +119,10 @@ export interface SpellEntry {
   /** Explicit damage outcomes for non-basic saves; absent means adjudicate. */
   saveDamage?: Partial<Record<DegreeOfSuccess, number>>;
   saveEffects?: Partial<Record<DegreeOfSuccess, ConditionInstance[]>>;
+  attackEffects?: Partial<Record<DegreeOfSuccess, ConditionInstance[]>>;
+  attackPushFt?: Partial<Record<DegreeOfSuccess, number>>;
+  attackDamage?: Partial<Record<DegreeOfSuccess, number>>;
+  livingTargetsOnly?: boolean;
   persistentDamage?: { formula: string; type: string };
   attackPersistentOnHit?: boolean;
   conditionApplied?: {
@@ -456,6 +460,8 @@ export type ConditionName =
   | 'Guidance'
   | 'Guidance Immunity'
   | 'Frostbite Weakness'
+  | 'Speed Status Penalty'
+  | 'Speed Circumstance Penalty'
   | 'Lay on Hands AC Bonus'
   | 'Lay on Hands AC Penalty'
   | 'Soothed'

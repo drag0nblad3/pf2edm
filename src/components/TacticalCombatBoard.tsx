@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -910,7 +910,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? actionCost === 1
           ? 5
           : 30
-        : spell.rangeFt > 0
+        : lower==='horizon thunder sphere' && actionCost===3 ? 60 : spell.rangeFt > 0
         ? spell.rangeFt
         : 30;
     const effectiveRangeFt = baseRange + (reachSpellActive ? 30 : 0);
@@ -2633,7 +2633,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? cost === 1
           ? 5
           : 30
-        : spell.rangeFt > 0
+        : lowerSpellName==='horizon thunder sphere' && cost===3 ? 60 : spell.rangeFt > 0
         ? spell.rangeFt
         : 30;
     const effectiveRange = baseRange + (reachSpellActive ? 30 : 0);
@@ -3273,9 +3273,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
-      if (deg === 'success' || deg === 'criticalSuccess') {
+      const multiplier = lowerSpellName==='horizon thunder sphere' && cost===3 && deg==='failure' ? .5 : spell.attackDamage?.[deg] ?? (deg==='criticalSuccess'?2:deg==='success'?1:0);
+      for (const effect of spell.attackEffects?.[deg] ?? []) setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{...effect,...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})})} : c));
+      const pushFt=spell.attackPushFt?.[deg] ?? 0;
+      if (pushFt) forcedMoveAway(primaryTarget.id,activeCombatant.x,activeCombatant.y,pushFt/5);
+      if (multiplier>0) {
         const parts = spell.damageComponents?.length ? spell.damageComponents : spell.damageFormula ? [{formula: spell.damageFormula, type: spell.damageType ?? 'force'}] : [];
-        const components = parts.map(p => ({ type: p.type, amount: rollFormula(p.formula).total * (deg === 'criticalSuccess' ? 2 : 1) }));
+        const components = parts.map(p => ({ type: p.type, amount: Math.floor(rollFormula(p.formula).total * multiplier) }));
         const dmg = components.reduce((sum, p) => sum + p.amount, 0);
         if (dmg > 0) applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name, { components });
         if (spell.persistentDamage && (deg === 'criticalSuccess' || spell.attackPersistentOnHit)) {
@@ -3300,7 +3304,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         showResultBanner({
           actorName: activeCombatant.name,
           actionName: spell.name,
-          headline: deg === 'criticalSuccess' ? `CRITICAL SPELL HIT on ${primaryTarget.name}!` : `Spell Hit ${primaryTarget.name}`,
+          headline: deg === 'criticalSuccess' ? `CRITICAL SPELL HIT on ${primaryTarget.name}!` : deg==='failure' ? `Glancing spell damage on ${primaryTarget.name}` : `Spell Hit ${primaryTarget.name}`,
           highlightValue: `-${dmg} ${(spell.damageType ?? 'MAG').slice(0, 4).toUpperCase()}`,
           detail: `Spell attack ${total} (d20=${nat} ${formatMod(atkMod)}${spellMap ? `, MAP ${spellMap}` : ''}) → ${degreeLabel(deg)}!${acNote}`,
           tone: deg === 'criticalSuccess' ? 'crit' : 'hit',
@@ -3375,6 +3379,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
+      if (spell.livingTargetsOnly && healingPhysiology(foe)!=='living') continue;
       if (!isArea) {
         const visibility = getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
         if (visibility.flatCheckDC > 0 && rollD20() < visibility.flatCheckDC) { summaryParts.push(`${foe.name}: targeting flat check failed`); continue; }
@@ -5884,7 +5889,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     {
       mode: 'stride',
       label: 'Stride',
-      shortDesc: `${activeCombatant?.speedFt ?? 25} ft`,
+      shortDesc: `${activeCombatant ? effectiveSpellSpeed(activeCombatant,activeCombatant.speedFt) : 25} ft`,
       rules: `Move up to your Speed (${activeCombatant?.speedFt ?? 25} ft). Difficult terrain and +2.5 ft step-ups cost 10 ft per square. Triggers Reactive Strike if leaving a threatened square.`,
     },
     {
