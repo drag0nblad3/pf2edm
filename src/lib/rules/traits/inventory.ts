@@ -34,9 +34,16 @@ export function bundledTraitRows():Row[] {
 export function inventoryTraits(rows:readonly Row[]) {
   const counts=new Map<string,{scope:TraitScope;id:string;status:string;count:number;examples:string[];rawExamples:string[]}>();
   const conflicts:{source:string;scope:TraitScope;ids:readonly string[]}[]=[];
+  const implied=new Map<string,{scope:TraitScope;id:string;from:string;count:number}>();
   for (const row of rows) {
     const normalized=normalizeTraits(row.raw,row.scope);
     if(normalized.conflicts.length) conflicts.push({source:row.id,scope:row.scope,ids:normalized.conflicts});
+    for(const t of normalized.active){
+      if(!t.impliedBy) continue;
+      const key=JSON.stringify([row.scope,t.id,t.impliedBy]);
+      const value=implied.get(key)??{scope:row.scope,id:t.id,from:t.impliedBy,count:0};
+      value.count++; implied.set(key,value);
+    }
     for(const t of normalized.inputs) {
       const def=TRAIT_REGISTRY.get(t.id);
       const status=t.status!=='recognized'?t.status:def?.category==='classification'?'classification':'declared-not-wired';
@@ -48,7 +55,7 @@ export function inventoryTraits(rows:readonly Row[]) {
       counts.set(key,entry);
     }
   }
-  return {sources:rows.length,traits:[...counts.values()].sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope)),conflicts};
+  return {sources:rows.length,traits:[...counts.values()].sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope)),conflicts,implied:[...implied.values()].sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id))};
 }
 // Explicit command-line flag avoids performing file I/O when a diagnostics module imports this.
 if(process.argv.includes('--report')) console.log(JSON.stringify(inventoryTraits(bundledTraitRows()),null,2));
