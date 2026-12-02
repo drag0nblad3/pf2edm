@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll, bombActionProfile, esotericWardValue, grantEsotericWard } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -3570,7 +3570,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
-    const nat=rollD20(),mod=a.classDC-10+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
+    const nat=rollD20(),mod=a.classDC-10+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-impulse')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
     const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
     const hit=deg==='success'||deg==='criticalSuccess';
     const damage=hit?Math.max(1,rollFormula(blastDamageDice(a.level)+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
@@ -3596,7 +3596,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       pushLog({actorName:a.name,side:'pc',action:profile.name,detail:target.name+' healed '+healing+' HP; fire resistance '+resistance+'.'});return;
     }
     const raw=rollFormula(profile.formula(a.level)).total,notes:string[]=[];
-    const dc=a.classDC-statusPenalty(a,'spell-dc');
+    const dc=a.classDC-statusPenalty(a,'impulse-dc');
     for(const t of combatants.filter(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))&&(profile.shape==='burst'||c.id!==a.id))){
       const save=profile.save!,origin=profile.shape==='burst'?{x,y}:a;
       const mod=getEffectiveSave(t,save)+(save==='reflex'?getAreaCoverBonus(t,origin.x,origin.y,tileMap):0),nat=rollD20(),degree=applySaveFeatures(t,save,evaluateDegreeOfSuccess(nat,nat+mod,dc));
@@ -3662,9 +3662,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>prev.map(c=>c.id===actorId&&c.conditions.some(k=>k.name===name&&k.vsId===sourceId)?{...c,conditions:c.conditions.filter(k=>!(k.name===name&&k.vsId===sourceId))}:c));
   };
   const wardSaveBonus=(actor:Combatant,source:Combatant,existing=0)=>{
-    const value=Math.max(0,...actor.conditions.filter(k=>k.name==='Esoteric Ward Save'&&k.vsId===source.id).map(k=>k.value??0));
+    const value=esotericWardValue(actor,source.id,'Save');
     if(value)consumeWard(actor.id,source.id,'Esoteric Ward Save');
-    return Math.max(existing,value);
+    const reinforced=hasCondition(actor,'Reinforced')?1:0;
+    return Math.max(0,Math.max(existing,value,reinforced)-reinforced);
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -3917,8 +3918,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mod=lore.modifier-statusPenalty(activeCombatant,'skill-mental');
       const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+mod,getLevelDC(target.level));
       const successful=deg==='success'||deg==='criticalSuccess';
-      const ward=successful&&hasFeat(activeCombatant,'Esoteric Warden')&&!(activeCombatant.wardedEnemyIds??[]).includes(target.id);
-      setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;let conditions=c.conditions.filter(k=>k.name!=='Esoteric Ward AC'&&k.name!=='Esoteric Ward Save');if(deg==='criticalFailure')conditions=addOrUpdateCondition(conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'});if(ward){const value=deg==='criticalSuccess'?2:1;conditions=addOrUpdateCondition(addOrUpdateCondition(conditions,{name:'Esoteric Ward AC',vsId:target.id,value}),{name:'Esoteric Ward Save',vsId:target.id,value});}return {...c,exploitRound:round,exploitedVulnerability:undefined,conditions,wardedEnemyIds:ward?[...(c.wardedEnemyIds??[]),target.id]:c.wardedEnemyIds};}));
+      setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const warded=grantEsotericWard(c,target.id,deg);return {...warded,exploitRound:round,exploitedVulnerability:undefined,conditions:deg==='criticalFailure'?addOrUpdateCondition(warded.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'}):warded.conditions};}));
       if(successful&&hasFeat(activeCombatant,'Diverse Lore')){const knowledge=resolveDiverseLore(activeCombatant,target,nat+mod);if(knowledge){setCombatants(prev=>updateCombatantsWithEnemyIntel(prev,target.id,knowledge.applyToIntel));pushLog({actorName:activeCombatant.name,side:'pc',action:'Diverse Lore',detail:knowledge.logText,isSecret:true});}}
       const choices=vulnerabilityChoices(activeCombatant.level,deg,target.weaknesses??[]);
       if(choices.length)setVulnerabilityChoice({actorId:activeCombatant.id,targetId:target.id,choices});
@@ -4590,8 +4590,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Offensive consumable (bomb or attack scroll)
     if (item.damageFormula) {
       const isBomb=item.category==='bomb';
-      const bombIncrement=hasFeat(activeCombatant,'Far Lobber')?30:20;
-      const cost=isBomb&&!hasFeat(activeCombatant,'Quick Bomber')?2:1;
+      const bomb=bombActionProfile(activeCombatant),bombIncrement=bomb.rangeIncrement;
+      const cost=isBomb?bomb.cost:1;
       if(!canPay(activeCombatant,cost)||isBomb&&(availableHands(activeCombatant)<1||activeCombatant.finisherUsed||hasCondition(activeCombatant,'Restrained')))return;
       const rangeLimit = item.autoHit ? 60 : isBomb?bombIncrement*6:25;
       const aliveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
@@ -4602,7 +4602,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const target =
         explicitTarget && distBetween(activeCombatant, explicitTarget) <= rangeLimit&&!auraBlocked(activeCombatant,explicitTarget)
           ? explicitTarget
-          : aliveEnemies
+          : explicitTarget?null:aliveEnemies
               .filter((e) => distBetween(activeCombatant, e) <= rangeLimit&&!auraBlocked(activeCombatant,e))
               .sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0] ?? null;
 
