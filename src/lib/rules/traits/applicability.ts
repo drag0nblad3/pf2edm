@@ -28,9 +28,13 @@ export interface ActionTraitFacts {
   readonly finisherWeaponEligible?:boolean;
   readonly canProduceRequiredSound?:boolean;
   readonly inEncounter?:boolean;
+  /** D derives these from committed state/frequency history, not action names. */
+  readonly raging?:boolean;
+  readonly flourishAvailable?:boolean;
+  readonly stanceAvailable?:boolean;
 }
 export function actionTraitRequirements(traits:TraitSet,facts:ActionTraitFacts):readonly TraitRequirement[]{
-  if(traits.active.some(t=>t.scope!=='action')) throw Error('Action trait requirements need an action binding');
+  if(traits.inputs.some(t=>t.scope!=='action')) throw Error('Action trait requirements need an action binding');
   const checks:TraitRequirement[]=[];
   const add=(id:string,v:boolean|undefined,reason:string)=>checks.push(requirement('trait:'+id,v,reason));
   if(hasTrait(traits,'attack')) add('attack:finisher-lock',facts.attackLocked===undefined?undefined:!facts.attackLocked,'An earlier Finisher prohibits further Attack actions during this turn.');
@@ -43,7 +47,13 @@ export function actionTraitRequirements(traits:TraitSet,facts:ActionTraitFacts):
     if(facts.finisherRequiresEligibleWeapon) add('finisher:weapon',facts.finisherWeaponEligible,'Finisher requires an eligible weapon or unarmed attack under the applicable class feature.');
   }
   if(hasTrait(traits,'auditory')) add('auditory:production',facts.canProduceRequiredSound,'The actor must be able to produce the required sound.');
-  if(hasTrait(traits,'stance')) add('stance:encounter',facts.inEncounter,'A stance can be entered only in encounter mode.');
+  if(hasTrait(traits,'rage')) add('rage:active',facts.raging,'Rage abilities require an active Rage.');
+  if(hasTrait(traits,'concentrate')&&!hasTrait(traits,'rage')) add('concentrate:rage',facts.raging===undefined?undefined:!facts.raging,'Concentrate actions without Rage are prohibited while raging unless specifically permitted.');
+  if(hasTrait(traits,'flourish')) add('flourish:frequency',facts.flourishAvailable,'Flourish frequency is exhausted for the applicable rules scope.');
+  if(hasTrait(traits,'stance')){
+    add('stance:encounter',facts.inEncounter,'A stance can be entered only in encounter mode.');
+    add('stance:cooldown',facts.stanceAvailable,'A stance action cannot be repeated until its one-round cooldown expires.');
+  }
   return checks;
 }
 export interface EffectTraitFacts {
@@ -56,7 +66,7 @@ export interface EffectTraitFacts {
  * component and a conditional communication mechanic; do not require all
  * targets to hear an unrelated visual component. Unknown facts require review. */
 export function effectTraitRequirements(traits:TraitSet,facts:EffectTraitFacts):readonly TraitRequirement[]{
-  if(traits.active.some(t=>t.scope!=='effect')) throw Error('Effect trait requirements need an effect binding');
+  if(traits.inputs.some(t=>t.scope!=='effect')) throw Error('Effect trait requirements need an effect binding');
   const checks:TraitRequirement[]=[];
   if(hasTrait(traits,'auditory')) checks.push(requirement('trait:auditory:hear',facts.targetCanHearEffect,'Target must hear the sound-dependent effect component.'));
   if(hasTrait(traits,'visual')) checks.push(requirement('trait:visual:see',facts.targetCanSeeEffect,'Target must see the vision-dependent effect component.'));
