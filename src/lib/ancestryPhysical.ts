@@ -15,7 +15,7 @@ export function ancestryForcedSquares(heritage:string|undefined,squares:number){
  return ancestryKey(heritage??'')==='rock dwarf'&&count>=2?Math.floor(count/2):count;
 }
 export function ancestryManeuverDCBonus(heritage:string|undefined,action:string){
- return ancestryKey(heritage??'')==='rock dwarf'&&['trip','shove','reposition'].includes(action)?2:0;
+ return ['rock dwarf','root leshy'].includes(ancestryKey(heritage??''))&&['trip','shove','reposition'].includes(action)?2:0;
 }
 export function ancestryClimbBonus(heritage?:string){
  return ancestryKey(heritage??'')==='rainfall orc'?2:0;

@@ -11,7 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
-import { ancestryResistances, ancestrySaveDegree } from './ancestryEffects';
+import { ancestryResistances, ancestrySaveDegree, type HeritageSaveContext } from './ancestryEffects';
 import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing } from './ancestryPhysical';
 import { ancestryEncumberedPenalty, hasAncestryFeat } from './ancestryFeats';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
@@ -257,11 +257,11 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean; emotion?: boolean }
+  opts?: HeritageSaveContext
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
   if(degree==='success'&&(opts?.emotion||opts?.fear)&&hasAncestryFeat(c.feats,'Forlorn'))return 'criticalSuccess';
-  return ancestrySaveDegree(c.heritage,degree,opts??{});
+  return ancestrySaveDegree(c.heritage,degree,opts??{},save);
 }
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {

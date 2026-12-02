@@ -31,6 +31,7 @@ export function assignAncestryFeats(names:string[],ancestry:string,heritage:stri
   const key=normalizeRulesName(feat.n);
   const slotLevel=slots[assigned.length];
   const isLineage=feat.t.includes('lineage');
+  if(ancestryKey(heritage)==='jinxed halfling'&&key==='halfling luck'){rejected.push(name);continue;}
   const adopted=options.adopted;
   const access=matchesAncestryFeat(feat.t,ancestry,heritage)||!!(adopted&&slotLevel!==undefined&&slotLevel>=adopted.acquiredLevel&&matchesAdoptedAncestryFeat(feat.t,adopted.name)&&adopted.approvedNames.some(n=>normalizeRulesName(n)===key));
   if(slotLevel===undefined||feat.l>slotLevel||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||!access||(isLineage&&(lineage||slotLevel!==1))){
@@ -58,6 +59,7 @@ export function heritageGrantedFeats(ancestry:string,heritage:string):string[]{
 export function heritageSkillRanks(ancestry:string,heritage:string,level:number,choice?:SkillKey):Partial<Record<SkillKey,ProficiencyRank>>{
  if(ancestryKey(ancestry)==='human'&&ancestryKey(heritage)==='skilled human'&&choice)return {[choice]:level>=5?4:2};
  if(ancestryKey(ancestry)==='orc'&&ancestryKey(heritage)==='battle ready orc')return {intimidation:2};
+ if(ancestryKey(ancestry)==='orc'&&ancestryKey(heritage)==='winter orc')return {survival:2};
  return {};
 }
 

@@ -56,6 +56,7 @@ import {
   takeDailyRest,
   takeShortRest,
   treatWoundsCooldown,
+  hillockRecoveryBonus,
 } from '../lib/restTracking';
 import { refreshSlots, slotSummary } from '../lib/spellcasting';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
@@ -915,7 +916,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, snack=false) => {
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
     if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
@@ -928,6 +929,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
     else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
     else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
+    if(snack&&heal>0)heal+=hillockRecoveryBonus(patient);
 
     setPartyHp((prev) => ({
       ...prev,
@@ -1824,7 +1826,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     <button
                       type="button"
                       disabled={cooldown > 0}
-                      onClick={() => handleTreatWounds(bestMedic, pc)}
+                      onClick={() => handleTreatWounds(bestMedic, pc, hillockRecoveryBonus(pc)>0&&window.confirm('Eat a snack during Treat Wounds? Confirm only if a snack is available.'))}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {cooldown > 0

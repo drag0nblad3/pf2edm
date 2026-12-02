@@ -1273,7 +1273,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     rituals: [],
     feats,
     specials,
-    languages: chosenAncestryLanguages(anc.name,mods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(',')).languages,
+    languages: chosenAncestryLanguages(anc.name,mods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(','),heritage.name).languages,
     equipment,
     consumables,
     companions,

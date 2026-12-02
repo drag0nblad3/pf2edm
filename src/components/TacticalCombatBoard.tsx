@@ -99,7 +99,7 @@ import {
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
 import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
-import { persistentRecoveryDC } from '../lib/ancestryEffects';
+import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
 import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
@@ -3250,10 +3250,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion'))) + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const saveContext={...heritageSaveContext(spell.traits??[],activeCombatant.traits??[],spell.conditionApplied?.name),fear:isFear};
+      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion'))) + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = foe.side==='pc'?rollWithAncestryLuck(foe,saveMod,spellDC,'save',saveKey):rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
-      deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear, emotion: (spell.traits??[]).includes('emotion') });
+      deg = applySaveFeatures(foe, saveKey, deg, saveContext);
       if (isIncapacitationVs(foe)) deg = improveDegree(deg);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
@@ -5333,9 +5334,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const persistentVictimIds: string[] = [];
             for (const pc of victims) {
               const save=ab.saveType??'reflex';
-              const saveMod = getEffectiveSave(pc,save);
+              const saveContext=heritageSaveContext([],activeCombatant.traits??[],ab.conditionApplied?.name);
+              const saveMod = getEffectiveSave(pc,save)+heritageSaveBonus(pc.heritage,saveContext);
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??17,'save',save);
-              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??17));
+              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??17),saveContext);
               const base = rollFormula(ab.damageFormula ?? '2d6').total;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -5411,9 +5413,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if (pc) {
               const save=ab.saveType??'will';
               const fear=ab.conditionApplied.name==='Frightened';
-              const saveMod = getEffectiveSave(pc,save)+ancestryEmotionSaveBonus(pc.feats,fear);
+              const saveContext={...heritageSaveContext([],activeCombatant.traits??[],ab.conditionApplied.name),fear,emotion:fear};
+              const saveMod = getEffectiveSave(pc,save)+Math.max(ancestryEmotionSaveBonus(pc.feats,fear),heritageSaveBonus(pc.heritage,saveContext));
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??16,'save',save);
-              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??16),{fear,emotion:fear});
+              const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??16),saveContext);
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnVfx(
                 {

@@ -85,15 +85,16 @@ export function validAncestryBoosts(picks: AttributeKey[], fixed: AttributeKey[]
 /** Source-backed native language budget. The Human record has one extra language even at Int +0. */
 const commonLanguages=['Common','Draconic','Dwarven','Elven','Fey','Gnomish','Goblin','Halfling','Jotun','Orcish'];
 const languageLabel=(s:string)=>s.trim().split(/[- ]+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ');
-export function ancestryLanguagePlan(ancestry:string,int:number){
+export function ancestryLanguagePlan(ancestry:string,int:number,heritage?:string){
  const base=baseAncestryLanguages(ancestry);
  const source=sourceAncestry(ancestryKey(ancestry))?.system.additionalLanguages;
- const allowed=(source?.value?.length?source.value.map(languageLabel):commonLanguages).filter(n=>!base.some(b=>normalize(b)===normalize(n)));
- const count=Math.max(0,Math.floor(source?.count??(ancestryKey(ancestry)==='human'?1:0)))+Math.max(0,Math.floor(int));
+ const h=ancestryKey(heritage??'');
+ const allowed=[...(source?.value?.length?source.value.map(languageLabel):commonLanguages),...(h==='dragonblood'?['Draconic']:[]),...(h==='nomadic halfling'?commonLanguages:[])].filter(n=>!base.some(b=>normalize(b)===normalize(n)));
+ const count=Math.max(0,Math.floor(source?.count??(ancestryKey(ancestry)==='human'?1:0)))+Math.max(0,Math.floor(int))+(h==='nomadic halfling'?2:0);
  return {base,allowed:[...new Set(allowed)].sort(),count};
 }
-export function chosenAncestryLanguages(ancestry:string,int:number,choices:readonly string[]=[],other:readonly string[]=[]){
- const plan=ancestryLanguagePlan(ancestry,int),known=new Map(plan.allowed.map(n=>[normalize(n),n]));
+export function chosenAncestryLanguages(ancestry:string,int:number,choices:readonly string[]=[],other:readonly string[]=[],heritage?:string){
+ const plan=ancestryLanguagePlan(ancestry,int,heritage),known=new Map(plan.allowed.map(n=>[normalize(n),n]));
  const seen=new Set(plan.base.map(normalize));
  const selected:string[]=[];
  for(const raw of [...choices.filter(n=>known.has(normalize(n))),...other]){

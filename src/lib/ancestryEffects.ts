@@ -21,11 +21,33 @@ export function ancestryResistances(ancestry:string,heritage:string,level:number
 export function persistentRecoveryDC(heritage:string|undefined,type:string):number{
  return ancestryKey(heritage??'')==='charhide goblin'&&type.toLowerCase()==='fire'?10:15;
 }
-export function ancestrySaveDegree(heritage:string|undefined,degree:DegreeOfSuccess,traits:{fear?:boolean;emotion?:boolean}):DegreeOfSuccess{
+export interface HeritageSaveContext {
+ fear?:boolean;emotion?:boolean;void?:boolean;death?:boolean;undeadOrigin?:boolean;
+ disease?:boolean;prone?:boolean;forcedMovement?:boolean;paralyzed?:boolean;sleep?:boolean;dragonBreath?:boolean;
+ ingested?:boolean;affliction?:boolean;sickened?:boolean;
+}
+export function heritageSaveBonus(heritage:string|undefined,ctx:HeritageSaveContext):number{
+ const h=ancestryKey(heritage??'');
+ if((h==='rock dwarf'||h==='root leshy')&&(ctx.prone||ctx.forcedMovement))return 2;
+ if(h==='grave orc'&&(ctx.death||ctx.void))return 1;
+ if(h==='rainfall orc'&&ctx.disease)return 1;
+ if(h==='dragonscaled kobold'&&(ctx.paralyzed||ctx.sleep||ctx.dragonBreath))return 1;
+ if(h==='irongut goblin'&&ctx.ingested&&(ctx.affliction||ctx.sickened))return 2;
+ return 0;
+}
+export function heritageSaveContext(traits:readonly string[]=[],originTraits:readonly string[]=[],condition?:string):HeritageSaveContext{
+ const has=(s:string)=>traits.some(t=>t.toLowerCase()===s);
+ return {fear:has('fear'),emotion:has('emotion'),void:has('void'),death:has('death'),disease:has('disease'),sleep:has('sleep'),
+ undeadOrigin:originTraits.some(t=>t.toLowerCase()==='undead'),prone:condition?.toLowerCase()==='prone',paralyzed:condition?.toLowerCase()==='paralyzed',sickened:condition?.toLowerCase()==='sickened',
+ ingested:has('ingested'),affliction:has('affliction'),dragonBreath:has('breath-weapon')&&originTraits.some(t=>t.toLowerCase()==='dragon')};
+}
+export function ancestrySaveDegree(heritage:string|undefined,degree:DegreeOfSuccess,traits:HeritageSaveContext,save?:'fortitude'|'reflex'|'will'):DegreeOfSuccess{
  if(degree!=='success')return degree;
  const h=ancestryKey(heritage??'');
  if(h==='gutsy halfling'&&(traits.emotion||traits.fear))return 'criticalSuccess';
  if(h==='dragonblood'&&traits.fear)return 'criticalSuccess';
+ if(h==='death warden dwarf'&&(traits.void||traits.undeadOrigin))return 'criticalSuccess';
+ if(h==='irongut goblin'&&save==='fortitude'&&traits.ingested&&(traits.affliction||traits.sickened))return 'criticalSuccess';
  return degree;
 }
 

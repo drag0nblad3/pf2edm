@@ -84,8 +84,11 @@ export function formatClock(clock: RestClock): string {
 }
 
 /** Hit Points regained from a full night's rest: Constitution modifier (minimum 1) × level. */
-export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'>): number {
-  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level);
+export function hillockRecoveryBonus(pc:Pick<CharacterSheet,'level'> & Partial<Pick<CharacterSheet,'heritage'>>):number{
+ return pc.heritage?.toLowerCase()==='hillock halfling'?Math.max(1,pc.level):0;
+}
+export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'> & Partial<Pick<CharacterSheet,'heritage'>>): number {
+  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)+hillockRecoveryBonus(pc);
 }
 
 // ---------------------------------------------------------------------------

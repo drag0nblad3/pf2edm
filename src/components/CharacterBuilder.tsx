@@ -116,7 +116,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, draft.subclassName]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
-  const languagePlan=chosenAncestryLanguages(draft.ancestryName,liveMods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(','));
+  const languagePlan=chosenAncestryLanguages(draft.ancestryName,liveMods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(','),draft.heritageName);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
 

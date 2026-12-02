@@ -363,6 +363,7 @@ export function checkFeatEligibility(
   }
   if (kind === 'ancestry') {
     const ok = matchesAncestryFeat(f.t, ctx.ancestry, ctx.heritage);
+    if(ctx.heritage.toLowerCase()==='jinxed halfling'&&normalizeRulesName(f.n)==='halfling luck')reasons.push('Jinxed Halfling cannot take Halfling Luck');
     if(!ok&&matchesAdoptedAncestryFeat(f.t,ctx.adoptedAncestry))unknown.push('Adopted Ancestry: GM must confirm physiological prerequisites');
     else if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
