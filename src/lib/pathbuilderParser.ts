@@ -34,14 +34,13 @@ import {
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
-  getMaxSkillRankAtLevel,
   getMaxStrikingDiceAtLevel,
   getMaxWeaponPotencyAtLevel,
-  getSkillIncreaseBudgetAtLevel,
   getStandardSlotsForRankAtLevel,
   getWeaponSpecializationBonus,
 } from './pf2eClassProgression';
 import { ALL_SKILLS } from './pf2eRules';
+import { reconstructSkillRanks } from './skillRankReconstruction';
 import { FULLBODY_TOKEN_ASSETS } from '../data/tokenAssets';
 import { createExtendedIconics } from '../data/iconicCharacters';
 
@@ -501,59 +500,26 @@ export function parsePathbuilderJson(
     will: attributes.wis + profBonus(level, willRank) + resilientBonus,
   };
 
-  // Skills — when slicing down, respect PF2e level caps & skill increase budget!
+  // Pathbuilder supplies final ranks, not a level-by-level skill history.
+  // Ordinary skills and Lore share the same skill increase budget when down-slicing.
   const skills = {} as CharacterSheet['skills'];
-  const maxSkillRank = isSlicedDown ? getMaxSkillRankAtLevel(level, className) : 8;
-  if (!isSlicedDown) {
-    for (const s of ALL_SKILLS) {
-      const rank = normalizeProf(rawProfs[s.key] ?? 0);
-      skills[s.key] = { profRank: rank, modifier: attributes[s.ability] + profBonus(level, rank) };
-    }
-  } else {
-    const targetRanks: Record<string, ProficiencyRank> = {};
-    const finalSkillRanks: Array<{ key: (typeof ALL_SKILLS)[number]['key']; ability: AttributeKey; finalRank: ProficiencyRank }> = [];
-    for (const s of ALL_SKILLS) {
-      const finalRank = normalizeProf(rawProfs[s.key] ?? 0);
-      finalSkillRanks.push({ key: s.key, ability: s.ability, finalRank });
-      targetRanks[s.key] = finalRank > 0 ? 2 : 0;
-    }
-    let increaseBudget = getSkillIncreaseBudgetAtLevel(level, className);
-    // Spend skill increases prioritizing skills the player invested highest into in their blueprint
-    const upgradeCandidates = [...finalSkillRanks]
-      .filter((s) => s.finalRank > 2)
-      .sort((a, b) => b.finalRank - a.finalRank || attributes[b.ability] - attributes[a.ability]);
-
-    // Allocate E (4), then M (6), then L (8) within level cap & budget
-    for (const tier of [4, 6, 8] as ProficiencyRank[]) {
-      if (tier > maxSkillRank || increaseBudget <= 0) break;
-      for (const cand of upgradeCandidates) {
-        if (increaseBudget <= 0) break;
-        if (cand.finalRank >= tier && targetRanks[cand.key] < tier) {
-          targetRanks[cand.key] = tier;
-          increaseBudget -= 1;
-        }
-      }
-    }
-    for (const s of ALL_SKILLS) {
-      const rank = targetRanks[s.key] ?? 0;
-      skills[s.key] = { profRank: rank, modifier: attributes[s.ability] + profBonus(level, rank) };
-    }
-  }
-
   const lores: CharacterSheet['lores'] = [];
-  if (Array.isArray(build.lores)) {
-    for (const loreEntry of build.lores) {
-      if (Array.isArray(loreEntry) && loreEntry.length >= 2) {
-        const loreName = String(loreEntry[0]);
-        const finalRank = normalizeProf(loreEntry[1]);
-        const rank = isSlicedDown ? (Math.min(finalRank, maxSkillRank) as ProficiencyRank) : finalRank;
-        lores.push({
-          name: loreName.toLowerCase().includes('lore') ? loreName : `${loreName} Lore`,
-          profRank: rank,
-          modifier: attributes.int + profBonus(level, rank),
-        });
-      }
-    }
+  const candidates = ALL_SKILLS.map(s => ({
+    key: s.key as string, ability: s.ability, finalRank: normalizeProf(rawProfs[s.key] ?? 0), lore: false, name: s.label,
+  }));
+  const loreEntries = Array.isArray(build.lores) ? build.lores.filter((entry): entry is unknown[] => Array.isArray(entry) && entry.length >= 2) : [];
+  for (const [index, entry] of loreEntries.entries()) {
+    candidates.push({ key: `lore:${index}`, ability: 'int', finalRank: normalizeProf(entry[1]), lore: true, name: String(entry[0]) });
+  }
+  const targetRanks = reconstructSkillRanks(candidates, level, className, attributes, isSlicedDown, importedFeats);
+  for (const skill of ALL_SKILLS) {
+    const rank = targetRanks[skill.key] ?? 0;
+    skills[skill.key] = { profRank: rank, modifier: attributes[skill.ability] + profBonus(level, rank) };
+  }
+  for (const [index, entry] of loreEntries.entries()) {
+    const name = String(entry[0]);
+    const rank = targetRanks[`lore:${index}`] ?? 0;
+    lores.push({ name: /\\blore\\b/i.test(name) ? name : `${name} Lore`, profRank: rank, modifier: attributes.int + profBonus(level, rank) });
   }
 
   const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
