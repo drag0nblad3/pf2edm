@@ -106,3 +106,24 @@ export function recoverResourcePools(pools:ResourcePools,recoveries:readonly Res
   }
   return {ok:true,pools:next};
 }
+
+/** Recharge measured in actor turn starts. Roll interval once on committed use;
+ * pass monotonically increasing actor turn index, not shared round number. */
+export interface RechargeTimer {key:string;readyTurn:number}
+export function startRecharge(key:string,currentTurn:number,delayRounds:number):RechargeTimer[]{
+  count(currentTurn);count(delayRounds);
+  if(!key||delayRounds===0)throw new Error('Invalid recharge');
+  return [{key,readyTurn:count(currentTurn+delayRounds)}];
+}
+export function rechargeReady(timers:readonly RechargeTimer[],key:string):boolean{
+  return !timers.some(t=>t.key===key);
+}
+export function advanceRecharge(timers:readonly RechargeTimer[],currentTurn:number):RechargeTimer[]{
+  count(currentTurn);return timers.filter(t=>t.readyTurn>currentTurn);
+}
+/** Preserve independent cooldowns and reject use while on cooldown. */
+export function commitRecharge(timers:readonly RechargeTimer[],key:string,currentTurn:number,delayRounds:number):RechargeTimer[]{
+  const active=advanceRecharge(timers,currentTurn);
+  if(!rechargeReady(active,key))throw new Error('Ability is recharging');
+  return [...active,...startRecharge(key,currentTurn,delayRounds)];
+}

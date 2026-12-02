@@ -14,6 +14,8 @@ export interface ConditionEffect {
   extraActions?: readonly string[] | null;
   /** Source-specific floor on automatic frightened decay, when applicable. */
   frightenedFloor?: number;
+  /** Original effect DC for condition-specific recovery (e.g. retching). */
+  recoveryDC?: number;
   damage?: { type: string; formula: string; min: number; max: number };
 }
 
@@ -21,6 +23,7 @@ const valued = new Set(['clumsy','doomed','drained','dying','enfeebled','frighte
 export function addCondition(effects: readonly ConditionEffect[], incoming: ConditionEffect): ConditionEffect[] {
   if (effects.some(e => e.id === incoming.id)) throw new Error('Condition application ID already exists: ' + incoming.id);
   if (incoming.value !== undefined && (!Number.isSafeInteger(incoming.value) || incoming.value < 0)) throw new Error('Invalid condition value');
+  if (incoming.recoveryDC !== undefined && (!Number.isSafeInteger(incoming.recoveryDC) || incoming.recoveryDC < 0)) throw new Error('Invalid recovery DC');
   if (valued.has(incoming.name) && incoming.value === undefined) throw new Error('Missing condition value: ' + incoming.name);
   return incoming.value === 0 ? [...effects] : [...effects, incoming];
 }
@@ -69,6 +72,7 @@ export function effectiveConditions(effects: readonly ConditionEffect[], against
   if (names.has('confused')) names.add('off-guard');
   if (names.has('unconscious')) { names.add('blinded'); names.add('off-guard'); }
   if (names.has('prone') || names.has('paralyzed')) names.add('off-guard');
+  if (names.has('blinded')) names.delete('dazzled');
   if (names.has('unnoticed')) names.add('undetected');
   return names;
 }
@@ -80,6 +84,7 @@ export interface ConditionCheck {
   /** Required for contextual sensory/fascinated penalties. */
   hearingBased?: boolean;
   initiative?: boolean;
+  visionOnlyPrecise?: boolean;
   unrelatedToFascination?: boolean;
   againstActorId?: string;
 }
@@ -102,6 +107,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (check.attribute && ['int','wis','cha'].includes(check.attribute)) add('stupefied', v('stupefied'));
     if (names.has('fatigued') && ['ac','save','reflex'].includes(check.selector ?? '')) add('fatigued', 1);
     if (names.has('unconscious') && ['ac','perception','reflex'].includes(check.selector ?? '')) add('unconscious', 4);
+    if (names.has('blinded') && check.kind === 'check' && check.selector === 'perception' && check.visionOnlyPrecise) add('blinded', 4);
     if (names.has('off-guard') && check.selector === 'ac') add('off-guard', 2, 'circumstance');
     if (names.has('prone') && check.selector === 'attack') add('prone', 2, 'circumstance');
     if (names.has('deafened') && check.kind === 'check' && check.selector === 'perception' && (check.hearingBased || check.initiative)) add('deafened', 2);

@@ -48,3 +48,27 @@ export function recoverPersistentDamage(effects: readonly ConditionEffect[], tic
   }
   return { active: effects.filter(e => !recovered.includes(e.id)), recovered };
 }
+
+export interface AssistedRecoveryRecord {targetId:string;roundId:string}
+export interface AssistedRecoveryAttempt {
+  targetId:string;roundId:string;effectId:string;
+  /** Caller validates action costs, eligibility, and any prerequisite skill check. */
+  method:'ordinary'|'appropriate'|'automatic';
+  roll?:number;
+}
+export function assistPersistentDamage(effects:readonly ConditionEffect[],history:readonly AssistedRecoveryRecord[],attempt:AssistedRecoveryAttempt):
+  {ok:false;reason:string}|{ok:true;effects:ConditionEffect[];history:AssistedRecoveryRecord[];dc:number|null;recovered:boolean}{
+  if(!effects.some(e=>isPersistent(e)&&e.id===attempt.effectId))return {ok:false,reason:'Persistent effect absent'};
+  if(attempt.method!=='automatic'&&history.some(e=>e.targetId===attempt.targetId&&e.roundId===attempt.roundId))
+    return {ok:false,reason:'Extra recovery check already used this round'};
+  const dc=attempt.method==='automatic'?null:attempt.method==='appropriate'?10:15;
+  if(dc!==null&&(!Number.isInteger(attempt.roll)||attempt.roll!<1||attempt.roll!>20))return {ok:false,reason:'Invalid flat check roll'};
+  const recovered=dc===null||attempt.roll!>=dc;
+  return {ok:true,effects:recovered?effects.filter(e=>e.id!==attempt.effectId):[...effects],
+    history:dc===null?[...history]:[...history,{targetId:attempt.targetId,roundId:attempt.roundId}],dc,recovered};
+}
+/** Default adjudicated natural duration; caller may choose a different value. */
+export function defaultPersistentDuration(nowSeconds:number,durationSeconds=60){
+  if(!Number.isFinite(nowSeconds)||nowSeconds<0||!Number.isFinite(durationSeconds)||durationSeconds<=0)throw new Error('Invalid duration');
+  return {kind:'elapsed' as const,expiresAtSeconds:nowSeconds+durationSeconds};
+}
