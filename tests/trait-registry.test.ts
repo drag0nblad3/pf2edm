@@ -40,3 +40,23 @@ for (const id of ['attack','manipulate','concentrate','move','agile','incapacita
   assert.ok(TRAIT_REGISTRY.get(id)?.capabilities.length,id);
 }
 console.log('Trait normalization, scope, conflict, capability and edition fixtures passed.');
+
+import { planTraitInheritance } from '../src/lib/rules/traits/traitInheritance.ts';
+const plan=planTraitInheritance([
+  {sourceId:'strike',scope:'action',traits:['attack','agile']},
+  {sourceId:'sword',scope:'weapon',traits:['agile','AGILE','deadly-d8']},
+  {sourceId:'fear-effect',scope:'effect',traits:['fear','mental','emotion']},
+  {sourceId:'second-effect',scope:'effect',traits:['mental']},
+  {sourceId:'special-action',scope:'action',traits:['flourish']},
+], 'remaster');
+assert.equal(plan.dispatch.filter(d=>d.capability==='agile-map').length,1);
+assert.equal(plan.dispatch.find(d=>d.capability==='agile-map')?.sourceId,'sword');
+assert.equal(plan.dispatch.filter(d=>d.capability==='effect-immunity').length,2);
+assert.equal(plan.dispatch.find(d=>d.sourceId==='fear-effect')?.causes.length,3);
+assert.equal(plan.dispatch.find(d=>d.capability==='flourish-frequency')?.frequency,'round');
+assert.equal(plan.diagnostics[0].rejected[0].status,'wrong-scope');
+assert.throws(()=>planTraitInheritance([
+  {sourceId:'a',scope:'action',traits:['attack']},
+  {sourceId:'a',scope:'action',traits:['move']},
+], 'remaster'),/Duplicate trait subject/);
+console.log('Trait dispatch grouping and source isolation fixtures passed.');
