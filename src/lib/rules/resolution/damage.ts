@@ -143,14 +143,17 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   // Freeze the triggering damage parts before adding weakness damage. A
   // weakness cannot recursively create a trigger for another weakness.
   const triggering = Array.from(buckets.values()).map(bucket => ({ bucket, parts: [...bucket.parts] }));
-  const contacts = new Map<string, { type: string; options: Set<string> }>();
+  const contacts = new Map<string, { type: string; options: Set<string> }[]>();
   for (const contact of effect.contactWeaknesses ?? []) {
-    if (contacts.has(contact.defenseId)) throw new Error('Duplicate contact weakness: ' + contact.defenseId);
     const defense = (defenses.weaknesses ?? []).find(d => d.id === contact.defenseId);
     if (!defense) throw new Error('Unknown contact weakness: ' + contact.defenseId);
     const options = tokens({ source: contact.defenseId, type: contact.damageType, amount: 0, tags: contact.tags }, effect);
     if (!matches(defense, options)) throw new Error('Inapplicable contact weakness: ' + contact.defenseId);
-    if (!(defenses.immunities ?? []).some(d => matches(d, options))) contacts.set(defense.id, { type: contact.damageType, options });
+    if (!(defenses.immunities ?? []).some(d => matches(d, options))) {
+      const existing = contacts.get(defense.id) ?? [];
+      existing.push({ type: contact.damageType, options });
+      contacts.set(defense.id, existing);
+    }
   }
   const weaknesses: DefenseApplication[] = [];
   const weaknessChoices: { id: string; types: string[]; chosen: string; explicit: boolean }[] = [];
@@ -158,8 +161,14 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     const candidates = triggering.map(({ bucket, parts }) => ({ bucket,
       parts: parts.filter(p => matches(defense, p.options)) })).filter(c => c.parts.length);
     // A contact authorization does not trigger the same weakness twice.
-    const contact = contacts.get(defense.id);
-    if (!candidates.length && contact) {
+    const authorized = contacts.get(defense.id) ?? [];
+    if (!candidates.length && authorized.length) {
+      const chosen = weaknessDestinations[defense.id];
+      const eligible = chosen === undefined ? authorized : authorized.filter(c => c.type === chosen);
+      if (!eligible.length) throw new Error('Invalid contact weakness destination: ' + defense.id);
+      const contact = eligible.reduce((best, c) => valueFor(defense, c.options) > valueFor(defense, best.options) ? c : best);
+      const types = [...new Set(authorized.map(c => c.type))];
+      if (types.length > 1) weaknessChoices.push({ id: defense.id, types, chosen: contact.type, explicit: chosen !== undefined });
       const bucket = buckets.get(contact.type) ?? { type: contact.type, amount: 0, parts: [] };
       const amount = valueFor(defense, contact.options);
       bucket.amount += amount;
