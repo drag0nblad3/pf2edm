@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
-import { ancestryReactionReady, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../src/lib/ancestryReactions';
+import { ancestryReactionReady, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll, sharedLuckReady } from '../src/lib/ancestryReactions';
 const orc={currentHp:4,maxHp:30,side:'pc',conditions:[],feats:[{name:'Orc Ferocity'}],reactionAvailable:true,defeated:false,armedAncestryReaction:'Orc Ferocity'} as unknown as Combatant;
 assert.equal(canFerocity(orc,3,false),false);
 assert.equal(canFerocity(orc,4,false),true);
@@ -32,3 +32,15 @@ assert.equal(luckEligible({...lucky,daily:spendAncestryReaction(undefined,"Cat's
 assert.equal(luckEligible(upgraded('Expanded Luck'),'save','failure','will'),"Cat's Luck");
 assert.equal(luckEligible(upgraded('Expanded Luck'),'skill','failure',undefined,'acrobatics'),undefined);
 assert.equal(luckEligible({...lucky,feats:[{name:'Lucky Break'}] as Combatant['feats']},'save','failure','will'),undefined);
+
+const halfling={...orc,id:'halfling',armedAncestryReaction:'Halfling Luck',feats:[{name:'Halfling Luck'},{name:'Shared Luck'}]} as unknown as Combatant;
+const ally={...orc,id:'ally'};
+assert.equal(sharedLuckReady(halfling,ally,'failure',30),true);
+assert.equal(sharedLuckReady(halfling,ally,'criticalFailure',5),true);
+assert.equal(sharedLuckReady(halfling,ally,'failure',35),false);
+assert.equal(sharedLuckReady(halfling,ally,'success',5),false);
+assert.equal(sharedLuckReady(halfling,halfling,'failure',0),false);
+assert.equal(sharedLuckReady({...halfling,daily:spendAncestryReaction(undefined,'Halfling Luck')},ally,'failure',5),false);
+assert.equal(sharedLuckReady({...halfling,armedAncestryReaction:undefined},ally,'failure',5),false);
+assert.equal(sharedLuckReady({...halfling,feats:[{name:'Shared Luck'}] as Combatant['feats']},ally,'failure',5),false);
+assert.equal(sharedLuckReady(halfling,{...ally,side:'enemy'},'failure',5),false);
