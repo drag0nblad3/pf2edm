@@ -448,7 +448,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [diversionAttempts, setDiversionAttempts] = useState<Record<string, number>>({});
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump' | 'sudden_charge'>('none');
+  const [visitTargetId,setVisitTargetId] = useState<string|null>(null);
+  const [visitUsedRound,setVisitUsedRound] = useState<Record<string,number>>({});
+  const [pendingVisit,setPendingVisit] = useState<{actorId:string;patientId:string;round:number;mode:'medicine'|'stabilize'|'bleeding'}|null>(null);
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump' | 'visit_medicine' | 'visit_stabilize' | 'visit_bleeding' | 'sudden_charge'>('none');
   const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -1037,10 +1040,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (moveMode !== 'leap' && !quickJump(activeCombatant)) return new Map();
       return jumpCells(activeCombatant,jumpLimits(activeCombatant,moveMode),encounter.gridWidth,encounter.gridHeight,tileMap,combatants);
     }
+    if (moveMode === 'visit_medicine' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding') {
+      const patient = combatants.find(c=>c.id===visitTargetId && c.side==='pc' && !c.defeated);
+      if (!patient || visitUsedRound[activeCombatant.id]===round) return new Map();
+      return new Map([...computeReachableCells(activeCombatant,encounter,tileMap,combatants,'stride')].filter(([key])=>{
+        const [x,y]=key.split(',').map(Number);
+        return getPf2eDistanceFt3D(x,y,getTileElevationFt(x,y,tileMap),patient.x,patient.y,patient.zFt)<=5 && !checkLineAndCover(x,y,patient.x,patient.y,tileMap).blocked;
+      }));
+    }
     const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
-  }, [activeCombatant, moveMode, encounter, tileMap, combatants, pendingReposition]);
+  }, [activeCombatant, moveMode, encounter, tileMap, combatants, pendingReposition, visitTargetId, visitUsedRound, round]);
 
   // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist
   const lightGrid = useMemo(() => {
@@ -2265,7 +2276,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('none');
       return;
     }
-    if (activeActionsRemaining < (moveMode === 'sudden_charge' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
+    if (activeActionsRemaining < (moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
     let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
     if (moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump') {
@@ -2353,13 +2364,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         degree: deg,
       });
     } else {
-      const cost = moveMode === 'sudden_charge' ? 2 : 1;
+      const cost = moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' ? 2 : 1;
       spendActions(activeCombatant.id, cost, 0, moveMode === 'step' || moveMode === 'sneak');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
         action:
-          moveMode === 'leap' || moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump'
+          moveMode.startsWith('visit_') ? "Doctor's Visitation"
+            : moveMode === 'leap' || moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump'
             ? 'Leap'
             : moveMode === 'crawl'
             ? 'Crawl'
@@ -2470,6 +2482,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
     }
 
+    if (visitTargetId && (moveMode==='visit_medicine'||moveMode==='visit_stabilize'||moveMode==='visit_bleeding')) {
+      setVisitUsedRound(prev=>({...prev,[activeCombatant.id]:round}));
+      setPendingVisit({actorId:activeCombatant.id,patientId:visitTargetId,round,mode:moveMode==='visit_medicine'?'medicine':moveMode==='visit_stabilize'?'stabilize':'bleeding'});
+      setVisitTargetId(null);
+    }
     setMoveMode('none');
   };
 
@@ -3362,6 +3379,69 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Intimidating Strike, Rage, Hunt Prey, Hunted Shot, Flurry of Blows, Confident Finisher,
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
+  const performBattleMedicine = (medic: Combatant, ally: Combatant, actionCost = 1) => {
+      if (actionCost > getEffectiveActions(medic) || cannotAct(medic) || hasCondition(medic,'Restrained') || (medic.skillRanks?.medicine ?? 2) < 2) return;
+      if (ally.defeated) return;
+      const sheet = party.find(p => p.id === medic.sourceCharacterId);
+      if (medic.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
+        pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: 'Requires a free hand and healer’s toolkit.' });
+        return;
+      }
+      if (ally.id !== medic.id && getPf2eDistanceFt3D(medic.x, medic.y, medic.zFt, ally.x, ally.y, ally.zFt) > 5) {
+        pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
+        return;
+      }
+      const now = sessionMinutes + (round - 1) / 10;
+      const immune = battleMedicineImmune(medic.battleMedicineUsedOn, medic.battleMedicineUntil, ally.id, now);
+      const overrideMinutes = medicOverrideMinutes(medic, medic.skillRanks?.medicine ?? 2);
+      const overrideAvailable = overrideMinutes !== undefined && now >= (medic.battleMedicineOverrideUntil ?? 0);
+      if (immune && !overrideAvailable) {
+        pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
+        return;
+      }
+      if (actionCost) spendActions(medic.id, actionCost);
+      triggerReactiveStrikes(medic, medic, 'manipulate');
+      if (hasCondition(medic, 'Grabbed') && rollD20() < 5) {
+        pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: 'Grabbed: failed DC 5 manipulate flat check.' });
+        return;
+      }
+      if (immune && overrideAvailable) {
+        setCombatants(prev => prev.map(c => c.id === medic.id ? { ...c, battleMedicineOverrideUntil: now + overrideMinutes! } : c));
+        pushLog({ actorName: medic.name, side:'pc', action:'Medic Dedication', detail:'Used the immunity override on an already-treated patient.' });
+      }
+      const med = getEffectiveSkill(medic, 'medicine');
+      const rank = medic.skillRanks?.medicine ?? 2;
+      const fixed = useAssuranceFor(medic, 'medicine') ? assuranceTotal(medic, 'medicine') : undefined;
+      const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
+      const check = checkSkill(medic, 'medicine', med, tier.dc);
+      const deg = check.degree;
+      const bonus = medicalHealingBonus(medic, ally, tier.dc, true);
+      const immuneMinutes = battleMedicineMinutes(medic, ally);
+      const heal =
+        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + bonus : 0;
+      if (heal > 0) healCombatant(ally.id, heal);
+      let hurt = 0;
+      if (deg === 'criticalFailure') {
+        hurt = rollFormula('1d8').total;
+        applyDamageToCombatant(ally.id, hurt, 'untyped', false, 'Battle Medicine');
+      }
+      setCombatants((prev) =>
+        prev.map((c) =>
+          c.id === medic.id
+            ? { ...c, battleMedicineUsedOn: [...new Set([...c.battleMedicineUsedOn, ally.id])], battleMedicineUntil: { ...c.battleMedicineUntil, [ally.id]: now + immuneMinutes } }
+            : c
+        )
+      );
+      pushLog({
+        actorName: medic.name,
+        side: 'pc',
+        action: actionCost ? 'Battle Medicine (1◆)' : 'Battle Medicine (Visitation)',
+        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${immuneMinutes === 60 ? '1 hour' : '1 day'}.`,
+        degree: deg,
+      });
+      return;
+  };
+
   const handleClassFeat = (feat: ImportedFeat) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -3405,66 +3485,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if (key === 'battle_medicine') {
-      if (activeActionsRemaining < 1 || cannotAct(activeCombatant) || hasCondition(activeCombatant,'Restrained') || (activeCombatant.skillRanks?.medicine ?? 2) < 2) return;
-      const ally = selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
-      if (ally.defeated) return;
-      const sheet = party.find(p => p.id === activeCombatant.sourceCharacterId);
-      if (activeCombatant.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: 'Requires a free hand and healer’s toolkit.' });
-        return;
-      }
-      if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
-        return;
-      }
-      const now = sessionMinutes + (round - 1) / 10;
-      const immune = battleMedicineImmune(activeCombatant.battleMedicineUsedOn, activeCombatant.battleMedicineUntil, ally.id, now);
-      const overrideMinutes = medicOverrideMinutes(activeCombatant, activeCombatant.skillRanks?.medicine ?? 2);
-      const overrideAvailable = overrideMinutes !== undefined && now >= (activeCombatant.battleMedicineOverrideUntil ?? 0);
-      if (immune && !overrideAvailable) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
-        return;
-      }
-      spendActions(activeCombatant.id, 1);
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'manipulate');
-      if (hasCondition(activeCombatant, 'Grabbed') && rollD20() < 5) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: 'Grabbed: failed DC 5 manipulate flat check.' });
-        return;
-      }
-      if (immune && overrideAvailable) {
-        setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, battleMedicineOverrideUntil: now + overrideMinutes! } : c));
-        pushLog({ actorName: activeCombatant.name, side:'pc', action:'Medic Dedication', detail:'Used the immunity override on an already-treated patient.' });
-      }
-      const med = getEffectiveSkill(activeCombatant, 'medicine');
-      const rank = activeCombatant.skillRanks?.medicine ?? 2;
-      const fixed = useAssuranceFor(activeCombatant, 'medicine') ? assuranceTotal(activeCombatant, 'medicine') : undefined;
-      const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
-      const check = checkSkill(activeCombatant, 'medicine', med, tier.dc);
-      const deg = check.degree;
-      const bonus = medicalHealingBonus(activeCombatant, ally, tier.dc, true);
-      const immuneMinutes = battleMedicineMinutes(activeCombatant, ally);
-      const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + bonus : 0;
-      if (heal > 0) healCombatant(ally.id, heal);
-      let hurt = 0;
-      if (deg === 'criticalFailure') {
-        hurt = rollFormula('1d8').total;
-        applyDamageToCombatant(ally.id, hurt, 'untyped', false, 'Battle Medicine');
-      }
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...new Set([...c.battleMedicineUsedOn, ally.id])], battleMedicineUntil: { ...c.battleMedicineUntil, [ally.id]: now + immuneMinutes } }
-            : c
-        )
-      );
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${immuneMinutes === 60 ? '1 hour' : '1 day'}.`,
-        degree: deg,
-      });
+      performBattleMedicine(activeCombatant, selectedTarget?.side === 'pc' ? selectedTarget : activeCombatant);
       return;
     }
 
@@ -3845,10 +3866,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({ actorName: actor.name, side: 'pc', action: 'Create a Diversion (1◆)', detail: 'You attempt to distract nearby observers. Hide or Sneak before the end of the turn.', isSecret: true, gmDetail: details.join(' · ') });
   };
 
-  const handleFirstAid = (mode: 'stabilize' | 'bleeding') => {
-    const medic = activeCombatant;
-    const patient = selectedTarget;
-    if (!medic || medic.side !== 'pc' || activeActionsRemaining < 2 || pendingReposition || cannotAct(medic) || !patient || patient.side === 'enemy' || patient.defeated || hasCondition(medic, 'Restrained')) return;
+  const handleFirstAid = (mode: 'stabilize' | 'bleeding', medic = activeCombatant, patient = selectedTarget, actionCost = 2) => {
+    if (!medic || medic.side !== 'pc' || getEffectiveActions(medic) < actionCost || pendingReposition || cannotAct(medic) || !patient || patient.side === 'enemy' || patient.defeated || hasCondition(medic, 'Restrained')) return;
     if (getPf2eDistanceFt3D(medic.x, medic.y, medic.zFt, patient.x, patient.y, patient.zFt) > 5 ||
       checkLineAndCover(medic.x, medic.y, patient.x, patient.y, tileMap).blocked) return;
     const bleeds = patient.conditions.filter(isBleeding);
@@ -3858,7 +3877,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: "A healer's toolkit is required." });
       return;
     }
-    spendActions(medic.id, 2);
+    if (actionCost) spendActions(medic.id, actionCost);
     triggerReactiveStrikes(medic, medic, 'manipulate');
     if (hasCondition(medic, 'Grabbed') && rollD20() < 5) {
       pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: 'Grabbed: failed DC 5 flat check to manipulate.' });
@@ -3880,7 +3899,34 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (damage > 0) applyDamageToCombatant(patient.id, damage, 'bleed', false, 'First Aid');
       outcome = `Bleeding worsens: ${damage} damage.`;
     } else outcome = 'Bleeding continues.';
-    pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid (2◆)', detail: `${patient.name}: ${skillCheckText(check)} vs DC ${dc} → ${degreeLabel(check.degree)}. ${outcome}`, degree: check.degree });
+    pushLog({ actorName: medic.name, side: 'pc', action: actionCost ? 'Administer First Aid (2◆)' : 'Administer First Aid (Visitation)', detail: `${patient.name}: ${skillCheckText(check)} vs DC ${dc} → ${degreeLabel(check.degree)}. ${outcome}`, degree: check.degree });
+  };
+
+  // Resolve the bundled treatment only after movement and pending defensive reactions.
+  useEffect(() => {
+    if (!pendingVisit || pendingReaction || pendingHeroReroll) return;
+    setPendingVisit(null);
+    const medic=combatants.find(c=>c.id===pendingVisit.actorId), patient=combatants.find(c=>c.id===pendingVisit.patientId);
+    if (!medic || !patient || cannotAct(medic) || patient.defeated || activeCombatant?.id!==medic.id || pendingVisit.round!==round || battleOutcome!=='active') return;
+    if (pendingVisit.mode==='medicine') performBattleMedicine(medic,patient,0);
+    else handleFirstAid(pendingVisit.mode,medic,patient,0);
+    // The follow-up is one bundled action and must be resolved once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingVisit,pendingReaction,pendingHeroReroll,combatants,round,battleOutcome]);
+
+  const startVisitation = (mode:'medicine'|'stabilize'|'bleeding') => {
+    if (!activeCombatant || !selectedTarget || selectedTarget.side!=='pc' || selectedTarget.id===activeCombatant.id || selectedTarget.defeated ||
+        cannotAct(activeCombatant) || visitUsedRound[activeCombatant.id]===round ||
+        activeActionsRemaining<(mode==='medicine'?1:2)) return;
+    const medic=activeCombatant, patient=selectedTarget;
+    const hasFeat=(name:string)=>medic.feats?.some(f=>f.name.trim().toLowerCase().replace(/’/g,"'")===name);
+    if (!hasFeat("doctor's visitation") || !hasFeat('medic dedication')) return;
+    if (mode==='medicine' && !medic.hasBattleMedicine && !hasFeat('battle medicine')) return;
+    if (mode==='stabilize' && !hasCondition(patient,'Dying'))return;
+    if (mode==='bleeding' && !patient.conditions.some(isBleeding))return;
+    if (medic.freeHands===0 || hasCondition(medic,'Restrained') || hasCondition(medic,'Grabbed'))return;
+    setVisitTargetId(patient.id);
+    setMoveMode(mode==='medicine'?'visit_medicine':mode==='stabilize'?'visit_stabilize':'visit_bleeding');
   };
 
   const handleTacticalSkill = (
@@ -4897,6 +4943,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleEndTurn = () => {
     setPendingReposition(null);
+    setVisitTargetId(null);
+    setPendingVisit(null);
     if (!turnOwner || battleOutcome !== 'active') return;
     setMoveMode('none');
     setPendingSpellCast(null);
@@ -7626,6 +7674,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               <div className="grid grid-cols-2 gap-1.5">
                                 {hasCondition(selectedTarget, 'Dying') && <button type="button" disabled={activeActionsRemaining < 2} onClick={() => handleFirstAid('stabilize')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Stabilize (2◆)</button>}
                                 {selectedTarget.conditions.some(isBleeding) && <button type="button" disabled={activeActionsRemaining < 2} onClick={() => handleFirstAid('bleeding')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Stop Bleeding (2◆)</button>}
+                              </div>
+                            )}
+                            {selectedTarget?.side==='pc' && selectedTarget.id!==activeCombatant.id && !selectedTarget.defeated && activeCombatant.feats?.some(f=>f.name.trim().toLowerCase().replace(/’/g,"'")==="doctor's visitation") && (
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <button type="button" disabled={activeActionsRemaining<1 || visitUsedRound[activeCombatant.id]===round} onClick={()=>startVisitation('medicine')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Visitation: heal (1◆)</button>
+                                {hasCondition(selectedTarget,'Dying') && <button type="button" disabled={activeActionsRemaining<2 || visitUsedRound[activeCombatant.id]===round} onClick={()=>startVisitation('stabilize')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Visitation: stabilize (2◆)</button>}
+                                {selectedTarget.conditions.some(isBleeding) && <button type="button" disabled={activeActionsRemaining<2 || visitUsedRound[activeCombatant.id]===round} onClick={()=>startVisitation('bleeding')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Visitation: stop bleed (2◆)</button>}
                               </div>
                             )}
                             {/* Consumables */}
