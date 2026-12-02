@@ -269,4 +269,22 @@ assert(saveC.context.facts.subject === 'c' && saveC.modifiers.length === 0 && !s
 let absentProvider = false;
 try { resolver.collectForRoll(initial.state, request, { id: 'roll', kind: 'save', selector: 'reflex', subjectId: 'b' }); } catch { absentProvider = true; }
 assert(absentProvider, 'missing roll provider fails explicitly');
+
+registry.registerAction({ ...definition, id: 'test:child', traits: { action: [{ id: 'move' }] },
+  costs: [{ id: 'child-actions', resource: 'actions', amount: 1 }, { id: 'child-item', resource: 'consumable', amount: 1 }] });
+const parent = { id: 'activity-instance', rootId: 'activity-instance', actionId: definition.id, actorId: 'a', mode: 'ordinary' as const };
+const childRequest = { id: 'child-instance', actorId: 'a', actionId: 'test:child', targetIds: ['b'] };
+const child = resolver.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest, coveredActionCostIds: ['child-actions'] });
+assert(child.allowed && child.action?.costs.length === 1 && child.action.costs[0].id === 'child-item', 'parent coverage only waives explicitly named action cost');
+assert(child.action?.context.instance?.mode === 'subordinate' && child.action.context.instance.rootId === parent.rootId &&
+  child.action.context.instance.parentId === parent.id && child.action.context.instance.id === childRequest.id, 'child instance identity preserved');
+assert(child.action?.context.traits.action?.some(t => t.id === 'move') && !child.action.context.traits.action?.some(t => t.id === 'attack'), 'child does not inherit parent traits wholesale');
+assert(child.trace.some(t => t.ruleId === 'child-instance:covered:child-actions' && t.outcome === 'applied'), 'covered cost exception is traceable');
+assert(!resolver.prepareChild(initial.state, { parent, mode: 'subordinate', request: childRequest, coveredActionCostIds: ['child-item'] }).allowed, 'parent cannot waive consumable cost');
+assert(!resolver.prepareChild(initial.state, { parent, mode: 'subordinate', request: { ...childRequest, actorId: 'b' } }).allowed, 'unauthorized linked actor cannot be subordinate');
+assert(!resolver.prepareChild(initial.state, { parent, mode: 'subordinate', request: { ...childRequest, id: parent.id } }).allowed, 'child cannot reuse parent identity');
+assert(!resolver.prepareChild(initial.state, { parent, mode: 'reaction', request: childRequest, coveredActionCostIds: ['child-actions'] }).allowed, 'reaction cannot borrow activity payment');
+const reactionChild = resolver.prepareChild(initial.state, { parent, mode: 'reaction', request: { ...childRequest, actorId: 'b' } });
+assert(reactionChild.allowed && reactionChild.action?.costs.length === 2 && reactionChild.action.context.instance?.actorId === 'b', 'reaction retains own costs and actor identity');
+assert(initial.state.actions === 3 && initial.state.hits === 0, 'child preparation is pure');
 console.log('Rules core fixture checks passed');
