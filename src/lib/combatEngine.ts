@@ -223,7 +223,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
   if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
   if (tag.startsWith('attack-')) candidates.push(v('Bane Penalty'));
-  if (tag==='ac') candidates.push(v('Lay on Hands AC Penalty'));
+  if (tag==='ac') candidates.push(v('Lay on Hands AC Penalty'),v('Malediction AC Penalty'));
   if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
   if (tag === 'fortitude') candidates.push(v('Drained'));
   if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
