@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cooperativeNatureBonus,ancestryEmotionSaveBonus,ancestryFeatSaveDegree,illusionSenseBonus,ancestryMentalDuration,titanSlingerDie} from '../src/lib/ancestryFeats';
+import {cooperativeNatureBonus,ancestryEmotionSaveBonus,ancestryFeatSaveDegree,illusionSenseBonus,ancestryMentalDuration,titanSlingerDie,bloodyBlowsFormula,ancestryMobilityDegree} from '../src/lib/ancestryFeats';
 import {ancestryCombatSize} from '../src/lib/ancestryPhysical';
 const feat=(name:string)=>[{name}];
 assert.equal(cooperativeNatureBonus(feat('Cooperative Nature')),4);
@@ -23,3 +23,18 @@ assert.equal(ancestryCombatSize('Halfling'),'Small');
 assert.equal(ancestryCombatSize('Goblin'),'Small');
 assert.equal(ancestryCombatSize('Dwarf'),'Medium');
 console.log('Core ancestry feat checks passed');
+
+const bloody=feat('Bloody Blows');
+assert.equal(bloodyBlowsFormula(bloody,{traits:['Unarmed','Finesse']},true),'1d4');
+assert.equal(bloodyBlowsFormula(bloody,{category:'unarmed',traits:[]},true),'1d4');
+assert.equal(bloodyBlowsFormula(bloody,{traits:['Unarmed','Nonlethal']},true),undefined);
+assert.equal(bloodyBlowsFormula(bloody,{traits:['Unarmed','Nonlethal']},true,true),'1d4');
+assert.equal(bloodyBlowsFormula(bloody,{traits:['Agile']},true),undefined);
+assert.equal(bloodyBlowsFormula(bloody,{traits:['Unarmed']},false),undefined);
+assert.equal(bloodyBlowsFormula([],{traits:['Unarmed']},true),undefined);
+assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'success','climb'),'criticalSuccess');
+assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'success','swim'),'criticalSuccess');
+assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'success','balance'),'success');
+assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'failure','climb'),'failure');
+assert.equal(ancestryMobilityDegree(feat('Sure Feet'),'success','balance'),'criticalSuccess');
+assert.equal(ancestryMobilityDegree(feat('Sure Feet'),'success','swim'),'success');
