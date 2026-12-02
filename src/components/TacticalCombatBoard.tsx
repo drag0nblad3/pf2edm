@@ -103,7 +103,7 @@ import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
-import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits } from '../lib/ancestryActions';
+import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontReady } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll, sharedLuckReady } from '../lib/ancestryReactions';
 import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree, ancestralSuspicionBonus } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
@@ -3730,6 +3730,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({actorName:actor.name,side:'pc',action:'Goblin Song (1◆)',detail:results.map(x=>x.c.name+': '+degreeLabel(x.degree)).join(' · ')});
     setSongPicks(prev=>({...prev,[actor.id]:[]}));
   };
+  const useEnergizedFont=()=>{
+    const actor=activeCombatant;if(!actor||actor.side!=='pc'||activeActionsRemaining<1||cannotAct(actor)||!energizedFontReady(actor))return;
+    spendActions(actor.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===actor.id&&energizedFontReady(c)?{...c,focusPointsCurrent:Math.min(c.focusPointsMax??0,(c.focusPointsCurrent??0)+1),daily:spendAncestryAction(c.daily,'Energized Font')}:c));
+    pushLog({actorName:actor.name,side:'pc',action:'Energized Font (1◆)',detail:'Regained 1 Focus Point; daily use spent.'});
+  };
   const useJinx=()=>{
     const actor=activeCombatant,target=selectedTarget;if(!actor||!target||actor.side!=='pc'||activeActionsRemaining<2||cannotAct(actor)||!ancestryActionReady(actor.heritage,actor.daily,'Jinx')||!ancestryTargetInRange(actor,target)||hasCondition(target,'Jinx Immunity'))return;
     const vis=getTargetVisibilityState(actor,target,encounter,tileMap,lightSources,darknessZones);if(vis.state==='hidden')return;
@@ -7091,6 +7097,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           <div className="space-y-1.5">
                             {hasAncestryFeat(activeCombatant.feats,'Goblin Song')&&<div className="p-2 rounded border border-white/15 space-y-1 text-xs"><strong>Goblin Song · 1◆</strong><p>Choose up to {songLimit} enemies within 30 ft that can hear you.</p><div className="flex flex-wrap gap-1">{songTargets.map(c=><button type="button" key={c.id} disabled={!songSelected.includes(c.id)&&songSelected.length>=songLimit} aria-pressed={songSelected.includes(c.id)} onClick={()=>setSongPicks(prev=>({...prev,[activeCombatant.id]:songSelected.includes(c.id)?songSelected.filter(id=>id!==c.id):[...songSelected,c.id]}))} className={'px-2 py-1 rounded border '+(songSelected.includes(c.id)?'border-[#E5B85C] bg-[#D4A24C]/20':'border-white/15')}>{c.name}</button>)}</div><button type="button" disabled={!songSelected.length||activeActionsRemaining<1} onClick={useGoblinSong} className="w-full p-2 rounded bg-white/10 disabled:opacity-40">Sing ({songSelected.length}/{songLimit})</button></div>}
                             {activeCombatant.heritage?.toLowerCase()==='jinxed halfling'&&<button type="button" disabled={activeActionsRemaining<2||!ancestryActionReady(activeCombatant.heritage,activeCombatant.daily,'Jinx')||!selectedTarget||!ancestryTargetInRange(activeCombatant,selectedTarget)||hasCondition(selectedTarget,'Jinx Immunity')||getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones).state==='hidden'} onClick={useJinx} className="w-full p-2 rounded bg-white/10 text-xs disabled:opacity-40">Jinx · 2◆ · {ancestryActionReady(activeCombatant.heritage,activeCombatant.daily,'Jinx')?'1/day ready':'spent'}</button>}
+                            {hasAncestryFeat(activeCombatant.feats,'Energized Font')&&<button type="button" disabled={activeActionsRemaining<1||!energizedFontReady(activeCombatant)||cannotAct(activeCombatant)} onClick={useEnergizedFont} className="w-full p-2 rounded bg-white/10 text-xs disabled:opacity-40">Energized Font · 1◆ · {activeCombatant.daily?.ancestryActionsUsed?.includes('Energized Font')?'spent':energizedFontReady(activeCombatant)?'regain 1 Focus Point':'requires matching Gnome innate magic and missing Focus Point'}</button>}
                             {magicDefenseOptions(activeCombatant).map(name=><button key={name} type="button" aria-pressed={activeCombatant.armedMagicDefense===name} onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,armedMagicDefense:c.armedMagicDefense===name?undefined:name}:c))} className={'w-full p-2 text-xs rounded border '+(activeCombatant.armedMagicDefense===name?'border-[#E5B85C] bg-[#D4A24C]/20':'border-white/15 bg-white/5')}>{name} · {activeCombatant.armedMagicDefense===name?'armed for next magical save':'reserve reaction'}</button>)}
                             {activeCombatant.daily?.vials && (
                               <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs">
