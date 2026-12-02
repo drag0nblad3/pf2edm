@@ -20,8 +20,8 @@ import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile } from './pf2eClassProgression';
-import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
-import { featKind } from './rulesFilter';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { canonicalFeatName, featKind } from './rulesFilter';
 
 export interface AncestryOption {
   name: string;
@@ -897,7 +897,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const seen = new Set<string>();
   const addFeat = (name: string, category: ImportedFeat['category'], level: number) => {
     if (!name) return;
-    const key = normalizeRulesName(lookupCompendiumFeat(name)?.n ?? name);
+    const key = canonicalFeatName(name);
     if (seen.has(key)) return;
     seen.add(key);
     feats.push(classifyImportedFeat(name, category, level));
