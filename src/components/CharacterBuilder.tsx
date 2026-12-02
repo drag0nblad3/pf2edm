@@ -40,6 +40,7 @@ import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { chosenAncestryLanguages, matchesAncestryFeat, matchesAdoptedAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
 import { assignAncestryFeats, adoptedAccess, commonAdoptionOptions, isAncientElf, ancientElfOptions, ancientElfDedication, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
 import { heritageCantripSpec, heritageCantripOptions, resolveHeritageCantrip, type InnateTradition } from '../lib/ancestryEffects';
+import { energizedFontPrerequisite } from '../lib/ancestryActions';
 import { ancestryLoreGrants, naturalSkillGrants, adaptedCantripOptions, adaptedCantripPlan, validObsessionLore, hasAncestryFeat, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, ancestryMagicOptions, bonusFeatOptions, resolveBonusFeat } from '../lib/ancestryFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -339,7 +340,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const ancientCtx={...builderCtx,owned:new Set(builderCtx.owned)};if(ancientChoice)ancientCtx.owned.delete(normalizeRulesName(ancientChoice.n));
   const ancientComplete=!ancientActive||!!ancientChoice&&![...draft.selectedFeats,...(draft.freeArchetypeFeats??[])].some(n=>normalizeRulesName(n)===normalizeRulesName(ancientChoice.n))&&checkFeatEligibility(ancientChoice,ancientCtx,{slotLevel:2,ignoreDedicationLock:true}).status!=='blocked';
   const extraAncestryChoicesComplete=natural.complete&&(!obsessionActive||!!validObsessionLore(draft.obsessionLore))&&adapted.complete&&ancientComplete;
-  const ancestryComplete=extraAncestryChoicesComplete&&ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
+  const fontComplete=!hasAncestryFeat(ancestryPicks,'Energized Font')||energizedFontPrerequisite(livePreview);
+  const ancestryComplete=fontComplete&&extraAncestryChoicesComplete&&ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
   const fighterGroup=draft.fighterWeaponGroup??WEAPON_CATALOG.find(w=>w.id===draft.primaryWeaponId)?.group??'brawling';
   const permittedWeapons=WEAPON_CATALOG.filter(w=>builderWeaponAccess(w,livePreview.feats,draft.gmWeaponAccess));
   const equipmentComplete=[draft.primaryWeaponId,draft.secondaryWeaponId].every(id=>!id||permittedWeapons.some(w=>w.id===id));
@@ -382,6 +384,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {!extraAncestryChoicesComplete && 'Complete Natural Skill, Gnome Obsession, Ancient Elf or Adapted Cantrip choices as applicable. '}
           {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats. '}
           {!ancestryChoicesComplete && 'Complete ancestry feat bonus choices in Skills & Feats. '}
+          {!fontComplete && 'Energized Font requires a focus pool and Gnome innate magic sharing a focus spell tradition. '}
           {!adoptionComplete && 'Choose an eligible adopted ancestry; Ancestral Paragon requires level 3. '}
           {languagePlan.remaining>0&&'Choose '+languagePlan.remaining+' more starting languages in Skills & Feats. '}
         </p>
@@ -1156,6 +1159,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {step === 5 && (
             <div className="space-y-4">
               <div className="space-y-3">
+                {hasAncestryFeat(ancestryPicks,'Animal Accomplice')&&<p className="text-xs text-[#62C38E]">Animal Accomplice grants a familiar automatically. Select Familiar below to name it, or keep a separate class companion.</p>}
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
