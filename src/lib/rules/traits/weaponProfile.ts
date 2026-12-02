@@ -10,6 +10,7 @@ export interface WeaponTraitFacts {
   actorId: string;
   targetId: string;
   turnId: string;
+  onOwnTurn: boolean;
   grip: 'one-hand'|'two-hand'|'unarmed';
   baseDamageType: string;
   baseDie: number;
@@ -45,9 +46,9 @@ export function weaponTraitProfile(raw:readonly string[],facts:WeaponTraitFacts,
   const die=(id:string)=>parameter(set,id,'dice');
   const feet=(id:string)=>parameter(set,id,'feet')?.value;
   const count=(id:string)=>parameter(set,id,'count')?.value;
-  const current=history.filter(h=>h.actorId===facts.actorId&&h.turnId===facts.turnId);
+  const current=facts.onOwnTurn?history.filter(h=>h.actorId===facts.actorId&&h.turnId===facts.turnId):[];
   const same=current.filter(h=>h.weaponId===facts.weaponId);
-  const last=current.at(-1);
+  const last=same.at(-1);
   const melee=facts.mode==='melee';
   const attackAttributes:('str'|'dex')[]=melee ? (has('finesse')?['str','dex']:['str']) : has('brutal')?['str']:['dex'];
   const damageAttribute=melee||facts.mode==='thrown'?'strength':has('propulsive')?'propulsive-strength':'none';
@@ -78,7 +79,7 @@ export function weaponTraitProfile(raw:readonly string[],facts:WeaponTraitFacts,
       sameWeaponAttempts:same.length,
       sweep:has('sweep')&&same.some(h=>h.targetId!==facts.targetId),
       forceful:has('forceful')&&same.length>0,
-      backswing:has('backswing')&&last?.weaponId===facts.weaponId&&['failure','criticalFailure'].includes(last.outcome),
+      backswing:has('backswing')&&last!==undefined&&['failure','criticalFailure'].includes(last.outcome),
       twin:has('twin')&&current.some(h=>h.weaponId!==facts.weaponId&&h.weaponTypeId===facts.weaponTypeId),
     },
     /** Maneuvers are permissions, not automatically attacks or free actions. */
