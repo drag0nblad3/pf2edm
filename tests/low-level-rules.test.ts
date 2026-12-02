@@ -19,7 +19,7 @@ const feats=listCompendiumFeats(f=>f.l<=4);
 const spells=listCompendiumSpells(s=>s.r<=2);
 assert.ok(feats.length>0 && spells.length>0);
 for(const f of feats){
- const entry=classifyImportedFeat(f.n,'class',f.l);
+ const entry=classifyImportedFeat(f.n,'Class',f.l);
  assert.ok(entry.name && entry.summary);
  assert.notEqual(entry.ruleStatus,'custom',f.n);
 }
