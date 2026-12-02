@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { calculateFallingDamage, evaluateDegreeOfSuccess, computeMAP } from '../src/lib/pf2eRules';
-import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy } from '../src/lib/combatEngine';
+import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType } from '../src/lib/combatEngine';
 import { newRestClock, takeShortRest, logTreatWounds, treatWoundsCooldown, advanceMinutes, takeDailyRest } from '../src/lib/restTracking';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -40,3 +40,24 @@ clock = advanceMinutes(clock,50);
 assert.equal(treatWoundsCooldown(clock,'patient'),0);
 assert.equal(takeDailyRest(clock,'Rest').totalMinutes,600);
 console.log('Core rules regression checks passed');
+
+// Condition transitions, overlapping durations, actions and reactions.
+assert.deepEqual(reduceConditionValue([{name:'Frightened',value:3}], 'Frightened', 1), [{name:'Frightened',value:2}]);
+assert.deepEqual(reduceConditionValue([{name:'Dying',value:2}], 'Dying', 1), [{name:'Dying',value:1}]);
+assert.deepEqual(reduceConditionValue([{name:'Frightened',value:1}], 'Frightened', 1), []);
+let conditions = addOrUpdateCondition([{name:'Slowed',value:1,durationRounds:6}], {name:'Slowed',value:2,durationRounds:1});
+let conditioned = {...a,conditions};
+assert.equal(getConditionValue(conditioned,'Slowed'),2);
+conditioned = tickConditionDurations([conditioned], [a.id], 'end').combatants[0];
+assert.equal(getConditionValue(conditioned,'Slowed'),1);
+conditions = addOrUpdateCondition([{name:'Clumsy',value:1,durationRounds:4}], {name:'Clumsy',value:1,durationRounds:1});
+assert.equal(conditions[0].durationRounds,4);
+assert.deepEqual(regainTurnActions(2,1),{actions:1,stunSpent:1});
+assert.deepEqual(regainTurnActions(1,4),{actions:0,stunSpent:3});
+assert.deepEqual(regainTurnActions(0,0,true),{actions:4,stunSpent:0});
+assert.deepEqual(regainTurnActions(0,0,false,true),{actions:0,stunSpent:0});
+assert.equal(canReact({...a,reactionAvailable:true,conditions:[{name:'Stunned',value:1}]}),false);
+assert.equal(canReact({...a,reactionAvailable:true,conditions:[{name:'Confused'}]}),false);
+assert.equal(canReact({...a,reactionAvailable:true,masterCombatantId:'master'}),false);
+assert.equal(canReact({...a,reactionAvailable:true}),true);
+assert.deepEqual(removePersistentDamageType([{name:'Persistent Damage',damageType:'Fire',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}], 'fire'), [{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}]);

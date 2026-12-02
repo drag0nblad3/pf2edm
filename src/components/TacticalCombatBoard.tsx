@@ -47,6 +47,10 @@ import {
 } from '../types/pf2e';
 import {
   addOrUpdateCondition,
+  canReact,
+  regainTurnActions,
+  reduceConditionValue,
+  removePersistentDamageType,
   applySaveFeatures,
   buildTileMap,
   cannotAct,
@@ -1137,7 +1141,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; persistentPackets?: Array<{ damage: number; type: string }> }
   ): number => {
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1150,19 +1154,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? target.masterCombatantId
           : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
-      let dmg = Math.max(0, rawDamage);
-      const dt = damageType.toLowerCase();
+      let dmg = 0;
       const triggeredWeaknesses: Array<{ type: string; value: number }> = [];
       const triggeredResistances: Array<{ type: string; value: number }> = [];
       const triggeredImmunities: string[] = [];
 
+      // Persistent types are separately mitigated, but applied together as a single HP event.
+      const packets = extra?.persistentPackets ?? [{ damage: rawDamage, type: damageType }];
+      for (const packet of packets) {
+      let part = Math.max(0, packet.damage);
+      const dt = packet.type.toLowerCase();
       // Precision damage is ignored by creatures immune to precision (or to critical hits).
-      const precision = Math.min(dmg, Math.max(0, extra?.precision ?? 0));
+      const precision = Math.min(part, Math.max(0, extra?.precision ?? 0));
       const precisionImmune =
         target.hasPrecisionImmunity ||
         (target.immunities ?? []).some((im) => /precision|critical/i.test(im));
       if (precision > 0 && precisionImmune) {
-        dmg -= precision;
+        part -= precision;
         triggeredImmunities.push('precision');
       }
 
@@ -1170,33 +1178,35 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const typeMatches = (t: string) => {
         const k = t.toLowerCase();
         return (
-          dt.includes(k) ||
+          dt === k ||
           k === 'all' ||
           k === 'all-damage' ||
           (k === 'physical' && isPhysical) ||
-          (k === 'precision' && precision > 0)
+          (k === 'precision' && precision > 0 && !precisionImmune)
         );
       };
 
-      if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && dt.includes(im.toLowerCase()))) {
+      if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && typeMatches(im))) {
         for (const im of target.immunities) {
-          if (dt.includes(im.toLowerCase())) triggeredImmunities.push(im);
+          if (!/precision|critical/i.test(im) && typeMatches(im)) triggeredImmunities.push(im);
         }
-        dmg = 0;
-      } else if (dmg > 0) {
+        part = 0;
+      } else if (part > 0) {
         // Only the highest applicable weakness and the highest applicable resistance apply.
         const weak = (target.weaknesses ?? []).filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
         if (weak) {
-          dmg += weak.value;
+          part += weak.value;
           triggeredWeaknesses.push(weak);
         }
         const res = (target.resistances ?? []).filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
         if (res) {
-          dmg = Math.max(0, dmg - res.value);
+          part = Math.max(0, part - res.value);
           triggeredResistances.push(res);
         }
       }
 
+      dmg += part;
+      }
       finalApplied = dmg;
       let remDmg = dmg;
       let newTemp = target.tempHp;
@@ -1207,7 +1217,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const newHp = Math.max(0, target.currentHp - remDmg);
 
-      if (triggeredImmunities.length > 0) {
+      if (triggeredImmunities.length > 0 && dmg === 0) {
         spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
       } else {
         const tag =
@@ -1230,7 +1240,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         let nextActions = c.actionsRemaining;
 
         // Damage can snap a creature out of confusion (DC 11 flat check).
-        if (remDmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
+        if (dmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
           if (rollD20() >= 11) nextConditions = removeCondition(nextConditions, 'Confused');
         }
 
@@ -1251,7 +1261,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
             nextConditions = addOrUpdateCondition(nextConditions, { name: 'Unconscious' });
             nextActions = 0;
-            if (newDying >= deathAt) {
+            if (newDying >= deathAt || dmg >= 2 * Math.max(1, c.maxHp - c.level * getConditionValue(c, 'Drained'))) {
               defeated = true;
             } else if (!wasDying && !c.masterCombatantId) {
               newlyDyingPcId = c.id;
@@ -1360,6 +1370,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const healCombatant = (targetId: string, amount: number) => {
+    if (amount <= 0) return;
     setCombatants((prev) => {
       const target = prev.find((c) => c.id === targetId);
       if (!target) return prev;
@@ -1453,7 +1464,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)
+      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && canReact(c)
     );
     if (!aider) return { value: 0 };
     const mod = skill
@@ -1487,7 +1498,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     strikeTarget: Combatant = actor
   ) => {
     const reactors = combatants.filter((c) => {
-      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c)) return false;
+      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !canReact(c)) return false;
       const melee = c.weapons.find((w) => !w.isRanged);
       if (!melee) return false;
       return getPf2eDistanceFt3D(from.x, from.y, from.zFt, c.x, c.y, c.zFt) <= melee.reachFt;
@@ -1686,7 +1697,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (
       target.side === 'pc' &&
       target.hasNimbleDodge &&
-      target.reactionAvailable &&
+      canReact(target) &&
       !cannotAct(target) &&
       !(target.hasShieldBlock && hasCondition(target, 'Shield Raised'))
     ) {
@@ -2050,7 +2061,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
-      if (target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > 0) {
+      if (canReact(target) && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > 0) {
         setPendingReaction({
           type: 'shield_block',
           reactorId: target.id,
@@ -2071,7 +2082,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           c.side === 'pc' &&
           c.id !== target.id &&
           !c.defeated &&
-          c.reactionAvailable &&
+          canReact(c) &&
           c.hasChampionsReaction &&
           getPf2eDistanceFt3D(c.x, c.y, c.zFt, target.x, target.y, target.zFt) <= 15
       );
@@ -4631,9 +4642,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistent = unit.conditions.find((c) => c.name === 'Persistent Damage');
-      if (persistent && persistent.damageFormula) {
-        const pdmg = rollFormula(persistent.damageFormula).total;
+      const packets: Array<{ damage: number; type: string }> = [];
+      for (const persistent of unit.conditions.filter((c) => c.name === 'Persistent Damage' && c.damageFormula)) {
+        const pdmg = rollFormula(persistent.damageFormula!).total;
         const pType = persistent.damageType ?? 'bleed';
         const pCol = vfxColorForDamageType(pType);
         spawnVfx(
@@ -4648,13 +4659,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           780
         );
-        applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
+        packets.push({ damage: pdmg, type: pType });
         const flat = rollD20();
         const recovered = flat >= 15;
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: removePersistentDamageType(c.conditions, pType) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -4674,6 +4685,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           detail: `Took ${pdmg} ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
+      if (packets.length) applyDamageToCombatant(unit.id, 0, 'persistent', false, 'Persistent Damage', { persistentPackets: packets });
     }
 
     // Auto-dismiss any Summoned Minion that was NOT Sustained this turn!
@@ -4709,13 +4721,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const nextActor = combatants[nextIdx];
     if (!nextActor) return;
     // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
-    const slowed = getConditionValue(nextActor, 'Slowed');
-    const stunned = getConditionValue(nextActor, 'Stunned');
-    const quickened = hasCondition(nextActor, 'Quickened') ? 1 : 0;
-    const regain = 3 + quickened;
-    const helpless = cannotAct(nextActor);
-    const lostToStun = Math.min(regain, stunned);
-    const baseActions = helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
+    // Compute from conditions after end/start expiration inside the state update below.
+    const helpless = cannotAct({ ...nextActor, conditions: removeCondition(nextActor.conditions, 'Stunned') });
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -4743,7 +4750,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     setCombatants((prev) => {
-      const mapped = prev.map((c, idx) => {
+      const endTick = tickConditionDurations(prev, [...endingUnitIds], 'end');
+      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
+      const mapped = startTick.combatants.map((c) => {
         let updated = c;
 
         // Expire unsustained summons
@@ -4755,25 +4764,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (endingUnitIds.has(c.id)) {
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond =
-              fr === 1
-                ? removeCondition(updated.conditions, 'Frightened')
-                : addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: fr - 1 });
+            const nextCond = reduceConditionValue(updated.conditions, 'Frightened', 1);
             updated = { ...updated, conditions: nextCond };
           }
         }
 
         // Start of nextActor's turn
-        if (idx === nextIdx) {
+        if (c.id === nextActor.id) {
           let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          if (stunned > 0) {
-            const left = stunned - lostToStun;
-            conds = left > 0 ? addOrUpdateCondition(removeCondition(conds, 'Stunned'), { name: 'Stunned', value: left }) : removeCondition(conds, 'Stunned');
-          }
+          const durationStun = conds.some((k) => k.name === 'Stunned' && k.value === undefined);
+          const stunned = Math.max(0, ...conds.filter((k) => k.name === 'Stunned').map((k) => k.value ?? 0));
+          const { actions, stunSpent } = regainTurnActions(getConditionValue(updated, 'Slowed'), stunned, hasCondition(updated, 'Quickened'), durationStun);
+          if (stunSpent > 0) conds = reduceConditionValue(conds, 'Stunned', stunSpent);
+          const refreshed = { ...updated, conditions: conds, reactionAvailable: true };
           return {
             ...updated,
-            actionsRemaining: baseActions,
-            reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
+            actionsRemaining: cannotAct(refreshed) ? 0 : actions,
+            reactionAvailable: canReact(refreshed),
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
@@ -4791,7 +4798,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ...updated,
             actionsRemaining: 0,
             attacksThisTurn: 0,
-            reactionAvailable: !cannotAct(updated),
+            reactionAvailable: canReact({ ...updated, reactionAvailable: true }),
             commandedThisTurn: false,
             matureFreeActionUsed: false,
             supportBenefitActive: false,
@@ -4803,10 +4810,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
         return updated;
       });
-      // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end');
-      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
-      return startTick.combatants;
+      return mapped;
     });
     setTurnIndex(nextIdx);
   };
@@ -4859,7 +4863,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 name: 'Wounded',
                 value: getConditionValue(c, 'Wounded') + 1,
               })
-            : addOrUpdateCondition(c.conditions, { name: 'Dying', value: newDying });
+            : addOrUpdateCondition(removeCondition(c.conditions, 'Dying'), { name: 'Dying', value: newDying });
         return { ...c, conditions: nextCond, defeated: newDying >= deathAt };
       })
     );

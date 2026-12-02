@@ -83,8 +83,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  return Math.max(0, ...c.conditions.filter((cond) => cond.name === name).map((cond) => cond.value ?? 1));
 }
 
 export function addOrUpdateCondition(
@@ -103,11 +102,17 @@ export function addOrUpdateCondition(
   // Off-Guard against one creature (Feint) is tracked per creature.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
-    (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed').toLowerCase() === (incoming.damageType ?? 'bleed').toLowerCase()) &&
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name === 'Persistent Damage' || ['Dying', 'Wounded', 'Frightened', 'Stunned'].includes(incoming.name) ||
+      (c.expiresOnId === incoming.expiresOnId && c.expiresAt === incoming.expiresAt &&
+        (c.value === effectiveValue || c.durationRounds === incoming.durationRounds)));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
+  // A shorter reapplication of an identical condition must not shorten it.
+  if (existing && incoming.name !== 'Persistent Damage' && existing.value === effectiveValue && existing.expiresOnId === incoming.expiresOnId && existing.expiresAt === incoming.expiresAt &&
+      (existing.durationRounds ?? Infinity) >= (incoming.durationRounds ?? Infinity)) return conditions;
   if (incoming.name === 'Persistent Damage' && existing?.damageFormula && incoming.damageFormula) {
     const avg = (f: string) => {
       const m = f.replace(/\s+/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/i);
@@ -126,6 +131,30 @@ export function addOrUpdateCondition(
     next.push({ ...incoming, value: effectiveValue });
   }
   return next;
+}
+
+/** Lower existing values without reapplying a condition (which keeps the higher value). */
+export function reduceConditionValue(conditions: ConditionInstance[], name: ConditionName, amount: number): ConditionInstance[] {
+  return conditions.flatMap((cond) => {
+    if (cond.name !== name) return [cond];
+    const value = (cond.value ?? 1) - amount;
+    return value > 0 ? [{ ...cond, value }] : [];
+  });
+}
+
+/** Actions lost to Stunned count toward Slowed, rather than ignoring Slowed. */
+export function regainTurnActions(slowed: number, stunned: number, quickened = false, stunnedForDuration = false): { actions: number; stunSpent: number } {
+  const regain = 3 + Number(quickened);
+  const stunSpent = Math.min(regain, Math.max(0, stunned));
+  return { actions: stunnedForDuration ? 0 : Math.max(0, regain - Math.max(stunSpent, slowed)), stunSpent };
+}
+
+export function canReact(c: Combatant): boolean {
+  return c.reactionAvailable && !cannotAct(c) && !hasCondition(c, 'Confused') && !(c.masterCombatantId && c.companionKind !== 'eidolon');
+}
+
+export function removePersistentDamageType(conditions: ConditionInstance[], damageType: string): ConditionInstance[] {
+  return conditions.filter((cond) => cond.name !== 'Persistent Damage' || (cond.damageType ?? 'bleed').toLowerCase() !== damageType.toLowerCase());
 }
 
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
@@ -175,7 +204,8 @@ export function cannotAct(c: Combatant): boolean {
     hasCondition(c, 'Dying') ||
     hasCondition(c, 'Unconscious') ||
     hasCondition(c, 'Paralyzed') ||
-    hasCondition(c, 'Petrified')
+    hasCondition(c, 'Petrified') ||
+    hasCondition(c, 'Stunned')
   );
 }
 
