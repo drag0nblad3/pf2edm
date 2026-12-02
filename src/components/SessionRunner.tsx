@@ -37,6 +37,7 @@ import {
   SkillKey,
   SpellcasterProfile,
   DailyResources,
+  ConditionInstance,
 } from '../types/pf2e';
 import {
   RestClock,
@@ -53,11 +54,13 @@ import { refreshSlots, slotSummary } from '../lib/spellcasting';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
+  chooseMedicineTier,
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
   formatSessionLevelLabel,
   getBestPcForSkill,
+  getLevelDC,
   rollD20,
   rollFormula,
   rollSecretCheck,
@@ -189,6 +192,14 @@ interface SavedSessionProgress {
   partyFocus: Record<string, number>;
   partyCasters?: Record<string, SpellcasterProfile[]>;
   partyDaily?: Record<string, DailyResources>;
+  /** Hero Points for this session (everyone starts a session with 1; max 3). */
+  partyHeroPoints?: Record<string, number>;
+  /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued). */
+  partyConditions?: Record<string, ConditionInstance[]>;
+  /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
+  battleMedicineImmunity?: Record<string, string[]>;
+  /** Current shield HP per PC (shields stay damaged until Repaired). */
+  partyShieldHp?: Record<string, number>;
   restClock?: RestClock;
   hotspotResults: Record<string, string>;
   convTurnId: string | null;
@@ -376,11 +387,27 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
     Object.fromEntries(party.map((p) => [p.id, ensureDailyResources({ ...p, daily: savedProgress?.partyDaily?.[p.id] ?? p.daily })]))
   );
+  // Hero Points: every PC starts a session with 1 (max 3); spending carries across scenes.
+  const [partyHeroPoints, setPartyHeroPoints] = useState<Record<string, number>>(() => {
+    const defaults = Object.fromEntries(party.map((p) => [p.id, 1]));
+    return savedProgress?.partyHeroPoints ? { ...defaults, ...savedProgress.partyHeroPoints } : defaults;
+  });
+  // Conditions that outlast a fight (Wounded, Doomed, Drained, Fatigued)
+  const [partyConditions, setPartyConditions] = useState<Record<string, ConditionInstance[]>>(() => {
+    const defaults = Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []]));
+    return savedProgress?.partyConditions ? { ...defaults, ...savedProgress.partyConditions } : defaults;
+  });
+  const [battleMedicineImmunity, setBattleMedicineImmunity] = useState<Record<string, string[]>>(
+    () => savedProgress?.battleMedicineImmunity ?? {}
+  );
+  const [partyShieldHp, setPartyShieldHp] = useState<Record<string, number>>(() => {
+    const defaults = Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp]));
+    return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
+  });
   // In-game time since the session began (a session starts after daily preparations)
   const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
   const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(null);
   const [confirmDailyRest, setConfirmDailyRest] = useState(false);
-  const [fullHealOnRest, setFullHealOnRest] = useState(false);
   const [showRecoveryBar, setShowRecoveryBar] = useState(false);
   const [recoveryLog, setRecoveryLog] = useState<string[]>([]);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -504,6 +531,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         partyFocus,
         partyCasters,
         partyDaily,
+        partyHeroPoints,
+        partyConditions,
+        battleMedicineImmunity,
+        partyShieldHp,
         restClock,
         hotspotResults,
         convTurnId,
@@ -536,6 +567,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     partyFocus,
     partyCasters,
     partyDaily,
+    partyHeroPoints,
+    partyConditions,
+    battleMedicineImmunity,
+    partyShieldHp,
     restClock,
     hotspotResults,
     convTurnId,
@@ -563,6 +598,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.maxHp])));
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters(Object.fromEntries(party.map((p) => [p.id, p.spellcasters.map(refreshSlots)])));
+    setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
+    setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
+    setBattleMedicineImmunity({});
+    setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
     setRestClock(newRestClock());
     setDailyPrep(null);
     setHotspotResults({});
@@ -762,26 +801,60 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
    */
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
+    const rank = medic.skills?.medicine?.profRank ?? 0;
+    if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
     const mod = medic.skills?.medicine?.modifier ?? 0;
+    // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
+    const tier = chooseMedicineTier(mod, rank);
     const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, 15);
+    const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
     let heal = 0;
-    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total;
-    else if (deg === 'success') heal = rollFormula('2d8').total;
+    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
+    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
     else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
 
     setPartyHp((prev) => ({
       ...prev,
-      [patient.id]: Math.max(1, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
+      [patient.id]: Math.max(0, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
     }));
+    // A successful Treat Wounds also removes the wounded condition.
+    if (deg === 'success' || deg === 'criticalSuccess') {
+      setPartyConditions((prev) => ({ ...prev, [patient.id]: (prev[patient.id] ?? []).filter((c) => c.name !== 'Wounded') }));
+    }
     playSfx(heal > 0 ? 'heal' : 'miss');
-    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC 15 → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP. ${patient.name} can't be treated again for 1 hour.`;
+    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
+      deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
+    }. ${patient.name} can't be treated again for 1 hour.`;
     // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
     setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
-  /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point); shields get repaired. */
+  /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
+  const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
+    if (!owner.shield) return;
+    const rank = crafter.skills?.crafting?.profRank ?? 0;
+    if (rank < 2) return;
+    const mod = crafter.skills?.crafting?.modifier ?? 0;
+    // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
+    const dc = getLevelDC(0);
+    const nat = rollD20();
+    const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
+    const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
+    const delta =
+      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
+    const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
+    const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
+    setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
+    playSfx(delta > 0 ? 'heal' : 'miss');
+    const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
+      delta >= 0 ? `+${delta}` : delta
+    } HP (${next}/${owner.shield.maxHp}).`;
+    setRestClock((c) => takeShortRest(c, line));
+    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+  };
+
+  /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
   const handleShortRest = () => {
     const gained: string[] = [];
     setPartyFocus((prev) => {
@@ -806,10 +879,19 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         return next;
       });
     }
+    // Resting 10 minutes at full HP removes the wounded condition.
+    const healed = party.filter((p) => (partyHp[p.id] ?? p.maxHp) >= p.maxHp && (partyConditions[p.id] ?? []).some((c) => c.name === 'Wounded'));
+    if (healed.length) {
+      setPartyConditions((prev) => {
+        const next = { ...prev };
+        for (const p of healed) next[p.id] = (prev[p.id] ?? []).filter((c) => c.name !== 'Wounded');
+        return next;
+      });
+    }
     playSfx('heal');
     const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}${
       vialers.length ? `${vialers.map((p) => p.name).join(', ')} gather 2 versatile vials. ` : ''
-    }Shields repaired.`;
+    }${healed.length ? `${healed.map((p) => p.name).join(', ')} lose wounded. ` : ''}`.trim() || '10-minute rest.';
     setRestClock((c) => takeShortRest(c, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -831,12 +913,26 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const next = { ...prev };
       for (const p of party) {
         const cur = prev[p.id] ?? p.maxHp;
-        const gain = fullHealOnRest ? p.maxHp - cur : Math.min(p.maxHp - cur, nightlyRestHp(p));
+        const gain = Math.min(p.maxHp - cur, nightlyRestHp(p));
         next[p.id] = cur + Math.max(0, gain);
         if (gain > 0) summary.push(`${p.name} regains ${gain} HP (${next[p.id]}/${p.maxHp}).`);
       }
       return next;
     });
+    // A full night's rest: fatigued ends, doomed and drained drop by 1, wounded ends at full HP.
+    setPartyConditions((prev) => {
+      const next: Record<string, ConditionInstance[]> = {};
+      for (const p of party) {
+        const restedHp = Math.min(p.maxHp, (partyHp[p.id] ?? p.maxHp) + nightlyRestHp(p));
+        next[p.id] = (prev[p.id] ?? [])
+          .filter((c) => c.name !== 'Fatigued')
+          .filter((c) => !(c.name === 'Wounded' && restedHp >= p.maxHp))
+          .map((c) => (c.name === 'Doomed' || c.name === 'Drained' ? { ...c, value: (c.value ?? 1) - 1 } : c))
+          .filter((c) => !((c.name === 'Doomed' || c.name === 'Drained') && (c.value ?? 0) <= 0));
+      }
+      return next;
+    });
+    setBattleMedicineImmunity({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>
       Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
@@ -1434,7 +1530,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             <div>
               <h3 className="font-display text-sm font-bold text-[#62C38E]">Rest, Recovery &amp; Loot</h3>
               <p className="text-xs text-[#9CA3AF]">
-                Take 10-minute rests (Refocus, repair shields, Treat Wounds DC 15), or rest for the night to recover and make
+                Take 10-minute rests (Refocus, Treat Wounds, Repair shields), or rest for the night to recover and make
                 daily preparations.
               </p>
               <p className="text-[11px] text-[#9DB4FF] mt-1 inline-flex items-center gap-1">
@@ -1448,14 +1544,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 onClick={handleShortRest}
                 className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E]"
               >
-                10-minute rest (Refocus +1, repair)
+                10-minute rest (Refocus +1)
               </button>
               {confirmDailyRest ? (
                 <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
-                  <label className="inline-flex items-center gap-1 text-[11px] text-[#B4BAC6]">
-                    <input type="checkbox" checked={fullHealOnRest} onChange={(e) => setFullHealOnRest(e.target.checked)} />
-                    Full HP (house rule)
-                  </label>
                   <button
                     type="button"
                     onClick={handleDailyRest}
@@ -1483,9 +1575,14 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {party.map((pc) => {
               const hp = partyHp[pc.id] ?? pc.maxHp;
-              const bestMedic = [...party].sort(
-                (a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0)
-              )[0];
+              const bestMedic = [...party]
+                .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
+                .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const bestCrafter = [...party]
+                .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
+                .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+              const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
+              const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
               const casters = (partyCasters[pc.id] ?? pc.spellcasters).filter((sc) => sc.castingType !== 'innate');
               return (
@@ -1540,7 +1637,27 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       </div>
                     );
                   })}
-                  {hp < pc.maxHp && bestMedic && (
+                  {lasting.length > 0 && (
+                    <div className="text-[10px] text-[#E5B85C]">
+                      {lasting.map((c) => `${c.name}${c.value ? ` ${c.value}` : ''}`).join(', ')}
+                    </div>
+                  )}
+                  {pc.shield && (
+                    <div className="text-[10px] text-[#9CA3AF]">
+                      {pc.shield.name}: {shieldHp}/{pc.shield.maxHp} HP
+                      {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
+                    </div>
+                  )}
+                  {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
+                    <button
+                      type="button"
+                      onClick={() => handleRepairShield(bestCrafter, pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer"
+                    >
+                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, 10 min)
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
                     <button
                       type="button"
                       disabled={cooldown > 0}
@@ -2351,9 +2468,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           <InfluenceSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={party}
+            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:influence:${currentNode.id}`}
             onComplete={(res) => {
+              setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
               awardXp({
                 id:
@@ -2379,9 +2497,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           <ChaseSubsystem
             key={currentNode.id}
             scene={currentNode}
-            party={party}
+            party={party.map((p) => ({ ...p, heroPoints: partyHeroPoints[p.id] ?? 1 }))}
             storageKey={`${sessionProgressKey(campaign.id, session.id)}:chase:${currentNode.id}`}
             onComplete={(res) => {
+              setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
               awardXp({
                 id: `xp-chase-${currentNode.id}`,
@@ -2431,6 +2550,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
                 daily: partyDaily[p.id],
                 consumables: combinedConsumables,
+                heroPoints: partyHeroPoints[p.id] ?? 1,
+                persistentConditions: partyConditions[p.id] ?? [],
+                battleMedicineImmuneFrom: battleMedicineImmunity[p.id] ?? [],
+                shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
               };
             })}
             worldFlags={sessionFlags}
@@ -2440,6 +2563,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
               if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));
+              if (payload.heroPointsByPc) setPartyHeroPoints((prev) => ({ ...prev, ...payload.heroPointsByPc }));
+              if (payload.conditionsByPc) setPartyConditions((prev) => ({ ...prev, ...payload.conditionsByPc }));
+              if (payload.battleMedicineImmunity) setBattleMedicineImmunity((prev) => ({ ...prev, ...payload.battleMedicineImmunity }));
+              if (payload.shieldHpByPc) setPartyShieldHp((prev) => ({ ...prev, ...payload.shieldHpByPc }));
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
               }

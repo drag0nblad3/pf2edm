@@ -489,12 +489,20 @@ export function createSummonedMinionCombatant(
   zFt: number
 ): Combatant {
   const rank = Math.max(1, Math.min(10, spellRank));
-  const creatureLevel = rank === 1 ? 0 : rank === 2 ? 1 : rank === 3 ? 2 : rank * 2 - 3;
-  const scaleAtk = 7 + Math.max(0, creatureLevel) * 2;
-  const scaleAc = 15 + Math.max(0, creatureLevel) * 2;
-  const scaleHp = 14 + Math.max(0, creatureLevel) * 14;
-  const scaleSave = 5 + Math.max(0, creatureLevel) * 2;
-  const dmgDice = rank >= 4 ? 2 : 1;
+  // Summon spells (Player Core): max creature level by rank: 1 → -1, 2 → 1, 3 → 2, 4 → 3, then +2 per rank (10 → 15).
+  const creatureLevel = rank === 1 ? -1 : rank === 2 ? 1 : rank === 3 ? 2 : rank === 4 ? 3 : rank * 2 - 5;
+  // Moderate creature statistics by level (GM Core, Building Creatures), levels -1..15.
+  const L = Math.max(-1, Math.min(15, creatureLevel)) + 1;
+  const MOD_AC = [14, 15, 15, 17, 18, 20, 21, 23, 24, 26, 27, 29, 30, 32, 33, 35, 36];
+  const MOD_ATK = [6, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 21, 22, 24, 25, 27, 28];
+  const MOD_HP = [8, 15, 20, 30, 45, 60, 75, 95, 115, 135, 155, 175, 195, 215, 235, 255, 275];
+  const MOD_SAVE = [5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 18, 19, 20, 22, 23, 25, 26];
+  const MOD_DMG_BONUS = [1, 2, 2, 4, 4, 4, 6, 6, 6, 8, 8, 8, 10, 10, 10, 12, 12];
+  const scaleAtk = MOD_ATK[L];
+  const scaleAc = MOD_AC[L];
+  const scaleHp = MOD_HP[L];
+  const scaleSave = MOD_SAVE[L];
+  const dmgDice = creatureLevel >= 10 ? 3 : creatureLevel >= 4 ? 2 : 1;
 
   const templates: Record<
     typeof summonSubtype,
@@ -536,7 +544,7 @@ export function createSummonedMinionCombatant(
         attackBonus: scaleAtk,
         damageDice: dmgDice,
         damageDie: tpl.die,
-        damageBonus: 2 + Math.max(0, creatureLevel),
+        damageBonus: MOD_DMG_BONUS[L],
         damageType: tpl.dmgType,
         propertyRunes: [],
         isRanged: summonSubtype === 'fey',
