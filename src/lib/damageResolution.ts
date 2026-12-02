@@ -1,8 +1,9 @@
+import {effectImmunity} from './effectImmunity.mjs';
 import type { Combatant } from '../types/pf2e';
 
 export interface DamagePart { type:string; amount:number; precision?:number }
 interface Defense { type:string; value?:number; exceptions?:unknown[]; doubleVs?:unknown[] }
-type DefenseTarget = Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'rawRules'|'hasPrecisionImmunity'|'ignoreImportedResistances'>;
+type DefenseTarget = Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'rawRules'|'hasPrecisionImmunity'|'ignoreImportedResistances'|'traits'>;
 const physical = new Set(['slashing','piercing','bludgeoning']);
 const types = new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped','positive','negative','good','evil','lawful','chaotic']);
 const norm=(x:string)=>x.toLowerCase().trim().replace(/\s+/g,'-');
@@ -76,6 +77,9 @@ export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:s
   return true;
  }
  for(const [k] of amounts){
+  // Mental damage is itself a mental effect; do not suppress other parts of a mixed effect.
+  const inherited=k==='mental'?effectImmunity(target,['mental'],tags.has('area-damage')):undefined;
+  if(inherited){amounts.delete(k);precisionAmounts.delete(k);if(!immunities.includes(inherited))immunities.push(inherited);continue;}
   const hit=defs.immunities.find(d=>applicable(d,k));
   if(hit){amounts.delete(k);precisionAmounts.delete(k);if(!immunities.includes(hit.type))immunities.push(hit.type);}
  }
