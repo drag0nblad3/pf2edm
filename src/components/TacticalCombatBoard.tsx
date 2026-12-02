@@ -1,4 +1,5 @@
-import { crawlDistance, movementAllowedWhileProne } from '../lib/skillMobility';
+import { canAttemptTrainedAction } from '../lib/skillProficiency';
+import { crawlDistance, movementAllowedWhileProne, jumpCells, jumpLimits, jumpFallback, quickJump, leapLimits } from '../lib/skillMobility';
 import { automaticKnowledgeOptions, automaticKnowledgeAvailable } from '../lib/skillAutomaticKnowledge';
 import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, medicOverrideMinutes } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
@@ -447,7 +448,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [diversionAttempts, setDiversionAttempts] = useState<Record<string, number>>({});
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump' | 'sudden_charge'>('none');
   const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -1032,6 +1033,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
     if (!movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return new Map();
+    if (moveMode === 'leap' || moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump') {
+      if (moveMode !== 'leap' && !quickJump(activeCombatant)) return new Map();
+      return jumpCells(activeCombatant,jumpLimits(activeCombatant,moveMode),encounter.gridWidth,encounter.gridHeight,tileMap,combatants);
+    }
     const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
@@ -2261,8 +2266,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if (activeActionsRemaining < (moveMode === 'sudden_charge' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
-    const cellInfo = reachableCells.get(tileKey(x, y));
+    let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
+    if (moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump') {
+      if (!quickJump(activeCombatant)) return;
+      const dc = moveMode === 'quick_long_jump' ? 15 : 30;
+      const check = checkSkill(activeCombatant,'athletics',getEffectiveSkill(activeCombatant,'athletics'),dc);
+      const cells = jumpCells(activeCombatant,jumpLimits(activeCombatant,moveMode,check.degree,check.total),encounter.gridWidth,encounter.gridHeight,tileMap,combatants);
+      const destination = jumpFallback(activeCombatant,x,y,cells);
+      if (check.degree === 'criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:moveMode==='quick_long_jump'?'Quick Long Jump':'Quick High Jump',detail:`Athletics ${skillCheckText(check)} vs DC ${dc} — ${degreeLabel(check.degree)}.${destination?'':' No legal landing.'}`,degree:check.degree});
+      if (!destination) {
+        spendActions(activeCombatant.id,1);
+        triggerReactiveStrikes(activeCombatant,activeCombatant,'movement');
+        setMoveMode('none');
+        return;
+      }
+      x=destination.x; y=destination.y; cellInfo=cells.get(tileKey(x,y))!;
+    }
 
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
@@ -2335,7 +2356,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action:
-          moveMode === 'crawl'
+          moveMode === 'leap' || moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump'
+            ? 'Leap'
+            : moveMode === 'crawl'
             ? 'Crawl'
             : moveMode === 'step'
             ? 'Step'
@@ -4077,7 +4100,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    if (kind === 'feint' && activeCombatant.skillRanks?.deception === 0) {
+    if (kind === 'feint' && !canAttemptTrainedAction(activeCombatant.skillRanks?.deception,activeCombatant.feats)) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Feint', detail: 'Feint requires trained Deception.' });
       return;
     }
@@ -5937,11 +5960,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl';
+    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump';
     label: string;
     shortDesc: string;
     rules: string;
   }> = [
+    { mode:'leap',label:'Leap',shortDesc:activeCombatant?`${leapLimits(activeCombatant).horizontal} ft / ${leapLimits(activeCombatant).vertical} ft up`:'Short jump',rules:'One-action direct Leap, no Athletics check. Powerful Leap increases horizontal and vertical reach. Select an unobstructed landing.' },
+    { mode:'quick_long_jump',label:'Quick Long Jump',shortDesc:'Athletics DC 15',rules:'Quick Jump removes the initial Stride. Roll Athletics; successful jump distance equals the result rounded down to 5 feet, capped by Speed. Failure falls back to normal Leap; critical failure also lands prone.' },
+    { mode:'quick_high_jump',label:'Quick High Jump',shortDesc:'Athletics DC 30',rules:'Quick Jump removes the initial Stride. Success permits a 5-foot vertical jump, critical success 8 feet. Failure permits a normal Leap; critical failure falls prone.' },
     {
       mode: 'crawl',
       label: 'Crawl',
@@ -7170,7 +7196,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.filter(m=>movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),m.mode)).map((m) => (
+                            {movementActions.filter(m=>movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),m.mode)&&(!m.mode.startsWith('quick_')||quickJump(activeCombatant))).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
