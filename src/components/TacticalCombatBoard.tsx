@@ -118,7 +118,7 @@ import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets,
 import type { DamagePacket, DamageComponent } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,furyRageDamage,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -451,6 +451,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
+  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
@@ -1437,6 +1438,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           next = { ...next, tandemBonusAction: false };
         }
         if(c.id===actor.id&&useQuickened)next={...next,quickenedAction:false};
+        if(c.id===actor.id&&cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
         if (c.id === actionPoolOwnerId && poolCost > 0) {
           next = { ...next, actionsRemaining: Math.max(0, next.actionsRemaining - poolCost) };
         }
@@ -1897,7 +1899,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    if (hasCondition(attacker, 'Raging') && !weapon.isRanged) baseDmg += furyRageDamage(attacker.level,isAgile,/fury/i.test([attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' ')));
+    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
+    if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
+    else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
     if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
 
@@ -1939,6 +1943,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let runeBonus = 0;
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
+    if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
     const runeNotes: string[] = [];
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') { persistentOnHit.push(d); continue; }
@@ -2297,7 +2302,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const swash=activeCombatant.className?.toLowerCase()==='swashbuckler';
-        const acro = getEffectiveSkill(activeCombatant,'acrobatics')+guidanceBonus(activeCombatant.conditions)+(swash?1:0);
+        const acro = getEffectiveSkill(activeCombatant,'acrobatics')+guidanceBonus(activeCombatant.conditions)+(swash?stylishBonus(activeCombatant.level):0);
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
@@ -2442,7 +2447,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         (c) =>
           c.side === 'enemy' &&
           !c.defeated &&
-          getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
+          !!meleeWpn&&getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
       );
       if (adjacentFoe && meleeWpn) {
         executeStrike(movedActor, adjacentFoe, meleeWpn, { actionCost: 0, labelOverride: 'Sudden Charge Strike' });
@@ -2450,7 +2455,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
-    if (moveMode !== 'step') {
+    const mobility=moveMode==='stride'&&cellInfo.cost<=activeCombatant.speedFt/2&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='mobility');
+    if (moveMode !== 'step'&&!mobility) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
       triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
     }
@@ -3441,6 +3447,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(damage)applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true});
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
+  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
+    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;
+    const rageTemp=(actor.rageTempCooldown??0)>0?0:Math.max(0,actor.level+(actor.conMod??0));
+    if(!free)spendActions(actor.id,1);
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
+    setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
+  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -3466,28 +3479,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('sudden_charge');
       return;
     }
-    if (key === 'rage') {
-      // Rage (1 action): temporary HP equal to level + Con modifier, lasts 1 minute; can't Rage while fatigued or already raging.
-      if (activeActionsRemaining < 1) return;
-      if (hasCondition(activeCombatant, 'Raging') || hasCondition(activeCombatant, 'Fatigued')) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage', detail: 'You can’t Rage while already raging or fatigued.' });
-        return;
-      }
-      spendActions(activeCombatant.id, 1);
-      const rageTemp = (activeCombatant.rageTempCooldown??0)>0?0:Math.max(0,activeCombatant.level + (activeCombatant.conMod ?? 0));
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                tempHp: Math.max(c.tempHp, rageTemp),
-                rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,
-                conditions: addOrUpdateCondition(c.conditions, { name: 'Raging', durationRounds: 10 }),
-              }
-            : c
-        )
-      );
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage (1◆)', detail: `Rages for 1 minute: ${rageTemp} temporary HP; melee damage bonus depends on instinct, halved for agile.` });
+    if(key==='rage'){
+      if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
+      const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
+      if(instinct.includes('spirit'))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
+      else startRage('normal',undefined,!!activeCombatant.quickTemperAvailable);
       return;
     }
     if (key === 'reach_spell') {
@@ -4076,8 +4072,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
-    const skillStratagem=activeCombatant.stratagemMode==='skill'&&activeCombatant.devisedRoll!=null&&activeCombatant.devisedTargetId===target.id&&['demoralize','feint'].includes(kind);
-    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(aidCircBonus,bravado?1:0,skillStratagem?1:0) + disarmBonus+guidanceBonus(activeCombatant.conditions);
+    const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
+    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0,aidCircBonus,bravado?stylishBonus(activeCombatant.level):0,skillStratagem?1:0,disarmBonus)+Math.min(0,aidCircBonus)+guidanceBonus(activeCombatant.conditions);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     const nat = rollD20();
     const total = nat + effectiveMod;
@@ -4792,7 +4788,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -4978,6 +4974,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
       return startTick.combatants.map(c=>{
         if(c.side!=='pc')return c;
+        if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
@@ -5015,7 +5012,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = 10 + dyingVal;
+    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const deathAt = Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'));
@@ -6810,6 +6807,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     </div>
 
+                    {activeCombatant.quickTemperAvailable&&<button type="button" className="border rounded px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>handleClassFeat(activeCombatant.feats!.find(f=>f.combatActionKey==='rage')!)}>Quick-Tempered: Rage (free)</button>}
+                    {rageChoice?.actorId===activeCombatant.id&&<div className="flex gap-1 text-xs">Choose Rage damage: <button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('normal',undefined,rageChoice.free)}>Weapon type</button><button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('spirit',undefined,rageChoice.free)}>Spirit</button><button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>}
                     {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
                     {blastChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">{blastChoice.channel?'Channel Elements (1◆)':'Elemental Blast'} {blastChoice.channel&&<button className="border rounded px-2 py-1" type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:true}:c));setBlastChoice(null);}}>Activate only</button>}{blastChoice.targetId&&knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]).flatMap(el=>blastElements[el].types.flatMap(type=>(['melee','ranged'] as const).flatMap(mode=>(blastChoice.channel?[1] as const:[1,2] as const).map(cost=><button type="button" key={el+type+mode+cost} className="border rounded px-2 py-1" disabled={!canPay(activeCombatant,cost)} onClick={()=>castElementalBlast(el,type,mode,cost)}>{el} {type} {mode} {cost}◆</button>))))}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setBlastChoice(null)}>Cancel</button></div>}
                     {activeCombatant.stratagemMode==='pending'&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">Stratagem d20: {activeCombatant.devisedRoll}. Choose {(['attack','skill'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border rounded" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemMode:mode}:c))}>{mode==='attack'?'Attack Stratagem':'Skill Stratagem'}</button>)}</div>}

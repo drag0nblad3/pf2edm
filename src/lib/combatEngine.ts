@@ -1,4 +1,5 @@
-import {playerClassFeatures} from './playerRules';
+import {playerClassFeatures,panacheSpeedBonus,canQuickTemper} from './playerRules';
+import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
 import { publishedMonsterFeatures, followupAbility } from './monsterRules';
 import {
@@ -699,7 +700,7 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?5:0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
@@ -1157,6 +1158,10 @@ export function initializeEncounterWithExploration(
       }
     }
 
+    const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
+    const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
+    const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
+    const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
@@ -1213,7 +1218,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
