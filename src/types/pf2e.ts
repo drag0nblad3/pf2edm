@@ -80,6 +80,9 @@ export interface WeaponAttack {
   /** Potency rune item bonus, tracked separately from proficiency and ability. */
   potency?: number;
   attackAttribute?: AttributeKey;
+  /** Required hands for holding and attacking (bows occupy one hand but need a second to fire). */
+  handsRequired?:0|1|2;
+  attackHands?:0|1|2;
   damageDice: number;
   damageDie: number;
   damageBonus: number;
@@ -792,6 +795,8 @@ export interface Combatant {
   hasPrecisionImmunity?: boolean;
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
+  heldWeaponHands?:Record<string,number>;
+  shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
   antithesis?: { byId: string; amount: number };
