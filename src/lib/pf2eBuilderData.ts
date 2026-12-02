@@ -1086,7 +1086,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       name: item.name,
       group: item.group,
       category,profRank,
-      attackBonus: atkAttr + nativeWeaponProficiencyBonus(profRank,lvl),
+      attackBonus: atkAttr + nativeWeaponProficiencyBonus(profRank,lvl,feats,category),
       damageDice: 1,
       damageDie: item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
