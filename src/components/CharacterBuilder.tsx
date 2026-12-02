@@ -33,7 +33,7 @@ import {
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
-import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -288,7 +288,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       if (!hit) continue;
       const owned = new Set(builderCtx.owned);
       for (const entry of owned) {
-        if (normalizeRulesName(entry) === normalizeRulesName(name) || lookupCompendiumFeat(entry)?.n === hit.n) owned.delete(entry);
+        if (canonicalFeatName(entry) === canonicalFeatName(name)) owned.delete(entry);
       }
       const eligibility = checkFeatEligibility(hit, { ...builderCtx, owned });
       if (eligibility.status === 'blocked') {
