@@ -29,6 +29,11 @@ export function hasVoidHealing(ancestry:string,heritage:string){
 export function voidDamageImmune(target:Pick<Combatant,'voidHealing'>,damageType:string){
  return !!target.voidHealing&&['void','negative'].includes(damageType.toLowerCase());
 }
+/** A source-backed size, not a guess from an ancestry name or portrait. */
+export function ancestryCombatSize(ancestry:string):Combatant['size']{
+ const size=sourceAncestry(ancestryKey(ancestry))?.system.size;
+ return size==='tiny'?'Tiny':size==='sm'?'Small':size==='med'?'Medium':size==='lg'?'Large':undefined;
+}
 export function ancestryMovement(ancestry:string,heritage:string){
  const result:{landAdjustment:number;swim?:number;climb?:number;fly?:number;burrow?:number}={landAdjustment:0};
  for(const rule of [...(sourceAncestry(ancestry)?.system.rules??[]),...(sourceHeritage(ancestry,heritage)?.system.rules??[])]){

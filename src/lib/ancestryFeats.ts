@@ -1,4 +1,4 @@
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack } from '../types/pf2e';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, DegreeOfSuccess, ConditionInstance } from '../types/pf2e';
 import {normalizeRulesName,lookupCompendiumFeat,listCompendiumFeats,listCompendiumSpells} from './pf2eRulesCompendium';
 import type {InnateTradition} from './ancestryEffects';
 import {resolveSpellEntry} from './pf2eCompendium';
@@ -42,7 +42,22 @@ export function buildAncestryCaster(kind:AncestryChoiceKind,choice:string,tradit
 export const ancestrySpeedBonus=(f:readonly Named[])=>hasAncestryFeat(f,'Nimble Elf')?5:0;
 export const ancestryEncumberedPenalty=(f?:readonly Named[])=>hasAncestryFeat(f,'Unburdened Iron')?5:10;
 export const ancestryFrightenedDecay=(v:number,f?:readonly Named[])=>Math.max(0,v-(hasAncestryFeat(f,'Dwarven Doughtiness')?2:1));
-export const ancestryEmotionSaveBonus=(f:readonly Named[]|undefined,emotion:boolean)=>emotion&&hasAncestryFeat(f,'Forlorn')?1:0;
+export const ancestryEmotionSaveBonus=(f:readonly Named[]|undefined,emotion:boolean)=>emotion&&(hasAncestryFeat(f,'Forlorn')||hasAncestryFeat(f,'Undaunted'))?1:0;
+export const cooperativeNatureBonus=(f:readonly Named[]|undefined)=>hasAncestryFeat(f,'Cooperative Nature')?4:0;
+export const illusionSenseBonus=(f:readonly Named[]|undefined,explicitIllusion:boolean,check:'will'|'perception'|'other')=>explicitIllusion&&check!=='other'&&hasAncestryFeat(f,'Illusion Sense')?1:0;
+const degrees:DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+export function ancestryFeatSaveDegree(f:readonly Named[]|undefined,degree:DegreeOfSuccess,context:{emotion?:boolean;fear?:boolean;sleep?:boolean}):DegreeOfSuccess{
+ if(context.sleep&&hasAncestryFeat(f,'Unwavering Mien'))return degrees[Math.min(3,degrees.indexOf(degree)+1)];
+ if(degree==='success'&&(context.emotion||context.fear)&&ancestryEmotionSaveBonus(f,true))return 'criticalSuccess';
+ return degree;
+}
+export function ancestryMentalDuration<T extends Pick<ConditionInstance,'durationRounds'>>(f:readonly Named[]|undefined,condition:T,mental:boolean):T{
+ return mental&&hasAncestryFeat(f,'Unwavering Mien')&&(condition.durationRounds??0)>=2?{...condition,durationRounds:condition.durationRounds!-1}:condition;
+}
+export function titanSlingerDie(f:readonly Named[]|undefined,group:string,size:string|undefined,die:number){
+ if(group!=='sling'||!['Large','Huge','Gargantuan'].includes(size??'')||!hasAncestryFeat(f,'Titan Slinger'))return die;
+ const steps=[4,6,8,10,12];const i=steps.indexOf(die);return i<0?die:steps[Math.min(i+1,steps.length-1)];
+}
 export function buildAncestryFeatWeapons(feats:readonly Named[],level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,spec:number,thief=false):WeaponAttack[]{
  const out:WeaponAttack[]=[];
  const add=(id:string,name:string,die:number,damageType:string,traits:string[],range?:number)=>{

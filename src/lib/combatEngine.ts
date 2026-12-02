@@ -12,8 +12,8 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { ancestryResistances, ancestrySaveDegree, type HeritageSaveContext } from './ancestryEffects';
-import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing } from './ancestryPhysical';
-import { ancestryEncumberedPenalty, hasAncestryFeat } from './ancestryFeats';
+import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing, ancestryCombatSize } from './ancestryPhysical';
+import { ancestryEncumberedPenalty, hasAncestryFeat, ancestryFeatSaveDegree } from './ancestryFeats';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -260,8 +260,11 @@ export function applySaveFeatures(
   opts?: HeritageSaveContext
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  if(degree==='success'&&(opts?.emotion||opts?.fear)&&hasAncestryFeat(c.feats,'Forlorn'))return 'criticalSuccess';
-  return ancestrySaveDegree(c.heritage,degree,opts??{},save);
+  const ancestryDegree=ancestryFeatSaveDegree(c.feats,degree,opts??{});
+  const heritageDegree=ancestrySaveDegree(c.heritage,degree,opts??{},save);
+  // Degree adjustments in the same direction do not compound.
+  const order:DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+  return order[Math.max(order.indexOf(ancestryDegree),order.indexOf(heritageDegree))];
 }
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -1244,7 +1247,7 @@ export function initializeEncounterWithExploration(
         resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className }),
       subtitle: `Lvl ${pc.level} ${pc.className}`,
       defeated: false,
-      size: 'Medium',
+      size: ancestryCombatSize(pc.ancestry)??'Medium',
     });
 
     // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!

@@ -102,7 +102,7 @@ import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
-import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat } from '../lib/ancestryFeats';
+import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -1486,9 +1486,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)
     );
     if (!aider) return { value: 0 };
-    const mod = skill
+    const mod = (skill
       ? getEffectiveSkill(aider, skill)
-      : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee');
+      : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'))+cooperativeNatureBonus(aider.feats);
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
     const aidNat = rollD20();
     const aidDeg = evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15);
@@ -1880,7 +1880,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
     const twoHandDie = extractCritTraitDie(weapon.traits, 'two-hand');
     const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
-    const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
+    const dieSides = fatalDie ?? titanSlingerDie(attacker.feats,weapon.group,target.size,usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
     const isAgile = traitsLower.some((t) => t.includes('agile'));
     const isFinesse = traitsLower.some((t) => t.includes('finesse'));
@@ -3251,7 +3251,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const saveContext={...heritageSaveContext(spell.traits??[],activeCombatant.traits??[],spell.conditionApplied?.name),fear:isFear};
-      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion'))) + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const saveMod = getEffectiveSave(foe, saveKey) + Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion')),illusionSenseBonus(foe.feats,!!saveContext.illusion,saveKey==='will'?'will':'other')) + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = foe.side==='pc'?rollWithAncestryLuck(foe,saveMod,spellDC,'save',saveKey):rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, saveContext);
@@ -3299,7 +3299,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, ancestryMentalDuration(c.feats,{ ...spell.conditionApplied!, value: val },!!saveContext.mental), c.hasBravery) }
                 : c
             )
           );
