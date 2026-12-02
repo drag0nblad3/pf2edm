@@ -1,3 +1,4 @@
+import { loreDegree, unmistakableLoreRank } from './skillLore';
 import {
   Combatant,
   DegreeOfSuccess,
@@ -784,9 +785,10 @@ function resolveRecallKnowledgeInner(
   const effectiveDC = baseDC + esc.adjustment + skillOption.dcAdjustment;
   const fixed = skillOption.assuredTotal;
   const secretRoll = fixed === undefined ? rollSecretCheck(skillOption.modifier, effectiveDC) : undefined;
-  const degree = secretRoll ? secretRoll.degree : evaluateDegreeOfSuccess(10, fixed!, effectiveDC);
+  const rawDegree = secretRoll ? secretRoll.degree : evaluateDegreeOfSuccess(10, fixed!, effectiveDC);
+  const degree = loreDegree(actor, skillOption, rawDegree);
   gm.detail = `${skillOption.label}: ${secretRoll ? formatSecretRollText(secretRoll) : `Fixed ${fixed} vs DC ${effectiveDC} → ${degreeLabel(degree)}`}${
-    degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
+    rawDegree !== degree ? ' (Unmistakable Lore: critical failure becomes failure)' : degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : ''
   }`;
 
   const nowId = () => `rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -830,22 +832,27 @@ function resolveRecallKnowledgeInner(
       });
     }
 
+    const extraSpec = unmistakableLoreRank(actor, skillOption) >= 6 ? RECALL_QUESTIONS.find(q => q.key !== primaryQuestion && q.key !== fallbackBonusKey && !currentIntel.rkAskedQuestions.includes(q.key)) : undefined;
+    const extraRes = extraSpec ? buildTrueAnswer(target, extraSpec.key, false) : undefined;
+    if (extraSpec && extraRes) entries.push({ id: nowId(), question: extraSpec.key, questionLabel: extraSpec.label, askedByName: actor.name, skillUsed: skillOption.label, text: extraRes.text });
     const logDetail = bonusRes && resolvedBonusSpec
       ? `${target.name} — ${qSpec.label}: ${primaryRes.text} Also recalled (${resolvedBonusSpec.label}): ${bonusRes.text}`
       : `${target.name} — ${qSpec.label}: ${primaryRes.text}`;
 
     return {
-      logText: logDetail,
+      logText: logDetail + (extraRes && extraSpec ? ` Additional context (${extraSpec.label}): ${extraRes.text}` : ''),
       entriesAdded: entries,
       visiblyFailed: false,
       applyToIntel: (intel) => {
         let next = primaryRes.applyIntel(intel);
         if (bonusRes) next = bonusRes.applyIntel(next);
+        if (extraRes) next = extraRes.applyIntel(next);
         const asked = Array.from(
           new Set([
             ...next.rkAskedQuestions,
             primaryQuestion,
             ...(resolvedBonusSpec ? [resolvedBonusSpec.key] : []),
+            ...(extraSpec ? [extraSpec.key] : []),
           ])
         );
         return {
