@@ -151,3 +151,20 @@ const claimedVault={...invCamp,vaultItems:[{id:'assigned',name:'Rope',gpValue:0.
 assert.equal(performInventoryAction(claimedVault,{type:'claim',pcId:inventoryPc.id,vaultId:'assigned'}).ok,false);
 assert.equal(performInventoryAction(claimedVault,{type:'claim',pcId:'other',vaultId:'assigned'}).ok,true);
 assert.equal(detectVaultFundamentalRunes({...vaultArmor,name:'+1 Longsword (×2)'}).length,0);
+
+import { buildOwnedWeapon, armorContribution } from '../src/lib/equipmentLoadout';
+const swordRecord=lookupEquipmentByName('Longsword','weapon')!;
+const ownedSword={id:'new-sword',name:'Longsword',compendiumId:swordRecord.id,quantity:1,location:'carried' as const};
+const managedWeapon=buildOwnedWeapon(mundane,ownedSword,2);
+assert.equal(managedWeapon?.attackBonus,mundane.level+2+mundane.attributes.str);
+assert.equal(managedWeapon?.damageDice,1);
+assert.equal(managedWeapon?.potencyRune,0);
+const gearCampaign={...invCamp,roster:[{...inventoryPc,inventory:[ownedSword]}]};
+const equipped=performInventoryAction(gearCampaign,{type:'equipWeapon',pcId:inventoryPc.id,itemId:ownedSword.id,rank:2});
+assert.ok(equipped.ok);
+if(equipped.ok){
+ assert.equal(equipped.campaign.roster[0].inventory?.length,0);
+ const stowed=performInventoryAction(equipped.campaign,{type:'stowWeapon',pcId:inventoryPc.id,weaponId:ownedSword.id});
+ assert.ok(stowed.ok);
+ if(stowed.ok)assert.equal(stowed.campaign.roster[0].inventory?.[0].id,ownedSword.id);
+}

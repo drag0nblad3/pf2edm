@@ -75,6 +75,9 @@ export interface WeaponAttack {
   /** Actual owned fundamental runes; never calculated from character level. */
   potencyRune?: number;
   strikingRune?: number;
+  /** Link to the individually owned item for managed loadouts. */
+  ownedItem?: InventoryItem;
+  proficiencyRank?: ProficiencyRank;
   damageDie: number;
   damageBonus: number;
   damageType: string;
@@ -263,6 +266,7 @@ export interface ConsumableItem {
 
 export interface ShieldProfile {
   name: string;
+  ownedItem?: InventoryItem;
   compendiumId?: string;
   acBonus: number;
   hardness: number;
@@ -372,6 +376,7 @@ export interface CharacterSheet {
   equipment: string[];
   /** General item instances. Combat profiles and consumable stacks remain authoritative for their own items. */
   inventory?: InventoryItem[];
+  equippedArmor?: { item: InventoryItem; proficiencyRank: ProficiencyRank };
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
@@ -1339,6 +1344,7 @@ export interface InventoryItem {
   description?: string;
   gpValue?: number;
   originSession?: number;
+  shieldHp?: number;
 }
 
 export interface CampaignVaultItem {

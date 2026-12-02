@@ -3,6 +3,8 @@ import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './
 import { baseWeaponName } from './equipmentRunes';
 import { importedConsumable } from './importedEquipment';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
+import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank } from './equipmentLoadout';
+import type { ProficiencyRank } from '../types/pf2e';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'");
 const money=(n:number)=>Math.round(n*100)/100;
@@ -42,11 +44,12 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
  }
  return {...pc,inventory:general};
 }
-function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterSheet{
+export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterSheet{
  const equipment=[
    ...items.map(label),
    ...(pc.weapons??[]).filter(w=>!/^fist$|^unarmed strike$/i.test(w.name)).map(w=>w.name),
    ...(pc.shield?[pc.shield.name]:[]),
+   ...(pc.equippedArmor?[pc.equippedArmor.item.name]:[]),
    ...(pc.consumables??[]).filter(c=>c.quantity>0).map(c=>c.name+(c.quantity>1?' (×'+c.quantity+')':'')),
  ];
  return {...pc,inventory:items,equipment};
@@ -63,7 +66,8 @@ export function inventoryBulk(pc:CharacterSheet){
    if(record.type==='backpack'||record.t.includes('extradimensional'))unresolved.push(name+' (container allowances not applied)');
  };
  for(const item of p.inventory??[])if(item.location==='carried')add(item.name,item.quantity,inventoryRecord(item));
- for(const w of p.weapons??[])if(!/^fist$|^unarmed strike$/i.test(w.name))add(w.name,1,lookupEquipmentByName(baseWeaponName(w.name),'weapon'));
+ for(const w of p.weapons??[])if(!/^fist$|^unarmed strike$/i.test(w.name))add(w.name,1,w.ownedItem?inventoryRecord(w.ownedItem):lookupEquipmentByName(baseWeaponName(w.name),'weapon'));
+ if(p.equippedArmor)add(p.equippedArmor.item.name,1,inventoryRecord(p.equippedArmor.item));
  if(p.shield)add(p.shield.name,1,lookupEquipmentByName(p.shield.name,'shield'));
  for(const c of p.consumables??[])if(c.quantity>0)add(c.name,c.quantity,c.compendiumId?lookupEquipment(c.compendiumId):lookupEquipmentByName(c.name,'consumable'));
  const str=pc.attributes.str??0, bulk=Math.floor((tenths+1e-8)/10);
@@ -74,7 +78,13 @@ export type InventoryAction=
  | {type:'claim';pcId:string;vaultId:string}
  | {type:'move';pcId:string;itemId:string;location:InventoryItem['location']}
  | {type:'transfer';pcId:string;itemId:string;toPcId:string}
- | {type:'deposit';pcId:string;itemId:string};
+ | {type:'deposit';pcId:string;itemId:string}
+ | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
+ | {type:'stowWeapon';pcId:string;weaponId:string}
+ | {type:'equipShield';pcId:string;itemId:string}
+ | {type:'stowShield';pcId:string}
+ | {type:'adoptArmor';pcId:string;itemId:string;rank:ProficiencyRank}
+ | {type:'equipArmor';pcId:string;itemId:string;rank:ProficiencyRank};
 export type InventoryResult={ok:true;campaign:CampaignState;message:string}|{ok:false;message:string};
 export function performInventoryAction(campaign:CampaignState,action:InventoryAction):InventoryResult{
  const bad=(message:string):InventoryResult=>({ok:false,message});
@@ -83,7 +93,8 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  let vault=[...(campaign.vaultItems??[])],treasury=campaign.treasuryGp??24;
  const items=pc.inventory??[];
  const replace=(updated:CharacterSheet)=>roster.splice(roster.findIndex(p=>p.id===updated.id),1,updated);
- const exists=(id:string)=>roster.some(p=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id))||vault.some(v=>!v.sold&&v.inventoryItem?.id===id);
+ const owns=(p:CharacterSheet,id:string)=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id)||p.weapons?.some(w=>w.ownedItem?.id===id)||p.shield?.ownedItem?.id===id||p.equippedArmor?.item.id===id;
+ const exists=(id:string)=>roster.some(p=>owns(p,id))||vault.some(v=>!v.sold&&v.inventoryItem?.id===id);
  let message='';
  if(action.type==='buy'){
    const record=lookupEquipment(action.compendiumId);
@@ -105,7 +116,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
    const parsed=parseInventoryLabel(item.name),record=lookupEquipmentByName(parsed.name);
    if(item.assignedToPcId&&item.assignedToPcId!==pc.id)return bad('Vault item is assigned to another character. Reassign it in the vault first.');
    const id=item.inventoryItem?.id??'vault:'+item.id;
-   if(roster.some(p=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id)))return bad('Item already owned.');
+   if(roster.some(p=>owns(p,id)))return bad('Item already owned.');
    if(!item.inventoryItem&&(record?.type==='consumable'||item.isConsumable)){
      const c=importedConsumable(parsed.name,parsed.quantity,id)??matchLootToConsumable(item.name,id);
      if(!c)return bad('Unresolved consumable; review before claiming.');
@@ -115,11 +126,44 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      replace(withItems(pc,[...items,gear]));
    }
    vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
+ }else if(action.type==='stowWeapon'){
+   const w=pc.weapons.find(w=>w.id===action.weaponId);
+   if(!w||!canStowWeapon(w)||!w.ownedItem)return bad('Only managed mundane weapons can be stowed; review runes first.');
+   replace(withItems({...pc,weapons:pc.weapons.filter(x=>x.id!==w.id)},[...items,w.ownedItem]));message='Stowed '+w.name+'.';
+ }else if(action.type==='stowShield'){
+   if(!pc.shield?.ownedItem)return bad('Legacy shield requires review before removing.');
+   replace(withItems({...pc,shield:undefined},[...items,{...pc.shield.ownedItem,shieldHp:pc.shield.currentHp}]));message='Stowed shield.';
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(item.review)return bad('Legacy item is linked to existing statistics or needs ownership review.');
-   if(action.type==='move'){
+   if(action.type==='adoptArmor'){
+     if(!item.review||pc.equippedArmor||!armorStats(item)||item.quantity!==1||!validRank(action.rank)||pc.armorPotency||pc.armorResilient)return bad('Select the currently worn mundane legacy armor and its actual proficiency; existing rune ownership must be reviewed first.');
+     const contribution=armorContribution(pc,item,action.rank)!;
+     if(pc.ac!==10+contribution.ac)return bad('Existing AC does not match the selected armor and rank; review manually rather than overwriting bonuses.');
+     replace(withItems({...pc,equippedArmor:{item:{...item,review:false},proficiencyRank:action.rank}},items.filter(i=>i.id!==item.id)));message='Linked current armor; existing AC unchanged.';
+   }else if(action.type==='equipWeapon'||action.type==='equipShield'||action.type==='equipArmor'){
+     if(item.review||item.location!=='carried'||item.quantity!==1)return bad('Equip a reviewed, carried single item. Split stacks before equipping.');
+     const remainder=items.filter(i=>i.id!==item.id);
+     if(action.type==='equipWeapon'){
+       const weapon=buildOwnedWeapon(pc,item,action.rank);
+       if(!weapon)return bad('Unsupported or magical weapon; review before equipping.');
+       replace(withItems({...pc,weapons:[...pc.weapons,weapon]},remainder));message='Added '+item.name+' to combat loadout.';
+     }else if(action.type==='equipShield'){
+       if(pc.shield)return bad('Stow current shield first; legacy shield requires review.');
+       const shield=buildOwnedShield(item);if(!shield)return bad('Unsupported or magical shield.');
+       replace(withItems({...pc,shield},remainder));message='Equipped '+item.name+'.';
+     }else{
+       if(pc.armorPotency||pc.armorResilient)return bad('Transfer existing armor runes before changing armor.');
+       const current=pc.equippedArmor;
+       if(!current)return bad('Link currently worn armor before swapping; unarmored baseline requires review.');
+       const old=armorContribution(pc,current.item,current.proficiencyRank),next=armorContribution(pc,item,action.rank);
+       if(!old||!next)return bad('Unsupported armor or proficiency.');
+       const skills={...pc.skills};
+       for(const key of ['acrobatics','stealth','thievery','athletics'] as const)if(skills[key])skills[key]={...skills[key],modifier:skills[key].modifier-old.check+next.check};
+       replace(withItems({...pc,equippedArmor:{item,proficiencyRank:action.rank},ac:pc.ac-old.ac+next.ac,speedFt:Math.max(5,pc.speedFt-old.speed+next.speed),skills},[...remainder,current.item]));message='Equipped '+item.name+'; AC, Speed and armor skill modifiers updated.';
+     }
+   }else if(item.review)return bad('Legacy item is linked to existing statistics or needs ownership review.');
+   else if(action.type==='move'){
      replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location}:i)));
      message='Moved '+item.name+' to '+action.location+'.';
    }else if(action.type==='transfer'){

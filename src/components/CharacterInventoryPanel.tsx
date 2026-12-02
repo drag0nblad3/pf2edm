@@ -1,11 +1,11 @@
 import React,{useMemo,useState} from 'react';
-import type { CampaignVaultItem,CharacterSheet } from '../types/pf2e';
+import type { CampaignVaultItem,CharacterSheet,ProficiencyRank } from '../types/pf2e';
 import { ensureInventory, inventoryBulk, inventoryRecord, type InventoryAction } from '../lib/inventory';
 import { searchEquipment,equipmentPrice } from '../lib/equipmentCompendium';
 const btn='px-2 py-1.5 rounded border border-white/15 text-xs disabled:opacity-40';
 export function CharacterInventoryPanel({character,roster,vault,treasury,onAction}:{character:CharacterSheet;roster:CharacterSheet[];vault:CampaignVaultItem[];treasury:number;onAction:(a:InventoryAction)=>string}){
  const pc=ensureInventory(character),bulk=inventoryBulk(pc);
- const [query,setQuery]=useState(''),[notice,setNotice]=useState(''),[lots,setLots]=useState('1'),[target,setTarget]=useState('');
+ const [query,setQuery]=useState(''),[notice,setNotice]=useState(''),[lots,setLots]=useState('1'),[target,setTarget]=useState(''),[rank,setRank]=useState<ProficiencyRank>(0);
  const results=useMemo(()=>query.trim().length>=2?searchEquipment({query,commonOnly:true}).filter(e=>e.priceGp!==undefined).slice(0,25):[],[query]);
  const act=(a:InventoryAction)=>setNotice(onAction(a));
  return <section className="space-y-3 text-xs">
@@ -16,11 +16,17 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  {bulk.unresolved.length>0&&<details><summary>Unresolved Bulk ({bulk.unresolved.length})</summary>{bulk.unresolved.join(', ')}</details>}
  </div>
  {notice&&<p role="status" className="text-[#E5B85C]">{notice}</p>}
+ <label>Actual proficiency for item being equipped <select className="bg-[#11141B] p-2" value={rank} onChange={e=>setRank(Number(e.target.value) as ProficiencyRank)}>{[[0,'Untrained'],[2,'Trained'],[4,'Expert'],[6,'Master'],[8,'Legendary']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+ <p className="text-[#9CA3AF]">Confirm the actual weapon group or armor proficiency. No automatic rune or proficiency grant.</p>
  <div className="space-y-2">
  {pc.inventory?.map(item=><div className="rounded border border-white/10 p-2 space-y-1" key={item.id}>
  <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}</div>
  <div className="text-[#9CA3AF]">{inventoryRecord(item)?.type??'Unresolved item'}{item.review?' · Legacy gear needs review before moving':''}</div>
+ {item.review&&inventoryRecord(item)?.type==='armor'&&!pc.equippedArmor&&<button className={btn} onClick={()=>act({type:'adoptArmor',pcId:pc.id,itemId:item.id,rank})}>Link as currently worn armor</button>}
  {!item.review&&<div className="flex flex-wrap gap-1">
+ {item.location==='carried'&&item.quantity===1&&inventoryRecord(item)?.type==='weapon'&&<button className={btn} onClick={()=>act({type:'equipWeapon',pcId:pc.id,itemId:item.id,rank})}>Equip weapon</button>}
+ {item.location==='carried'&&item.quantity===1&&inventoryRecord(item)?.type==='shield'&&<button className={btn} onClick={()=>act({type:'equipShield',pcId:pc.id,itemId:item.id})}>Equip shield</button>}
+ {item.location==='carried'&&item.quantity===1&&inventoryRecord(item)?.type==='armor'&&<button className={btn} onClick={()=>act({type:'equipArmor',pcId:pc.id,itemId:item.id,rank})}>Equip armor</button>}
  <button className={btn} onClick={()=>act({type:'move',pcId:pc.id,itemId:item.id,location:item.location==='carried'?'stored':'carried'})}>{item.location==='carried'?'Store at Lodge':'Carry'}</button>
  <button className={btn} onClick={()=>act({type:'deposit',pcId:pc.id,itemId:item.id})}>Deposit in vault</button>
  <select className="bg-[#11141B] border border-white/15 rounded p-1" value={target} onChange={e=>setTarget(e.target.value)}><option value="">Transfer to...</option>{roster.filter(p=>p.id!==pc.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
@@ -28,7 +34,7 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  </div>}
  </div>)}
  </div>
- <details className="rounded border border-white/10 p-2"><summary>Combat loadout (separate, unchanged)</summary><p className="mt-1">Weapons: {pc.weapons.map(w=>w.name).join(', ')||'None'} · Shield: {pc.shield?.name??'None'}</p><p className="text-[#9CA3AF]">Newly carried equipment does not automatically alter combat statistics.</p></details>
+ <details className="rounded border border-white/10 p-2" open><summary>Combat loadout</summary>{pc.weapons.map(w=><div key={w.id} className="flex justify-between gap-2"><span>{w.name} · {w.attackBonus>=0?'+':''}{w.attackBonus} · {w.damageDice}d{w.damageDie}+{w.damageBonus}</span>{w.ownedItem&&<button className={btn} onClick={()=>act({type:'stowWeapon',pcId:pc.id,weaponId:w.id})}>Stow</button>}</div>)}<div>Shield: {pc.shield?.name??'None'} {pc.shield?.ownedItem&&<button className={btn} onClick={()=>act({type:'stowShield',pcId:pc.id})}>Stow</button>}</div><div>Armor: {pc.equippedArmor?.item.name??'Legacy / unlinked'}</div><p className="text-[#9CA3AF]">Mundane equipment only; special weapons, armor traits, and hands require review. Legacy stats are preserved until linked.</p></details>
  <details className="rounded border border-white/10 p-2"><summary>Consumable stacks ({pc.consumables?.length??0})</summary>{pc.consumables?.map(c=><div key={c.id}>{c.name} ×{c.quantity}{c.manualOnly?' · Manual activation':''}</div>)}</details>
  <details className="rounded border border-white/10 p-2 space-y-2"><summary>Claim party vault gear</summary>{vault.filter(v=>!v.sold).map(v=><div className="flex justify-between gap-2" key={v.id}><span>{v.name}</span><button className={btn} onClick={()=>act({type:'claim',pcId:pc.id,vaultId:v.id})}>Claim</button></div>)}</details>
  <details className="rounded border border-white/10 p-2 space-y-2"><summary>Requisition published gear · {treasury.toFixed(2)} gp</summary>
