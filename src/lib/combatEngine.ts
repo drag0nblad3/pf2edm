@@ -1200,6 +1200,12 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
+      battleMedicineUntil: Object.fromEntries(party.flatMap(patient => {
+        const until = patient.battleMedicineImmuneUntil?.[pc.id];
+        return until === undefined ? [] : [[`comb-pc-${patient.id}`, until]];
+      })),
+      subclass: pc.subclass,
+      specials: pc.specials,
       demoralizedTargetIds: [],
       skillRanks: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])
