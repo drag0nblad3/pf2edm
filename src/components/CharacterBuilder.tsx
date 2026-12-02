@@ -282,6 +282,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    // Recheck selections after level, skill, ancestry or prerequisite changes.
+    for (const name of draft.selectedFeats) {
+      const hit = lookupCompendiumFeat(name);
+      if (!hit) continue;
+      const owned = new Set(builderCtx.owned);
+      for (const entry of owned) {
+        if (normalizeRulesName(entry) === normalizeRulesName(name) || lookupCompendiumFeat(entry)?.n === hit.n) owned.delete(entry);
+      }
+      const eligibility = checkFeatEligibility(hit, { ...builderCtx, owned });
+      if (eligibility.status === 'blocked') {
+        setFeatError(`${name}: ${eligibility.reasons.join('; ')}`);
+        return;
+      }
+    }
+    setFeatError(null);
     const built = buildCharacterSheetFromDraft(draft);
     onCreate(built);
   };
