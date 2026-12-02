@@ -1,4 +1,4 @@
-import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune } from '../lib/skillMedicalFeats';
+import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, medicOverrideMinutes } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
 import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
 import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells, intimidatingProwessBonus } from '../lib/skillManeuvers';
@@ -401,6 +401,7 @@ export interface CombatCompletionPayload {
   /** For each PC, the PCs they are now immune to Battle Medicine from (until daily rest). */
   battleMedicineImmunity?: Record<string, string[]>;
   battleMedicineImmunityUntil?: Record<string, Record<string, number>>;
+  battleMedicineOverrideUntil?: Record<string, number>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
 }
@@ -3381,7 +3382,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       const now = sessionMinutes + (round - 1) / 10;
-      if (battleMedicineImmune(activeCombatant.battleMedicineUsedOn, activeCombatant.battleMedicineUntil, ally.id, now)) {
+      const immune = battleMedicineImmune(activeCombatant.battleMedicineUsedOn, activeCombatant.battleMedicineUntil, ally.id, now);
+      const overrideMinutes = medicOverrideMinutes(activeCombatant, activeCombatant.skillRanks?.medicine ?? 2);
+      const overrideAvailable = overrideMinutes !== undefined && now >= (activeCombatant.battleMedicineOverrideUntil ?? 0);
+      if (immune && !overrideAvailable) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
         return;
       }
@@ -3390,6 +3394,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (hasCondition(activeCombatant, 'Grabbed') && rollD20() < 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: 'Grabbed: failed DC 5 manipulate flat check.' });
         return;
+      }
+      if (immune && overrideAvailable) {
+        setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, battleMedicineOverrideUntil: now + overrideMinutes! } : c));
+        pushLog({ actorName: activeCombatant.name, side:'pc', action:'Medic Dedication', detail:'Used the immunity override on an already-treated patient.' });
       }
       const med = getEffectiveSkill(activeCombatant, 'medicine');
       const rank = activeCombatant.skillRanks?.medicine ?? 2;
@@ -5675,6 +5683,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const conditionsByPc: Record<string, ConditionInstance[]> = {};
     const battleMedicineImmunity: Record<string, string[]> = {};
     const battleMedicineImmunityUntil: Record<string, Record<string, number>> = {};
+    const battleMedicineOverrideUntil: Record<string, number> = {};
     const shieldHpByPc: Record<string, number> = {};
     const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued'];
     for (const c of combatants) {
@@ -5689,6 +5698,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .map((cond) => ({ name: cond.name, value: cond.value }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
         battleMedicineImmunityUntil[c.sourceCharacterId] = {};
+        if (c.battleMedicineOverrideUntil !== undefined) battleMedicineOverrideUntil[c.sourceCharacterId] = c.battleMedicineOverrideUntil;
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
       }
     }
@@ -5710,6 +5720,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       conditionsByPc,
       battleMedicineImmunity,
       battleMedicineImmunityUntil,
+      battleMedicineOverrideUntil,
       shieldHpByPc,
       spellcastersByPc,
       focusByPc,
