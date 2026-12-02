@@ -111,7 +111,7 @@ export function addOrUpdateCondition(
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
     (incoming.name !== 'Assisting Shot' || c.sourceId===incoming.sourceId) &&
-    (incoming.name !== 'Off-Guard' || ((c.attackScope ?? 'any') === (incoming.attackScope ?? 'any') && !!c.snaggingStrike===!!incoming.snaggingStrike && (!incoming.snaggingStrike || c.sourceId===incoming.sourceId)));
+    (incoming.name !== 'Off-Guard' || (c.onlyWeaponId===incoming.onlyWeaponId && (c.attackScope ?? 'any') === (incoming.attackScope ?? 'any') && !!c.snaggingStrike===!!incoming.snaggingStrike && (!incoming.snaggingStrike || c.sourceId===incoming.sourceId)));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -511,13 +511,13 @@ function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[
 }
 
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], ranged = false): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], ranged = false, weaponId?:string): {
   offGuard: boolean;
   flanked: boolean;
 } {
   const flanked = attacker&&!ranged ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
-    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee')
+    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee') && (!c.onlyWeaponId||c.onlyWeaponId===weaponId)
   );
   const offGuard =
     (attacker!==null&&hasFeat(attacker,'Dread Striker')&&hasCondition(target,'Frightened')) ||
@@ -537,7 +537,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; ignoreLesserCover?:boolean }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; ignoreLesserCover?:boolean; weaponId?:string }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
   let ac = target.ac + (activeStance(target,'Mountain Stance')?4-Math.max(0,target.playerAttributes?.dex??0):0);
   const breakdown: string[] = [`Base ${target.ac}`];
@@ -549,7 +549,7 @@ export function getEffectiveAC(
     breakdown.push(`-${statusPen} Status`);
   }
 
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, opts?.ranged);
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, opts?.ranged,opts?.weaponId);
 
   if (isOffGuard) {
     ac -= 2;
