@@ -153,7 +153,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                         <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                           <span className="truncate">{opt.label}</span>
                           <span className="font-mono tabular-nums text-[#E5B85C] shrink-0">
-                            {formatMod(opt.modifier)}
+                            {opt.assuredTotal === undefined ? formatMod(opt.modifier) : `Fixed ${opt.assuredTotal}`}
                           </span>
                         </div>
                         {opt.notes && (
