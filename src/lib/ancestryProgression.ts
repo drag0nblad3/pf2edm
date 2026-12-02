@@ -133,5 +133,6 @@ export function deathThreshold(doomed:number,feats?:readonly DyingFeat[],heritag
  return Math.max(1,(diehard?5:4)-doomed);
 }
 export function recoveryCheckDC(dying:number,feats?:readonly DyingFeat[],heritage?:string){
- return (has(feats,'toughness')?9:10)+(ancestryKey(heritage??'')==='nine lives catfolk'?0:dying);
+ const reduction=(has(feats,'toughness')?1:0)+(has(feats,'defy death')&&has(feats,'orc ferocity')?1:0);
+ return 10-reduction+(ancestryKey(heritage??'')==='nine lives catfolk'?0:dying);
 }
