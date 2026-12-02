@@ -203,3 +203,17 @@ assert.equal(canStrikeHeld({equipmentGrip:grip},managedWeapon!),true);
 assert.equal(canReloadHeld({equipmentGrip:grip},managedWeapon!),false);
 assert.equal(gripWithWeapon(loadout,grip,'unknown',1),undefined);
 assert.equal(canStrikeHeld({equipmentGrip:{weapons:{},shield:false}},managedWeapon!),false);
+
+import {isOrdinaryBackpack,containerLoad} from '../src/lib/inventory';
+const bag=lookupEquipmentByName('Backpack','backpack');
+if(bag){
+ const backpack={id:'bag',name:bag.n,compendiumId:bag.id,quantity:1,location:'carried' as const,wornContainer:true};
+ const packedSword={...ownedSword,containerId:backpack.id};
+ assert.equal(isOrdinaryBackpack(backpack),true);
+ assert.equal(containerLoad([backpack,packedSword],backpack.id),10);
+ const packedPc={...inventoryPc,weapons:[],inventory:[backpack,packedSword]};
+ assert.equal(inventoryBulk(packedPc).bulk,0);
+ const packCamp={...invCamp,roster:[packedPc]};
+ assert.equal(performInventoryAction(packCamp,{type:'deposit',pcId:packedPc.id,itemId:backpack.id}).ok,false);
+ assert.equal(performInventoryAction(packCamp,{type:'equipWeapon',pcId:packedPc.id,itemId:packedSword.id,rank:2}).ok,false);
+}

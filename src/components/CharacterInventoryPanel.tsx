@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import type { CampaignVaultItem,CharacterSheet,ProficiencyRank } from '../types/pf2e';
-import { ensureInventory, inventoryBulk, inventoryRecord, type InventoryAction } from '../lib/inventory';
+import { ensureInventory, inventoryBulk, inventoryRecord, isOrdinaryBackpack, containerLoad, type InventoryAction } from '../lib/inventory';
 import { searchEquipment,equipmentPrice } from '../lib/equipmentCompendium';
 import { weaponAmmunition } from '../lib/ammunition';
 import { weaponHands,twoHandOption,gripWithWeapon,gripWithShield,handsUsed } from '../lib/equipmentHands';
@@ -14,7 +14,7 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  <div className="rounded-lg bg-[#11141B] p-3 space-y-1">
  <div className="font-semibold text-sm text-[#E5B85C]">Owned inventory</div>
  <div>Estimated carried Bulk: <strong>{bulk.bulk} Bulk + {bulk.light} L</strong> · Encumbrance above {bulk.encumberedAbove} · Maximum {bulk.maximum}</div>
- <p className="text-[#9CA3AF]">Reference only; container allowances, special stacking rules, and combat encumbrance are not applied yet.</p>
+ <p className="text-[#9CA3AF]">Ordinary worn backpacks ignore up to 2 Bulk of contents. Special stacking, extradimensional containers and unresolved gear require review.</p>
  {bulk.unresolved.length>0&&<details><summary>Unresolved Bulk ({bulk.unresolved.length})</summary>{bulk.unresolved.join(', ')}</details>}
  </div>
  {notice&&<p role="status" className="text-[#E5B85C]">{notice}</p>}
@@ -22,10 +22,13 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  <p className="text-[#9CA3AF]">Confirm the actual weapon group or armor proficiency. No automatic rune or proficiency grant.</p>
  <div className="space-y-2">
  {pc.inventory?.map(item=><div className="rounded border border-white/10 p-2 space-y-1" key={item.id}>
- <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}</div>
+ <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}{item.containerId?' · Packed':''}</div>
+ {isOrdinaryBackpack(item)&&<div>Contents: {(containerLoad(pc.inventory??[],item.id)??0)/10}/4 Bulk · {item.wornContainer?'Worn':'Not worn'}</div>}
  <div className="text-[#9CA3AF]">{inventoryRecord(item)?.type??'Unresolved item'}{item.review?' · Legacy gear needs review before moving':''}</div>
  {item.review&&inventoryRecord(item)?.type==='armor'&&!pc.equippedArmor&&<button className={btn} onClick={()=>act({type:'adoptArmor',pcId:pc.id,itemId:item.id,rank})}>Link as currently worn armor</button>}
  {!item.review&&<div className="flex flex-wrap gap-1">
+ {isOrdinaryBackpack(item)&&item.location==='carried'&&<button className={btn} onClick={()=>act({type:'wearContainer',pcId:pc.id,itemId:item.id,worn:!item.wornContainer})}>{item.wornContainer?'Remove backpack':'Wear backpack'}</button>}
+ {!isOrdinaryBackpack(item)&&item.location==='carried'&&<select className="bg-[#11141B] border border-white/15 rounded p-1" value={item.containerId??''} onChange={e=>act({type:'packContainer',pcId:pc.id,itemId:item.id,containerId:e.target.value||null})}><option value="">Unpacked</option>{pc.inventory?.filter(i=>isOrdinaryBackpack(i)&&i.location==='carried').map(i=><option key={i.id} value={i.id}>Pack in {i.name}</option>)}</select>}
  {item.quantity>1&&<button className={btn} onClick={()=>act({type:'split',pcId:pc.id,itemId:item.id,quantity:1,newId:'item:'+crypto.randomUUID()})}>Split one</button>}
  {item.location==='carried'&&item.quantity===1&&inventoryRecord(item)?.type==='weapon'&&<button className={btn} onClick={()=>act({type:'equipWeapon',pcId:pc.id,itemId:item.id,rank})}>Equip weapon</button>}
  {item.location==='carried'&&item.quantity===1&&inventoryRecord(item)?.type==='shield'&&<button className={btn} onClick={()=>act({type:'equipShield',pcId:pc.id,itemId:item.id})}>Equip shield</button>}

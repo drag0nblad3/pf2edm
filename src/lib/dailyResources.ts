@@ -112,10 +112,11 @@ const stripStaffName = (s: string) =>
     .join(' ');
 
 /** Staves in the character's equipment that the compendium knows. */
-export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'>): CompendiumStaff[] {
+export function ownedStaves(pc: Pick<CharacterSheet, 'equipment'> & Partial<Pick<CharacterSheet,'inventory'|'weapons'>>): CompendiumStaff[] {
   const out: CompendiumStaff[] = [];
   const all = listStaves();
-  for (const item of pc.equipment ?? []) {
+  const names=pc.inventory? [...pc.inventory.filter(i=>i.location==='carried').map(i=>i.name),...(pc.weapons??[]).map(w=>w.name)] : (pc.equipment??[]);
+  for (const item of names) {
     if (!/staff|stave/i.test(item)) continue;
     const name = item.replace(/\s*[x×]\s*\d+$/i, '').replace(/^\d+\s*[x×]?\s*/, '').trim();
     const hit = lookupStaff(name) ?? all.find((s) => stripStaffName(s.n) === stripStaffName(name));
@@ -195,6 +196,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
     if (!d.folio) d.folio = tacticsOnSheet(pc).slice(0, folioSize(pc.level));
     if (!d.preparedTactics) d.preparedTactics = d.folio.slice(0, preparedTacticLimit(pc.level));
   }
+  if(d.staff&&!ownedStaves(pc).some(s=>s.n===d.staff?.name))delete d.staff;
   if (d.staff) {
     const max = staffChargesFor(pc);
     if (d.staff.maxCharges !== max) d.staff = { ...d.staff, maxCharges: max, charges: Math.min(d.staff.charges, max) };

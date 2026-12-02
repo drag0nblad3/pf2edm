@@ -1356,6 +1356,9 @@ export interface InventoryItem {
   gpValue?: number;
   originSession?: number;
   shieldHp?: number;
+  /** Flat ordinary backpack containment, not a separate item copy. */
+  containerId?: string;
+  wornContainer?: boolean;
 }
 
 export interface CampaignVaultItem {

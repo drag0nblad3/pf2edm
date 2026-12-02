@@ -164,6 +164,9 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
 
   const chooseStaff = (name: string | null) =>
     updateDaily((d) => {
+      if(name&&!ownedStaves(pc).some(s=>s.n===name))return d;
+      // Management outside daily preparation cannot grant fresh charges or switch staffs.
+      if(mode==='manage'&&name!==d.staff?.name)return d;
       const keep = name && d.staff?.name === name ? d.staff : prepareStaff({ spellcasters: draft.spellcasters }, name);
       return { ...d, staff: keep };
     });
@@ -584,7 +587,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const currentStaff = current ? lookupStaff(current.name) : undefined;
         const q = staffSearch.trim().toLowerCase();
         const matches = q
-          ? ALL_STAVES.filter((s) => s.n.toLowerCase().includes(q)).slice(0, 24)
+          ? owned.filter((s) => s.n.toLowerCase().includes(q)).slice(0, 24)
           : [];
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
@@ -593,7 +596,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 Staff{current ? ` · ${current.name} (${current.charges}/${current.maxCharges} charges)` : ''}
               </span>
               {current && (
-                <button type="button" onClick={() => chooseStaff(null)} className="text-[11px] text-[#9CA3AF] hover:text-white">
+                <button type="button" disabled={mode==='manage'} onClick={() => chooseStaff(null)} className="text-[11px] text-[#9CA3AF] hover:text-white">
                   Don’t prepare a staff
                 </button>
               )}
@@ -608,6 +611,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                   key={s.n}
                   type="button"
                   onClick={() => chooseStaff(s.n)}
+                  disabled={mode==='manage'&&current?.name!==s.n}
                   className={`px-2 py-1 min-h-[30px] rounded-full border text-[11px] ${
                     current?.name === s.n ? 'bg-[#D4A24C] border-[#E5B85C] text-[#11141B] font-semibold' : 'border-white/15 text-[#B4BAC6]'
                   }`}
@@ -619,7 +623,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 type="search"
                 value={staffSearch}
                 onChange={(e) => setStaffSearch(e.target.value)}
-                placeholder={owned.length ? 'Another staff…' : 'Search staves'}
+                placeholder="Search owned staves"
                 className="w-40 px-2 py-1 min-h-[30px] rounded bg-[#11141B] border border-white/15 text-[11px] text-[#F3F4F6]"
               />
             </div>

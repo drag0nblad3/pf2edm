@@ -56,18 +56,52 @@ export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterShee
  ];
  return {...pc,inventory:items,equipment,startingGrip:normalizeGrip(pc,pc.startingGrip)};
 }
+/** Ordinary backpack only: capacity 4 Bulk; first 2 Bulk ignored while worn. */
+export function isOrdinaryBackpack(item:InventoryItem){
+ const r=inventoryRecord(item);
+ return r?.type==='backpack'&&r.n.toLowerCase()==='backpack'&&item.quantity===1;
+}
+export function bulkTenths(record:EquipmentRecord|undefined,quantity:number):number|undefined{
+ if(!record)return;
+ const bulk=record.bulk;
+ const per=record.type==='ammo'?Math.max(1,record.pricePer):1;
+ const units=typeof bulk==='number'?bulk:typeof bulk==='string'&&bulk.toLowerCase()==='l'?0.1:typeof bulk==='string'&&/^\d+(\.\d+)?$/.test(bulk)?Number(bulk):bulk==='-'?0:NaN;
+ if(!Number.isFinite(units)||units<0)return;
+ return Math.round(units*10)*quantity/per;
+}
+export function containerLoad(items:InventoryItem[],id:string):number|undefined{
+ let total=0;
+ for(const item of items.filter(i=>i.containerId===id)){
+   const bulk=bulkTenths(inventoryRecord(item),item.quantity);
+   if(bulk===undefined)return;
+   total+=bulk;
+ }
+ return total;
+}
 export function inventoryBulk(pc:CharacterSheet){
  const p=ensureInventory(pc);let tenths=0;const unresolved:string[]=[];
  const add=(name:string,quantity:number,record?:EquipmentRecord)=>{
-   if(!record){unresolved.push(name);return;}
-   const bulk=record.bulk;
-   const per=record.type==='ammo'?Math.max(1,record.pricePer):1;
-   const units=typeof bulk==='number'?bulk:typeof bulk==='string'&&bulk.toLowerCase()==='l'?0.1:typeof bulk==='string'&&/^\d+(\.\d+)?$/.test(bulk)?Number(bulk):bulk==='-'?0:NaN;
-   if(!Number.isFinite(units)||units<0){unresolved.push(name);return;}
-   tenths+=Math.round(units*10)*quantity/per;
-   if(record.type==='backpack'||record.t.includes('extradimensional'))unresolved.push(name+' (container allowances not applied)');
+   const value=bulkTenths(record,quantity);
+   if(value===undefined){unresolved.push(name);return;}
+   tenths+=value;
+   if(record?.type==='backpack'||record?.t.includes('extradimensional'))unresolved.push(name+' (special container allowances not applied)');
  };
- for(const item of p.inventory??[])if(item.location==='carried')add(item.name,item.quantity,inventoryRecord(item));
+ const items=p.inventory??[];
+ for(const item of items)if(item.location==='carried'){
+   if(isOrdinaryBackpack(item)){
+     // A worn backpack is negligible Bulk; held/stowed backpack is light.
+     tenths+=item.wornContainer?0:1;
+   }else add(item.name,item.quantity,inventoryRecord(item));
+ }
+ for(const item of items.filter(i=>i.location==='carried'&&i.wornContainer&&isOrdinaryBackpack(i))){
+   const load=containerLoad(items.filter(i=>i.location==='carried'),item.id);
+   if(load===undefined||load>40)unresolved.push(item.name+' (invalid or unknown contents)');
+   else tenths-=Math.min(20,load);
+ }
+ for(const item of items.filter(i=>i.containerId)){
+   const parent=items.find(i=>i.id===item.containerId);
+   if(!parent||!isOrdinaryBackpack(parent)||parent.location!==item.location||parent.containerId||isOrdinaryBackpack(item))unresolved.push(item.name+' (invalid container link)');
+ }
  for(const w of p.weapons??[])if(!/^fist$|^unarmed strike$/i.test(w.name))add(w.name,1,w.ownedItem?inventoryRecord(w.ownedItem):lookupEquipmentByName(baseWeaponName(w.name),'weapon'));
  if(p.equippedArmor)add(p.equippedArmor.item.name,1,inventoryRecord(p.equippedArmor.item));
  if(p.shield)add(p.shield.name,1,lookupEquipmentByName(p.shield.name,'shield'));
@@ -81,6 +115,8 @@ export type InventoryAction=
  | {type:'move';pcId:string;itemId:string;location:InventoryItem['location']}
  | {type:'transfer';pcId:string;itemId:string;toPcId:string}
  | {type:'deposit';pcId:string;itemId:string}
+ | {type:'packContainer';pcId:string;itemId:string;containerId:string|null}
+ | {type:'wearContainer';pcId:string;itemId:string;worn:boolean}
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
  | {type:'startingGrip';pcId:string;grip:import('../types/pf2e').EquipmentGrip|null}
@@ -154,7 +190,20 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(action.type==='split'){
+   if(action.type==='wearContainer'){
+     if(!isOrdinaryBackpack(item)||item.location!=='carried'||item.review)return bad('Select a carried ordinary backpack.');
+     if(action.worn&&items.some(i=>i.id!==item.id&&i.wornContainer))return bad('Remove the other worn backpack first.');
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,wornContainer:action.worn}:i)));message=action.worn?'Backpack worn.':'Backpack no longer worn.';
+   }else if(action.type==='packContainer'){
+     if(item.review||item.location!=='carried'||inventoryRecord(item)?.type==='backpack'||inventoryRecord(item)?.t.includes('extradimensional'))return bad('Only reviewed carried non-container items may be packed.');
+     const parent=items.find(i=>i.id===action.containerId);
+     if(action.containerId&&(!parent||parent.id===item.id||parent.location!=='carried'||!isOrdinaryBackpack(parent)||parent.containerId))return bad('Select an ordinary carried backpack.');
+     const packed=items.map(i=>i.id===item.id?{...i,containerId:action.containerId??undefined}:i);
+     if(parent){const load=containerLoad(packed,parent.id);if(load===undefined||load>40)return bad('Backpack exceeds 4 Bulk or contents are unresolved.');}
+     replace(withItems(pc,packed));message=parent?'Packed '+item.name+' into '+parent.name+'.':'Unpacked '+item.name+'.';
+   }else if(item.containerId&&action.type!=='split')return bad('Unpack the item first.');
+   else if(items.some(i=>i.containerId===item.id)&&action.type!=='split')return bad('Empty the container before moving, transferring or depositing it.');
+   else if(action.type==='split'){
      if(item.review||!Number.isSafeInteger(action.quantity)||action.quantity<1||action.quantity>=item.quantity||!action.newId||exists(action.newId))return bad('Invalid stack split.');
      const splitValue=item.gpValue===undefined?undefined:money(item.gpValue*action.quantity/item.quantity);
      const remainingValue=item.gpValue===undefined||splitValue===undefined?undefined:money(item.gpValue-splitValue);
@@ -187,13 +236,13 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      }
    }else if(item.review)return bad('Legacy item is linked to existing statistics or needs ownership review.');
    else if(action.type==='move'){
-     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location}:i)));
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location,wornContainer:false}:i)));
      message='Moved '+item.name+' to '+action.location+'.';
    }else if(action.type==='transfer'){
      const target=roster.find(p=>p.id===action.toPcId);
      if(!target||target.id===pc.id)return bad('Choose another character.');
      replace(withItems(pc,items.filter(i=>i.id!==item.id)));
-     replace(withItems(target,[...(target.inventory??[]),{...item,location:'carried'}]));
+     replace(withItems(target,[...(target.inventory??[]),{...item,location:'carried',wornContainer:false}]));
      message='Transferred '+item.name+' to '+target.name+'.';
    }else{
      const record=inventoryRecord(item);
