@@ -52,7 +52,7 @@ export function creatureHandoff(level:number,context=''):string[]{
  const words=new Set(context.toLowerCase().match(/[a-z]{4,}/g)??[]);
  const score=(c:CreatureRecord)=>[...words].filter(t=>[c.name.toLowerCase(),...c.traits].some(v=>v.includes(t)||t.includes(v))).length*10-Math.abs(c.level-level);
  const candidates=searchCreatures({minLevel:level-4,maxLevel:level+4}).filter(c=>c.strikes.length).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name)).slice(0,90);
- return ['## Local creature compendium','Use the exact compendiumId below for published creatures. A combat enemy may be {compendiumId,id,spawnX,spawnY,name?,portraitUrl?,template?,falseRecallFact?}; the importer fills published statistics. Use a full custom EnemyStatblock for unsupported creatures or bespoke mechanics. Unique placement IDs are required. Review unautomated abilities against the source.',
+ return ['## Local creature compendium','Use the exact compendiumId below for published creatures. A combat enemy may be {compendiumId,id,spawnX,spawnY,name?,portraitUrl?,template?,falseRecallFact?,intelligenceMod?,sentience?}; the importer fills published statistics. Use a full custom EnemyStatblock for unsupported creatures or bespoke mechanics. Unique placement IDs are required. Review unautomated abilities against the source.',
  ...candidates.map(c=>'- '+c.id+' | '+c.name+' | level '+c.level+' | '+creatureXp(c.level,level)+' XP | '+c.traits.join(', ')+' | '+c.source+(c.notes.length?' | manual review':''))];
 }
 

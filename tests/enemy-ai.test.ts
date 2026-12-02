@@ -40,3 +40,14 @@ const withArea={...enemy,actionsRemaining:2,abilities:[{name:'Burst',actions:2,t
 assert.notEqual(pick({...withArea,enemyAbilitiesUsedThisTurn:[0]},[withArea,pc]).type,'ability');
 assert.equal(pick({...enemy,conditions:[{name:'Fleeing'}]},[enemy,pc]).type,'move');
 console.log('enemy AI cognition and combat legality tests passed');
+
+const other=actor('other','pc',4,5);
+const first=pick(enemy,[enemy,pc,other]);
+const changed=pick(enemy,[enemy,{...pc,ac:100,currentHp:1,saves:{fortitude:99,reflex:99,will:99}},{...other,ac:1,currentHp:19}]);
+assert.equal(first.targetId,changed.targetId,'PC secret defenses and exact HP cannot influence target selection');
+assert.equal(pick(enemy,[enemy,{...pc,conditions:[{name:'Unconscious'}]}]).type,'end');
+const abilityOnly={...withArea,weapons:[],speedFt:0};
+assert.equal(pick(abilityOnly,[abilityOnly,pc]).type,'ability');
+assert.notEqual(pick({...abilityOnly,actionsRemaining:1},[abilityOnly,pc]).type,'ability');
+assert.equal(pick({...enemy,conditions:[{name:'Prone'}]},[enemy,pc]).type,'stand');
+assert.equal(pick({...enemy,conditions:[{name:'Grabbed'}]},[enemy,far]).type,'escape');

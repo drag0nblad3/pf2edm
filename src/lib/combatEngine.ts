@@ -1649,6 +1649,7 @@ export function decideEnemyAction(
   }
   strikes.sort((a,b)=>b.score-a.score);
   choices.push(...strikes.slice(0,3));
+  const hasUsefulReload = choices.some(c=>c.value.type==='reload');
 
   // Only automated, affordable abilities; match the board's area geometry exactly.
   if(enemy.attacksThisTurn===0){
@@ -1710,14 +1711,15 @@ export function decideEnemyAction(
     const current=positionScore(enemy);
     let bestMove:ScoredChoice<EnemyDecision>|undefined;
     const canAttackNow=strikes.length>0;
+    const canPrepareAttack=canAttackNow||hasUsefulReload;
     for(const [key,cell] of reachable()){
       if(cell.dropFt||tileMap.get(key)?.hazardDC)continue;
       const [x,y]=key.split(',').map(Number);
       const dest={...enemy,x,y,zFt:getTileElevationFt(x,y,tileMap)};
-      if(prefersRange&&canAttackNow&&distance(dest,nearest)>distance(enemy,nearest)+5)continue;
+      if(prefersRange&&canPrepareAttack&&distance(dest,nearest)>distance(enemy,nearest)+5)continue;
       const gain=positionScore(dest)-current;
       if(gain<=1.5)continue;
-      const score=(canAttackNow?9:16)+Math.min(9,gain*1.4)
+      const score=(canPrepareAttack?7:16)+Math.min(9,gain*1.4)
         +(enemy.actionsRemaining>1?2:0)-cell.cost*0.03;
       if(!bestMove||score>bestMove.score)bestMove={value:{type:'move',destX:x,destY:y},score};
     }

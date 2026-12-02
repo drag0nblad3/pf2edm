@@ -5265,7 +5265,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
             const victims = combatants.filter(
-              (c) => c.side === 'pc' && !c.defeated && affectedCells.has(tileKey(c.x, c.y))
+              (c) => c.side !== 'enemy' && !c.defeated && affectedCells.has(tileKey(c.x, c.y))
             );
             const abCol = vfxColorForDamageType(ab.damageType ?? 'fire');
             spawnVfx(
