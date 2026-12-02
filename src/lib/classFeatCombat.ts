@@ -74,7 +74,7 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
 
 export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
 export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
-export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind'];
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife'];
 export function twinParryBonus(actor:HandActor):number {
  const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
  return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
@@ -144,7 +144,7 @@ export function furiousFinishDamage(actor:Pick<Combatant,'conditions'>):number{
  return Math.max(0,Math.min(10,actor.conditions.find(c=>c.name==='Raging')?.durationRounds??0));
 }
 export function endRageAfterFinish(actor:Combatant):Combatant{
- return {...actor,tempHp:actor.rageTempHp?0:actor.tempHp,rageTempHp:false,rageTempCooldown:10,quickTemperAvailable:false,conditions:[...actor.conditions.filter(c=>c.name!=='Raging'&&c.name!=='Fatigued'),{name:'Fatigued',durationRounds:100}]};
+ return {...actor,tempHp:actor.rageTempHp?0:actor.tempHp,rageTempHp:false,secondWindRage:false,rageTempCooldown:10,quickTemperAvailable:false,conditions:[...actor.conditions.filter(c=>c.name!=='Raging'&&c.name!=='Fatigued'),{name:'Fatigued'}]};
 }
 export function featRangeWeapon(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack):WeaponAttack{
  return hasFeat(actor,'Far Shot')&&weapon.isRanged&&weapon.rangeIncrementFt?{...weapon,rangeIncrementFt:weapon.rangeIncrementFt*2}:weapon;
