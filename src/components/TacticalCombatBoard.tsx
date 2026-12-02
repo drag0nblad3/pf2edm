@@ -522,6 +522,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [adjNote, setAdjNote] = useState('');
   const [adjHpDelta, setAdjHpDelta] = useState<number>(0);
   const [adjCondition, setAdjCondition] = useState<'' | ConditionName>('');
+  const [adjPersistentFormula,setAdjPersistentFormula]=useState('');
+  const [adjPersistentType,setAdjPersistentType]=useState('fire');
+  const [adjPersistentMultiplier,setAdjPersistentMultiplier]=useState(1);
+  const [adjRemovePersistent,setAdjRemovePersistent]=useState(false);
+  const [adjError,setAdjError]=useState('');
   const [controlledUnitId, setControlledUnitId] = useState<string | null>(null);
   const [recallModalTargetId, setRecallModalTargetId] = useState<string | null>(null);
   const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>('active');
@@ -5417,6 +5422,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleApplyAdjudication = () => {
     if (!adjNote.trim() && adjHpDelta === 0 && !adjCondition) return;
+    if(adjCondition==='Persistent Damage'&&!adjRemovePersistent&&rollImportedDamage(adjPersistentFormula,()=>1)===null){setAdjError('Enter a supported dice formula, for example 2d6+3.');return;}
+    setAdjError('');
     const target = selectedTarget ?? activeCombatant;
     if (target && adjHpDelta !== 0) {
       if (adjHpDelta > 0) healCombatant(target.id, adjHpDelta);
@@ -5425,16 +5432,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (target && adjCondition) {
       setCombatants((prev) =>
         prev.map((c) =>
-          c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: adjCondition, value: 1 }) } : c
+          c.id !== target.id ? c : { ...c, conditions: adjCondition==='Persistent Damage' ? (adjRemovePersistent?recoverPersistent(c.conditions,{name:'Persistent Damage',damageType:adjPersistentType}):addOrUpdateCondition(c.conditions,{name:'Persistent Damage',damageType:adjPersistentType,damageFormula:adjPersistentFormula,damageMultiplier:adjPersistentMultiplier})) : addOrUpdateCondition(c.conditions,{name:adjCondition,value:1}) }
         )
       );
     }
-    const noteLine = `R${round} (${activeCombatant?.name ?? 'Party'} → ${target?.name ?? 'Scene'}): ${adjNote.trim() || 'Custom Ruling'}${adjHpDelta !== 0 ? ` [${adjHpDelta > 0 ? `+${adjHpDelta}` : adjHpDelta} HP]` : ''}${adjCondition ? ` [${adjCondition}]` : ''}`;
+    const noteLine = `R${round} (${activeCombatant?.name ?? 'Party'} → ${target?.name ?? 'Scene'}): ${adjNote.trim() || 'Custom Ruling'}${adjHpDelta !== 0 ? ` [${adjHpDelta > 0 ? `+${adjHpDelta}` : adjHpDelta} HP]` : ''}${adjCondition==='Persistent Damage'?` [${adjRemovePersistent?'Remove':'Apply'} persistent ${adjPersistentType}${adjRemovePersistent?'':` ${adjPersistentMultiplier} × (${adjPersistentFormula})`}]`:adjCondition ? ` [${adjCondition}]` : ''}`;
     setAdjudicationNotes((prev) => [...prev, noteLine]);
     pushLog({ actorName: 'Adjudicated', side: 'system', action: 'Table Ruling', detail: noteLine });
     setAdjNote('');
     setAdjHpDelta(0);
     setAdjCondition('');
+    setAdjPersistentFormula('');setAdjPersistentMultiplier(1);setAdjRemovePersistent(false);setAdjError('');
     setShowAdjudicate(false);
   };
 
@@ -6762,8 +6770,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             <option value="Slowed">Slowed 1</option>
                             <option value="Dazzled">Dazzled</option>
                             <option value="Concealed">Concealed</option>
+                            <option value="Persistent Damage">Persistent damage</option>
                           </select>
                         </div>
+                        {adjCondition==='Persistent Damage'&&<div className="space-y-1.5"><label className="flex gap-2 items-center"><input type="checkbox" checked={adjRemovePersistent} onChange={e=>setAdjRemovePersistent(e.target.checked)}/>End this damage type</label><div className="grid grid-cols-2 gap-1.5"><select aria-label="Persistent damage type" value={adjPersistentType} onChange={e=>setAdjPersistentType(e.target.value)} className="min-h-[36px] rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">{['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped'].map(t=><option key={t}>{t}</option>)}</select>{!adjRemovePersistent&&<input aria-label="Persistent damage formula" value={adjPersistentFormula} onChange={e=>setAdjPersistentFormula(e.target.value)} placeholder="2d6+3" className="min-h-[36px] rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]"/>}</div>{!adjRemovePersistent&&<select aria-label="Persistent damage multiplier" value={adjPersistentMultiplier} onChange={e=>setAdjPersistentMultiplier(Number(e.target.value))} className="min-h-[36px] rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]"><option value={0.5}>Half damage</option><option value={1}>Normal damage</option><option value={2}>Double damage</option></select>}</div>}
+                        {adjError&&<p role="alert" className="text-[#E26A66]">{adjError}</p>}
                         <button
                           type="button"
                           onClick={handleApplyAdjudication}

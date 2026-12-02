@@ -16,3 +16,5 @@ conditions=recoverPersistent(conditions,riders[0]);
 assert.equal(conditions.length,1);
 assert.equal(conditions[0].damageType,'bleed');
 console.log('Persistent damage regression tests passed');
+
+assert.equal(persistentAmount({name:'Persistent Damage',damageFormula:'1d6',damageType:'fire',damageMultiplier:0.5},()=>5),2);
