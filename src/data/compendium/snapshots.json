@@ -3,38 +3,38 @@
   "source": "https://github.com/foundryvtt/pf2e",
   "datasets": {
     "feats.json": {
-      "count": 6422,
-      "sha256": "d6775ad63df535780477de68a1bc8a48ee314b186a914c1fd91bc2d4255102de",
-      "upstreamRevision": null
+      "count": 6485,
+      "sha256": "2f3047b39d73252ee3f2abedb630af89ce306788a2454bcecde08afc6b2ad696",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "spells.json": {
-      "count": 1862,
-      "sha256": "b615964bb202f5a6ba35bd1347426204a4438e876d075f9a0af8f1ce787df3cc",
-      "upstreamRevision": null
+      "count": 2036,
+      "sha256": "241894ac86833369c075b7f38dc04273cf6615c3bd6bbc376b860c07630fa11a",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "familiar-abilities.json": {
-      "count": 85,
-      "sha256": "60872461eb2e9f4b2f40d9773e267921583b65dca798d21824178d9d2cdc52f0",
-      "upstreamRevision": null
+      "count": 117,
+      "sha256": "915078447cc3ebe7eee25f649d7152c6292521b93c93b8c636432311171b6b6d",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "staves.json": {
-      "count": 160,
-      "sha256": "4a329aa3425893ad369ad73515657e8118c50f6cb44dc76855fabfa49dcefd1b",
-      "upstreamRevision": null
+      "count": 198,
+      "sha256": "59e317984e2ff7110a52a77b8c5865a057a7811e52750409c1c2024a2148fab4",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "tactics.json": {
       "count": 37,
-      "sha256": "e8c8e5d6d53b1abfad5b5a919a4fc67ff59f53774ff1e5ff65d244ec09ed56cb",
-      "upstreamRevision": null
+      "sha256": "cd555483f3eac2d6b0e245bcd9ba23b5945f20b75925df02a84706399364447f",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "creatures.json": {
       "count": 1205,
-      "sha256": "8782634cdc76c82f4e41105371f95bd2ed156de0deaccf42b03325663c85129b",
+      "sha256": "6b29bf4911b94a1d1df82fc5a6fcf00f435227102208ddb706fd8208fd1c01ae",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "equipment.json": {
       "count": 4274,
-      "sha256": "157f661c8f4a1faf7f3ab4855a3dce28cc250cd4caf8f00079b693129df089ac",
+      "sha256": "a5f59c8d96e0e58118fc7c0fce19720e547505c4ca2786728cf5708406f6b40c",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     }
   }
