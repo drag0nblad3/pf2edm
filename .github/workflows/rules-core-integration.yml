@@ -1,0 +1,39 @@
+name: Pinned rules agent integration
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/core/**'
+      - 'tests/rules-core-integration.fixture.mjs'
+      - '.github/workflows/rules-core-integration.yml'
+  push:
+    branches:
+      - 'rules/A-core'
+    paths:
+      - 'src/lib/rules/core/**'
+      - 'tests/rules-core-integration.fixture.mjs'
+      - '.github/workflows/rules-core-integration.yml'
+permissions:
+  contents: read
+jobs:
+  pinned-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Overlay exact agent source revisions in CI only
+        shell: bash
+        run: |
+          set -euo pipefail
+          overlay() {
+            sha="$1"
+            shift
+            git fetch --no-tags --depth=1 origin "$sha"
+            git checkout "$sha" -- "$@"
+          }
+          overlay 18373e384aff36c397c2c69127a3c21b2d4de4c2 src/lib/rules/traits
+          overlay 306431c978eb48d65e9aa818688bed8af03e590e src/lib/rules/resolution/modifiers.ts
+          overlay d7db404d97ade94f09085d9f2097f7a8ccfe9a00 src/lib/rules/effects/conditions.ts src/lib/rules/effects/durations.ts src/lib/rules/resolution/resources.ts
+          overlay e6f0ad13d80e775800bb8f1026801d32f69a5e30 src/lib/rules/core/events.mjs src/lib/rules/resolution/reactions.mjs
+          overlay 31440d7002670596ccbe410c0c9bc8b3e7eb0d7c scripts/foundry-rule-preflight.mjs
+          overlay b63026edf2cf3771fdd4ab53db1ac004d3914c5d src/lib/rules/integration/legacyAdapter.ts
+      - run: bun tests/rules-core-integration.fixture.mjs

@@ -1,0 +1,74 @@
+import type { RuleIssue } from './contracts';
+import { isJson, isNonemptyString as str, isPredicate, isRecord as record } from './predicates';
+
+const kinds = new Set(['basic','skill','feat','spell','item','creature','condition','class','ancestry','hazard']);
+const domains = new Set(['action','weapon','spell','effect','creature']);
+const modifierTypes = new Set(['circumstance','status','item','untyped','proficiency']);
+function source(v: unknown): boolean {
+  return record(v) && str(v.id) && str(v.name) && typeof v.kind === 'string' && kinds.has(v.kind) &&
+    (v.edition === undefined || v.edition === 'legacy' || v.edition === 'remaster') &&
+    (v.origin === undefined || str(v.origin));
+}
+function parameter(v: unknown): boolean {
+  return v === undefined || str(v) || (typeof v === 'number' && Number.isFinite(v));
+}
+function traits(v: unknown): boolean {
+  return Array.isArray(v) && Array.from(v).every(t => record(t) && str(t.id) && parameter(t.parameter));
+}
+function data(v: unknown): boolean { return record(v) && isJson(v); }
+function optionalPredicate(v: unknown): boolean { return v === undefined || isPredicate(v); }
+export function validElement(v: unknown): boolean {
+  return record(v) && str(v.id) && str(v.type) && source(v.source) && data(v.data) && optionalPredicate(v.predicate);
+}
+export function validModifier(v: unknown): boolean {
+  return record(v) && str(v.id) && source(v.source) && str(v.selector) && typeof v.type === 'string' &&
+    modifierTypes.has(v.type) && typeof v.value === 'number' && Number.isFinite(v.value) && optionalPredicate(v.predicate);
+}
+export function validRequirement(v: unknown): boolean {
+  return record(v) && str(v.id) && isPredicate(v.predicate) && (v.source === undefined || source(v.source)) &&
+    (v.message === undefined || str(v.message));
+}
+export function validException(v: unknown): boolean {
+  return record(v) && str(v.id) && source(v.source) && typeof v.domain === 'string' &&
+    ['restriction','cost','modifier','trigger'].includes(v.domain) && str(v.targetRuleId) &&
+    typeof v.priority === 'number' && Number.isSafeInteger(v.priority) && optionalPredicate(v.predicate) && record(v.operation) &&
+    ((v.operation.type === 'suppress' && Object.keys(v.operation).length === 1) ||
+      (v.operation.type === 'replace' && Object.keys(v.operation).length === 2 && isJson(v.operation.value)));
+}
+function integer(v: unknown): v is number { return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0; }
+
+/** Structural validation, NOT a declaration of full mechanical support. Unknown element
+ * and effect types are deliberately preserved for the appropriate handler/coverage audit.
+ */
+export function validateActionDefinition(input: unknown): RuleIssue[] {
+  const issues: RuleIssue[] = [];
+  const id = record(input) && str(input.id) ? input.id : 'unknown-action';
+  const fail = (field: string) => issues.push({ code: 'invalid-definition', ruleId: id, message: 'Invalid ' + field });
+  if (!record(input)) { fail('action object'); return issues; }
+  if (!str(input.id)) fail('action ID');
+  if (!source(input.source)) fail('source');
+  if (typeof input.automation !== 'string' || !['automated','partial','manual'].includes(input.automation)) fail('automation status');
+  if (!record(input.traits) || !Object.entries(input.traits).every(([domain, entries]) => domains.has(domain) && traits(entries))) fail('trait sets');
+  const t = input.target;
+  if (!record(t) || !integer(t.min) || !integer(t.max) || t.min > t.max || !str(t.kind) ||
+      (t.rangeFeet !== undefined && (typeof t.rangeFeet !== 'number' || !Number.isFinite(t.rangeFeet) || t.rangeFeet < 0))) fail('target');
+  const entries = (name: string, validate: (v: unknown) => boolean, optional = false) => {
+    const v = input[name];
+    if (v === undefined && optional) return;
+    if (!Array.isArray(v)) { fail(name); return; }
+    const seen = new Set<string>();
+    for (const [i, entry] of Array.from(v).entries()) {
+      if (!validate(entry)) { fail(name + '[' + i + ']'); continue; }
+      if (record(entry) && str(entry.id)) {
+        if (seen.has(entry.id)) fail(name + ' duplicate ID ' + entry.id);
+        seen.add(entry.id);
+      }
+    }
+  };
+  entries('costs', c => record(c) && str(c.id) && str(c.resource) && integer(c.amount));
+  entries('effects', e => record(e) && str(e.id) && str(e.type) && data(e.data) && (e.traits === undefined || traits(e.traits)));
+  entries('elements', validElement, true);
+  entries('requirements', r => validRequirement(r) || isPredicate(r), true);
+  entries('exceptions', validException, true);
+  return issues;
+}
