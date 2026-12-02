@@ -79,6 +79,7 @@ export interface WeaponAttack {
   attackBonus: number;
   /** Potency rune item bonus, tracked separately from proficiency and ability. */
   potency?: number;
+  attackAttribute?: AttributeKey;
   damageDice: number;
   damageDie: number;
   damageBonus: number;
@@ -721,6 +722,16 @@ export interface Combatant {
   devisedRoll?: number | null;
   devisedTargetId?: string;
   devisedThisTurn?: boolean;
+  devisedRound?: number;
+  stratagemMode?: 'pending'|'attack'|'skill';
+  stratagemUseInt?: boolean;
+  playerAttributes?: Record<AttributeKey,number>;
+  playerSpecials?: string[];
+  playerSubclass?: string;
+  hunterHitRound?: number;
+  hunterHits?: number;
+  exploitRound?: number;
+  exploitedVulnerability?: {targetId:string;amount:number;type:string;mode:'personal'|'mortal'};
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;

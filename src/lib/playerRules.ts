@@ -1,4 +1,4 @@
-import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -55,4 +55,44 @@ export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnc
  const precision=hits.map(ps=>ps.reduce((sum,p)=>sum+(p.precision??0),0));
  const chosen=precision.indexOf(Math.max(...precision));
  return hits.flatMap((ps,i)=>ps.map(p=>precisionOnce&&i!==chosen?{...p,amount:p.amount-(p.precision??0),precision:0}:p)).filter(p=>p.amount>0);
+}
+
+export function playerClassFeatures(className:string):string[]{
+ switch(className.trim().toLowerCase()){
+  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
+ }
+}
+export function investigatorWeapon(w:WeaponAttack):boolean{
+ const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse');
+}
+export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
+export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
+ const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
+ const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
+}
+export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
+export function panacheAfterBravado(conditions:ConditionInstance[],degree:DegreeOfSuccess,actorId:string):ConditionInstance[]{
+ if(degree==='criticalFailure')return conditions;
+ const existing=conditions.find(c=>c.name==='Panache');
+ if(degree==='failure'&&existing&&!existing.durationRounds)return conditions;
+ return [...conditions.filter(c=>c.name!=='Panache'),degree==='failure'?{name:'Panache',durationRounds:2,expiresAt:'end',expiresOnId:actorId}:{name:'Panache'}];
+}
+export function styleBravado(style:string,kind:string):boolean{
+ const s=style.toLowerCase();return kind==='tumble'||s.includes('braggart')&&kind==='demoralize'||s.includes('fencer')&&kind==='feint'||s.includes('gymnast')&&['trip','shove','grapple'].includes(kind);
+}
+export function rangerPrecisionDice(level:number,hits:number):number{
+ if(hits===0)return level>=19?3:level>=11?2:1;
+ if(level>=19)return hits===1?2:hits===2?1:0;
+ return level>=17&&hits===1?1:0;
+}
+export function furyRageDamage(level:number,agile:boolean,fury:boolean):number{
+ const damage=fury?(level>=15?13:level>=7?7:3):2;return agile?Math.floor(damage/2):damage;
+}
+export function personalAntithesis(level:number){return 2+Math.floor(level/2);}
+export function vulnerabilityChoices(level:number,degree:DegreeOfSuccess,weaknesses:readonly {type:string;value:number}[]){
+ if(degree==='criticalFailure')return [];
+ const choices=[{mode:'personal' as const,type:'personal antithesis',amount:personalAntithesis(level)}];
+ if(degree==='failure')return choices;
+ const highest=weaknesses.reduce((max,w)=>Math.max(max,w.value),0);
+ return [...choices,...weaknesses.filter(w=>w.value===highest&&highest>0).map(w=>({mode:'mortal' as const,type:w.type,amount:w.value}))];
 }
