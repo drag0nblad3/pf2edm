@@ -103,7 +103,7 @@ import { getCritSpecDescription } from '../lib/pf2eCompendium';
 import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
-import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontReady } from '../lib/ancestryActions';
+import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontReady,ancestryStepReaction,ancestryStepDestination,type AncestryStepReaction } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll, sharedLuckReady } from '../lib/ancestryReactions';
 import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree, ancestralSuspicionBonus, unfetteredEscapeDegree, unfetteredGrappleDegree } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
@@ -522,7 +522,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const enemyStepDelayRef = useRef<number>(620);
 
   const [pendingReaction, setPendingReaction] = useState<PendingReaction | null>(null);
-  const [scuttleOffers,setScuttleOffers]=useState<Array<{reactorId:string;moverId:string}>>([]);
+  const [scuttleOffers,setScuttleOffers]=useState<Array<{reactorId:string;moverId:string;reaction:AncestryStepReaction}>>([]);
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
   const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>({});
   const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>([]);
@@ -2424,7 +2424,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // An ally ending a Move action adjacent to a Goblin Scuttle user offers a Step.
-    const offers=combatants.filter(c=>c.side==='pc'&&c.id!==movedActor.id&&c.reactionAvailable&&!cannotAct(c)&&!hasCondition(c,'Stunned')&&!hasCondition(c,'Confused')&&!hasCondition(c,'Prone')&&!c.mountedOnId&&!c.mountedRiderId&&hasAncestryFeat(c.feats,'Goblin Scuttle')&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,x,y,nextZ)<=5).map(c=>({reactorId:c.id,moverId:movedActor.id}));
+    const offers=combatants.flatMap(c=>{const reaction=c.side==='pc'&&!cannotAct(c)?ancestryStepReaction(c,movedActor,getPf2eDistanceFt3D(c.x,c.y,c.zFt,x,y,nextZ)):undefined;return reaction?[{reactorId:c.id,moverId:movedActor.id,reaction}]:[];});
     if(offers.length)setScuttleOffers(prev=>[...prev,...offers]);
     // Sudden Charge immediate melee Strike if adjacent to an enemy!
     if (moveMode === 'sudden_charge') {
@@ -5312,6 +5312,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             observedSpeedFt: Math.max(intel.observedSpeedFt ?? 0, movedDistFt),
           }));
         });
+        const offers=combatants.flatMap(c=>{const reaction=c.side==='pc'&&!cannotAct(c)?ancestryStepReaction(c,activeCombatant,getPf2eDistanceFt3D(c.x,c.y,c.zFt,decision.destX!,decision.destY!,nz)):undefined;return reaction?[{reactorId:c.id,moverId:activeCombatant.id,reaction}]:[];});
+        if(offers.length)setScuttleOffers(prev=>[...prev,...offers]);
         playSfx('move');
         pushLog({
           actorName: activeCombatant.name,
@@ -5974,13 +5976,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       <div className="combat-stage-split">
         {scuttleOffers.length>0&&!pendingReaction&&!pendingHeroReroll&&(()=>{
           const offer=scuttleOffers[0],reactor=combatants.find(c=>c.id===offer.reactorId),mover=combatants.find(c=>c.id===offer.moverId);
-          const valid=reactor&&mover&&!reactor.defeated&&reactor.reactionAvailable&&!cannotAct(reactor)&&!hasCondition(reactor,'Stunned')&&!hasCondition(reactor,'Confused')&&!hasCondition(reactor,'Prone')&&!reactor.mountedOnId&&!reactor.mountedRiderId&&getPf2eDistanceFt3D(reactor.x,reactor.y,reactor.zFt,mover.x,mover.y,mover.zFt)<=5;
+          const valid=reactor&&mover&&!cannotAct(reactor)&&ancestryStepReaction(reactor,mover,getPf2eDistanceFt3D(reactor.x,reactor.y,reactor.zFt,mover.x,mover.y,mover.zFt))===offer.reaction;
           // Use the same Step reachability as ordinary movement. Hazardous/downward Steps stay manual.
-          const cells=valid&&reactor?[...computeReachableCells(reactor,encounter,tileMap,combatants,'step').keys()].map(k=>k.split(',').map(Number)).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&getTileElevationFt(x,y,tileMap)===reactor.zFt&&tileMap.get(tileKey(x,y))?.terrain!=='hazard'):[];
-          return <div className="fixed inset-0 z-[100] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Goblin Scuttle reaction" onPointerDown={e=>e.stopPropagation()}>
+          const cells=valid&&reactor?[...computeReachableCells(reactor,encounter,tileMap,combatants,'step').keys()].map(k=>k.split(',').map(Number)).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&getTileElevationFt(x,y,tileMap)===reactor.zFt&&tileMap.get(tileKey(x,y))?.terrain!=='hazard'&&(x!==reactor.x||y!==reactor.y)&&!!mover&&ancestryStepDestination(offer.reaction,getPf2eDistanceFt3D(x,y,reactor.zFt,mover.x,mover.y,mover.zFt))):[];
+          return <div className="fixed inset-0 z-[100] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={offer.reaction+" reaction"} onPointerDown={e=>e.stopPropagation()}>
             <div className="w-full max-w-[320px] rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-3 text-xs space-y-3 shadow-xl">
-              <strong className="text-[#E5B85C]">{reactor?.name??'Goblin'} · Goblin Scuttle ↺</strong>
-              <p className="text-[#B4BAC6]">{mover?.name??'An ally'} ended a Move adjacent. Choose a safe Step relative to your current square. Only accepting spends your reaction.</p>
+              <strong className="text-[#E5B85C]">{reactor?.name??'Character'} · {offer.reaction} ↺</strong>
+              <p className="text-[#B4BAC6]">{mover?.name??'A creature'} ended a Move adjacent. {offer.reaction==='Step Lively'?'Choose a safe Step that remains adjacent to the enemy.':'Choose a safe Step relative to your current square.'} Only accepting spends your reaction.</p>
               <div className="grid grid-cols-3 gap-1">
                 {[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
                   const x=(reactor?.x??0)+dx,y=(reactor?.y??0)+dy,legal=cells.some(([cx,cy])=>cx===x&&cy===y);
@@ -5988,7 +5990,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     if(!reactor||!legal)return;
                     triggerUnitSlide([reactor.id],reactor.x,reactor.y,x,y,reactor.side);
                     setCombatants(prev=>prev.map(c=>c.id===reactor.id?{...c,x,y,zFt:reactor.zFt,reactionAvailable:false,conditions:removeCondition(c.conditions,'Taking Cover')}:c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===reactor.id)?{...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===reactor.id))}:c));
-                    pushLog({actorName:reactor.name,side:'pc',action:'Goblin Scuttle ↺',detail:'Stepped to ('+x+', '+y+') without spending an action.'});
+                    pushLog({actorName:reactor.name,side:'pc',action:offer.reaction+' ↺',detail:'Stepped to ('+x+', '+y+') without spending an action.'});
                     setScuttleOffers(prev=>prev.slice(1));
                   }}>{dx===0&&dy===0?'You':({ '-1,-1':'↖','0,-1':'↑','1,-1':'↗','-1,0':'←','1,0':'→','-1,1':'↙','0,1':'↓','1,1':'↘' } as Record<string,string>)[dx+','+dy]}</button>;
                 }))}
