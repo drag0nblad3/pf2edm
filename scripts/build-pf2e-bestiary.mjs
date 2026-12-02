@@ -35,6 +35,12 @@ export function convert(d,pack){
   for(const item of list(d.items)){
     const x=item.system??{},t=list(x.traits?.value);
     if(item.type==='melee'){
+      if((x.range?.max>0&&!x.range?.increment)||t.some(v=>/^range-\d+$/.test(v))){
+        const recovered=recoverSourceStrike({...item,_id:item._id??String(strikes.length)});
+        if(recovered){strikes.push(recovered);notes.push(...recoveredStrikeNotes(item,recovered));}
+        else notes.push('Unsupported strike: '+item.name);
+        continue;
+      }
       const damageComponents=Object.values(x.damageRolls??{}).map(v=>({formula:v.damage,type:v.damageType,category:v.category}));
       const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
       const range=x.range?.increment??x.range?.max??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
