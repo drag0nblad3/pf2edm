@@ -1,8 +1,10 @@
-import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement } from './contracts';
+import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json } from './contracts';
 import { matchesPredicate } from './predicates';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
-import { applyChanges, checkRevision, commitResolution, findReceipt, type MutationPort, type RuleSnapshot, type TransactionReceipt } from './transactions';
+import { applyChanges, checkRevision, commitResolution, findReceipt, publishPending, sameRequest, sameDecision, type MutationPort, type RuleSnapshot, type TransactionReceipt, type PendingTransaction } from './transactions';
+
+import { RecordedRandom } from './transactionSupport';
 
 export interface PreparedAction {
   readonly definition: ActionDefinition;
@@ -25,13 +27,17 @@ export interface ResolverPorts<S> {
   /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
   pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
   mutate: MutationPort<S>;
-  /** Delegated event window. This initial resolver supports synchronous windows only. */
+  /** Delegated event window; may suspend when resumeStart is implemented. */
   onStart(state: Readonly<S>, action: PreparedAction, event: RuleEvent, random: RandomSource): EventResolution;
+  /** E owns continuation contents and must revalidate eligible reactions against working state. */
+  resumeStart?(state: Readonly<S>, action: PreparedAction, continuation: Json,
+    decision: ReactionDecision, random: RandomSource): EventResolution;
   resolve(state: Readonly<S>, action: PreparedAction, random: RandomSource): ResolutionOutput;
 }
 
 export type ExecutionResult<S> =
   | { readonly status: 'completed' | 'disrupted' | 'replayed'; readonly snapshot: RuleSnapshot<S>; readonly receipt: TransactionReceipt }
+  | { readonly status: 'pending'; readonly snapshot: RuleSnapshot<S>; readonly pending: PendingTransaction<S>; readonly replayed: boolean }
   | { readonly status: 'rejected'; readonly snapshot: RuleSnapshot<S>; readonly issues: readonly RuleIssue[]; readonly trace: readonly RuleTrace[] };
 
 type Preparation = ActionAvailability & { readonly action?: PreparedAction };
@@ -122,6 +128,7 @@ export class ActionResolver<S> {
 
   availability(snapshot: RuleSnapshot<S>, request: ActionRequest): ActionAvailability {
     try {
+      if (snapshot.pending) return { allowed: false, issues: [issue('transaction-pending', request.actionId, 'Resolve the pending reaction first')], trace: [] };
       const { allowed, issues, trace } = this.prepare(structuredClone(snapshot.state), structuredClone(request));
       return { allowed, issues, trace };
     } catch (error) {
@@ -135,46 +142,104 @@ export class ActionResolver<S> {
     try {
       const prior = findReceipt(snapshot, request);
       if (prior) return { status: 'replayed', snapshot, receipt: prior };
+      if (snapshot.pending) {
+        if (snapshot.pending.request.id !== request.id) return reject([issue('transaction-pending', request.actionId, 'Another action is waiting for a reaction')]);
+        if (!sameRequest(snapshot.pending.request, request)) return reject([issue('request-id-conflict', request.actionId, 'Transaction ID reused with different input')]);
+        return { status: 'pending', snapshot, pending: structuredClone(snapshot.pending), replayed: true };
+      }
       const stale = checkRevision(snapshot, expectedRevision);
       if (stale.length) return reject(stale);
       const input = structuredClone(request);
-      let state = structuredClone(snapshot.state);
+      const state = structuredClone(snapshot.state);
       const prepared = this.prepare(state, input);
       if (!prepared.allowed || !prepared.action) return reject(prepared.issues, prepared.trace);
       const action = prepared.action;
-      const trace = [...prepared.trace], changes: StateChange[] = [], events: RuleEvent[] = [];
-      const seen = new Set<string>();
-      const apply = (planned: readonly StateChange[]) => {
-        state = applyChanges(state, planned, this.ports.mutate, seen);
-        changes.push(...planned);
-      };
-      const event = (type: RuleEvent['type']): RuleEvent => ({
-        id: input.id + ':' + type, transactionId: input.id, type, actorId: input.actorId,
-        targetIds: input.targetIds, actionId: input.actionId, data: {},
-      });
-      events.push(event('action.declared'));
-      apply(this.ports.pay(state, action));
-      const started = event('action.started'); events.push(started);
-      const window = this.ports.onStart(state, action, started, random);
-      if (window.status === 'pending') return reject([issue('pending-window-unsupported', input.actionId,
-        'Reaction continuation requires Agent E integration; no provisional state published')], trace);
-      apply(window.changes); events.push(...window.events); trace.push(...window.trace);
-      const status = window.status === 'disrupted' ? 'disrupted' : 'completed';
-      if (status === 'completed') {
-        const updated = this.collect(state, action.definition, input, 'resolution');
-        if (updated.issues.length) return reject(updated.issues, trace);
-        // Legality/costs were decided before the start window. Do not re-charge or
-        // revalidate the paid budget. The event owner decides whether the action was disrupted.
-        const currentAction: PreparedAction = { ...action, context: updated.context,
-          modifiers: updated.modifiers, exceptions: updated.exceptions };
-        const result = this.ports.resolve(state, currentAction, random);
-        apply(result.changes); events.push(...result.events); trace.push(...result.trace);
-      }
-      events.push(event(status === 'completed' ? 'action.completed' : 'action.disrupted'));
-      const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status);
-      return { status, ...committed };
+      const costs = this.ports.pay(state, action);
+      const paidState = applyChanges(state, costs, this.ports.mutate, new Set<string>());
+      const started = this.event(input, 'action.started');
+      const tape = new RecordedRandom(random);
+      const window = this.ports.onStart(paidState, action, started, tape);
+      return this.advance(snapshot, input, action, paidState, {
+        changes: costs, events: [this.event(input, 'action.declared'), started], trace: prepared.trace,
+      }, [], tape, window);
     } catch (error) {
       return reject([issue('transaction-failed', request.actionId, String(error))]);
     }
+  }
+
+  /** A response is a command against one persisted window. No costs are paid again.
+   * Store owners must CAS each returned revision before exposing it to callers.
+   */
+  resume(snapshot: RuleSnapshot<S>, decision: ReactionDecision, expectedRevision: number, random: RandomSource): ExecutionResult<S> {
+    const reject = (code: string, detail: string): ExecutionResult<S> =>
+      ({ status: 'rejected', snapshot, issues: [issue(code, decision.transactionId, detail)], trace: [] });
+    try {
+      if (!decision.id || !decision.transactionId || !decision.windowId) return reject('invalid-decision', 'Decision, transaction and window IDs are required');
+      const committed = snapshot.receipts.find(r => r.request.id === decision.transactionId);
+      if (committed) {
+        const prior = committed.decisions?.find(d => d.id === decision.id);
+        return prior && sameDecision(prior, decision)
+          ? { status: 'replayed', snapshot, receipt: structuredClone(committed) }
+          : reject('closed-transaction', 'Transaction completed; decision does not match its recorded response');
+      }
+      const pending = snapshot.pending;
+      if (!pending || pending.request.id !== decision.transactionId) return reject('unknown-pending-transaction', 'No matching pending transaction');
+      const prior = pending.decisions.find(d => d.id === decision.id);
+      if (prior) return sameDecision(prior, decision)
+        ? { status: 'pending', snapshot, pending: structuredClone(pending), replayed: true }
+        : reject('decision-id-conflict', 'Decision ID reused with different input');
+      if (checkRevision(snapshot, expectedRevision).length) return reject('stale-revision', 'State changed; use the current window');
+      if (pending.windowId !== decision.windowId) return reject('stale-window', 'Response belongs to a different window');
+      if (decision.choiceId !== null && !pending.choices.some(c => c.id === decision.choiceId)) return reject('invalid-choice', 'Choice was not offered by this window');
+      if (!this.ports.resumeStart) return reject('resume-unsupported', 'Event continuation handler unavailable');
+      const work = structuredClone(pending), response = structuredClone(decision);
+      const tape = new RecordedRandom(random, work.random);
+      const window = this.ports.resumeStart(work.workingState, work.action, work.continuation, response, tape);
+      return this.advance(snapshot, work.request, work.action, work.workingState, work, [...work.decisions, response], tape, window);
+    } catch (error) {
+      return reject('transaction-failed', String(error));
+    }
+  }
+
+  private event(input: ActionRequest, type: RuleEvent['type']): RuleEvent {
+    return { id: input.id + ':' + type, transactionId: input.id, type, actorId: input.actorId,
+      targetIds: input.targetIds, actionId: input.actionId, data: {} };
+  }
+
+  private advance(snapshot: RuleSnapshot<S>, input: ActionRequest, action: PreparedAction, state: S,
+    output: ResolutionOutput, decisions: readonly ReactionDecision[], tape: RecordedRandom, window: EventResolution): ExecutionResult<S> {
+    const trace = [...output.trace], changes = [...output.changes], events = [...output.events];
+    const seen = new Set(changes.map(c => c.id));
+    const apply = (planned: readonly StateChange[]) => {
+      state = applyChanges(state, planned, this.ports.mutate, seen);
+      changes.push(...planned);
+    };
+    const reject = (issues: readonly RuleIssue[]): ExecutionResult<S> => ({ status: 'rejected', snapshot, issues, trace });
+    if (window.status === 'pending' && (!this.ports.resumeStart || !window.windowId)) {
+      return reject([issue('pending-window-unsupported', input.actionId, 'Resumable window requires a handler and stable window ID')]);
+    }
+    apply(window.changes ?? []); events.push(...(window.events ?? [])); trace.push(...(window.trace ?? []));
+    if (window.status === 'pending') {
+      const pending: PendingTransaction<S> = {
+        request: input, action, workingState: state, changes, events, trace,
+        windowId: window.windowId!, choices: window.choices, continuation: window.continuation,
+        random: tape.checkpoint(), decisions,
+      };
+      const next = publishPending(snapshot, pending);
+      return { status: 'pending', snapshot: next, pending: structuredClone(next.pending!), replayed: false };
+    }
+    const status = window.status === 'disrupted' ? 'disrupted' : 'completed';
+    if (status === 'completed') {
+      const updated = this.collect(state, action.definition, input, 'resolution');
+      if (updated.issues.length) return reject(updated.issues);
+      // Recompute roll contributions, not paid declaration costs.
+      const currentAction: PreparedAction = { ...action, context: updated.context,
+        modifiers: updated.modifiers, exceptions: updated.exceptions };
+      const result = this.ports.resolve(state, currentAction, tape);
+      apply(result.changes); events.push(...result.events); trace.push(...result.trace);
+    }
+    events.push(this.event(input, status === 'completed' ? 'action.completed' : 'action.disrupted'));
+    const committed = commitResolution(snapshot, state, input, { changes, events, trace }, status, decisions);
+    return { status, ...committed };
   }
 }
