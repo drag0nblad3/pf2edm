@@ -22,7 +22,7 @@ test('Agent E fixture integrity (not resolver verification)', () => {
   assert.equal(suite.version, 1);
   const ids = new Set();
   for (const fixture of suite.fixtures) {
-    assert.match(fixture.id, /^E\\d{2}$/);
+    assert.match(fixture.id, /^E[0-9]{2}$/);
     assert.ok(!ids.has(fixture.id), 'duplicate ' + fixture.id);
     ids.add(fixture.id);
     assert.ok(suite.sources[fixture.source]?.startsWith('https://'));
