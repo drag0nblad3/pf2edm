@@ -356,7 +356,7 @@ assert(freshSeed.checkpoint() === baselineSeed.checkpoint(), 'resumed RNG state 
 const mismatchResume = seededResolver.resume(seededSaved, seededResponse, 1, { next: () => 0.5 });
 assert(mismatchResume.status === 'rejected', 'cannot substitute incompatible RNG source for saved deterministic stream');
 
-const declarative = { ...definition, id: 'test:declarative', effects: [
+const declarative: ActionDefinition = { ...definition, id: 'test:declarative', effects: [
   { id: 'first', type: 'add-hit', data: { amount: 1 } },
   { id: 'middle', type: 'wait-effect', data: {} },
   { id: 'last', type: 'add-hit', data: { amount: 2 } },
