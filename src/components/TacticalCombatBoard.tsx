@@ -74,6 +74,14 @@ import {
   outwitBonus,
   usesAttackStratagem,
   strategicStrikeModifier,
+  swashbucklerBravado,
+  gainPanache,
+  preciseStrike,
+  rageDamage,
+  enterRage,
+  endRage,
+  chooseVulnerability,
+  vulnerabilityFor,
   computeSquareLightLevel,
   decideEnemyAction,
   findOpenTileNear,
@@ -1203,7 +1211,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         part = 0;
       } else if (part > 0) {
         // Only the highest applicable weakness and the highest applicable resistance apply.
-        const weak = (target.weaknesses ?? []).filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
+        const source = extra?.attackerId ? prev.find((c) => c.id === extra.attackerId) : undefined;
+        const exploited = source ? vulnerabilityFor(source,target) : undefined;
+        const weak = [...(target.weaknesses ?? []).filter((w) => typeMatches(w.type)), ...(exploited ? [exploited] : [])].sort((a,b)=>b.value-a.value)[0];
         if (weak) {
           part += weak.value;
           triggeredWeaknesses.push(weak);
@@ -1280,14 +1290,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
         }
 
-        return {
-          ...c,
-          tempHp: newTemp,
-          currentHp: newHp,
-          actionsRemaining: nextActions,
-          conditions: nextConditions,
-          defeated,
-        };
+        const damaged = {...c,tempHp:newTemp,currentHp:newHp,actionsRemaining:nextActions,conditions:nextConditions,defeated};
+        return newHp === 0 && hasCondition(c,'Raging') ? endRage(damaged,round) : damaged;
       });
 
       // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
@@ -1541,6 +1545,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
+      finisher?: boolean;
       autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string };
@@ -1552,6 +1557,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ): boolean => {
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
+    if (attacker.finisherUsedThisTurn && actionCost > 0) return false;
+    if (options?.finisher && (!hasCondition(attacker,'Panache') || !preciseStrike(attacker,weapon))) return false;
 
     if (hasCondition(attacker, 'Restrained')) {
       pushLog({
@@ -1620,9 +1627,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
-        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
+        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected' && (!options?.finisher || k.name !== 'Panache'));
         return {
           ...c,
+          finisherUsedThisTurn: options?.finisher ? true : c.finisherUsedThisTurn,
           devisedRoll: useStratagem ? null : c.devisedRoll,
           devisedTargetId: useStratagem ? undefined : c.devisedTargetId,
           aidBonus: undefined,
@@ -1801,7 +1809,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           680
         );
-        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name);
+        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name, {precision:halfDmg, attackerId:attacker.id});
         showResultBanner({
           actorName: attacker.name,
           actionName: options.labelOverride ?? weapon.name,
@@ -1877,13 +1885,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    if (hasCondition(attacker, 'Raging') && !weapon.isRanged) baseDmg += isAgile ? 1 : 2;
+    if (!weapon.isRanged) baseDmg += rageDamage(attacker,isAgile);
     // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
     if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
     if (strategy.precisionDice) precisionDmg += rollFormula(`${strategy.precisionDice}d6`).total;
+    if (!options?.finisher) precisionDmg += preciseStrike(attacker,weapon);
     if (attacker.rangerEdge === 'precision' && attacker.huntedPreyId === target.id) {
       const record = precisionHits.current.get(attacker.id);
       const hits = record?.round === round ? record.hits : 0;
@@ -1911,8 +1920,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         for (let i = 0; i < deadlyCount; i++) baseDmg += rollDie(deadlyDie);
       }
     }
-    // Thaumaturge personal antithesis: weakness to this thaumaturge's Strikes.
-    if (target.antithesis && target.antithesis.byId === attacker.id) baseDmg += target.antithesis.amount;
+    // Exploit Vulnerability is resolved as a weakness, after the damage roll.
 
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
@@ -2252,11 +2260,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = getEffectiveSkill(activeCombatant, 'acrobatics');
+        const bravado = swashbucklerBravado(activeCombatant,'tumble');
+        const acro = getEffectiveSkill(activeCombatant, 'acrobatics') + (bravado ? (activeCombatant.level >= 9 ? 2 : 1) : 0);
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
         spendActions(activeCombatant.id, 1);
+        if (bravado) setCombatants(prev => prev.map(c=>c.id===activeCombatant.id ? gainPanache(c,deg) : c));
         if (deg === 'failure' || deg === 'criticalFailure') {
           playSfx('miss');
           pushLog({
@@ -3331,19 +3341,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       spendActions(activeCombatant.id, 1);
-      const rageTemp = activeCombatant.level + (activeCombatant.conMod ?? 0);
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                tempHp: Math.max(c.tempHp, rageTemp),
-                conditions: addOrUpdateCondition(c.conditions, { name: 'Raging', durationRounds: 10 }),
-              }
-            : c
-        )
-      );
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage (1◆)', detail: `Rages for 1 minute: ${rageTemp} temporary HP and +2 melee damage (+1 agile), with no AC penalty in the remaster.` });
+      const rageTemp = round < (activeCombatant.rageCooldownUntilRound ?? 0) ? 0 : Math.max(0,activeCombatant.level+(activeCombatant.conMod ?? 0));
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? enterRage(c,round) : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage (1◆)', detail: `Rages for 1 minute: ${rageTemp} temporary HP and instinct-based melee damage, with no AC penalty in the remaster.` });
       return;
     }
     if (key === 'reach_spell') {
@@ -3439,8 +3439,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (!executeStrike(activeCombatant, target, eligible, { actionCost: 1, labelOverride: 'Flurry of Blows (1st)' })) return;
       setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? {...c,flurryUsedThisTurn:true} : c));
       executeStrike({...activeCombatant,devisedRoll:null,devisedTargetId:undefined}, target, eligible, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Flurry of Blows (2nd)' });
-    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
-      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 1, bonusPrecisionDice: 2, halfPrecisionOnFail: true, labelOverride: 'Confident Finisher' });
+    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1) {
+      const eligible = activeCombatant.weapons.find(w=>preciseStrike(activeCombatant,w)>0);
+      if (!eligible || !hasCondition(activeCombatant,'Panache') || activeCombatant.finisherUsedThisTurn) return;
+      executeStrike(activeCombatant,target,eligible,{actionCost:1,bonusPrecisionDice:preciseStrike(activeCombatant,eligible),halfPrecisionOnFail:true,finisher:true,labelOverride:'Confident Finisher'});
     } else if (key === 'spellstrike' && activeCombatant.spellstrikeSpent && activeActionsRemaining >= 1) {
       // Recharge Spellstrike (1 action).
       spendActions(activeCombatant.id, 1);
@@ -3481,34 +3483,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll, devisedTargetId: target.id, devisedRound: round } : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Devise a Stratagem (1◆)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
-      // Exploit Vulnerability: Esoteric Lore check vs the creature's level DC; success applies personal antithesis
-      // (weakness 2 + half your level to your Strikes against it).
-      spendActions(activeCombatant.id, 1);
-      const lore = (activeCombatant.lores ?? []).find((l) => /esoteric/i.test(l.name));
-      const loreMod = (lore?.modifier ?? activeCombatant.level + 2) - statusPenalty(activeCombatant, 'skill-mental');
+      if (activeCombatant.exploitRound === round || getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state === 'hidden' || checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked) return;
+      spendActions(activeCombatant.id,1);
+      const lore = (activeCombatant.lores ?? []).find(l=>/esoteric/i.test(l.name));
+      const mod = (lore?.modifier ?? activeCombatant.level+2+(activeCombatant.chaMod ?? 0))-statusPenalty(activeCombatant,'skill-mental');
       const dc = getLevelDC(target.level);
       const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + loreMod, dc);
-      const amount = 2 + Math.floor(activeCombatant.level / 2);
-      if (deg === 'success' || deg === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) => {
-            if (c.id === activeCombatant.id) return c;
-            // Only one creature can be your antithesis at a time.
-            if (c.antithesis?.byId === activeCombatant.id) return { ...c, antithesis: undefined };
-            return c;
-          }).map((c) => (c.id === target.id ? { ...c, antithesis: { byId: activeCombatant.id, amount } } : c))
-        );
-      } else if (deg === 'criticalFailure') {
-        setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) } : c)));
-      }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Exploit Vulnerability (1◆)',
-        detail: `Esoteric Lore ${nat + loreMod} vs DC ${dc} → ${degreeLabel(deg)}${deg === 'success' || deg === 'criticalSuccess' ? `: ${target.name} has weakness ${amount} to your Strikes (personal antithesis).` : deg === 'criticalFailure' ? ': you are off-guard until your next turn.' : '.'}`,
-        degree: deg,
-      });
+      const deg = evaluateDegreeOfSuccess(nat,nat+mod,dc);
+      const vulnerability = chooseVulnerability(activeCombatant,target,deg);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,exploitRound:round,vulnerability,conditions:deg==='criticalFailure' ? addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'}) : c.conditions} : c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Exploit Vulnerability (1◆)',detail:`Esoteric Lore ${nat+mod} vs DC ${dc} → ${degreeLabel(deg)}. ${vulnerability ? (vulnerability.mode==='mortal' ? 'Mortal Weakness: '+vulnerability.type : 'Personal Antithesis')+' '+vulnerability.amount : 'Off-guard until next turn.'}`,degree:deg});
     } else if (key === 'custom_active' && feat.customRule) {
       const cr = feat.customRule;
       const cost = typeof cr.actions === 'number' ? cr.actions : 0;
@@ -3906,6 +3890,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
+    if (isAttackManeuver && activeCombatant.finisherUsedThisTurn) return;
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
     const mapPenalty = isAttackManeuver
@@ -3950,10 +3935,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const outwit = kind === 'demoralize' || kind === 'feint' ? outwitBonus(activeCombatant,target.id,'skill') : 0;
-    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0, aidCircBonus, disarmBonus, outwit) + Math.min(0, aidCircBonus);
+    const bravado = swashbucklerBravado(activeCombatant,kind);
+    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0, aidCircBonus, disarmBonus, outwit, bravado ? (activeCombatant.level>=9 ? 2 : 1) : 0) + Math.min(0, aidCircBonus);
     const nat = rollD20();
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
+    if (bravado) setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? gainPanache(c,deg) : c));
     const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
@@ -4779,7 +4766,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const endTick = tickConditionDurations(prev, [...endingUnitIds], 'end');
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
       const mapped = startTick.combatants.map((c) => {
-        let updated = c;
+        const rageExpired = prev.some(old=>old.id===c.id && hasCondition(old,'Raging')) && !hasCondition(c,'Raging');
+        let updated = rageExpired ? endRage(c,round) : c;
 
         // Expire unsustained summons
         if (unsustainedIds.has(c.id)) {
@@ -4806,6 +4794,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             devisedRoll: null,
             devisedTargetId: undefined,
             flurryUsedThisTurn: false,
+            finisherUsedThisTurn: false,
             // A prepared Aid that wasn't used lapses when your next turn starts.
             preparedAidForId: undefined,
             escapeLockedThisTurn: false,

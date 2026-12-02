@@ -685,6 +685,7 @@ export interface Combatant {
   strMod?: number;
   dexMod?: number;
   intMod?: number;
+  chaMod?: number;
   actionsRemaining: number;
   reactionAvailable: boolean;
   attacksThisTurn: number;
@@ -732,6 +733,12 @@ export interface Combatant {
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
   className?: string;
+  subclass?: string;
+  rageTempActive?: boolean;
+  rageCooldownUntilRound?: number;
+  finisherUsedThisTurn?: boolean;
+  exploitRound?: number;
+  vulnerability?: { targetId: string; sourceEnemyId?: string; mode: 'personal' | 'mortal'; amount: number; type?: string };
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
   antithesis?: { byId: string; amount: number };
   /** Spellstrike is expended until Recharge Spellstrike. */

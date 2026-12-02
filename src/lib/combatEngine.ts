@@ -185,6 +185,58 @@ export function resolveDyingRecovery(c: Combatant, degree: DegreeOfSuccess): Com
   return { ...c, conditions, defeated: value >= deathAt };
 }
 
+export function swashbucklerBravado(c: Pick<Combatant,'className'|'subclass'>, action: string): boolean {
+  if (c.className?.toLowerCase() !== 'swashbuckler') return false;
+  const style = c.subclass?.toLowerCase() ?? '';
+  return action === 'tumble' || (style.includes('braggart') && action === 'demoralize') ||
+    (style.includes('fencer') && action === 'feint') ||
+    (style.includes('gymnast') && ['grapple','shove','trip','reposition'].includes(action));
+}
+export function gainPanache(c: Combatant, degree: DegreeOfSuccess): Combatant {
+  if (c.className?.toLowerCase() !== 'swashbuckler' || degree === 'criticalFailure') return c;
+  if (degree === 'failure' && hasCondition(c,'Panache')) return c;
+  const conditions = removeCondition(c.conditions,'Panache');
+  return {...c, conditions: addOrUpdateCondition(conditions, degree === 'failure' ? {name:'Panache',durationRounds:2} : {name:'Panache'})};
+}
+export function swashbucklerSpeedBonus(c: Combatant): number {
+  if (c.className?.toLowerCase() !== 'swashbuckler') return 0;
+  const full = c.level < 3 ? 5 : 10 + 5 * Math.floor((c.level-3)/4);
+  return hasCondition(c,'Panache') ? full : c.level < 3 ? 0 : 5 * Math.floor(full/10);
+}
+export function preciseStrike(c: Pick<Combatant,'className'|'level'>, w: WeaponAttack): number {
+  if (c.className?.toLowerCase() !== 'swashbuckler' || w.isRanged || !w.traits.some(t => /^(agile|finesse)$/i.test(t))) return 0;
+  return 2 + Math.floor((Math.max(1,c.level)-1)/4);
+}
+export function rageDamage(c: Combatant, agile: boolean): number {
+  if (!hasCondition(c,'Raging')) return 0;
+  const fury = /fury/i.test(c.subclass ?? '');
+  const damage = fury ? (c.level >= 15 ? 13 : c.level >= 7 ? 7 : 3) : (c.level >= 15 ? 12 : c.level >= 7 ? 6 : 2);
+  return agile ? Math.floor(damage/2) : damage;
+}
+export function enterRage(c: Combatant, round: number): Combatant {
+  if (hasCondition(c,'Raging') || hasCondition(c,'Fatigued') || cannotAct(c)) return c;
+  const temp = round < (c.rageCooldownUntilRound ?? 0) ? 0 : Math.max(0,c.level+(c.conMod ?? 0));
+  return {...c, tempHp:Math.max(c.tempHp,temp),rageTempActive:temp > c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})};
+}
+export function endRage(c: Combatant, round: number): Combatant {
+  return {...c,conditions:removeCondition(c.conditions,'Raging'),tempHp:c.rageTempActive ? 0 : c.tempHp,rageTempActive:false,rageCooldownUntilRound:round+10};
+}
+export function vulnerabilityFor(c: Combatant, target: Combatant): {type:string;value:number} | undefined {
+  const v = c.vulnerability;
+  if (!v) return undefined;
+  if (v.mode === 'personal' && v.targetId === target.id) return {type:'personal antithesis',value:v.amount};
+  if (v.mode === 'mortal' && (v.targetId === target.id || Boolean(v.sourceEnemyId && v.sourceEnemyId === target.sourceEnemyId))) return {type:v.type ?? 'mortal weakness',value:v.amount};
+  return undefined;
+}
+export function chooseVulnerability(actor: Combatant, target: Combatant, degree: DegreeOfSuccess): Combatant['vulnerability'] {
+  if (degree === 'criticalFailure') return undefined;
+  const amount = 2+Math.floor(actor.level/2);
+  const highest = [...(target.weaknesses ?? [])].sort((a,b)=>b.value-a.value)[0];
+  if ((degree === 'success' || degree === 'criticalSuccess') && highest && highest.value >= amount)
+    return {targetId:target.id,sourceEnemyId:target.sourceEnemyId,mode:'mortal',amount:highest.value,type:highest.type};
+  return {targetId:target.id,mode:'personal',amount};
+}
+
 export function criticalDamageMultiplier(target: Pick<Combatant, 'immunities'>, critical: boolean): number {
   return critical && !(target.immunities ?? []).some((im) => /^critical(?:[ -]hits?)?$/i.test(im.trim())) ? 2 : 1;
 }
@@ -791,7 +843,7 @@ export interface ReachableCell { cost: number; passedEnemyId?: string; dropFt?: 
 export function canUseMovementMode(actor: Combatant, mode: MovementMode): boolean {
   if (cannotAct(actor) || ['Immobilized', 'Grabbed', 'Restrained'].some((name) => hasCondition(actor, name as ConditionName))) return false;
   if (hasCondition(actor, 'Prone') !== (mode === 'crawl')) return false;
-  const speed = Math.max(5, actor.speedFt - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = Math.max(5, actor.speedFt + swashbucklerSpeedBonus(actor) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
   if ((mode === 'step' || mode === 'crawl') && speed < 10) return false;
   if (mode === 'fly' && !hasCondition(actor, 'Flying')) return false;
   return true;
@@ -807,7 +859,7 @@ export function computeReachableCells(
 ): Map<string, ReachableCell> {
   if (!canUseMovementMode(actor, mode)) return new Map();
   const isFlying = mode === 'fly';
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) + swashbucklerSpeedBonus(actor) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
   const blind = hasCondition(actor, 'Blinded');
   const maxCost = mode === 'step' || mode === 'crawl' ? 5
     : mode === 'climb' ? Math.max(5, Math.floor(speed / 2 / 5) * 5) : speed;
@@ -1052,6 +1104,7 @@ export function innateCombatActions(pc: Pick<CharacterSheet,'className'|'feats'>
     investigator:{name:'Devise a Stratagem',key:'devise_stratagem',actions:1,summary:'Plan an attack against a chosen creature.'},
     magus:{name:'Spellstrike',key:'spellstrike',actions:2,summary:'Channel a spell through a Strike.'},
     thaumaturge:{name:'Exploit Vulnerability',key:'exploit_vulnerability',actions:1,summary:'Identify and exploit a vulnerability.'},
+    swashbuckler:{name:'Confident Finisher',key:'confident_finisher',actions:1,summary:'Spend Panache on a precise Strike.'},
   };
   const profile = profiles[pc.className.trim().toLowerCase()];
   const feats = [...(pc.feats ?? [])];
@@ -1292,7 +1345,9 @@ export function initializeEncounterWithExploration(
       strMod: pc.attributes?.str ?? 0,
       dexMod: pc.attributes?.dex ?? 0,
       intMod: pc.attributes?.int ?? 0,
+      chaMod: pc.attributes?.cha ?? 0,
       className: pc.className,
+      subclass: pc.subclass,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
