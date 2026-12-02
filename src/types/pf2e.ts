@@ -552,6 +552,7 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   compendiumId?: string;
   sourceBook?: string;
   manualReview?: string[];
@@ -718,7 +719,7 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
   masterCombatantId?: string;
-  size?: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;
   isMount?: boolean;
   mountedOnId?: string;
