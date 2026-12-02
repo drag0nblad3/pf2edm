@@ -3387,7 +3387,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: 'Requires a free hand and healer’s toolkit.' });
         return;
       }
-      if (ally.id !== medic.id && getPf2eDistanceFt3D(medic.x, medic.y, medic.zFt, ally.x, ally.y, ally.zFt) > 5) {
+      if (ally.id !== medic.id && (getPf2eDistanceFt3D(medic.x, medic.y, medic.zFt, ally.x, ally.y, ally.zFt) > 5 || checkLineAndCover(medic.x,medic.y,ally.x,ally.y,tileMap).blocked)) {
         pushLog({ actorName: medic.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
@@ -3873,7 +3873,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const bleeds = patient.conditions.filter(isBleeding);
     if (mode === 'stabilize' ? (patient.currentHp !== 0 || !hasCondition(patient, 'Dying')) : !bleeds.length) return;
     const sheet = party.find(p => p.id === medic.sourceCharacterId);
-    if (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e))) {
+    if (medic.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
       pushLog({ actorName: medic.name, side: 'pc', action: 'Administer First Aid', detail: "A healer's toolkit is required." });
       return;
     }
@@ -3916,12 +3916,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const startVisitation = (mode:'medicine'|'stabilize'|'bleeding') => {
     if (!activeCombatant || !selectedTarget || selectedTarget.side!=='pc' || selectedTarget.id===activeCombatant.id || selectedTarget.defeated ||
-        cannotAct(activeCombatant) || visitUsedRound[activeCombatant.id]===round ||
+        cannotAct(activeCombatant) || hasCondition(activeCombatant,'Prone') || pendingVisit || visitUsedRound[activeCombatant.id]===round ||
         activeActionsRemaining<(mode==='medicine'?1:2)) return;
     const medic=activeCombatant, patient=selectedTarget;
     const hasFeat=(name:string)=>medic.feats?.some(f=>f.name.trim().toLowerCase().replace(/’/g,"'")===name);
     if (!hasFeat("doctor's visitation") || !hasFeat('medic dedication')) return;
-    if (mode==='medicine' && !medic.hasBattleMedicine && !hasFeat('battle medicine')) return;
+    if (mode==='medicine' && (!medic.hasBattleMedicine && !hasFeat('battle medicine') || (medic.skillRanks?.medicine??2)<2)) return;
+    const sheet=party.find(p=>p.id===medic.sourceCharacterId);
+    if (sheet?.equipment?.length && !sheet.equipment.some(e=>/healer.?s (toolkit|tools|kit)/i.test(e))) return;
+    const now=sessionMinutes+(round-1)/10;
+    if (mode==='medicine' && battleMedicineImmune(medic.battleMedicineUsedOn,medic.battleMedicineUntil,patient.id,now) && (medicOverrideMinutes(medic,medic.skillRanks?.medicine??2)===undefined || now<(medic.battleMedicineOverrideUntil??0))) {
+      pushLog({actorName:medic.name,side:'pc',action:"Doctor's Visitation",detail:`${patient.name} is still immune to your Battle Medicine.`});
+      return;
+    }
     if (mode==='stabilize' && !hasCondition(patient,'Dying'))return;
     if (mode==='bleeding' && !patient.conditions.some(isBleeding))return;
     if (medic.freeHands===0 || hasCondition(medic,'Restrained') || hasCondition(medic,'Grabbed'))return;
