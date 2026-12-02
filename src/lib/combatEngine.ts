@@ -1,4 +1,4 @@
-import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat } from './classFeatCombat';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -195,6 +195,8 @@ type PenaltyTag =
   | 'attack-melee'
   | 'attack-ranged'
   | 'attack-spell'
+  | 'attack-impulse'
+  | 'impulse-dc'
   | 'spell-dc'
   | 'damage-str'
   | 'skill-str'
@@ -543,7 +545,7 @@ export function getEffectiveAC(
   const breakdown: string[] = [`Base ${target.ac}`];
 
   const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0,attacker?Math.max(0,...target.conditions.filter(k=>k.name==='Esoteric Ward AC'&&k.vsId===attacker.id).map(k=>k.value??0)):0);
+  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0,attacker?esotericWardValue(target,attacker.id,'AC'):0);
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
