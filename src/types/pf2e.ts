@@ -483,6 +483,8 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   damageType?: string;
+  /** Originating effect DC when available, for assisted recovery. */
+  sourceDC?: number;
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
