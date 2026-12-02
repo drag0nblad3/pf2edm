@@ -1714,6 +1714,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const traitsLower = weapon.traits.map((t) => t.toLowerCase());
     const extraAtkNotes: string[] = [];
     // Sweep: +1 circumstance if you already attacked a different target this turn.
+    const backswing=traitsLower.includes('backswing')&&attacker.backswingMissWeaponIds?.includes(weapon.id)?1:0;
     const sweep=traitsLower.includes('sweep')&&(attacker.targetsAttackedThisTurn??[]).some(id=>id!==target.id)?1:0;
     const pointBlank=pointBlankBenefits(weapon,dist,activeStance(attacker,'Point Blank Stance'));
     const shotBonus=assistingShotBonus(target,attacker.id);
@@ -1731,7 +1732,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Aid reaction from an ally who prepared to help with this attack.
     const aidRes = resolvePreparedAid(attacker);
     const priorAid=hasCondition(attacker,'Aided')?Math.max(0,getConditionValue(attacker,'Aided')||attacker.aidBonus||1):0;
-    const circumstance=Math.max(priorAid,sweep,shotBonus,options?.huntersAim?2:0,aidRes.value);
+    const circumstance=Math.max(priorAid,sweep,backswing,shotBonus,options?.huntersAim?2:0,aidRes.value);
     bonus+=circumstance-priorAid;
     if(shotBonus)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.filter(k=>!(k.name==='Assisting Shot'&&k.sourceId!==attacker.id))}:c));
     if(circumstance>priorAid)extraAtkNotes.push('+'+circumstance+' circumstance');
@@ -1764,6 +1765,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const total = nat + bonus;
     const finishStrike=(target:Combatant,ac:number):boolean=>{
     const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    if(traitsLower.includes('backswing')&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,backswingMissWeaponIds:[...(c.backswingMissWeaponIds??[]).filter(id=>id!==weapon.id),...(degree==='failure'||degree==='criticalFailure'?[weapon.id]:[])]}:c));
     if(options?.exactingStrike) spendActions(attacker.id,0,exactingMapIncrement(degree)-(options.priorExactingMap??0));
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
@@ -2210,7 +2212,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(attacker.id,0,1);
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
-      const refDC = 10 + getEffectiveSave(target, 'reflex',false);
+      const refDC = 10 + getEffectiveSave(target, 'reflex',false)+(activeStance(target,'Mountain Stance')?2:0);
       const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
       if (target.side === 'enemy') {
         recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
@@ -4146,8 +4148,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const skillMap = {
       demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation') - (noSharedLanguage ? 4 : 0), dc: 10 + getEffectiveSave(target, 'will',false), stat: 'will' as const, label: 'Demoralize' },
-      trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex',false), stat: 'reflex' as const, label: 'Trip' },
-      shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude',false), stat: 'fortitude' as const, label: 'Shove' },
+      trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex',false)+(activeStance(target,'Mountain Stance')?2:0), stat: 'reflex' as const, label: 'Trip' },
+      shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude',false)+(activeStance(target,'Mountain Stance')?2:0), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude',false), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex',false), stat: 'reflex' as const, label: 'Disarm' },
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
@@ -5022,7 +5024,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
             flourishUsed:false,
-             stanceChangedThisTurn:false,
+             stanceChangedThisTurn:false,backswingMissWeaponIds:[],
             finisherUsed:false,
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
