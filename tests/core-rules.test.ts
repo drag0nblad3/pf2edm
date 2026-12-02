@@ -86,3 +86,5 @@ assert.equal(stable.currentHp,0);
 assert.equal(resolveDyingRecovery(dying,'failure').defeated,true);
 const doomed = {...dying, conditions:[{name:'Dying',value:2},{name:'Doomed',value:1}]} as Combatant;
 assert.equal(resolveDyingRecovery(doomed,'failure').defeated,true);
+
+assert.equal(getConditionValue({...a,conditions:[{name:'Aided',value:-1}]},'Aided'),-1);
