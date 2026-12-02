@@ -121,6 +121,14 @@ export interface SpellEntry {
   ruleStatus: 'automated' | 'resolved' | 'custom';
 }
 
+/** One prepared spell slot: the spell placed in it at daily preparations, and whether it's been cast. */
+export interface PreparedSlot {
+  spellName: string | null;
+  expended: boolean;
+  /** Cleric Divine Font slot: holds only the font spell (heal or harm). */
+  font?: boolean;
+}
+
 export interface SpellcasterProfile {
   name: string;
   tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
@@ -130,7 +138,37 @@ export interface SpellcasterProfile {
   spellDC: number;
   slotsMax: Record<number, number>;
   slotsUsed: Record<number, number>;
+  /**
+   * Prepared casters: the spellbook / known list, or the spells they've prepared before.
+   * Spontaneous casters: the repertoire. Cantrips are included in both.
+   */
   spells: SpellEntry[];
+  /** Prepared casters only: the spell in each slot, keyed by slot rank. */
+  preparedSlots?: Record<number, PreparedSlot[]>;
+  /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
+  signatureSpells?: string[];
+  /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
+  preparedCantrips?: string[];
+  /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
+  fontSpell?: 'heal' | 'harm';
+  /** Number of Divine Font slots, included in slotsMax at the highest rank. */
+  fontSlots?: number;
+  /** Rank of the extra slot from the familiar's Spell Battery (included in slotsMax). */
+  batterySlotRank?: number;
+}
+
+/** Resources set at daily preparations that aren't spell slots. */
+export interface DailyResources {
+  /** The staff prepared today and its charges. */
+  staff?: { name: string; charges: number; maxCharges: number };
+  /** Alchemist versatile vials. */
+  vials?: { current: number; max: number };
+  /** Commander: tactics in the folio. */
+  folio?: string[];
+  /** Commander: tactics prepared today. */
+  preparedTactics?: string[];
+  /** Rest-clock day on which the familiar last used Familiar Focus. */
+  familiarFocusDay?: number;
 }
 
 export interface ImportedFeat {
@@ -143,6 +181,8 @@ export interface ImportedFeat {
   slot?: string;
   /** True when the feat was taken with a Free Archetype variant-rule slot. */
   isFreeArchetype?: boolean;
+  /** Set when the feat is a daily choice (e.g. Combat Flexibility); replaced at the next daily preparations. */
+  dailyChoice?: string;
   actions?: 1 | 2 | 3 | 'reaction' | 'free' | 'passive';
   summary: string;
   /** Full rules text from the bundled compendium, when known. */
@@ -247,6 +287,10 @@ export interface CompanionProfile {
   skills: Partial<Record<SkillKey, number>>;
   weapons: WeaponAttack[];
   specialAbilities?: string[];
+  /** Familiars: abilities chosen at today's daily preparations (familiar and master abilities). */
+  dailyAbilities?: string[];
+  /** Speed and vision before today's familiar abilities, and the HP that Tough currently adds. */
+  baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;
   portraitUrl?: string;
 }
@@ -319,6 +363,8 @@ export interface CharacterSheet {
   backgroundSummary: string;
   personalHooks: string;
   companions?: CompanionProfile[];
+  /** Staff, vials, tactics and other daily-preparation resources. */
+  daily?: DailyResources;
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
@@ -543,6 +589,7 @@ export interface Combatant {
   focusPointsMax?: number;
   focusPointsCurrent?: number;
   focusSpells?: SpellEntry[];
+  daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
   abilities?: EnemyAbility[];

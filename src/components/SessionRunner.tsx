@@ -14,6 +14,7 @@ import {
   Copy,
   Heart,
   MessageSquare,
+  Moon,
   Package,
   RotateCcw,
   Shield,
@@ -41,7 +42,23 @@ import {
   SkillKey,
   StoryChoiceRecord,
   StoryChoiceSpec,
+  SpellcasterProfile,
+  DailyResources,
 } from '../types/pf2e';
+import {
+  RestClock,
+  formatClock,
+  formatDuration,
+  logTreatWounds,
+  newRestClock,
+  nightlyRestHp,
+  takeDailyRest,
+  takeShortRest,
+  treatWoundsCooldown,
+} from '../lib/restTracking';
+import { refreshSlots, slotSummary } from '../lib/spellcasting';
+import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
+import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   degreeLabel,
   evaluateDegreeOfSuccess,
@@ -142,6 +159,17 @@ interface SessionRunnerProps {
     extras: SessionCompletionExtras
   ) => void;
   onExitToLodge: () => void;
+  /** Saves prepared spells and daily choices back to the roster. */
+  onUpdateCharacter?: (char: CharacterSheet) => void;
+}
+
+/** Fresh casters from the sheet, keeping slot usage and preparations saved for this session. */
+function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfile[]): SpellcasterProfile[] {
+  return fresh.map((sc, i) => {
+    const old = saved?.[i];
+    if (!old || old.name !== sc.name) return refreshSlots(sc);
+    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
+  });
 }
 
 const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
@@ -181,6 +209,9 @@ interface SavedSessionProgress {
   lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string }>;
   partyHp: Record<string, number>;
   partyFocus: Record<string, number>;
+  partyCasters?: Record<string, SpellcasterProfile[]>;
+  partyDaily?: Record<string, DailyResources>;
+  restClock?: RestClock;
   hotspotResults: Record<string, string>;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
@@ -323,6 +354,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   onUpdateExplorationActivity,
   onCompleteSession,
   onExitToLodge,
+  onUpdateCharacter,
 }) => {
   const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
@@ -363,6 +395,19 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax]));
     return savedProgress?.partyFocus ? { ...defaults, ...savedProgress.partyFocus } : defaults;
   });
+  // Spell slots & prepared spells for this session (spent slots stay spent until a daily rest)
+  const [partyCasters, setPartyCasters] = useState<Record<string, SpellcasterProfile[]>>(() =>
+    Object.fromEntries(party.map((p) => [p.id, reconcileCasters(p.spellcasters, savedProgress?.partyCasters?.[p.id])]))
+  );
+  // Staff charges, versatile vials, prepared tactics, Familiar Focus (reset at daily preparations)
+  const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
+    Object.fromEntries(party.map((p) => [p.id, ensureDailyResources({ ...p, daily: savedProgress?.partyDaily?.[p.id] ?? p.daily })]))
+  );
+  // In-game time since the session began (a session starts after daily preparations)
+  const [restClock, setRestClock] = useState<RestClock>(() => savedProgress?.restClock ?? newRestClock());
+  const [dailyPrep, setDailyPrep] = useState<{ summary: string[] } | null>(null);
+  const [confirmDailyRest, setConfirmDailyRest] = useState(false);
+  const [fullHealOnRest, setFullHealOnRest] = useState(false);
   const [showRecoveryBar, setShowRecoveryBar] = useState(false);
   const [recoveryLog, setRecoveryLog] = useState<string[]>([]);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -500,6 +545,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         lootFound,
         partyHp,
         partyFocus,
+        partyCasters,
+        partyDaily,
+        restClock,
         hotspotResults,
         convTurnId,
         convTranscript,
@@ -533,6 +581,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     lootFound,
     partyHp,
     partyFocus,
+    partyCasters,
+    partyDaily,
+    restClock,
     hotspotResults,
     convTurnId,
     convTranscript,
@@ -562,6 +613,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setLootFound([]);
     setPartyHp(Object.fromEntries(party.map((p) => [p.id, p.maxHp])));
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+    setPartyCasters(Object.fromEntries(party.map((p) => [p.id, p.spellcasters.map(refreshSlots)])));
+    setRestClock(newRestClock());
+    setDailyPrep(null);
     setHotspotResults({});
     setDiscoveredMarkerIds([]);
     setXpLedger([]);
@@ -791,6 +845,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+    if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const mod = medic.skills?.medicine?.modifier ?? 0;
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, 15);
@@ -804,16 +859,109 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       [patient.id]: Math.max(1, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
     }));
     playSfx(heal > 0 ? 'heal' : 'miss');
-    setRecoveryLog((prev) => [
-      `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC 15 → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP.`,
-      ...prev.slice(0, 12),
-    ]);
+    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC 15 → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP. ${patient.name} can't be treated again for 1 hour.`;
+    // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
+    setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
+    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
-  const handleRefocusAll = () => {
-    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+  /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point); shields get repaired. */
+  const handleShortRest = () => {
+    const gained: string[] = [];
+    setPartyFocus((prev) => {
+      const next = { ...prev };
+      for (const p of party) {
+        const cur = prev[p.id] ?? p.focusPointsMax;
+        if (p.focusPointsMax > 0 && cur < p.focusPointsMax) {
+          next[p.id] = cur + 1;
+          gained.push(p.name);
+        }
+      }
+      return next;
+    });
+    const vialers = party.filter((p) => {
+      const v = partyDaily[p.id]?.vials;
+      return v && v.current < v.max;
+    });
+    if (vialers.length) {
+      setPartyDaily((prev) => {
+        const next = { ...prev };
+        for (const p of vialers) next[p.id] = regainVials(prev[p.id]) ?? prev[p.id];
+        return next;
+      });
+    }
     playSfx('heal');
-    setRecoveryLog((prev) => ['10-Minute Rest: Casters Refocused (+1 Focus Point) & Shields Repaired.', ...prev.slice(0, 12)]);
+    const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}${
+      vialers.length ? `${vialers.map((p) => p.name).join(', ')} gather 2 versatile vials. ` : ''
+    }Shields repaired.`;
+    setRestClock((c) => takeShortRest(c, line));
+    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+  };
+
+  /** Familiar Focus: once per day the familiar restores 1 Focus Point. */
+  const handleFamiliarFocus = (pc: CharacterSheet) => {
+    if (!familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day)) return;
+    setPartyFocus((prev) => ({ ...prev, [pc.id]: Math.min(pc.focusPointsMax, (prev[pc.id] ?? pc.focusPointsMax) + 1) }));
+    setPartyDaily((prev) => ({ ...prev, [pc.id]: { ...prev[pc.id], familiarFocusDay: restClock.day } }));
+    const line = `${pc.name}'s familiar uses Familiar Focus: +1 Focus Point.`;
+    setRestClock((c) => ({ ...c, log: [{ at: c.totalMinutes, day: c.day, kind: 'note' as const, text: line }, ...c.log].slice(0, 40) }));
+    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+  };
+
+  /** Rest for the night (8 hours) and make daily preparations. */
+  const handleDailyRest = () => {
+    const summary: string[] = [];
+    setPartyHp((prev) => {
+      const next = { ...prev };
+      for (const p of party) {
+        const cur = prev[p.id] ?? p.maxHp;
+        const gain = fullHealOnRest ? p.maxHp - cur : Math.min(p.maxHp - cur, nightlyRestHp(p));
+        next[p.id] = cur + Math.max(0, gain);
+        if (gain > 0) summary.push(`${p.name} regains ${gain} HP (${next[p.id]}/${p.maxHp}).`);
+      }
+      return next;
+    });
+    setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
+    setPartyCasters((prev) =>
+      Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
+    );
+    setPartyDaily((prev) => Object.fromEntries(party.map((p) => [p.id, refreshDailyResources({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters }, prev[p.id])])));
+    if (party.some((p) => partyDaily[p.id]?.vials)) summary.push('Versatile vials refilled.');
+    if (party.some((p) => partyDaily[p.id]?.staff)) summary.push('Prepared staves recharged.');
+    if (party.some((p) => p.focusPointsMax > 0)) summary.push('Focus Points refilled.');
+    if (party.some((p) => p.spellcasters.length > 0)) summary.push('All spell slots restored.');
+    const nextDay = restClock.day + 1;
+    setRestClock((c) => takeDailyRest(c, `The party rests 8 hours. Day ${nextDay} begins with daily preparations.`));
+    setRecoveryLog((prev) => [`Night's rest: Day ${nextDay} begins.`, ...prev.slice(0, 12)]);
+    setConfirmDailyRest(false);
+    playSfx('heal');
+    setDailyPrep({ summary: [`Day ${nextDay} begins.`, ...summary] });
+  };
+
+  const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
+    setPartyCasters((prev) => {
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
+      return next;
+    });
+    setPartyDaily((prev) => {
+      const next = { ...prev };
+      for (const [id, patch] of Object.entries(patches)) if (patch.daily) next[id] = patch.daily;
+      return next;
+    });
+    for (const [id, patch] of Object.entries(patches)) {
+      const pc = party.find((p) => p.id === id);
+      if (!pc || !onUpdateCharacter) continue;
+      // Save the preparations (not today's spent slots) so they carry into future days and sessions.
+      onUpdateCharacter({
+        ...pc,
+        spellcasters: patch.spellcasters.map(refreshSlots),
+        feats: patch.feats,
+        companions: patch.companions ?? pc.companions,
+        daily: patch.daily ?? pc.daily,
+      });
+    }
+    setDailyPrep(null);
   };
 
   // ---------- Exploration Node Handlers ----------
@@ -1174,7 +1322,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               className="inline-flex items-center gap-1 px-2 py-1 min-h-[28px] rounded bg-[#1A1F2B] border border-white/15 text-[#62C38E] text-[11px] whitespace-nowrap cursor-pointer"
             >
               <Heart className="w-3 h-3 shrink-0" />
-              <span className="hidden sm:inline">10-Min Recovery</span>
+              <span className="hidden sm:inline">Rest · Day {restClock.day}</span>
               <span className="sm:hidden">Rest</span>
             </button>
           )}
@@ -1391,25 +1539,67 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         </section>
       )}
 
-      {/* 10-Minute Between-Combat Recovery & Loot Drawer */}
+      {dailyPrep && (
+        <DailyPreparationsPanel
+          characters={party.map((p) => ({ ...p, spellcasters: partyCasters[p.id] ?? p.spellcasters, daily: partyDaily[p.id] }))}
+          mode="daily"
+          restSummary={dailyPrep.summary}
+          onSave={handleSaveDailyPrep}
+          onClose={() => setDailyPrep(null)}
+        />
+      )}
+
+      {/* Rests (10-minute and nightly) & Loot Drawer */}
       {showRecoveryBar && (
         <section className="rounded-xl bg-[#1A1F2B] border border-[#62C38E]/40 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="font-display text-sm font-bold text-[#62C38E]">
-                10-Minute Exploration Recovery &amp; Loot Assignment
-              </h3>
+              <h3 className="font-display text-sm font-bold text-[#62C38E]">Rest, Recovery &amp; Loot</h3>
               <p className="text-xs text-[#9CA3AF]">
-                Roll Medicine Treat Wounds (DC 15), Refocus spellcasters, or assign recovered items before your next encounter.
+                Take 10-minute rests (Refocus, repair shields, Treat Wounds DC 15), or rest for the night to recover and make
+                daily preparations.
+              </p>
+              <p className="text-[11px] text-[#9DB4FF] mt-1 inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {formatClock(restClock)}
+                {restClock.shortRestsToday > 0 && ` · ${restClock.shortRestsToday} short rest${restClock.shortRestsToday === 1 ? '' : 's'} today`}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleRefocusAll}
-              className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E]"
-            >
-              Refocus &amp; Repair Shields (10 min)
-            </button>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={handleShortRest}
+                className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E]"
+              >
+                10-minute rest (Refocus +1, repair)
+              </button>
+              {confirmDailyRest ? (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
+                  <label className="inline-flex items-center gap-1 text-[11px] text-[#B4BAC6]">
+                    <input type="checkbox" checked={fullHealOnRest} onChange={(e) => setFullHealOnRest(e.target.checked)} />
+                    Full HP (house rule)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleDailyRest}
+                    className="px-2.5 py-1.5 min-h-[32px] rounded bg-[#7C8CF0] text-[#11141B] text-[11px] font-semibold"
+                  >
+                    Rest 8 hours
+                  </button>
+                  <button type="button" onClick={() => setConfirmDailyRest(false)} className="px-2 py-1.5 text-[11px] text-[#9CA3AF]">
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDailyRest(true)}
+                  className="inline-flex items-center gap-1 px-3 py-2 min-h-[38px] rounded-md bg-[#7C8CF0]/15 border border-[#7C8CF0]/40 text-xs font-semibold text-[#9DB4FF]"
+                  title="8 hours of rest: regain Con mod × level HP, refill Focus Points and spell slots, then daily preparations"
+                >
+                  <Moon className="w-3.5 h-3.5" /> Rest for the night
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -1418,6 +1608,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               const bestMedic = [...party].sort(
                 (a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0)
               )[0];
+              const cooldown = treatWoundsCooldown(restClock, pc.id);
+              const casters = (partyCasters[pc.id] ?? pc.spellcasters).filter((sc) => sc.castingType !== 'innate');
               return (
                 <div
                   key={pc.id}
@@ -1430,22 +1622,75 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       {hp}/{pc.maxHp}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#9CA3AF]">
-                    Focus: {partyFocus[pc.id] ?? pc.focusPointsMax}/{pc.focusPointsMax}
-                  </div>
+                  {pc.focusPointsMax > 0 && (
+                    <div className="text-[11px] text-[#9CA3AF]">
+                      Focus: {partyFocus[pc.id] ?? pc.focusPointsMax}/{pc.focusPointsMax}
+                    </div>
+                  )}
+                  {partyDaily[pc.id]?.staff && (
+                    <div className="text-[10px] text-[#9CA3AF]">
+                      {partyDaily[pc.id].staff!.name}: {partyDaily[pc.id].staff!.charges}/{partyDaily[pc.id].staff!.maxCharges} charges
+                    </div>
+                  )}
+                  {partyDaily[pc.id]?.vials && (
+                    <div className="text-[10px] text-[#9CA3AF]">
+                      Vials: {partyDaily[pc.id].vials!.current}/{partyDaily[pc.id].vials!.max}
+                    </div>
+                  )}
+                  {familiarFocusAvailable(pc, partyDaily[pc.id], restClock.day) &&
+                    (partyFocus[pc.id] ?? pc.focusPointsMax) < pc.focusPointsMax && (
+                      <button
+                        type="button"
+                        onClick={() => handleFamiliarFocus(pc)}
+                        className="w-full py-1.5 min-h-[34px] rounded bg-[#7C8CF0]/15 text-[#9DB4FF] font-medium cursor-pointer"
+                        title="Once per day, the familiar uses 2 actions to restore 1 Focus Point"
+                      >
+                        Familiar Focus (+1 Focus Point)
+                      </button>
+                    )}
+                  {casters.map((sc, i) => {
+                    const slots = slotSummary(sc);
+                    if (slots.length === 0) return null;
+                    return (
+                      <div key={i} className="text-[10px] text-[#9CA3AF] flex flex-wrap gap-x-1.5">
+                        <span>{sc.castingType === 'prepared' ? 'Prepared' : 'Slots'}:</span>
+                        {slots.map((r) => (
+                          <span key={r.rank} className={`tabular-nums ${r.free === 0 ? 'text-[#6B7280] line-through' : ''}`}>
+                            R{r.rank} {r.free}/{r.max}
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })}
                   {hp < pc.maxHp && bestMedic && (
                     <button
                       type="button"
+                      disabled={cooldown > 0}
                       onClick={() => handleTreatWounds(bestMedic, pc)}
-                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer"
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Treat ({bestMedic.name} {formatMod(bestMedic.skills?.medicine?.modifier ?? 0)})
+                      {cooldown > 0
+                        ? `Treated · again in ${formatDuration(cooldown)}`
+                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
                     </button>
                   )}
                 </div>
               );
             })}
           </div>
+
+          {restClock.log.length > 0 && (
+            <details className="text-[11px] text-[#9CA3AF]">
+              <summary className="cursor-pointer text-[#B4BAC6]">Rest log ({restClock.log.length})</summary>
+              <ul className="mt-1 space-y-0.5">
+                {restClock.log.map((e, i) => (
+                  <li key={i}>
+                    <span className="tabular-nums text-[#6B7280]">Day {e.day}, +{formatDuration(e.at)}:</span> {e.text}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
 
           {lootFound.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-white/10">
@@ -2359,6 +2604,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 ...p,
                 currentHp: partyHp[p.id] ?? p.maxHp,
                 focusPointsCurrent: partyFocus[p.id] ?? p.focusPointsMax,
+                spellcasters: partyCasters[p.id] ?? p.spellcasters,
+                daily: partyDaily[p.id],
                 consumables: combinedConsumables,
               };
             })}
@@ -2366,6 +2613,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             subtierTemplate={subtierTemplate}
             onComplete={(payload: CombatCompletionPayload) => {
               setPartyHp((prev) => ({ ...prev, ...payload.survivingHp }));
+              if (payload.spellcastersByPc) setPartyCasters((prev) => ({ ...prev, ...payload.spellcastersByPc }));
+              if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
+              if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);
               }

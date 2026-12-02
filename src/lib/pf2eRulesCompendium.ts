@@ -7,6 +7,9 @@
  */
 import featsData from '../data/compendium/feats.json';
 import spellsData from '../data/compendium/spells.json';
+import familiarData from '../data/compendium/familiar-abilities.json';
+import stavesData from '../data/compendium/staves.json';
+import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry } from '../types/pf2e';
 
 export interface CompendiumFeat {
@@ -31,6 +34,7 @@ export interface CompendiumSpell {
   a: string; // casting time: '1' | '2' | '3' | 'reaction' | 'free' | '1 to 3' | '10 minutes' ...
   tr: string[]; // traditions
   t: string[]; // traits
+  ra?: string; // rarity when not common
   fo?: number; // focus spell
   rng?: string;
   ar?: { t: string; v: number };
@@ -102,6 +106,64 @@ export function getCompendiumStats() {
 /** All compendium feats, for builder pickers. */
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean): CompendiumFeat[] {
   const all = Object.values(FEATS);
+  return filter ? all.filter(filter) : all;
+}
+
+export interface CompendiumFamiliarAbility {
+  n: string;
+  m?: number; // 1 = master ability
+  ra?: string;
+  d: string;
+  src: string;
+  rm: number;
+}
+
+/** General familiar and master abilities (familiar-specific ones are left out). */
+export function listFamiliarAbilities(): CompendiumFamiliarAbility[] {
+  return Object.values(familiarData as unknown as Record<string, CompendiumFamiliarAbility>).sort((a, b) =>
+    a.n.localeCompare(b.n)
+  );
+}
+
+export interface CompendiumStaff {
+  n: string;
+  l: number;
+  ra?: string;
+  /** Spells by rank (0 = cantrip). */
+  sp: Array<{ n: string; r: number }>;
+  src: string;
+  rm: number;
+}
+
+export function listStaves(): CompendiumStaff[] {
+  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+}
+
+export function lookupStaff(name: string): CompendiumStaff | undefined {
+  return (stavesData as unknown as Record<string, CompendiumStaff>)[name.trim().toLowerCase()];
+}
+
+export interface CompendiumTactic {
+  n: string;
+  /** '1' | '2' | '3' | 'r' | 'f' | 'p' */
+  a: string;
+  t: string[];
+  d: string;
+  src: string;
+  rm: number;
+}
+
+export function listTactics(): CompendiumTactic[] {
+  return Object.values(tacticsData as unknown as Record<string, CompendiumTactic>).sort((a, b) => a.n.localeCompare(b.n));
+}
+
+export function lookupTactic(name: string): CompendiumTactic | undefined {
+  return (tacticsData as unknown as Record<string, CompendiumTactic>)[name.trim().toLowerCase()];
+}
+
+/** All compendium spells, for spell browsers. */
+export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean): CompendiumSpell[] {
+  const all = Object.values(SPELLS);
   return filter ? all.filter(filter) : all;
 }
 

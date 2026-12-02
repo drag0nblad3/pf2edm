@@ -5,10 +5,10 @@
  *
  * Usage:
  *   git clone --depth 1 --filter=blob:none --sparse https://github.com/foundryvtt/pf2e foundry-pf2e
- *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells)
+ *   (cd foundry-pf2e && git sparse-checkout set packs/pf2e/feats packs/pf2e/spells packs/pf2e/familiar-abilities packs/pf2e/equipment packs/pf2e/actions)
  *   node scripts/build-pf2e-compendium.mjs foundry-pf2e/packs/pf2e [--max-feat-level 6] [--max-spell-rank 3]
  *
- * Output: src/data/compendium/feats.json and src/data/compendium/spells.json
+ * Output: src/data/compendium/feats.json, spells.json, familiar-abilities.json, staves.json and tactics.json
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -158,6 +158,7 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
     a: s.time?.value || '2',
     tr: s.traits?.traditions ?? [],
     t: traits,
+    ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
     ...(isFocus ? { fo: 1 } : {}),
     ...(s.range?.value ? { rng: s.range.value } : {}),
     ...(s.area?.type ? { ar: { t: s.area.type, v: s.area.value } } : {}),
@@ -180,6 +181,85 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'feats.json'), JSON.stringify(feats));
 fs.writeFileSync(path.join(outDir, 'spells.json'), JSON.stringify(spells));
+// ---------- Familiar abilities (general ones; familiar-specific folders are skipped) ----------
+const MASTER_ABILITIES = new Set(['cantrip connection', 'extra reagents', 'familiar focus', 'innate surge', 'lifelink', 'spell battery', 'spell delivery']);
+const famDir = path.join(packsDir, 'familiar-abilities');
+if (fs.existsSync(famDir)) {
+  const fam = {};
+  for (const file of walk(famDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (d.type !== 'action' || d.folder) continue;
+    const s = d.system;
+    const key = d.name.trim().toLowerCase();
+    fam[key] = preferEntry(fam[key], {
+      n: d.name,
+      ...(MASTER_ABILITIES.has(key) ? { m: 1 } : {}),
+      ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
+      d: cleanText(s.description?.value),
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'familiar-abilities.json'), JSON.stringify(fam));
+  console.log(`familiar abilities: ${Object.keys(fam).length}`);
+}
+
+// ---------- Staves (magic staves with a spell list) ----------
+const equipDir = path.join(packsDir, 'equipment');
+if (fs.existsSync(equipDir)) {
+  const RANKS = { cantrip: 0, '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, '5th': 5, '6th': 6, '7th': 7, '8th': 8, '9th': 9, '10th': 10 };
+  const staves = {};
+  for (const file of walk(equipDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const s = d.system;
+    if (!(s.traits?.value ?? []).includes('staff')) continue;
+    const html = String(s.description?.value ?? '');
+    const spells = [];
+    for (const li of html.matchAll(/<li>\s*<strong>([^<]+)<\/strong>([\s\S]*?)<\/li>/g)) {
+      const rank = RANKS[li[1].trim().toLowerCase()];
+      if (rank === undefined) continue;
+      for (const m of li[2].matchAll(/@UUID\[Compendium\.pf2e\.spells-srd\.Item\.([^\]]+)\](?:\{([^}]*)\})?/g)) {
+        spells.push({ n: m[1], r: rank });
+      }
+    }
+    if (!spells.length) continue;
+    const key = d.name.trim().toLowerCase();
+    staves[key] = preferEntry(staves[key], {
+      n: d.name,
+      l: s.level?.value ?? 0,
+      ...(s.traits?.rarity && s.traits.rarity !== 'common' ? { ra: s.traits.rarity } : {}),
+      sp: spells,
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'staves.json'), JSON.stringify(staves));
+  console.log(`staves: ${Object.keys(staves).length}`);
+}
+
+// ---------- Commander tactics ----------
+const actionsDir = path.join(packsDir, 'actions');
+if (fs.existsSync(actionsDir)) {
+  const tactics = {};
+  for (const file of walk(actionsDir)) {
+    const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const s = d.system;
+    const traits = s.traits?.value ?? [];
+    if (!traits.includes('tactic')) continue;
+    const key = d.name.trim().toLowerCase();
+    tactics[key] = preferEntry(tactics[key], {
+      n: d.name,
+      a: actionCode(s.actionType?.value, s.actions?.value),
+      t: traits.filter((t) => t !== 'tactic' && t !== 'commander'),
+      d: cleanText(s.description?.value),
+      src: s.publication?.title ?? '',
+      rm: s.publication?.remaster ? 1 : 0,
+    });
+  }
+  fs.writeFileSync(path.join(outDir, 'tactics.json'), JSON.stringify(tactics));
+  console.log(`tactics: ${Object.keys(tactics).length}`);
+}
+
 const size = (f) => (fs.statSync(path.join(outDir, f)).size / 1024).toFixed(0);
 console.log(`feats: ${Object.keys(feats).length} (level <= ${MAX_FEAT_LEVEL}), ${size('feats.json')} KB`);
 console.log(`spells: ${Object.keys(spells).length} (rank <= ${MAX_SPELL_RANK} + cantrips/focus), ${size('spells.json')} KB`);

@@ -39,6 +39,8 @@ import {
   RecallQuestionKey,
   SaveKey,
   SpellEntry,
+  SpellcasterProfile,
+  DailyResources,
   WeaponAttack,
 } from '../types/pf2e';
 import {
@@ -98,6 +100,11 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
+import { spendStaffCharges, spendVial } from '../lib/dailyResources';
+import { lookupTactic } from '../lib/pf2eRulesCompendium';
+import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
+import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import { RecallKnowledgeModal } from './RecallKnowledgeModal';
@@ -361,6 +368,12 @@ export interface CombatCompletionPayload {
   consumablesUsedByPc: Record<string, string[]>;
   adjudicationNotes: string[];
   summary: string;
+  /** Spell slots and prepared spells after the fight, so spent slots stay spent until daily preparations. */
+  spellcastersByPc?: Record<string, SpellcasterProfile[]>;
+  /** Focus Points left after the fight. */
+  focusByPc?: Record<string, number>;
+  /** Staff charges, vials and other daily resources left after the fight. */
+  dailyByPc?: Record<string, DailyResources>;
 }
 
 interface TacticalCombatBoardProps {
@@ -462,6 +475,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
   const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
   const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
+  /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
+  const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
+  const castChoiceRef = useRef<{ option: CastOption; rank: number } | null>(null);
+  const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
+  const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
 
   const bannerTimerRef = useRef<number | null>(null);
@@ -2081,16 +2099,28 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spell Casting Entry Point: enters interactive target selection on the Flip-Mat
    * for targeted / AoE / Darkness / Summon / Single-Ally spells, or casts immediately for Self/Emanation/Light.
    */
-  const initiateSpellCast = (spell: SpellEntry, actionOverride?: 1 | 2 | 3) => {
+  const initiateSpellCast = (
+    spellOrOption: SpellEntry | CastOption,
+    actionOverride?: 1 | 2 | 3,
+    slotRank?: number
+  ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
+    const option: CastOption | null = 'kind' in spellOrOption && 'spell' in spellOrOption ? spellOrOption : null;
+    const rank = slotRank ?? option?.defaultRank ?? undefined;
+    const spell: SpellEntry = option
+      ? rank !== undefined && rank !== option.spell.rank
+        ? heightenSpell(option.spell, rank)
+        : option.spell
+      : (spellOrOption as SpellEntry);
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (activeActionsRemaining < cost) return;
 
-    const sc = activeCombatant.spellcasters?.[0];
     if (spell.isFocus && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
-    if (!spell.isFocus && !spell.isCantrip && !spell.isInnate && sc) {
-      if ((sc.slotsUsed[spell.rank] ?? 0) >= (sc.slotsMax[spell.rank] ?? 0)) return;
+    if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
+      const choice = option.ranks.find((r) => r.rank === rank);
+      if (!choice || choice.free <= 0) return;
     }
+    castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
 
     const lower = spell.name.toLowerCase();
     const isImmediateNoTarget =
@@ -2149,7 +2179,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const sc = activeCombatant.spellcasters?.[0];
+    const castChoice = castChoiceRef.current;
+    const sc =
+      (castChoice && castChoice.option.casterIndex >= 0
+        ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
+        : undefined) ?? activeCombatant.spellcasters?.[0];
     const spellDC = sc?.spellDC ?? 10 + activeCombatant.level + 6;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
@@ -2234,7 +2268,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             : c
         )
       );
-    } else if (!spell.isCantrip && !spell.isInnate && sc) {
+    } else if (castChoice && (castChoice.option.kind === 'prepared' || castChoice.option.kind === 'spontaneous')) {
+      const choice = castChoice.option.ranks.find((r) => r.rank === castChoice.rank);
+      if (!choice || choice.free <= 0) return;
+      setCombatants((prev) =>
+        prev.map((c) =>
+          c.id === activeCombatant.id
+            ? { ...c, spellcasters: expendSlot(c.spellcasters ?? [], castChoice.option, castChoice.rank) }
+            : c
+        )
+      );
+    } else if (castChoice && castChoice.option.kind === 'staff') {
+      const cost = castChoice.option.staffCost ?? 0;
+      if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
+      setCombatants((prev) =>
+        prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendStaffCharges(c.daily, cost) } : c))
+      );
+    } else if (!castChoice && !spell.isCantrip && !spell.isInnate && sc) {
       const used = sc.slotsUsed[spell.rank] ?? 0;
       const max = sc.slotsMax[spell.rank] ?? 0;
       if (used >= max) return;
@@ -2251,6 +2301,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         )
       );
     }
+    castChoiceRef.current = null;
 
     spendActions(activeCombatant.id, cost);
     setReachSpellActive(false);
@@ -4817,12 +4868,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const handleFinishEncounter = () => {
     const survivingHp: Record<string, number> = {};
+    const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
+    const focusByPc: Record<string, number> = {};
+    const dailyByPc: Record<string, DailyResources> = {};
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
+        if (c.spellcasters) spellcastersByPc[c.sourceCharacterId] = c.spellcasters;
+        if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
+        if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
       }
     }
     onComplete({
+      spellcastersByPc,
+      focusByPc,
+      dailyByPc,
       victory: battleOutcome === 'victory',
       rounds: round,
       survivingHp,
@@ -4923,12 +4983,57 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }, 45);
   };
 
-  const pcSpells = activeCombatant
-    ? [...(activeCombatant.spellcasters?.flatMap((s) => s.spells) ?? []), ...(activeCombatant.focusSpells ?? [])]
-    : [];
+  const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const activeFeats = (activeCombatant?.feats ?? []).filter(
     (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey)
   );
+  const pinKey = activeCombatant?.sourceCharacterId ?? activeCombatant?.name ?? '';
+  const pinnedSet = new Set(pinnedActions[pinKey] ?? []);
+  const togglePin = (name: string) => {
+    setPinnedActions((prev) => {
+      const list = prev[pinKey] ?? [];
+      const next = { ...prev, [pinKey]: list.includes(name) ? list.filter((n) => n !== name) : [...list, name] };
+      savePinnedActions(next);
+      return next;
+    });
+  };
+  const actionCostOf = (a: unknown) => (typeof a === 'number' ? a : a === 'reaction' || a === 'free' ? 0 : 2);
+  const visibleFeats = activeFeats
+    .filter((f) =>
+      matchesActionQuery(
+        {
+          name: f.name,
+          actions: f.customRule?.actions ?? f.actions,
+          text: `${f.summary} ${f.rulesText ?? ''}`,
+          traits: f.traits,
+          usable: activeActionsRemaining >= actionCostOf(f.customRule?.actions ?? f.actions),
+        },
+        actionQuery
+      )
+    )
+    .sort((a, b) => Number(pinnedSet.has(`feat:${b.name}`)) - Number(pinnedSet.has(`feat:${a.name}`)));
+  const castRankKey = (o: CastOption) => (o.kind === 'cantrip' ? 0 : o.kind === 'focus' ? -1 : o.defaultRank ?? o.spell.rank);
+  const spellRanksPresent = Array.from(new Set(castOptions.map(castRankKey))).sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b));
+  const visibleCasts = castOptions
+    .filter((o) =>
+      matchesActionQuery(
+        {
+          name: o.spell.name,
+          actions: o.spell.actions,
+          text: o.spell.description,
+          usable: o.usable && activeActionsRemaining >= (typeof o.spell.actions === 'number' ? o.spell.actions : 1),
+          rank: castRankKey(o),
+        },
+        actionQuery
+      )
+    )
+    .sort(
+      (a, b) =>
+        Number(pinnedSet.has(`spell:${b.spell.name}`)) - Number(pinnedSet.has(`spell:${a.spell.name}`)) ||
+        Number(b.usable) - Number(a.usable) ||
+        castRankKey(b) - castRankKey(a) ||
+        a.spell.name.localeCompare(b.spell.name)
+    );
 
   const cycleMapLayerMode = () => {
     setMapLayerMode((prev) =>
@@ -6255,25 +6360,106 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Class Feats */}
                         {actionTab === 'feats' && (
                           <div className="space-y-1.5">
+                            {activeCombatant.daily?.vials && (
+                              <div className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs">
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-semibold text-[#F3F4F6]">
+                                    Versatile vials{' '}
+                                    <span className="font-mono text-[#62C38E]">
+                                      {activeCombatant.daily.vials.current}/{activeCombatant.daily.vials.max}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-[#9CA3AF]">Quick Alchemy (1◆) spends a vial to make an alchemical item or quick vial.</div>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={activeActionsRemaining < 1 || activeCombatant.daily.vials.current <= 0}
+                                  onClick={() => {
+                                    spendActions(activeCombatant.id, 1);
+                                    setCombatants((prev) =>
+                                      prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendVial(c.daily) } : c))
+                                    );
+                                    pushLog({
+                                      actorName: activeCombatant.name,
+                                      side: 'pc',
+                                      action: 'Quick Alchemy (1◆)',
+                                      detail: `Spent a versatile vial (${(activeCombatant.daily?.vials?.current ?? 1) - 1} left). Use the bomb or item it made with Adjudicate.`,
+                                    });
+                                  }}
+                                  className="px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold bg-[#62C38E]/20 text-[#62C38E] hover:bg-[#62C38E] hover:text-[#11141B] disabled:opacity-35 cursor-pointer"
+                                >
+                                  Quick Alchemy
+                                </button>
+                              </div>
+                            )}
+                            {(activeCombatant.daily?.preparedTactics ?? []).map((name) => {
+                              const tactic = lookupTactic(name);
+                              const cost = tactic && /^[123]$/.test(tactic.a) ? Number(tactic.a) : tactic?.a === 'f' ? 0 : 1;
+                              return (
+                                <div key={`tactic-${name}`} className="flex items-stretch gap-1">
+                                  <button
+                                    type="button"
+                                    {...longPressProps(() => ({
+                                      title: name,
+                                      subtitle: `Tactic${tactic?.t.length ? ` · ${tactic.t.join(', ')}` : ''}`,
+                                      badge: tactic ? (tactic.a === 'f' ? 'Free' : tactic.a === 'r' ? 'Reaction' : `${tactic.a}◆`) : undefined,
+                                      accent: 'blue',
+                                      sections: [{ heading: 'Rules', body: tactic?.d ?? 'Prepared tactic.' }],
+                                    }))}
+                                    disabled={activeActionsRemaining < cost}
+                                    onClick={() => {
+                                      if (cost > 0) spendActions(activeCombatant.id, cost);
+                                      pushLog({
+                                        actorName: activeCombatant.name,
+                                        side: 'pc',
+                                        action: `${name}${cost ? ` (${cost}◆)` : ''}`,
+                                        detail: `Tactic signalled. ${(tactic?.d ?? '').slice(0, 220)}`,
+                                      });
+                                    }}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-[#7C8CF0]/35 text-xs cursor-pointer disabled:opacity-40"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-[#F3F4F6] truncate">{name}</span>
+                                      <span className="font-mono text-[#9DB4FF] shrink-0">{tactic?.a ?? ''} · tactic</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{tactic?.d ?? ''}</div>
+                                  </button>
+                                </div>
+                              );
+                            })}
+                            {activeFeats.length > 5 && (
+                              <CombatActionFilter
+                                query={actionQuery}
+                                onChange={setActionQuery}
+                                actionKeys={['1', '2', '3', 'f']}
+                                shown={visibleFeats.length}
+                                total={activeFeats.length}
+                                placeholder="Search feats & abilities"
+                              />
+                            )}
                             {activeFeats.length === 0 ? (
-                              <p className="text-xs text-[#9CA3AF]">
+                              activeCombatant.daily?.vials || activeCombatant.daily?.preparedTactics?.length ? null : <p className="text-xs text-[#9CA3AF]">
                                 No active combat feats bound yet. Hold any action to inspect or use Adjudicate (gavel icon).
                               </p>
+                            ) : visibleFeats.length === 0 ? (
+                              <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              activeFeats.map((ft) => (
-                                <button
-                                  key={ft.id}
-                                  type="button"
-                                  {...longPressProps(() => buildFeatInspect(ft))}
-                                  onClick={() => handleClassFeat(ft)}
-                                  className="w-full text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 text-xs cursor-pointer"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
-                                    <span className="font-mono text-[#E5B85C] shrink-0">{ft.actions}</span>
-                                  </div>
-                                  <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>
-                                </button>
+                              visibleFeats.map((ft) => (
+                                <div key={ft.id} className="flex items-stretch gap-1">
+                                  <button
+                                    type="button"
+                                    {...longPressProps(() => buildFeatInspect(ft))}
+                                    onClick={() => handleClassFeat(ft)}
+                                    className="flex-1 min-w-0 text-left px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 border border-white/10 text-xs cursor-pointer"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
+                                      <span className="font-mono text-[#E5B85C] shrink-0">{ft.actions}</span>
+                                    </div>
+                                    <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>
+                                  </button>
+                                  <PinButton pinned={pinnedSet.has(`feat:${ft.name}`)} onToggle={() => togglePin(`feat:${ft.name}`)} />
+                                </div>
                               ))
                             )}
                           </div>
@@ -6282,37 +6468,108 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Spells & Focus (Compact 1-row cards; hold any spell for full description!) */}
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
-                            {pcSpells.length === 0 ? (
+                            {castOptions.length > 5 && (
+                              <CombatActionFilter
+                                query={actionQuery}
+                                onChange={setActionQuery}
+                                actionKeys={['1', '2', '3', 'r', 'v']}
+                                ranks={spellRanksPresent}
+                                shown={visibleCasts.length}
+                                total={castOptions.length}
+                                placeholder="Search spells"
+                              />
+                            )}
+                            {(activeCombatant.spellcasters ?? []).some((sc) => sc.castingType !== 'innate' && Object.keys(sc.slotsMax ?? {}).length > 0) && (
+                              <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-[#9CA3AF]">
+                                {(activeCombatant.spellcasters ?? []).map((sc, i) =>
+                                  sc.castingType === 'innate' ? null : (
+                                    <span key={i} className="inline-flex items-center gap-1">
+                                      <span className="text-[#B4BAC6]">{sc.castingType === 'prepared' ? 'Prepared' : 'Spontaneous'}:</span>
+                                      {slotSummary(sc).map((r) => (
+                                        <span key={r.rank} className={`tabular-nums ${r.free === 0 ? 'text-[#6B7280] line-through' : ''}`}>
+                                          R{r.rank} {r.free}/{r.max}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  )
+                                )}
+                                {(activeCombatant.focusPointsMax ?? 0) > 0 && (
+                                  <span className="tabular-nums">Focus {activeCombatant.focusPointsCurrent ?? 0}/{activeCombatant.focusPointsMax}</span>
+                                )}
+                                {activeCombatant.daily?.staff && (
+                                  <span className="tabular-nums">
+                                    {activeCombatant.daily.staff.name}: {activeCombatant.daily.staff.charges}/{activeCombatant.daily.staff.maxCharges} charges
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {castOptions.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No spells prepared or known for this character.</p>
+                            ) : visibleCasts.length === 0 ? (
+                              <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
-                              pcSpells.map((sp) => {
+                              visibleCasts.map((opt) => {
+                                const sp = opt.spell;
                                 const isVar = sp.actions === 'variable';
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
+                                const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
+                                const chosen = opt.ranks.find((r) => r.rank === chosenRank);
+                                const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
+                                const badge =
+                                  opt.kind === 'cantrip'
+                                    ? 'C'
+                                    : opt.kind === 'focus'
+                                    ? 'Focus'
+                                    : opt.kind === 'innate'
+                                    ? 'Innate'
+                                    : opt.kind === 'staff'
+                                    ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
+                                    : opt.kind === 'prepared'
+                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} prep`
+                                    : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
+                                const isPending = pendingSpellCast?.spell.name === sp.name;
                                 return (
                                   <div
-                                    key={sp.id}
+                                    key={opt.key}
                                     {...spLp}
-                                    className="px-2.5 py-1.5 rounded-lg bg-[#11141B] border border-white/10 text-xs flex items-center justify-between gap-2"
+                                    className={`px-2 py-1.5 rounded-lg bg-[#11141B] border border-white/10 text-xs flex items-center justify-between gap-1.5 ${
+                                      opt.usable ? '' : 'opacity-50'
+                                    }`}
                                   >
+                                    <PinButton pinned={pinnedSet.has(`spell:${sp.name}`)} onToggle={() => togglePin(`spell:${sp.name}`)} />
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center gap-1.5">
                                         <span className="font-semibold text-[#F3F4F6] truncate">{sp.name}</span>
-                                        <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">
-                                          {sp.isFocus ? 'Focus' : sp.isCantrip ? 'C' : `R${sp.rank}`}
-                                        </span>
+                                        {opt.isSignature && <span className="text-[10px] text-[#E5B85C]" title="Signature spell">✦</span>}
+                                        <span className="text-[10px] font-mono text-[#E5B85C] shrink-0">{badge}</span>
                                       </div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">{sp.description}</div>
                                     </div>
+                                    {opt.ranks.length > 1 && (
+                                      <select
+                                        value={chosenRank}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => setCastRankChoice((prev) => ({ ...prev, [opt.key]: Number(e.target.value) }))}
+                                        title="Cast from a higher slot to heighten"
+                                        className="px-1 py-1 min-h-[32px] rounded bg-[#1A1F2B] border border-white/15 text-[10px] text-[#F3F4F6] shrink-0"
+                                      >
+                                        {opt.ranks.map((r) => (
+                                          <option key={r.rank} value={r.rank} disabled={r.free === 0}>
+                                            R{r.rank} ({r.free})
+                                          </option>
+                                        ))}
+                                      </select>
+                                    )}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
                                         {([1, 2, 3] as const).map((a) => (
                                           <button
                                             key={a}
                                             type="button"
-                                            disabled={activeActionsRemaining < a}
-                                            onClick={() => initiateSpellCast(sp, a)}
+                                            disabled={activeActionsRemaining < a || !canCast}
+                                            onClick={() => initiateSpellCast(opt, a, chosenRank)}
                                             className={`px-2 py-1.5 min-h-[34px] rounded text-[11px] font-semibold disabled:opacity-35 cursor-pointer ${
-                                              pendingSpellCast?.spell.id === sp.id && pendingSpellCast.actionCost === a
+                                              isPending && pendingSpellCast?.actionCost === a
                                                 ? 'bg-[#F5C563] text-[#11141B]'
                                                 : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
                                             }`}
@@ -6324,15 +6581,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     ) : (
                                       <button
                                         type="button"
-                                        disabled={activeActionsRemaining < (typeof sp.actions === 'number' ? sp.actions : 2)}
-                                        onClick={() => initiateSpellCast(sp)}
+                                        disabled={activeActionsRemaining < (typeof sp.actions === 'number' ? sp.actions : 2) || !canCast}
+                                        onClick={() => initiateSpellCast(opt, undefined, chosenRank)}
                                         className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-semibold whitespace-nowrap shrink-0 disabled:opacity-35 cursor-pointer ${
-                                          pendingSpellCast?.spell.id === sp.id
+                                          isPending
                                             ? 'bg-[#F5C563] text-[#11141B]'
                                             : 'bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] text-[#E5B85C]'
                                         }`}
                                       >
-                                        {pendingSpellCast?.spell.id === sp.id ? 'Target…' : `Cast ${sp.actions}◆`}
+                                        {isPending ? 'Target…' : `Cast ${sp.actions}◆`}
                                       </button>
                                     )}
                                   </div>
