@@ -1462,7 +1462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       return prev.map((c) => {
         let next = c;
-        if(c.id===actorId&&cost>0)next={...next,justUnleashed:false};
+        if(c.id===actorId&&cost>0)next={...next,justUnleashed:false,psychicActionTaken:true};
         if (c.id === actor.id && useTandem) {
           next = { ...next, tandemBonusAction: false };
         }
@@ -3699,7 +3699,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
   const useRestoration=(targetId:string)=>{
     const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&!c.defeated);
-    if(!a||!t||a.unstableLocked||!innovationReady(a)||!canPay(a,1)||auraDistance(a,t)>5||auraBlocked(a,t)||t.voidHealing||t.traits?.some(x=>['construct','undead'].includes(x)))return;
+    if(!a||!t||a.unstableLocked||!innovationReady(a)||hasCondition(a,'Restrained')||!canPay(a,1)||auraDistance(a,t)>5||auraBlocked(a,t)||t.voidHealing||t.traits?.some(x=>['construct','undead'].includes(x)))return;
     spendActions(a.id,1);triggerReactiveStrikes(a,a,'Searing Restoration');
     if(hasCondition(a,'Grabbed')&&rollD20()<5)return;
     const hp=rollFormula(restorationDice(a.level)+'d10').total;
@@ -3710,7 +3710,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const useMegaton=(unstable:boolean)=>{
     const a=activeCombatant,t=combatants.find(c=>c.id===specialFeatChoice?.targetId&&!c.defeated);
     if(!a||!t||!canPay(a,2)||!innovationReady(a)||unstable&&a.unstableLocked)return;
-    const w=/weapon/i.test(a.playerSubclass??'')?innovationWeapon(a):a.weapons.find(w=>!w.isRanged&&weaponReady(a,w));
+    const w=/weapon/i.test(a.playerSubclass??'')?innovationWeapon(a):a.weapons.find(w=>!w.isRanged&&weaponReady(a,w)&&(w.traits.some(t=>t.toLowerCase()==='unarmed')||(a.playerSpecials??[]).some(s=>s.toLowerCase()==='megaton weapon: '+w.name.toLowerCase())));
     if(!w||auraDistance(a,t)>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||auraBlocked(a,t))return;
     setSpecialFeatChoice(null);
     if(executeStrike(a,t,w,{actionCost:2,extraDice:1+Number(unstable),labelOverride:'Megaton Strike'+(unstable?' (Unstable)':''),skipHeroPrompt:unstable})&&unstable)finishUnstable(a);
@@ -3720,7 +3720,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!a||!t||!hasCondition(a,'Unleashed Psyche')||a.psiBurstRound===round||!canPay(a,1)||auraDistance(a,t)>30||auraBlocked(a,t))return;
     const dc=a.spellcasters?.find(s=>s.tradition==='occult')?.spellDC;if(dc===undefined)return;
     spendActions(a.id,1);setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,psiBurstRound:round}:c));setSpecialFeatChoice(null);
-    const nat=rollD20(),degree=applySaveFeatures(t,'reflex',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(t,'reflex'),dc-statusPenalty(a,'spell-dc')));
+    const save=mental?'will':'reflex';
+    const nat=rollD20(),degree=applySaveFeatures(t,save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(t,save),dc-statusPenalty(a,'spell-dc')));
     const damage=basicDamage(rollFormula(restorationDice(a.level)+'d4').total,degree);
     if(damage)applyDamageToCombatant(t.id,damage,mental?'mental':'bludgeoning',degree==='criticalFailure','Psi Burst',{magical:true,attackerId:a.id});
     pushLog({actorName:a.name,side:'pc',action:'Psi Burst',detail:t.name+' '+degreeLabel(degree)+' ('+damage+' damage).'});
@@ -3729,6 +3730,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const a=activeCombatant,t=combatants.find(c=>c.id===targetId&&c.isSummoned&&!c.defeated&&!c.sustainedThisTurn&&c.masterCombatantId===a?.id);
     if(!a||!t||(a.focusPointsCurrent??0)<=0||!concentrateAllowed(a))return;
     setSpecialFeatChoice(null);setSpellshape(null);
+    const stupefied=getConditionValue(a,'Stupefied');
+    if(stupefied&&rollD20()<5+stupefied){setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??0)-1),justUnleashed:false,psychicActionTaken:true}:c));pushLog({actorName:a.name,side:'pc',action:'Cackle',detail:'Stupefied flat check failed; Focus Point spent.'});return;}
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??0)-1),justUnleashed:false}:c.id===t.id?{...c,sustainedThisTurn:true,commandedThisTurn:true,actionsRemaining:2}:c));
     pushLog({actorName:a.name,side:'pc',action:'Cackle',detail:'Sustained '+t.name+' without spending an action; 1 Focus Point expended.'});
   };
@@ -5312,7 +5315,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return {
             ...updated,
             actionsRemaining: baseActions,
-            psychicCastLastTurn:updated.psychicCastThisTurn,psychicCastThisTurn:false,psychicTurnStartActions:baseActions,justUnleashed:false,
+            psychicCastLastTurn:updated.psychicCastThisTurn,psychicCastThisTurn:false,psychicTurnStartActions:baseActions,psychicActionTaken:false,justUnleashed:false,
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
@@ -5357,7 +5360,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        if(hasCondition(before??c,'Overdrive')&&!hasCondition(c,'Overdrive'))c={...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overdrive Cooldown',durationRounds:10,expiresAt:'start'})};
+        if(hasCondition(before??c,'Overdrive')&&!hasCondition(c,'Overdrive')&&!hasCondition(c,'Overdrive Cooldown'))c={...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overdrive Cooldown',durationRounds:10,expiresAt:'start'})};
         if(hasCondition(before??c,'Unleashed Psyche')&&(!hasCondition(c,'Unleashed Psyche')||hasCondition(c,'Unconscious')))c={...c,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(c.conditions,'Unleashed Psyche'),{name:'Psyche Recovery',durationRounds:2,expiresAt:'start'}),{name:'Stupefied',value:1,durationRounds:2,expiresAt:'start'}),justUnleashed:false};
         return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued'}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
