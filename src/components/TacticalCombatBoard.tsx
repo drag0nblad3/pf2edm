@@ -1,3 +1,4 @@
+import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
 import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
 import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance, repositionCells } from '../lib/skillManeuvers';
@@ -399,6 +400,7 @@ export interface CombatCompletionPayload {
   conditionsByPc?: Record<string, ConditionInstance[]>;
   /** For each PC, the PCs they are now immune to Battle Medicine from (until daily rest). */
   battleMedicineImmunity?: Record<string, string[]>;
+  battleMedicineImmunityUntil?: Record<string, Record<string, number>>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
 }
@@ -407,6 +409,7 @@ interface TacticalCombatBoardProps {
   encounter: CombatEncounterData;
   party: CharacterSheet[];
   worldFlags: string[];
+  sessionMinutes?: number;
   subtierTemplate?: 'none' | 'weak' | 'elite';
   onComplete: (payload: CombatCompletionPayload) => void;
 }
@@ -420,6 +423,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   encounter,
   party,
   worldFlags,
+  sessionMinutes = 0,
   subtierTemplate = 'none',
   onComplete,
 }) => {
@@ -3364,25 +3368,39 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if (key === 'battle_medicine') {
-      if (activeActionsRemaining < 1) return;
+      if (activeActionsRemaining < 1 || cannotAct(activeCombatant) || hasCondition(activeCombatant,'Restrained') || (activeCombatant.skillRanks?.medicine ?? 2) < 2) return;
       const ally = selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
+      if (ally.defeated) return;
+      const sheet = party.find(p => p.id === activeCombatant.sourceCharacterId);
+      if (activeCombatant.freeHands === 0 || (sheet?.equipment?.length && !sheet.equipment.some(e => /healer.?s (toolkit|tools|kit)/i.test(e)))) {
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: 'Requires a free hand and healer’s toolkit.' });
+        return;
+      }
       if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
-      if (activeCombatant.battleMedicineUsedOn.includes(ally.id)) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
+      const now = sessionMinutes + (round - 1) / 10;
+      if (battleMedicineImmune(activeCombatant.battleMedicineUsedOn, activeCombatant.battleMedicineUntil, ally.id, now)) {
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
         return;
       }
       spendActions(activeCombatant.id, 1);
+      triggerReactiveStrikes(activeCombatant, activeCombatant, 'manipulate');
+      if (hasCondition(activeCombatant, 'Grabbed') && rollD20() < 5) {
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: 'Grabbed: failed DC 5 manipulate flat check.' });
+        return;
+      }
       const med = getEffectiveSkill(activeCombatant, 'medicine');
       const rank = activeCombatant.skillRanks?.medicine ?? 2;
       const fixed = useAssuranceFor(activeCombatant, 'medicine') ? assuranceTotal(activeCombatant, 'medicine') : undefined;
       const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
       const check = checkSkill(activeCombatant, 'medicine', med, tier.dc);
       const deg = check.degree;
+      const bonus = medicalHealingBonus(activeCombatant, ally, tier.dc, true);
+      const immuneMinutes = battleMedicineMinutes(activeCombatant, ally);
       const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
+        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus + bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus + bonus : 0;
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
@@ -3392,7 +3410,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
+            ? { ...c, battleMedicineUsedOn: [...new Set([...c.battleMedicineUsedOn, ally.id])], battleMedicineUntil: { ...c.battleMedicineUntil, [ally.id]: now + immuneMinutes } }
             : c
         )
       );
@@ -3400,7 +3418,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${immuneMinutes === 60 ? '1 hour' : '1 day'}.`,
         degree: deg,
       });
       return;
@@ -5605,6 +5623,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const heroPointsByPc: Record<string, number> = {};
     const conditionsByPc: Record<string, ConditionInstance[]> = {};
     const battleMedicineImmunity: Record<string, string[]> = {};
+    const battleMedicineImmunityUntil: Record<string, Record<string, number>> = {};
     const shieldHpByPc: Record<string, number> = {};
     const LASTING_CONDITIONS: ConditionName[] = ['Wounded', 'Doomed', 'Drained', 'Fatigued'];
     for (const c of combatants) {
@@ -5618,6 +5637,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
           .map((cond) => ({ name: cond.name, value: cond.value }));
         battleMedicineImmunity[c.sourceCharacterId] = [];
+        battleMedicineImmunityUntil[c.sourceCharacterId] = {};
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
       }
     }
@@ -5627,6 +5647,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       for (const patientId of medic.battleMedicineUsedOn ?? []) {
         const patient = combatants.find((x) => x.id === patientId);
         if (!patient?.sourceCharacterId || !battleMedicineImmunity[patient.sourceCharacterId]) continue;
+        const until = medic.battleMedicineUntil?.[patientId];
+        if (until !== undefined) battleMedicineImmunityUntil[patient.sourceCharacterId][medic.sourceCharacterId] = until;
         if (!battleMedicineImmunity[patient.sourceCharacterId].includes(medic.sourceCharacterId)) {
           battleMedicineImmunity[patient.sourceCharacterId].push(medic.sourceCharacterId);
         }
@@ -5636,6 +5658,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       heroPointsByPc,
       conditionsByPc,
       battleMedicineImmunity,
+      battleMedicineImmunityUntil,
       shieldHpByPc,
       spellcastersByPc,
       focusByPc,
