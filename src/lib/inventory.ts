@@ -1,4 +1,4 @@
-import type { CampaignState, CharacterSheet, InventoryItem, CampaignVaultItem } from '../types/pf2e';
+import type { CampaignState, CharacterSheet, InventoryItem, CampaignVaultItem, ConsumableItem } from '../types/pf2e';
 import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './equipmentCompendium';
 import { baseWeaponName } from './equipmentRunes';
 import { itemToolkit, toolkitKind } from './skillEquipment';
