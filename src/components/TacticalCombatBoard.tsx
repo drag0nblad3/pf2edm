@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -442,8 +442,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
     const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
     const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
-    const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
-    return aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
+    const ordinaryWeapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
+    const special=stanceWeapon({...c,weapons:ordinaryWeapons});
+    const weapons=special?[special,...ordinaryWeapons]:ordinaryWeapons;
+    const speedFt=Math.max(5,c.speedFt-(activeStance(c,'Mountain Stance')?5:0));
+    return aura||runic.length||special?{...c,weapons,speedFt,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
   }),[storedCombatants,tileMap]);
   const [turnIndex, setTurnIndex] = useState(0);
   const turnIndexRef = useRef<number>(turnIndex);
@@ -1537,6 +1540,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
       snaggingStrike?: boolean;
+      huntersAim?: boolean;
+      assistingShot?: boolean;
       combatGrab?: boolean;
       priorExactingMap?: number;
       frightenOnHit?: boolean;
@@ -1550,6 +1555,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       dodgeDecision?:boolean;
     }
   ): boolean => {
+    if(!stanceAllowsStrike(attacker,weapon))return false;
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.exactingStrike ? 0 : (options?.mapIncrement ?? 1);
     const basic=options?.basicStrike??!options;
@@ -1657,7 +1663,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Tumble Behind is used by the next attack against the affected foe, even if its flat check fails.
     setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===attacker.id&&(!weapon.isRanged||k.attackScope==='any')))}:c));
     // Sure Strike ignores the flat check for a concealed or hidden target.
-    if (vis.flatCheckDC > 0 && !hasSureStrike) {
+    if (vis.flatCheckDC > 0 && !hasSureStrike && !(options?.huntersAim&&vis.state==='concealed'&&!hasCondition(attacker,'Dazzled'))) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
         if(options?.exactingStrike) spendActions(attacker.id,0,1-(options.priorExactingMap??0));
@@ -1708,13 +1714,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const traitsLower = weapon.traits.map((t) => t.toLowerCase());
     const extraAtkNotes: string[] = [];
     // Sweep: +1 circumstance if you already attacked a different target this turn.
-    if (traitsLower.includes('sweep') && (attacker.targetsAttackedThisTurn ?? []).some((id) => id !== target.id)) {
-      bonus += 1;
-      extraAtkNotes.push('+1 Sweep');
-    }
+    const sweep=traitsLower.includes('sweep')&&(attacker.targetsAttackedThisTurn??[]).some(id=>id!==target.id)?1:0;
+    const pointBlank=pointBlankBenefits(weapon,dist,activeStance(attacker,'Point Blank Stance'));
+    const shotBonus=assistingShotBonus(target,attacker.id);
     // Volley X: -2 when the target is within X ft.
     const volley = weapon.traits.map((t) => t.toLowerCase().match(/volley\s*(\d+)/)).find(Boolean);
-    if (volley && !hasSureStrike && dist <= Number(volley[1])) {
+    if (volley && !pointBlank.ignoreVolley && !hasSureStrike && dist <= Number(volley[1])) {
       bonus -= 2;
       extraAtkNotes.push('-2 Volley');
     }
@@ -1725,7 +1730,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Aid reaction from an ally who prepared to help with this attack.
     const aidRes = resolvePreparedAid(attacker);
-    if (aidRes.value !== 0 && !(aidRes.value < 0 && hasSureStrike)) {
+    const priorAid=hasCondition(attacker,'Aided')?Math.max(0,getConditionValue(attacker,'Aided')||attacker.aidBonus||1):0;
+    const circumstance=Math.max(priorAid,sweep,shotBonus,options?.huntersAim?2:0,aidRes.value);
+    bonus+=circumstance-priorAid;
+    if(shotBonus)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:c.conditions.filter(k=>!(k.name==='Assisting Shot'&&k.sourceId!==attacker.id))}:c));
+    if(circumstance>priorAid)extraAtkNotes.push('+'+circumstance+' circumstance');
+    if (aidRes.value < 0 && !hasSureStrike) {
       bonus += aidRes.value;
       extraAtkNotes.push(`${aidRes.value > 0 ? '+' : ''}${aidRes.value} Aid (${aidRes.aiderName})`);
     }
@@ -1735,7 +1745,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0,ignoreLesserCover:options?.huntersAim });
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
@@ -1911,7 +1921,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
-    if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
+    const forceful=traitsLower.includes('forceful')&&attacksBefore>=1?(attacksBefore>=2?2:1)*weapon.damageDice:0;
+    baseDmg+=Math.max(forceful,pointBlank.damage);
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
@@ -2104,6 +2115,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
+    if(isCrit&&weapon.id==='stance:Tiger Stance'&&resolveDamagePackets(target,damagePackets).total>0)persistentOnHit.push({formula:'1d4',type:'bleed',category:'persistent'});
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
@@ -2169,6 +2181,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
     }
+    if(options?.assistingShot){setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Assisting Shot',sourceId:attacker.id,value:isCrit?2:1,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'})}:c));extraNote+=' Next other attacker gains a circumstance bonus.';}
     if(options?.combatGrab){
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Grabbed',sourceId:attacker.id,combatGrab:true,durationRounds:2,expiresOnId:attacker.id,expiresAt:'end'})}:c));
       extraNote+=' Target grabbed using a free hand.';
@@ -2580,7 +2593,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
-    if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
+    if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!concentrateAllowed(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
     if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
     if(cannotAct(activeCombatant))return;
     incapSpellCtx = { spell, caster: activeCombatant };
@@ -3485,6 +3498,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='combat_stance'){
+      const name=feat.name.replace(/[’‘]/g,"'");
+      if(!canPay(activeCombatant,1)||activeStance(activeCombatant,name)||!stanceRequirement(activeCombatant,name)||activeCombatant.stanceChangedThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Stance requirements unmet or a stance was already entered this turn.'});return;}
+      spendActions(activeCombatant.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stanceChangedThisTurn:true,conditions:[...c.conditions.filter(k=>k.name!=='Combat Stance'),{name:'Combat Stance',stanceName:name}]}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Entered stance.'});return;
+    }
+    if(key==='moment_of_clarity'){
+      if(!hasCondition(activeCombatant,'Raging')||!canPay(activeCombatant,1)||hasCondition(activeCombatant,'Moment of Clarity'))return;
+      spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Moment of Clarity',durationRounds:1,expiresAt:'end'})}:c));return;
+    }
+    if(key==='twin_parry'){
+      if(!canPay(activeCombatant,1)||!twinParryBonus(activeCombatant))return;
+      spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Twin Parry',durationRounds:1,expiresAt:'start'})}:c));return;
+    }
     if(key==='dueling_parry'){
       if(!canPay(activeCombatant,1)||!canDuelingParry(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a single one-handed melee weapon and a free hand.'});return;}
       spendActions(activeCombatant.id,1);
@@ -3574,7 +3602,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['lunge','hunters_aim','assisting_shot','snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3589,7 +3617,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       return true;
     };
-    if(key==='snagging_strike'||key==='combat_grab'){
+    if(key==='lunge'||key==='hunters_aim'||key==='assisting_shot'){
+      const dist=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
+      const cost=key==='hunters_aim'?2:1;
+      if(!canPay(activeCombatant,cost)||key==='hunters_aim'&&activeCombatant.huntedPreyId!==target.id||key==='assisting_shot'&&activeCombatant.attacksThisTurn<1)return;
+      const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&stanceAllowsStrike(activeCombatant,w)&&(key==='lunge'?!w.isRanged&&weaponHands(w)>0&&dist<=w.reachFt+5:w.isRanged&&!(w.reload>0&&w.loaded===false)&&dist<=(w.rangeIncrementFt??60)*6));
+      if(!weapon)return;
+      executeStrike(activeCombatant,target,key==='lunge'?{...weapon,reachFt:weapon.reachFt+5}:weapon,{actionCost:cost,huntersAim:key==='hunters_aim',assistingShot:key==='assisting_shot',labelOverride:feat.name});
+    } else if(key==='snagging_strike'||key==='combat_grab'){
       if(key==='combat_grab'&&activeCombatant.attacksThisTurn<1){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Press: requires a previous attack this turn.'});return;}
       const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
       const weapon=snaggingWeapon(activeCombatant,distance);
@@ -4013,6 +4048,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
 
+    if(kind==='demoralize'&&!concentrateAllowed(activeCombatant,false,true)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Demoralize',detail:'Rage prevents concentrate actions without Raging Intimidation or Moment of Clarity.'});return;}
     // PF2e RAW: Demoralize 10-minute per-target temporary immunity!
     if (kind === 'demoralize' && activeCombatant.demoralizedTargetIds?.includes(target.id)) {
       pushLog({
@@ -4970,6 +5006,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
             flourishUsed:false,
+             stanceChangedThisTurn:false,
             finisherUsed:false,
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
@@ -7054,6 +7091,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               </p>
                             )}
                             {combatants.filter(c=>c.conditions.some(k=>k.combatGrab&&k.sourceId===activeCombatant.id)).map(c=><button key={'release-'+c.id} type="button" className="w-full min-h-[44px] rounded border border-white/20 text-xs" onClick={()=>{if(cannotAct(activeCombatant))return;setCombatants(prev=>prev.map(unit=>unit.id===c.id?{...unit,conditions:unit.conditions.filter(k=>!(k.combatGrab&&k.sourceId===activeCombatant.id))}:unit));pushLog({actorName:activeCombatant.name,side:'pc',action:'Release',detail:'Released '+c.name+'.'});}}>Release {c.name} (free)</button>)}
+                            {activeCombatant.conditions.some(c=>c.name==='Combat Stance')&&<button type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:removeCondition(c.conditions,'Combat Stance')}:c));}} className="w-full min-h-[44px] rounded border border-white/20 text-xs">End stance (1◆)</button>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             {activeCombatant.weapons.map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget);
@@ -7067,7 +7105,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready}
+                                    disabled={!canPay(activeCombatant,1,'strike')||activeCombatant.finisherUsed || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload||!ready||!stanceAllowsStrike(activeCombatant,w)}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
