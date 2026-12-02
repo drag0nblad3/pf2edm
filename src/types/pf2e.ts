@@ -830,6 +830,7 @@ export interface Combatant {
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
   stanceChangedThisTurn?:boolean;
+  backswingMissWeaponIds?:string[];
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
