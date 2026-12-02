@@ -59,3 +59,17 @@ export function setDrained(v:Vitality, value:number, level:number):Vitality {
 export function setDoomed(v:Vitality,value:number,baseDeath=4):Vitality {
   amount(value);return checkDeath({...v,doomed:value},baseDeath);
 }
+
+/** Only successful Treat Wounds that actually restores HP, or ten minutes
+ * of rest at full HP, ends wounded. Caller proves uninterrupted rest. */
+export function clearWounded(v:Vitality, event:{kind:'treat-wounds';hpRestored:number}|{kind:'rest';minutes:number}):Vitality {
+  if(v.dead)return v;
+  const clears=event.kind==='treat-wounds'?event.hpRestored>0:v.hp===v.maxHp&&event.minutes>=10;
+  return clears?{...v,wounded:0}:v;
+}
+/** Full night's rest reduces drained and doomed. Normal rest healing and
+ * wounded clearance depend on caller ordering and are not implied. */
+export function finishRest(v:Vitality,level:number):Vitality {
+  if(v.dead)return v;
+  return setDoomed(setDrained(v,Math.max(0,v.drained-1),level),Math.max(0,v.doomed-1));
+}

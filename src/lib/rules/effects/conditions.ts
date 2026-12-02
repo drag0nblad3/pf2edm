@@ -64,6 +64,9 @@ export function effectiveConditions(effects: readonly ConditionEffect[], against
   const names = new Set(effects.filter(e => e.againstActorId === undefined || e.againstActorId === againstActorId).map(e => e.name));
   if (names.has('restrained')) { names.delete('grabbed'); names.add('immobilized'); names.add('off-guard'); }
   if (names.has('grabbed')) { names.add('immobilized'); names.add('off-guard'); }
+  if (names.has('dying')) names.add('unconscious');
+  if (names.has('encumbered')) names.add('clumsy');
+  if (names.has('confused')) names.add('off-guard');
   if (names.has('unconscious')) { names.add('blinded'); names.add('off-guard'); }
   if (names.has('prone') || names.has('paralyzed')) names.add('off-guard');
   if (names.has('unnoticed')) names.add('undetected');
@@ -76,6 +79,7 @@ export interface ConditionCheck {
   selector?: 'ac' | 'perception' | 'save' | 'reflex' | 'attack' | 'skill';
   /** Required for contextual sensory/fascinated penalties. */
   hearingBased?: boolean;
+  initiative?: boolean;
   unrelatedToFascination?: boolean;
   againstActorId?: string;
 }
@@ -92,7 +96,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
   if (check.kind !== 'damage') {
     add('frightened', v('frightened')); add('sickened', v('sickened'));
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {
-      add('clumsy', v('clumsy')); if (names.has('encumbered')) add('encumbered', 1);
+      add('clumsy', Math.max(v('clumsy'), names.has('encumbered') ? 1 : 0));
     }
     if (check.attribute === 'con') add('drained', v('drained'));
     if (check.attribute && ['int','wis','cha'].includes(check.attribute)) add('stupefied', v('stupefied'));
@@ -100,8 +104,8 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
     if (names.has('unconscious') && ['ac','perception','reflex'].includes(check.selector ?? '')) add('unconscious', 4);
     if (names.has('off-guard') && check.selector === 'ac') add('off-guard', 2, 'circumstance');
     if (names.has('prone') && check.selector === 'attack') add('prone', 2, 'circumstance');
-    if (names.has('deafened') && check.kind === 'check' && check.selector === 'perception' && check.hearingBased) add('deafened', 2, 'circumstance');
-    if (names.has('fascinated') && check.kind === 'check' && check.unrelatedToFascination && ['perception','skill'].includes(check.selector ?? '')) add('fascinated', 2);
+    if (names.has('deafened') && check.kind === 'check' && check.selector === 'perception' && (check.hearingBased || check.initiative)) add('deafened', 2);
+    if (names.has('fascinated') && check.kind === 'check' && ['perception','skill'].includes(check.selector ?? '')) add('fascinated', 2);
   }
   if (check.attribute === 'str') add('enfeebled', v('enfeebled'));
   return out;
@@ -112,6 +116,7 @@ export interface ConditionAction {
   traits: readonly string[];
   mentalOnly?: boolean;
   willinglyIngests?: boolean;
+  relatedToFascination?: boolean;
 }
 export interface ConditionRestriction { condition: string; reason: string }
 
@@ -126,6 +131,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   if (names.has('restrained') && (trait('attack') || trait('manipulate')) && !['escape','force-open-bonds'].includes(action.id)) block('restrained', 'Attack or manipulate prohibited');
   if (names.has('immobilized') && trait('move') && action.id !== 'escape') block('immobilized', 'Move actions prohibited');
   if (names.has('prone') && trait('move') && !['crawl','stand'].includes(action.id)) block('prone', 'Only Crawl and Stand move actions');
+  if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
   return out;
 }

@@ -24,6 +24,7 @@ export interface AfflictionState {
 }
 export interface AfflictionTransition {
   state: AfflictionState | null;
+   /** Only remove stage-bound grants, never conditions with their own recovery or duration. */
   removeStageEffects: boolean;
   applyStage?: number;
   reason: 'resisted' | 'onset' | 'progressed' | 'recovered' | 'expired' | 'unchanged';
@@ -35,7 +36,7 @@ function validate(def: AfflictionDefinition, now: number) {
     throw new Error('Invalid affliction timing');
 }
 function expired(def: AfflictionDefinition, state: AfflictionState, now: number) {
-  return def.maximumSeconds !== undefined && now >= state.startedAt + def.maximumSeconds;
+  return def.maximumSeconds !== undefined && now >= state.startedAt + (def.onsetSeconds ?? 0) + def.maximumSeconds;
 }
 function ended(reason: 'recovered' | 'expired' | 'resisted', removeStageEffects: boolean): AfflictionTransition {
   return {state:null,removeStageEffects,reason};
@@ -65,8 +66,9 @@ export function advanceAffliction(def: AfflictionDefinition, state: AfflictionSt
   }
   const stage = Math.min(def.stages.length,state.stage+delta);
   if (stage <= 0) return ended('recovered',true);
-  // Stage effects recur even when capped at the maximum stage or a virulent
-  // success leaves the stage unchanged. Persistent stage grants are replaced.
+  // A failed save at the highest stage repeats effects; a first virulent
+  // success holds the stage without triggering new stage entry.
+  if (delta === 0) return {state:{...state,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+def.stages[stage-1].intervalSeconds},removeStageEffects:false,reason:'unchanged'};
   return {state:{...state,stage,consecutiveSuccesses,nextSaveAt:state.nextSaveAt+def.stages[stage-1].intervalSeconds},removeStageEffects:true,applyStage:stage,reason:'progressed'};
 }
 /** Additional exposure to the same poison can increase its stage, but does not
