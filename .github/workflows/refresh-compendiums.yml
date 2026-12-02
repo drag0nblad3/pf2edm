@@ -34,7 +34,7 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run compendium:check
-          bun run bestiary:test
+          bun run compendium:test
           bun run lint
           bun tests/standalone.test.ts
           bun run build

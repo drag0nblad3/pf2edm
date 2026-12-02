@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {searchEquipment,lookupEquipmentByName,lookupEquipment} from '../src/lib/equipmentCompendium';
+const sword=lookupEquipmentByName('Longsword')!;
+assert.equal(sword.priceGp,1);assert.equal(sword.type,'weapon');assert.equal(sword.l,0);assert.equal(lookupEquipment(sword.id)?.n,'Longsword');
+assert.equal(lookupEquipmentByName('Steel Shield')?.stats.hardness,5);
+assert.equal(lookupEquipmentByName('Healing Potion (Minor)')?.priceGp,4);
+assert.ok(searchEquipment({type:'consumable',maxLevel:3}).length>20);
+assert.ok(searchEquipment({query:'magical'}).length>100);
+assert.ok(searchEquipment().length>4000);
+console.log('Equipment catalog tests passed');

@@ -305,13 +305,7 @@ export function parseImportedSessionJson(rawText: string): SessionModule {
     throw new Error('Session JSON must specify numeric levelRange { min, max }.');
   }
 
-  for (const node of Object.values(parsed.nodes)) {
-    if (node.type !== 'combat' || !Array.isArray(node.encounter?.enemies)) continue;
-    node.encounter.enemies = node.encounter.enemies.map(enemy => {
-      if (!enemy.compendiumId || typeof enemy.maxHp === 'number') return enemy;
-      return instantiateCreature({...enemy, compendiumId:enemy.compendiumId});
-    });
-  }
+  resolveCreatureReferences(parsed.nodes);
   return {
     id: parsed.id || `session-imported-${Date.now()}`,
     schemaVersion: parsed.schemaVersion ?? 6,

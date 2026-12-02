@@ -125,6 +125,7 @@ export default defineConfig(() => {
           // long-lived chunk so app code changes don't re-download it.
           codeSplitting: {
             groups: [
+              { name: 'pf2e-equipment', test: /src[\\/]data[\\/]compendium[\\/]equipment\.json/ },
               { name: 'pf2e-creatures', test: /src[\\/]data[\\/]compendium[\\/]creatures\.json/ },
               { name: 'pf2e-feats', test: /src[\\/]data[\\/]compendium[\\/]feats\.json/ },
               { name: 'pf2e-spells', test: /src[\\/]data[\\/]compendium[\\/]spells\.json/ },

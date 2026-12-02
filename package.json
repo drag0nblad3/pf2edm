@@ -15,7 +15,8 @@
     "equipment:generate": "node scripts/refresh-compendiums.mjs equipment",
     "compendium:refresh": "node scripts/refresh-compendiums.mjs rules",
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
-    "compendium:check": "node scripts/check-compendiums.mjs"
+    "compendium:check": "node scripts/check-compendiums.mjs",
+    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
