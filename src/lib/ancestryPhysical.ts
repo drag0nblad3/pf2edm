@@ -1,9 +1,33 @@
 /** Narrow, explicit heritage effects; metadata is not a general Foundry interpreter. */
-import type { Combatant, DegreeOfSuccess } from '../types/pf2e';
+import type { Combatant, DegreeOfSuccess, GridTile } from '../types/pf2e';
 import { ancestryKey } from './ancestryRules';
 import { sourceAncestry, sourceHeritage } from './ancestrySource';
+import { hasAncestryFeat } from './ancestryFeats';
 import { calculateFallingDamage } from './pf2eRules';
 
+type TerrainFeature=NonNullable<GridTile['terrainFeatures']>[number];
+/** Compatibility for a small set of verified labels in the bundled campaign maps.
+ * An explicit feature list always wins; custom/imported terrain never gets guessed from substrings.
+ */
+const stoneLabels=new Set(['Collapsed Rubble','Mossy Siege Rubble','Fallen Masonry','Quake Rubble','Collapsed Courtyard Rubble','Collapsed Masonry Rubble']);
+export function ancestryTerrainFeatures(tile:GridTile|undefined):readonly TerrainFeature[]{
+ if(!tile)return [];
+ if(tile.terrainFeatures)return tile.terrainFeatures;
+ if(tile.terrain==='difficult'&&stoneLabels.has(tile.label??''))return ['stone','uneven'];
+ return [];
+}
+export function ancestryIgnoresTerrain(actor:Pick<Combatant,'heritage'|'feats'>,tile:GridTile|undefined){
+ if(tile?.terrain!=='difficult')return false;
+ const tags=ancestryTerrainFeatures(tile);
+ if(ancestryKey(actor.heritage??'')==='wildwood halfling'&&(tags.includes('plants')||tags.includes('fungi')))return true;
+ return hasAncestryFeat(actor.feats,'Rock Runner')&&(tags.includes('stone')||(tags.includes('earth')&&tags.includes('uneven')));
+}
+export function woodlandForestCover(actor:Pick<Combatant,'heritage'>,tile:GridTile|undefined){
+ return ancestryKey(actor.heritage??'')==='woodland elf'&&ancestryTerrainFeatures(tile).includes('forest');
+}
+export function sizeLarger(candidate:Combatant['size'],actor:Combatant['size']){
+ const sizes=['Tiny','Small','Medium','Large','Huge','Gargantuan'];return !!candidate&&!!actor&&sizes.indexOf(candidate)>sizes.indexOf(actor)&&sizes.indexOf(actor)>=0;
+}
 export function ancestryFallDamage(dropFt:number,heritage?:string,hasCatFall=false,acrobaticsRank=0){
  const h=ancestryKey(heritage??'');
  if(h==='leaf leshy'||dropFt<=5)return 0;

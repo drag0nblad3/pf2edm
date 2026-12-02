@@ -11,7 +11,7 @@ export function spendAncestryAction(daily:DailyResources|undefined,action:DailyA
 export function fruitHealingDice(level:number){return Math.max(1,Math.ceil(level/2));}
 export function goblinSongLimit(rank:ProficiencyRank|number){return rank>=8?8:rank>=6?4:rank>=4?2:1;}
 export function goblinSongOutcome(degree:DegreeOfSuccess,sourceId:string):ConditionInstance|undefined{
- if(degree==='success'||degree==='criticalSuccess')return {name:'Goblin Song',value:1,durationRounds:degree==='criticalSuccess'?10:1,sourceId};
+ if(degree==='success'||degree==='criticalSuccess')return {name:'Goblin Song',value:1,durationRounds:degree==='criticalSuccess'?10:1,sourceId,expiresOnId:sourceId,expiresAt:'start'};
  if(degree==='criticalFailure')return {name:'Goblin Song Immunity',durationRounds:600};
 }
 export function jinxOutcome(degree:DegreeOfSuccess,sourceId:string):ConditionInstance{

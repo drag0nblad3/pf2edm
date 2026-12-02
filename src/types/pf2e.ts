@@ -507,6 +507,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicit causes of difficult terrain / environment; distinct from the movement cost. */
+  terrainFeatures?: ('stone'|'earth'|'uneven'|'plants'|'fungi'|'forest'|'foliage')[];
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources

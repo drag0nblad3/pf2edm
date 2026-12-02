@@ -51,6 +51,8 @@ import {
   buildTileMap,
   cannotAct,
   checkLineAndCover,
+  canTakeCover,
+  distractingShadowsCover,
   getAreaCoverBonus,
   getEffectivePerception,
   getEffectiveSkill,
@@ -104,7 +106,7 @@ import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
 import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie } from '../lib/ancestryFeats';
-import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune } from '../lib/ancestryPhysical';
+import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
   computeMAP,
@@ -3637,29 +3639,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('click');
 
     if (kind === 'hide') {
-      const maxEnemyPercDC = Math.max(
-        14,
-        ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
-      );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
-      const { degree } = hideRoll;
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
-          )
-        );
+      // One secret Stealth roll, resolved independently for each observer with actual cover/concealment.
+      const observers=combatants.filter(c=>c.side==='enemy'&&!c.defeated);
+      const base=getEffectiveSkill(activeCombatant,'stealth');
+      const nat=rollSecretCheck(base,0).natural;
+      const details:string[]=[],hiddenIds:string[]=[];
+      const light=computeSquareLightLevel(activeCombatant.x,activeCombatant.y,encounter,tileMap,lightSources,darknessZones);
+      for(const observer of observers){
+        const los=checkLineAndCover(observer.x,observer.y,activeCombatant.x,activeCombatant.y,tileMap);
+        const cover=los.coverBonus>=2?(hasCondition(activeCombatant,'Taking Cover')?4:2):hasCondition(activeCombatant,'Taking Cover')?2:0;
+        const concealed=hasCondition(activeCombatant,'Concealed')||hasCondition(observer,'Dazzled')||hasCondition(observer,'Blinded')||(light==='dim'&&observer.vision==='normal')||(light==='dark'&&observer.vision!=='darkvision');
+        const distracting=distractingShadowsCover(activeCombatant,observer,combatants);
+        if(los.blocked||(!cover&&!concealed&&!distracting)){details.push(observer.name+': no eligible cover/concealment');continue;}
+        const mod=base+cover,dc=10+getEffectivePerception(observer),degree=evaluateDegreeOfSuccess(nat,nat+mod,dc);
+        details.push(observer.name+': '+formatSecretRollText({natural:nat,total:nat+mod,modifier:mod,dc,degree})+(distracting?' (Distracting Shadows)':''));
+        if(degree==='success'||degree==='criticalSuccess')hiddenIds.push(observer.id);
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Hide (Secret)',
-        detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
-        isSecret: true,
-        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
-          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
-        }`,
-      });
+      setCombatants(prev=>prev.map(c=>{
+        if(c.id!==activeCombatant.id)return c;
+        let conditions=c.conditions;
+        for(const id of hiddenIds){if(!conditions.some(k=>k.name==='Undetected'&&(!k.vsId||k.vsId===id)))conditions=addOrUpdateCondition(conditions,{name:'Hidden',vsId:id});}
+        return {...c,conditions};
+      }));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Hide (Secret)',detail:'You attempt to hide from observers.',isSecret:true,gmDetail:details.join(' · ')||'No eligible observers.'});
       return;
     }
 
@@ -3707,7 +3709,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Feint, Escape (MAP + Crit Fail lock), Aid (DC 15 -> +1/+2/+3/+4 circ), Take Cover, Regrip!
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
-  const ancestryTargetInRange=(actor:Combatant,target:Combatant)=>!target.defeated&&target.side!==actor.side&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)<=30&&!checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked;
+  const ancestryTargetInRange=(actor:Combatant,target:Combatant)=>!target.defeated&&target.side==='enemy'&&target.side!==actor.side&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)<=30&&!checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked;
   const songTargets=combatants.filter(c=>activeCombatant&&ancestryTargetInRange(activeCombatant,c)&&!hasCondition(c,'Deafened')&&!hasCondition(c,'Goblin Song Immunity'));
   const songLimit=goblinSongLimit(activeCombatant?.skillRanks?.performance??0);
   const songSelected=(songPicks[activeCombatant?.id??'']??[]).filter(id=>songTargets.some(c=>c.id===id)).slice(0,songLimit);
@@ -3769,6 +3771,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // 2. Take Cover (1◆ — Greater Cover +4 AC if beside cover/wall, or Standard Cover brace)
     if (kind === 'take_cover') {
+      if(!canTakeCover(activeCombatant,combatants,tileMap)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Take Cover',detail:'Requires nearby cover, existing cover, or being prone (Woodland Elf can also use forest terrain).'});return;}
       spendActions(activeCombatant.id, 1);
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       const besideCover = dirs.some(([dx, dy]) => {
@@ -3802,7 +3805,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action: 'Take Cover (1◆)',
         detail: besideCover
           ? 'Takes Cover behind adjacent cover (standard cover becomes greater: +4 circumstance to AC until moving or attacking).'
-          : 'Takes Cover with no cover nearby (+2 circumstance to AC until moving or attacking; +4 against ranged attacks while prone).',
+          : woodlandForestCover(activeCombatant,tileMap.get(tileKey(activeCombatant.x,activeCombatant.y)))?'Uses Woodland Elf to Take Cover in forest terrain (+2 circumstance).':'Takes Cover (+2 circumstance to AC until moving or attacking; +4 against ranged attacks while prone).',
       });
       return;
     }
@@ -7066,17 +7069,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   sections: [{ heading: 'PF2e Rule', body: 'Take Cover raises standard cover to greater cover (+4 circumstance to AC, Reflex and Stealth), or gives +2 when you have no cover (or +4 against ranged attacks while prone). Lasts until you move, attack, become unconscious, or end it.' }],
                                 }))}
                                 disabled={activeActionsRemaining < 1}
-                                onClick={() => {
-                                  spendActions(activeCombatant.id, 1);
-                                  setCombatants((prev) =>
-                                    prev.map((c) =>
-                                      c.id === activeCombatant.id
-                                        ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
-                                        : c
-                                    )
-                                  );
-                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Take Cover (1◆)', detail: 'Taking Cover: +4 behind standard cover (or prone vs ranged), otherwise +2.' });
-                                }}
+                                onClick={() => handleTacticalSkill('take_cover')}
                                 className="px-2 py-2 min-h-[44px] rounded-lg bg-[#11141B] border border-white/10 text-left text-xs text-[#F3F4F6] cursor-pointer"
                               >
                                 <div className="font-semibold leading-tight truncate">Cover</div>

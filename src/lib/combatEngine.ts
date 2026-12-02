@@ -12,7 +12,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { ancestryResistances, ancestrySaveDegree, type HeritageSaveContext } from './ancestryEffects';
-import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing, ancestryCombatSize } from './ancestryPhysical';
+import { ancestryMovement, ancestrySpecialSenses, ancestryVisibilityDC, hasVoidHealing, ancestryCombatSize, ancestryIgnoresTerrain, woodlandForestCover, sizeLarger } from './ancestryPhysical';
 import { ancestryEncumberedPenalty, hasAncestryFeat, ancestryFeatSaveDegree } from './ancestryFeats';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
@@ -535,6 +535,17 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   return { offGuard, flanked };
 }
 
+/** Hide-only cover from larger creatures. This must never become an AC or Take Cover bonus. */
+export function distractingShadowsCover(actor:Combatant,observer:Combatant,all:Combatant[]){
+ if(!hasAncestryFeat(actor.feats,'Distracting Shadows'))return false;
+ return creatureBetween(observer,actor,all.filter(c=>sizeLarger(c.size,actor.size)&&Math.abs(c.zFt-actor.zFt)<=5));
+}
+export function canTakeCover(actor:Combatant,all:Combatant[],tileMap:Map<string,GridTile>){
+ const own=tileMap.get(tileKey(actor.x,actor.y));
+ if(hasCondition(actor,'Prone')||hasCondition(actor,'Taking Cover')||own?.terrain==='cover'||woodlandForestCover(actor,own))return true;
+ if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>['cover','wall'].includes(tileMap.get(tileKey(actor.x+dx,actor.y+dy))?.terrain??'')))return true;
+ return all.some(c=>!c.defeated&&c.side!==actor.side&&checkLineAndCover(c.x,c.y,actor.x,actor.y,tileMap).coverBonus>=2);
+}
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
@@ -784,7 +795,7 @@ export function computeReachableCells(
         if (tile?.terrain === 'greater_difficult') {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
+        } else if ((tile?.terrain === 'difficult'&&!ancestryIgnoresTerrain(actor,tile)) || tile?.terrain === 'water' || blind) {
           if (mode === 'step') continue;
           moveCost += 5;
         } else if (enemyIdAtNext && mode === 'tumble') {
