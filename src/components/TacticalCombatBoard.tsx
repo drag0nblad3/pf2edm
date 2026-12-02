@@ -1014,7 +1014,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   // Reachable cells for active PC movement mode
   const reachableCells = useMemo(() => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
-      return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
+      return new Map<string, import('../lib/combatEngine').ReachableCell>();
     }
     const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
@@ -1500,19 +1500,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     actor: Combatant,
     from: { x: number; y: number; zFt: number },
     reason: string,
-    strikeTarget: Combatant = actor
+    strikeTarget: Combatant = actor,
+    route?: Array<{x:number;y:number;zFt:number}>
   ) => {
     const reactors = combatants.filter((c) => {
       if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !canReact(c)) return false;
       const melee = c.weapons.find((w) => !w.isRanged);
       if (!melee) return false;
-      return getPf2eDistanceFt3D(from.x, from.y, from.zFt, c.x, c.y, c.zFt) <= melee.reachFt;
+      return (route ?? [from]).some((pos) => getPf2eDistanceFt3D(pos.x, pos.y, pos.zFt, c.x, c.y, c.zFt) <= melee.reachFt);
     });
     for (const r of reactors) {
       const melee = r.weapons.find((w) => !w.isRanged)!;
+      const threatened = (route ?? [from]).find((pos) => getPf2eDistanceFt3D(pos.x,pos.y,pos.zFt,r.x,r.y,r.zFt) <= melee.reachFt) ?? from;
+      const reactionTarget = { ...strikeTarget, ...threatened };
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
-      executeStrike({ ...r, reactionAvailable: false }, strikeTarget, melee, {
+      executeStrike({ ...r, reactionAvailable: false }, reactionTarget, melee, {
         actionCost: 0,
         mapIncrement: 0,
         mapOverride: 0,
@@ -2389,7 +2392,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
     if (moveMode !== 'step') {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
+      const traversed = [activeCombatant, ...(cellInfo.path ?? []).slice(0,-1).map((pos) => ({...pos,zFt:getTileElevationFt(pos.x,pos.y,tileMap)}))];
+      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement', activeCombatant, traversed);
     }
 
     setMoveMode('none');
@@ -6880,9 +6884,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'gold',
                                   sections: [{ heading: 'PF2e Rule', body: 'Remove the Prone condition. Triggers Reactive Strike from adjacent foes.' }],
                                 }))}
-                                disabled={activeActionsRemaining < 1}
+                                disabled={activeActionsRemaining < 1 || ['Immobilized','Grabbed','Restrained'].some((n) => hasCondition(activeCombatant, n as ConditionName))}
                                 onClick={() => {
                                   spendActions(activeCombatant.id, 1);
+                                  triggerReactiveStrikes(activeCombatant, activeCombatant, 'Stand');
                                   setCombatants((prev) =>
                                     prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Prone') } : c))
                                   );
