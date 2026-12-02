@@ -183,3 +183,15 @@ assert.notEqual(flourishUse('remaster',{...scope,actorId:'other'}).key,remaster.
 assert.notEqual(flourishUse('remaster',{...scope,encounterId:'other'}).key,remaster.key);
 assert.throws(()=>flourishUse('remaster',{...scope,roundId:''}),/Missing Flourish/);
 console.log('Inherited Rage, Flourish, Stance and core contribution fixtures passed.');
+
+import { auditTraitBindings } from '../src/lib/rules/traits/bindingAudit.ts';
+import type { BoundTraitCapability,TraitPhaseRequirement } from '../src/lib/rules/traits/bindingAudit.ts';
+const bindingPlan=planTraitInheritance([{sourceId:'strike',scope:'action',traits:['attack']}],'remaster');
+const expected:TraitPhaseRequirement[]=[{capability:'attack-history',scope:'action',phases:['completion']},{capability:'attack-permission',scope:'action',phases:['validation']}];
+const bound:BoundTraitCapability[]=[{capability:'attack-history',scope:'action',phase:'completion',handlerId:'C:track-attempt'},{capability:'attack-permission',scope:'action',phase:'validation',handlerId:'B:attack-lock'}];
+assert.equal(auditTraitBindings(bindingPlan,expected,bound).complete,true);
+assert.equal(auditTraitBindings(bindingPlan,expected,[]).issues.length,2);
+assert.equal(auditTraitBindings(bindingPlan,expected,[...bound,{...bound[0],handlerId:'legacy:track'}]).issues[0].code,'duplicate-trait-handler');
+assert.equal(auditTraitBindings(bindingPlan,expected,[{...bound[0],phase:'start'},bound[1]]).complete,false);
+assert.equal(auditTraitBindings(planTraitInheritance([{sourceId:'strike',scope:'action',traits:['unknown-tag']}],'remaster'),[],[]).complete,false);
+console.log('Phase-specific handler binding and duplicate-application guards passed.');
