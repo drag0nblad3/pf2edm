@@ -3879,6 +3879,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if (kind === 'feint' && activeCombatant.skillRanks?.deception === 0) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Feint', detail: 'Feint requires trained Deception.' });
+      return;
+    }
     const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm' || kind === 'reposition';
     const eligibility: ReturnType<typeof maneuverEligibility> = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
