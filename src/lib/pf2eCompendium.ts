@@ -402,7 +402,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, isSpellAttack: true, damageFormula: `${effRank + 2}d4`, damageType: 'piercing', persistentDamage: { formula: String(effRank), type: 'bleed' }, description: `Fires metal needles for ${effRank + 2}d4 piercing (crit inflicts persistent bleed).` };
   }
   if (norm === 'frostbite' || norm === 'ray of frost') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'cold', description: `Basic Fortitude save dealing ${effRank + 1}d4 cold damage (weakness triggers on crit fail).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'cold', saveEffects:{criticalFailure:[{name:'Frostbite Weakness',value:effRank,damageType:'bludgeoning',durationRounds:1,expiresAt:'start'}]}, description: `Basic Fortitude save dealing ${effRank + 1}d4 cold damage (weakness triggers on crit fail).` };
   }
   if (norm === 'caustic blast' || norm === 'acid splash') {
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', damageFormula: `${Math.ceil(effRank / 2)}d8`, damageType: 'acid', saveEffects: { criticalFailure: [{name:'Persistent Damage', damageFormula:String(Math.ceil(effRank/2)), damageType:'acid'}] }, description: `5-ft acid burst dealing ${Math.ceil(effRank / 2)}d8 acid damage (basic Reflex).` };
@@ -428,7 +428,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `1◆ Touch (${effRank}d8), 2◆ 30ft (${effRank}d8+${effRank * 8}), or 3◆ 30ft Emanation (${effRank}d8 to all allies).` };
   }
   if (norm === 'soothe') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d10+${effRank * 4}`, description: `Restores ${effRank}d10+${effRank * 4} HP (+2 status vs mental effects).` };
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d10+${effRank * 4}`, conditionApplied:{name:'Soothed',value:2,durationRounds:10,expiresAt:'start'}, description: `Restores ${effRank}d10+${effRank * 4} HP (+2 status vs mental effects).` };
   }
   if (norm === 'harm') {
     return { ...base, actions: 'variable', actionChoices: [1, 2, 3], targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank}d8`, damageType: 'void', description: `Deals ${effRank}d8 void damage (basic Fortitude save).` };
@@ -473,7 +473,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 6 ? 10 : 1, rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
+    return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     const tier = runicWeaponTier(effRank);

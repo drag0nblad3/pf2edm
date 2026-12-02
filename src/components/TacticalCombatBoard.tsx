@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -566,6 +566,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const activeActionsRemaining = getEffectiveActions(activeCombatant);
+  const hasteActionAvailable = Boolean(activeCombatant?.hasteActionAvailable);
   const ownerActionsRemaining = getEffectiveActions(turnOwner);
   const selectedTarget = combatants.find((c) => c.id === selectedTargetId) ?? null;
 
@@ -921,7 +922,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
 
     const energy = lower === 'heal' || lower === 'harm' ? lower : undefined;
-    const chooseCreatures = isForceBarrage(spell) || Boolean(spell.maxTargets && spell.maxTargets > 1);
+    const chooseCreatures = isForceBarrage(spell) || Boolean(spell.maxTargets && spell.maxTargets > 1) || lower==='lay on hands';
     const mode: 'enemy' | 'ally' | 'tile' | 'creature' = energy || chooseCreatures ? 'creature' : isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
 
     const shapeLabel =
@@ -936,6 +937,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
       if (energy && !canTargetEnergySpell(energy, activeCombatant.side, c)) return false;
+      if (lower==='lay on hands' && !canTargetEnergySpell('heal',activeCombatant.side,c)) return false;
+      if (lower==='soothe' && c.immunities?.some(x=>x.toLowerCase()==='mental')) return false;
       if (!canTargetLifeCantrip(lower, c)) return false;
       if (lower === 'guidance' && hasCondition(c,'Guidance Immunity')) return false;
       if (['runic weapon', 'magic weapon'].includes(lower) && !c.weapons.some(isRunicWeaponTarget)) return false;
@@ -1211,7 +1214,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           triggeredImmunities.push(...immune);
           continue;
         }
-        const weak = (target.weaknesses ?? []).filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
+        const weak = [...(target.weaknesses ?? []),...temporaryWeaknesses(target)].filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
         if (weak) { amount += weak.value; triggeredWeaknesses.push(weak); }
         const res = (target.resistances ?? []).filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
         if (res) { amount = Math.max(0, amount-res.value); triggeredResistances.push(res); }
@@ -1338,6 +1341,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           (intel) => {
             const knownWeaknesses = [...intel.knownWeaknesses];
             for (const w of triggeredWeaknesses) {
+              if (temporaryWeaknesses(target).some(t=>t.type===w.type && t.value===w.value)) continue;
               const idx = knownWeaknesses.findIndex((kw) => kw.type.toLowerCase() === w.type.toLowerCase());
               if (idx >= 0) knownWeaknesses[idx] = { type: w.type, value: w.value, exact: true };
               else knownWeaknesses.push({ type: w.type, value: w.value, exact: true });
@@ -1423,7 +1427,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('heal');
   };
 
-  const spendActions = (actorId: string, cost: number, addAttacks = 0) => {
+  const spendActions = (actorId: string, cost: number, addAttacks = 0, hasteEligible = false) => {
     setCombatants((prev) => {
       const actor = prev.find((c) => c.id === actorId);
       if (!actor) return prev;
@@ -1437,11 +1441,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       // Consume Act Together +1 Tandem Bonus Action if available on a 1-action activity
       const useTandem = Boolean(actor.tandemBonusAction && cost === 1);
-      const poolCost = useTandem ? 0 : cost;
+      const useHaste = Boolean(!useTandem && hasteEligible && cost===1 && actor.hasteActionAvailable);
+      const poolCost = useTandem || useHaste ? 0 : cost;
       const actionPoolOwnerId = isEidolon && eidolonMasterId ? eidolonMasterId : actor.id;
 
       return prev.map((c) => {
         let next = c;
+        if (c.id===actor.id && useHaste) next={...next,hasteActionAvailable:false};
         if (c.id === actor.id && useTandem) {
           next = { ...next, tandemBonusAction: false };
         }
@@ -1624,7 +1630,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const attackedFromHidden = unseenStateFor(attacker, target) !== null;
 
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
-    spendActions(attacker.id, actionCost, mapInc);
+    spendActions(attacker.id, actionCost, mapInc, !options && actionCost===1);
     setCombatants((prev) =>
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
@@ -2267,6 +2273,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('none');
       return;
     }
+    if (activeActionsRemaining < (moveMode==='sudden_charge' ? 2 : 1) && !(moveMode==='stride' && hasteActionAvailable)) return;
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
 
@@ -2336,7 +2343,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     } else {
       const cost = moveMode === 'sudden_charge' ? 2 : 1;
-      spendActions(activeCombatant.id, cost);
+      spendActions(activeCombatant.id, cost,0,moveMode==='stride');
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -2715,6 +2722,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    if (!manual && lowerSpellName==='lay on hands' && (!chosenTarget || !canTargetEnergySpell('heal',activeCombatant.side,chosenTarget))) return;
+    if (!manual && lowerSpellName==='soothe' && (!chosenTarget || chosenTarget.side==='enemy' || chosenTarget.immunities?.some(x=>x.toLowerCase()==='mental'))) return;
     if (!manual && lowerSpellName === 'guidance' && (!chosenTarget || chosenTarget.side === 'enemy' || hasCondition(chosenTarget,'Guidance Immunity'))) {
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Target temporarily immune or invalid',detail:'Choose an eligible creature not immune to Guidance.',tone:'info'});
       return;
@@ -3000,6 +3009,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    // Lay on Hands has a separate offensive vitality mode.
+    if (lowerSpellName==='lay on hands' && chosenTarget && healingPhysiology(chosenTarget)==='void-healing') {
+      const nat=rollD20();
+      const deg=applySaveFeatures(chosenTarget,'fortitude',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(chosenTarget,'fortitude'),spellDC));
+      const base=rollFormula(`${Math.max(1,spell.rank)}d6`).total;
+      const amount=deg==='criticalSuccess'?0:deg==='success'?Math.floor(base/2):deg==='criticalFailure'?base*2:base;
+      if (amount) applyDamageToCombatant(chosenTarget.id,amount,'vitality',deg==='criticalFailure',spell.name);
+      if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC Penalty',value:2,durationRounds:1,expiresAt:'start',expiresOnId:activeCombatant.id})} : c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${chosenTarget.name}: ${degreeLabel(deg)}, ${amount} vitality damage.`,degree:deg});
+      return;
+    }
     // Healing spells (Soothe, Lay on Hands)
     if (spell.healFormula) {
       const target = chosenTarget && chosenTarget.side !== 'enemy' ? chosenTarget : activeCombatant;
@@ -3007,6 +3027,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const amt = rollFormula(formula).total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
+      const secondary: ConditionInstance | undefined = lowerSpellName==='lay on hands' && target.id!==activeCombatant.id ? {name:'Lay on Hands AC Bonus',value:2,durationRounds:1,expiresAt:'start',expiresOnId:activeCombatant.id} : lowerSpellName==='soothe' ? {name:'Soothed',value:2,durationRounds:10,expiresAt:'start',expiresOnId:activeCombatant.id} : undefined;
+      if (secondary) setCombatants(prev=>prev.map(c=>c.id===target.id ? {...c,conditions:addOrUpdateCondition(c.conditions,secondary)} : c));
       showResultBanner({
         actorName: activeCombatant.name,
         actionName: spell.name,
@@ -3043,7 +3065,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? [linkedEidolon]
           : emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && emanationCells.has(tileKey(c.x, c.y)))
-          : [spell.targetType === 'singleAlly' && chosenTarget && chosenTarget.side !== 'enemy' ? chosenTarget : activeCombatant];
+          : lowerSpellName==='haste' && selectedIds?.length ? combatants.filter(c=>selectedIds.includes(c.id)) : [spell.targetType === 'singleAlly' && chosenTarget && chosenTarget.side !== 'enemy' ? chosenTarget : activeCombatant];
         const targetIds = new Set(targets.map((t) => t.id));
         setCombatants((prev) =>
           prev.map((c) =>
@@ -3343,7 +3365,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const fearBonus = isFear ? statusBonus(foe, 'save-fear') : 0;
+      const fearBonus = saveAgainstMentalBonus(foe,spell.traits ?? [],isFear ? statusBonus(foe,'save-fear') : 0);
       const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
@@ -3377,7 +3399,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       if (parts.length && !spell.saveDamage) summaryParts.push(`${foe.name}: ${degreeLabel(deg)} — adjudicate damage from rules text`);
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, effect, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
@@ -4875,6 +4897,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const helpless = cannotAct(nextActor);
     const lostToStun = Math.min(regain, stunned);
     const baseActions = helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
+    const hastePool = splitHasteActions(baseActions,Boolean(quickened && nextActor.side!=='enemy'));
     const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
 
     if (!helpless) {
@@ -4931,7 +4954,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }
           return {
             ...updated,
-            actionsRemaining: baseActions,
+            actionsRemaining: nextActor.side==='enemy' ? baseActions : hastePool.ordinary,
+            hasteActionAvailable: hastePool.restricted,
             reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
@@ -6691,7 +6715,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               {activeCombatant.name}
                             </span>
                             <span className="text-xs font-bold text-[#E5B85C] tracking-wider shrink-0">
-                              {'◆'.repeat(Math.min(4, activeActionsRemaining))}
+                              {'◆'.repeat(Math.min(4, activeActionsRemaining))}{hasteActionAvailable && <span title="Haste: Strike or Stride only" className="text-[#60A5FA]">◆</span>}
                               <span className="text-white/20">
                                 {'◆'.repeat(
                                   Math.max(
@@ -6954,7 +6978,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={activeActionsRemaining < 1 || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload}
+                                    disabled={(activeActionsRemaining < 1 && !hasteActionAvailable) || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
@@ -7050,7 +7074,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={activeActionsRemaining < 1}
+                                disabled={activeActionsRemaining < 1 && !(m.mode==='stride' && hasteActionAvailable)}
                                 onClick={() => setMoveMode(moveMode === m.mode ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode

@@ -454,6 +454,12 @@ export type ConditionName =
   | 'Sure Strike Immunity'
   | 'Guidance'
   | 'Guidance Immunity'
+  | 'Frostbite Weakness'
+  | 'Lay on Hands AC Bonus'
+  | 'Lay on Hands AC Penalty'
+  | 'Soothed'
+  | 'Evil Eye Sustain'
+  | 'Evil Eye Floor'
   | 'Panache'
   | 'Raging'
   | 'Flying'
@@ -514,6 +520,9 @@ export interface ConditionInstance {
   auraAffectedIds?: string[];
   auraLastExpandedRound?: number;
   derivedAura?: boolean;
+  sustainedTargetId?: string;
+  sustainRound?: number;
+  sustainRemaining?: number;
   damageFormula?: string;
   damageType?: string;
 }
@@ -714,6 +723,8 @@ export interface Combatant {
   huntedPreyId?: string;
   devisedRoll?: number | null;
   actionsRemaining: number;
+  /** Separate restricted action from Haste, only usable to Stride or Strike. */
+  hasteActionAvailable?: boolean;
   reactionAvailable: boolean;
   attacksThisTurn: number;
   conditions: ConditionInstance[];

@@ -39,6 +39,15 @@ export function auraRecipientEffect(aura: ConditionInstance, caster: Pick<Combat
   if (aura.name==='Bane Aura' && !friendly && aura.auraAffectedIds?.includes(target.id)) return {name:'Bane Penalty',value:1,sourceId:caster.id,derivedAura:true};
   return undefined;
 }
+export function saveAgainstMentalBonus(target: Pick<Combatant,'conditions'>, traits: string[], existing=0): number {
+  return Math.max(existing, traits.includes('mental') && target.conditions.some(c=>c.name==='Soothed') ? 2 : 0);
+}
+export function temporaryWeaknesses(target: Pick<Combatant,'conditions'>): Array<{type:string;value:number}> {
+  return target.conditions.filter(c=>c.name==='Frostbite Weakness').map(c=>({type:c.damageType ?? 'bludgeoning',value:c.value ?? 1}));
+}
+export function splitHasteActions(regained: number, quickened: boolean): {ordinary:number;restricted:boolean} {
+  return {ordinary:Math.min(3,Math.max(0,regained-(quickened && regained>0 ? 1 : 0))),restricted:quickened && regained>0};
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

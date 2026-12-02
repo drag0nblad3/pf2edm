@@ -84,8 +84,9 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  const values = c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value ?? 1);
+  if (name==='Sickened' && c.conditions.some(cond=>cond.name==='Evil Eye Floor')) values.push(1);
+  return Math.max(0,...values);
 }
 
 export function addOrUpdateCondition(
@@ -217,6 +218,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
   if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
   if (tag.startsWith('attack-')) candidates.push(v('Bane Penalty'));
+  if (tag==='ac') candidates.push(v('Lay on Hands AC Penalty'));
   if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
   if (tag === 'fortitude') candidates.push(v('Drained'));
   if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
@@ -549,6 +551,8 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
+  const holyAC = getConditionValue(target,'Lay on Hands AC Bonus');
+  if (holyAC) {ac += holyAC; breakdown.push(`+${holyAC} Lay on Hands (status)`);}
   let circBonus = 0;
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {

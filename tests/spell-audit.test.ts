@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura } from '../src/lib/spellEffects';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction, barrageShardCount, selectSpellTarget, groupSpellTargets, validSpellSelection, guidanceIncrement, auraRecipientEffect, canExpandAura, temporaryWeaknesses, saveAgainstMentalBonus, splitHasteActions } from '../src/lib/spellEffects';
 import type { WeaponAttack, ConditionInstance, SpellcasterProfile } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
@@ -98,4 +98,11 @@ const spent=expendSlot([profile],innateOpt[0],1)[0];
 assert.equal(innateRemaining(spent,innate),1);
 assert.equal(innateRemaining(refreshSlots(spent),innate),2);
 assert.equal(innateRemaining({...spent,innateLimits:{[innateSpellKey(innate)]:'at-will'}},innate),Infinity);
+assert.equal(cast('Frostbite',0,5).saveEffects?.criticalFailure?.[0].value,3);
+assert.deepEqual(temporaryWeaknesses({conditions:[{name:'Frostbite Weakness',value:3}]}),[{type:'bludgeoning',value:3}]);
+assert.equal(saveAgainstMentalBonus({conditions:[{name:'Soothed',value:2}]},['mental'],1),2);
+assert.equal(saveAgainstMentalBonus({conditions:[{name:'Soothed',value:2}]},[],1),1);
+assert.deepEqual(splitHasteActions(4,true),{ordinary:3,restricted:true});
+assert.deepEqual(splitHasteActions(2,false),{ordinary:2,restricted:false});
+assert.equal(cast('Haste',7).maxTargets,6);
 console.log('Spell audit regression checks passed');
