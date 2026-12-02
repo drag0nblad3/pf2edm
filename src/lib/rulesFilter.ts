@@ -240,7 +240,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \\w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
