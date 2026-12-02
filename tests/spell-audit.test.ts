@@ -225,4 +225,27 @@ assert.equal(heightenSpell(cast('Fireball',3),1).rank,3);
 assert.equal(expendSlot([malformed],legal[1],1)[0].preparedSlots?.[1][1].expended,true);
 assert.deepEqual(cast('Light',0,5).lightEffect,{brightRadiusFt:20,dimRadiusFt:40});
 assert.deepEqual(cast('Light',0,7).lightEffect,{brightRadiusFt:60,dimRadiusFt:120});
+// Instant area effects and component-specific spell attacks.
+for (const [name,rank] of [['Gale Blast',0],['Timber',0],['Acidic Burst',1],['Animal Allies',1],['Pummeling Rubble',1],['Bone Spray',2],['Vomit Swarm',2],['Phase Bolt',0],['Live Wire',0]] as const) {
+  assert.equal(cast(name,rank).ruleStatus,'automated',name);
+}
+assert.equal(cast('Gale Blast',0,5).damageFormula,'3d6');
+assert.equal(cast('Gale Blast',0).targetType,'emanation');
+assert.equal(cast('Gale Blast',0).savePushFt?.failure,5);
+assert.equal(cast('Pummeling Rubble',2).savePushFt?.criticalFailure,10);
+assert.equal(cast('Pummeling Rubble',2).damageFormula,'4d4');
+assert.equal(cast('Timber',0,5).damageFormula,'4d4');
+assert.deepEqual(cast('Timber',0).saveEffects?.criticalFailure,[{name:'Dazzled',durationRounds:1,expiresAt:'end'}]);
+assert.equal(cast('Acidic Burst',2).damageFormula,'4d6');
+assert.equal(cast('Animal Allies',2).damageFormula,'6d4');
+assert.equal(cast('Bone Spray',2).saveEffects?.failure?.[0].damageFormula,'1');
+assert.equal(cast('Bone Spray',2).saveEffects?.success?.length,0);
+assert.equal(cast('Bone Spray',4).saveEffects?.criticalFailure?.[0].damageFormula,'6');
+assert.equal(cast('Vomit Swarm',2).saveEffects?.failure?.[0].name,'Sickened');
+assert.equal(cast('Vomit Swarm',3).damageFormula,'3d8');
+assert.equal(cast('Phase Bolt',0,5).damageFormula,'5d4');
+assert.equal(cast('Phase Bolt',0).attackCircumstanceACReduction,2);
+assert.deepEqual(cast('Live Wire',0,5).damageComponents,[{formula:'2d4',type:'slashing'},{formula:'2d4',type:'electricity'}]);
+assert.deepEqual(cast('Live Wire',0).attackDamageByType?.failure,{slashing:0,electricity:1});
+assert.equal(cast('Live Wire',0,5).persistentDamage?.formula,'2d4');
 console.log('Spell audit regression checks passed');
