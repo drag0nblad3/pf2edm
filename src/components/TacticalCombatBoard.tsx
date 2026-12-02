@@ -2513,6 +2513,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const scrollChoice=castChoice?.option.kind==='scroll'?castChoice.option:undefined;
     const scrollItem=scrollChoice&&activeCombatant.consumables?.find(c=>c.id===scrollChoice.scrollItemId&&c.quantity>c.usedThisSession);
     if(scrollChoice){
+      if(reachSpellActive){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Draw would interrupt the spellshape sequence. Resolve a held scroll manually.'});return;}
       if(!scrollItem||!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||activeActionsRemaining<cost+1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Grabbed'))return;
       if(!scrollCastOptions(scrollItem,activeCombatant.spellcasters??[],activeCombatant.level).some(o=>o.key===scrollChoice.key))return;
       if(combatants.some(c=>c.side!==activeCombatant.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=w.reachFt))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'A reaction can interrupt drawing or casting the scroll; cancel and record manually.'});return;}
@@ -2534,7 +2535,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : spell.rangeFt > 0
         ? spell.rangeFt
         : 30;
-    const effectiveRange = baseRange + (reachSpellActive ? 30 : 0);
+    const effectiveRange = baseRange + (reachSpellActive && !scrollChoice ? 30 : 0);
 
     // Validate chosen tile/target range & LOS before spending slots/focus/actions
     // Cones & Lines originate from caster and use chosenTile purely as aim direction!
@@ -2797,7 +2798,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Variable 1/2/3-action Heal!
     if (lowerSpellName === 'heal') {
-      const die = !scrollChoice&&activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
+      const die = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
       const rank = Math.max(1, spell.rank);
       if (cost === 3) {
         const amt = rollFormula(`${rank}${die}`).total;
