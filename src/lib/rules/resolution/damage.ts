@@ -140,6 +140,9 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
     }
     return { source: component.source, type: component.type, amount: component.amount, immune };
   });
+  // Freeze the triggering damage parts before adding weakness damage. A
+  // weakness cannot recursively create a trigger for another weakness.
+  const triggering = Array.from(buckets.values()).map(bucket => ({ bucket, parts: [...bucket.parts] }));
   const contacts = new Map<string, { type: string; options: Set<string> }>();
   for (const contact of effect.contactWeaknesses ?? []) {
     if (contacts.has(contact.defenseId)) throw new Error('Duplicate contact weakness: ' + contact.defenseId);
@@ -152,8 +155,8 @@ export function mitigateDamage(effect: DamageEffect, defenses: DamageDefenses,
   const weaknesses: DefenseApplication[] = [];
   const weaknessChoices: { id: string; types: string[]; chosen: string; explicit: boolean }[] = [];
   for (const defense of defenses.weaknesses ?? []) {
-    const candidates = Array.from(buckets.values()).map(bucket => ({ bucket,
-      parts: bucket.parts.filter(p => matches(defense, p.options)) })).filter(c => c.parts.length);
+    const candidates = triggering.map(({ bucket, parts }) => ({ bucket,
+      parts: parts.filter(p => matches(defense, p.options)) })).filter(c => c.parts.length);
     // A contact authorization does not trigger the same weakness twice.
     const contact = contacts.get(defense.id);
     if (!candidates.length && contact) {
