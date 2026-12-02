@@ -1,5 +1,5 @@
 import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../types/pf2e';
-import { availableHands, weaponHands } from './playerRules';
+import { availableHands, weaponHands, weaponHeld, weaponReady, weaponAttackHands } from './playerRules';
 
 export function classFeatFlourish(key: string | undefined, traits: readonly string[] = []): boolean {
   return ['sudden_charge','hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key ?? '') ||
@@ -26,3 +26,36 @@ export function slamDownTripTraits(actor: Pick<Combatant,'heldWeaponHands'|'shie
   return tripWeapon ? weapon.traits : [];
 }
 export function exactingMapIncrement(degree: DegreeOfSuccess): number { return degree === 'failure' ? 0 : 1; }
+
+type HandActor = Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'weapons'>;
+export function canDuelingParry(actor: HandActor): boolean {
+  const held = actor.weapons.filter(w=>weaponHands(w)>0 && weaponHeld(actor,w));
+  return held.length===1 && !held[0].isRanged && weaponHands(held[0])===1 &&
+    weaponAttackHands(held[0])===1 && availableHands(actor)>=1 && !actor.shieldHeld;
+}
+export function snaggingWeapon(actor: HandActor, distance: number): WeaponAttack | undefined {
+  if(availableHands(actor)<1 || distance>5)return;
+  return actor.weapons.find(w=>!w.isRanged && weaponReady(actor,w) && distance<=w.reachFt && weaponAttackHands(w)<=1);
+}
+export function distractingFeintPenalty(conditions: Combatant['conditions']): number {
+  return conditions.some(c=>c.name==='Off-Guard' && c.distractingFeint) ? 2 : 0;
+}
+/** Permanently remove conditional effects when their requirements cease.
+ * Distance is supplied by the board's shared 3D distance implementation.
+ */
+export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combatant,b:Combatant)=>number):Combatant[]{
+  let changed=false;
+  const next=units.map(unit=>{
+    const conditions=unit.conditions.filter(c=>{
+      if(c.name==='Dueling Parry') return canDuelingParry(unit) && !unit.defeated && !unit.conditions.some(k=>k.name==='Disarmed'&&(k.value??1)>=2);
+      if(c.name==='Off-Guard'&&c.snaggingStrike){
+        const source=units.find(a=>a.id===c.sourceId);
+        return !!source&&!source.defeated&&distance(source,unit)<=5;
+      }
+      return true;
+    });
+    if(conditions.length===unit.conditions.length)return unit;
+    changed=true;return {...unit,conditions};
+  });
+  return changed?next:units;
+}
