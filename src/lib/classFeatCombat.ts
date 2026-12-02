@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, WeaponAttack } from '../types/pf2e';
+import type { Combatant, DegreeOfSuccess, WeaponAttack, SpellEntry } from '../types/pf2e';
 import { availableHands, weaponHands, weaponHeld, weaponReady, weaponAttackHands } from './playerRules';
 
 export function classFeatFlourish(key: string | undefined, traits: readonly string[] = []): boolean {
@@ -74,7 +74,7 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
 
 export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
 export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
-export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife','twin feint','brutal beating','unbalancing blow','strong arm','overextending feint','defensive advance','shielded stride','aura of courage','aura of despair','weight of guilt','nimble reprisal','ranged reprisal'];
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife','twin feint','brutal beating','unbalancing blow','strong arm','overextending feint','defensive advance','shielded stride','aura of courage','aura of despair','weight of guilt','nimble reprisal','ranged reprisal','wolf stance','gorilla stance','stumbling stance','reflective ripple stance','widen spell','nonlethal spell','takedown expert','dangerous sorcery','flying blade'];
 export function twinParryBonus(actor:HandActor):number {
  const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
  return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
@@ -90,6 +90,10 @@ export const stanceProfiles = {
  'Crane Stance':{name:'Crane Wing',die:6,type:'bludgeoning',traits:['agile','finesse','nonlethal','unarmed'],exclusive:true},
  'Tiger Stance':{name:'Tiger Claw',die:8,type:'slashing',traits:['agile','finesse','nonlethal','unarmed'],exclusive:false},
  'Dragon Stance':{name:'Dragon Tail',die:10,type:'bludgeoning',traits:['backswing','nonlethal','unarmed'],exclusive:false},
+ 'Wolf Stance':{name:'Wolf Jaw',die:8,type:'piercing',traits:['agile','backstabber','finesse','nonlethal','unarmed'],exclusive:false},
+ 'Gorilla Stance':{name:'Gorilla Slam',die:8,type:'bludgeoning',traits:['backswing','forceful','grapple','nonlethal','unarmed'],exclusive:true},
+ 'Stumbling Stance':{name:'Stumbling Swing',die:8,type:'bludgeoning',traits:['agile','backstabber','finesse','nonlethal','unarmed'],exclusive:true},
+ 'Reflective Ripple Stance':{name:'Flowing Wave',die:6,type:'bludgeoning',traits:['agile','disarm','finesse','nonlethal','trip','unarmed','water'],exclusive:false},
  'Mountain Stance':{name:'Falling Stone',die:8,type:'bludgeoning',traits:['forceful','nonlethal','unarmed'],exclusive:true}
 } as const;
 export type MonkStance=keyof typeof stanceProfiles;
@@ -113,7 +117,7 @@ export function stanceAllowsStrike(actor:Pick<Combatant,'conditions'>,weapon:Wea
 export function stanceRequirement(actor:Combatant,name:string):boolean{
  if(name==='Point Blank Stance')return actor.weapons.some(w=>w.isRanged&&weaponHeld(actor,w));
  if(!(name in stanceProfiles))return false;
- return actor.unarmored===true&&!actor.conditions.some(c=>c.name==='Unconscious'||c.name==='Dying'||c.name==='Paralyzed'||name==='Mountain Stance'&&c.name==='Flying');
+ return (name==='Gorilla Stance'||name==='Stumbling Stance'&&(actor.skillRanks?.deception??0)>=2||name!=='Stumbling Stance'&&actor.unarmored===true)&&!actor.conditions.some(c=>c.name==='Unconscious'||c.name==='Dying'||c.name==='Paralyzed'||name==='Mountain Stance'&&c.name==='Flying');
 }
 export function activeStance(actor:Pick<Combatant,'conditions'>,name:string){return actor.conditions.some(c=>c.name==='Combat Stance'&&c.stanceName===name);}
 export function assistingShotBonus(target:Pick<Combatant,'conditions'>,actorId:string){
@@ -187,4 +191,25 @@ export function canReduceFearInAura(actor:Combatant,units:Combatant[],distance:(
 export function reprisalWeapon(actor:Combatant,distance:number):WeaponAttack|undefined{
  const nimble=hasFeat(actor,'Nimble Reprisal')||hasFeat(actor,'Ranged Reprisal');
  return actor.weapons.find(w=>!w.isRanged&&weaponReady(actor,w)&&distance<=w.reachFt)??(nimble?actor.weapons.find(w=>w.isRanged&&weaponReady(actor,w)&&(!w.reload||w.loaded!==false)&&distance<=(w.rangeIncrementFt??60)*6):undefined);
+}
+
+export type Spellshape = 'reach'|'widen'|'nonlethal';
+export function shapedRange(spell:Pick<SpellEntry,'targetType'|'rangeFt'>,base:number,shape:Spellshape|null){
+ return shape==='reach'&&spell.rangeFt>0&&!['self','emanation','aoeCone','aoeLine'].includes(spell.targetType)?(base===5?30:base+30):base;
+}
+export function widenedArea(spell:Pick<SpellEntry,'targetType'|'areaRadiusFt'|'rangeFt'>,shape:Spellshape|null,instantaneous:boolean):number|undefined{
+ const length=spell.areaRadiusFt??(spell.targetType==='aoeBurst'?undefined:spell.rangeFt);
+ if(!length||shape!=='widen'||!instantaneous)return spell.areaRadiusFt;
+ if(spell.targetType==='aoeBurst')return length>=10?length+5:length;
+ if(spell.targetType==='aoeCone'||spell.targetType==='aoeLine')return length+(length<=15?5:10);
+ return spell.areaRadiusFt;
+}
+export function stanceSkillBonus(actor:Pick<Combatant,'conditions'>,skill:string,action:string){
+ if(activeStance(actor,'Gorilla Stance')&&skill==='athletics'&&action==='climb')return 2;
+ if(activeStance(actor,'Reflective Ripple Stance')&&skill==='athletics'&&['trip','disarm','swim'].includes(action))return 1;
+ if(activeStance(actor,'Stumbling Stance')&&skill==='deception'&&action==='feint')return 1;
+ return 0;
+}
+export function stanceManeuverDefense(actor:Pick<Combatant,'conditions'>,kind:string){
+ return activeStance(actor,'Mountain Stance')&&['trip','shove'].includes(kind)||activeStance(actor,'Reflective Ripple Stance')&&['trip','disarm'].includes(kind)?2:0;
 }
