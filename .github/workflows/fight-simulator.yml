@@ -1,0 +1,45 @@
+name: Headless fight simulator
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Trials per encounter/difficulty
+        default: '100'
+        type: string
+      seed:
+        description: Base seed
+        default: '20261202'
+        type: string
+  push:
+    paths:
+      - 'tools/fight-sim/**'
+      - '.github/workflows/fight-simulator.yml'
+  pull_request:
+    paths:
+      - 'tools/fight-sim/**'
+      - 'src/lib/combatEngine.ts'
+      - 'src/lib/enemyAI.ts'
+      - 'src/data/initialCampaign.ts'
+      - 'src/data/sessionTwo.ts'
+      - '.github/workflows/fight-simulator.yml'
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run fight:test
+      - name: Run reproducible encounter matrix
+        env:
+          RUNS: ${{ inputs.runs || '20' }}
+          SEED: ${{ inputs.seed || '20261202' }}
+        run: bun run fight:sim -- --runs "$RUNS" --seed "$SEED" --json fight-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fight-simulation-report
+          path: fight-report.json
