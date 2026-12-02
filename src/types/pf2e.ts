@@ -128,6 +128,7 @@ export interface SpellEntry {
   attackCircumstanceACReduction?: number;
   /** Mandatory outward forced movement after a saving throw. */
   savePushFt?: Partial<Record<DegreeOfSuccess, number>>;
+  savePullFt?: Partial<Record<DegreeOfSuccess, number>>;
   livingTargetsOnly?: boolean;
   saveMoveFt?: Partial<Record<DegreeOfSuccess, number>>;
   temporaryHp?: number;
@@ -465,6 +466,9 @@ export type ConditionName =
   | 'Bane Penalty'
   | 'Bless Aura'
   | 'Bane Aura'
+  | 'Benediction Aura'
+  | 'Malediction Aura'
+  | 'Malediction AC Penalty'
   | 'Courageous'
   | 'Sure Strike'
   | 'Sure Strike Immunity'
