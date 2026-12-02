@@ -1,3 +1,5 @@
+import {coverageFromInventory} from '../src/lib/rules/diagnostics/coverageFromInventory';
+import type {InventoryRow,SourceEvidence} from '../src/lib/rules/diagnostics/coverageFromInventory';
 import assert from 'node:assert/strict';
 import {reportCoverage,lowLevelGaps} from '../src/lib/rules/diagnostics/coverage';
 import type {CoverageSource,CoverageRegistry} from '../src/lib/rules/diagnostics/coverage';
@@ -64,4 +66,21 @@ for(const [natural,total,dc,degree] of [
   [20,9,20,'failure'],[1,30,20,'success'],[20,30,20,'criticalSuccess'],
   [1,9,20,'criticalFailure']
 ] as const) assert.equal(evaluateDegreeOfSuccess(natural,total,dc),degree);
+
+ // Imported-source evidence is opt-in: raw tags alone never certify automation.
+ const inventoryRow: InventoryRow = {
+   key:'snapshot:spell:bolt',kind:'spell',id:'bolt',name:'Bolt',level:0,levelKind:'rank',
+   traitState:'present',rawTraits:['Attack'],flags:[]
+ };
+ const normalize = (_row:InventoryRow, raw:string) => raw==='Attack'?'attack':undefined;
+ const verified = new Map<string,SourceEvidence>([[inventoryRow.key,{
+   requiredRules:['map'],requiredPaths:['player','ai','simulator'],
+   verifiedPaths:['player','ai','simulator'],reviewed:true
+ }]]);
+ assert.equal(coverageFromInventory([inventoryRow],registry,normalize).summary.unverified,1);
+ assert.equal(coverageFromInventory([inventoryRow],registry,normalize,verified).summary.complete,1);
+ assert.equal(coverageFromInventory([{...inventoryRow,traitState:'absent',rawTraits:[]}],registry,normalize,verified).summary.blocked,1);
+ assert.equal(coverageFromInventory([{...inventoryRow,rawTraits:['Unknown']}],registry,normalize,verified).summary.blocked,1);
+ assert.ok(coverageFromInventory([{...inventoryRow,flags:['known-import-trait-filter']}],registry,normalize,verified).rows[0].issues.some(i=>i.code==='source-data-gap'));
+
 console.log('Rules coverage and numerical baseline fixtures passed');
