@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { consumableUseToken } from '../lib/consumableLedger';
+import { auditConsumable } from '../data/outfitterCatalog';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
   ChevronDown,
@@ -4177,9 +4178,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
   const handleUseConsumable = (itemId: string) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
-    const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
-    if (!item || item.manualOnly) return;
+    if (!activeCombatant || activeCombatant.side !== 'pc') return;
+    const rawItem = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
+    if (!rawItem) return;
+    const item = auditConsumable(rawItem);
+    if (item.manualOnly) {
+      // Record-only workflow: the GM resolves the published effect, targeting,
+      // reactions, prerequisites, hands and any MAP outside this shortcut.
+      const answer = window.prompt(item.name + '\n' + (item.effectNote ?? 'Consult published rules.') + '\nAfter GM resolution, enter the number of actions still to deduct (0–3). Cancel to leave stock unchanged.');
+      if (answer === null || !/^[0-3]$/.test(answer.trim())) return;
+      const cost = Number(answer);
+      if (cost > activeActionsRemaining) return;
+      if (!window.confirm('Record one expended ' + item.name + '? No automatic effect or attack is applied.')) return;
+      if (cost > 0) spendActions(activeCombatant.id, cost);
+      setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? {
+        ...c, consumables: c.consumables?.map(ci => ci.id === itemId ? { ...ci, usedThisSession: ci.usedThisSession + 1 } : ci),
+      } : c));
+      if (activeCombatant.sourceCharacterId) setConsumablesUsedByPc(prev => ({
+        ...prev, [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), consumableUseToken(item)],
+      }));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Record ' + item.name,detail:'GM-resolved activation recorded; ' + cost + ' action(s) deducted; no automatic effect.'});
+      return;
+    }
+    if (activeActionsRemaining < 1) return;
     if(freeHandCount(activeCombatant)<1){pushLog({actorName:activeCombatant.name,side:'pc',action:item.name,detail:'Free a hand before activating a carried consumable.'});return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
@@ -4395,7 +4416,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === activeCombatant.id
               ? {
                   ...c,
-                  tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
                   conditions: addOrUpdateCondition(c.conditions, cond),
                 }
               : c
@@ -7300,14 +7320,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={activeActionsRemaining < 1 || item.manualOnly}
-                                      title={item.manualOnly ? 'Requires GM adjudication; not automatically consumed' : undefined}
+                                      disabled={activeActionsRemaining < 1 && !auditConsumable(item).manualOnly}
+                                      title={auditConsumable(item).manualOnly ? 'Record GM-resolved activation and expenditure' : undefined}
                                       onClick={() => handleUseConsumable(item.id)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}{item.manualOnly ? ' · Manual' : ''}</span>
+                                        <span className="truncate">{item.name}{auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>

@@ -8,9 +8,29 @@ assert.ok(searchEquipment({type:'consumable',maxLevel:3}).length>20);
 assert.ok(searchEquipment({query:'magical'}).length>100);
 assert.ok(searchEquipment().length>4000);
 // Item identity includes rank and quantity, and unknown variants must stay manual.
-import { matchLootToConsumable } from '../src/data/outfitterCatalog';
-assert.equal(matchLootToConsumable('Scroll of Heal (Rank 2)', 'loot')?.healFormula, '2d8+16');
-assert.equal(matchLootToConsumable('Scroll of Heal (Rank 1)', 'loot')?.healFormula, '1d8+8');
+import { ABSALOM_OUTFITTER_CATALOG, auditConsumable, matchLootToConsumable } from '../src/data/outfitterCatalog';
+assert.equal(matchLootToConsumable('Scroll of Heal (Rank 2)', 'loot')?.manualOnly, true);
+assert.equal(matchLootToConsumable('Scroll of Heal (Rank 2)', 'loot')?.healFormula, undefined);
+assert.equal(matchLootToConsumable('Scroll of Heal (Rank 1)', 'loot')?.manualOnly, true);
+assert.equal(matchLootToConsumable('Scroll of Heal (Rank 1)', 'loot')?.healFormula, undefined);
+for (const [id, level] of [['shop-moderate-bottled-lightning',3],['shop-moderate-alchemists-fire',3],['shop-scroll-heal-2',3],['shop-mistform-elixir',4]] as const) {
+  assert.equal(ABSALOM_OUTFITTER_CATALOG.find(e=>e.catalogId===id)?.minLevel,level);
+}
+for (const e of ABSALOM_OUTFITTER_CATALOG.filter(e=>['bomb','scroll','talisman'].includes(e.category))) {
+  assert.equal(e.template.manualOnly,true);
+  assert.equal(e.template.damageFormula,undefined);
+  assert.equal(e.template.healFormula,undefined);
+  assert.equal(e.template.appliesConditionToSelf,undefined);
+}
+const stale = auditConsumable({id:'old-crystal',name:'Potency Crystal',category:'talisman',quantity:3,usedThisSession:1,appliesConditionToSelf:{name:'Blessed',durationRounds:2}});
+assert.equal(stale.id,'old-crystal');
+assert.equal(stale.quantity,3);
+assert.equal(stale.usedThisSession,1);
+assert.equal(stale.manualOnly,true);
+assert.equal(stale.appliesConditionToSelf,undefined);
+assert.equal(auditConsumable(stale).usedThisSession,1);
+assert.equal(auditConsumable({id:'potion',name:'Minor Healing Potion',category:'potion',quantity:1,usedThisSession:0}).healFormula,'1d8');
+
 assert.equal(matchLootToConsumable('Scroll of Heal (Rank 3)', 'loot'), null);
 assert.equal(matchLootToConsumable('Healing Potion (Minor) (×2)', 'loot')?.quantity, 2);
 assert.equal(matchLootToConsumable('Minor Healing Potion x0', 'loot'), null);

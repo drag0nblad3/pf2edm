@@ -2,7 +2,7 @@ import type { CampaignState, CharacterSheet, InventoryItem, CampaignVaultItem } 
 import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './equipmentCompendium';
 import { baseWeaponName } from './equipmentRunes';
 import { importedConsumable } from './importedEquipment';
-import { matchLootToConsumable } from '../data/outfitterCatalog';
+import { auditConsumable, matchLootToConsumable } from '../data/outfitterCatalog';
 import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
 import { weaponAmmunition } from './ammunition';
@@ -29,7 +29,7 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
  if(Array.isArray(pc.inventory)&&!reusable.length)return pc;
  const general:InventoryItem[]=[...(pc.inventory??[])];
  for(const c of reusable)if(!general.some(i=>i.id===c.id))general.push({id:c.id,name:c.name,quantity:c.quantity,compendiumId:c.compendiumId??lookupEquipmentByName(c.name)?.id,location:'carried'});
- if(Array.isArray(pc.inventory))return {...pc,inventory:general,consumables:pc.consumables.filter(c=>!reusable.some(x=>x.id===c.id))};
+ if(Array.isArray(pc.inventory))return {...pc,inventory:general,consumables:pc.consumables.filter(c=>!reusable.some(x=>x.id===c.id)).map(auditConsumable)};
  const remainingWeapons=[...(pc.weapons??[])];
  let shieldMatched=false;
  for(const [i,raw] of (pc.equipment??[]).entries()){
@@ -49,7 +49,7 @@ export function ensureInventory(pc:CharacterSheet):CharacterSheet{
      // Do not move legacy armor: the flat AC value may still depend on it.
      review:!record||record.type==='armor'||record.type==='weapon'||record.type==='shield'});
  }
- return {...pc,inventory:general,consumables:(pc.consumables??[]).filter(c=>!reusable.some(x=>x.id===c.id))};
+ return {...pc,inventory:general,consumables:(pc.consumables??[]).filter(c=>!reusable.some(x=>x.id===c.id)).map(auditConsumable)};
 }
 export function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterSheet{
  const equipment=[
