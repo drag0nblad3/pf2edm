@@ -133,6 +133,13 @@ export interface RuleEvent {
   readonly parentEventId?: string;
   readonly data: Readonly<Record<string, Json>>;
 }
+/** Choice IDs are scoped to an explicit reaction window. Null choice means decline. */
+export interface ReactionDecision {
+  readonly id: string;
+  readonly transactionId: string;
+  readonly windowId: string;
+  readonly choiceId: string | null;
+}
 export interface ReactionChoice {
   readonly id: string;
   readonly reactorId: EntityId;
@@ -141,7 +148,13 @@ export interface ReactionChoice {
 }
 export type EventResolution =
   | { readonly status: 'continue' | 'disrupted'; readonly changes: readonly StateChange[]; readonly events: readonly RuleEvent[]; readonly trace: readonly RuleTrace[] }
-  | { readonly status: 'pending'; readonly choices: readonly ReactionChoice[]; readonly continuation: Json };
+  | { readonly status: 'pending'; readonly choices: readonly ReactionChoice[]; readonly continuation: Json;
+      /** Required by the resumable resolver; legacy synchronous ports may omit it. */
+      readonly windowId?: string;
+      /** Legitimate partial effects before the choice; applied once to working state. */
+      readonly changes?: readonly StateChange[];
+      readonly events?: readonly RuleEvent[];
+      readonly trace?: readonly RuleTrace[] };
 export interface RandomSource { next(): number; }
 export interface ActionRequest {
   readonly id: string;
