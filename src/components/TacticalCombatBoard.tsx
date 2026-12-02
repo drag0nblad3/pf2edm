@@ -1,3 +1,6 @@
+import { scrollSpellName, scrollLevel, magicTraditions, trickSkills, scrollCaster, scrollTrickster, trickOutcome, trickAttackBonus } from '../lib/skillTrickMagic';
+import { lookupCompendiumSpell } from '../lib/pf2eRulesCompendium';
+import { resolveSpellEntry } from '../lib/pf2eCompendium';
 import { treatableConditions, treatConditionDC, treatConditionResult } from '../lib/skillTreatCondition';
 import { canAttemptTrainedAction } from '../lib/skillProficiency';
 import { crawlDistance, movementAllowedWhileProne, jumpCells, jumpLimits, jumpFallback, quickJump, leapLimits, climbDistance, canClimbWithHands } from '../lib/skillMobility';
@@ -523,6 +526,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
   const castChoiceRef = useRef<{ option: CastOption; rank: number } | null>(null);
+  const scrollCastRef = useRef<{actorId:string;itemId:string;spellId:string;turn:string;attackBonus:number;spellDC:number}|null>(null);
+  const [trickAttempts,setTrickAttempts] = useState<Record<string,{turn:string;skill:SkillKey;successful:boolean}>>({});
   const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
@@ -817,6 +822,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   useEffect(() => {
     setControlledUnitId(null);
+    scrollCastRef.current=null;
     setPendingSpellCast(null);
     setSpellHoverTile(null);
     if (turnOwner && !turnOwner.defeated) {
@@ -2500,7 +2506,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const initiateSpellCast = (
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
-    slotRank?: number
+    slotRank?: number,
+    scroll?: NonNullable<typeof scrollCastRef.current>
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const option: CastOption | null = 'kind' in spellOrOption && 'spell' in spellOrOption ? spellOrOption : null;
@@ -2519,6 +2526,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (!choice || choice.free <= 0) return;
     }
     castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
+    scrollCastRef.current = scroll ?? null;
 
     const lower = spell.name.toLowerCase();
     const isImmediateNoTarget =
@@ -2593,12 +2601,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const castChoice = castChoiceRef.current;
+    const scroll = scrollCastRef.current;
+    const scrollItem = scroll ? activeCombatant.consumables?.find(i=>i.id===scroll.itemId && i.quantity>i.usedThisSession) : undefined;
+    if(scroll && (scroll.actorId!==activeCombatant.id || scroll.spellId!==spell.id || scroll.turn!==`${round}:${turnOwner?.id}` || !scrollItem || activeCombatant.daily?.trickMagicLocked?.includes(scroll.itemId)))return;
     const sc =
       (castChoice && castChoice.option.casterIndex >= 0
         ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
         : undefined) ?? activeCombatant.spellcasters?.[0];
-    const spellDC = sc?.spellDC ?? 10 + activeCombatant.level + 6;
-    const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
+    const spellDC = scroll?.spellDC ?? sc?.spellDC ?? 10 + activeCombatant.level + 6;
+    const spellAtk = scroll?.attackBonus ?? sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     const baseRange =
       lowerSpellName === 'heal'
@@ -2671,8 +2682,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setPendingSpellCast(null);
     setSpellHoverTile(null);
 
-    // Spend Slot or Focus Point
-    if (spell.isFocus) {
+    // Spend the activating scroll, or a normal slot/focus resource, never both.
+    if (scroll && scrollItem) {
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,consumables:c.consumables?.map(i=>i.id===scroll.itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c));
+      if(activeCombatant.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[activeCombatant.sourceCharacterId!]:[...(prev[activeCombatant.sourceCharacterId!]??[]),scrollItem.name]}));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:scrollItem.name,detail:'Scroll expended to cast the spell without using a spell slot.'});
+    } else if (spell.isFocus) {
       if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
       setCombatants((prev) =>
         prev.map((c) =>
@@ -2715,6 +2730,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
     }
     castChoiceRef.current = null;
+    scrollCastRef.current = null;
 
     spendActions(activeCombatant.id, cost);
     setReachSpellActive(false);
@@ -4516,10 +4532,56 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
+  const handleScroll = (itemId:string, activationActions?:1|2|3) => {
+    const actor=activeCombatant;
+    if(!actor||actor.side!=='pc'||cannotAct(actor)||activeActionsRemaining<1||hasCondition(actor,'Restrained')||actor.freeHands===0)return;
+    const item=actor.consumables?.find(i=>i.id===itemId&&i.category==='scroll'&&i.quantity>i.usedThisSession);
+    if(!item)return;
+    const parsed=scrollSpellName(item.name);
+    const hit=parsed?lookupCompendiumSpell(parsed.name):null;
+    const traditions=hit?magicTraditions(hit.tr??[]):[];
+    const rank=parsed?.rank??hit?.r??0;
+    const note=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:item.name,detail});
+    if(!parsed||!hit||hit.fo||rank<hit.r||rank<1||rank>10||!traditions.length){note('Scroll spell or rank could not be resolved from the compendium; manual adjudication required.');return;}
+    const turn=`${round}:${turnOwner?.id}`, key=`${actor.id}:${item.id}`;
+    const caster=scrollCaster(actor,traditions);
+    const attempt=trickAttempts[key];
+    if(actor.daily?.trickMagicLocked?.includes(item.id)){note('This scroll cannot be tricked again until daily preparations.');return;}
+    if(!caster && !(attempt?.turn===turn&&attempt.successful)){
+      if(attempt?.turn===turn){note('This scroll cannot be tricked again this turn.');return;}
+      const skills=trickSkills(actor,traditions);
+      if(!skills.length){note('Requires a matching spellcasting tradition or Trick Magic Item with an eligible trained skill.');return;}
+      const skill=skills.sort((a,b)=>(useAssuranceFor(actor,b)?assuranceTotal(actor,b)??0:10.5+getEffectiveSkill(actor,b))-(useAssuranceFor(actor,a)?assuranceTotal(actor,a)??0:10.5+getEffectiveSkill(actor,a)))[0];
+      const dc=getLevelDC(scrollLevel(rank));
+      spendActions(actor.id,1);
+      triggerReactiveStrikes(actor,actor,'Trick Magic Item');
+      if(hasCondition(actor,'Grabbed')&&rollD20()<5){note('Grabbed: failed manipulate flat check.');return;}
+      const check=checkSkill(actor,skill,getEffectiveSkill(actor,skill)+(scrollTrickster(actor)?2:0),dc);
+      const degree=trickOutcome(actor,check.degree);
+      const successful=degree==='success'||degree==='criticalSuccess';
+      setTrickAttempts(prev=>({...prev,[key]:{turn,skill,successful}}));
+      if(degree==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,daily:{...c.daily,trickMagicLocked:[...new Set([...(c.daily?.trickMagicLocked??[]),item.id])]}}:c));
+      pushLog({actorName:actor.name,side:'pc',action:'Trick Magic Item (1◆)',detail:`${item.name} · ${skill}: ${skillCheckText(check)} vs DC ${dc} — ${degreeLabel(degree)}. ${successful?'Activate this scroll before the end of the turn.':degree==='criticalFailure'?'Locked until daily preparations.':'Try again on a later turn.'}`,degree});
+      return;
+    }
+    const tradition=caster?.tradition==='innate'?traditions[0]:caster?.tradition??traditions.find(t=>({arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'}[t])===attempt?.skill)??traditions[0];
+    const spell=resolveSpellEntry(hit.n,rank,tradition,actor.level);
+    if(spell.ruleStatus==='custom'||spell.targetType==='utility'||(!spell.damageFormula&&!spell.healFormula&&!spell.conditionApplied&&!spell.lightEffect)){note('This spell effect is not automated. Use manual adjudication; the scroll has not been consumed.');return;}
+    if(spell.actions==='reaction'||spell.actions==='free'){note('This activation timing is not yet supported.');return;}
+    const cost=spell.actions==='variable'?(activationActions??Math.min(2,activeActionsRemaining) as 1|2):spell.actions;
+    if(activeActionsRemaining<cost){note(`Activation requires ${cost} actions.`);return;}
+    const sheet=party.find(p=>p.id===actor.sourceCharacterId);
+    const mental=Math.max(sheet?.attributes.int??0,sheet?.attributes.wis??0,sheet?.attributes.cha??0);
+    const existing=(actor.spellcasters??[]).filter(sc=>sc.castingType!=='innate').sort((a,b)=>b.attackBonus-a.attackBonus)[0];
+    const attackBonus=caster?.attackBonus??existing?.attackBonus??trickAttackBonus(actor.level,actor.skillRanks?.[attempt?.skill??'arcana']??0,mental);
+    initiateSpellCast(spell,cost,undefined,{actorId:actor.id,itemId:item.id,spellId:spell.id,turn,attackBonus,spellDC:caster?.spellDC??existing?.spellDC??10+attackBonus});
+  };
+
   const handleUseConsumable = (itemId: string) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item) return;
+    if(item.category==='scroll'){handleScroll(itemId);return;}
 
     const distBetween = (a: Combatant, b: Combatant) =>
       getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
@@ -4981,6 +5043,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setPendingVisit(null);
     if (!turnOwner || battleOutcome !== 'active') return;
     setMoveMode('none');
+    scrollCastRef.current=null;
     setPendingSpellCast(null);
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
@@ -6490,6 +6553,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        scrollCastRef.current=null;
                         setPendingSpellCast(null);
                         setSpellHoverTile(null);
                       }}
@@ -7728,7 +7792,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
                               <div className="space-y-1">
                                 <div className="text-[10px] font-semibold text-[#9CA3AF]">
-                                  Supplies &amp; Consumables (1◆ · hold to inspect)
+                                  Supplies &amp; Consumables (scrolls use spell actions · hold to inspect)
                                 </div>
                                 {activeCombatant.consumables
                                   .filter((i) => i.quantity > i.usedThisSession)
@@ -7743,7 +7807,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}</span>
+                                        <span className="truncate">{item.name}{item.category==='scroll' ? (trickAttempts[`${activeCombatant.id}:${item.id}`]?.turn===`${round}:${turnOwner?.id}` && trickAttempts[`${activeCombatant.id}:${item.id}`]?.successful ? ' · Ready to activate' : ' · Activate/Trick') : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
