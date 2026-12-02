@@ -1709,7 +1709,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants((prev) =>
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
-        let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
+        let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided').filter(k=>!(k.name==='Overextended'&&k.vsId===target.id&&k.overextendOnce));
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
         return {
           ...c,
@@ -1775,6 +1775,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const atkRes = getEffectiveAttackBonus(attacker, weapon, target, options?.mapOverride, {
       ignoreCircumstancePenalties: hasSureStrike,
+      extraCircumstancePenalty:overextendedPenalty(attacker,target.id),
     });
     let bonus = atkRes.bonus + (options?.attackBonusMod ?? 0);
     const usesDevised=attacker.stratagemMode!=='skill'&&devisedForTarget(attacker,target.id)!==undefined;
@@ -2214,6 +2215,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
         if(!championReactionInRange(getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt),getPf2eDistanceFt3D(c.x,c.y,c.zFt,attacker.x,attacker.y,attacker.zFt),checkLineAndCover(c.x,c.y,target.x,target.y,tileMap).blocked,checkLineAndCover(c.x,c.y,attacker.x,attacker.y,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
+        if(c.championCause?.toLowerCase().includes('redemption')&&hasFeat(c,'Weight of Guilt'))choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Weight of Guilt (Stupefied)',guiltChoice:'stupefied'});
       }
       if(choices.length){
         setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices});
@@ -3444,7 +3446,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mental=(spell.traits??[]).includes('mental');
       if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
       const saveBonus=Math.max(isFear?statusBonus(foe,'save-fear'):0,mental?getConditionValue(foe,'Soothe'):0);
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + saveBonus;
+      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + saveBonus - (isFear&&!canReduceFearInAura(foe,combatants,auraDistance,auraBlocked)?1:0);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
@@ -3995,7 +3997,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
   const handleTacticalSkill = (
-    kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
+    kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip', overextend=false
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
@@ -4376,6 +4378,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           deg === 'criticalSuccess'
             ? ' The weapon falls to the ground (it must be picked up with an Interact before it can Strike again).'
             : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
+      } else if (kind === 'feint'&&overextend&&hasFeat(activeCombatant,'Overextending Feint')){
+        appliedLabel='OVEREXTENDED';
+        setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Overextended',vsId:activeCombatant.id,overextendOnce:deg!=='criticalSuccess',durationRounds:1,expiresOnId:target.id,expiresAt:'end'})}:c));
       } else if (kind === 'feint') {
         appliedLabel = 'OFF-GUARD';
         // Success: off-guard against your next melee attack this turn. Crit: against your melee attacks until the end of your next turn.
@@ -5087,11 +5092,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (endingUnitIds.has(c.id)) {
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
+            const floor=canReduceFearInAura(updated,prev,auraDistance,auraBlocked)?0:1;
+            const lowered=Math.max(floor,fr-1);
+            const nextCond=lowered?updated.conditions.map(k=>k.name==='Frightened'?{...k,value:lowered}:k):removeCondition(updated.conditions,'Frightened');
             updated = { ...updated, conditions: nextCond };
           }
         }
 
+        const courageSources=prev.filter(source=>endingUnitIds.has(source.id)&&source.side===updated.side&&hasFeat(source,'Aura of Courage')&&inChampionAura(source,updated,auraDistance,auraBlocked));
+        if(courageSources.length&&getConditionValue(updated,'Frightened')>0){for(const source of courageSources)updated={...updated,conditions:lowerFrightened(updated.conditions)};}
         // Start of nextActor's turn
         if (idx === nextIdx) {
           let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
@@ -5282,8 +5291,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const foe = combatants.find((c) => c.id === pr.triggerActorId);
         let detail = '';
         let enfeebleFoe = false;
+        const guilt=choice?.guiltChoice==='stupefied'&&hasFeat(reactor,'Weight of Guilt');
         if (cause.includes('redemption')) {
-          // Glimpse of Redemption: the foe chooses — the ally is unharmed, or the ally gains resistance and the foe is Enfeebled 2 until the end of its turn.
+          // Glimpse of Redemption: the foe chooses — the ally is unharmed, or the ally gains resistance and the foe is ${guilt?'Stupefied':'Enfeebled'} 2 until the end of its turn.
           if (dmg - res > 0) {
             dmg = Math.max(0, dmg - res);
             enfeebleFoe = true;
@@ -5310,7 +5320,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               ? {
                   ...c,
                   conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Enfeebled',
+                    name: guilt?'Stupefied':'Enfeebled',
                     value: 2,
                     durationRounds: 1,
                     expiresOnId: c.id,
@@ -5343,8 +5353,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({ actorName: reactor.name, side: 'pc', action: 'Champion’s Reaction ↺', detail });
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
-          const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && getPf2eDistanceFt3D(reactor.x, reactor.y, reactor.zFt, foe.x, foe.y, foe.zFt) <= melee.reachFt) {
+          const melee = reprisalWeapon(reactor,auraDistance(reactor,foe));
+          if (melee) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -6426,7 +6436,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='reactive_shield'?'Reactive Shield':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
+                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type+(choice.guiltChoice??'')} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='reactive_shield'?'Reactive Shield':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}
@@ -7654,6 +7664,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   { key: 'grapple', label: 'Grapple (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('grapple') },
                                   { key: 'disarm', label: 'Disarm (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('disarm') },
                                   { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
+                                  ...(hasFeat(activeCombatant,'Overextending Feint')?[{key:'feint' as const,label:'Overextending Feint (1◆)',needsEnemy:true,secret:false,onClick:()=>handleTacticalSkill('feint',true)}]:[]),
                                   { key: 'aid', label: 'Aid Ally (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('aid') },
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||
