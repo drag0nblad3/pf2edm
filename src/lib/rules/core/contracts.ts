@@ -23,6 +23,15 @@ export type Predicate =
   | { readonly option: string }
   | { readonly trait: { readonly domain: TraitDomain; readonly id: string; readonly parameter?: string | number } }
   | { readonly fact: string; readonly equals: Json };
+/** E creates child instances within the root transaction; callers cannot authorize a child by inventing a request. */
+export interface ActionInstance {
+  readonly id: string;
+  readonly rootId: string;
+  readonly actionId: RuleId;
+  readonly actorId: EntityId;
+  readonly mode: 'ordinary' | 'subordinate' | 'reaction';
+  readonly parentId?: string;
+}
 export interface RuleContext {
   readonly actorId: EntityId;
   readonly targetIds: readonly EntityId[];
@@ -33,6 +42,7 @@ export interface RuleContext {
   /** Facts must be derived from the current authoritative snapshot, never caller-supplied assertions. */
   readonly facts: Readonly<Record<string, Json>>;
   readonly parentActionId?: RuleId;
+  readonly instance?: ActionInstance;
 }
 /** A named prerequisite or inherited restriction. Predicate is true when legal. */
 export interface RuleRequirement {
@@ -131,6 +141,8 @@ export interface RuleEvent {
   readonly actionId: RuleId;
   readonly targetIds: readonly EntityId[];
   readonly parentEventId?: string;
+  /** Root and child execution identities are distinct from definition IDs. */
+  readonly instance?: ActionInstance;
   readonly data: Readonly<Record<string, Json>>;
 }
 /** Choice IDs are scoped to an explicit reaction window. Null choice means decline. */
