@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {cooperativeNatureBonus,ancestryEmotionSaveBonus,ancestryFeatSaveDegree,illusionSenseBonus,ancestryMentalDuration,titanSlingerDie,bloodyBlowsFormula,ancestryMobilityDegree} from '../src/lib/ancestryFeats';
+import {cooperativeNatureBonus,ancestryEmotionSaveBonus,ancestryFeatSaveDegree,illusionSenseBonus,ancestryMentalDuration,titanSlingerDie,bloodyBlowsFormula,ancestryMobilityDegree,ancestralSuspicionBonus} from '../src/lib/ancestryFeats';
 import {ancestryCombatSize} from '../src/lib/ancestryPhysical';
 const feat=(name:string)=>[{name}];
 assert.equal(cooperativeNatureBonus(feat('Cooperative Nature')),4);
@@ -38,3 +38,10 @@ assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'success','balance'),
 assert.equal(ancestryMobilityDegree(feat('Athletic Might'),'failure','climb'),'failure');
 assert.equal(ancestryMobilityDegree(feat('Sure Feet'),'success','balance'),'criticalSuccess');
 assert.equal(ancestryMobilityDegree(feat('Sure Feet'),'success','swim'),'success');
+
+const suspicious=feat('Ancestral Suspicion');
+assert.equal(ancestralSuspicionBonus(suspicious,true),2);
+assert.equal(ancestralSuspicionBonus(suspicious,false),0);
+assert.equal(ancestryFeatSaveDegree(suspicious,'success',{controlled:true}),'criticalSuccess');
+assert.equal(ancestryFeatSaveDegree(suspicious,'failure',{controlled:true}),'failure');
+assert.equal(ancestryFeatSaveDegree(suspicious,'success',{emotion:true}),'success');
