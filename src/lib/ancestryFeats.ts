@@ -118,3 +118,18 @@ export function addAncestryDamageBonus(formula:string,bonus:number){
 export function isSeedpod(feats:readonly Named[]|undefined,weapon:Pick<WeaponAttack,'name'|'id'|'traits'>){
  return weapon.id==='ancestry-feat-seedpod'||(hasAncestryFeat(feats,'Seedpod')&&normalizeRulesName(weapon.name)==='seedpod'&&weapon.traits.some(t=>t.toLowerCase()==='unarmed'));
 }
+
+/** Bloody Blows only applies to lethal unarmed critical Strikes. */
+export function bloodyBlowsFormula(feats:readonly Named[]|undefined,weapon:Pick<WeaponAttack,'traits'|'category'>,critical:boolean,explicitLethal=false):string|undefined{
+ const traits=weapon.traits.map(normalizeRulesName);
+ if(!critical||!hasAncestryFeat(feats,'Bloody Blows')||!(weapon.category==='unarmed'||traits.includes('unarmed')))return undefined;
+ if(traits.includes('nonlethal')&&!explicitLethal)return undefined;
+ return '1d4';
+}
+/** No benefit for unrelated Athletics checks. */
+export function ancestryMobilityDegree(feats:readonly Named[]|undefined,degree:DegreeOfSuccess,action:'climb'|'swim'|'balance'):DegreeOfSuccess{
+ if(degree!=='success')return degree;
+ if(hasAncestryFeat(feats,'Athletic Might')&&action!=='balance')return 'criticalSuccess';
+ if(hasAncestryFeat(feats,'Sure Feet')&&action!=='swim')return 'criticalSuccess';
+ return degree;
+}
