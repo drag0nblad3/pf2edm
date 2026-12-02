@@ -135,4 +135,82 @@ tape.rewind(0);
 assert(tape.next() === 0.1 && Number(tapeDraws) === 2, 'rewind does not reroll');
 const restored = new RecordedRandom({ next: () => 0.3 }, JSON.parse(JSON.stringify(tape.checkpoint())));
 assert(restored.next() === 0.2 && restored.next() === 0.3, 'serialized tape replays then continues');
+
+const offer = (id: string) => ({ id: 'choice:' + id, reactorId: 'b', eventId: 'react:' + id, actionId: 'reaction:test' });
+let resumedCalls = 0, paidCalls = 0, reactionDraws = 0;
+const rng = { next: () => ++reactionDraws / 10 };
+const resumable = new ActionResolver(registry, {
+  ...ports,
+  pay: (state, action) => { paidCalls++; return ports.pay(state, action); },
+  onStart: (_state, _action, _event, random) => {
+    assert(random.next() === 0.1, 'initial window draw');
+    return { status: 'pending', windowId: 'w1', choices: [offer('one')], continuation: { step: 1 },
+      changes: [change('prior-effect', 'hits', 1)] };
+  },
+  resumeStart: (state, _action, continuation, decision, random) => {
+    resumedCalls++;
+    assert(state.actions === 2, 'cost already paid in working state');
+    assert(state.hits === 1, 'prior effect retained across pause');
+    if (decision.windowId === 'w1') {
+      assert(decision.choiceId === 'choice:one' && random.next() === 0.2, 'accepted reaction and new roll');
+      return { status: 'pending', windowId: 'w2', choices: [offer('two')], continuation: { step: 2 },
+        changes: [change('first-reaction', 'disruptions', 1)] };
+    }
+    assert(state.disruptions === 1 && decision.choiceId === null, 'second window sees accepted first reaction and decline');
+    assert(JSON.stringify(continuation) === '{"step":2}', 'correct continuation restored');
+    return { status: 'disrupted', changes: [], events: [], trace: [] };
+  },
+});
+const reactionRequest = { ...request, id: 'reaction-tx' };
+const first = resumable.execute(initial, reactionRequest, 0, rng);
+assert(first.status === 'pending' && first.snapshot.revision === 1 && first.pending.workingState.actions === 2, 'first suspension persists paid costs');
+assert(first.snapshot.state.actions === 3 && first.snapshot.state.hits === 0, 'public state remains baseline pending commit');
+assert(first.pending.random.draws.length === 1 && first.pending.random.cursor === 1, 'random checkpoint retained');
+const pendingStore = new MemoryRuleSnapshotStore(initial);
+assert(pendingStore.compareAndSwap(0, first.snapshot), 'publish pending envelope atomically');
+const replayFirst = resumable.execute(first.snapshot, reactionRequest, 0, rng);
+assert(replayFirst.status === 'pending' && replayFirst.replayed && Number(paidCalls) === 1 && Number(reactionDraws) === 1, 'duplicate action does not start twice');
+assert(!resumable.availability(first.snapshot, { ...reactionRequest, id: 'different' }).allowed, 'pending transaction blocks unrelated action preview');
+assert(resumable.execute(first.snapshot, { ...reactionRequest, id: 'different' }, 1, rng).status === 'rejected', 'no unrelated action while suspended');
+const response1 = { id: 'response1', transactionId: reactionRequest.id, windowId: 'w1', choiceId: 'choice:one' };
+assert(resumable.resume(first.snapshot, { ...response1, choiceId: 'fake' }, 1, rng).status === 'rejected', 'unoffered choice rejected');
+assert(resumable.resume(first.snapshot, response1, 0, rng).status === 'rejected', 'stale response rejected');
+assert(Number(resumedCalls) === 0, 'invalid response never dispatches');
+const serialized = JSON.parse(JSON.stringify(first.snapshot)) as RuleSnapshot<State>;
+const second = resumable.resume(serialized, response1, 1, rng);
+assert(second.status === 'pending' && second.snapshot.revision === 2 && second.pending.windowId === 'w2', 'resume from serialized snapshot to next window');
+assert(second.pending.random.draws.length === 2 && second.pending.workingState.disruptions === 1, 'partial effects and draws retained');
+assert(pendingStore.compareAndSwap(1, second.snapshot), 'publish second pending window');
+const replayResponse = resumable.resume(second.snapshot, response1, 1, rng);
+assert(replayResponse.status === 'pending' && replayResponse.replayed && Number(resumedCalls) === 1, 'duplicate response replays current pending state');
+assert(resumable.resume(second.snapshot, { ...response1, choiceId: null }, 2, rng).status === 'rejected', 'changed response ID rejected');
+assert(resumable.resume(second.snapshot, { ...response1, id: 'late' }, 2, rng).status === 'rejected', 'old window rejected even with fresh revision');
+const response2 = { id: 'response2', transactionId: reactionRequest.id, windowId: 'w2', choiceId: null };
+const terminal = resumable.resume(second.snapshot, response2, 2, rng);
+assert(terminal.status === 'disrupted' && !terminal.snapshot.pending && terminal.snapshot.revision === 3, 'terminal disruption clears pending envelope');
+assert(terminal.snapshot.state.actions === 2 && terminal.snapshot.state.hits === 1 && terminal.snapshot.state.disruptions === 1, 'terminal disruption commits costs and legitimate prior effects only');
+assert(terminal.receipt.decisions?.length === 2 && Number(paidCalls) === 1 && Number(reactionDraws) === 2, 'decision history, single payment and no repeated draws');
+assert(pendingStore.compareAndSwap(2, terminal.snapshot) && !pendingStore.compareAndSwap(2, terminal.snapshot), 'terminal commit once');
+assert(resumable.resume(terminal.snapshot, response2, 2, rng).status === 'replayed' && Number(resumedCalls) === 2, 'terminal decision replay is idempotent');
+assert(resumable.resume(terminal.snapshot, { ...response2, id: 'unknown' }, 3, rng).status === 'rejected', 'unrecorded terminal response rejected');
+
+const repeatedWindow = new ActionResolver(registry, { ...ports,
+  onStart: () => ({ status: 'pending', windowId: 'same', choices: [offer('one')], continuation: null }),
+  resumeStart: () => ({ status: 'pending', windowId: 'same', choices: [offer('two')], continuation: null }),
+});
+const repeating = repeatedWindow.execute(initial, reactionRequest, 0, random);
+assert(repeating.status === 'pending', 'repeated-window fixture starts');
+const rejectedRepeat = repeatedWindow.resume(repeating.snapshot, { ...response1, windowId: 'same' }, 1, random);
+assert(rejectedRepeat.status === 'rejected' && rejectedRepeat.snapshot.revision === 1 && rejectedRepeat.snapshot.pending?.windowId === 'same',
+  'duplicate window fails closed and preserves pending transaction');
+
+const accepted = new ActionResolver(registry, { ...ports,
+  onStart: () => ({ status: 'pending', windowId: 'confirm', choices: [offer('one')], continuation: null }),
+  resumeStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
+});
+const confirming = accepted.execute(initial, reactionRequest, 0, random);
+assert(confirming.status === 'pending', 'completion fixture starts');
+const completedResume = accepted.resume(confirming.snapshot, { ...response1, windowId: 'confirm', choiceId: null }, 1, random);
+assert(completedResume.status === 'completed' && completedResume.snapshot.state.actions === 2 && completedResume.snapshot.state.hits === 1,
+  'decline resumes and completes normal effect once');
 console.log('Rules core fixture checks passed');
