@@ -213,6 +213,8 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     ...spell,
     rank,
     damageFormula: spell.damageFormula ? h.damageFormula ?? spell.damageFormula : spell.damageFormula,
+    damageComponents: h.damageComponents ?? spell.damageComponents,
+    saveDamage: h.saveDamage ?? spell.saveDamage,
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
     areaRadiusFt: h.areaRadiusFt ?? spell.areaRadiusFt,

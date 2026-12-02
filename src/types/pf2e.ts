@@ -110,6 +110,10 @@ export interface SpellEntry {
   damageFormula?: string;
   healFormula?: string;
   damageType?: string;
+  damageComponents?: Array<{ formula: string; type: string }>;
+  /** Explicit damage outcomes for non-basic saves; absent means adjudicate. */
+  saveDamage?: Partial<Record<DegreeOfSuccess, number>>;
+  saveEffects?: Partial<Record<DegreeOfSuccess, ConditionInstance[]>>;
   persistentDamage?: { formula: string; type: string };
   conditionApplied?: {
     name: ConditionName;

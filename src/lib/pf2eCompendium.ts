@@ -306,7 +306,8 @@ export function resolveSpellEntry(
   const hit = lookupCompendiumSpell(rawName);
   const cantrip = rank === 0 || Boolean(hit?.t.includes('cantrip'));
   const spell = resolveSpellEntryInternal(rawName, cantrip ? 0 : rank, tradition, casterLevel, isFocus, isInnate);
-  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src } : {}) };
+  const basic = { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 };
+  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src, ...(hit.b ? { saveDamage: basic } : {}) } : {}) };
 }
 
 function resolveSpellEntryInternal(
@@ -417,10 +418,7 @@ function resolveSpellEntryInternal(
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
   }
-  if (norm === 'guidance') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Grants +1 status bonus to one ally’s next attack or check.' };
-  }
-
+  
   // Ranked & Focus Spells
   if (norm === 'heal') {
     return { ...base, actions: 'variable', targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `1◆ Touch (${effRank}d8), 2◆ 30ft (${effRank}d8+${effRank * 8}), or 3◆ 30ft Emanation (${effRank}d8 to all allies).` };
@@ -440,11 +438,8 @@ function resolveSpellEntryInternal(
   if (norm === 'bless') {
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
-  if (norm === 'runic weapon' || norm === 'magic weapon') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: 'Turns an ally’s weapon into a +1 striking weapon for the encounter.' };
-  }
-  if (norm === 'fear') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
+    if (norm === 'fear') {
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { success: [{ name: 'Frightened', value: 1 }], failure: [{ name: 'Frightened', value: 2 }], criticalFailure: [{ name: 'Frightened', value: 3 }, { name: 'Fleeing', durationRounds: 1 }] }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
   if (norm === 'breathe fire' || norm === 'burning hands') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
@@ -456,15 +451,12 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 60, areaRadiusFt: 60, saveType: 'reflex', damageFormula: `${effRank * 2 + 2}d6`, damageType: 'cold', description: `60-ft cone of bitter cold dealing ${effRank * 2 + 2}d6 cold damage (basic Reflex).` };
   }
   if (norm === 'noise blast' || norm === 'sound burst') {
-    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${Math.max(2, effRank)}d10`, damageType: 'sonic', description: `10-ft burst dealing ${Math.max(2, effRank)}d10 sonic damage (basic Fortitude).` };
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${Math.max(2, effRank)}d10`, damageType: 'sonic', saveDamage: { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 }, saveEffects: { failure: [{ name: 'Deafened', durationRounds: 1 }], criticalFailure: [{ name: 'Deafened', durationRounds: 10 }, { name: 'Stunned', value: 1 }] }, description: `10-ft burst dealing ${Math.max(2, effRank)}d10 sonic damage (basic Fortitude).` };
   }
   if (norm === 'thunderstrike') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12+${effRank}d4`, damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12+${effRank}d4`, damageType: 'electricity', damageComponents: [{ formula: `${effRank}d12`, type: 'electricity' }, { formula: `${effRank}d4`, type: 'sonic' }], description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
   }
-  if (norm === 'bane') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, saveType: 'will', conditionApplied: { name: 'Frightened', value: 1 }, description: '15-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
-  }
-  if (norm === 'fireball') {
+    if (norm === 'fireball') {
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 500, areaRadiusFt: 20, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `20-ft burst within 500 ft dealing ${effRank * 2}d6 fire (basic Reflex).` };
   }
   if (norm === 'lightning bolt') {
@@ -474,13 +466,14 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: norm === 'horizon thunder sphere' ? 30 : 60, isSpellAttack: true, damageFormula: `${norm === 'fire ray' ? effRank * 2 : effRank * 2 + 1}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
   }
   if (norm === 'slow') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', conditionApplied: { name: 'Slowed', value: 1, durationRounds: 5, onSuccess: true }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
-  if (norm === 'grease' || norm === 'command') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: norm === 'grease' ? 'reflex' : 'will', conditionApplied: { name: 'Prone' }, description: `Target saves or falls Prone.` };
+  if (norm === 'command' || norm === 'runic weapon' || norm === 'magic weapon' || norm === 'guidance' || norm === 'grease' || norm === 'bane') {
+    const hit = lookupCompendiumSpell(rawName);
+    return { ...base, actions: norm === 'guidance' ? 1 : 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
   }
   if (norm === 'lay on hands') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 5, healFormula: `${effRank * 6}`, description: `Focus spell restoring ${effRank * 6} HP (+2 status AC for 1 round).` };
@@ -489,7 +482,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, healFormula: `${effRank}d8+${effRank * 8}`, description: `Focus spell restoring ${effRank}d8+${effRank * 8} HP to an animal companion.` };
   }
   if (norm === 'evil eye') {
-    return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Sickened', value: 1, onSuccess: false }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
+    return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { failure: [{ name: 'Sickened', value: 1 }], criticalFailure: [{ name: 'Sickened', value: 2 }] }, description: 'Hex cantrip: Will save or Sickened 1 (Sickened 2 on Critical Failure).' };
   }
   if (norm === 'ancestral memories') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Blessed', durationRounds: 1 }, description: 'Focus spell granting +1 status bonus to your next check or attack this round.' };

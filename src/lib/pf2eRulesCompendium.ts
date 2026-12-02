@@ -320,6 +320,7 @@ export function spellFromCompendium(
   const persistentIdx = (hit.dm ?? []).findIndex((d) => d.p);
   const healIdx = (hit.dm ?? []).findIndex((d) => d.h);
   const damageFormula = damageIdx >= 0 ? heightenedFormula(hit, damageIdx, effRank) : undefined;
+  const damageComponents = (hit.dm ?? []).flatMap((d, i) => !d.h && !d.p ? [{ formula: heightenedFormula(hit, i, effRank) ?? d.f, type: d.t }] : []);
   const healFormula =
     healIdx >= 0
       ? heightenedFormula(hit, healIdx, effRank)
@@ -341,7 +342,7 @@ export function spellFromCompendium(
     targetType = 'singleAlly';
   } else if (!hit.rng && !hit.tg) {
     targetType = 'self';
-  } else if ((hit.sv || hit.atk || damageFormula) && /(\d+|two|three|four|five|up to|or more) (creatures|targets|enemies)|or 2 creatures/.test(target)) {
+  } else if ((hit.sv || hit.atk || damageFormula) && /([2-9]|\d{2,}|two|three|four|five|up to|or more) (creatures|targets|enemies)|or 2 creatures/.test(target)) {
     targetType = 'multiEnemy';
   } else if (hit.sv || hit.atk || damageFormula) {
     targetType = 'singleEnemy';
@@ -365,6 +366,8 @@ export function spellFromCompendium(
     isSpellAttack: Boolean(hit.atk),
     damageFormula: isHealing && healIdx < 0 && !hit.sv ? undefined : damageFormula,
     damageType: damageIdx >= 0 ? hit.dm![damageIdx].t : undefined,
+    damageComponents: isHealing && healIdx < 0 && !hit.sv ? undefined : damageComponents,
+    saveDamage: hit.b ? { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 } : undefined,
     healFormula,
     persistentDamage:
       persistentIdx >= 0

@@ -1137,7 +1137,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; components?: Array<{ amount: number; type: string }> }
   ): number => {
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1166,35 +1166,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         triggeredImmunities.push('precision');
       }
 
-      const isPhysical = ['slashing', 'piercing', 'bludgeoning'].some((p) => dt.includes(p));
-      const typeMatches = (t: string) => {
-        const k = t.toLowerCase();
-        return (
-          dt.includes(k) ||
-          k === 'all' ||
-          k === 'all-damage' ||
-          (k === 'physical' && isPhysical) ||
-          (k === 'precision' && precision > 0)
-        );
-      };
-
-      if (target.immunities && target.immunities.some((im) => !/precision|critical/i.test(im) && dt.includes(im.toLowerCase()))) {
-        for (const im of target.immunities) {
-          if (dt.includes(im.toLowerCase())) triggeredImmunities.push(im);
+      const grouped = new Map<string, number>();
+      for (const part of extra?.components ?? [{ amount: dmg, type: dt }]) {
+        if (part.amount <= 0) continue;
+        const key = part.type.toLowerCase();
+        grouped.set(key, (grouped.get(key) ?? 0) + part.amount);
+      }
+      dmg = 0;
+      for (const [type, raw] of grouped) {
+        let amount = raw;
+        const physical = ['slashing', 'piercing', 'bludgeoning'].includes(type);
+        const matches = (t: string) => {
+          const k = t.toLowerCase();
+          return type.includes(k) || k === 'all' || k === 'all-damage' || (k === 'physical' && physical) || (k === 'precision' && precision > 0);
+        };
+        const immune = (target.immunities ?? []).filter(im => !/precision|critical/i.test(im) && matches(im));
+        if (immune.length) {
+          triggeredImmunities.push(...immune);
+          continue;
         }
-        dmg = 0;
-      } else if (dmg > 0) {
-        // Only the highest applicable weakness and the highest applicable resistance apply.
-        const weak = (target.weaknesses ?? []).filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
-        if (weak) {
-          dmg += weak.value;
-          triggeredWeaknesses.push(weak);
-        }
-        const res = (target.resistances ?? []).filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
-        if (res) {
-          dmg = Math.max(0, dmg - res.value);
-          triggeredResistances.push(res);
-        }
+        const weak = (target.weaknesses ?? []).filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
+        if (weak) { amount += weak.value; triggeredWeaknesses.push(weak); }
+        const res = (target.resistances ?? []).filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
+        if (res) { amount = Math.max(0, amount-res.value); triggeredResistances.push(res); }
+        dmg += amount;
       }
 
       finalApplied = dmg;
@@ -1207,7 +1202,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const newHp = Math.max(0, target.currentHp - remDmg);
 
-      if (triggeredImmunities.length > 0) {
+      if (triggeredImmunities.length > 0 && dmg === 0) {
         spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
       } else {
         const tag =
@@ -2409,6 +2404,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       : (spellOrOption as SpellEntry);
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (activeActionsRemaining < cost) return;
+    if (spell.actions === 'reaction' || spell.actions === 'free' || spell.ruleStatus === 'custom') {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Manual adjudication required', detail: spell.description, tone: 'info' });
+      return;
+    }
 
     if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
@@ -3103,8 +3102,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const dmg = rollFormula(spell.damageFormula ?? '2d6').total * (deg === 'criticalSuccess' ? 2 : 1);
-        applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name);
+        const parts = spell.damageComponents?.length ? spell.damageComponents : spell.damageFormula ? [{formula: spell.damageFormula, type: spell.damageType ?? 'force'}] : [];
+        const components = parts.map(p => ({ type: p.type, amount: rollFormula(p.formula).total * (deg === 'criticalSuccess' ? 2 : 1) }));
+        const dmg = components.reduce((sum, p) => sum + p.amount, 0);
+        if (dmg > 0) applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name, { components });
         if (deg === 'criticalSuccess' && spell.persistentDamage) {
           setCombatants((prev) =>
             prev.map((c) =>
@@ -3162,6 +3163,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    // No save or attack roll: only explicitly supported automatic-hit spells execute here.
+    if (!spell.saveType) {
+      if (lowerSpellName === 'force bolt' && primaryTarget && spell.damageFormula) {
+        const dmg = rollFormula(spell.damageFormula).total;
+        applyDamageToCombatant(primaryTarget.id, dmg, 'force', false, spell.name);
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Automatic hit for ${dmg} force damage.` });
+      } else {
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual spell effect: ${spell.description}` });
+      }
+      return;
+    }
+
     // Saving Throw Spells
     if (targets.length === 0) {
       showResultBanner({
@@ -3184,7 +3197,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const sharedBaseDamage = spell.damageFormula ? rollFormula(spell.damageFormula).total : 0;
+    const parts = spell.damageComponents?.length ? spell.damageComponents : spell.damageFormula ? [{ formula: spell.damageFormula, type: spell.damageType ?? 'force' }] : [];
+    const sharedDamage = parts.map(p => ({ type: p.type, amount: rollFormula(p.formula).total }));
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
@@ -3213,15 +3227,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       }
 
-      if (spell.damageFormula) {
-        const base = targets.length > 1 ? sharedBaseDamage : rollFormula(spell.damageFormula).total;
-        const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
+      if (parts.length && spell.saveDamage) {
+        const multiplier = spell.saveDamage[deg] ?? 0;
+        const components = sharedDamage.map(p => ({ type: p.type, amount: Math.floor(p.amount * multiplier) }));
+        const dmg = components.reduce((sum, p) => sum + p.amount, 0);
         totalDamageDealt += dmg;
-        if (dmg > 0) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name);
+        if (dmg > 0) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name, { components });
         else spawnFloat(foe.x, foe.y, 'SAVED!', 'miss');
         summaryParts.push(`${foe.name}: ${degreeLabel(deg)} (${dmg} dmg)`);
       }
 
+      if (parts.length && !spell.saveDamage) summaryParts.push(`${foe.name}: ${degreeLabel(deg)} — adjudicate damage from rules text`);
+      for (const effect of spell.saveEffects?.[deg] ?? []) {
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, effect, c.hasBravery) } : c));
+        spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
+        summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
+      }
       if (spell.conditionApplied) {
         const shouldApply = spell.conditionApplied.criticalFailureOnly
           ? deg === 'criticalFailure'
