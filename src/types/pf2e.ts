@@ -223,6 +223,12 @@ export interface ImportedFeat {
     | 'exacting_strike'
     | 'snagging_strike'
     | 'combat_grab'
+    | 'lunge'
+    | 'hunters_aim'
+    | 'assisting_shot'
+    | 'twin_parry'
+    | 'combat_stance'
+    | 'moment_of_clarity'
     | 'dueling_parry'
     | 'quick_draw'
     | 'vicious_swing'
@@ -467,6 +473,10 @@ export type ConditionName =
   | 'Persistent Damage'
   | 'Shield Raised'
   | 'Dueling Parry'
+  | 'Twin Parry'
+  | 'Combat Stance'
+  | 'Moment of Clarity'
+  | 'Assisting Shot'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -527,6 +537,7 @@ export interface ConditionInstance {
   attackScope?: 'melee' | 'any';
   snaggingStrike?: boolean;
   combatGrab?: boolean;
+  stanceName?: string;
   distractingFeint?: boolean;
   damageFormula?: string;
   damageType?: string;
@@ -748,6 +759,7 @@ export interface Combatant {
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
   rageDamageType?: string;
   heavyArmor?: boolean;
+  unarmored?: boolean;
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
