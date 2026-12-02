@@ -1,4 +1,4 @@
-import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange } from './contracts';
+import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement } from './contracts';
 import { matchesPredicate } from './predicates';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
@@ -15,6 +15,12 @@ export interface PreparedAction {
 /** All ports except injected randomness are deterministic and pure. No external writes or UI calls. */
 export interface ResolverPorts<S> {
   context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest): RuleContext;
+  /** Collect active actor/target/item/condition/trait contributions from authoritative state.
+   * Called once at validation and again after the start window; never charges costs.
+   * Target-specific predicates/selectors must remain scoped to the appropriate roll.
+   */
+  contribute?(state: Readonly<S>, definition: ActionDefinition, context: RuleContext,
+    phase: 'validation' | 'resolution'): RuleContributions;
   validate(state: Readonly<S>, action: PreparedAction): readonly RuleIssue[];
   /** Plan changes without applying them. Must check total resources, not each cost in isolation. */
   pay(state: Readonly<S>, action: PreparedAction): readonly StateChange[];
@@ -34,6 +40,27 @@ const issue = (code: string, ruleId: string, message: string): RuleIssue => ({ c
 export class ActionResolver<S> {
   constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>) {}
 
+  private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution') {
+    const supplied = this.ports.context(state, definition, request);
+    const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
+      actorId: request.actorId, targetIds: [...request.targetIds] };
+    const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
+    const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
+    const issues = [...(active.issues ?? []), ...elements.issues];
+    const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
+    const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions];
+    const requirements = [...(active.requirements ?? []), ...elements.requirements];
+    // Never silently stack duplicate occurrences across providers or import paths.
+    for (const [kind, entries] of [['modifier', modifiers], ['exception', exceptions], ['requirement', requirements]] as const) {
+      const seen = new Set<string>();
+      for (const entry of entries) {
+        if (!entry.id || seen.has(entry.id)) issues.push(issue('duplicate-' + kind, entry.id, 'Missing or duplicate contribution ID'));
+        seen.add(entry.id);
+      }
+    }
+    return { context, issues, modifiers, exceptions, requirements };
+  }
+
   private prepare(state: Readonly<S>, request: ActionRequest): Preparation {
     const issues: RuleIssue[] = [], trace: RuleTrace[] = [];
     const definition = this.registry.action(request.actionId);
@@ -46,21 +73,32 @@ export class ActionResolver<S> {
       issues.push(issue('invalid-targets', definition.id, 'Target count or target definition is invalid'));
     }
     if (issues.length) return { allowed: false, issues, trace };
-    const supplied = this.ports.context(state, definition, request);
-    // Source and identity come from registry/request, not an adapter's derived facts.
-    const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
-      actorId: request.actorId, targetIds: [...request.targetIds] };
-    const collected = this.registry.collect(definition.elements ?? [], context);
+    const collected = this.collect(state, definition, request, 'validation');
     issues.push(...collected.issues);
-    const exceptions = [...(definition.exceptions ?? []), ...collected.exceptions];
-    for (const [index, requirement] of (definition.requirements ?? []).entries()) {
-      const id = definition.id + ':requirement:' + index;
+    const { context, exceptions } = collected;
+    const requirements: RuleRequirement[] = [
+      ...(definition.requirements ?? []).map((r, index) => 'id' in r ? r : {
+        id: definition.id + ':requirement:' + index, predicate: r, source: definition.source,
+      }),
+      ...collected.requirements,
+    ];
+    const requirementIds = new Set<string>();
+    for (const requirement of requirements) {
+      const { id } = requirement;
+      if (!id || requirementIds.has(id)) {
+        issues.push(issue('duplicate-requirement', id, 'Missing or duplicate requirement ID'));
+        continue;
+      }
+      requirementIds.add(id);
       const ex = resolveException('restriction', id, exceptions, context);
       issues.push(...ex.issues); trace.push(...ex.trace);
       if (ex.winner?.operation.type === 'suppress') continue;
       if (ex.winner?.operation.type === 'replace') {
         issues.push(issue('unsupported-restriction-replacement', id, 'Restriction replacement requires a dedicated handler'));
-      } else if (!matchesPredicate(requirement, context)) issues.push(issue('requirement', id, 'Action requirement not met'));
+      } else if (!matchesPredicate(requirement.predicate, context)) {
+        issues.push({ ...issue('requirement', id, requirement.message ?? 'Action requirement not met'), source: requirement.source });
+        trace.push({ phase: 'validation', ruleId: id, outcome: 'rejected', detail: requirement.message ?? 'Action requirement not met', source: requirement.source });
+      } else trace.push({ phase: 'validation', ruleId: id, outcome: 'observed', detail: 'Requirement satisfied', source: requirement.source });
     }
     const costs: RuleCost[] = [], costIds = new Set<string>();
     for (const cost of definition.costs) {
@@ -123,9 +161,12 @@ export class ActionResolver<S> {
       apply(window.changes); events.push(...window.events); trace.push(...window.trace);
       const status = window.status === 'disrupted' ? 'disrupted' : 'completed';
       if (status === 'completed') {
-        const updated = this.ports.context(state, action.definition, input);
-        const currentAction = { ...action, context: { ...updated, source: action.definition.source,
-          actionId: input.actionId, actorId: input.actorId, targetIds: input.targetIds } };
+        const updated = this.collect(state, action.definition, input, 'resolution');
+        if (updated.issues.length) return reject(updated.issues, trace);
+        // Legality/costs were decided before the start window. Do not re-charge or
+        // revalidate the paid budget. The event owner decides whether the action was disrupted.
+        const currentAction: PreparedAction = { ...action, context: updated.context,
+          modifiers: updated.modifiers, exceptions: updated.exceptions };
         const result = this.ports.resolve(state, currentAction, random);
         apply(result.changes); events.push(...result.events); trace.push(...result.trace);
       }
