@@ -110,6 +110,7 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name !== 'Assisting Shot' || c.sourceId===incoming.sourceId) &&
     (incoming.name !== 'Off-Guard' || ((c.attackScope ?? 'any') === (incoming.attackScope ?? 'any') && !!c.snaggingStrike===!!incoming.snaggingStrike && (!incoming.snaggingStrike || c.sourceId===incoming.sourceId)));
 
   const existing = conditions.find(sameSlot);
