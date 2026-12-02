@@ -235,3 +235,31 @@ export function grantEsotericWard(actor:Combatant,targetId:string,degree:DegreeO
  const value=degree==='criticalSuccess'?2:1;
  return {...actor,conditions:[...conditions,{name:'Esoteric Ward AC',vsId:targetId,value},{name:'Esoteric Ward Save',vsId:targetId,value}],wardedEnemyIds:[...(actor.wardedEnemyIds??[]),targetId]};
 }
+
+/** Feat modifies the Raise a Shield circumstance bonus, not the item's stored stats. */
+export function elegantBuckler(actor: Pick<Combatant,'feats'|'shield'>):boolean {
+ return !!actor.shield && /\bbuckler\b/i.test(actor.shield.name) && hasFeat(actor,'Elegant Buckler');
+}
+export function raisedShieldBonus(actor:Pick<Combatant,'feats'|'shield'>):number {
+ return actor.shield ? elegantBuckler(actor)?Math.max(2,actor.shield.acBonus):actor.shield.acBonus : 0;
+}
+export function bucklerPanache(actor:Pick<Combatant,'feats'|'shield'|'shieldHeld'|'conditions'>,degree:DegreeOfSuccess):boolean {
+ const shield=actor.shield;
+ return degree==='criticalFailure'&&elegantBuckler(actor)&&!!shield&&actor.shieldHeld!==false&&
+ shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&actor.conditions.some(k=>k.name==='Shield Raised');
+}
+export function strikeDodgeFeat(actor:Pick<Combatant,'feats'|'hasNimbleDodge'|'conditions'>):'Flashy Dodge'|'Nimble Dodge'|undefined {
+ if(actor.conditions.some(k=>k.name==='Encumbered'))return;
+ if(hasFeat(actor,'Flashy Dodge'))return 'Flashy Dodge';
+ if(actor.hasNimbleDodge||hasFeat(actor,'Nimble Dodge'))return 'Nimble Dodge';
+}
+/** A defensive trigger outside your turn expires at the end of your upcoming turn. */
+export function temporaryFeatPanache(conditions:Combatant['conditions'],actorId:string,onOwnTurn:boolean):Combatant['conditions'] {
+ const old=conditions.find(c=>c.name==='Panache');
+ const duration=onOwnTurn?2:1;
+ if(old&&(old.durationRounds===undefined||old.durationRounds>=duration))return conditions;
+ return [...conditions.filter(c=>c.name!=='Panache'),{name:'Panache',durationRounds:duration,expiresAt:'end',expiresOnId:actorId}];
+}
+export function mobilityAvoidsReaction(actor:Pick<Combatant,'feats'>,mode:string,cost:number,effectiveSpeed:number):boolean {
+ return hasFeat(actor,'Mobility')&&mode==='stride'&&cost<=effectiveSpeed/2;
+}

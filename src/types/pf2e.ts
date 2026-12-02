@@ -962,7 +962,7 @@ export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
   /** Resume a paused attack at its reaction trigger, without repeating action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'reactive_shield';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'flashy_dodge' | 'champions_reaction' | 'reactive_shield';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;

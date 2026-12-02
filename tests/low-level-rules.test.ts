@@ -542,3 +542,31 @@ assert.equal(recoveredPsyche.conditions.find(c=>c.name==='Psyche Recovery')?.dur
 assert.equal(recoveredPsyche.conditions.find(c=>c.name==='Stupefied')?.value,1);
 assert.equal(endPsychicPsyche({...unleashed,conditions:[...unleashed.conditions,{name:'Stupefied',value:3,durationRounds:8}]}).conditions.find(c=>c.name==='Stupefied')?.durationRounds,8);
 assert.equal(classifyImportedFeat('Psi Strikes','Class',4).combatActionKey,'psi_strikes');
+
+// Swashbuckler defense and Rogue mobility regression coverage.
+import {elegantBuckler,raisedShieldBonus,bucklerPanache,strikeDodgeFeat,temporaryFeatPanache,mobilityAvoidsReaction} from '../src/lib/classFeatCombat';
+import {effectiveMovementSpeed} from '../src/lib/combatEngine';
+const buckler={name:'Buckler',acBonus:1,hardness:3,maxHp:6,currentHp:6,brokenThreshold:3};
+const flashy={...parry,feats:[classifyImportedFeat('Elegant Buckler','Class',1),classifyImportedFeat('Flashy Dodge','Class',1)],shield:buckler,shieldHeld:true,conditions:[{name:'Shield Raised' as const}]};
+assert.equal(elegantBuckler(flashy),true);
+assert.equal(raisedShieldBonus(flashy),2);
+assert.equal(raisedShieldBonus({...flashy,feats:[]}),1);
+assert.equal(raisedShieldBonus({...flashy,shield:{...buckler,name:'Steel Shield',acBonus:2}}),2);
+assert.equal(bucklerPanache(flashy,'criticalFailure'),true);
+assert.equal(bucklerPanache(flashy,'failure'),false);
+assert.equal(bucklerPanache({...flashy,shieldHeld:false},'criticalFailure'),false);
+assert.equal(bucklerPanache({...flashy,shield:{...buckler,currentHp:3}},'criticalFailure'),false);
+assert.equal(bucklerPanache({...flashy,conditions:[]},'criticalFailure'),false);
+assert.equal(strikeDodgeFeat(flashy),'Flashy Dodge');
+assert.equal(strikeDodgeFeat({...flashy,conditions:[{name:'Encumbered'}]}),undefined);
+assert.equal(strikeDodgeFeat({...flashy,feats:[],hasNimbleDodge:true}),'Nimble Dodge');
+assert.equal(temporaryFeatPanache([],flashy.id,false)[0].durationRounds,1);
+assert.equal(temporaryFeatPanache([],flashy.id,true)[0].durationRounds,2);
+assert.equal(temporaryFeatPanache([{name:'Panache'}],flashy.id,false)[0].durationRounds,undefined);
+const mobile={...parry,speedFt:30,feats:[classifyImportedFeat('Mobility','Class',2)],conditions:[{name:'Encumbered' as const}]};
+assert.equal(effectiveMovementSpeed(mobile),20);
+assert.equal(mobilityAvoidsReaction(mobile,'stride',15,effectiveMovementSpeed(mobile)),false);
+assert.equal(mobilityAvoidsReaction(mobile,'stride',10,effectiveMovementSpeed(mobile)),true);
+assert.equal(mobilityAvoidsReaction(mobile,'tumble',10,effectiveMovementSpeed(mobile)),false);
+assert.equal(mobilityAvoidsReaction({...mobile,feats:[]},'stride',5,20),false);
+assert.equal(classifyImportedFeat('Flashy Dodge','Class',1).ruleStatus,'resolved');

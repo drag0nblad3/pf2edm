@@ -211,6 +211,8 @@ export function classifyImportedFeat(
     'reactive strike': { actions: 'reaction', summary: 'Strike an adjacent foe who uses a manipulate/move action or ranged attack.', combatActionKey: 'reactive_strike' },
     'attack of opportunity': { actions: 'reaction', summary: 'Strike an adjacent foe who uses a manipulate/move action or ranged attack.', combatActionKey: 'reactive_strike' },
     'shield block': { actions: 'reaction', summary: 'Reduce physical hit damage by your raised shield’s Hardness.', combatActionKey: 'shield_block' },
+    'elegant buckler': {actions:'passive',summary:'Raise a buckler for +2 circumstance AC; a critical miss by a Strike grants temporary Panache.'},
+    'flashy dodge': {actions:'reaction',summary:'When targeted by a visible attack while not Encumbered, gain +2 circumstance AC; a missed Strike grants temporary Panache.'},
     'nimble dodge': { actions: 'reaction', summary: 'Gain +2 circumstance bonus to AC against a triggering attack.', combatActionKey: 'nimble_dodge' },
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
@@ -350,7 +352,7 @@ export function classifyImportedFeat(
       frequency:compendiumHit?.fr,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['explode','searing restoration','variable core','megaton strike','unleash psyche','psi burst','violent unleash','cackle','tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['flashy dodge','elegant buckler','mobility','explode','searing restoration','variable core','megaton strike','unleash psyche','psi burst','violent unleash','cackle','tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 

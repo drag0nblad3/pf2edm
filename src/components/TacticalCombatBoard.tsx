@@ -56,6 +56,7 @@ import {
   getEffectiveSkill,
   isOffGuardAgainst,
   isShieldBroken,
+  effectiveMovementSpeed,
   statusBonus,
   statusPenalty,
   tickConditionDurations,
@@ -116,7 +117,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll, bombActionProfile, esotericWardValue, grantEsotericWard } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll, bombActionProfile, esotericWardValue, grantEsotericWard, raisedShieldBonus, bucklerPanache, strikeDodgeFeat, temporaryFeatPanache, mobilityAvoidsReaction } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1707,10 +1708,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
-    if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
+    const dodgeFeat=strikeDodgeFeat(target);
+    if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&dodgeFeat&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
-      if(currentAC.circumstanceBonus<2){
-        setPendingReaction({type:'nimble_dodge',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' targets '+target.name+' with '+weapon.name+'. Use Nimble Dodge before the attack roll?',onDecision:accept=>{executeStrike(attacker,target,weapon,{...options,dodgeDecision:accept});}});
+      if(currentAC.circumstanceBonus<2||dodgeFeat==='Flashy Dodge'){
+        setPendingReaction({type:dodgeFeat==='Flashy Dodge'?'flashy_dodge':'nimble_dodge',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' targets '+target.name+' with '+weapon.name+'. Use '+dodgeFeat+' before the attack roll?',onDecision:accept=>{executeStrike(attacker,target,weapon,{...options,dodgeDecision:accept});}});
         return true;
       }
     }
@@ -1829,10 +1831,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push(`${aidRes.value > 0 ? '+' : ''}${aidRes.value} Aid (${aidRes.aiderName})`);
     }
 
-    const nimbleDodgeUsed=options?.dodgeDecision===true&&target.side==='pc'&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target);
+    const nimbleDodgeUsed=options?.dodgeDecision===true&&target.side==='pc'&&!!dodgeFeat&&canOfferReaction(target)&&!cannotAct(target);
     if(nimbleDodgeUsed){
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
-      extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
+      extraAtkNotes.push(target.name+' '+dodgeFeat+' (+2 circumstance AC)');
     }
     const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0,ignoreLesserCover:options?.huntersAim,weaponId:weapon.id });
     consumeWard(target.id,attacker.id,'Esoteric Ward AC');
@@ -1854,6 +1856,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const total = nat + bonus;
     const finishStrike=(target:Combatant,ac:number):boolean=>{
     const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    if(target.side==='pc'&&((nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'&&(degree==='failure'||degree==='criticalFailure'))||bucklerPanache(target,degree))){
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:temporaryFeatPanache(c.conditions,c.id,turnOwner?.id===c.id)}:c));
+      pushLog({actorName:target.name,side:'pc',action:nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'?'Flashy Dodge':'Elegant Buckler',detail:'Gains temporary Panache until the end of their next turn.'});
+    }
     const shove=options?.brutishShove?brutishShoveResult(degree,attacker.size,target.size):undefined;
     if(shove?.offGuard)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'end',expiresOnId:attacker.id})}:c));
     if(traitsLower.includes('backswing')&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,backswingMissWeaponIds:[...(c.backswingMissWeaponIds??[]).filter(id=>id!==weapon.id),...(degree==='failure'||degree==='criticalFailure'?[weapon.id]:[])]}:c));
@@ -2361,7 +2367,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     };
     const initialDegree=evaluateDegreeOfSuccess(nat,total,ac);
     if(attacker.side==='enemy'&&target.side==='pc'&&!weapon.isRanged&&!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&target.shield&&target.shieldHeld!==false&&!isShieldBroken(target.shield)&&!hasCondition(target,'Shield Raised')&&hasFeat(target,'Reactive Shield')&&(initialDegree==='success'||initialDegree==='criticalSuccess')){
-      const shieldAC=target.shield.acBonus;
+      const shieldAC=raisedShieldBonus(target);
       setPendingReaction({type:'reactive_shield',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' hits '+target.name+' (roll '+total+'). Raise your shield before resolving?',onDecision:accept=>{
         if(!accept){finishStrike(target,ac);return;}
         const raised={...target,reactionAvailable:false,conditions:addOrUpdateCondition(target.conditions,{name:'Shield Raised',durationRounds:1,expiresAt:'start'})};
@@ -2584,7 +2590,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
-    const mobility=moveMode==='stride'&&cellInfo.cost<=activeCombatant.speedFt/2&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='mobility');
+    const mobility=mobilityAvoidsReaction(activeCombatant,moveMode,cellInfo.cost,effectiveMovementSpeed(activeCombatant));
     const shielded=moveMode==='stride'&&shieldedStrideEligible(activeCombatant,cellInfo.cost);
     if (moveMode !== 'step'&&!mobility&&!shielded) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
@@ -6659,7 +6665,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type+(choice.guiltChoice??'')} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='reactive_shield'?'Reactive Shield':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
+                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type+(choice.guiltChoice??'')} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='reactive_shield'?'Reactive Shield':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='flashy_dodge'?'Flashy Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}
@@ -7502,10 +7508,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 {...longPressProps(() => ({
                                   title: `Raise ${activeCombatant.shield!.name} (1◆)`,
                                   subtitle: 'Defensive Shield Action',
-                                  badge: `+${activeCombatant.shield!.acBonus} AC`,
+                                  badge: `+${raisedShieldBonus(activeCombatant)} AC`,
                                   accent: 'blue',
                                   stats: [
-                                    { label: 'Circ. Bonus', value: `+${activeCombatant.shield!.acBonus} AC` },
+                                    { label: 'Circ. Bonus', value: `+${raisedShieldBonus(activeCombatant)} AC` },
                                     { label: 'Hardness', value: `${activeCombatant.shield!.hardness}` },
                                     { label: 'Shield HP', value: `${activeCombatant.shield!.currentHp}/${activeCombatant.shield!.maxHp}` },
                                   ],
@@ -7526,14 +7532,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                         : c
                                     )
                                   );
-                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Raise Shield (1◆)', detail: `+${activeCombatant.shield!.acBonus} circumstance AC.` });
+                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Raise Shield (1◆)', detail: `+${raisedShieldBonus(activeCombatant)} circumstance AC.` });
                                 }}
                                 className="w-full px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between cursor-pointer"
                               >
                                 <span className="inline-flex items-center gap-1.5 text-[#F3F4F6] font-medium truncate">
                                   <Shield className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> Raise {activeCombatant.shield.name} (1◆)
                                 </span>
-                                <span className="text-[#E5B85C] font-mono shrink-0">+{activeCombatant.shield.acBonus} AC</span>
+                                <span className="text-[#E5B85C] font-mono shrink-0">+{raisedShieldBonus(activeCombatant)} AC</span>
                               </button>
                             )}
                           </div>

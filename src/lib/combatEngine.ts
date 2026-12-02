@@ -1,5 +1,5 @@
 import { defendSummonerBonus } from './specializedClassFeats';
-import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue } from './classFeatCombat';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue, raisedShieldBonus } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -562,7 +562,7 @@ export function getEffectiveAC(
   let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,defendSummonerBonus(target,allCombatants,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)),activeStance(target,'Crane Stance')?1:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
-    circBonus = Math.max(circBonus, shield.acBonus);
+    circBonus = Math.max(circBonus, raisedShieldBonus(target));
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
     // Legacy spell effect.
     circBonus = Math.max(circBonus, 1);
@@ -688,6 +688,10 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+export function effectiveMovementSpeed(actor:Combatant,customSpeedFt?:number):number {
+ return Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+}
+
 export function computeReachableCells(
   actor: Combatant,
   encounter: CombatEncounterData,
@@ -708,7 +712,7 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+  const speed = effectiveMovementSpeed(actor,customSpeedFt);
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
