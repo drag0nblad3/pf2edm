@@ -59,3 +59,19 @@ export function trainedIncomeSkills(pc: CharacterSheet): Array<{ key: IncomeSkil
     return data && data.profRank >= 2 ? [{ key, ...data }] : [];
   }).sort((a,b) => b.modifier - a.modifier);
 }
+
+/** Repair activity length in minutes; 3 actions are one round, one action is
+ * represented as one third of a round on the exploration clock. */
+export function repairMinutes(pc: CharacterSheet): number {
+  const rank = pc.skills.crafting?.profRank ?? 0;
+  if (rank < 2 || !hasRecoveryFeat(pc, 'Quick Repair')) return 10;
+  return rank >= 8 ? 1 / 30 : rank >= 6 ? 1 / 10 : 1;
+}
+export function repairDurationLabel(pc: CharacterSheet): string {
+  const minutes = repairMinutes(pc);
+  return minutes < 1 ? minutes < 0.1 ? '1 action' : '3 actions' : `${minutes} min`;
+}
+export function riskySurgeryCheck(pc: CharacterSheet, mod: number, natural = rollD20()) {
+  const check = medicineCheck(pc, mod + 2, false, natural);
+  return { ...check, degree: check.degree === 'success' ? 'criticalSuccess' as const : check.degree };
+}
