@@ -82,6 +82,18 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
   return null;
 }
 
+/** Replace detection state for one observer without revealing the creature to others. */
+export function setObserverDetection(conditions: ConditionInstance[], observerId: string, observers: string[], state: 'hidden' | 'undetected' | 'observed'): ConditionInstance[] {
+  const next: ConditionInstance[] = [];
+  for (const cond of conditions) {
+    if (cond.name !== 'Hidden' && cond.name !== 'Undetected') { next.push(cond); continue; }
+    if (cond.vsId && cond.vsId !== observerId) next.push(cond);
+    if (!cond.vsId) for (const id of observers) if (id !== observerId) next.push({...cond,vsId:id});
+  }
+  if (state !== 'observed') next.push({name:state === 'hidden' ? 'Hidden' : 'Undetected',vsId:observerId});
+  return next;
+}
+
 export function getConditionValue(c: Combatant, name: ConditionName): number {
   const values = c.conditions.filter((cond) => cond.name === name).map((cond) => cond.value ?? 1);
   return values.length ? Math.max(...values) : 0;
@@ -584,6 +596,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   );
   const offGuard =
     flanked ||
+    Boolean(attacker && unseenStateFor(attacker, target)) ||
+    hasCondition(target, 'Blinded') ||
     offGuardCond ||
     hasCondition(target, 'Prone') ||
     hasCondition(target, 'Grabbed') ||
@@ -599,7 +613,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean }
+  opts?: { ranged?: boolean; area?: boolean; attackerUnseen?: boolean; circumstanceBonus?: number }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[] } {
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
@@ -611,14 +625,15 @@ export function getEffectiveAC(
   }
 
   // A ranged Strike does not benefit from flanking, but other off-guard sources still apply.
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, Boolean(opts?.ranged));
+  const { offGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, Boolean(opts?.ranged));
+  const isOffGuard = offGuard || Boolean(opts?.attackerUnseen);
 
   if (isOffGuard) {
     ac -= 2;
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = 0;
+  let circBonus = Math.max(0, opts?.circumstanceBonus ?? 0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -675,7 +690,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean }
+  opts?: { ignoreCircumstancePenalties?: boolean; circumstanceModifiers?: number[] }
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
@@ -695,29 +710,20 @@ export function getEffectiveAttackBonus(
     breakdown.push(`-${statusPen} Status`);
   }
 
-  if (!opts?.ignoreCircumstancePenalties) {
-    let circPen = 0;
-    if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
-    const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
-    if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
-      circPen = Math.max(circPen, 2);
-    }
-    if (circPen > 0) {
-      bonus -= circPen;
-      breakdown.push(`-${circPen} Circ`);
-    }
-  }
-
+  const circ = [...(opts?.circumstanceModifiers ?? [])];
+  if (hasCondition(attacker, 'Prone')) circ.push(-2);
+  const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
+  if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) circ.push(-2);
+  if (hasCondition(attacker, 'Aided')) circ.push(getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1);
+  const circBonus = Math.max(0, ...circ);
+  const circPenalty = opts?.ignoreCircumstancePenalties ? 0 : Math.min(0, ...circ);
+  bonus += circBonus + circPenalty;
+  if (circBonus) breakdown.push(`+${circBonus} Circ`);
+  if (circPenalty) breakdown.push(`${circPenalty} Circ`);
   const sBonus = statusBonus(attacker, 'attack');
   if (sBonus > 0) {
     bonus += sBonus;
     breakdown.push(`+${sBonus} Status`);
-  }
-
-  if (hasCondition(attacker, 'Aided')) {
-    const aidVal = getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1;
-    bonus += aidVal;
-    breakdown.push(`${aidVal >= 0 ? '+' : ''}${aidVal} Aided`);
   }
 
   // Range increment penalty for ranged weapons (max 6 increments)

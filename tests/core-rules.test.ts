@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { calculateFallingDamage, evaluateDegreeOfSuccess, computeMAP } from '../src/lib/pf2eRules';
-import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType, resolveDyingRecovery, computeReachableCells, canUseMovementMode } from '../src/lib/combatEngine';
+import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType, resolveDyingRecovery, computeReachableCells, canUseMovementMode, setObserverDetection, getEffectiveAttackBonus } from '../src/lib/combatEngine';
 import { newRestClock, takeShortRest, logTreatWounds, treatWoundsCooldown, advanceMinutes, takeDailyRest } from '../src/lib/restTracking';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -107,3 +107,16 @@ assert.equal(computeReachableCells(mover,corridor,new Map(),[mover,foe1,foe2],'t
 assert.equal(computeReachableCells(mover,corridor,new Map(),[mover,foe1],'tumble').get('2,0')?.passedEnemyId,'e1');
 const cliff = new Map([['0,0',{x:0,y:0,elevationFt:10,terrain:'normal'} as unknown as import('../src/types/pf2e').GridTile]]);
 assert.equal(computeReachableCells(mover,corridor,cliff,[mover],'stride').get('2,0')?.dropFt,10);
+
+// Detection is observer-specific, and same-type circumstance bonuses/penalties do not stack.
+const hidden = setObserverDetection([{name:'Undetected'}], 'observer1', ['observer1','observer2'], 'hidden');
+assert.deepEqual(hidden,[{name:'Undetected',vsId:'observer2'},{name:'Hidden',vsId:'observer1'}]);
+assert.deepEqual(setObserverDetection(hidden,'observer1',['observer1','observer2'],'observed'),[{name:'Undetected',vsId:'observer2'}]);
+const blinded = {...t,conditions:[{name:'Blinded'}]} as Combatant;
+assert.equal(getEffectiveAC(blinded,a,[a,blinded],new Map(),{ranged:true}).isOffGuard,true);
+const shielded = {...t,shield:{currentHp:20,maxHp:20,acBonus:2},conditions:[{name:'Shield Raised'}]} as Combatant;
+assert.equal(getEffectiveAC(shielded,a,[a,shielded],new Map(),{circumstanceBonus:2}).ac,18);
+const weapon = {attackBonus:8,traits:[],isRanged:false} as import('../src/types/pf2e').WeaponAttack;
+const aided = {...a,attacksThisTurn:0,conditions:[{name:'Prone'},{name:'Aided',value:2}]} as Combatant;
+assert.equal(getEffectiveAttackBonus(aided,weapon,t,0,{circumstanceModifiers:[1,-2]}).bonus,8);
+assert.equal(getEffectiveAttackBonus(aided,weapon,t,0,{circumstanceModifiers:[1,-2],ignoreCircumstancePenalties:true}).bonus,10);

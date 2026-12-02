@@ -67,6 +67,7 @@ import {
   statusPenalty,
   tickConditionDurations,
   unseenStateFor,
+  setObserverDetection,
   computeReachableCells,
   canUseMovementMode,
   computeSquareLightLevel,
@@ -1601,7 +1602,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
-    const attackedFromHidden = unseenStateFor(attacker, target) !== null;
+    const attackedFromHidden = getTargetVisibilityState(target, attacker, encounter, tileMap, lightSources, darknessZones).state === 'hidden';
 
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc);
@@ -1667,34 +1668,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    const atkRes = getEffectiveAttackBonus(attacker, weapon, target, options?.mapOverride, {
-      ignoreCircumstancePenalties: hasSureStrike,
-    });
-    let bonus = atkRes.bonus + (options?.attackBonusMod ?? 0);
     const traitsLower = weapon.traits.map((t) => t.toLowerCase());
     const extraAtkNotes: string[] = [];
-    // Sweep: +1 circumstance if you already attacked a different target this turn.
-    if (traitsLower.includes('sweep') && (attacker.targetsAttackedThisTurn ?? []).some((id) => id !== target.id)) {
-      bonus += 1;
-      extraAtkNotes.push('+1 Sweep');
-    }
-    // Volley X: -2 when the target is within X ft.
+    const circumstanceModifiers: number[] = [];
+    if (traitsLower.includes('sweep') && (attacker.targetsAttackedThisTurn ?? []).some((id) => id !== target.id)) circumstanceModifiers.push(1);
     const volley = weapon.traits.map((t) => t.toLowerCase().match(/volley\s*(\d+)/)).find(Boolean);
-    if (volley && !hasSureStrike && dist <= Number(volley[1])) {
-      bonus -= 2;
-      extraAtkNotes.push('-2 Volley');
-    }
-    // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
-    if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
-      triggerReactiveStrikes(attacker, attacker, 'ranged attack');
-    }
-
-    // Aid reaction from an ally who prepared to help with this attack.
+    if (volley && dist <= Number(volley[1])) circumstanceModifiers.push(-2);
+    if (weapon.isRanged && (options?.actionCost ?? 1) > 0) triggerReactiveStrikes(attacker, attacker, 'ranged attack');
     const aidRes = resolvePreparedAid(attacker);
-    if (aidRes.value !== 0 && !(aidRes.value < 0 && hasSureStrike)) {
-      bonus += aidRes.value;
-      extraAtkNotes.push(`${aidRes.value > 0 ? '+' : ''}${aidRes.value} Aid (${aidRes.aiderName})`);
-    }
+    if (aidRes.value !== 0) circumstanceModifiers.push(aidRes.value);
+    const atkRes = getEffectiveAttackBonus(attacker, weapon, target, options?.mapOverride, {
+      ignoreCircumstancePenalties: hasSureStrike,
+      circumstanceModifiers,
+    });
+    const bonus = atkRes.bonus + (options?.attackBonusMod ?? 0);
 
     // Nimble Dodge: +2 circumstance AC against the first attack that targets a PC who has it (reaction).
     let nimbleDodgeUsed = false;
@@ -1708,13 +1695,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       nimbleDodgeUsed = true;
       setCombatants((prev) => prev.map((c) => (c.id === target.id ? { ...c, reactionAvailable: false } : c)));
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged });
-    if (nimbleDodgeUsed) {
-      baseAcRes.ac += 2;
-      extraAtkNotes.push(`${target.name} Nimble Dodge +2 AC`);
-    }
-    const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
-    const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged, attackerUnseen: attackedFromHidden, circumstanceBonus: nimbleDodgeUsed ? 2 : 0 });
+    if (nimbleDodgeUsed) extraAtkNotes.push(`${target.name} Nimble Dodge (circumstance)`);
+    const { isOffGuard, ac } = baseAcRes;
 
     let nat = rollD20();
     let rollNote = `d20=${nat}`;
@@ -3119,7 +3102,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const nat = rollD20();
       const total = nat + atkMod;
-      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true });
+      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true, attackerUnseen: getTargetVisibilityState(primaryTarget, activeCombatant, encounter, tileMap, lightSources, darknessZones).state === 'hidden' });
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
@@ -3209,6 +3192,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
+      if (!isArea) {
+        const visibility = getTargetVisibilityState(activeCombatant, foe, encounter, tileMap, lightSources, darknessZones);
+        if (checkLineAndCover(activeCombatant.x,activeCombatant.y,foe.x,foe.y,tileMap).blocked || (visibility.flatCheckDC && rollD20() < visibility.flatCheckDC)) {
+          summaryParts.push(`${foe.name}: targeting failed`);
+          continue;
+        }
+      }
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
@@ -3585,56 +3575,53 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('click');
 
     if (kind === 'hide') {
-      const maxEnemyPercDC = Math.max(
-        14,
-        ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
-      );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
-      const { degree } = hideRoll;
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
-          )
-        );
+      const enemies = combatants.filter((c) => c.side !== activeCombatant.side && !c.defeated);
+      const observerIds = enemies.map((c) => c.id);
+      const natural = rollD20();
+      const results: string[] = [];
+      let next = activeCombatant.conditions;
+      for (const observer of enemies) {
+        const cover = getEffectiveAC(activeCombatant, observer, combatants, tileMap).coverBonus;
+        const visibility = getTargetVisibilityState(observer, activeCombatant, encounter, tileMap, lightSources, darknessZones);
+        if (unseenStateFor(activeCombatant, observer) || visibility.state === 'hidden') continue;
+        if (cover < 2 && visibility.state !== 'concealed') continue;
+        const modifier = getEffectiveSkill(activeCombatant,'stealth') + (cover >= 2 ? cover : 0);
+        const dc = 10 + getEffectivePerception(observer);
+        const degree = evaluateDegreeOfSuccess(natural, natural + modifier, dc);
+        results.push(`${observer.name}: ${natural + modifier} vs ${dc}: ${degreeLabel(degree)}`);
+        if (degree === 'success' || degree === 'criticalSuccess') next = setObserverDetection(next, observer.id, observerIds, 'hidden');
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Hide (Secret)',
-        detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
-        isSecret: true,
-        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
-          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
-        }`,
-      });
+      setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? {...c,conditions:next} : c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Hide (Secret)',
+        detail:'You try to hide from creatures you have cover or concealment against.',isSecret:true,
+        gmDetail:results.join(' · ') || 'No eligible observed opponents.'});
       return;
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      // Use a bounded local search until directional Seek templates are implemented.
+      const hiddenFoes = combatants.filter((c) => c.side !== activeCombatant.side && !c.defeated &&
+        unseenStateFor(c, activeCombatant) &&
+        getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt) <= 30 &&
+        !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked);
+      const natural = rollD20();
       let revealed = 0;
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
-        const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
-        const { degree } = seekRoll;
-        seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
+        const modifier = getEffectivePerception(activeCombatant);
+        const dc = 10 + getEffectiveSkill(foe,'stealth');
+        const degree = evaluateDegreeOfSuccess(natural,natural+modifier,dc);
+        seekRolls.push(`${foe.name}: ${natural + modifier} vs ${dc}: ${degreeLabel(degree)}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
           revealed++;
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
-          );
+          const observerIds = combatants.filter((c) => c.side !== foe.side && !c.defeated).map((c) => c.id);
+          const state = degree === 'success' && unseenStateFor(foe,activeCombatant) === 'undetected' ? 'hidden' : 'observed';
+          setCombatants((prev) => prev.map((c) => c.id === foe.id ? {...c, conditions:setObserverDetection(c.conditions,activeCombatant.id,observerIds,state)} : c));
         }
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Seek (Secret)',
-        detail: revealed > 0 ? `Spotted ${revealed} hidden foe(s) in the shadows!` : 'You scan the chamber carefully; nothing new reveals itself.',
-        isSecret: true,
-        gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
-      });
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Seek (Secret)',
+        detail:revealed ? `Detected ${revealed} foe(s) nearby.` : 'You scan the nearby area; nothing new reveals itself.',
+        isSecret:true,gmDetail:seekRolls.join(' · ') || 'No eligible hidden or undetected foes in local search.'});
     }
   };
 
@@ -3935,7 +3922,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
+    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0, aidCircBonus, disarmBonus) + Math.min(0, aidCircBonus);
     const nat = rollD20();
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
@@ -4283,7 +4270,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           reload: 0,
         };
         const atkInfo = getEffectiveAttackBonus(activeCombatant, bombProfile, target);
-        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap);
+        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap, { ranged: true });
         const total = nat + atkInfo.bonus;
         const deg = evaluateDegreeOfSuccess(nat, total, effAcInfo.ac);
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
