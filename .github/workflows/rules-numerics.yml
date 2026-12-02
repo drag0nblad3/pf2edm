@@ -1,0 +1,22 @@
+name: Rules numerical regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/resolution/checks.ts'
+      - 'src/lib/rules/resolution/modifiers.ts'
+      - 'src/lib/rules/resolution/damage.ts'
+      - 'src/lib/pf2eRules.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/rules-numerics.test.ts'
+      - '.github/workflows/rules-numerics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  numerical-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/rules-numerics.test.ts
