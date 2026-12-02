@@ -1,3 +1,4 @@
+import { crawlDistance, movementAllowedWhileProne } from '../lib/skillMobility';
 import { automaticKnowledgeOptions, automaticKnowledgeAvailable } from '../lib/skillAutomaticKnowledge';
 import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, medicOverrideMinutes } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
@@ -446,7 +447,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [diversionAttempts, setDiversionAttempts] = useState<Record<string, number>>({});
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sudden_charge'>('none');
   const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -1030,6 +1031,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
+    if (!movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return new Map();
     const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
@@ -2258,6 +2260,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('none');
       return;
     }
+    if (activeActionsRemaining < (moveMode === 'sudden_charge' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
 
@@ -2332,7 +2335,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action:
-          moveMode === 'step'
+          moveMode === 'crawl'
+            ? 'Crawl'
+            : moveMode === 'step'
             ? 'Step'
             : moveMode === 'sneak'
             ? 'Sneak'
@@ -5932,11 +5937,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly';
+    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl';
     label: string;
     shortDesc: string;
     rules: string;
   }> = [
+    {
+      mode: 'crawl',
+      label: 'Crawl',
+      shortDesc: `${activeCombatant ? crawlDistance(activeCombatant) : 5} ft`,
+      rules: 'Move while prone without standing. Normally 5 feet; Nimble Crawl permits half Speed at expert Acrobatics or full Speed at master.',
+    },
     {
       mode: 'stride',
       label: 'Stride',
@@ -7159,7 +7170,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.map((m) => (
+                            {movementActions.filter(m=>movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),m.mode)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
@@ -7197,6 +7208,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   setCombatants((prev) =>
                                     prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Prone') } : c))
                                   );
+                                  triggerReactiveStrikes(activeCombatant,activeCombatant,'movement');
                                   pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Stand (1◆)', detail: 'Stood up from Prone.' });
                                 }}
                                 className="px-2 py-2 min-h-[44px] rounded-lg bg-[#D4A24C]/20 border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] cursor-pointer"
