@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1762,6 +1762,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const total = nat + bonus;
+    const finishStrike=(target:Combatant,ac:number):boolean=>{
     const degree = evaluateDegreeOfSuccess(nat, total, ac);
     if(options?.exactingStrike) spendActions(attacker.id,0,exactingMapIncrement(degree)-(options.priorExactingMap??0));
 
@@ -2244,6 +2245,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       degree,
     });
     return true;
+    };
+    const initialDegree=evaluateDegreeOfSuccess(nat,total,ac);
+    if(attacker.side==='enemy'&&target.side==='pc'&&!weapon.isRanged&&!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&target.shield&&target.shieldHeld!==false&&!isShieldBroken(target.shield)&&!hasCondition(target,'Shield Raised')&&hasFeat(target,'Reactive Shield')&&(initialDegree==='success'||initialDegree==='criticalSuccess')){
+      const shieldAC=target.shield.acBonus;
+      setPendingReaction({type:'reactive_shield',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' hits '+target.name+' (roll '+total+'). Raise your shield before resolving?',onDecision:accept=>{
+        if(!accept){finishStrike(target,ac);return;}
+        const raised={...target,reactionAvailable:false,conditions:addOrUpdateCondition(target.conditions,{name:'Shield Raised',durationRounds:1,expiresAt:'start'})};
+        setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresAt:'start'})}:c));
+        pushLog({actorName:target.name,side:'pc',action:'Reactive Shield',detail:'Shield raised. Re-evaluate the original attack roll.'});
+        finishStrike(raised,ac+Math.max(0,shieldAC-baseAcRes.circumstanceBonus));
+      }});return true;
+    }
+    return finishStrike(target,ac);
   };
 
   /**
@@ -3207,7 +3221,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const spellMap = computeMAP(activeCombatant.attacksThisTurn, []);
       const sure=hasCondition(activeCombatant,'Sure Strike');
-      const atkMod = spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack')+guidanceBonus(activeCombatant.conditions,statusBonus(activeCombatant,'attack'))-(hasCondition(activeCombatant,'Prone')&&!sure?2:0);
+      const shotBonus=assistingShotBonus(primaryTarget,activeCombatant.id);
+      const atkMod = shotBonus + spellAtk + spellMap - statusPenalty(activeCombatant, 'attack-spell') + statusBonus(activeCombatant, 'attack')+guidanceBonus(activeCombatant.conditions,statusBonus(activeCombatant,'attack'))-(hasCondition(activeCombatant,'Prone')&&!sure?2:0);
       spendActions(activeCombatant.id,0,1);
       setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===activeCombatant.id&&k.attackScope==='any'))}:c));
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
@@ -3226,6 +3241,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
+      if(shotBonus)setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,conditions:c.conditions.filter(k=>!(k.name==='Assisting Shot'&&k.sourceId!==activeCombatant.id))}:c));
       const nat = sure?Math.max(rollD20(),rollD20()):rollD20();
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
       const total = nat + atkMod;
@@ -5875,7 +5891,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const activeFeats = (activeCombatant?.feats ?? []).filter(
-    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey)
+    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction','reactive_shield'].includes(f.combatActionKey)
   );
   const pinKey = activeCombatant?.sourceCharacterId ?? activeCombatant?.name ?? '';
   const pinnedSet = new Set(pinnedActions[pinKey] ?? []);
@@ -6326,7 +6342,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
+                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='reactive_shield'?'Reactive Shield':pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}
