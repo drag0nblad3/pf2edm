@@ -228,6 +228,10 @@ export interface ImportedFeat {
     | 'assisting_shot'
     | 'twin_parry'
     | 'reactive_shield'
+    | 'brutish_shove'
+    | 'double_shot'
+    | 'furious_finish'
+    | 'twist_the_knife'
     | 'combat_stance'
     | 'moment_of_clarity'
     | 'dueling_parry'
@@ -831,6 +835,8 @@ export interface Combatant {
   flourishUsed?: boolean;
   stanceChangedThisTurn?:boolean;
   backswingMissWeaponIds?:string[];
+  lastSneakStrikeTargetId?:string;
+  secondWindRage?:boolean;
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
