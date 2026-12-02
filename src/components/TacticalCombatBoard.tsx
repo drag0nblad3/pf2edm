@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assuranceSkills, assuranceTotal, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
 import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
 import {
   ChevronDown,
@@ -434,6 +435,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
 
@@ -539,6 +541,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     return turnOwner;
   }, [turnOwner, controlledUnitId, linkedCompanions]);
+
+  const useAssuranceFor = (actor: Combatant, skill: SkillKey) => assuranceChoice[actor.id] === skill && assuranceTotal(actor, skill) !== undefined;
+  const checkSkill = (actor: Combatant, skill: SkillKey, mod: number, dc: number, natural?: number) => resolveSkillCheck(actor, skill, mod, dc, natural ?? (useAssuranceFor(actor, skill) ? 10 : rollD20()), useAssuranceFor(actor, skill));
 
   const getEffectiveActions = (unit: Combatant | undefined): number => {
     if (!unit) return 0;
@@ -2234,9 +2239,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const acro = getEffectiveSkill(activeCombatant, 'acrobatics');
-        const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
+        const check = checkSkill(activeCombatant, 'acrobatics', acro, refDC);
+        const deg = check.degree;
         spendActions(activeCombatant.id, 1);
         if (deg === 'failure' || deg === 'criticalFailure') {
           playSfx('miss');
@@ -2244,7 +2249,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actorName: activeCombatant.name,
             side: 'pc',
             action: 'Tumble Through',
-            detail: `Acrobatics ${nat + acro} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
+            detail: `Acrobatics ${skillCheckText(check)} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
             degree: deg,
           });
           setMoveMode('none');
@@ -2263,14 +2268,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Tumble Through',
-          detail: `Acrobatics ${nat + acro} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
+          detail: `Acrobatics ${skillCheckText(check)} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
           degree: deg,
         });
       }
     } else if (moveMode === 'climb') {
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const check = checkSkill(activeCombatant, 'athletics', ath, 15);
+      const deg = check.degree;
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -2278,7 +2283,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Climb',
-          detail: `Athletics ${nat + ath} vs DC 15 failed to scale the ledge.`,
+          detail: `Athletics ${skillCheckText(check)} vs DC 15 failed to scale the ledge.`,
           degree: deg,
         });
         setMoveMode('none');
@@ -2288,7 +2293,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Climb',
-        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${nat + ath} vs DC 15).`,
+        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${skillCheckText(check)} vs DC 15).`,
         degree: deg,
       });
     } else {
@@ -2330,13 +2335,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
     const observerIds = opponents.map(c => c.id);
     let movedConditions = removeCondition(activeCombatant.conditions, 'Taking Cover');
-    const sneakNatural = moveMode === 'sneak' ? rollD20() : 0;
+    const sneakNatural = moveMode === 'sneak' && !useAssuranceFor(activeCombatant, 'stealth') ? rollD20() : 10;
     const sneakDetails: string[] = [];
     for (const foe of opponents) {
       const before = detectionFor(activeCombatant.conditions, foe.id);
       if (before === 'observed') continue;
       const shelter = stealthShelter(movedActor, foe);
-      const degree = sharedSecretRoll(sneakNatural, getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe)).degree;
+      const degree = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe), sneakNatural).degree;
       const next = moveMode === 'sneak' ? sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
       movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
       if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${degree})`);
@@ -3352,8 +3357,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1);
       const med = getEffectiveSkill(activeCombatant, 'medicine');
       const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
+      const check = checkSkill(activeCombatant, 'medicine', med, tier.dc);
+      const deg = check.degree;
       const heal =
         deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
       if (heal > 0) healCombatant(ally.id, heal);
@@ -3373,7 +3378,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
         degree: deg,
       });
       return;
@@ -3591,17 +3596,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (kind === 'hide') {
       const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
       const observerIds = opponents.map(c => c.id);
-      const natural = rollD20();
+      const natural = useAssuranceFor(activeCombatant, 'stealth') ? 10 : rollD20();
       let conditions = activeCombatant.conditions;
       const details: string[] = [];
       for (const foe of opponents) {
         const shelter = stealthShelter(activeCombatant, foe);
         if (!shelter.eligible) continue;
-        const result = sharedSecretRoll(natural, getEffectiveSkill(activeCombatant, 'stealth') + shelter.coverBonus, 10 + getEffectivePerception(foe));
+        const result = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth') + shelter.coverBonus, 10 + getEffectivePerception(foe), natural);
         const before = detectionFor(conditions, foe.id);
         const next = hideOutcome(before, result.degree);
         if (next !== before) conditions = setDetectionFor(conditions, foe.id, next, observerIds);
-        details.push(`${foe.name}: ${formatSecretRollText(result)} (${next})`);
+        details.push(`${foe.name}: ${skillCheckText(result)} vs DC ${10 + getEffectivePerception(foe)} (${next})`);
       }
       setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, conditions } : c));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hide (Secret)', detail: 'You try to conceal yourself from nearby observers.', isSecret: true, gmDetail: details.join(' · ') || 'No observer against whom you have cover or concealment.' });
@@ -3748,16 +3753,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const acr = getEffectiveSkill(activeCombatant, 'acrobatics');
-      const bestBase = Math.max(ath, acr);
-      const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
-      // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
-      const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
-      const mod = bestBase + mapPen;
-
+      const options = escapeOptions(activeCombatant, ath, acr, w => getEffectiveAttackBonus(activeCombatant, w, grappler ?? null).bonus);
+      const preferred = options.find(o => o.skill && useAssuranceFor(activeCombatant, o.skill));
+      const option = preferred ?? options[0];
+      const skillName = option.label;
       spendActions(activeCombatant.id, 1, 1);
-      const nat = rollD20();
-      const total = nat + mod;
-      const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
+      const check = option.skill ? checkSkill(activeCombatant, option.skill, option.modifier, escapeDc) :
+        (() => { const natural = rollD20(); const total = natural + option.modifier; return { natural, total, modifier: option.modifier, degree: evaluateDegreeOfSuccess(natural, total, escapeDc), assured: false }; })();
+      const { total, degree: deg } = check;
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -3790,7 +3793,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actionName: 'Escape',
         headline: succeeded ? `${activeCombatant.name} Escaped!` : 'Escape Failed',
         highlightValue: succeeded ? 'FREE' : `Roll ${total}`,
-        detail: `${skillName} ${total} (d20=${nat} ${formatMod(mod)}${mapPen ? `, MAP ${mapPen}` : ''}) → ${degreeLabel(deg)}${
+        detail: `${skillName}: ${skillCheckText(check)} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' (Cannot Escape again this turn!)' : ''
         }.`,
         tone: succeeded ? 'buff' : 'miss',
@@ -3800,7 +3803,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Escape (1◆)',
-        detail: `${skillName} rolled ${total} (d20=${nat} ${formatMod(mod)}) → ${degreeLabel(deg)}${
+        detail: `${skillName}: ${skillCheckText(check)} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' — locked out of Escape for the rest of this turn!' : '.'
         }`,
         degree: deg,
@@ -3890,7 +3893,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       : 0;
     const maneuverSkill: SkillKey =
       kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
-    const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
+    const aidRes: { value: number; aiderName?: string } = useAssuranceFor(activeCombatant, maneuverSkill) ? { value: 0 } : resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
@@ -3927,10 +3930,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
-    const nat = rollD20();
-    const total = nat + effectiveMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
-    const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
+    const check = checkSkill(activeCombatant, maneuverSkill, effectiveMod, skillMap.dc);
+    const { total, degree: deg } = check;
+    const statDeducedNote = check.natural === null ? '' : recordEnemySaveOrPercDeduction(target, skillMap.stat, check.natural, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 880);
@@ -4158,7 +4160,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actionName: skillMap.label,
       headline: succeeded ? `${skillMap.label} Succeeded on ${target.name}` : `${skillMap.label} ${deg === 'criticalFailure' ? 'Critically Failed!' : 'Failed'}`,
       highlightValue: appliedLabel || `Roll ${total}`,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
+      detail: `${skillCheckText(check)}${check.assured ? '' : modDetail} → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
       tone: succeeded ? 'debuff' : 'miss',
       degree: deg,
     });
@@ -4166,7 +4168,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actorName: activeCombatant.name,
       side: 'pc',
       action: skillMap.label,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
+      detail: `${skillCheckText(check)}${check.assured ? '' : modDetail} → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
       degree: deg,
     });
   };
@@ -6722,6 +6724,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
                   {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
                   <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+                    {activeCombatant && ['move', 'feats', 'tactics'].includes(actionTab) && assuranceSkills(activeCombatant).length > 0 && (
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#B4BAC6]">
+                        <span>Assurance</span>
+                        <select className="bg-[#11141B] border border-white/15 rounded px-2 py-1.5" value={assuranceChoice[activeCombatant.id] ?? ''} onChange={e => setAssuranceChoice(prev => ({ ...prev, [activeCombatant.id]: (e.target.value || undefined) as SkillKey | undefined }))}>
+                          <option value="">Roll normally</option>
+                          {assuranceSkills(activeCombatant).map(skill => <option key={skill} value={skill}>{skill} · {assuranceTotal(activeCombatant, skill)}</option>)}
+                        </select>
+                      </label>
+                    )}
                     {showAdjudicate ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">
