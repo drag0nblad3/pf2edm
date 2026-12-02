@@ -24,9 +24,12 @@ export function buildOwnedWeapon(pc:CharacterSheet,item:InventoryItem,rank:Profi
  const traits=r.t.map(t=>t.replace(/-/g,' '));
  // Avoid silently simplifying combination, attached, repeating, capacity, or other special weapons.
  if(r.t.some(t=>/^(combination|attached|repeating|capacity|double-barrel|fatal-aim|modular|kickback|scatter|volley)/.test(t)))return;
+ // Thrown weapons require a separate held-item and recovery lifecycle; don't offer unlimited strikes.
+ if(r.t.some(t=>t.startsWith('thrown')))return;
+ if(ranged&&!weaponAmmunition(r.n))return;
  const thrown=r.t.some(t=>t.startsWith('thrown'));
  const finesse=r.t.includes('finesse');
- const ability=ranged&&!thrown?pc.attributes.dex:finesse?Math.max(pc.attributes.dex,pc.attributes.str):pc.attributes.str;
+ const ability=ranged?pc.attributes.dex:finesse?Math.max(pc.attributes.dex,pc.attributes.str):pc.attributes.str;
  const thief=/thief/i.test(pc.subclass??'')||pc.specials?.some(s=>/thief racket/i.test(s));
  const damageAbility=!ranged||thrown?(thief&&finesse?pc.attributes.dex:pc.attributes.str):r.t.includes('propulsive')?(pc.attributes.str<0?pc.attributes.str:Math.floor(pc.attributes.str/2)):0;
  const reloadData=r.stats.reload as {value?:unknown}|undefined;
@@ -59,4 +62,11 @@ export function armorContribution(pc:CharacterSheet,item:InventoryItem,rank:Prof
  return {ac:Math.min(pc.attributes.dex,s.dexCap)+s.acBonus+prof(pc.level,rank),
  speed:pc.attributes.str>=s.strength?Math.min(0,s.speedPenalty+5):s.speedPenalty,
  check:pc.attributes.str>=s.strength?0:s.checkPenalty};
+}
+
+export function refreshOwnedWeapon(pc:CharacterSheet,w:WeaponAttack,rank:ProficiencyRank=w.proficiencyRank??0):WeaponAttack{
+ if(!w.ownedItem||w.proficiencyRank===undefined)return w;
+ const base=buildOwnedWeapon(pc,w.ownedItem,rank);
+ if(!base)return w;
+ return {...w,proficiencyRank:rank,attackBonus:base.attackBonus+weaponPotency(w),damageBonus:base.damageBonus};
 }

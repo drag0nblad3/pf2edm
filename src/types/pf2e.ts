@@ -1413,6 +1413,7 @@ export interface SessionCompletionExtras {
   }>;
   purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
   consumablesUsedByPc: Record<string, string[]>;
+  shieldHpByPc?: Record<string,number>;
   storyChoices?: StoryChoiceRecord[];
   characterNotes?: CharacterNote[];
 }

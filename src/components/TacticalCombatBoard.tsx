@@ -1547,7 +1547,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: attacker.name,
         side: attacker.side,
         action: weapon.name,
-        detail: `${weapon.name} must be Reloaded (1◆) before firing.`,
+        detail: `${weapon.name} must be Reloaded (${weapon.reload}◆) before firing.`,
       });
       return false;
     }

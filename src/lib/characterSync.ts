@@ -1,5 +1,6 @@
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { baseWeaponName, runeTier, weaponPotency } from './equipmentRunes';
+import { armorContribution, refreshOwnedWeapon } from './equipmentLoadout';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
@@ -52,6 +53,9 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     return prior?.ruleStatus === 'resolved' && f.ruleStatus === 'custom' ? { ...f, actions: prior.actions, summary: prior.summary, ruleStatus: prior.ruleStatus, combatActionKey: prior.combatActionKey, customRule: prior.customRule } : f;
   });
   for (const f of old.feats.filter(f => f.dailyChoice)) if (!feats.some(n => norm(n.name) === norm(f.name))) feats.push(f);
+  const armor=old.equippedArmor;
+  const oldArmor=armor?armorContribution(old,armor.item,armor.proficiencyRank):undefined;
+  const nextArmor=armor?armorContribution(next,armor.item,armor.proficiencyRank):undefined;
   return {
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
@@ -75,7 +79,8 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     // item bonuses; remove those before applying the owned ones.
     armorPotency: old.armorPotency,
     armorResilient: old.armorResilient,
-    ac: next.ac - runeTier(next.armorPotency) + runeTier(old.armorPotency),
+    ac: oldArmor&&nextArmor?old.ac-oldArmor.ac+nextArmor.ac:next.ac - runeTier(next.armorPotency) + runeTier(old.armorPotency),
+    speedFt:oldArmor&&nextArmor?Math.max(5,old.speedFt-oldArmor.speed+nextArmor.speed):next.speedFt,
     saves: {
       fortitude: next.saves.fortitude - runeTier(next.armorResilient) + runeTier(old.armorResilient),
       reflex: next.saves.reflex - runeTier(next.armorResilient) + runeTier(old.armorResilient),
@@ -83,6 +88,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     },
     weapons: old.weapons.map(w => {
       const match = next.weapons.find(n => baseWeaponName(n.name) === baseWeaponName(w.name));
+      if(w.ownedItem&&w.proficiencyRank!==undefined)return refreshOwnedWeapon(next,w,match?.proficiencyRank??w.proficiencyRank);
       return match ? { ...w, attackBonus: match.attackBonus - weaponPotency(match) + weaponPotency(w), damageBonus: match.damageBonus } : w;
     }),
     shield: old.shield,

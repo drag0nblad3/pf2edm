@@ -3,7 +3,7 @@ import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './
 import { baseWeaponName } from './equipmentRunes';
 import { importedConsumable } from './importedEquipment';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
-import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank } from './equipmentLoadout';
+import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
 import { weaponAmmunition } from './ammunition';
 
@@ -83,6 +83,8 @@ export type InventoryAction=
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
  | {type:'trackAmmunition';pcId:string;weaponId:string;enabled:boolean}
+ | {type:'split';pcId:string;itemId:string;quantity:number;newId:string}
+ | {type:'weaponRank';pcId:string;weaponId:string;rank:ProficiencyRank}
  | {type:'equipShield';pcId:string;itemId:string}
  | {type:'stowShield';pcId:string}
  | {type:'adoptArmor';pcId:string;itemId:string;rank:ProficiencyRank}
@@ -128,6 +130,10 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      replace(withItems(pc,[...items,gear]));
    }
    vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
+ }else if(action.type==='weaponRank'){
+   const w=pc.weapons.find(w=>w.id===action.weaponId);
+   if(!w?.ownedItem||!validRank(action.rank))return bad('Select a managed weapon and its actual proficiency.');
+   replace({...pc,weapons:pc.weapons.map(x=>x.id===w.id?refreshOwnedWeapon(pc,w,action.rank):x)});message='Updated confirmed proficiency for '+w.name+'.';
  }else if(action.type==='trackAmmunition'){
    const w=pc.weapons.find(w=>w.id===action.weaponId),family=w&&weaponAmmunition(w.name);
    if(!w||!w.isRanged||!family)return bad('Unsupported ammunition family.');
@@ -143,7 +149,12 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(action.type==='adoptArmor'){
+   if(action.type==='split'){
+     if(item.review||!Number.isSafeInteger(action.quantity)||action.quantity<1||action.quantity>=item.quantity||!action.newId||exists(action.newId))return bad('Invalid stack split.');
+     const splitValue=item.gpValue===undefined?undefined:money(item.gpValue*action.quantity/item.quantity);
+     const remainingValue=item.gpValue===undefined||splitValue===undefined?undefined:money(item.gpValue-splitValue);
+     replace(withItems(pc,[...items.map(i=>i.id===item.id?{...i,quantity:i.quantity-action.quantity,gpValue:remainingValue}:i),{...item,id:action.newId,quantity:action.quantity,gpValue:splitValue}]));message='Split '+action.quantity+' × '+item.name+'.';
+   }else if(action.type==='adoptArmor'){
      if(!item.review||pc.equippedArmor||!armorStats(item)||item.quantity!==1||!validRank(action.rank)||pc.armorPotency||pc.armorResilient)return bad('Select the currently worn mundane legacy armor and its actual proficiency; existing rune ownership must be reviewed first.');
      const contribution=armorContribution(pc,item,action.rank)!;
      if(pc.ac!==10+contribution.ac)return bad('Existing AC does not match the selected armor and rank; review manually rather than overwriting bonuses.');

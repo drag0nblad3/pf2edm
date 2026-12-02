@@ -19,7 +19,8 @@ import {
 import { STARSTONE_ECHOES_ROADMAP, WORLD_FLAG_CATALOG } from '../data/campaignFramework';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { settleConsumableUses } from './consumableLedger';
-import { ensureInventory } from './inventory';
+import { ensureInventory, withItems } from './inventory';
+import { armorContribution, refreshOwnedWeapon } from './equipmentLoadout';
 import { deductAmmunition } from './ammunition';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
@@ -439,7 +440,12 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 4. AC, Perception, Class DC, Saves
   const acDexCapBoost = attrDeltas.dex > 0 && !pc.className.toLowerCase().includes('champion') ? attrDeltas.dex : 0;
-  const newAc = pc.ac + 1 + armorProfBump + acDexCapBoost;
+  const oldArmor=pc.equippedArmor;
+  const nextArmor=oldArmor?{...oldArmor,proficiencyRank:Math.min(8,oldArmor.proficiencyRank>0?oldArmor.proficiencyRank+armorProfBump:0) as ProficiencyRank}:undefined;
+  const nextEquipmentPc={...pc,level:toLevel,attributes:baseAttrs};
+  const oldArmorStats=oldArmor?armorContribution(pc,oldArmor.item,oldArmor.proficiencyRank):undefined;
+  const nextArmorStats=nextArmor?armorContribution(nextEquipmentPc,nextArmor.item,nextArmor.proficiencyRank):undefined;
+  const newAc=oldArmorStats&&nextArmorStats?pc.ac-oldArmorStats.ac+nextArmorStats.ac:pc.ac+1+armorProfBump+acDexCapBoost;
   const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
   const classDcProfBump =
     (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
@@ -506,6 +512,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   // 6. Weapons (level + proficiency + ability modifier + weapon specialization)
   const updatedWeapons = pc.weapons.map((w) => {
+    if(w.ownedItem&&w.proficiencyRank!==undefined){
+      // Generic class progression does not establish mastery of a specific group.
+      // Keep the confirmed rank until the GM confirms a new rank or an exact blueprint match supplies it.
+      return refreshOwnedWeapon(nextEquipmentPc,w);
+    }
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -643,6 +654,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     maxHp: newMaxHp,
     currentHp: newMaxHp,
     ac: newAc,
+    equippedArmor: nextArmor,
+    speedFt: oldArmorStats&&nextArmorStats?Math.max(5,pc.speedFt-oldArmorStats.speed+nextArmorStats.speed):pc.speedFt,
     perception: newPerception,
     classDC: newClassDc,
     saves: newSaves,
@@ -757,16 +770,21 @@ export function settleCompletedSession(
     // Keep the same stack order as SessionRunner when resolving legacy name-based usage.
     const combinedConsumables = settleConsumableUses([...(pc.consumables ?? []), ...purchased, ...recovered],usedNames);
 
-    return {
+    const inventory=pc.inventory?deductAmmunition(pc.inventory,usedNames):undefined;
+    const shieldHp=extras?.shieldHpByPc?.[pc.id];
+    const shield=pc.shield&&typeof shieldHp==='number'&&Number.isFinite(shieldHp)?{...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,shieldHp))}:pc.shield;
+    const updated:CharacterSheet={
       ...pc,
       xp: finalXp,
       pendingLevelUp: pc.pendingLevelUp || reachedLevelUp,
       currentHp: survivingHp[pc.id] ?? pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax,
       consumables: combinedConsumables,
-      inventory: pc.inventory?deductAmmunition(pc.inventory,usedNames):undefined,
+      inventory,
+      shield,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
+    return inventory?withItems(updated,inventory):updated;
   });
 
   // 3. Persist Treasury Gold (remaining session purse + debrief gold award per PC)

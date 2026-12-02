@@ -3073,6 +3073,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   lootFound,
                   purchasedConsumablesByPc,
                   consumablesUsedByPc,
+                  shieldHpByPc: partyShieldHp,
                   storyChoices,
                   characterNotes: [...sessionNotes, ...buildReflectionNotes()],
                 };

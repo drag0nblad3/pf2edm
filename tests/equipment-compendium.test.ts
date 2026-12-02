@@ -180,3 +180,15 @@ if(arrowsRecord){
  assert.equal(deductAmmunition([arrows],['Arrows'])[0].quantity,10);
  assert.equal(deductAmmunition([arrows],Array(10).fill(consumableUseToken(arrows))).length,0);
 }
+
+// Shield HP persists across the final encounter and session boundary.
+const shieldCampaign={...campaign,roster:[{...campaign.roster[0],shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}}]};
+const shieldSettled=settleCompletedSession(shieldCampaign,record,[],[],{faction:'test',amount:0} as Parameters<typeof settleCompletedSession>[4],{}, {...extras,shieldHpByPc:{pc:7}});
+assert.equal(shieldSettled.roster[0].shield?.currentHp,7);
+const splitCampaign={...invCamp,roster:[{...inventoryPc,inventory:[{...ownedSword,quantity:2,gpValue:2}]}]};
+const split=performInventoryAction(splitCampaign,{type:'split',pcId:inventoryPc.id,itemId:ownedSword.id,quantity:1,newId:'split-sword'});
+assert.ok(split.ok);
+if(split.ok){
+ assert.deepEqual(split.campaign.roster[0].inventory?.map(i=>i.quantity),[1,1]);
+ assert.equal(split.campaign.roster[0].inventory?.reduce((sum,i)=>sum+(i.gpValue??0),0),2);
+}
