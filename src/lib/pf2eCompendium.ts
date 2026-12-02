@@ -215,6 +215,7 @@ export function classifyImportedFeat(
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'combat grab': {actions:1,summary:'Press: Strike with a free hand; on hit grab the target until the end of your next turn or Escape.',combatActionKey:'combat_grab'},
     'snagging strike': {actions:1,summary:'Strike with a free hand; on hit, off-guard until your next turn or the target leaves hand reach.',combatActionKey:'snagging_strike'},
     'dueling parry': {actions:1,summary:'+2 circumstance AC until your next turn while wielding one one-handed melee weapon with other hand free.',combatActionKey:'dueling_parry'},
     'distracting feint': {actions:'passive',summary:'Your successful Feint also imposes a –2 circumstance penalty to Perception checks and Reflex saves.'},
