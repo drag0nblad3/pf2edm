@@ -32,6 +32,18 @@ export interface ActionInstance {
   readonly mode: 'ordinary' | 'subordinate' | 'reaction';
   readonly parentId?: string;
 }
+/** A check/damage occurrence has its own subject and opposing entity.
+ * The actor of the root action is not necessarily the creature rolling a save.
+ * Scope is created by trusted execution adapters, never external action requests.
+ */
+export interface RuleRollScope {
+  readonly id: string;
+  readonly kind: 'attack' | 'save' | 'skill' | 'perception' | 'flat' | 'damage' | 'other';
+  readonly selector: string;
+  readonly subjectId: EntityId;
+  readonly opposingId?: EntityId;
+  readonly effectId?: RuleId;
+}
 export interface RuleContext {
   readonly actorId: EntityId;
   readonly targetIds: readonly EntityId[];
@@ -43,6 +55,7 @@ export interface RuleContext {
   readonly facts: Readonly<Record<string, Json>>;
   readonly parentActionId?: RuleId;
   readonly instance?: ActionInstance;
+  readonly roll?: RuleRollScope;
 }
 /** A named prerequisite or inherited restriction. Predicate is true when legal. */
 export interface RuleRequirement {
@@ -158,6 +171,7 @@ export interface ReactionChoice {
   readonly eventId: string;
   readonly actionId: RuleId;
 }
+export type ContinuationPhase = 'start' | 'resolution';
 export type EventResolution =
   | { readonly status: 'continue' | 'disrupted'; readonly changes: readonly StateChange[]; readonly events: readonly RuleEvent[]; readonly trace: readonly RuleTrace[] }
   | { readonly status: 'pending'; readonly choices: readonly ReactionChoice[]; readonly continuation: Json;
