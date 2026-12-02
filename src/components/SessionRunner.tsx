@@ -228,6 +228,7 @@ interface SavedSessionProgress {
   /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
   battleMedicineImmunity?: Record<string, string[]>;
   battleMedicineImmunityUntil?: Record<string, Record<string, number>>;
+  battleMedicineOverrideUntil?: Record<string, number>;
   /** Current shield HP per PC (shields stay damaged until Repaired). */
   partyShieldHp?: Record<string, number>;
   restClock?: RestClock;
@@ -436,6 +437,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     () => savedProgress?.battleMedicineImmunity ?? {}
   );
   const [battleMedicineImmunityUntil, setBattleMedicineImmunityUntil] = useState<Record<string, Record<string, number>>>(() => savedProgress?.battleMedicineImmunityUntil ?? {});
+  const [battleMedicineOverrideUntil, setBattleMedicineOverrideUntil] = useState<Record<string, number>>(() => savedProgress?.battleMedicineOverrideUntil ?? {});
   const [partyShieldHp, setPartyShieldHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp]));
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
@@ -588,6 +590,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         partyConditions,
         battleMedicineImmunity,
         battleMedicineImmunityUntil,
+        battleMedicineOverrideUntil,
         partyShieldHp,
         restClock,
         hotspotResults,
@@ -629,6 +632,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     partyConditions,
     battleMedicineImmunity,
     battleMedicineImmunityUntil,
+    battleMedicineOverrideUntil,
     partyShieldHp,
     restClock,
     hotspotResults,
@@ -665,6 +669,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     setPartyConditions(Object.fromEntries(party.map((p) => [p.id, p.persistentConditions ?? []])));
     setBattleMedicineImmunity({});
     setBattleMedicineImmunityUntil({});
+    setBattleMedicineOverrideUntil({});
     setPartyShieldHp(Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.maxHp])));
     setRestClock(newRestClock());
     setDailyPrep(null);
@@ -1073,6 +1078,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     });
     setBattleMedicineImmunity({});
     setBattleMedicineImmunityUntil({});
+    setBattleMedicineOverrideUntil({});
     setPartyFocus(Object.fromEntries(party.map((p) => [p.id, p.focusPointsMax])));
     setPartyCasters((prev) =>
       Object.fromEntries(party.map((p) => [p.id, (prev[p.id] ?? p.spellcasters).map(refreshSlots)]))
@@ -2813,6 +2819,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 persistentConditions: partyConditions[p.id] ?? [],
                 battleMedicineImmuneFrom: battleMedicineImmunity[p.id] ?? [],
                 battleMedicineImmuneUntil: battleMedicineImmunityUntil[p.id] ?? {},
+                battleMedicineOverrideUntil: battleMedicineOverrideUntil[p.id],
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
               };
             })}
@@ -2828,6 +2835,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               if (payload.conditionsByPc) setPartyConditions((prev) => ({ ...prev, ...payload.conditionsByPc }));
               if (payload.battleMedicineImmunity) setBattleMedicineImmunity((prev) => ({ ...prev, ...payload.battleMedicineImmunity }));
               if (payload.battleMedicineImmunityUntil) setBattleMedicineImmunityUntil(prev => ({ ...prev, ...payload.battleMedicineImmunityUntil }));
+              if (payload.battleMedicineOverrideUntil) setBattleMedicineOverrideUntil(prev => ({ ...prev, ...payload.battleMedicineOverrideUntil }));
               setRestClock(c => advanceMinutes(c, Math.max(1, payload.rounds) / 10));
               if (payload.shieldHpByPc) setPartyShieldHp((prev) => ({ ...prev, ...payload.shieldHpByPc }));
               if (payload.adjudicationNotes.length > 0) {
