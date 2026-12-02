@@ -695,14 +695,14 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
+      ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();
@@ -1637,6 +1637,10 @@ export function decideEnemyAction(
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
+        if(ab.type==='spell'&&ab.spell){
+          const victim=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=ab.spell!.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!pc.immunities?.includes(ab.spell!.damageType??'')&&!(pc.voidHealing&&ab.spell!.damageType==='void'));
+          if(victim)return {type:'ability',abilityIndex:i,targetId:victim.id};
+        }
         if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
         }

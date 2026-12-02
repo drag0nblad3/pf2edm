@@ -536,7 +536,9 @@ export interface EnemyAbility {
   name: string;
   actions: 1 | 2 | 3 | 'reaction' | 'free';
   description: string;
-  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive' | 'manual';
+  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive' | 'manual' | 'spell';
+  spell?: SpellEntry;
+  spellAttackBonus?: number;
   areaShape?: 'burst' | 'cone' | 'line' | 'emanation';
   rangeFt?: number;
   areaRadiusFt?: number;
