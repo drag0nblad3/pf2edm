@@ -28,6 +28,9 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
  }
  return s.size?[...s]:['arcana','nature','occultism','religion','society'];
 }
+export function bestiaryCreatureSize(size:string):EnemyStatblock['size']{
+ return ({tiny:'Tiny',sm:'Small',med:'Medium',lg:'Large',huge:'Huge',grg:'Gargantuan'} as Record<string,EnemyStatblock['size']>)[size.toLowerCase()];
+}
 export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const c=lookupCreature(ref.compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+ref.compendiumId);
@@ -37,7 +40,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes],
-  level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
+  level:c.level,traits:[...c.traits],size:bestiaryCreatureSize(c.size),maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
   weapons,abilities:c.abilities.filter(a=>a.action==='passive').map(a=>({name:a.name,actions:'free',type:'passive',description:'Manual rule: '+(a.text||a.name)})),
