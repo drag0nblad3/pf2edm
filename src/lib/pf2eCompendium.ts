@@ -283,6 +283,16 @@ export function classifyImportedFeat(
     'flurry of blows': { actions: 1, summary: 'Make two unarmed Strikes for 1 action (MAP applies normally).', combatActionKey: 'flurry_of_blows' },
     'confident finisher': { actions: 1, summary: 'Spend Panache for +2d6 precision damage (deals half precision damage even on Failure!).', combatActionKey: 'confident_finisher' },
     'spellstrike': { actions: 2, summary: 'Channel a spell attack directly through a melee weapon Strike.', combatActionKey: 'spellstrike' },
+    'hail of splinters': {actions:2,summary:'Overflow: 30-foot cone, basic Reflex against piercing and persistent bleed.',combatActionKey:'kinetic_impulse'},
+    'tidal hands': {actions:2,summary:'Overflow: one 30-foot cone or two separate 15-foot cones; basic Reflex, critical failure push.',combatActionKey:'kinetic_impulse'},
+    'tremor': {actions:2,summary:'Overflow: 10-foot burst within 30 feet, basic Fortitude, critical failure prone and temporary difficult ground.',combatActionKey:'kinetic_impulse'},
+    'shard strike': {actions:2,summary:'Choose slashing cone or piercing line, basic Reflex with distinct critical failure effects.',combatActionKey:'kinetic_impulse'},
+    "ocean's balm": {actions:1,summary:'Touch a living ally for healing, fire resistance and assisted persistent fire recovery; ten-minute immunity.',combatActionKey:'kinetic_impulse'},
+    'versatile blasts': {actions:'passive',summary:'Adds one alternate damage type to each known element.'},
+    'esoteric warden': {actions:'passive',summary:'Successful Exploit Vulnerability grants a source-specific ward for the next attack and save.'},
+    'diverse lore': {actions:'passive',summary:'Successful Exploit Vulnerability may also yield Recall Knowledge information.'},
+    'far lobber': {actions:'passive',summary:'Alchemical bomb range increment increases to 30 feet.'},
+    'quick bomber': {actions:'passive',summary:'Draw and Strike with a bomb in one action; Quick Alchemy option requires a known recipe.'},
     'elemental blast': { actions: 1, summary: 'Kineticist impulse attack (1◆ or 2◆ adding CON modifier to damage).', combatActionKey: 'elemental_blast' },
     'exploit vulnerability': { actions: 1, summary: 'Esoteric Lore vs target DC: trigger target’s highest weakness or personal antithesis.', combatActionKey: 'exploit_vulnerability' },
     'devise a stratagem': { actions: 1, summary: 'Pre-roll d20 for your next Strike against the chosen target this turn.', combatActionKey: 'devise_stratagem' },
@@ -325,7 +335,7 @@ export function classifyImportedFeat(
       frequency:compendiumHit?.fr,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 
