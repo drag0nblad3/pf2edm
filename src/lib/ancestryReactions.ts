@@ -30,3 +30,8 @@ export function chooseLuckRoll(name:AncestryReactionName,first:number,second:num
  const a=evaluateDegreeOfSuccess(first,first+mod,dc),b=evaluateDegreeOfSuccess(second,second+mod,dc);
  return name==="Cat's Luck"&&(order[a]>order[b]||(a===b&&first>second))?first:second;
 }
+
+/** Shared Luck spends the provider's existing Halfling Luck, not the target's. */
+export function sharedLuckReady(provider:Combatant,target:Combatant,degree:DegreeOfSuccess,distanceFt:number){
+ return provider.id!==target.id&&provider.side===target.side&&Number.isFinite(distanceFt)&&distanceFt>=0&&distanceFt<=30&&order[degree]<=1&&provider.armedAncestryReaction==='Halfling Luck'&&hasAncestryFeat(provider.feats,'Shared Luck')&&ancestryReactionReady(provider,'Halfling Luck');
+}
