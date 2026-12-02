@@ -136,7 +136,7 @@ export function addOrUpdateCondition(
 /** Lower existing values without reapplying a condition (which keeps the higher value). */
 export function reduceConditionValue(conditions: ConditionInstance[], name: ConditionName, amount: number): ConditionInstance[] {
   return conditions.flatMap((cond) => {
-    if (cond.name !== name) return [cond];
+    if (cond.name !== name || (name === 'Stunned' && cond.value === undefined)) return [cond];
     const value = (cond.value ?? 1) - amount;
     return value > 0 ? [{ ...cond, value }] : [];
   });
@@ -147,6 +147,24 @@ export function regainTurnActions(slowed: number, stunned: number, quickened = f
   const regain = 3 + Number(quickened);
   const stunSpent = Math.min(regain, Math.max(0, stunned));
   return { actions: stunnedForDuration ? 0 : Math.max(0, regain - Math.max(stunSpent, slowed)), stunSpent };
+}
+
+/** Apply the first-turn action economy as well as later turns. A duration-based Stun
+ * is not a numerical counter. Reactions are gated by canReact at the time of use. */
+export function restoreTurnEconomy(c: Combatant): Combatant {
+  const durationStun = c.conditions.some((k) => k.name === 'Stunned' && k.value === undefined);
+  const stunned = Math.max(0, ...c.conditions.filter((k) => k.name === 'Stunned').map((k) => k.value ?? 0));
+  const { actions, stunSpent } = regainTurnActions(getConditionValue(c, 'Slowed'), stunned, hasCondition(c, 'Quickened'), durationStun);
+  const conditions = stunSpent > 0 ? reduceConditionValue(c.conditions, 'Stunned', stunSpent) : c.conditions;
+  return { ...c, conditions, actionsRemaining: actions, reactionAvailable: !(c.masterCombatantId && c.companionKind !== 'eidolon') };
+}
+
+export function criticalDamageMultiplier(target: Pick<Combatant, 'immunities'>, critical: boolean): number {
+  return critical && !(target.immunities ?? []).some((im) => /^critical(?:[ -]hits?)?$/i.test(im.trim())) ? 2 : 1;
+}
+
+export function isPhysicalDamageType(type: string): boolean {
+  return ['slashing', 'piercing', 'bludgeoning', 'bleed'].includes(type.trim().toLowerCase());
 }
 
 export function canReact(c: Combatant): boolean {
@@ -1585,6 +1603,8 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
+  const firstPrimary = combatants.findIndex((c) => !c.masterCombatantId && !c.defeated);
+  if (firstPrimary >= 0) combatants[firstPrimary] = restoreTurnEconomy(combatants[firstPrimary]);
   return { combatants, explorationLogs, extraLightSources };
 }
 
@@ -1615,7 +1635,7 @@ export function decideEnemyAction(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>
 ): EnemyDecision {
-  if (enemy.actionsRemaining <= 0 || enemy.defeated) return { type: 'end' };
+  if (enemy.actionsRemaining <= 0 || cannotAct(enemy)) return { type: 'end' };
 
   // Restrained creatures cannot attack or move — must Escape first!
   if (hasCondition(enemy, 'Restrained')) {

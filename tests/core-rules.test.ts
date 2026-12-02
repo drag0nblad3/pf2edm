@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { calculateFallingDamage, evaluateDegreeOfSuccess, computeMAP } from '../src/lib/pf2eRules';
-import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType } from '../src/lib/combatEngine';
+import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType } from '../src/lib/combatEngine';
 import { newRestClock, takeShortRest, logTreatWounds, treatWoundsCooldown, advanceMinutes, takeDailyRest } from '../src/lib/restTracking';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -61,3 +61,16 @@ assert.equal(canReact({...a,reactionAvailable:true,conditions:[{name:'Confused'}
 assert.equal(canReact({...a,reactionAvailable:true,masterCombatantId:'master'}),false);
 assert.equal(canReact({...a,reactionAvailable:true}),true);
 assert.deepEqual(removePersistentDamageType([{name:'Persistent Damage',damageType:'Fire',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}], 'fire'), [{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}]);
+
+assert.equal(restoreTurnEconomy({...a,conditions:[{name:'Slowed',value:1}]}).actionsRemaining,2);
+const stun4 = restoreTurnEconomy({...a,conditions:[{name:'Stunned',value:4}]});
+assert.equal(stun4.actionsRemaining,0);
+assert.equal(getConditionValue(stun4,'Stunned'),1);
+const stun1 = restoreTurnEconomy(stun4);
+assert.equal(stun1.actionsRemaining,2);
+assert.equal(getConditionValue(stun1,'Stunned'),0);
+assert.equal(criticalDamageMultiplier({immunities:['critical hits']},true),1);
+assert.equal(criticalDamageMultiplier({immunities:['precision']},true),2);
+assert.equal(criticalDamageMultiplier({},false),1);
+assert.equal(isPhysicalDamageType('bleed'),true);
+assert.equal(isPhysicalDamageType('fire'),false);

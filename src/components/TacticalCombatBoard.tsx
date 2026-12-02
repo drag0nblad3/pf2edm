@@ -48,7 +48,9 @@ import {
 import {
   addOrUpdateCondition,
   canReact,
-  regainTurnActions,
+  restoreTurnEconomy,
+  criticalDamageMultiplier,
+  isPhysicalDamageType,
   reduceConditionValue,
   removePersistentDamageType,
   applySaveFeatures,
@@ -432,7 +434,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
   const [combatants, setCombatants] = useState<Combatant[]>(() => initBundle.combatants);
-  const [turnIndex, setTurnIndex] = useState(0);
+  const [turnIndex, setTurnIndex] = useState(() => Math.max(0, initBundle.combatants.findIndex((c) => !c.masterCombatantId && !c.defeated)));
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
@@ -545,7 +547,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   }, [turnOwner, controlledUnitId, linkedCompanions]);
 
   const getEffectiveActions = (unit: Combatant | undefined): number => {
-    if (!unit) return 0;
+    if (!unit || cannotAct(unit)) return 0;
     if (unit.companionKind === 'eidolon') {
       const master = combatants.find((c) => c.id === unit.masterCombatantId);
       return (master?.actionsRemaining ?? 0) + (unit.tandemBonusAction ? 1 : 0);
@@ -1164,17 +1166,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       for (const packet of packets) {
       let part = Math.max(0, packet.damage);
       const dt = packet.type.toLowerCase();
-      // Precision damage is ignored by creatures immune to precision (or to critical hits).
+      // Precision immunity is independent of immunity to critical-hit doubling.
       const precision = Math.min(part, Math.max(0, extra?.precision ?? 0));
       const precisionImmune =
         target.hasPrecisionImmunity ||
-        (target.immunities ?? []).some((im) => /precision|critical/i.test(im));
+        (target.immunities ?? []).some((im) => /precision/i.test(im));
       if (precision > 0 && precisionImmune) {
         part -= precision;
         triggeredImmunities.push('precision');
       }
 
-      const isPhysical = ['slashing', 'piercing', 'bludgeoning'].some((p) => dt.includes(p));
+      const isPhysical = isPhysicalDamageType(dt);
       const typeMatches = (t: string) => {
         const k = t.toLowerCase();
         return (
@@ -1856,6 +1858,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
+    const damageMultiplier = criticalDamageMultiplier(target, isCrit);
     const fatalDie = isCrit ? extractCritTraitDie(weapon.traits, 'fatal') : null;
     const deadlyDie = isCrit ? extractCritTraitDie(weapon.traits, 'deadly') : null;
     // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
@@ -1895,8 +1898,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
     baseDmg += precisionDmg;
     if (isCrit) {
-      baseDmg *= 2;
-      precisionDmg *= 2;
+      baseDmg *= damageMultiplier;
+      precisionDmg *= damageMultiplier;
       if (fatalDie) baseDmg += rollDie(fatalDie);
       // Deadly: 1 die, 2 with greater striking, 3 with major striking.
       if (deadlyDie) {
@@ -1911,13 +1914,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let runeBonus = 0;
     const runeNotes: string[] = [];
     if (hasCondition(attacker, 'Boosted')) {
-      const boostDmg = 2 * totalDice * (isCrit ? 2 : 1);
+      const boostDmg = 2 * totalDice * damageMultiplier;
       runeBonus += boostDmg;
       runeNotes.push(`+${boostDmg} Boost Eidolon`);
     }
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
-        const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
+        const rDmg = rollFormula(rune.damageFormula).total * damageMultiplier;
         runeBonus += rDmg;
         runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
       }
@@ -1939,15 +1942,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const key = sup.supportEffectKey;
       if (key === 'bear_bonus_damage') {
         const isDrake = sup.subtitle.toLowerCase().includes('drake');
-        const supDmg = rollFormula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
+        const supDmg = rollFormula(isDrake ? '1d4' : '1d8').total * damageMultiplier;
         runeBonus += supDmg;
         runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
       } else if (key === 'badger_rage_damage') {
-        const supDmg = rollFormula('1d4').total * (isCrit ? 2 : 1);
+        const supDmg = rollFormula('1d4').total * damageMultiplier;
         runeBonus += supDmg;
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
       } else if (key === 'horse_charge_bonus') {
-        const supDmg = 2 * totalDice * (isCrit ? 2 : 1);
+        const supDmg = 2 * totalDice * damageMultiplier;
         runeBonus += supDmg;
         runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);
       } else if (key === 'wolf_offguard' || key === 'cat_offguard') {
@@ -1966,7 +1969,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Spellstrike bonus spell damage
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
-      spellExtra = rollFormula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
+      spellExtra = rollFormula(options.extraSpellDamage.formula).total * damageMultiplier;
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 
@@ -4771,16 +4774,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
         // Start of nextActor's turn
         if (c.id === nextActor.id) {
-          let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          const durationStun = conds.some((k) => k.name === 'Stunned' && k.value === undefined);
-          const stunned = Math.max(0, ...conds.filter((k) => k.name === 'Stunned').map((k) => k.value ?? 0));
-          const { actions, stunSpent } = regainTurnActions(getConditionValue(updated, 'Slowed'), stunned, hasCondition(updated, 'Quickened'), durationStun);
-          if (stunSpent > 0) conds = reduceConditionValue(conds, 'Stunned', stunSpent);
-          const refreshed = { ...updated, conditions: conds, reactionAvailable: true };
+          const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
+          const refreshed = restoreTurnEconomy({ ...updated, conditions: conds });
           return {
-            ...updated,
-            actionsRemaining: cannotAct(refreshed) ? 0 : actions,
-            reactionAvailable: canReact(refreshed),
+            ...refreshed,
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
@@ -4788,7 +4785,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             escapeLockedThisTurn: false,
             actTogetherUsedThisTurn: false,
             tandemBonusAction: false,
-            conditions: conds,
           };
         }
 
@@ -4798,7 +4794,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ...updated,
             actionsRemaining: 0,
             attacksThisTurn: 0,
-            reactionAvailable: canReact({ ...updated, reactionAvailable: true }),
+            reactionAvailable: updated.companionKind === 'eidolon',
             commandedThisTurn: false,
             matureFreeActionUsed: false,
             supportBenefitActive: false,
