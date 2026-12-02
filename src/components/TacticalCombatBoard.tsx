@@ -115,7 +115,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -465,6 +465,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [spellshape,setSpellshape]=useState<Spellshape|null>(null);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean;spirit:boolean}|null>(null);
+  const [sharedStratagemChoice,setSharedStratagemChoice]=useState<{actorId:string;targetId:string}|null>(null);
   const [brutishShoveChoice,setBrutishShoveChoice]=useState<{actorId:string;targetId:string;feet:number}|null>(null);
   const [doubleShotChoice,setDoubleShotChoice]=useState<{actorId:string;firstId:string;weaponId:string}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
@@ -1193,7 +1194,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
-      setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true});return 0;
+      setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,nonlethal:extra.nonlethal});return 0;
     }
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1208,7 +1209,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
       const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-      const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
+      const result = resolveDamagePackets(target, extra?.nonlethal&&target.immunities?.includes('nonlethal')?[]:extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
       const dmg = result.total;
       const triggeredWeaknesses = result.weaknesses;
       const triggeredResistances = result.resistances;
@@ -1434,7 +1435,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const spendActions = (actorId: string, cost: number, addAttacks = 0, kind:PlayerActionKind='ordinary',preserveSpellshape=false) => {
     if(cost>0&&!preserveSpellshape&&actorId===activeCombatant?.id)setSpellshape(null);
-    if(cost>0&&actorId===activeCombatant?.id)setBrutishShoveChoice(null);
+    if(cost>0&&actorId===activeCombatant?.id)setBrutishShoveChoice(null);setSharedStratagemChoice(null);
     setCombatants((prev) => {
       const actor = prev.find((c) => c.id === actorId);
       if (!actor) return prev;
@@ -1611,6 +1612,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
+      unbalanceOnDamage?:boolean;
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
       snaggingStrike?: boolean;
@@ -2018,7 +2020,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
     if(useInt)precisionDmg+=rollFormula(`${strategicDice(attacker.level)}d6`).total;
-    if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
+    if(attacker.className?.toLowerCase()==='swashbuckler'&&preciseStrikeWeapon(attacker,weapon,dist)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
     if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
       if(dice)precisionDmg+=rollFormula(`${dice}d8`).total;
@@ -2204,6 +2206,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     if(isCrit&&weapon.id==='stance:Tiger Stance'&&resolveDamagePackets(target,damagePackets).total>0)persistentOnHit.push({formula:'1d4',type:'bleed',category:'persistent'});
     if(sneakDiceUsed&&!weapon.isRanged&&actionCost>0&&resolveDamagePackets(target,damagePackets).total>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastSneakStrikeTargetId:target.id}:c));
+    if(usesDevised&&hasFeat(attacker,'Shared Stratagem'))setSharedStratagemChoice({actorId:attacker.id,targetId:target.id});
+    if(options?.unbalanceOnDamage&&resolveDamagePackets(target,damagePackets).total>0)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:2,expiresAt:'end',expiresOnId:attacker.id})}:c));
     if(isCrit){const effects=criticalRogueEffects(attacker,resolveDamagePackets(target,damagePackets).total,target.immunities);if(effects.frightened||effects.offGuard)setCombatants(prev=>prev.map(c=>{if(c.id!==target.id)return c;let conditions=c.conditions;if(effects.frightened)conditions=addOrUpdateCondition(conditions,{name:'Frightened',value:1},c.hasBravery);if(effects.offGuard)conditions=addOrUpdateCondition(conditions,{name:'Off-Guard',vsId:attacker.id,attackScope:'any',durationRounds:2,expiresAt:'end',expiresOnId:attacker.id});return {...c,conditions};}));}
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
@@ -3060,8 +3064,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
         }else if(mode==='damage'){
           const nat=rollD20(),deg=applySaveFeatures(target,'fortitude',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(target,'fortitude'),spellDC));
-          const amount=basicDamage(base,deg);
-          if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
+          const amount=basicDamage(base+sorceryBonus,deg);
+          if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id,nonlethal});
           if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
           notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
         }
@@ -3739,7 +3743,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const flourish=classFeatFlourish(key,feat.traits);
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['twin_feint','brutish_shove','furious_finish','double_shot','lunge','hunters_aim','assisting_shot','snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['unbalancing_finisher','twin_feint','brutish_shove','furious_finish','double_shot','lunge','hunters_aim','assisting_shot','snagging_strike','combat_grab','exacting_strike','vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3832,9 +3836,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const unarmed=activeCombatant.weapons.find(w=>flurryWeaponEligible(activeCombatant,w)&&weaponReady(activeCombatant,w));
       if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack.'});return;}
       if(combined('Flurry of Blows',[unarmed,unarmed],1))markFlourish();
-    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
-      if(!hasCondition(activeCombatant,'Panache')||!meleeWpn.traits.some(t=>['agile','finesse'].includes(t))){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an agile or finesse melee attack.'});return;}
-      if(executeStrike(activeCombatant,target,meleeWpn,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
+    } else if ((key==='confident_finisher'||key==='unbalancing_finisher')&&canPay(activeCombatant,1)) {
+      const dist=auraDistance(activeCombatant,target);
+      const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&preciseStrikeWeapon(activeCombatant,w,dist)&&dist<=(w.isRanged?(w.rangeIncrementFt??0)*6:w.reachFt)&&(!w.reload||w.loaded!==false));
+      if(!hasCondition(activeCombatant,'Panache')||!weapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an eligible precise strike weapon in range.'});return;}
+      if(executeStrike(activeCombatant,target,weapon,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:key==='confident_finisher',unbalanceOnDamage:key==='unbalancing_finisher',labelOverride:feat.name}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;
@@ -4306,9 +4312,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&(styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind)||kind==='disarm'&&hasFeat(activeCombatant,'Disarming Flair'));
     const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
-    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0,aidCircBonus,bravado?stylishBonus(activeCombatant.level):0,skillStratagem?1:0,disarmBonus,stanceSkillBonus(activeCombatant,kind==='feint'?'deception':'athletics',kind))+Math.min(0,aidCircBonus)+guidanceBonus(activeCombatant.conditions);
+    const athleticRoll=athleticStratagemRoll(activeCombatant,target.id,kind);
+    const attrs=activeCombatant.playerAttributes;
+    const athleticInt=athleticRoll!==undefined&&attrs&&activeCombatant.stratagemUseInt!==false&&(!traitWeapon||investigatorWeapon(traitWeapon,activeCombatant))?attrs.int-attrs.str:0;
+    const effectiveMod = skillMap.baseMod + athleticInt + mapPenalty + Math.max(0,aidCircBonus,bravado?stylishBonus(activeCombatant.level):0,skillStratagem?1:0,disarmBonus,stanceSkillBonus(activeCombatant,kind==='feint'?'deception':'athletics',kind))+Math.min(0,aidCircBonus)+guidanceBonus(activeCombatant.conditions);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-    const nat = rollD20();
+    const nat = athleticRoll??rollD20();
+    if(athleticRoll!==undefined)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,devisedRoll:null,devisedTargetId:undefined}:c));
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
     if(bravado||skillStratagem)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:bravado?panacheAfterBravado(c.conditions,deg,c.id):c.conditions,devisedRoll:skillStratagem?null:c.devisedRoll}:c));
@@ -4975,7 +4985,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setSpellshape(null);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);setDoubleShotChoice(null);setBrutishShoveChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);setDoubleShotChoice(null);setBrutishShoveChoice(null);setSharedStratagemChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -5391,7 +5401,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,nonlethal:pr.nonlethal });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -6997,6 +7007,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId)&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{activeCombatant.preparedAidForId&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {activeCombatant.quickTemperAvailable&&<button type="button" className="border rounded px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>handleClassFeat(activeCombatant.feats!.find(f=>f.combatActionKey==='rage')!)}>Quick-Tempered: Rage (free)</button>}
                     {rageChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Choose Rage: {(rageChoice.spirit?['normal','spirit'] as const:['normal'] as const).map(mode=><React.Fragment key={mode}><button type="button" className="border rounded px-2 py-1" onClick={()=>startRage(mode,undefined,rageChoice.free)}>{mode==='normal'?'Weapon type':'Spirit'}</button>{hasFeat(activeCombatant,'Second Wind')&&(activeCombatant.rageTempCooldown??0)>0&&<button type="button" className="border rounded px-2 py-1" onClick={()=>startRage(mode,undefined,rageChoice.free,true)}>Second Wind ({mode}; fatigued afterward)</button>}</React.Fragment>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>}
+                    {sharedStratagemChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Shared Stratagem: choose an ally {combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&c.id!==activeCombatant.id).map(ally=><button type="button" key={ally.id} className="border rounded px-2 py-1" onClick={()=>{setCombatants(prev=>prev.map(c=>c.id===sharedStratagemChoice.targetId?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',vsId:ally.id,consumeOnAttack:true,attackScope:'any',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));setSharedStratagemChoice(null);}}>{ally.name}</button>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setSharedStratagemChoice(null)}>Decline</button></div>}
                     {brutishShoveChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Brutish Shove: <button type="button" className="border rounded px-2 py-1" onClick={()=>{const target=combatants.find(c=>c.id===brutishShoveChoice.targetId&&!c.defeated);if(target&&!cannotAct(activeCombatant)){const moved=shoveTarget(activeCombatant,target,brutishShoveChoice.feet/5);pushLog({actorName:activeCombatant.name,side:'pc',action:'Brutish Shove',detail:moved.note||'No movement.'});}setBrutishShoveChoice(null);}}>Shove {brutishShoveChoice.feet} ft</button><button type="button" className="border rounded px-2 py-1" onClick={()=>setBrutishShoveChoice(null)}>Decline</button></div>}
                     {doubleShotChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Double Shot: choose a different target {combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==doubleShotChoice.firstId).map(c=><button key={c.id} type="button" className="border rounded px-2 py-1" onClick={()=>finishDoubleShot(c.id)}>{c.name}</button>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setDoubleShotChoice(null)}>Cancel</button></div>}
                     {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
