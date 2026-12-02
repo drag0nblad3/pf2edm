@@ -319,7 +319,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     const direct = `https://pathbuilder2e.com/json.php?id=${clean}`;
     // Direct browser import where the upstream permits CORS; optional same-origin
     // proxy for server-hosted deployments. Neither is necessary for file/paste.
-    for (const url of [direct, `/api/pathbuilder/${clean}`]) {
+    for (const url of [direct, ...(import.meta.env.BASE_URL === '/' ? [`/api/pathbuilder/${clean}`] : [])]) {
       try {
         const response = await fetch(url, { signal: AbortSignal.timeout(10000), credentials: 'omit' });
         const payload = await response.json();
@@ -478,10 +478,12 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const handleApplyRuleResults = () => {
     if (!selected) return;
     try {
-      const result = applyExternalRuleResults(selected, ruleResultsText);
-      if (!window.confirm(`Apply ${result.applied} externally reviewed rules to ${selected.name}? Verify their sources and mechanics first.`)) return;
-      onUpdateCharacter(result.character);
-      setResolveNote(`Applied ${result.applied} reviewed rules to ${selected.name}.`);
+      const results = roster.map(pc => applyExternalRuleResults(pc, ruleResultsText, true)).filter(r => r.applied > 0);
+      const total = results.reduce((n,r) => n+r.applied,0);
+      if (!total) throw new Error('No matching pending requests in this campaign roster.');
+      if (!window.confirm(`Apply ${total} externally reviewed rules to ${results.length} characters? Verify sources and mechanics first.`)) return;
+      for (const result of results) onUpdateCharacter(result.character);
+      setResolveNote(`Applied ${total} reviewed rules across ${results.length} characters.`);
     } catch (error) {
       setResolveNote(error instanceof Error ? error.message : 'Invalid rules result.');
     }
@@ -1382,7 +1384,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 <p className="text-xs text-[#9CA3AF]">Request unsupported rules below, export for source-checked review, then paste the returned JSON. No live AI requests.</p>
                 <button type="button" className="px-3 py-2 rounded bg-white/10 text-xs" onClick={() => downloadTextFile('wayfinder-rule-requests.json', JSON.stringify(buildExternalRulesExport(roster), null, 2), 'application/json')}>Download all rule requests</button>
                 <textarea className="w-full bg-[#11141B] border border-white/15 rounded p-2 text-xs" rows={3} value={ruleResultsText} onChange={e => setRuleResultsText(e.target.value)} placeholder="Paste returned rules JSON" />
-                <button type="button" className="px-3 py-2 rounded bg-[#D4A24C] text-[#11141B] text-xs" onClick={handleApplyRuleResults}>Validate &amp; apply to selected character</button>
+                <button type="button" className="px-3 py-2 rounded bg-[#D4A24C] text-[#11141B] text-xs" onClick={handleApplyRuleResults}>Validate &amp; apply to roster</button>
               </details>
             )}
             {resolveNote && (

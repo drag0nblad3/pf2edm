@@ -48,7 +48,7 @@ function formula(v: unknown): string | undefined {
   if (typeof v !== 'string' || !/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:\s*[+-]\s*\d{1,4})?$/i.test(v)) throw new Error('Unsupported dice formula; adjudicate manually.');
   return v;
 }
-export function applyExternalRuleResults(pc: CharacterSheet, raw: string): {character: CharacterSheet; applied: number} {
+export function applyExternalRuleResults(pc: CharacterSheet, raw: string, allowNoMatch = false): {character: CharacterSheet; applied: number} {
   const data: unknown = JSON.parse(raw.trim().replace(/^~~~json\s*|^```json\s*/i,'').replace(/(?:~~~|```)$/,'').trim());
   if (!isRecord(data) || data.format !== 'wayfinder-rule-results-v1' || !Array.isArray(data.results) || data.results.length > 500) throw new Error('Expected a wayfinder-rule-results-v1 JSON packet.');
   let character = pc, applied = 0;
@@ -88,6 +88,9 @@ export function applyExternalRuleResults(pc: CharacterSheet, raw: string): {char
     }
     done.add(req.requestId); applied++;
   }
-  if (!applied) throw new Error('No matching pending requests for this character.');
+  if (!applied) {
+    if (allowNoMatch) return {character:pc,applied:0};
+    throw new Error('No matching pending requests for this character.');
+  }
   return {character: {...character, externalRuleRequests: pending.filter(r=>!done.has(r.requestId))}, applied};
 }

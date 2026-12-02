@@ -8,7 +8,7 @@ try {
   const url = 'http://localhost:8765/pf2edm/';
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
   await page.getByRole('button', { name: 'Back up all campaigns & progress' }).waitFor({timeout:30000});
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, {timeout:60000});
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, {timeout:60000});
   const manifest = await page.evaluate(async () => {
     const href = document.querySelector('link[rel="manifest"]').href;
     return (await fetch(href)).json();
