@@ -57,6 +57,8 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
     const actor=handChanged?{...unit,combatGrabHands:count}:unit;
     const conditions=unit.conditions.filter(c=>{
       if(c.combatGrab)return grabValid(unit,c);
+      if(c.name==='Twin Parry')return twinParryBonus(actor)>0&&!unit.defeated;
+      if(c.name==='Combat Stance')return !unit.defeated&&!!c.stanceName&&stanceRequirement(actor,c.stanceName);
       if(c.name==='Dueling Parry') return canDuelingParry(actor) && !unit.defeated && !unit.conditions.some(k=>k.name==='Disarmed'&&(k.value??1)>=2);
       if(c.name==='Off-Guard'&&c.snaggingStrike){
         const source=units.find(a=>a.id===c.sourceId);
@@ -68,4 +70,52 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
     changed=true;return {...actor,conditions};
   });
   return changed?next:units;
+}
+
+export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
+export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield'];
+export function twinParryBonus(actor:HandActor):number {
+ const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
+ return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
+}
+export function pointBlankBenefits(weapon:WeaponAttack,distance:number,active:boolean){
+ const volley=weapon.traits.some(t=>/^volley\b/i.test(t));
+ return {ignoreVolley:active&&weapon.isRanged&&volley,damage:active&&weapon.isRanged&&!volley&&distance<=(weapon.rangeIncrementFt??0)?2:0};
+}
+export function concentrateAllowed(actor:Pick<Combatant,'conditions'|'feats'>,rageTrait=false,demoralize=false){
+ return !actor.conditions.some(c=>c.name==='Raging')||rageTrait||actor.conditions.some(c=>c.name==='Moment of Clarity')||demoralize&&hasFeat(actor,'Raging Intimidation');
+}
+export const stanceProfiles = {
+ 'Crane Stance':{name:'Crane Wing',die:6,type:'bludgeoning',traits:['agile','finesse','nonlethal','unarmed'],exclusive:true},
+ 'Tiger Stance':{name:'Tiger Claw',die:8,type:'slashing',traits:['agile','finesse','nonlethal','unarmed'],exclusive:false},
+ 'Dragon Stance':{name:'Dragon Tail',die:10,type:'bludgeoning',traits:['backswing','nonlethal','unarmed'],exclusive:false},
+ 'Mountain Stance':{name:'Falling Stone',die:8,type:'bludgeoning',traits:['forceful','nonlethal','unarmed'],exclusive:true}
+} as const;
+export type MonkStance=keyof typeof stanceProfiles;
+export function monkStance(actor:Pick<Combatant,'conditions'>):MonkStance|undefined{
+ return actor.conditions.find(c=>c.name==='Combat Stance'&&c.stanceName&&c.stanceName in stanceProfiles)?.stanceName as MonkStance|undefined;
+}
+export function stanceWeapon(actor:Pick<Combatant,'conditions'|'weapons'|'playerAttributes'|'attackProfRank'|'level'>):WeaponAttack|undefined{
+ const stance=monkStance(actor);if(!stance)return;
+ const p=stanceProfiles[stance],base=actor.weapons.find(w=>w.traits.some(t=>t.toLowerCase()==='unarmed')&&!w.id.startsWith('stance:'));
+ const attrs=actor.playerAttributes;
+ if(!attrs||!actor.attackProfRank)return;
+ const finesse=(p.traits as readonly string[]).includes('finesse');
+ const ability=finesse&&attrs.dex>attrs.str?'dex':'str';
+ const potency=base?.potency??0;
+ return {id:'stance:'+stance,name:p.name,group:'brawling',attackAttribute:ability,attackBonus:actor.level+actor.attackProfRank+attrs[ability]+potency,potency,damageDice:base?.damageDice??1,damageDie:p.die,damageBonus:attrs.str+Math.max(0,(base?.damageBonus??attrs.str)-attrs.str),damageType:p.type,traits:[...p.traits],propertyRunes:base?.propertyRunes??[],isRanged:false,reachFt:5,reload:0,handsRequired:0,attackHands:0};
+}
+export function stanceAllowsStrike(actor:Pick<Combatant,'conditions'>,weapon:WeaponAttack){
+ const stance=monkStance(actor);
+ return !stance||!stanceProfiles[stance].exclusive||weapon.id==='stance:'+stance;
+}
+export function stanceRequirement(actor:Combatant,name:string):boolean{
+ if(name==='Point Blank Stance')return actor.weapons.some(w=>w.isRanged&&weaponHeld(actor,w));
+ if(!(name in stanceProfiles))return false;
+ return actor.unarmored===true&&!actor.conditions.some(c=>c.name==='Unconscious'||c.name==='Dying'||c.name==='Paralyzed'||name==='Mountain Stance'&&c.name==='Flying');
+}
+export function activeStance(actor:Pick<Combatant,'conditions'>,name:string){return actor.conditions.some(c=>c.name==='Combat Stance'&&c.stanceName===name);}
+export function assistingShotBonus(target:Pick<Combatant,'conditions'>,actorId:string){
+ return Math.max(0,...target.conditions.filter(c=>c.name==='Assisting Shot'&&c.sourceId!==actorId).map(c=>c.value??1));
 }
