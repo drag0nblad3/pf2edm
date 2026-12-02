@@ -118,6 +118,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import {canCastEnemySpell,spendEnemySpell} from '../lib/enemySpellcasting';
 import { persistentConditions,persistentAmount,persistentLabel,recoverPersistent } from '../lib/persistentDamage';
+import { conditionImmunity } from '../lib/effectImmunity.mjs';
 import { resolveDamage, immuneToCriticalDamage, rollImportedDamage, strikeDamageTraits, spellDamageTraits, type DamagePart } from '../lib/damageResolution';
 import { resolveConstructArmor } from '../lib/constructArmor.mjs';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -1484,8 +1485,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
   };
 
+  // Rule-driven conditions are filtered, while GM adjudication remains an explicit override.
+  const addCombatantCondition = (target:Combatant, conditions:ConditionInstance[], incoming:ConditionInstance, bravery=false) =>
+    conditionImmunity(target,incoming) ? conditions : addOrUpdateCondition(conditions,incoming,bravery);
   const applyStrikeRiders = (targetId:string,actorName:string,riders:ConditionInstance[],manual:string[])=>{
-    if(riders.length)setCombatants(prev=>prev.map(c=>c.id!==targetId||c.defeated?c:{...c,conditions:riders.reduce((conds,rider)=>addOrUpdateCondition(conds,rider),c.conditions)}));
+    const victim=combatants.find(c=>c.id===targetId);
+    const blocked=victim?riders.filter(r=>conditionImmunity(victim,r)):[];
+    if(blocked.length)pushLog({actorName,side:'system',action:'Strike riders',detail:`${victim?.name}: immune to ${blocked.map(r=>r.damageType??r.name).join(', ')}.`});
+    if(riders.length)setCombatants(prev=>prev.map(c=>c.id!==targetId||c.defeated?c:{...c,conditions:riders.reduce((conds,rider)=>addCombatantCondition(c,conds,rider),c.conditions)}));
     if(manual.length)pushLog({actorName,side:'system',action:'Strike riders',detail:'Additional published effects require manual adjudication.',gmDetail:manual.join('; ')});
   };
 
@@ -1989,8 +1996,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === target.id
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(
-                    c.conditions,
+                  conditions: addCombatantCondition(c,c.conditions,
                     { name: spec.condition!, value: spec.conditionValue, sourceId: spec.needsAdjacentSurface ? 'pinned-missile' : attacker.id, ...timing },
                     c.hasBravery
                   ),
@@ -2007,7 +2013,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === target.id
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: 'Persistent Damage',
                     damageFormula: spec.bleedDice,
                     damageType: 'bleed',
@@ -2129,7 +2135,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (c.id !== target.id) return c;
           let conds = c.conditions;
           for (const sc of supportConditionsToApply) {
-            conds = addOrUpdateCondition(conds, {
+            conds = addCombatantCondition(c,conds, {
               name: sc.name,
               durationRounds: sc.durationRounds,
               damageFormula: sc.damageFormula,
@@ -2141,18 +2147,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
     }
-    if (options?.frightenOnHit) {
+    if (options?.frightenOnHit && !conditionImmunity(target,{name:'Frightened'},['fear','mental','emotion'],false)) {
       const fVal = isCrit ? 2 : 1;
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === target.id
-            ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: fVal }, c.hasBravery) }
+            ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Frightened', value: fVal }, c.hasBravery) }
             : c
         )
       );
       extraNote += ` Target is Frightened ${fVal}!`;
     }
-    if (options?.autoTripOnHit) {
+    if (options?.autoTripOnHit && !conditionImmunity(target,{name:'Prone'})) {
       const ath = attacker.skills.athletics ?? 0;
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
@@ -2164,7 +2170,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (tripDeg === 'success' || tripDeg === 'criticalSuccess') {
         setCombatants((prev) =>
           prev.map((c) =>
-            c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c
+            c.id === target.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Prone' }) } : c
           )
         );
         extraNote += ` Slam Down Trips ${target.name} Prone!`;
@@ -2265,7 +2271,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (hasTumbleBehind) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, durationRounds: 1, expiresOnId: activeCombatant.id }) } : c
+              c.id === foe.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Off-Guard', vsId: activeCombatant.id, consumeOnAttack: true, durationRounds: 1, expiresOnId: activeCombatant.id }) } : c
             )
           );
         }
@@ -2930,7 +2936,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
+              ? { ...c, conditions: addCombatantCondition(c,c.conditions, { ...spell.conditionApplied! }) }
               : c
           )
         );
@@ -3132,7 +3138,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               c.id === primaryTarget.id
                 ? {
                     ...c,
-                    conditions: addOrUpdateCondition(c.conditions, {
+                    conditions: addCombatantCondition(c,c.conditions, {
                       name: 'Persistent Damage',
                       damageFormula: spell.persistentDamage!.formula,
                       damageType: spell.persistentDamage!.type,
@@ -3247,6 +3253,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
 
       if (spell.conditionApplied) {
+        const effectTraits = sharedParts.length ? [] : [...(spell.traits??[]),...(isFear?['fear']:[])];
+        if(conditionImmunity(foe,spell.conditionApplied,effectTraits,isArea)){
+          summaryParts.push(`${foe.name}: Immune to condition/effect`);
+          spawnFloat(foe.x,foe.y,'IMMUNE','miss');
+          continue;
+        }
         const shouldApply =
           deg === 'failure' ||
           deg === 'criticalFailure' ||
@@ -3264,7 +3276,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
+                ? { ...c, conditions: addCombatantCondition(c,c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
                 : c
             )
           );
@@ -3331,7 +3343,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? {
                 ...c,
                 tempHp: Math.max(c.tempHp, rageTemp),
-                conditions: addOrUpdateCondition(c.conditions, { name: 'Raging', durationRounds: 10 }),
+                conditions: addCombatantCondition(c,c.conditions, { name: 'Raging', durationRounds: 10 }),
               }
             : c
         )
@@ -3486,7 +3498,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           }).map((c) => (c.id === target.id ? { ...c, antithesis: { byId: activeCombatant.id, amount } } : c))
         );
       } else if (deg === 'criticalFailure') {
-        setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) } : c)));
+        setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) } : c)));
       }
       pushLog({
         actorName: activeCombatant.name,
@@ -3507,7 +3519,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (cr.conditionName) {
         setCombatants((prev) =>
           prev.map((c) =>
-            c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: cr.conditionName!, value: cr.conditionValue ?? 1 }) } : c
+            c.id === target.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: cr.conditionName!, value: cr.conditionValue ?? 1 }) } : c
           )
         );
       }
@@ -3597,7 +3609,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (degree === 'success' || degree === 'criticalSuccess') {
         setCombatants((prev) =>
           prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
+            c.id === activeCombatant.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Hidden' }) } : c
           )
         );
       }
@@ -3694,7 +3706,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
+            ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Taking Cover' }) }
             : c
         )
       );
@@ -3961,17 +3973,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     let extraNote = '';
     let appliedLabel = '';
-    if (succeeded) {
+    const maneuverImmunity=kind==='demoralize'?conditionImmunity(target,{name:'Frightened'},['fear','mental','emotion'],false):kind==='trip'?conditionImmunity(target,{name:'Prone'}):kind==='grapple'?conditionImmunity(target,{name:deg==='criticalSuccess'?'Restrained':'Grabbed'}):undefined;
+    if (succeeded && maneuverImmunity) {
+      appliedLabel='IMMUNE';extraNote=' Target is immune to this effect.';
+    } else if (succeeded) {
       if (kind === 'demoralize') {
         const val = deg === 'criticalSuccess' ? 2 : 1;
         appliedLabel = `FRIGHTENED ${val}`;
         setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: val }, c.hasBravery) } : c))
+          prev.map((c) => (c.id === target.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Frightened', value: val }, c.hasBravery) } : c))
         );
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
+          prev.map((c) => (c.id === target.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Prone' }) } : c))
         );
         if (deg === 'criticalSuccess') {
           const tripDmg = rollDie(6);
@@ -4011,7 +4026,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if (fallDmg > 0) {
               applyDamageToCombatant(target.id, fallDmg, 'bludgeoning', false, 'Shove Fall');
               setCombatants((prev) =>
-                prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
+                prev.map((c) => (c.id === target.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Prone' }) } : c))
               );
               extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
             }
@@ -4041,7 +4056,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               ? {
                   ...c,
                   // Until the end of the grappler's next turn (or until the grappler moves or Escape succeeds).
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: cond,
                     durationRounds: 2,
                     expiresOnId: activeCombatant.id,
@@ -4081,7 +4096,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === target.id
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: 'Off-Guard',
                     vsId: activeCombatant.id,
                     consumeOnAttack: deg !== 'criticalSuccess',
@@ -4099,7 +4114,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // PF2e Remastered RAW Critical Failure penalties!
       if (kind === 'trip' || kind === 'shove') {
         setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
+          prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Prone' }) } : c))
         );
         spawnFloat(activeCombatant.x, activeCombatant.y, 'FELL PRONE!', 'miss');
         extraNote = ` Critical Failure: ${activeCombatant.name} loses balance and falls Prone!`;
@@ -4110,7 +4125,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === activeCombatant.id
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: 'Grabbed',
                     durationRounds: 1,
                     expiresOnId: target.id,
@@ -4127,7 +4142,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === activeCombatant.id
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) }
+              ? { ...c, conditions: addCombatantCondition(c,c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) }
               : c
           )
         );
@@ -4139,7 +4154,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id === activeCombatant.id
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: 'Off-Guard',
                     vsId: target.id,
                     durationRounds: 2,
@@ -4309,14 +4324,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if (c.id !== target.id) return c;
               let nextConds = c.conditions;
               if (item.persistentDamage) {
-                nextConds = addOrUpdateCondition(nextConds, {
+                nextConds = addCombatantCondition(c,nextConds, {
                   name: 'Persistent Damage',
                   damageFormula: item.persistentDamage.formula,
                   damageType: item.persistentDamage.type,
                 });
               }
               if (item.appliesConditionToTarget) {
-                nextConds = addOrUpdateCondition(nextConds, item.appliesConditionToTarget);
+                nextConds = addCombatantCondition(c,nextConds, item.appliesConditionToTarget);
               }
               return { ...c, conditions: nextConds };
             })
@@ -4405,7 +4420,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               ? {
                   ...c,
                   tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
-                  conditions: addOrUpdateCondition(c.conditions, cond),
+                  conditions: addCombatantCondition(c,c.conditions, cond),
                 }
               : c
           )
@@ -4431,7 +4446,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             c.side === 'pc' && !c.defeated
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, cond) }
+              ? { ...c, conditions: addCombatantCondition(c,c.conditions, cond) }
               : c
           )
         );
@@ -4889,7 +4904,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 name: 'Wounded',
                 value: getConditionValue(c, 'Wounded') + 1,
               })
-            : addOrUpdateCondition(c.conditions, { name: 'Dying', value: newDying });
+            : addCombatantCondition(c,c.conditions, { name: 'Dying', value: newDying });
         return { ...c, conditions: nextCond, defeated: newDying >= deathAt };
       })
     );
@@ -4993,7 +5008,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               : c.id === pr.triggerActorId && enfeebleFoe
               ? {
                   ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
+                  conditions: addCombatantCondition(c,c.conditions, {
                     name: 'Enfeebled',
                     value: 2,
                     durationRounds: 1,
@@ -5256,8 +5271,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }
             if(spell.kind==='fear'||spell.kind==='slow'){
               const name=spell.kind==='fear'?'Frightened':'Slowed';
+               if(conditionImmunity(victim,{name},[...spell.traits,...(spell.kind==='fear'?['fear']:[])],Boolean(area))){notes.push(victim.name+': immune');continue;}
               const value=deg==='criticalSuccess'?0:spell.kind==='fear'?(deg==='criticalFailure'?3:deg==='failure'?2:1):deg==='criticalFailure'?2:1;
-              if(value)setCombatants(prev=>prev.map(c=>c.id===victim.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name,value,durationRounds:spell.kind==='slow'?(deg==='success'?1:10):undefined},c.hasBravery)}:c));
+              if(value)setCombatants(prev=>prev.map(c=>c.id===victim.id?{...c,conditions:addCombatantCondition(c,c.conditions,{name,value,durationRounds:spell.kind==='slow'?(deg==='success'?1:10):undefined},c.hasBravery)}:c));
               notes.push(victim.name+': '+degreeLabel(deg)+(value?' '+name+' '+value:''));continue;
             }
             const critical=spell.attack?deg==='criticalSuccess':deg==='criticalFailure';
@@ -5383,7 +5399,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   pIds.has(c.id)
                     ? {
                         ...c,
-                        conditions: addOrUpdateCondition(c.conditions, {
+                        conditions: addCombatantCondition(c,c.conditions, {
                           name: 'Persistent Damage',
                           damageFormula: ab.persistentDamage!.formula,
                           damageType: ab.persistentDamage!.type,
@@ -5432,7 +5448,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if (failed) {
                 setCombatants((prev) =>
                   prev.map((c) =>
-                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, ab.conditionApplied!, c.hasBravery) } : c
+                    c.id === pc.id ? { ...c, conditions: addCombatantCondition(c,c.conditions, ab.conditionApplied!, c.hasBravery) } : c
                   )
                 );
                 spawnFloat(
