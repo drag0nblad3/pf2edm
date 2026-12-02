@@ -60,7 +60,14 @@ export function effectiveSpellSpeed(actor: Pick<Combatant,'conditions'>, base: n
   const largest = (name: ConditionInstance['name'])=>Math.max(0,...actor.conditions.filter(c=>c.name===name).map(c=>c.value ?? 0));
   const status=Math.max(largest('Speed Status Penalty'),actor.conditions.some(c=>c.name==='Encumbered')?10:0);
   const circumstance=largest('Speed Circumstance Penalty');
-  return Math.max(5,base-status-circumstance);
+  return Math.max(5,base+largest('Speed Status Bonus')-status-circumstance);
+}
+export function defensiveStatusBonus(target: Pick<Combatant,'conditions'>, kind:'ac'|'save'): number {
+  const val=(name:ConditionInstance['name'])=>Math.max(0,...target.conditions.filter(c=>c.name===name).map(c=>c.value ?? 1));
+  return Math.max(val('Protected'),target.conditions.some(c=>c.name==='Reinforced Eidolon')?1:0,kind==='ac'?val('Lay on Hands AC Bonus'):0);
+}
+export function temporaryResistances(target: Pick<Combatant,'conditions'>): Array<{type:string;value:number}> {
+  return target.conditions.flatMap(c=>c.name==='Energy Resistance' && c.damageType ? [{type:c.damageType,value:c.value ?? 5}] : c.name==='Reinforced Eidolon' ? [{type:'all',value:c.value ?? 1}] : []);
 }
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
@@ -71,8 +78,9 @@ export function isRunicWeaponTarget(weapon: WeaponAttack): boolean {
 }
 
 export function runicWeaponBonus(weapon: WeaponAttack, conditions: ConditionInstance[]): { attack: number; dice: number } {
-  const tier = Math.max(0, ...conditions.filter(c => c.name === 'Runic Weapon' && c.weaponId === weapon.id).map(c => c.value ?? 1));
-  if (!tier || !isRunicWeaponTarget(weapon)) return { attack: 0, dice: weapon.damageDice };
+  const unarmed=!isRunicWeaponTarget(weapon);
+  const tier=Math.max(0,...conditions.filter(c=>unarmed ? c.name==='Runic Body' : c.name==='Runic Weapon' && c.weaponId===weapon.id).map(c=>c.value ?? 1));
+  if (!tier) return {attack:0,dice:weapon.damageDice};
   // Existing imported/builder weapons encode potency in the display label.
   const potency = Number(weapon.name.trim().match(/^\+([1-3])\b/)?.[1] ?? 0);
   return { attack: Math.max(0, tier - potency), dice: Math.max(weapon.damageDice, tier + 1) };

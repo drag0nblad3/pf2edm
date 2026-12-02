@@ -500,6 +500,22 @@ function resolveSpellEntryInternal(
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start', restrictedActions:'strike-stride' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
+  if (norm==='runic body') {
+    const tier=runicWeaponTier(effRank);
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Runic Body',value:tier,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Temporarily improve all unarmed attacks.'};
+  }
+  if (norm==='resist energy') {
+    return {...base,actions:2,targetType:'singleAlly',maxTargets:effRank>=7?5:effRank>=4?2:1,rangeFt:5,conditionApplied:{name:'Energy Resistance',value:effRank>=7?15:effRank>=4?10:5,durationRounds:100,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Choose an energy type to resist.'};
+  }
+  if (norm==='protection') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Protected',value:1,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Grant +1 status to AC and saves.'};
+  }
+  if (norm==='fleet step') {
+    return {...base,actions:2,targetType:'self',rangeFt:0,conditionApplied:{name:'Speed Status Bonus',value:30,durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? '+30 status bonus to Speed.'};
+  }
+  if (norm==='tailwind') {
+    return {...base,actions:2,targetType:'self',rangeFt:0,conditionApplied:{name:'Speed Status Bonus',value:10,durationRounds:effRank>=2?4800:600,expiresAt:'start'},description:(lookupCompendiumSpell(rawName)?.d ?? '')+'\\nCombat duration tracked; overland duration requires campaign adjudication.'};
+  }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     const tier = runicWeaponTier(effRank);
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, conditionApplied: { name: 'Runic Weapon', value: tier, durationRounds: 10, expiresAt: 'start' }, description: `A touched weapon gains at least +${tier} item bonus to attacks and ${tier + 1} weapon dice for 1 minute.` };
@@ -536,10 +552,10 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 30, damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d4+${Math.max(1, Math.ceil(effRank / 2))}`, damageType: 'force', description: 'Auto-hit focus shard dealing force damage.' };
   }
   if (norm === 'boost eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1 }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Boosted', durationRounds: 1, expiresAt:'start' }, description: 'Summoner Focus Cantrip: Eidolon’s Strikes gain +2 status bonus damage per weapon die for 1 round.' };
   }
   if (norm === 'reinforce eidolon') {
-    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Summoner Focus Cantrip: Eidolon gains +1 status bonus to AC and saving throws for 1 round.' };
+    return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 100, conditionApplied: { name: 'Reinforced Eidolon', value:Math.max(1,Math.floor(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: 'Eidolon gains +1 status AC and saves and resistance to all damage; replaces Boost Eidolon.' };
   }
   if (norm === 'summon animal') {
     return { ...base, actions: 3, targetType: 'utility', rangeFt: 30, summonSubtype: 'animal', description: `3◆ Conjures a Rank ${effRank} Animal Minion onto the Flip-Mat (2 immediate actions; Sustain 1◆ each turn).` };

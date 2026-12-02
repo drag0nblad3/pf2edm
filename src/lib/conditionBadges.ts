@@ -57,6 +57,13 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   switch (c.name) {
     case 'Evil Eye Floor':
       return [{id:'evil-eye-floor',stat:'ALL',deltaLabel:'−1 min',polarity:'debuff',modType:'status',sourceName:'Evil Eye',tooltip:'Sickened cannot be reduced below 1 while the sustaining caster sees the target.'}];
+    case 'Protected':
+    case 'Reinforced Eidolon':
+      return [{id:c.name,stat:'AC',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:c.name,tooltip:'+1 status to AC and saving throws.'},{id:c.name+'-save',stat:'SAVE',deltaLabel:'+1',polarity:'buff',modType:'status',sourceName:c.name,tooltip:'+1 status to saves.'}];
+    case 'Energy Resistance':
+      return [{id:'resist-'+c.damageType,stat:'HP',deltaLabel:`Resist ${val}`,polarity:'buff',sourceName:'Resist Energy',tooltip:`Resistance ${val} to ${c.damageType}.`}];
+    case 'Speed Status Bonus':
+      return [{id:'speed-bonus',stat:'ALL',deltaLabel:`+${val} ft`,polarity:'buff',modType:'status',sourceName:'Increased Speed',tooltip:`+${val} ft status to Speed.`}];
     case 'Speed Status Penalty':
     case 'Speed Circumstance Penalty':
       return [{id:c.name,stat:'ALL',deltaLabel:`−${val} ft`,polarity:'debuff',modType:c.name==='Speed Status Penalty'?'status':'circumstance',sourceName:'Reduced Speed',tooltip:`−${val} ft to Speeds.`}];

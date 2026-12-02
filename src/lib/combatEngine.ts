@@ -11,7 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
-import { runicWeaponBonus, effectiveSpellSpeed } from './spellEffects';
+import { runicWeaponBonus, effectiveSpellSpeed, defensiveStatusBonus } from './spellEffects';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -107,7 +107,8 @@ export function addOrUpdateCondition(
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
     (c.vsId ?? '') === (incoming.vsId ?? '') &&
-    (c.weaponId ?? '') === (incoming.weaponId ?? '');
+    (c.weaponId ?? '') === (incoming.weaponId ?? '') &&
+    (incoming.name !== 'Energy Resistance' || c.damageType===incoming.damageType);
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -551,8 +552,8 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  const holyAC = getConditionValue(target,'Lay on Hands AC Bonus');
-  if (holyAC) {ac += holyAC; breakdown.push(`+${holyAC} Lay on Hands (status)`);}
+  const holyAC = defensiveStatusBonus(target,'ac');
+  if (holyAC) {ac += holyAC; breakdown.push(`+${holyAC} defensive spell (status)`);}
   let circBonus = 0;
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
@@ -670,7 +671,7 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save);
+  return c.saves[save] - statusPenalty(c, save) + defensiveStatusBonus(c,'save');
 }
 
 /**

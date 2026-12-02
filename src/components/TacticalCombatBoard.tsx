@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -1221,7 +1221,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
         const weak = [...(target.weaknesses ?? []),...temporaryWeaknesses(target)].filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
         if (weak) { amount += weak.value; triggeredWeaknesses.push(weak); }
-        const res = (target.resistances ?? []).filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
+        const res = [...(target.resistances ?? []),...temporaryResistances(target)].filter(w => matches(w.type)).sort((a,b) => b.value-a.value)[0];
         if (res) { amount = Math.max(0, amount-res.value); triggeredResistances.push(res); }
         dmg += amount;
       }
@@ -1353,6 +1353,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             }
             const knownResistances = [...intel.knownResistances];
             for (const r of triggeredResistances) {
+              if (temporaryResistances(target).some(t=>t.type===r.type && t.value===r.value)) continue;
               const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
               if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
               else knownResistances.push({ type: r.type, value: r.value, exact: true });
@@ -1912,7 +1913,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += rollDie(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
-    const dmgStatusBonus = statusBonus(attacker, 'damage');
+    const eidolonBoost=hasCondition(attacker,'Boosted') && attacker.companionKind==='eidolon' ? Math.min(8,2*weapon.damageDice) : 0;
+    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),eidolonBoost);
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
     baseDmg += dmgStatusBonus - dmgStatusPen;
     // Rage: +2 on melee Strikes, halved for agile attacks.
@@ -1948,11 +1950,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Property Runes + Boost Eidolon + Animal Companion Support Benefits
     let runeBonus = 0;
     const runeNotes: string[] = [];
-    if (hasCondition(attacker, 'Boosted')) {
-      const boostDmg = 2 * totalDice * (isCrit ? 2 : 1);
-      runeBonus += boostDmg;
-      runeNotes.push(`+${boostDmg} Boost Eidolon`);
-    }
+    if (eidolonBoost) runeNotes.push(`Boost Eidolon: +${eidolonBoost} status per hit`);
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
         const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
@@ -2472,7 +2470,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (const target of combatants) {
       if (target.defeated || (target.side==='enemy')===(caster.side==='enemy') || ids.has(target.id) || target.immunities?.some(x=>x.toLowerCase()==='mental')) continue;
       if (getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,target.x,target.y,target.zFt)>radius || checkLineAndCover(caster.x,caster.y,target.x,target.y,tileMap).blocked) continue;
-      const mod = getEffectiveSave(target,'will') + chooseGuidance(target,'Bane Will save');
+      const baseBonus=defensiveStatusBonus(target,'save');
+      const mentalBonus=saveAgainstMentalBonus(target,['mental'],baseBonus);
+      const mod = getEffectiveSave(target,'will') + mentalBonus-baseBonus + chooseGuidance(target,'Bane Will save',mentalBonus);
       const nat = rollD20();
       const degree = evaluateDegreeOfSuccess(nat,nat+mod,dc);
       if (degree==='failure' || degree==='criticalFailure') ids.add(target.id);
@@ -2727,6 +2727,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (input === null || !/^\d+$/.test(input.trim()) || !options[Number(input)-1]) return;
       spell = {...spell, damageType:options[Number(input)-1]};
     }
+    let resistanceType: string | undefined;
+    if (!manual && lowerSpellName==='resist energy') {
+      const types=['acid','cold','electricity','fire','sonic'];
+      const choice=window.prompt('Choose an energy resistance: 1 Acid, 2 Cold, 3 Electricity, 4 Fire, 5 Sonic','1');
+      if (choice===null || !/^\\d+$/.test(choice.trim()) || !types[Number(choice)-1]) return;
+      resistanceType=types[Number(choice)-1];
+    }
+    if (!manual && ['boost eidolon','reinforce eidolon'].includes(lowerSpellName) && !combatants.some(c=>c.masterCombatantId===activeCombatant.id && c.companionKind==='eidolon' && !c.defeated && getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=effectiveRange && !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)) return;
     let runicWeaponId: string | undefined;
     if (!manual && ['runic weapon', 'magic weapon'].includes(lowerSpellName)) {
       const eligible = chosenTarget?.weapons.filter(isRunicWeaponTarget) ?? [];
@@ -2830,6 +2838,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,effect)} : c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Created moving ${radius}-ft emanation for 1 minute.`});
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:`${radius}-ft aura`,detail:spell.description,tone:'buff'});
+      return;
+    }
+    if (resistanceType && chosenTarget && spell.conditionApplied) {
+      const ids=new Set(selectedIds?.length?selectedIds:[chosenTarget.id]);
+      const effect:ConditionInstance={...spell.conditionApplied,damageType:resistanceType,expiresOnId:activeCombatant.id};
+      setCombatants(prev=>prev.map(c=>ids.has(c.id)?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`Resistance ${effect.value} to ${resistanceType} for ${ids.size} creature(s).`});
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:`Resist ${resistanceType}`,detail:`Resistance ${effect.value} for 10 minutes.`,tone:'buff'});
       return;
     }
     if (runicWeaponId && chosenTarget && spell.conditionApplied) {
@@ -3088,7 +3104,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: lowerSpellName === 'guidance' ? addOrUpdateCondition(addOrUpdateCondition(c.conditions,{...spell.conditionApplied!,expiresOnId:activeCombatant.id}),{name:'Guidance Immunity',durationRounds:600,expiresAt:'start'}) : ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(c.conditions, { ...spell.conditionApplied! }) }
+              ? { ...c, conditions: lowerSpellName === 'guidance' ? addOrUpdateCondition(addOrUpdateCondition(c.conditions,{...spell.conditionApplied!,expiresOnId:activeCombatant.id}),{name:'Guidance Immunity',durationRounds:600,expiresAt:'start'}) : ['sure strike', 'true strike'].includes(lowerSpellName) ? addOrUpdateCondition(addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, expiresAt: 'end' }), { name: 'Sure Strike Immunity', durationRounds: 100 }) : addOrUpdateCondition(lowerSpellName==='boost eidolon' ? removeCondition(c.conditions,'Reinforced Eidolon') : lowerSpellName==='reinforce eidolon' ? removeCondition(c.conditions,'Boosted') : c.conditions, { ...spell.conditionApplied!, ...(spell.conditionApplied?.expiresAt==='start' && ['runic body','protection','boost eidolon','reinforce eidolon'].includes(lowerSpellName)?{expiresOnId:activeCombatant.id}:{}) }) }
               : c
           )
         );
@@ -3388,8 +3404,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const fearBonus = saveAgainstMentalBonus(foe,spell.traits ?? [],isFear ? statusBonus(foe,'save-fear') : 0);
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus);
+      const baseDefensiveBonus=defensiveStatusBonus(foe,'save');
+      const fearBonus = saveAgainstMentalBonus(foe,spell.traits ?? [],Math.max(baseDefensiveBonus,isFear ? statusBonus(foe,'save-fear') : 0));
+      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + fearBonus-baseDefensiveBonus + chooseGuidance(foe,`${spell.name} ${saveKey} save`,fearBonus);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
@@ -5011,7 +5028,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             supportBenefitActive: false,
             sustainedThisTurn: false,
             tandemBonusAction: false,
-            conditions: removeCondition(removeCondition(updated.conditions, 'Boosted'), 'Shield Raised'),
+            conditions: removeCondition(updated.conditions, 'Shield Raised'),
           };
         }
 
@@ -5478,7 +5495,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             for (const pc of victims) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex') + chooseGuidance(pc,`${ab.name} save`);
+              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex') + chooseGuidance(pc,`${ab.name} save`,defensiveStatusBonus(pc,'save'));
               const nat = rollD20();
               const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
               const base = rollFormula(ab.damageFormula ?? '2d6').total;
