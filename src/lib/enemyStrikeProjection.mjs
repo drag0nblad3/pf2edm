@@ -10,15 +10,15 @@ export function recoverSourceStrike(item) {
  const primary=components[index],formula=String(primary.formula??'').replace(/\s+/g,'');
  const dice=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(formula),flat=/^\d+$/.test(formula);
  if(!primary.type||(!dice&&!flat)||dice&&(+dice[1]<1||+dice[2]<2))return null;
- // Fixed maximum range needs distinct runtime targeting support. Don't turn it into an increment.
- if(x.range?.max&&!x.range?.increment)return null;
+ // A fixed range is a hard cap, not an increment.
  const increment=x.range?.increment??Number(traits.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
- if(x.range&&!(increment>0)||traits.some(v=>/^range-\d+$/.test(v))&&!(increment>0))return null;
+ const maxRange=x.range?.max??Number(traits.find(v=>/^range-\d+$/.test(v))?.split('-').at(-1)??0);
+ if(x.range&&!(increment>0)&&!(maxRange>0))return null;
  // A thrown trait does not make a Foundry melee entry ranged. Retain melee mode;
  // the separately published ranged entry is used if available.
- const isRanged=increment>0,reach=traits.find(v=>/^reach-\d+$/.test(v)),reload=traits.find(v=>/^reload-\d+$/.test(v));
+ const isRanged=increment>0||maxRange>0,reach=traits.find(v=>/^reach-\d+$/.test(v)),reload=traits.find(v=>/^reload-\d+$/.test(v));
  const ordered=[primary,...components.filter((_,i)=>i!==index)];
- return {id,name:item.name,attackBonus:x.bonus.value,damageDice:dice?+dice[1]:0,damageDie:dice?+dice[2]:6,damageBonus:dice?+(dice[3]??0):+formula,damageType:primary.type,isRanged,rangeIncrementFt:isRanged?increment:undefined,reachFt:reach?+reach.split('-').at(-1):traits.includes('reach')?10:5,reload:reload?+reload.split('-').at(-1):0,traits:[...traits],damageComponents:ordered,attackEffects:Array.isArray(x.attackEffects?.value)?[...x.attackEffects.value]:[]};
+ return {id,name:item.name,attackBonus:x.bonus.value,damageDice:dice?+dice[1]:0,damageDie:dice?+dice[2]:6,damageBonus:dice?+(dice[3]??0):+formula,damageType:primary.type,isRanged,rangeIncrementFt:increment>0?increment:undefined,maxRangeFt:maxRange>0?maxRange:undefined,reachFt:reach?+reach.split('-').at(-1):traits.includes('reach')?10:5,reload:reload?+reload.split('-').at(-1):0,traits:[...traits],damageComponents:ordered,attackEffects:Array.isArray(x.attackEffects?.value)?[...x.attackEffects.value]:[]};
 }
 export function recoveredStrikeNotes(item,strike){
  const notes=[];
