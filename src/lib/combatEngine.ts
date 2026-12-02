@@ -1,4 +1,4 @@
-import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName } from './classFeatCombat';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -520,7 +520,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
     (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee')
   );
   const offGuard =
-    flanked ||
+    (attacker!==null&&hasFeat(attacker,'Dread Striker')&&hasCondition(target,'Frightened')) ||
+    (!ranged&&flanked) ||
     offGuardCond ||
     hasCondition(target, 'Prone') ||
     hasCondition(target, 'Grabbed') ||
