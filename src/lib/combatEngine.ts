@@ -726,13 +726,16 @@ export function computeReachableCells(
     }
   }
 
+  const dragonStride=mode==='stride'&&activeStance(actor,'Dragon Stance')&&!isFlying;
+  const pathCosts=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
   const maxDropMap = new Map<string, number>();
   const startKey = tileKey(actor.x, actor.y);
   bestCost.set(startKey, 0);
+  pathCosts.set(startKey+'|0',0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string }> = [
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; dragonUsed?: boolean }> = [
     { x: actor.x, y: actor.y, cost: 0, diagCount: 0 },
   ];
 
@@ -769,6 +772,7 @@ export function computeReachableCells(
       const isDiag = dx !== 0 && dy !== 0;
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
+      let dragonUsed=!!curr.dragonUsed;
 
       if (!isFlying) {
         if (tile?.terrain === 'greater_difficult') {
@@ -776,7 +780,7 @@ export function computeReachableCells(
           moveCost += 10;
         } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
           if (mode === 'step') continue;
-          moveCost += 5;
+          if(dragonStride&&!dragonUsed){dragonUsed=true;}else moveCost += 5;
         } else if (enemyIdAtNext && mode === 'tumble') {
           // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
@@ -793,6 +797,12 @@ export function computeReachableCells(
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
+      const stateKey=nk+'|'+Number(dragonUsed);
+      const pathBest=pathCosts.get(stateKey);
+      if(pathBest!==undefined&&nextCost>=pathBest)continue;
+      pathCosts.set(stateKey,nextCost);
+      const carryEnemy=curr.enemyPassed??enemyIdAtNext;
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,dragonUsed});
       const prevBest = bestCost.get(nk);
       if (prevBest === undefined || nextCost < prevBest) {
         bestCost.set(nk, nextCost);
@@ -801,7 +811,7 @@ export function computeReachableCells(
         if (deltaZ <= -5 && !isFlying) {
           maxDropMap.set(nk, Math.abs(deltaZ));
         }
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy });
+        // Both spent and unspent Dragon Stance paths remain eligible for further traversal.
       }
     }
   }
