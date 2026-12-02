@@ -1537,7 +1537,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
       snaggingStrike?: boolean;
-      quickDrawStrike?: boolean;
       priorExactingMap?: number;
       frightenOnHit?: boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
@@ -1719,7 +1718,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push('-2 Volley');
     }
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
-    if (weapon.isRanged && ((options?.actionCost ?? 1) > 0 || options?.quickDrawStrike)) {
+    if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack');
     }
 
@@ -3459,7 +3458,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(hasCondition(a,'Grabbed')&&rollD20()<5){pushLog({actorName:a.name,side:'pc',action:'Quick Draw',detail:'Failed Grabbed flat check.'});return;}
     triggerReactiveStrikes(a,a,'Quick Draw Interact');
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,...next}:c));
-    executeStrike({...a,...next},t,weapon,{actionCost:0,quickDrawStrike:true,labelOverride:'Quick Draw — '+weapon.name});
+    executeStrike({...a,...next},t,weapon,{actionCost:0,labelOverride:'Quick Draw — '+weapon.name});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
