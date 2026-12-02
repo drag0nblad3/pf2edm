@@ -1,5 +1,6 @@
 import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement } from './contracts';
 import { matchesPredicate } from './predicates';
+import { validateActionDefinition, validElement } from './definitionValidation';
 
 /** Construct per ruleset/version; duplicate registrations are configuration errors. */
 export class RuleRegistry {
@@ -7,7 +8,9 @@ export class RuleRegistry {
   private readonly handlers = new Map<string, RuleElementHandler>();
 
   registerAction(action: ActionDefinition): void {
-    if (!action.id || this.actions.has(action.id)) throw new Error('Invalid or duplicate action: ' + action.id);
+    const issues = validateActionDefinition(action);
+    if (issues.length) throw new Error(issues.map(i => i.message).join('; '));
+    if (this.actions.has(action.id)) throw new Error('Duplicate action: ' + action.id);
     this.actions.set(action.id, structuredClone(action));
   }
   action(id: string): ActionDefinition | undefined {
@@ -24,6 +27,10 @@ export class RuleRegistry {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const seen = new Set<string>();
     for (const element of elements) {
+      if (!validElement(element)) {
+        issues.push({ code: 'invalid-element', ruleId: element?.id ?? 'unknown-element', message: 'Malformed rule element' });
+        continue;
+      }
       if (seen.has(element.id)) {
         issues.push({ code: 'duplicate-element', ruleId: element.id, message: 'Rule element supplied more than once', source: element.source });
         continue;
