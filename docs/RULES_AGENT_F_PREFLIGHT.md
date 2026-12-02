@@ -19,7 +19,7 @@ Checked Foundry PF2e at 7d3884d3ef447afbb4434ec4d0802cceaa615ac7: src/module/sys
 | Shield Block | none | Reaction logic must be authored or inherited |
 | Battle Medicine | none | Action, healing and target immunity must be authored or inherited |
 
-Sample: 13 rule elements across eight feats; two feats have no elements. Key counts: FlatModifier 3, ActiveEffectLike 5, ChoiceSet 2, SubstituteRoll 1, AdjustModifier 1, Note 1. No-rule content is explicitly not evidence of automation.
+Sample: 12 rule elements across eight feats; two feats have no elements. Key counts: FlatModifier 3, ActiveEffectLike 4, ChoiceSet 2, SubstituteRoll 1, AdjustModifier 1, Note 1. No-rule content is explicitly not evidence of automation.
 
 ## Translation behavior
 

@@ -56,3 +56,8 @@ test('preflight distinguishes no-rule content, candidates and unsupported elemen
  assert.equal(r.documents[0].status,'requires-review');
  assert.equal(r.documents[1].status,'no-rule-elements');
 });
+
+test('expanded logical expressions have a bounded output size',()=>{
+ let expr='a'; for(let i=0;i<6;i++) expr={xor:[expr,'b','c','a','b','c','a','b']};
+ assert.equal(translatePredicate([expr],opts).code,'predicate-budget');
+});
