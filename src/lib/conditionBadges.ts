@@ -55,6 +55,8 @@ export function modTypeLetter(t?: ModifierKind): string {
 function describeCondition(c: ConditionInstance): StatBadgeItem[] {
   const val = c.value ?? 1;
   switch (c.name) {
+    case 'Dirty Trick':
+      return [{ id: 'dirty-trick', stat: 'AC', deltaLabel: '-1', polarity: 'debuff', modType: 'status', sourceName: 'Dirty Trick (Clumsy 1)', tooltip: 'Clumsy 1: -1 status penalty to Dexterity-based checks and DCs. Interact to remove the impediment.' }];
     case 'Bon Mot':
       return [{ id: `bon-mot-${val}`, stat: 'SAVE', deltaLabel: `Will/Perc -${val}`, polarity: 'debuff', modType: 'status', sourceName: 'Bon Mot', tooltip: `-${val} status penalty to Will saves and Perception. A retort can end an opponent's successful Bon Mot.` }];
     case 'Frightened':
