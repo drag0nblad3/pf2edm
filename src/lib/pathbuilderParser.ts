@@ -1,3 +1,4 @@
+import { untrainedImprovisationBonus, skillProficiency } from './skillProficiency';
 import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
@@ -511,15 +512,16 @@ export function parsePathbuilderJson(
   for (const [index, entry] of loreEntries.entries()) {
     candidates.push({ key: `lore:${index}`, ability: 'int', finalRank: normalizeProf(entry[1]), lore: true, name: String(entry[0]) });
   }
+  const improvisation = untrainedImprovisationBonus(level, importedFeats);
   const targetRanks = reconstructSkillRanks(candidates, level, className, attributes, isSlicedDown, importedFeats);
   for (const skill of ALL_SKILLS) {
     const rank = targetRanks[skill.key] ?? 0;
-    skills[skill.key] = { profRank: rank, modifier: attributes[skill.ability] + profBonus(level, rank) };
+    skills[skill.key] = { profRank: rank, modifier: attributes[skill.ability] + skillProficiency(level, rank, improvisation) };
   }
   for (const [index, entry] of loreEntries.entries()) {
     const name = String(entry[0]);
     const rank = targetRanks[`lore:${index}`] ?? 0;
-    lores.push({ name: /\\blore\\b/i.test(name) ? name : `${name} Lore`, profRank: rank, modifier: attributes.int + profBonus(level, rank) });
+    lores.push({ name: /\blore\b/i.test(name) ? name : `${name} Lore`, profRank: rank, modifier: attributes.int + skillProficiency(level, rank, improvisation) });
   }
 
   const rawAc = (build.acTotal ?? {}) as Record<string, unknown>;
