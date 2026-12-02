@@ -295,6 +295,7 @@ export function classifyImportedFeat(
     'megaton strike': {actions:2,summary:'Strike with innovation for additional damage dice; optional unstable enhancement.',combatActionKey:'megaton_strike'},
     'unleash psyche': {actions:'free',summary:'At start of turn after casting a spell last turn, unleash for 2 rounds then recover.',combatActionKey:'unleash_psyche'},
     'mental buffer': {actions:'passive',summary:'Mental resistance equal to half level, or level while psyche is unleashed.'},
+    'psi strikes': {actions:'free',summary:'After casting or unleashing, choose a held weapon or unarmed attack for 1d6 force or mental damage until turn end or psyche subsides.',combatActionKey:'psi_strikes'},
     'psi burst': {actions:1,summary:'Unleashed psyche: once per round, 30-foot basic Reflex damage (mindshift option).',combatActionKey:'psi_burst'},
     'violent unleash': {actions:1,summary:'Immediately after Unleash Psyche, 20-foot emanation damage with basic Reflex.',combatActionKey:'violent_unleash'},
     'alacritous action': {actions:'passive',summary:'Eidolon Speed increases by 10 feet.'},
