@@ -679,6 +679,12 @@ export interface Combatant {
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   huntedPreyId?: string;
   devisedRoll?: number | null;
+  devisedTargetId?: string;
+  devisedRound?: number;
+  flurryUsedThisTurn?: boolean;
+  strMod?: number;
+  dexMod?: number;
+  intMod?: number;
   actionsRemaining: number;
   reactionAvailable: boolean;
   attacksThisTurn: number;

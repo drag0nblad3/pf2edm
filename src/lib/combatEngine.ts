@@ -633,7 +633,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = Math.max(0, opts?.circumstanceBonus ?? 0);
+  let circBonus = Math.max(0, opts?.circumstanceBonus ?? 0, attacker ? outwitBonus(target, attacker.id, 'ac') : 0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
@@ -685,6 +685,37 @@ export function isShieldBroken(shield: { currentHp: number; maxHp: number; broke
   return shield.currentHp <= bt;
 }
 
+export function huntPreyRangePenalty(attacker: Pick<Combatant,'huntedPreyId'>, targetId: string, distance: number, increment: number): number {
+  if (increment <= 0) return 0;
+  if (attacker.huntedPreyId === targetId && distance <= 2 * increment) return 0;
+  return -2 * Math.max(0, Math.ceil(distance / increment) - 1);
+}
+
+export function rangerPrecisionDice(attacker: Pick<Combatant,'rangerEdge'|'huntedPreyId'|'level'>, targetId: string, hitsThisRound: number): number {
+  if (attacker.rangerEdge !== 'precision' || attacker.huntedPreyId !== targetId) return 0;
+  if (hitsThisRound === 0) return attacker.level >= 19 ? 3 : attacker.level >= 11 ? 2 : 1;
+  if (hitsThisRound === 1 && attacker.level >= 17) return attacker.level >= 19 ? 2 : 1;
+  return hitsThisRound === 2 && attacker.level >= 19 ? 1 : 0;
+}
+
+export function outwitBonus(actor: Pick<Combatant,'rangerEdge'|'huntedPreyId'>, targetId: string, kind: 'ac'|'skill'): number {
+  return actor.rangerEdge === 'outwit' && actor.huntedPreyId === targetId ? (kind === 'ac' ? 1 : 2) : 0;
+}
+
+export function usesAttackStratagem(actor: Pick<Combatant,'devisedRoll'|'devisedTargetId'>, targetId: string): boolean {
+  return actor.devisedRoll != null && actor.devisedTargetId === targetId;
+}
+
+export function strategicStrikeModifier(actor: Pick<Combatant,'className'|'intMod'|'strMod'|'dexMod'|'level'>, weapon: WeaponAttack): { attackDelta:number; precisionDice:number } {
+  if (actor.className?.toLowerCase() !== 'investigator' || actor.intMod == null || actor.strMod == null || actor.dexMod == null) return {attackDelta:0,precisionDice:0};
+  const traits = weapon.traits.map((t) => t.toLowerCase());
+  const agileOrFinesse = traits.includes('agile') || traits.includes('finesse');
+  const thrown = traits.some((t) => t.startsWith('thrown'));
+  if ((!weapon.isRanged || thrown) && !agileOrFinesse) return {attackDelta:0,precisionDice:0};
+  const normal = weapon.isRanged ? actor.dexMod : traits.includes('finesse') ? Math.max(actor.strMod,actor.dexMod) : actor.strMod;
+  return {attackDelta:actor.intMod-normal, precisionDice:1+Math.floor((Math.max(1,actor.level)-1)/4)};
+}
+
 export function getEffectiveAttackBonus(
   attacker: Combatant,
   weapon: WeaponAttack,
@@ -729,11 +760,10 @@ export function getEffectiveAttackBonus(
   // Range increment penalty for ranged weapons (max 6 increments)
   if (weapon.isRanged && weapon.rangeIncrementFt && target) {
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0) {
-      const rangePen = increments * 2;
-      bonus -= rangePen;
-      breakdown.push(`-${rangePen} Range`);
+    const rangePen = huntPreyRangePenalty(attacker, target.id, dist, weapon.rangeIncrementFt);
+    if (rangePen < 0) {
+      bonus += rangePen;
+      breakdown.push(`${rangePen} Range`);
     }
   }
 
@@ -1239,6 +1269,9 @@ export function initializeEncounterWithExploration(
       hasCritSpecialization: hasCritSpecializationFor(pc),
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
+      strMod: pc.attributes?.str ?? 0,
+      dexMod: pc.attributes?.dex ?? 0,
+      intMod: pc.attributes?.int ?? 0,
       className: pc.className,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,

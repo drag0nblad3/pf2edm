@@ -70,6 +70,10 @@ import {
   setObserverDetection,
   computeReachableCells,
   canUseMovementMode,
+  rangerPrecisionDice,
+  outwitBonus,
+  usesAttackStratagem,
+  strategicStrikeModifier,
   computeSquareLightLevel,
   decideEnemyAction,
   findOpenTileNear,
@@ -441,6 +445,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
+  const precisionHits = useRef(new Map<string,{round:number;hits:number}>());
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
@@ -1607,6 +1612,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
     const attackedFromHidden = getTargetVisibilityState(target, attacker, encounter, tileMap, lightSources, darknessZones).state === 'hidden';
 
+    const useStratagem = usesAttackStratagem(attacker, target.id);
+    const strategy = useStratagem ? strategicStrikeModifier(attacker, weapon) : {attackDelta:0,precisionDice:0};
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc);
     setCombatants((prev) =>
@@ -1616,7 +1623,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
         return {
           ...c,
-          devisedRoll: null,
+          devisedRoll: useStratagem ? null : c.devisedRoll,
+          devisedTargetId: useStratagem ? undefined : c.devisedTargetId,
           aidBonus: undefined,
           conditions: nextConds,
           weapons:
@@ -1684,7 +1692,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       ignoreCircumstancePenalties: hasSureStrike,
       circumstanceModifiers,
     });
-    const bonus = atkRes.bonus + (options?.attackBonusMod ?? 0);
+    const bonus = atkRes.bonus + (options?.attackBonusMod ?? 0) + strategy.attackDelta;
 
     // Nimble Dodge: +2 circumstance AC against the first attack that targets a PC who has it (reaction).
     let nimbleDodgeUsed = false;
@@ -1704,7 +1712,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     let nat = rollD20();
     let rollNote = `d20=${nat}`;
-    if (attacker.devisedRoll) {
+    if (useStratagem && attacker.devisedRoll != null) {
       nat = attacker.devisedRoll;
       rollNote = `Devised=${nat}`;
     } else if (hasCondition(attacker, 'Sure Strike')) {
@@ -1875,7 +1883,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged || isAgile || isFinesse;
+    if (strategy.precisionDice) precisionDmg += rollFormula(`${strategy.precisionDice}d6`).total;
+    if (attacker.rangerEdge === 'precision' && attacker.huntedPreyId === target.id) {
+      const record = precisionHits.current.get(attacker.id);
+      const hits = record?.round === round ? record.hits : 0;
+      const dice = rangerPrecisionDice(attacker, target.id, hits);
+      if (dice) precisionDmg += rollFormula(`${dice}d8`).total;
+      precisionHits.current.set(attacker.id,{round,hits:hits+1});
+    }
+    const sneakWeaponOk = (weapon.isRanged && (!isThrown || isAgile || isFinesse)) || isAgile || isFinesse;
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
@@ -3414,9 +3430,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     } else if (key === 'hunted_shot' && activeActionsRemaining >= 1 && rangedWpn) {
       executeStrike(activeCombatant, target, rangedWpn, { actionCost: 1, labelOverride: 'Hunted Shot (1st)' });
       executeStrike(activeCombatant, target, rangedWpn, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Hunted Shot (2nd)' });
-    } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1 && meleeWpn) {
-      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 1, labelOverride: 'Flurry of Blows (1st)' });
-      executeStrike(activeCombatant, target, meleeWpn, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Flurry of Blows (2nd)' });
+    } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
+      if (activeCombatant.flurryUsedThisTurn) return;
+      const unarmed = activeCombatant.weapons.find((w) => !w.isRanged && (w.traits.some((t) => t.toLowerCase() === 'unarmed') || /\\bfist\\b/i.test(w.name)));
+      const monastic = activeCombatant.feats?.some((f) => /monastic weaponry/i.test(f.name)) ? activeCombatant.weapons.find((w) => !w.isRanged && w.traits.some((t) => t.toLowerCase() === 'monk')) : undefined;
+      const eligible = unarmed ?? monastic;
+      if (!eligible) { pushLog({actorName:activeCombatant.name,side:'pc',action:'Flurry of Blows',detail:'Requires an eligible unarmed attack or monk weapon.'}); return; }
+      if (!executeStrike(activeCombatant, target, eligible, { actionCost: 1, labelOverride: 'Flurry of Blows (1st)' })) return;
+      setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? {...c,flurryUsedThisTurn:true} : c));
+      executeStrike({...activeCombatant,devisedRoll:null,devisedTargetId:undefined}, target, eligible, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Flurry of Blows (2nd)' });
     } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
       executeStrike(activeCombatant, target, meleeWpn, { actionCost: 1, bonusPrecisionDice: 2, halfPrecisionOnFail: true, labelOverride: 'Confident Finisher' });
     } else if (key === 'spellstrike' && activeCombatant.spellstrikeSpent && activeActionsRemaining >= 1) {
@@ -3453,9 +3475,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         labelOverride: `Spellstrike (${spell.name}${pick.defaultRank ? `, rank ${rank}` : ''})`,
       });
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
+      if (activeCombatant.devisedRound === round || getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state === 'hidden' || checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked) return;
       const preRoll = rollD20();
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll } : c)));
+      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll, devisedTargetId: target.id, devisedRound: round } : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Devise a Stratagem (1◆)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       // Exploit Vulnerability: Esoteric Lore check vs the creature's level DC; success applies personal antithesis
@@ -3589,7 +3612,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const visibility = getTargetVisibilityState(observer, activeCombatant, encounter, tileMap, lightSources, darknessZones);
         if (unseenStateFor(activeCombatant, observer) || visibility.state === 'hidden') continue;
         if (cover < 2 && visibility.state !== 'concealed') continue;
-        const modifier = getEffectiveSkill(activeCombatant,'stealth') + (cover >= 2 ? cover : 0);
+        const modifier = getEffectiveSkill(activeCombatant,'stealth') + Math.max(cover >= 2 ? cover : 0,outwitBonus(activeCombatant,observer.id,'skill'));
         const dc = 10 + getEffectivePerception(observer);
         const degree = evaluateDegreeOfSuccess(natural, natural + modifier, dc);
         results.push(`${observer.name}: ${natural + modifier} vs ${dc}: ${degreeLabel(degree)}`);
@@ -3612,7 +3635,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       let revealed = 0;
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
-        const modifier = getEffectivePerception(activeCombatant);
+        const modifier = getEffectivePerception(activeCombatant) + (activeCombatant.huntedPreyId === foe.id ? 2 : 0);
         const dc = 10 + getEffectiveSkill(foe,'stealth');
         const degree = evaluateDegreeOfSuccess(natural,natural+modifier,dc);
         seekRolls.push(`${foe.name}: ${natural + modifier} vs ${dc}: ${degreeLabel(degree)}`);
@@ -3926,7 +3949,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0, aidCircBonus, disarmBonus) + Math.min(0, aidCircBonus);
+    const outwit = kind === 'demoralize' || kind === 'feint' ? outwitBonus(activeCombatant,target.id,'skill') : 0;
+    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0, aidCircBonus, disarmBonus, outwit) + Math.min(0, aidCircBonus);
     const nat = rollD20();
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
@@ -4779,6 +4803,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ...refreshed,
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
+            devisedRoll: null,
+            devisedTargetId: undefined,
+            flurryUsedThisTurn: false,
             // A prepared Aid that wasn't used lapses when your next turn starts.
             preparedAidForId: undefined,
             escapeLockedThisTurn: false,

@@ -120,3 +120,20 @@ const weapon = {attackBonus:8,traits:[],isRanged:false} as import('../src/types/
 const aided = {...a,attacksThisTurn:0,conditions:[{name:'Prone'},{name:'Aided',value:2}]} as Combatant;
 assert.equal(getEffectiveAttackBonus(aided,weapon,t,0,{circumstanceModifiers:[1,-2]}).bonus,8);
 assert.equal(getEffectiveAttackBonus(aided,weapon,t,0,{circumstanceModifiers:[1,-2],ignoreCircumstancePenalties:true}).bonus,10);
+
+// Baseline class features: target-bound benefits, precision hit counts, and Intelligence substitution.
+import { huntPreyRangePenalty, rangerPrecisionDice, outwitBonus, usesAttackStratagem, strategicStrikeModifier } from '../src/lib/combatEngine';
+const ranger = {...a, level:1,rangerEdge:'precision' as const,huntedPreyId:t.id};
+assert.equal(huntPreyRangePenalty(ranger,t.id,60,30),0);
+assert.equal(huntPreyRangePenalty(ranger,t.id,61,30),-4);
+assert.equal(huntPreyRangePenalty(ranger,'other',60,30),-2);
+assert.equal(rangerPrecisionDice(ranger,t.id,0),1);
+assert.equal(rangerPrecisionDice(ranger,t.id,1),0);
+assert.equal(rangerPrecisionDice(ranger,'other',0),0);
+assert.equal(outwitBonus({...ranger,rangerEdge:'outwit'},t.id,'ac'),1);
+assert.equal(outwitBonus({...ranger,rangerEdge:'outwit'},t.id,'skill'),2);
+assert.equal(usesAttackStratagem({devisedRoll:1,devisedTargetId:t.id},t.id),true);
+assert.equal(usesAttackStratagem({devisedRoll:20,devisedTargetId:t.id},'other'),false);
+const investigator = {...a,className:'Investigator',intMod:4,strMod:1,dexMod:2,level:5};
+assert.deepEqual(strategicStrikeModifier(investigator,{...weapon,traits:['finesse']}),{attackDelta:2,precisionDice:2});
+assert.deepEqual(strategicStrikeModifier(investigator,{...weapon,traits:[]}),{attackDelta:0,precisionDice:0});
