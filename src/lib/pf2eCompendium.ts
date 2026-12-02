@@ -610,7 +610,13 @@ function resolveSpellEntryInternal(
   // Bundled compendium (every spell, cantrip and focus spell)
   const compendiumHit = lookupCompendiumSpell(rawName);
   if (compendiumHit) {
-    return spellFromCompendium(compendiumHit, base, effRank);
+    const imported=spellFromCompendium(compendiumHit,base,effRank);
+    // The structured damage record alone cannot prove the secondary effects,
+    // targeting, duration and action requirements are implemented. Low-rank
+    // spells without an explicit reviewed handler remain available for manual casting.
+    if (compendiumHit.r<=2) return {...imported,ruleStatus:'custom',description:imported.description+'\
+Manual adjudication: imported rules; full automation not yet reviewed.'};
+    return imported;
   }
 
   // Unknown spell (homebrew or from an unsupported source): keep it, but don't invent damage.

@@ -33,7 +33,7 @@ export function canExpandAura(c: ConditionInstance, round: number): boolean {
   return isMovingSpellAura(c) && (c.auraLastExpandedRound ?? -1) < round && (c.durationRounds ?? 0)>0 && (c.name!=='Protective Wards Aura' || (c.auraRadiusFt ?? 0)<30);
 }
 export function auraRecipientEffect(aura: ConditionInstance, caster: Pick<Combatant,'side'|'id'>, target: Pick<Combatant,'side'|'id'|'immunities'>): ConditionInstance | undefined {
-  if (target.immunities?.some(x=>x.toLowerCase()==='mental')) return undefined;
+  if (aura.name!=='Protective Wards Aura' && target.immunities?.some(x=>x.toLowerCase()==='mental')) return undefined;
   const friendly = (caster.side==='enemy') === (target.side==='enemy');
   if (aura.name==='Protective Wards Aura' && friendly) return {name:'Ward AC',value:1,sourceId:caster.id,derivedAura:true};
   if (aura.name==='Bless Aura' && friendly) return {name:'Blessed',value:1,sourceId:caster.id,derivedAura:true};

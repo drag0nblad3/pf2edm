@@ -1822,6 +1822,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? `Rolled ${total}${vsAcDisplay}${isOffGuard ? ' (Off-Guard)' : ''}`
         : `Rolled ${total} (${rollNote} ${formatMod(bonus)}${vsAcDisplay}${isOffGuard ? ', Off-Guard' : ''}${extraAtkNotes.length ? `; ${extraAtkNotes.join(', ')}` : ''})`;
 
+    if (mirror.intercepted && degree==='failure') {
+      spawnFloat(target.x,target.y,'IMAGE DESTROYED','miss');
+      showResultBanner({actorName:attacker.name,actionName:options?.labelOverride ?? weapon.name,headline:'Mirror image destroyed',detail:rollBreakdown,tone:'miss',degree});
+      return true;
+    }
     // Hero Point Reroll offer for failed non-secret PC Strikes!
     if (
       attacker.side === 'pc' &&
