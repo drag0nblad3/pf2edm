@@ -401,6 +401,8 @@ export interface CharacterSheet {
   persistentConditions?: ConditionInstance[];
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
+  /** Session-clock expiry in minutes by medic character ID. */
+  battleMedicineImmuneUntil?: Record<string, number>;
   /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
   armorPotency?: number;
   armorResilient?: number;
@@ -677,6 +679,10 @@ export interface Combatant {
   hasCatFall: boolean;
   hasBravery: boolean;
   battleMedicineUsedOn: string[];
+  battleMedicineUntil?: Record<string, number>;
+  /** Character methodology for medical skill effects. */
+  subclass?: string;
+  specials?: string[];
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
