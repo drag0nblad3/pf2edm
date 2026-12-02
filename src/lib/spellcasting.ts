@@ -178,7 +178,7 @@ function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<nu
 
 /** Refresh published cantrip scaling at the current character level. Preserve explicitly imported custom rules. */
 function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
-  if (spell.ruleStatus !== 'automated') return spell;
+  if (spell.ruleStatus !== 'automated' && !lookupCompendiumSpell(spell.name)) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, false, spell.isInnate);
   return { ...spell, ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true };
 }
@@ -226,6 +226,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     damageFormula: spell.damageFormula ? h.damageFormula ?? spell.damageFormula : spell.damageFormula,
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
+    damageComponents: h.damageComponents??spell.damageComponents,
     areaRadiusFt: spell.areaRadiusFt,
   };
 }

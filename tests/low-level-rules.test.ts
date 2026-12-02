@@ -9,6 +9,11 @@ assert.equal(spell('Command').manualOnly,true);
 assert.equal(spell('Runic Weapon').manualOnly,true);
 assert.equal(spell('Bane').manualOnly,true);
 assert.equal(spell('Guidance',0).manualOnly,true);
+assert.equal(spell('Harm').actions,'variable');
+assert.equal(spell('Hydraulic Push').damageFormula,'3d6');
+assert.equal(spell('Caustic Blast',0,3).damageFormula,'1d8');
+assert.equal(spell('Needle Darts',0,3).persistentDamage?.formula,'2');
+assert.equal(spell('Thunderstrike').damageComponents?.length,2);
 assert.equal(heightenSpell(spell('Heal'),2).healFormula,'2d8+16');
 assert.equal(heightenSpell(spell('Force Barrage'),3).damageFormula,'2d4+2');
 const arc=spell('Electric Arc',0);
@@ -29,3 +34,10 @@ for(const s of spells){
  assert.notEqual(entry.ruleStatus,'custom',s.n);
 }
 console.log('Low-level import and selected execution-metadata regressions:',feats.length,'feats,',spells.length,'spells.');
+
+import {basicDamage,scaleBasicPackets,vitalSpellMode} from '../src/lib/spellEffects';
+assert.equal(basicDamage(5,'success'),2);
+assert.deepEqual(scaleBasicPackets([{amount:5,type:'electricity'},{amount:3,type:'sonic'}],'success').map(p=>p.amount),[2,1]);
+assert.equal(vitalSpellMode('heal',{traits:['undead']},false),'damage');
+assert.equal(vitalSpellMode('harm',{traits:['undead']},true),'heal');
+assert.equal(vitalSpellMode('heal',{traits:['construct']},true),'none');

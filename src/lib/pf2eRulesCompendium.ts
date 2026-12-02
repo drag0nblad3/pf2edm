@@ -284,9 +284,12 @@ function heightenedFormula(spell: CompendiumSpell, index: number, effRank: numbe
     }
     return entry.f;
   }
-  if (hi?.dmg && hi.dmg[String(index)]) {
-    const steps = Math.floor((effRank - baseRank) / (hi.i || 1));
-    return addDice(entry.f, hi.dmg[String(index)], steps);
+  // Old committed snapshots sometimes used Foundry damage IDs instead of indices.
+  // A single component and single increment are unambiguous; multi-component legacy IDs require a refreshed snapshot.
+  const increment=hi?.dmg?.[String(index)] ?? (spell.dm?.length===1&&Object.keys(hi?.dmg??{}).length===1?Object.values(hi!.dmg!)[0]:undefined);
+  if (increment) {
+    const steps = Math.floor((effRank - baseRank) / (hi?.i || 1));
+    return addDice(entry.f, increment, steps);
   }
   return entry.f;
 }
