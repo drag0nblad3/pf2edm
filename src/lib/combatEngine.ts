@@ -553,9 +553,10 @@ export function getEffectiveAC(
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
-    // Shield cantrip
+    // Legacy spell effect.
     circBonus = Math.max(circBonus, 1);
   }
+  if(hasCondition(target,'Magic Shield'))circBonus=Math.max(circBonus,1);
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;

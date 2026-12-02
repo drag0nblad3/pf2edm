@@ -489,7 +489,9 @@ export type ConditionName =
   | 'Guidance'
   | 'Guidance Immunity'
   | 'Guidance Armed'
-  | 'Runic Weapon';
+  | 'Runic Weapon'
+  | 'Magic Shield'
+  | 'Shield Spell Immunity';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -717,6 +719,8 @@ export interface Combatant {
   /** A spellshape must be immediately followed by the spell it modifies. */
   reachSpellPending?: boolean;
   actionsRemaining: number;
+  /** Extra action from Haste, usable for a basic Stride or Strike only. */
+  quickenedAction?: boolean;
   reactionAvailable: boolean;
   attacksThisTurn: number;
   conditions: ConditionInstance[];
@@ -837,7 +841,7 @@ export interface FloatingText {
 }
 
 export interface PendingReaction {
-  type: 'reactive_strike' | 'shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
@@ -853,6 +857,7 @@ export interface PendingReaction {
   attackSummary?: string;
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
+  magicalDamage?: boolean;
 }
 
 export interface PendingHeroReroll {

@@ -401,7 +401,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, onCriticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
   if (norm === 'shield') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
+    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value:5*Math.max(1,Math.ceil(effRank/2)), durationRounds: 1, expiresAt: 'start' }, description: compendiumHit?.d??'Raises a magical ward (+1 circumstance AC until your next turn); permits Shield Block.' };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };

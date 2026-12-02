@@ -67,3 +67,17 @@ assert.equal(effectiveRunicWeapon({...sword,potency:2,attackBonus:10,damageDice:
 assert.equal(effectiveRunicWeapon({...sword,potency:2,attackBonus:10},1).attackBonus,10);
 assert.equal(effectiveRunicWeapon(sword,9).damageDice,4);
 assert.equal(effectiveRunicWeapon({...sword,traits:['unarmed']},1).damageDice,1);
+
+import {playerTurnActions,playerActionPayment,combineStrikePackets,magicShieldHardness} from '../src/lib/playerRules';
+assert.deepEqual(playerTurnActions(0,0,true),{regular:3,quickened:true});
+assert.deepEqual(playerTurnActions(1,2,true),{regular:2,quickened:false});
+assert.equal(playerActionPayment(0,true,false,1,'ordinary'),null);
+assert.equal(playerActionPayment(1,true,false,2,'strike'),null);
+assert.equal(playerActionPayment(0,true,false,1,'strike')?.useQuickened,true);
+assert.equal(playerActionPayment(0,true,false,1,'stride')?.useQuickened,true);
+assert.equal(magicShieldHardness(1),5);assert.equal(magicShieldHardness(5),10);
+assert.equal(spell('Shield',0,5).conditionApplied?.name,'Magic Shield');
+assert.equal(spell('Shield',0,5).conditionApplied?.value,10);
+const hits=[[{amount:8,type:'slashing',precision:2}],[{amount:10,type:'slashing',precision:4}]];
+assert.equal(combineStrikePackets(hits,true).reduce((n,p)=>n+p.amount,0),16);
+assert.equal(combineStrikePackets(hits,false).reduce((n,p)=>n+p.amount,0),18);
