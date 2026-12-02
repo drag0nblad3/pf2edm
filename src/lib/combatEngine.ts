@@ -668,8 +668,8 @@ export function getEffectiveAttackBonus(
   return { bonus, mapPenalty, breakdown };
 }
 
-export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0)-(save==='reflex'?distractingFeintPenalty(c.conditions):0);
+export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', isCheck = true): number {
+  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0)-(isCheck&&save==='reflex'?distractingFeintPenalty(c.conditions):0);
 }
 
 /**
