@@ -4,6 +4,7 @@ import {
   CharacterSheet,
   CompanionProfile,
   ConsumableItem,
+  CharacterImportReport,
   ImportedFeat,
   ProficiencyRank,
   SpellEntry,
@@ -23,7 +24,10 @@ import {
 } from './pf2eCompanions';
 import {
   computeProfAtLevel,
+  computeSneakAttack,
   estimatePathbuilderGearValueGp,
+  getArchetypeSlotsForRankAtLevel,
+  getFreeArchetypeSlotCount,
   getClassProgressionProfile,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
@@ -44,6 +48,14 @@ export interface PathbuilderParseOptions {
   autoSyncLevel?: boolean;
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
+  /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
+  freeArchetype?: boolean;
+}
+
+const FREE_ARCHETYPE_SLOT_RE = /free\s*archetype/i;
+
+function isDedicationName(name: string): boolean {
+  return /\bdedication\b/i.test(name);
 }
 
 function normalizeAttrKey(raw: unknown): AttributeKey | null {
@@ -352,30 +364,68 @@ export function parsePathbuilderJson(
   const attributes = computeAttributesAtLevel(rawAbilities, level, sourceLevel, keyAbility);
 
   // Import Feats — when slicing down, keep only feats acquired at or before `level`!
+  // Pathbuilder feat rows look like [name, choice, type, level, slotLabel, choiceType, parent].
+  // The slot label ("Free Archetype 2", "Fighter Feat 4") tells us which feat slot was used.
   const importedFeats: ImportedFeat[] = [];
   const featNameStrings: string[] = [];
+  const report: CharacterImportReport = {
+    needsAdjudication: [],
+    skipped: [],
+    warnings: [],
+    freeArchetypeFeats: [],
+  };
+  const addFeat = (
+    fname: string,
+    extra: string | undefined,
+    rawTypeIn: string,
+    fLevel: number,
+    slot: string | undefined
+  ) => {
+    if (isSlicedDown && fLevel > level) return;
+    const rawType = rawTypeIn.toLowerCase();
+    const isFreeArchetype = Boolean(slot && FREE_ARCHETYPE_SLOT_RE.test(slot));
+    const cat: ImportedFeat['category'] =
+      isFreeArchetype || rawType.includes('archetype') || isDedicationName(fname)
+        ? 'Archetype'
+        : rawType.includes('ancestry')
+        ? 'Ancestry'
+        : rawType.includes('skill')
+        ? 'Skill'
+        : rawType.includes('general')
+        ? 'General'
+        : 'Class';
+    featNameStrings.push(fname);
+    const feat = classifyImportedFeat(fname, cat, fLevel, extra);
+    if (slot) feat.slot = slot;
+    if (isFreeArchetype) {
+      feat.isFreeArchetype = true;
+      report.freeArchetypeFeats.push(fname);
+    }
+    importedFeats.push(feat);
+  };
   if (Array.isArray(build.feats)) {
     for (const f of build.feats) {
-      if (Array.isArray(f) && f[0]) {
-        const fname = String(f[0]);
-        const extra = f[1] ? String(f[1]) : undefined;
-        const rawType = String(f[2] ?? 'Class').toLowerCase();
-        const fLevel = typeof f[3] === 'number' ? f[3] : 1;
-        if (isSlicedDown && fLevel > level) continue;
-        const cat: ImportedFeat['category'] = rawType.includes('ancestry')
-          ? 'Ancestry'
-          : rawType.includes('skill')
-          ? 'Skill'
-          : rawType.includes('general')
-          ? 'General'
-          : rawType.includes('archetype')
-          ? 'Archetype'
-          : 'Class';
-        featNameStrings.push(fname);
-        importedFeats.push(classifyImportedFeat(fname, cat, fLevel, extra));
-      } else if (typeof f === 'string') {
-        featNameStrings.push(f);
-        importedFeats.push(classifyImportedFeat(f, 'Class', 1));
+      if (Array.isArray(f) && typeof f[0] === 'string' && f[0].trim()) {
+        addFeat(
+          f[0].trim(),
+          f[1] ? String(f[1]) : undefined,
+          String(f[2] ?? 'Class'),
+          typeof f[3] === 'number' ? f[3] : 1,
+          typeof f[4] === 'string' && f[4].trim() ? f[4].trim() : undefined
+        );
+      } else if (typeof f === 'string' && f.trim()) {
+        addFeat(f.trim(), undefined, 'Class', 1, undefined);
+      } else if (f && typeof f === 'object' && !Array.isArray(f) && typeof (f as Record<string, unknown>).name === 'string') {
+        const o = f as Record<string, unknown>;
+        addFeat(
+          String(o.name).trim(),
+          o.choice ? String(o.choice) : undefined,
+          String(o.type ?? 'Class'),
+          typeof o.level === 'number' ? o.level : 1,
+          typeof o.slot === 'string' ? o.slot : undefined
+        );
+      } else {
+        report.skipped.push(`Unreadable feat entry: ${JSON.stringify(f)?.slice(0, 60) ?? String(f)}`);
       }
     }
   }
@@ -561,10 +611,9 @@ export function parsePathbuilderJson(
   const hasCatFall = allFeatureLower.some((t) => t.includes('cat fall'));
   const hasBravery = classLower === 'fighter' || allFeatureLower.some((t) => t.includes('bravery'));
 
-  let sneakAttackDice = 0;
-  if (classLower === 'rogue' || allFeatureLower.some((t) => t.includes('sneak attack'))) {
-    sneakAttackDice = level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1;
-  }
+  const sneak = computeSneakAttack(className, [...featNameStrings, ...specials], level);
+  const sneakAttackDice = sneak.dice;
+  const sneakAttackDie = sneak.die;
 
   let rangerEdge: CharacterSheet['rangerEdge'];
   if (allFeatureLower.some((t) => t.includes('flurry'))) rangerEdge = 'flurry';
@@ -709,10 +758,41 @@ export function parsePathbuilderJson(
       const ability: AttributeKey = ['str', 'dex', 'con', 'int', 'wis', 'cha'].includes(abilityRaw)
         ? abilityRaw
         : keyAbility;
+      // Multiclass archetype casting (e.g. a Fighter with Wizard Dedication) follows the
+      // archetype's Basic/Expert/Master Spellcasting feats, not the main class's slot table.
+      const scNameLower = String(rsc.name ?? '').trim().toLowerCase();
+      const scIsInnate =
+        tradRaw === 'innate' || String(rsc.spellcastingType ?? '').toLowerCase() === 'innate';
+      const featLowerAll = featNameStrings.map((f) => f.toLowerCase());
+      const rawFeatLowerAll = (Array.isArray(build.feats) ? build.feats : [])
+        .map((f) => (Array.isArray(f) ? String(f[0] ?? '') : typeof f === 'string' ? f : ''))
+        .map((f) => f.toLowerCase());
+      const isArchetypeCaster =
+        !scIsInnate &&
+        scNameLower.length > 0 &&
+        !classLower.includes(scNameLower) &&
+        !scNameLower.includes(classLower) &&
+        rawFeatLowerAll.some((f) => f.startsWith(scNameLower) && f.includes('dedication'));
+      if (isArchetypeCaster && isSlicedDown && !featLowerAll.some((f) => f.startsWith(scNameLower) && f.includes('dedication'))) {
+        // Sliced below the level the dedication was taken: no archetype casting yet.
+        continue;
+      }
+      const archetypeTiers = {
+        basic: featLowerAll.some((f) => /^basic .*spellcasting$/.test(f) && f.includes(scNameLower)),
+        expert: featLowerAll.some((f) => /^expert .*spellcasting$/.test(f) && f.includes(scNameLower)),
+        master: featLowerAll.some((f) => /^master .*spellcasting$/.test(f) && f.includes(scNameLower)),
+      };
       const finalSpellProf = normalizeProf(rsc.proficiency ?? 2);
-      const profRank = isSlicedDown
-        ? computeProfAtLevel(profile.startProf.spell || 2, profile.spellBumpLevels, level, finalSpellProf)
-        : finalSpellProf;
+      const profRank = !isSlicedDown
+        ? finalSpellProf
+        : isArchetypeCaster
+        ? computeProfAtLevel(
+            2,
+            [...(archetypeTiers.expert ? [12] : []), ...(archetypeTiers.master ? [18] : [])],
+            level,
+            finalSpellProf
+          )
+        : computeProfAtLevel(profile.startProf.spell || 2, profile.spellBumpLevels, level, finalSpellProf);
       const attackBonus = attributes[ability] + profBonus(level, profRank);
       const spellDC = 10 + attackBonus;
 
@@ -725,7 +805,13 @@ export function parsePathbuilderJson(
       if (Array.isArray(rsc.perDay)) {
         rsc.perDay.forEach((count, rankIdx) => {
           if (rankIdx > 0 && typeof count === 'number' && count > 0) {
-            if (isSlicedDown) {
+            if (isSlicedDown && isArchetypeCaster) {
+              const capped = Math.min(count, getArchetypeSlotsForRankAtLevel(level, rankIdx, archetypeTiers));
+              if (capped > 0) {
+                slotsMax[rankIdx] = capped;
+                slotsUsed[rankIdx] = 0;
+              }
+            } else if (isSlicedDown) {
               if (rankIdx > maxSpellRankAtLevel) return;
               const stdSlots = getStandardSlotsForRankAtLevel(level, rankIdx, profile);
               // Clerics retain Divine Font extra slots on their highest available rank
@@ -752,6 +838,7 @@ export function parsePathbuilderJson(
           const rg = group as Record<string, unknown>;
           const spellRank = typeof rg.spellLevel === 'number' ? rg.spellLevel : 0;
           if (isSlicedDown && spellRank > maxSpellRankAtLevel) continue;
+          if (isSlicedDown && isArchetypeCaster && spellRank > 0 && !slotsMax[spellRank]) continue;
           const list = Array.isArray(rg.list) ? rg.list : [];
           for (const spellName of list) {
             if (typeof spellName === 'string' && spellName.trim()) {
@@ -946,6 +1033,38 @@ export function parsePathbuilderJson(
     companions.push(createFamiliar(level, finalAc));
   }
 
+  // ---- Import report: what the GM should look at ----
+  for (const ft of importedFeats) {
+    if (ft.ruleStatus === 'custom') report.needsAdjudication.push(ft.name);
+  }
+  for (const sp of [...spellcasters.flatMap((sc) => sc.spells), ...focusSpells]) {
+    if (sp.ruleStatus === 'custom') report.needsAdjudication.push(`${sp.name} (spell)`);
+  }
+  const faSlots = getFreeArchetypeSlotCount(level);
+  const faCount = report.freeArchetypeFeats.length;
+  if (options?.freeArchetype === true) {
+    if (faCount === 0 && faSlots > 0) {
+      report.warnings.push(
+        `This campaign uses Free Archetype, but the export has no free archetype feats. Turn on Free Archetype in Pathbuilder's options and re-export (expected ${faSlots} at level ${level}).`
+      );
+    } else if (faCount < faSlots) {
+      report.warnings.push(
+        `Free Archetype: ${faCount} of ${faSlots} free archetype feat slots are filled at level ${level}.`
+      );
+    } else if (faCount > faSlots) {
+      report.warnings.push(
+        `Free Archetype: ${faCount} free archetype feats but only ${faSlots} slots at level ${level}.`
+      );
+    }
+    if (faCount > 0 && !importedFeats.some((f) => f.isFreeArchetype && isDedicationName(f.name))) {
+      report.warnings.push('Free Archetype: no dedication feat is in a free archetype slot.');
+    }
+  } else if (options?.freeArchetype === false && faCount > 0) {
+    report.warnings.push(
+      `This character uses Free Archetype (${faCount} feat${faCount === 1 ? '' : 's'}), but this campaign doesn't. The feats are kept; remove them or turn on Free Archetype for the campaign.`
+    );
+  }
+
   return {
     id: `pc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     source: 'pathbuilder',
@@ -1000,6 +1119,7 @@ export function parsePathbuilderJson(
     hasCatFall,
     hasBravery,
     sneakAttackDice,
+    sneakAttackDie,
     rangerEdge,
     explorationActivity: 'Scout',
     portraitColor: PORTRAIT_COLORS[colorIdx],
@@ -1010,6 +1130,7 @@ export function parsePathbuilderJson(
     sessionsPlayed: [],
     startingWealthStipendGp,
     equipmentResetNote,
+    importReport: report,
   };
 }
 

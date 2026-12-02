@@ -951,6 +951,7 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: [],
       demoralizedTargetIds: [],
       sneakAttackDice: pc.sneakAttackDice,
+      sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
       devisedRoll: null,
       actionsRemaining: 3,

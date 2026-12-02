@@ -32,10 +32,23 @@ import {
   resolveClassTradition,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
+import {
+  isCoreCommonFeat,
+  listCompendiumFeats,
+  lookupCompendiumFeat,
+  normalizeRulesName,
+} from '../lib/pf2eRulesCompendium';
+
+const byName = (a: string, b: string) => a.localeCompare(b);
+const ALL_FEAT_NAMES: string[] = listCompendiumFeats().map((f) => f.n).sort(byName);
+const CORE_FEAT_NAMES: string[] = listCompendiumFeats(isCoreCommonFeat).map((f) => f.n).sort(byName);
+const ARCHETYPE_FEATS = listCompendiumFeats((f) => f.t.includes('archetype'));
 
 interface CharacterBuilderProps {
   onCreate: (char: CharacterSheet) => void;
   onCancel: () => void;
+  /** Campaign uses the Free Archetype variant rule. */
+  freeArchetype?: boolean;
 }
 
 const FACTIONS: PfsFaction[] = [
@@ -66,10 +79,15 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCancel }) => {
+export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCancel, freeArchetype = false }) => {
   const [step, setStep] = useState<BuilderStep>(1);
   const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
   const [customFeatInput, setCustomFeatInput] = useState('');
+  const [faInput, setFaInput] = useState('');
+  const [faError, setFaError] = useState<string | null>(null);
+  /** Off: suggest only common feats from Player Core 1 & 2. On: every feat in the compendium. */
+  const [showAllFeats, setShowAllFeats] = useState(false);
+  const featSuggestions = showAllFeats ? ALL_FEAT_NAMES : CORE_FEAT_NAMES;
 
   const selectedAncestry = useMemo(
     () => BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0],
@@ -200,6 +218,63 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       selectedFeats: Array.from(new Set([...prev.selectedFeats, clean])),
     }));
     setCustomFeatInput('');
+  };
+
+  const faSlots = freeArchetype ? Math.floor(Math.min(10, Math.max(1, draft.level)) / 2) : 0;
+  const faFeats = (draft.freeArchetypeFeats ?? []).slice(0, faSlots);
+  const faDedications = faFeats.filter((f) => /\bdedication\b/i.test(f));
+  // Suggest dedications, plus feats whose prerequisites name a chosen dedication.
+  const faOptions = useMemo(() => {
+    const nextSlotLevel = (faFeats.length + 1) * 2;
+    const chosenLower = faDedications.map((d) => d.toLowerCase());
+    return ARCHETYPE_FEATS.filter((f) => {
+      if (!showAllFeats && !isCoreCommonFeat(f)) return false;
+      if (f.l > nextSlotLevel) return false;
+      if (faFeats.includes(f.n)) return false;
+      if (f.t.includes('dedication')) return true;
+      const pre = (f.pre ?? '').toLowerCase();
+      return chosenLower.some((d) => pre.includes(d));
+    })
+      .map((f) => f.n)
+      .sort((a, b) => a.localeCompare(b));
+  }, [faFeats, faDedications, showAllFeats]);
+
+  const handleAddFreeArchetypeFeat = () => {
+    const clean = faInput.trim();
+    if (!clean) return;
+    const hit = lookupCompendiumFeat(clean);
+    const name = hit?.n ?? clean;
+    const nextSlotLevel = (faFeats.length + 1) * 2;
+    if (faFeats.length >= faSlots) {
+      setFaError(`All ${faSlots} free archetype slots are used at level ${draft.level}.`);
+      return;
+    }
+    if (faFeats.length === 0 && !/\bdedication\b/i.test(name)) {
+      setFaError('Your first free archetype feat must be a dedication feat.');
+      return;
+    }
+    if (hit && hit.l > nextSlotLevel) {
+      setFaError(`${name} is a level ${hit.l} feat; this slot is level ${nextSlotLevel}.`);
+      return;
+    }
+    if (hit && !hit.t.includes('archetype')) {
+      setFaError(`${name} isn't an archetype feat.`);
+      return;
+    }
+    if (faFeats.some((f) => normalizeRulesName(f) === normalizeRulesName(name))) {
+      setFaError(`${name} is already chosen.`);
+      return;
+    }
+    setFaError(null);
+    setDraft((prev) => ({ ...prev, freeArchetypeFeats: [...faFeats, name] }));
+    setFaInput('');
+  };
+
+  const handleRemoveFreeArchetypeFeat = (idx: number) => {
+    setDraft((prev) => ({
+      ...prev,
+      freeArchetypeFeats: (prev.freeArchetypeFeats ?? []).filter((_, i) => i !== idx),
+    }));
   };
 
   const handleFinish = () => {
@@ -697,8 +772,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     onChange={(e) => setCustomFeatInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleAddCustomFeat()}
                     placeholder="Add any other PF2e feat by name (e.g. Bon Mot, Snagging Strike)..."
-                    className="flex-1 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                    list="builder-all-feats"
+                    className="flex-1 min-w-0 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                   />
+                  <datalist id="builder-all-feats">
+                    {featSuggestions.map((n) => (
+                      <option key={n} value={n} />
+                    ))}
+                  </datalist>
                   <button
                     type="button"
                     onClick={handleAddCustomFeat}
@@ -708,7 +789,91 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <span>Add Feat</span>
                   </button>
                 </div>
+                <label className="inline-flex items-center gap-2 text-[11px] text-[#9CA3AF] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAllFeats}
+                    onChange={(e) => setShowAllFeats(e.target.checked)}
+                    className="rounded border-white/20 bg-[#1A1F2B] accent-[#D4A24C]"
+                  />
+                  <span>
+                    Suggest feats from all books, including uncommon and rare ({ALL_FEAT_NAMES.length.toLocaleString()} vs{' '}
+                    {CORE_FEAT_NAMES.length.toLocaleString()} common Player Core feats)
+                  </span>
+                </label>
               </div>
+
+              {freeArchetype && (
+                <div className="pt-2 border-t border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#E5B85C]">Free Archetype Feats</span>
+                    <span className="text-[11px] text-[#9CA3AF] tabular-nums">
+                      {faFeats.length} / {faSlots} slots
+                    </span>
+                  </div>
+                  {faSlots === 0 ? (
+                    <p className="text-[11px] text-[#9CA3AF]">Your first free archetype slot opens at level 2.</p>
+                  ) : (
+                    <>
+                      <div className="space-y-1.5">
+                        {faFeats.map((fn, idx) => (
+                          <div
+                            key={`${fn}-${idx}`}
+                            className="flex items-center justify-between gap-2 rounded-md border border-[#D4A24C]/40 bg-[#D4A24C]/10 px-3 py-2 text-xs"
+                          >
+                            <span className="text-[#F3F4F6]">
+                              <span className="text-[#9CA3AF] tabular-nums mr-2">Lvl {(idx + 1) * 2}</span>
+                              {fn}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFreeArchetypeFeat(idx)}
+                              className="p-1 text-[#9CA3AF] hover:text-[#E26A66]"
+                              title="Remove"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      {faFeats.length < faSlots && (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={faInput}
+                            onChange={(e) => {
+                              setFaInput(e.target.value);
+                              setFaError(null);
+                            }}
+                            onKeyDown={(e) => e.key === 'Enter' && handleAddFreeArchetypeFeat()}
+                            placeholder={
+                              faFeats.length === 0
+                                ? 'Pick a dedication (e.g. Wizard Dedication)...'
+                                : `Level ${(faFeats.length + 1) * 2} archetype feat...`
+                            }
+                            list="builder-fa-feats"
+                            className="flex-1 min-w-0 px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
+                          />
+                          <datalist id="builder-fa-feats">
+                            {faOptions.map((n) => (
+                              <option key={n} value={n} />
+                            ))}
+                          </datalist>
+                          <button
+                            type="button"
+                            onClick={handleAddFreeArchetypeFeat}
+                            className="inline-flex items-center gap-1 px-3 py-2 min-h-[42px] rounded-md bg-white/10 hover:bg-white/15 text-xs font-medium text-[#F3F4F6] whitespace-nowrap"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add</span>
+                          </button>
+                        </div>
+                      )}
+                      {faError && <p className="text-[11px] text-[#E26A66]">{faError}</p>}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
