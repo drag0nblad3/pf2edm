@@ -108,7 +108,8 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name !== 'Off-Guard' || (c.attackScope ?? 'any') === (incoming.attackScope ?? 'any'));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -508,13 +509,13 @@ function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[
 }
 
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], ranged = false): {
   offGuard: boolean;
   flanked: boolean;
 } {
   const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
-    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
+    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee')
   );
   const offGuard =
     flanked ||
@@ -545,7 +546,7 @@ export function getEffectiveAC(
     breakdown.push(`-${statusPen} Status`);
   }
 
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, opts?.ranged);
 
   if (isOffGuard) {
     ac -= 2;
