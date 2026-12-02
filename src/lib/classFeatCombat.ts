@@ -74,7 +74,7 @@ export function pruneClassFeatConditions(units: Combatant[], distance: (a:Combat
 
 export const featName = (name:string) => name.trim().toLowerCase().replace(/[’‘]/g,"'");
 export const hasFeat = (actor:Pick<Combatant,'feats'>,name:string) => !!actor.feats?.some(f=>featName(f.name)===featName(name));
-export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife','twin feint','brutal beating','unbalancing blow','strong arm','overextending feint','defensive advance','shielded stride','aura of courage','aura of despair','weight of guilt','nimble reprisal','ranged reprisal','wolf stance','gorilla stance','stumbling stance','reflective ripple stance','widen spell','nonlethal spell','takedown expert','dangerous sorcery','flying blade','shared stratagem'];
+export const attackFeats = ['lunge',"hunter's aim",'assisting shot','twin parry','point blank stance','moment of clarity','raging intimidation','crane stance','tiger stance','dragon stance','mountain stance','reactive shield','brutish shove','double shot','dread striker','stunning blows','monastic weaponry','crushing grab','far shot','furious finish','raging thrower','acute vision','furious focus','disarming flair','second wind','twist the knife','twin feint','brutal beating','unbalancing blow','strong arm','overextending feint','defensive advance','shielded stride','aura of courage','aura of despair','weight of guilt','nimble reprisal','ranged reprisal','wolf stance','gorilla stance','stumbling stance','reflective ripple stance','widen spell','nonlethal spell','takedown expert','dangerous sorcery','flying blade','shared stratagem','athletic strategist','unbalancing finisher'];
 export function twinParryBonus(actor:HandActor):number {
  const weapons=actor.weapons.filter(w=>!w.isRanged&&weaponHands(w)===1&&weaponAttackHands(w)===1&&weaponHeld(actor,w));
  return weapons.length===2&&!actor.shieldHeld&&(actor.combatGrabHands??0)===0 ? weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='parry'))?2:1 : 0;
@@ -217,4 +217,8 @@ export function stanceManeuverDefense(actor:Pick<Combatant,'conditions'>,kind:st
 export function preciseStrikeWeapon(actor:Pick<Combatant,'feats'>,weapon:WeaponAttack,distance:number){
  const traits=weapon.traits.map(t=>t.toLowerCase());
  return traits.some(t=>t==='agile'||t==='finesse')&&(!weapon.isRanged||hasFeat(actor,'Flying Blade')&&traits.some(t=>/^thrown\b/.test(t))&&distance<=(weapon.rangeIncrementFt??0));
+}
+
+export function athleticStratagemRoll(actor:Pick<Combatant,'feats'|'stratagemMode'|'devisedTargetId'|'devisedRoll'>,targetId:string,kind:string):number|undefined{
+ return hasFeat(actor,'Athletic Strategist')&&actor.stratagemMode!=='skill'&&actor.devisedTargetId===targetId&&['trip','disarm','grapple','shove','reposition'].includes(kind)?actor.devisedRoll??undefined:undefined;
 }
