@@ -2,7 +2,7 @@
  * Parent has paid; child definitions remain authoritative. Other resources are
  * not automatically waived. Specific exceptions go through Agent A's resolver.
  */
-/** @typedef {{actionId: string, optional?: boolean, damageGroup?: string}} ActivityStep */
+/** @typedef {{actionId: string, optional?: boolean, damageGroup?: string, binding?: object}} ActivityStep */
 /** @typedef {{id: string, steps: ActivityStep[], mapTiming: 'sequential' | 'deferred'}} ActivityPlan */
 function requireThat(ok, message) { if (!ok) throw new Error(message); }
 export function createActivity(plan, instanceId) {
@@ -30,7 +30,8 @@ export function startActivityStep(activity, expectedRevision) {
   next.active = true;
   return {activity: next, child: {instanceId: childId(next), parentInstanceId: next.instanceId, actionId: definition.actionId,
     optional: definition.optional === true, waiveActionEconomyCost: true, mapTiming: next.plan.mapTiming,
-    ...(definition.damageGroup === undefined ? {} : {damageGroup: definition.damageGroup})}};
+    ...(definition.damageGroup === undefined ? {} : {damageGroup: definition.damageGroup}),
+    ...(definition.binding === undefined ? {} : {binding: structuredClone(definition.binding)})}};
 }
 /** mapAdvance comes from numerical/resolver rules, not inferred from traits or hits.
  * Caller applies the returned count exactly once in the enclosing transaction.
