@@ -105,7 +105,7 @@ import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '..
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontReady } from '../lib/ancestryActions';
 import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll, sharedLuckReady } from '../lib/ancestryReactions';
-import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree, ancestralSuspicionBonus } from '../lib/ancestryFeats';
+import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree, ancestralSuspicionBonus, unfetteredEscapeDegree, unfetteredGrappleDegree } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -3869,7 +3869,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1, 1);
       const nat = rollWithAncestryLuck(activeCombatant,mod,escapeDc,'skill',undefined,ath>=acr?'athletics':'acrobatics');
       const total = nat + mod;
-      const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
+      const deg = unfetteredEscapeDegree(activeCombatant.feats,evaluateDegreeOfSuccess(nat, total, escapeDc));
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -4041,7 +4041,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
     const nat = rollWithAncestryLuck(activeCombatant,effectiveMod,skillMap.dc,'skill',undefined,isAttackManeuver?'athletics':undefined);
     const total = nat + effectiveMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
+    const rolledDeg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
+    const deg = kind==='grapple'?unfetteredGrappleDegree(target.feats,rolledDeg):rolledDeg;
     const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
