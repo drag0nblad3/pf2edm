@@ -1,3 +1,4 @@
+import { treatableConditions, treatConditionDC, treatConditionResult } from '../lib/skillTreatCondition';
 import { canAttemptTrainedAction } from '../lib/skillProficiency';
 import { crawlDistance, movementAllowedWhileProne, jumpCells, jumpLimits, jumpFallback, quickJump, leapLimits, climbDistance, canClimbWithHands } from '../lib/skillMobility';
 import { automaticKnowledgeOptions, automaticKnowledgeAvailable } from '../lib/skillAutomaticKnowledge';
@@ -448,10 +449,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [diversionAttempts, setDiversionAttempts] = useState<Record<string, number>>({});
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [pendingReposition, setPendingReposition] = useState<{ actorId: string; targetId: string; distance: number; reach: number } | null>(null);
+  const [visitCondition,setVisitCondition] = useState<ConditionInstance|null>(null);
   const [visitTargetId,setVisitTargetId] = useState<string|null>(null);
   const [visitUsedRound,setVisitUsedRound] = useState<Record<string,number>>({});
-  const [pendingVisit,setPendingVisit] = useState<{actorId:string;patientId:string;round:number;mode:'medicine'|'stabilize'|'bleeding'}|null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump' | 'visit_medicine' | 'visit_stabilize' | 'visit_bleeding' | 'sudden_charge'>('none');
+  const [pendingVisit,setPendingVisit] = useState<{actorId:string;patientId:string;round:number;mode:'medicine'|'stabilize'|'bleeding'|'condition'; condition?:ConditionInstance}|null>(null);
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'leap' | 'quick_long_jump' | 'quick_high_jump' | 'visit_medicine' | 'visit_stabilize' | 'visit_bleeding' | 'visit_condition' | 'sudden_charge'>('none');
   const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -1040,7 +1042,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (moveMode !== 'leap' && !quickJump(activeCombatant)) return new Map();
       return jumpCells(activeCombatant,jumpLimits(activeCombatant,moveMode),encounter.gridWidth,encounter.gridHeight,tileMap,combatants);
     }
-    if (moveMode === 'visit_medicine' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding') {
+    if (moveMode === 'visit_medicine' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' || moveMode === 'visit_condition') {
       const patient = combatants.find(c=>c.id===visitTargetId && c.side==='pc' && !c.defeated);
       if (!patient || visitUsedRound[activeCombatant.id]===round) return new Map();
       return new Map([...computeReachableCells(activeCombatant,encounter,tileMap,combatants,'stride')].filter(([key])=>{
@@ -2276,7 +2278,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('none');
       return;
     }
-    if (activeActionsRemaining < (moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
+    if (activeActionsRemaining < (moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' || moveMode === 'visit_condition' ? 2 : 1) || !movementAllowedWhileProne(hasCondition(activeCombatant,'Prone'),moveMode)) return;
     let cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
     if (moveMode === 'quick_long_jump' || moveMode === 'quick_high_jump') {
@@ -2364,7 +2366,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         degree: deg,
       });
     } else {
-      const cost = moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' ? 2 : 1;
+      const cost = moveMode === 'sudden_charge' || moveMode === 'visit_stabilize' || moveMode === 'visit_bleeding' || moveMode === 'visit_condition' ? 2 : 1;
       spendActions(activeCombatant.id, cost, 0, moveMode === 'step' || moveMode === 'sneak');
       pushLog({
         actorName: activeCombatant.name,
@@ -2482,10 +2484,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
     }
 
-    if (visitTargetId && (moveMode==='visit_medicine'||moveMode==='visit_stabilize'||moveMode==='visit_bleeding')) {
+    if (visitTargetId && (moveMode==='visit_medicine'||moveMode==='visit_stabilize'||moveMode==='visit_bleeding'||moveMode==='visit_condition')) {
       setVisitUsedRound(prev=>({...prev,[activeCombatant.id]:round}));
-      setPendingVisit({actorId:activeCombatant.id,patientId:visitTargetId,round,mode:moveMode==='visit_medicine'?'medicine':moveMode==='visit_stabilize'?'stabilize':'bleeding'});
+      setPendingVisit({actorId:activeCombatant.id,patientId:visitTargetId,round,mode:moveMode==='visit_medicine'?'medicine':moveMode==='visit_stabilize'?'stabilize':moveMode==='visit_condition'?'condition':'bleeding',condition:visitCondition??undefined});
       setVisitTargetId(null);
+      setVisitCondition(null);
     }
     setMoveMode('none');
   };
@@ -3339,7 +3342,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, sourceId:activeCombatant.id, sourceLevel:spellRankFor(spell,activeCombatant)*2-1, sourceDC:spellDC }, c.hasBravery) }
                 : c
             )
           );
@@ -3902,6 +3905,26 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({ actorName: medic.name, side: 'pc', action: actionCost ? 'Administer First Aid (2◆)' : 'Administer First Aid (Visitation)', detail: `${patient.name}: ${skillCheckText(check)} vs DC ${dc} → ${degreeLabel(check.degree)}. ${outcome}`, degree: check.degree });
   };
 
+  const performTreatCondition = (medic:Combatant, patient:Combatant, chosen:ConditionInstance, actionCost=2) => {
+    if(cannotAct(medic)||patient.defeated||medic.freeHands===0||hasCondition(medic,'Restrained')||getEffectiveActions(medic)<actionCost)return;
+    const condition=treatableConditions(medic,patient).find(c=>c.name===chosen.name&&c.sourceId===chosen.sourceId&&c.sourceDC===chosen.sourceDC);
+    if(!condition)return;
+    if(getPf2eDistanceFt3D(medic.x,medic.y,medic.zFt,patient.x,patient.y,patient.zFt)>5||checkLineAndCover(medic.x,medic.y,patient.x,patient.y,tileMap).blocked)return;
+    const sheet=party.find(p=>p.id===medic.sourceCharacterId);
+    if(sheet?.equipment?.length&&!sheet.equipment.some(e=>/healer.?s (toolkit|tools|kit)/i.test(e)))return;
+    const source=combatants.find(c=>c.id===condition.sourceId);
+    const sourceLevel=condition.sourceLevel??source?.level;
+    if(sourceLevel!==undefined&&sourceLevel>20&&!medic.feats?.some(f=>f.name.trim().toLowerCase()==='legendary medic'))return;
+    const dc=treatConditionDC(condition,source);
+    if(dc===undefined){pushLog({actorName:medic.name,side:'pc',action:'Treat Condition',detail:'The originating effect DC is unknown. Adjudicate the source before attempting treatment.'});return;}
+    if(actionCost)spendActions(medic.id,actionCost);
+    triggerReactiveStrikes(medic,medic,'manipulate');
+    if(hasCondition(medic,'Grabbed')&&rollD20()<5){pushLog({actorName:medic.name,side:'pc',action:'Treat Condition',detail:'Grabbed: failed DC 5 manipulate flat check.'});return;}
+    const check=checkSkill(medic,'medicine',getEffectiveSkill(medic,'medicine'),dc);
+    setCombatants(prev=>prev.map(c=>c.id===patient.id?{...c,conditions:treatConditionResult(c.conditions,condition,check.degree)}:c));
+    pushLog({actorName:medic.name,side:'pc',action:actionCost?'Treat Condition (2◆)':'Treat Condition (Visitation)',detail:`${patient.name} · ${condition.name}: ${skillCheckText(check)} vs DC ${dc} — ${degreeLabel(check.degree)}.`,degree:check.degree});
+  };
+
   // Resolve the bundled treatment only after movement and pending defensive reactions.
   useEffect(() => {
     if (!pendingVisit || pendingReaction || pendingHeroReroll) return;
@@ -3909,12 +3932,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const medic=combatants.find(c=>c.id===pendingVisit.actorId), patient=combatants.find(c=>c.id===pendingVisit.patientId);
     if (!medic || !patient || cannotAct(medic) || patient.defeated || activeCombatant?.id!==medic.id || pendingVisit.round!==round || battleOutcome!=='active') return;
     if (pendingVisit.mode==='medicine') performBattleMedicine(medic,patient,0);
+    else if(pendingVisit.mode==='condition'){if(pendingVisit.condition)performTreatCondition(medic,patient,pendingVisit.condition,0);}
     else handleFirstAid(pendingVisit.mode,medic,patient,0);
     // The follow-up is one bundled action and must be resolved once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingVisit,pendingReaction,pendingHeroReroll,combatants,round,battleOutcome]);
 
-  const startVisitation = (mode:'medicine'|'stabilize'|'bleeding') => {
+  const startVisitation = (mode:'medicine'|'stabilize'|'bleeding'|'condition', chosen?:ConditionInstance) => {
     if (!activeCombatant || !selectedTarget || selectedTarget.side!=='pc' || selectedTarget.id===activeCombatant.id || selectedTarget.defeated ||
         cannotAct(activeCombatant) || hasCondition(activeCombatant,'Prone') || pendingVisit || visitUsedRound[activeCombatant.id]===round ||
         activeActionsRemaining<(mode==='medicine'?1:2)) return;
@@ -3932,8 +3956,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (mode==='stabilize' && !hasCondition(patient,'Dying'))return;
     if (mode==='bleeding' && !patient.conditions.some(isBleeding))return;
     if (medic.freeHands===0 || hasCondition(medic,'Restrained') || hasCondition(medic,'Grabbed'))return;
+    if(mode==='condition'&&(!chosen||!treatableConditions(medic,patient).includes(chosen)||treatConditionDC(chosen,combatants.find(c=>c.id===chosen.sourceId))===undefined))return;
+    setVisitCondition(chosen??null);
     setVisitTargetId(patient.id);
-    setMoveMode(mode==='medicine'?'visit_medicine':mode==='stabilize'?'visit_stabilize':'visit_bleeding');
+    setMoveMode(mode==='medicine'?'visit_medicine':mode==='stabilize'?'visit_stabilize':mode==='condition'?'visit_condition':'visit_bleeding');
   };
 
   const handleTacticalSkill = (
@@ -4951,6 +4977,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const handleEndTurn = () => {
     setPendingReposition(null);
     setVisitTargetId(null);
+    setVisitCondition(null);
     setPendingVisit(null);
     if (!turnOwner || battleOutcome !== 'active') return;
     setMoveMode('none');
@@ -5703,7 +5730,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if (failed) {
                 setCombatants((prev) =>
                   prev.map((c) =>
-                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, ab.conditionApplied!, c.hasBravery) } : c
+                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...ab.conditionApplied!, sourceId:activeCombatant.id, sourceLevel:activeCombatant.level, sourceDC:ab.dc??16 }, c.hasBravery) } : c
                   )
                 );
                 spawnFloat(
@@ -7690,6 +7717,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 {selectedTarget.conditions.some(isBleeding) && <button type="button" disabled={activeActionsRemaining<2 || visitUsedRound[activeCombatant.id]===round} onClick={()=>startVisitation('bleeding')} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Visitation: stop bleed (2◆)</button>}
                               </div>
                             )}
+                            {selectedTarget?.side==='pc' && !selectedTarget.defeated && treatableConditions(activeCombatant,selectedTarget).map((condition,i)=> {
+                              const dcKnown=treatConditionDC(condition,combatants.find(c=>c.id===condition.sourceId))!==undefined;
+                              return <div key={`treat-${condition.name}-${i}`} className="grid grid-cols-2 gap-1.5">
+                                <button type="button" disabled={activeActionsRemaining<2 || !dcKnown} title={dcKnown?'Medicine vs originating effect DC':'Source DC unknown; GM adjudication required'} onClick={()=>performTreatCondition(activeCombatant,selectedTarget,condition)} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Treat {condition.name} (2◆)</button>
+                                {selectedTarget.id!==activeCombatant.id && activeCombatant.feats?.some(f=>f.name.trim().toLowerCase().replace(/’/g,"'")==="doctor's visitation") && <button type="button" disabled={activeActionsRemaining<2 || !dcKnown || visitUsedRound[activeCombatant.id]===round} onClick={()=>startVisitation('condition',condition)} className="rounded border border-white/10 p-2 text-xs disabled:opacity-40">Visitation: {condition.name} (2◆)</button>}
+                              </div>;
+                            })}
                             {/* Consumables */}
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
                               <div className="space-y-1">
