@@ -19,6 +19,7 @@ import {
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
+import { getClassProgressionProfile } from './pf2eClassProgression';
 
 export interface AncestryOption {
   name: string;
@@ -720,6 +721,10 @@ export interface CharacterBuilderDraft {
   keyAbility: AttributeKey;
   freeBoostsLvl1: AttributeKey[];
   freeBoostsLvl5: AttributeKey[];
+  /** Boosts at 10, 15 and 20; when unset the level 5 picks are reused. */
+  freeBoostsLvl10?: AttributeKey[];
+  freeBoostsLvl15?: AttributeKey[];
+  freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -790,11 +795,20 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
     mods[k] = Math.min(4, mods[k] + 1);
   }
 
-  // Step 5: Level 5+ Boosts (4 unique; partial boost above +4 simplified cleanly)
-  if (draft.level >= 5) {
-    for (const k of Array.from(new Set(draft.freeBoostsLvl5)).slice(0, 4)) {
+  // Step 5: Boosts at 5, 10, 15 and 20 (4 distinct each). A boost to an attribute already at +4 or more
+  // is a partial boost: two partial boosts make +1 (Player Core).
+  const partial: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const tiers: Array<[number, AttributeKey[] | undefined]> = [
+    [5, draft.freeBoostsLvl5],
+    [10, draft.freeBoostsLvl10 ?? draft.freeBoostsLvl5],
+    [15, draft.freeBoostsLvl15 ?? draft.freeBoostsLvl5],
+    [20, draft.freeBoostsLvl20 ?? draft.freeBoostsLvl5],
+  ];
+  for (const [tierLevel, picks] of tiers) {
+    if (draft.level < tierLevel) continue;
+    for (const k of Array.from(new Set(picks ?? [])).slice(0, 4)) {
       if (mods[k] < 4) mods[k] += 1;
-      else if (draft.level >= 10) mods[k] += 1;
+      else if (++partial[k] % 2 === 0) mods[k] += 1;
     }
   }
 
@@ -860,7 +874,11 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
 }
 
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): CharacterSheet {
-  const lvl = Math.max(1, Math.min(10, draft.level));
+  const lvl = Math.max(1, Math.min(20, draft.level));
+  const prog = getClassProgressionProfile(draft.className);
+  // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
+  const rankAt = (start: ProficiencyRank, bumps: number[]): ProficiencyRank =>
+    Math.min(8, start + 2 * bumps.filter((b) => b <= lvl).length) as ProficiencyRank;
   const anc = BUILDER_ANCESTRIES.find((a) => a.name === draft.ancestryName) ?? BUILDER_ANCESTRIES[0];
   const heritage = anc.heritages.find((h) => h.name === draft.heritageName) ?? anc.heritages[0];
   const bg = BUILDER_BACKGROUNDS.find((b) => b.name === draft.backgroundName) ?? BUILDER_BACKGROUNDS[0];
@@ -895,17 +913,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
-  const weaponProf: ProficiencyRank =
-    cls.weaponProfLvl1 === 4 ? (lvl >= 5 ? 6 : 4) : lvl >= 5 ? 4 : 2;
-  const armorProf: ProficiencyRank =
-    cls.armorProfLvl1 === 4 ? 4 : lvl >= 7 && cls.name === 'Champion' ? 4 : 2;
-  const percProf: ProficiencyRank = cls.perceptionRank === 4 ? 4 : lvl >= 5 ? 4 : 2;
+  const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
+  const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + cls.saves.fortitude,
-    reflex: mods.dex + lvl + cls.saves.reflex,
-    will: mods.wis + lvl + cls.saves.will,
+    fortitude: mods.con + lvl + rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels),
+    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
+    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
   };
 
   // Armor & AC
@@ -929,7 +945,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   // Weapons with auto-scaling Potency & Striking Runes for higher levels
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
-  const weaponSpecBonus = lvl >= 7 ? 2 : 0;
+  // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
+  const specLevel = prog.weaponSpecLevels[0];
+  const greaterSpec = prog.weaponSpecLevels[1];
+  const specBase = weaponProf >= 8 ? 4 : weaponProf >= 6 ? 3 : 2;
+  const weaponSpecBonus = specLevel && lvl >= specLevel ? (greaterSpec && lvl >= greaterSpec ? specBase * 2 : specBase) : 0;
   const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
@@ -937,7 +957,20 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     if (!item) return null;
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
-    const dmgAttr = item.isRanged ? 0 : isThief && isFinesse ? mods.dex : mods.str;
+    const isThrown = item.traits.some((t) => /^thrown/i.test(t));
+    const isPropulsive = item.traits.some((t) => /^propulsive/i.test(t));
+    // Ranged: thrown adds full Str; propulsive adds half Str if positive (full if negative).
+    const dmgAttr = item.isRanged
+      ? isThrown
+        ? mods.str
+        : isPropulsive
+        ? mods.str > 0
+          ? Math.floor(mods.str / 2)
+          : mods.str
+        : 0
+      : isThief && isFinesse
+      ? mods.dex
+      : mods.str;
     return {
       id: `wpn-b-${item.id}`,
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
@@ -984,7 +1017,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const tradition = resolveClassTradition(cls, draft.subclassName);
   const spellcasters: SpellcasterProfile[] = [];
   const focusSpells: SpellEntry[] = [];
-  const spellProf: ProficiencyRank = lvl >= 7 ? 4 : 2;
+  const spellProf: ProficiencyRank = rankAt(2, prog.spellBumpLevels);
   const spellMod = mods[draft.keyAbility];
 
   if (tradition && cls.castingType) {
@@ -999,8 +1032,11 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
         slotsUsed[maxRank - 1] = 0;
       }
     } else {
+      // Sorcerers get 3 slots at a new rank, then 4; other full casters get 2, then 3.
+      const isSorcerer = cls.name === 'Sorcerer';
       for (let r = 1; r <= maxRank; r++) {
-        slotsMax[r] = r === maxRank && lvl % 2 === 1 ? 2 : 3;
+        const fresh = r === maxRank && lvl % 2 === 1;
+        slotsMax[r] = isSorcerer ? (fresh ? 3 : 4) : fresh ? 2 : 3;
         slotsUsed[r] = 0;
       }
     }

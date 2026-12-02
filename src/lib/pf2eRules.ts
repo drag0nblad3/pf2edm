@@ -34,6 +34,40 @@ export function getLevelDC(level: number): number {
   return LEVEL_BASED_DCS[clamped] ?? 15;
 }
 
+/**
+ * Treat Wounds / Battle Medicine DC tiers (Player Core): trained DC 15, expert DC 20 (+10 HP),
+ * master DC 30 (+30 HP), legendary DC 40 (+50 HP). Picks the tier with the best expected healing for this modifier.
+ */
+export function chooseMedicineTier(mod: number, rank: number): { dc: number; bonus: number } {
+  const tiers = [
+    { dc: 15, bonus: 0, rank: 2 },
+    { dc: 20, bonus: 10, rank: 4 },
+    { dc: 30, bonus: 30, rank: 6 },
+    { dc: 40, bonus: 50, rank: 8 },
+  ].filter((t) => rank >= t.rank);
+  if (tiers.length === 0) return { dc: 15, bonus: 0 };
+  const expected = (t: { dc: number; bonus: number }) => {
+    let total = 0;
+    for (let d = 1; d <= 20; d++) {
+      const r = d + mod;
+      let deg = r >= t.dc + 10 ? 3 : r >= t.dc ? 2 : r <= t.dc - 10 ? 0 : 1;
+      if (d === 20) deg = Math.min(3, deg + 1);
+      if (d === 1) deg = Math.max(0, deg - 1);
+      total += deg === 3 ? 18 + t.bonus : deg === 2 ? 9 + t.bonus : deg === 0 ? -4.5 : 0;
+    }
+    return total / 20;
+  };
+  return tiers.reduce((best, t) => (expected(t) > expected(best) ? t : best), tiers[0]);
+}
+
+/** XP for one creature relative to party level (GM Core, party of four). */
+export function creatureXp(creatureLevel: number, partyLevel: number): number {
+  const diff = creatureLevel - partyLevel;
+  if (diff < -4) return 0;
+  const table: Record<number, number> = { [-4]: 10, [-3]: 15, [-2]: 20, [-1]: 30, 0: 40, 1: 60, 2: 80, 3: 120, 4: 160 };
+  return table[Math.min(4, diff)] ?? 160;
+}
+
 export function formatMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
@@ -193,7 +227,7 @@ export function computeMAP(
   return isAgile ? -8 : -10;
 }
 
-export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal'): number | null {
+export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal' | 'two-hand'): number | null {
   for (const trait of traits) {
     const lower = trait.toLowerCase();
     if (lower.includes(keyword)) {
@@ -211,6 +245,8 @@ export function calculateFallingDamage(dropFt: number, hasCatFall: boolean, acro
   if (dropFt < 5) return 0;
   let effectiveDrop = dropFt;
   if (hasCatFall) {
+    // Cat Fall: treat falls as 10 ft shorter (trained), 25 ft (expert), 50 ft (master); legendary takes no fall damage.
+    if (acrobaticsProfRank >= 8) return 0;
     const reduction = acrobaticsProfRank >= 6 ? 50 : acrobaticsProfRank >= 4 ? 25 : 10;
     effectiveDrop = Math.max(0, effectiveDrop - reduction);
   }
@@ -306,9 +342,14 @@ export function applySubtierTemplate(
   if (template === 'none') return enemy;
   const isElite = template === 'elite';
   const delta = isElite ? 2 : -2;
-  const newLevel = isElite ? enemy.level + 1 : enemy.level - 1;
-  const hpDelta =
-    enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30;
+  // GM Core: Elite on a level -1 or 0 creature raises it 2 levels; Weak on a level 1 creature lowers it 2 levels.
+  const newLevel = isElite
+    ? enemy.level + (enemy.level <= 0 ? 2 : 1)
+    : enemy.level - (enemy.level === 1 ? 2 : 1);
+  // HP by starting level. Elite: <=1 +10, 2-4 +15, 5-19 +20, 20+ +30. Weak: 1-2 -10, 3-5 -15, 6-20 -20, 21+ -30.
+  const hpDelta = isElite
+    ? enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30
+    : enemy.level <= 2 ? 10 : enemy.level <= 5 ? 15 : enemy.level <= 20 ? 20 : 30;
 
   const scaledSkills: Partial<Record<SkillKey, number>> = {};
   for (const [k, v] of Object.entries(enemy.skills ?? {})) {
@@ -319,7 +360,9 @@ export function applySubtierTemplate(
 
   const scaledAbilities = (enemy.abilities ?? []).map((ab) => {
     const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
-    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, delta) : undefined;
+    // Limited-use abilities (once per day, or recharge "1d4 rounds") change by 4 instead of 2.
+    const limitedUse = /1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
+    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, limitedUse ? delta * 2 : delta) : undefined;
     const nextDesc =
       typeof nextDc === 'number'
         ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)

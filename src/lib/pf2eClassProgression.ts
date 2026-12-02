@@ -28,14 +28,15 @@ export interface ClassProgressionProfile {
 
 export function getClassHpPerLevel(className: string): number {
   const lower = className.toLowerCase();
-  if (lower.includes('barbarian')) return 12;
+  if (lower.includes('barbarian') || lower.includes('guardian')) return 12;
   if (
     lower.includes('fighter') ||
     lower.includes('champion') ||
     lower.includes('ranger') ||
     lower.includes('monk') ||
     lower.includes('swashbuckler') ||
-    lower.includes('guardian')
+    lower.includes('summoner') ||
+    lower.includes('exemplar')
   ) {
     return 10;
   }
@@ -162,6 +163,18 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
   }
   if (lower.includes('swashbuckler') || lower.includes('gunslinger') || lower.includes('thaumaturge') || lower.includes('inventor') || lower.includes('kineticist')) {
     const isGunslinger = lower.includes('gunslinger');
+    // Starting saves and Perception per class (Player Core 2 / Guns & Gears / Dark Archive / Rage of Elements).
+    const T = 2 as ProficiencyRank;
+    const E = 4 as ProficiencyRank;
+    const saveStart = lower.includes('kineticist')
+      ? { fort: E, ref: E, will: T, perception: T }
+      : lower.includes('inventor')
+      ? { fort: E, ref: T, will: E, perception: T }
+      : isGunslinger
+      ? { fort: E, ref: E, will: T, perception: E }
+      : lower.includes('thaumaturge')
+      ? { fort: E, ref: T, will: E, perception: E }
+      : { fort: T, ref: E, will: E, perception: E }; // swashbuckler
     return {
       weaponBumpLevels: [5, 13],
       armorBumpLevels: [13, 19],
@@ -172,7 +185,7 @@ export function getClassProgressionProfile(className: string): ClassProgressionP
       perceptionBumpLevels: [7, 15],
       classDcBumpLevels: [9, 17],
       weaponSpecLevels: [7, 15],
-      startProf: { weapon: isGunslinger ? 4 : 2, armor: 2, spell: 0, fort: 2, ref: 4, will: 4, perception: 4, classDc: 2 },
+      startProf: { weapon: isGunslinger ? 4 : 2, armor: 2, spell: 0, ...saveStart, classDc: 2 },
       isFullCaster: false,
       isBoundedCaster: false,
       extraSlotsPerRank: 0,

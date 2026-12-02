@@ -227,7 +227,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     setCustomFeatInput('');
   };
 
-  const faSlots = freeArchetype ? Math.floor(Math.min(10, Math.max(1, draft.level)) / 2) : 0;
+  const faSlots = freeArchetype ? Math.floor(Math.min(20, Math.max(1, draft.level)) / 2) : 0;
   const faFeats = (draft.freeArchetypeFeats ?? []).slice(0, faSlots);
   const handleAddFreeArchetypeFeat = (picked?: string) => {
     const clean = (picked ?? faInput).trim();
@@ -331,13 +331,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Starting Level (1–10)</label>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Starting Level (1–20)</label>
                   <select
                     value={draft.level}
                     onChange={(e) => setDraft({ ...draft, level: Number(e.target.value) })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] tabular-nums"
                   >
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lvl) => (
+                    {Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => (
                       <option key={lvl} value={lvl}>
                         Level {lvl}{lvl <= 4 ? ' (Session 1 Legal)' : ''}
                       </option>
@@ -646,7 +646,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 {draft.level >= 5 && (
                   <div className="space-y-1.5">
                     <div className="text-[11px] text-[#9CA3AF]">
-                      Level 5 Attribute Boosts (Pick 4 distinct attributes: {draft.freeBoostsLvl5.length}/4)
+                      Level 5 Attribute Boosts (also used at 10, 15 and 20; pick 4 distinct attributes: {draft.freeBoostsLvl5.length}/4)
                     </div>
                     <div className="grid grid-cols-6 gap-1.5">
                       {ATTRS.map((a) => {

@@ -12,6 +12,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
+import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   createInitialEnemyKnowledge,
   getRecallSkillOptions,
@@ -73,6 +74,14 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
   return c.conditions.some((cond) => cond.name === name);
 }
 
+/** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
+export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
+  const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
+  if (applies('Undetected')) return 'undetected';
+  if (applies('Hidden')) return 'hidden';
+  return null;
+}
+
 export function getConditionValue(c: Combatant, name: ConditionName): number {
   const found = c.conditions.find((cond) => cond.name === name);
   return found?.value ?? (found ? 1 : 0);
@@ -84,13 +93,30 @@ export function addOrUpdateCondition(
   hasBravery = false
 ): ConditionInstance[] {
   let effectiveValue = incoming.value;
+  // Bravery: whenever you gain Frightened, reduce its value by 1.
   if (incoming.name === 'Frightened' && hasBravery && typeof effectiveValue === 'number') {
     effectiveValue = Math.max(0, effectiveValue - 1);
     if (effectiveValue === 0) return conditions;
   }
 
-  const next = conditions.filter((c) => c.name !== incoming.name);
-  const existing = conditions.find((c) => c.name === incoming.name);
+  // Persistent damage of different types are separate instances; the same type keeps the higher one.
+  // Off-Guard against one creature (Feint) is tracked per creature.
+  const sameSlot = (c: ConditionInstance) =>
+    c.name === incoming.name &&
+    (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
+    (c.vsId ?? '') === (incoming.vsId ?? '');
+
+  const existing = conditions.find(sameSlot);
+  const next = conditions.filter((c) => !sameSlot(c));
+  if (incoming.name === 'Persistent Damage' && existing?.damageFormula && incoming.damageFormula) {
+    const avg = (f: string) => {
+      const m = f.replace(/\s+/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+      if (!m) return Number(f) || 0;
+      return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
+    };
+    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
+    return next;
+  }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,
@@ -104,6 +130,133 @@ export function addOrUpdateCondition(
 
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   return conditions.filter((c) => c.name !== name);
+}
+
+/**
+ * Counts down condition durations for the turn that is starting or ending.
+ * A condition counts down on the turn of `expiresOnId` (default: its owner) at `expiresAt`
+ * (default: end of turn), and is removed when it reaches 0.
+ */
+export function tickConditionDurations(
+  combatants: Combatant[],
+  turnOwnerIds: string[],
+  phase: 'start' | 'end'
+): { combatants: Combatant[]; expired: Array<{ combatantId: string; name: ConditionName }> } {
+  const owners = new Set(turnOwnerIds);
+  const expired: Array<{ combatantId: string; name: ConditionName }> = [];
+  const next = combatants.map((c) => {
+    let changed = false;
+    const conds: ConditionInstance[] = [];
+    for (const cond of c.conditions) {
+      if (typeof cond.durationRounds !== 'number') {
+        conds.push(cond);
+        continue;
+      }
+      const clockId = cond.expiresOnId ?? c.id;
+      const at = cond.expiresAt ?? 'end';
+      if (!owners.has(clockId) || at !== phase) {
+        conds.push(cond);
+        continue;
+      }
+      changed = true;
+      const left = cond.durationRounds - 1;
+      if (left <= 0) expired.push({ combatantId: c.id, name: cond.name });
+      else conds.push({ ...cond, durationRounds: left });
+    }
+    return changed ? { ...c, conditions: conds } : c;
+  });
+  return { combatants: next, expired };
+}
+
+/** True when the creature can't act (for flanking, reactions and turns). */
+export function cannotAct(c: Combatant): boolean {
+  return (
+    c.defeated ||
+    hasCondition(c, 'Dying') ||
+    hasCondition(c, 'Unconscious') ||
+    hasCondition(c, 'Paralyzed') ||
+    hasCondition(c, 'Petrified')
+  );
+}
+
+type PenaltyTag =
+  | 'ac'
+  | 'fortitude'
+  | 'reflex'
+  | 'will'
+  | 'perception'
+  | 'attack-melee'
+  | 'attack-ranged'
+  | 'attack-spell'
+  | 'spell-dc'
+  | 'damage-str'
+  | 'skill-str'
+  | 'skill-dex'
+  | 'skill-mental'
+  | 'skill';
+
+/**
+ * The single largest status penalty that applies to a check or DC (status penalties don't stack).
+ * Frightened and Sickened hit everything; Clumsy hits Dex-based rolls and DCs (AC, Reflex,
+ * ranged attacks, Acrobatics/Stealth/Thievery); Enfeebled hits Str-based rolls and damage;
+ * Drained hits Fortitude; Stupefied hits Will, Perception, spell attacks and DCs and mental skills;
+ * Unconscious is -4 to AC, Perception and Reflex; Fatigued is -1 to AC and saves; Encumbered
+ * counts as Clumsy 1; Fascinated is -2 to Perception and skills; Deafened is -2 to Perception.
+ */
+export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
+  const v = (n: ConditionName) => getConditionValue(c, n);
+  const candidates: number[] = [];
+  if (tag !== 'damage-str') {
+    candidates.push(v('Frightened'), v('Sickened'));
+  }
+  if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
+    candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
+  }
+  if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
+  if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
+  if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
+  if (tag === 'fortitude') candidates.push(v('Drained'));
+  if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
+  if (hasCondition(c, 'Unconscious') && ['ac', 'perception', 'reflex'].includes(tag)) candidates.push(4);
+  if (hasCondition(c, 'Fatigued') && ['ac', 'fortitude', 'reflex', 'will'].includes(tag)) candidates.push(1);
+  return Math.max(0, ...candidates);
+}
+
+/** Largest status bonus to attack rolls / damage (Bless, Courageous Anthem). */
+export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
+  let b = 0;
+  if (tag === 'attack' && hasCondition(c, 'Blessed')) b = Math.max(b, 1);
+  if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
+  return b;
+}
+
+export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
+  if (skill === 'athletics') return 'skill-str';
+  if (skill === 'acrobatics' || skill === 'stealth' || skill === 'thievery') return 'skill-dex';
+  if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival', 'deception', 'diplomacy', 'intimidation', 'performance'].includes(skill)) return 'skill-mental';
+  return 'skill';
+}
+
+/** A skill check modifier with status penalties applied. */
+export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
+  return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
+}
+
+export function getEffectivePerception(c: Combatant): number {
+  return c.perception - statusPenalty(c, 'perception');
+}
+
+/**
+ * Bravery: a success on a Will save against a fear effect becomes a critical success.
+ */
+export function applySaveFeatures(
+  c: Combatant,
+  save: 'fortitude' | 'reflex' | 'will',
+  degree: DegreeOfSuccess,
+  opts?: { fear?: boolean }
+): DegreeOfSuccess {
+  if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
+  return degree;
 }
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -213,7 +366,7 @@ export function computeSquareLightLevel(
 }
 
 /**
- * Resolves PF2e Vision + Target Lighting + Concealed/Hidden conditions into exact flat check DC.
+ * Resolves the attacker's senses, the target's lighting and Concealed/Hidden/Undetected into a flat check.
  */
 export function getTargetVisibilityState(
   attacker: Combatant,
@@ -223,11 +376,15 @@ export function getTargetVisibilityState(
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[]
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
-  if (hasCondition(target, 'Hidden')) {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
+  const unseen = unseenStateFor(target, attacker);
+  if (unseen === 'undetected') {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
   }
-  if (hasCondition(target, 'Concealed')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+  if (hasCondition(attacker, 'Blinded')) {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
+  }
+  if (unseen === 'hidden') {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
   }
 
   const sqLight = computeSquareLightLevel(
@@ -239,26 +396,25 @@ export function getTargetVisibilityState(
     darknessZones
   );
 
-  if (sqLight === 'dark') {
-    if (attacker.vision === 'darkvision') {
-      return { state: 'observed', flatCheckDC: 0 };
-    }
+  if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
       state: 'hidden',
       flatCheckDC: 11,
       reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
     };
   }
-
-  if (sqLight === 'dim') {
-    if (attacker.vision === 'normal') {
-      return {
-        state: 'concealed',
-        flatCheckDC: 5,
-        reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
-      };
-    }
-    return { state: 'observed', flatCheckDC: 0 };
+  if (hasCondition(target, 'Concealed')) {
+    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+  }
+  if (hasCondition(attacker, 'Dazzled')) {
+    return { state: 'concealed', flatCheckDC: 5, reason: 'Attacker is Dazzled (everything is concealed; DC 5 flat check)' };
+  }
+  if (sqLight === 'dim' && attacker.vision === 'normal') {
+    return {
+      state: 'concealed',
+      flatCheckDC: 5,
+      reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
+    };
   }
 
   return { state: 'observed', flatCheckDC: 0 };
@@ -267,22 +423,26 @@ export function getTargetVisibilityState(
 /**
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
  */
+function tinyHasReach(c: Combatant): boolean {
+  return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
+}
+
 export function isFlankedBy(
   target: Combatant,
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  // Tiny creatures (such as Familiars) do not provide melee flanking per PF2e RAW!
-  if (attacker.size === 'Tiny') return false;
+  // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
+  if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
   const allies = allCombatants.filter(
     (c) =>
       c.side === attacker.side &&
       c.id !== attacker.id &&
-      !c.defeated &&
-      c.size !== 'Tiny' &&
-      !hasCondition(c, 'Dying') &&
-      !hasCondition(c, 'Prone')
+      (c.size !== 'Tiny' || tinyHasReach(c)) &&
+      !cannotAct(c) &&
+      !hasCondition(c, 'Restrained') &&
+      c.weapons.some((w) => !w.isRanged)
   );
 
   const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
@@ -313,35 +473,73 @@ export function isFlankedBy(
   });
 }
 
+/** Creatures standing between attacker and target give lesser cover (+1). */
+function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[]): boolean {
+  const occupied = new Set(
+    all.filter((c) => !c.defeated && c.id !== attacker.id && c.id !== target.id).map((c) => tileKey(c.x, c.y))
+  );
+  if (occupied.size === 0) return false;
+  let x0 = attacker.x;
+  let y0 = attacker.y;
+  const dx = Math.abs(target.x - attacker.x);
+  const dy = Math.abs(target.y - attacker.y);
+  const sx = attacker.x < target.x ? 1 : -1;
+  const sy = attacker.y < target.y ? 1 : -1;
+  let err = dx - dy;
+  while (!(x0 === target.x && y0 === target.y)) {
+    const e2 = 2 * err;
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
+    if (x0 === target.x && y0 === target.y) break;
+    if (occupied.has(tileKey(x0, y0))) return true;
+  }
+  return false;
+}
+
+/** Is the target off-guard against this attacker? */
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+  offGuard: boolean;
+  flanked: boolean;
+} {
+  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  const offGuardCond = target.conditions.some(
+    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
+  );
+  const offGuard =
+    flanked ||
+    offGuardCond ||
+    hasCondition(target, 'Prone') ||
+    hasCondition(target, 'Grabbed') ||
+    hasCondition(target, 'Restrained') ||
+    hasCondition(target, 'Unconscious') ||
+    hasCondition(target, 'Paralyzed') ||
+    hasCondition(target, 'Climbing');
+  return { offGuard, flanked };
+}
+
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
   allCombatants: Combatant[],
-  tileMap: Map<string, GridTile>
+  tileMap: Map<string, GridTile>,
+  opts?: { ranged?: boolean; area?: boolean }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[] } {
   let ac = target.ac;
   const breakdown: string[] = [`Base ${target.ac}`];
 
-  const frightened = getConditionValue(target, 'Frightened');
-  const sickened = getConditionValue(target, 'Sickened');
-  const clumsy = getConditionValue(target, 'Clumsy');
-  const statusPen = Math.max(frightened, sickened);
+  const statusPen = statusPenalty(target, 'ac');
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
   }
-  if (clumsy > 0) {
-    ac -= clumsy;
-    breakdown.push(`-${clumsy} Clumsy`);
-  }
 
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
-  const isOffGuard =
-    flanked ||
-    hasCondition(target, 'Off-Guard') ||
-    hasCondition(target, 'Prone') ||
-    hasCondition(target, 'Grabbed') ||
-    hasCondition(target, 'Restrained');
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
 
   if (isOffGuard) {
     ac -= 2;
@@ -349,20 +547,28 @@ export function getEffectiveAC(
   }
 
   let circBonus = 0;
-  if (hasCondition(target, 'Shield Raised')) {
-    circBonus = Math.max(circBonus, target.shield?.acBonus ?? 1);
-  }
-  if (hasCondition(target, 'Taking Cover')) {
-    circBonus = Math.max(circBonus, 4);
+  const shield = target.shield;
+  if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
+    circBonus = Math.max(circBonus, shield.acBonus);
+  } else if (hasCondition(target, 'Shield Raised') && !shield) {
+    // Shield cantrip
+    circBonus = Math.max(circBonus, 1);
   }
 
+  // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
   if (attacker) {
     const los = checkLineAndCover(attacker.x, attacker.y, target.x, target.y, tileMap);
     coverBonus = los.coverBonus;
-    if (coverBonus > 0) {
-      circBonus = Math.max(circBonus, coverBonus);
-    }
+    if (coverBonus === 0 && creatureBetween(attacker, target, allCombatants)) coverBonus = 1;
+  }
+  if (hasCondition(target, 'Taking Cover')) {
+    if (coverBonus >= 2) coverBonus = 4;
+    else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
+    else coverBonus = Math.max(coverBonus, 2);
+  }
+  if (coverBonus > 0) {
+    circBonus = Math.max(circBonus, coverBonus);
   }
   if (circBonus > 0) {
     ac += circBonus;
@@ -372,11 +578,29 @@ export function getEffectiveAC(
   return { ac, isOffGuard, coverBonus, breakdown };
 }
 
+/** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
+export function getAreaCoverBonus(
+  target: Combatant,
+  ox: number,
+  oy: number,
+  tileMap: Map<string, GridTile>
+): number {
+  let cover = checkLineAndCover(ox, oy, target.x, target.y, tileMap).coverBonus;
+  if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
+  return cover;
+}
+
+export function isShieldBroken(shield: { currentHp: number; maxHp: number; brokenThreshold?: number }): boolean {
+  const bt = shield.brokenThreshold ?? Math.floor(shield.maxHp / 2);
+  return shield.currentHp <= bt;
+}
+
 export function getEffectiveAttackBonus(
   attacker: Combatant,
   weapon: WeaponAttack,
   target: Combatant | null,
-  overrideAttacksThisTurn?: number
+  overrideAttacksThisTurn?: number,
+  opts?: { ignoreCircumstancePenalties?: boolean }
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
@@ -390,37 +614,38 @@ export function getEffectiveAttackBonus(
     breakdown.push(`${mapPenalty} MAP${isFlurryTarget ? ' (Flurry)' : ''}`);
   }
 
-  const frightened = getConditionValue(attacker, 'Frightened');
-  const sickened = getConditionValue(attacker, 'Sickened');
-  const enfeebled = weapon.isRanged ? 0 : getConditionValue(attacker, 'Enfeebled');
-  const statusPen = Math.max(frightened, sickened, enfeebled);
+  const statusPen = statusPenalty(attacker, weapon.isRanged ? 'attack-ranged' : 'attack-melee');
   if (statusPen > 0) {
     bonus -= statusPen;
     breakdown.push(`-${statusPen} Status`);
   }
 
-  if (hasCondition(attacker, 'Prone')) {
-    bonus -= 2;
-    breakdown.push('-2 Prone');
+  if (!opts?.ignoreCircumstancePenalties) {
+    let circPen = 0;
+    if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
+    const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
+    if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
+      circPen = Math.max(circPen, 2);
+    }
+    if (circPen > 0) {
+      bonus -= circPen;
+      breakdown.push(`-${circPen} Circ`);
+    }
   }
 
-  if (hasCondition(attacker, 'Disarmed') && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
-    bonus -= 2;
-    breakdown.push('-2 Disarmed');
-  }
-
-  if (hasCondition(attacker, 'Blessed') || hasCondition(attacker, 'Courageous')) {
-    bonus += 1;
-    breakdown.push('+1 Status');
+  const sBonus = statusBonus(attacker, 'attack');
+  if (sBonus > 0) {
+    bonus += sBonus;
+    breakdown.push(`+${sBonus} Status`);
   }
 
   if (hasCondition(attacker, 'Aided')) {
-    const aidVal = Math.max(1, getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1);
+    const aidVal = getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1;
     bonus += aidVal;
-    breakdown.push(`+${aidVal} Aided`);
+    breakdown.push(`${aidVal >= 0 ? '+' : ''}${aidVal} Aided`);
   }
 
-  // Range increment penalty for ranged weapons
+  // Range increment penalty for ranged weapons (max 6 increments)
   if (weapon.isRanged && weapon.rangeIncrementFt && target) {
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
     const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
@@ -435,12 +660,7 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  let val = c.saves[save];
-  const pen = Math.max(getConditionValue(c, 'Frightened'), getConditionValue(c, 'Sickened'));
-  val -= pen;
-  if (save === 'reflex') val -= getConditionValue(c, 'Clumsy');
-  if (save === 'will' && c.hasBravery) val += 1;
-  return val;
+  return c.saves[save] - statusPenalty(c, save);
 }
 
 /**
@@ -465,18 +685,23 @@ export function computeReachableCells(
   if (
     hasCondition(actor, 'Immobilized') ||
     hasCondition(actor, 'Grabbed') ||
-    hasCondition(actor, 'Restrained')
+    hasCondition(actor, 'Restrained') ||
+    cannotAct(actor)
   ) {
     return new Map();
   }
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
+  // Encumbered: -10 ft Speed (minimum 5 ft).
+  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  // Blinded: all normal terrain is difficult terrain.
+  const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
-      : customSpeedFt ?? actor.speedFt;
+      : speed;
 
   const occupiedByEnemy = new Map<string, string>();
   const occupiedByAlly = new Set<string>();
@@ -539,8 +764,11 @@ export function computeReachableCells(
         if (tile?.terrain === 'greater_difficult') {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water') {
+        } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
           if (mode === 'step') continue;
+          moveCost += 5;
+        } else if (enemyIdAtNext && mode === 'tumble') {
+          // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
         }
 
@@ -724,6 +952,38 @@ export interface EncounterInitResult {
   extraLightSources: MapLightSource[];
 }
 
+/** Weapon/attack proficiency rank by class progression (remaster class tables). */
+export function attackProfRankFor(className: string, level: number): ProficiencyRank {
+  const c = (className || '').toLowerCase();
+  if (c.includes('fighter') || c.includes('gunslinger')) return level >= 13 ? 8 : level >= 5 ? 6 : 4;
+  const martial = ['barbarian', 'champion', 'monk', 'ranger', 'rogue', 'swashbuckler', 'investigator', 'thaumaturge',
+    'magus', 'inventor', 'guardian', 'exemplar', 'commander', 'summoner'];
+  if (martial.some((m) => c.includes(m))) return level >= 13 ? 6 : level >= 5 ? 4 : 2;
+  if (c.includes('alchemist')) return level >= 7 ? 4 : 2;
+  if (c.includes('kineticist')) return level >= 5 ? 4 : 2;
+  return level >= 11 ? 4 : 2;
+}
+
+/**
+ * Whether the class grants critical specialization effects at this level
+ * (Fighter Weapon Mastery, Ranger/Inventor Weapon Expertise, Weapon Tricks, Expert Strikes, Brutality, ...).
+ * Barbarian's Brutality only applies while raging; the strike code checks that.
+ */
+export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'className' | 'level' | 'subclass' | 'feats' | 'specials'>): boolean {
+  const c = (pc.className || '').toLowerCase();
+  const at5 = ['fighter', 'ranger', 'rogue', 'monk', 'swashbuckler', 'gunslinger', 'inventor', 'commander', 'thaumaturge', 'barbarian'];
+  if (at5.some((m) => c.includes(m)) && pc.level >= 5) return true;
+  if (c.includes('cleric') && /warpriest/i.test(pc.subclass ?? '') && pc.level >= 7) return true;
+  if (c.includes('bard') && pc.level >= 11) return true;
+  const names = [...(pc.feats ?? []).map((f) => f.name), ...(pc.specials ?? [])].join('|').toLowerCase();
+  return /blessed armament|critical specialization|initiate benefit \(weapon\)/.test(names);
+}
+
+function championCauseFrom(subclass?: string): string | undefined {
+  const s = (subclass ?? '').toLowerCase();
+  return ['justice', 'liberation', 'redemption', 'grandeur', 'obedience', 'desecration', 'iniquity'].find((k) => s.includes(k));
+}
+
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
@@ -762,7 +1022,7 @@ export function initializeEncounterWithExploration(
 
   // Find best expert ally for Follow the Expert (prefers Avoid Notice Stealth expert, else highest Perception)
   const avoidNoticeExpert = [...party]
-    .filter((p) => p.explorationActivity === 'Avoid Notice')
+    .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
   // Track PCs needing post-enemy-spawn exploration triggers (Avoid Notice vs Perception DC, Investigate, Search, Detect Magic)
@@ -776,7 +1036,7 @@ export function initializeEncounterWithExploration(
     };
 
     const activity = pc.explorationActivity;
-    const conditions: ConditionInstance[] = [];
+    const conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
     if (startBlessed) {
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
@@ -798,9 +1058,10 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert using Stealth: add level if untrained +2 circ bonus (or +1/+2 based on expert rank)
-        const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 2;
-        const followCirc = expertRank >= 4 ? 2 : 1;
+        // Follow the Expert (RAW): the leader must be at least expert. An untrained follower adds their level,
+        // and the follower gets a circumstance bonus of +2 (expert), +3 (master) or +4 (legendary).
+        const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
+        const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
         const ownStealth = pc.skills?.stealth;
         const effectiveStealth =
           ownStealth && ownStealth.profRank > 0
@@ -819,12 +1080,12 @@ export function initializeEncounterWithExploration(
           detail: `${pc.name} shadows ${avoidNoticeExpert.name}’s lead, rolling Stealth (${rolledInitTotal}, +${totalCirc} circ) for Initiative.`,
         });
       } else {
-        const totalCirc = Math.max(initCircBonus, 2);
-        rolledInitTotal = rollD20() + pc.perception + totalCirc;
+        // No ally is an expert in Stealth using Avoid Notice: Follow the Expert grants nothing.
+        rolledInitTotal = rollD20() + pc.perception + initCircBonus;
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Follow the Expert (+2 Circ Initiative)',
-          detail: `${pc.name} follows the squad’s lead carefully (+${totalCirc} circumstance bonus to Initiative).`,
+          summary: 'Exploration · Follow the Expert (no expert to follow)',
+          detail: `${pc.name} had no expert ally using Avoid Notice to follow, so it grants no bonus.`,
         });
       }
     } else {
@@ -834,18 +1095,17 @@ export function initializeEncounterWithExploration(
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
     if (activity === 'Defend') {
       if (pc.shield) {
-        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
+        conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
           summary: `Exploration · Defend (${pc.shield.name} Raised)`,
           detail: `${pc.name} enters combat with ${pc.shield.name} already raised (+${pc.shield.acBonus} circ AC; Shield Block ready).`,
         });
       } else {
-        conditions.push({ name: 'Taking Cover', durationRounds: 1 });
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Defend (Braced Defensive Stance)',
-          detail: `${pc.name} enters combat braced defensively behind cover (+4 circ AC until first move).`,
+          summary: 'Exploration · Defend (no shield)',
+          detail: `${pc.name} has no shield to hold raised, so Defend has no effect.`,
         });
       }
     }
@@ -857,28 +1117,15 @@ export function initializeEncounterWithExploration(
         ...pc.focusSpells,
       ];
       const hasSpell = (key: string) =>
-        allKnownSpells.some((s) => s.name.toLowerCase().includes(key));
+        allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
-      if (hasSpell('courageous anthem') || hasSpell('inspire courage')) {
-        repeatSpellPartyBuffs.push({ name: 'Courageous', casterName: pc.name });
+      // RAW: you repeatedly cast one cantrip. Only cantrips whose effect is still running when combat starts matter.
+      if (hasSpell('shield')) {
+        conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Repeat a Spell (Courageous Anthem)',
-          detail: `${pc.name} sustains Courageous Anthem entering battle — all allies start Round 1 with +1 status to attacks & damage.`,
-        });
-      } else if (hasSpell('shield')) {
-        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
-        explorationLogs.push({
-          actorName: pc.name,
-          summary: 'Exploration · Repeat a Spell (Shield Ward)',
-          detail: `${pc.name} continuously weaves the Shield cantrip (+1 circumstance AC at combat start).`,
-        });
-      } else if (hasSpell('bless') || hasSpell('guidance')) {
-        repeatSpellPartyBuffs.push({ name: 'Blessed', casterName: pc.name });
-        explorationLogs.push({
-          actorName: pc.name,
-          summary: 'Exploration · Repeat a Spell (Blessing Ward)',
-          detail: `${pc.name} enters combat chanting a divine ward — allies begin Round 1 Blessed (+1 status to attacks).`,
+          summary: 'Exploration · Repeat a Spell (Shield)',
+          detail: `${pc.name} keeps casting Shield, so it is up when combat starts (+1 circumstance AC until their first turn).`,
         });
       } else if (hasSpell('light')) {
         extraLightSources.push({
@@ -892,15 +1139,14 @@ export function initializeEncounterWithExploration(
         });
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Repeat a Spell (Light Orb Active)',
+          summary: 'Exploration · Repeat a Spell (Light)',
           detail: `${pc.name} maintains an active Light cantrip (20-ft bright / 40-ft dim illumination).`,
         });
       } else {
-        conditions.push({ name: 'Shield Raised', durationRounds: 1 });
         explorationLogs.push({
           actorName: pc.name,
-          summary: 'Exploration · Repeat a Spell (Arcane Ward)',
-          detail: `${pc.name} sustains a minor protective cantrip entering combat (+1 circ AC).`,
+          summary: 'Exploration · Repeat a Spell',
+          detail: `${pc.name} was repeating a cantrip with no lasting effect, so nothing carries into combat.`,
         });
       }
     }
@@ -949,8 +1195,20 @@ export function initializeEncounterWithExploration(
       hasGangUp: pc.hasGangUp,
       hasCatFall: pc.hasCatFall,
       hasBravery: pc.hasBravery,
-      battleMedicineUsedOn: [],
+      battleMedicineUsedOn: party
+        .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
+        .map((patient) => `comb-pc-${patient.id}`),
       demoralizedTargetIds: [],
+      skillRanks: Object.fromEntries(
+        Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])
+      ) as Partial<Record<SkillKey, ProficiencyRank>>,
+      attackProfRank: attackProfRankFor(pc.className, pc.level),
+      hasCritSpecialization: hasCritSpecializationFor(pc),
+      classDC: pc.classDC,
+      conMod: pc.attributes?.con ?? 0,
+      className: pc.className,
+      languages: pc.languages,
+      championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
       sneakAttackDie: pc.sneakAttackDie,
       rangerEdge: pc.rangerEdge,
@@ -959,7 +1217,7 @@ export function initializeEncounterWithExploration(
       reactionAvailable: true,
       attacksThisTurn: 0,
       conditions,
-      heroPoints: Math.max(1, pc.heroPoints),
+      heroPoints: Math.max(0, Math.min(3, pc.heroPoints ?? 0)),
       tokenColor: pc.portraitColor,
       portraitUrl:
         (pc.portraitUrl && !isLegacyCodeArtUrl(pc.portraitUrl) ? pc.portraitUrl : undefined) ??
@@ -988,12 +1246,20 @@ export function initializeEncounterWithExploration(
           maxHp: isEidolon ? pc.maxHp : comp.maxHp,
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
-          ac: comp.ac,
+          // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
+          ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
           speedFt: comp.speedFt,
-          perception: comp.perception,
+          perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
-          saves: { ...comp.saves },
-          skills: { ...comp.skills },
+          saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
+          skills:
+            comp.kind === 'familiar'
+              ? {
+                  ...comp.skills,
+                  acrobatics: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
+                  stealth: pc.level + (pc.attributes?.[pc.keyAbility] ?? 3),
+                }
+              : { ...comp.skills },
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
           hasReactiveStrike: false,
           hasShieldBlock: false,
@@ -1083,7 +1349,8 @@ export function initializeEncounterWithExploration(
       ac: enemy.ac,
       speedFt: enemy.speedFt,
       perception: enemy.perception,
-      initiative: rollD20() + enemy.perception,
+      // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
+      initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
@@ -1129,27 +1396,44 @@ export function initializeEncounterWithExploration(
     14
   );
 
-  // 1. Avoid Notice (and Follow the Expert Stealth): compare Stealth initiative vs Enemy Perception DC!
+  // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
+  if (encounter.isAmbush) {
+    const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
+    combatants = combatants.map((c) => {
+      if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
+      const unaware = pcs.filter((p) => c.initiative >= 10 + p.perception);
+      if (unaware.length === 0) return c;
+      return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
+    });
+  }
+
+  // 1. Avoid Notice (and Follow the Expert): compare the Stealth initiative to each enemy's Perception DC.
+  // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
   for (const entry of avoidNoticeRolls) {
-    if (entry.stealthTotal >= highestEnemyPerceptionDc) {
+    const unaware = spawnedEnemies.filter((e) => entry.stealthTotal >= 10 + e.perception);
+    if (unaware.length > 0) {
       combatants = combatants.map((c) =>
         c.id === entry.combatantId
-          ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden', durationRounds: 2 }) }
+          ? {
+              ...c,
+              conditions: [
+                ...c.conditions,
+                ...unaware.map((e) => ({ name: 'Undetected' as ConditionName, vsId: e.id })),
+              ],
+            }
           : c
       );
-      explorationLogs.push({
-        actorName: entry.pcName,
-        summary: 'Exploration · Avoid Notice (Starts Hidden!)',
-        detail: `${entry.pcName} rolled Stealth ${entry.stealthTotal} vs Perception DC ${highestEnemyPerceptionDc} — starts Round 1 Hidden (foes are Off-Guard to first Strike; DC 11 flat check to target).`,
-      });
-    } else {
-      explorationLogs.push({
-        actorName: entry.pcName,
-        summary: 'Exploration · Avoid Notice (Spotted)',
-        detail: `${entry.pcName} used Stealth for Initiative (${entry.stealthTotal}), but alert foes spotted them before Round 1.`,
-      });
     }
+    explorationLogs.push({
+      actorName: entry.pcName,
+      summary: unaware.length > 0 ? `Exploration · Avoid Notice (undetected by ${unaware.length})` : 'Exploration · Avoid Notice (Spotted)',
+      detail:
+        unaware.length > 0
+          ? `${entry.pcName} rolled Stealth ${entry.stealthTotal}: undetected by ${unaware.map((e) => e.name).join(', ')} until they act.`
+          : `${entry.pcName} rolled Stealth ${entry.stealthTotal}, which didn't beat any foe's Perception DC.`,
+    });
   }
+  void highestEnemyPerceptionDc;
 
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
@@ -1180,11 +1464,12 @@ export function initializeEncounterWithExploration(
   // 3. Search: Reveal Hidden enemies & warn of battlefield hazards!
   const hazardTiles = encounter.terrainTiles.filter((t) => t.terrain === 'hazard');
   for (const pc of party.filter((p) => p.explorationActivity === 'Search')) {
-    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && hasCondition(c, 'Hidden'));
+    const isUnseen = (c: Combatant) => hasCondition(c, 'Hidden') || hasCondition(c, 'Undetected');
+    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && isUnseen(c));
     if (hiddenEnemies.length > 0) {
       combatants = combatants.map((c) =>
-        c.side === 'enemy' && hasCondition(c, 'Hidden')
-          ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') }
+        c.side === 'enemy' && isUnseen(c)
+          ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') }
           : c
       );
       explorationLogs.push({

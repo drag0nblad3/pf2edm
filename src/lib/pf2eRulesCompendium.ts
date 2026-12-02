@@ -367,5 +367,6 @@ export function spellFromCompendium(
     description,
     sourceBook: hit.src,
     ruleStatus: 'resolved',
+    traits,
   };
 }
