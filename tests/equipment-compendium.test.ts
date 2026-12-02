@@ -245,3 +245,25 @@ if(wandRec){
  assert.equal(overcharge.item.itemCondition,'broken');
  assert.equal(recordWandCast({...caster,daily:cast.daily},wand,true,9)?.item.itemCondition,'destroyed');
 }
+
+import {recordManualActivation} from '../src/lib/magicEquipment';
+if(cloak){
+ const item={id:'activation-cloak',name:cloak.n,compendiumId:cloak.id,quantity:1,location:'carried' as const};
+ const invested=changeInvestment(mundane,item,true)!;
+ const active={...mundane,daily:invested};
+ const used=recordManualActivation(active,item,'Invisibility',1)!;
+ assert.equal(used.itemUses?.[item.id].activations?.invisibility,1);
+ assert.equal(recordManualActivation({...active,daily:used},item,'Invisibility',2),undefined);
+}
+if(wandRec){
+ const wand={id:'repair-wand',name:wandRec.n,compendiumId:wandRec.id,quantity:1,location:'carried' as const,wandSpell:'Heal',itemCondition:'broken' as const};
+ const owner={...inventoryPc,inventory:[wand],daily:{itemUses:{[wand.id]:{wandCasts:2,overcharged:true}}},spellcasters:[{tradition:'divine',castingType:'prepared'}]} as CharacterSheet;
+ const repair=performInventoryAction({...invCamp,roster:[owner]},{type:'confirmWandRepair',pcId:owner.id,itemId:wand.id});
+ assert.ok(repair.ok);
+ if(repair.ok){
+  const restored=repair.campaign.roster[0];
+  assert.equal(restored.inventory?.[0].itemCondition,undefined);
+  assert.equal(restored.daily?.itemUses?.[wand.id].overcharged,true);
+  assert.equal(recordWandCast(restored,restored.inventory![0],true)?.item.itemCondition,'destroyed');
+ }
+}

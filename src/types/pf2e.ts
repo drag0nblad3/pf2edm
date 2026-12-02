@@ -174,6 +174,7 @@ export interface SpellcasterProfile {
 /** Resources set at daily preparations that aren't spell slots. */
 export interface ItemMagicUse {
   activations?: Record<string,number>;
+  activationLimits?: Record<string,number>;
   wandCasts?: number;
   overcharged?: boolean;
 }

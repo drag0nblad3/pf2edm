@@ -66,8 +66,9 @@ export function recordManualActivation(pc:CharacterSheet,item:InventoryItem,key:
  if(!usableMagicItem(item)||!magicRecord(item)?.t.includes('magical')||magicRecord(item)?.t.includes('wand')||!key.trim()||key.length>100||!Number.isSafeInteger(limit)||limit<1||limit>10)return;
  if(investedTrait(item)&&!activeInvestment(pc.daily,item.id))return;
  const use=itemMagicUse(pc.daily,item),label=key.trim().toLowerCase(),count=use.activations?.[label]??0;
- if(count>=limit)return;
- return setMagicUse(pc.daily,item,{...use,activations:{...use.activations,[label]:count+1}});
+ const confirmedLimit=use.activationLimits?.[label]??limit;
+ if(limit!==confirmedLimit||count>=confirmedLimit)return;
+ return setMagicUse(pc.daily,item,{...use,activations:{...use.activations,[label]:count+1},activationLimits:{...use.activationLimits,[label]:confirmedLimit}});
 }
 export function resetMagicDay(d:DailyResources):DailyResources{
  return {...d,investment:{spent:0,activeIds:[]},itemUses:{}};

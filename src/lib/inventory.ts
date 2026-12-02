@@ -93,7 +93,7 @@ export function inventoryBulk(pc:CharacterSheet){
    if(record?.type==='backpack'||record?.t.includes('extradimensional'))unresolved.push(name+' (special container allowances not applied)');
  };
  const items=p.inventory??[];
- for(const item of items)if(item.location==='carried'){
+ for(const item of items)if(item.location==='carried'&&item.itemCondition!=='destroyed'){
    if(isOrdinaryBackpack(item)){
      // A worn backpack is negligible Bulk; held/stowed backpack is light.
      tenths+=item.wornContainer?0:1;
@@ -127,6 +127,8 @@ export type InventoryAction=
  | {type:'bindWand';pcId:string;itemId:string;spell:string}
  | {type:'wandCast';pcId:string;itemId:string;overcharge:boolean;flatRoll?:number}
  | {type:'manualActivation';pcId:string;itemId:string;key:string;limit:number}
+ | {type:'confirmWandRepair';pcId:string;itemId:string}
+ | {type:'discardDestroyed';pcId:string;itemId:string}
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
  | {type:'startingGrip';pcId:string;grip:import('../types/pf2e').EquipmentGrip|null}
@@ -201,7 +203,13 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else{
    const item=items.find(i=>i.id===action.itemId);
    if(!item)return bad('Item not found.');
-   if(action.type==='invest'){
+   if(action.type==='discardDestroyed'){
+     if(item.itemCondition!=='destroyed')return bad('Only destroyed items may be discarded here.');
+     replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));message='Destroyed item discarded; no resale value.';
+   }else if(action.type==='confirmWandRepair'){
+     if(item.itemCondition!=='broken'||!wandRank(item))return bad('Only a broken generic wand can be restored through this record.');
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,itemCondition:undefined}:i)));message='Repair recorded after GM adjudication; daily casts and overcharge history unchanged.';
+   }else if(action.type==='invest'){
      const next=changeInvestment(pc,item,action.invest);if(!next)return bad('Item cannot be invested or daily investment limit reached.');
      replace({...pc,daily:next});message=action.invest?'Investment recorded; review item effects manually.':'Investment removed; daily slot remains spent.';
    }else if(action.type==='bindWand'){
@@ -237,7 +245,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(pc.ac!==10+contribution.ac)return bad('Existing AC does not match the selected armor and rank; review manually rather than overwriting bonuses.');
      replace(withItems({...pc,equippedArmor:{item:{...item,review:false},proficiencyRank:action.rank}},items.filter(i=>i.id!==item.id)));message='Linked current armor; existing AC unchanged.';
    }else if(action.type==='equipWeapon'||action.type==='equipShield'||action.type==='equipArmor'){
-     if(item.review||item.location!=='carried'||item.quantity!==1)return bad('Equip a reviewed, carried single item. Split stacks before equipping.');
+     if(item.review||item.itemCondition||item.location!=='carried'||item.quantity!==1)return bad('Equip a reviewed, carried single item. Split stacks before equipping.');
      const remainder=items.filter(i=>i.id!==item.id);
      if(action.type==='equipWeapon'){
        const weapon=buildOwnedWeapon(pc,item,action.rank);

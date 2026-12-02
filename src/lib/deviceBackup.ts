@@ -17,6 +17,15 @@ export function validateBackupCampaign(c: unknown): CampaignState {
     if (!record(pc) || !validId(pc.id) || ids.has(pc.id) || typeof pc.name !== 'string' || typeof pc.level !== 'number' || !record(pc.attributes) || !record(pc.skills) || !record(pc.saves)) fail('Invalid or duplicate character');
     ids.add(pc.id);
     for (const field of ['weapons','feats','spellcasters','focusSpells','consumables','equipment','sessionsPlayed','specials']) if (!Array.isArray(pc[field])) fail('Missing character '+field);
+    if(pc.inventory!==undefined){
+      if(!Array.isArray(pc.inventory))fail('Invalid character inventory');
+      const itemIds=new Set<string>();
+      for(const item of pc.inventory){
+        if(!record(item)||typeof item.id!=='string'||!item.id||itemIds.has(item.id)||typeof item.name!=='string'||typeof item.quantity!=='number'||!Number.isSafeInteger(item.quantity)||item.quantity<1||!['carried','stored'].includes(String(item.location)))fail('Invalid or duplicate inventory item');
+        itemIds.add(item.id);
+      }
+      for(const item of pc.inventory){if(record(item)&&item.containerId!==undefined&&(typeof item.containerId!=='string'||item.containerId===item.id||!itemIds.has(item.containerId)))fail('Invalid inventory container reference');}
+    }
     for (const sc of pc.spellcasters as unknown[]) if (!record(sc) || !Array.isArray(sc.spells) || !record(sc.slotsMax) || !record(sc.slotsUsed)) fail('Invalid caster');
   }
   for (const id of c.activePartyIds as unknown[]) if (typeof id !== 'string' || !ids.has(id)) fail('Active party refers to unknown character');

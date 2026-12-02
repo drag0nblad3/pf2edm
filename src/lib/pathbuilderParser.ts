@@ -1127,7 +1127,7 @@ export function sliceCharacterFromBlueprint(
     sessionsPlayed: existing.sessionsPlayed,
     xp: existing.xp,
     heroPoints: existing.heroPoints,
-    consumables: existing.consumables.length > 0 ? existing.consumables : rebuilt.consumables,
+    consumables: existing.consumables,
     companions: mergedCompanions,
     downtimeCompletedSession: existing.downtimeCompletedSession,
     pendingLevelUp: existing.pendingLevelUp,
