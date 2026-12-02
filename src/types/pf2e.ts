@@ -504,6 +504,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicit difficult-terrain category for Terrain Stalker. */
+  stalkerTerrain?: 'rubble' | 'snow' | 'underbrush';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
