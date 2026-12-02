@@ -252,7 +252,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(item.review||item.location!=='carried'||inventoryRecord(item)?.type==='backpack'||inventoryRecord(item)?.t.includes('extradimensional'))return bad('Only reviewed carried non-container items may be packed.');
      const parent=items.find(i=>i.id===action.containerId);
      if(action.containerId&&(!parent||parent.id===item.id||parent.location!=='carried'||!isOrdinaryBackpack(parent)||parent.containerId))return bad('Select an ordinary carried backpack.');
-     const packed=items.map(i=>i.id===item.id?{...i,containerId:action.containerId??undefined}:i);
+     const packed=items.map(i=>i.id===item.id?{...i,containerId:action.containerId??undefined,wornToolkit:false}:i);
      if(parent){const load=containerLoad(packed,parent.id);if(load===undefined||load>40)return bad('Backpack exceeds 4 Bulk or contents are unresolved.');}
      replace(withItems(pc,packed));message=parent?'Packed '+item.name+' into '+parent.name+'.':'Unpacked '+item.name+'.';
    }else if(item.containerId&&action.type!=='split')return bad('Unpack the item first.');
@@ -261,7 +261,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(item.review||item.wandSpell||item.itemCondition||!Number.isSafeInteger(action.quantity)||action.quantity<1||action.quantity>=item.quantity||!action.newId||exists(action.newId))return bad('Invalid stack split.');
      const splitValue=item.gpValue===undefined?undefined:money(item.gpValue*action.quantity/item.quantity);
      const remainingValue=item.gpValue===undefined||splitValue===undefined?undefined:money(item.gpValue-splitValue);
-     replace(withItems(pc,[...items.map(i=>i.id===item.id?{...i,quantity:i.quantity-action.quantity,gpValue:remainingValue}:i),{...item,id:action.newId,quantity:action.quantity,gpValue:splitValue}]));message='Split '+action.quantity+' × '+item.name+'.';
+     replace(withItems(pc,[...items.map(i=>i.id===item.id?{...i,quantity:i.quantity-action.quantity,gpValue:remainingValue}:i),{...item,id:action.newId,quantity:action.quantity,gpValue:splitValue,wornToolkit:false}]));message='Split '+action.quantity+' × '+item.name+'.';
    }else if(action.type==='adoptArmor'){
      if(!item.review||pc.equippedArmor||!armorStats(item)||item.quantity!==1||!validRank(action.rank)||pc.armorPotency||pc.armorResilient)return bad('Select the currently worn mundane legacy armor and its actual proficiency; existing rune ownership must be reviewed first.');
      const contribution=armorContribution(pc,item,action.rank)!;
@@ -297,7 +297,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(!target||target.id===pc.id)return bad('Choose another character.');
      const use=itemMagicUse(pc.daily,item);
      replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));
-     replace(withItems({...target,daily:setMagicUse(target.daily,item,use)},[...(target.inventory??[]),{...item,location:'carried',wornContainer:false,storedMagicUse:undefined}]));
+     replace(withItems({...target,daily:setMagicUse(target.daily,item,use)},[...(target.inventory??[]),{...item,location:'carried',wornContainer:false,wornToolkit:false,storedMagicUse:undefined}]));
      message='Transferred '+item.name+' to '+target.name+'.';
    }else{
      if(item.itemCondition)return bad('Broken or destroyed equipment must be adjudicated before sale.');
@@ -306,7 +306,7 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      if(value===undefined||!Number.isFinite(value)||value<0)return bad('Unknown market value; review before depositing.');
      const vaultId='inventory:'+item.id;
      if(vault.some(v=>v.id===vaultId&&!v.sold))return bad('Item already in vault.');
-     const entry:CampaignVaultItem={id:vaultId,name:label(item),gpValue:value,description:item.description??record?.d??'',originSession:item.originSession??campaign.completedSessions.length,inventoryItem:{...item,wornContainer:false,storedMagicUse:itemMagicUse(pc.daily,item)}};
+     const entry:CampaignVaultItem={id:vaultId,name:label(item),gpValue:value,description:item.description??record?.d??'',originSession:item.originSession??campaign.completedSessions.length,inventoryItem:{...item,wornContainer:false,wornToolkit:false,storedMagicUse:itemMagicUse(pc.daily,item)}};
      vault=[...vault.filter(v=>v.id!==vaultId),entry];
      replace(withItems({...pc,daily:withoutMagicUse(pc.daily,item.id)},items.filter(i=>i.id!==item.id)));
      message='Deposited '+item.name+' in the party vault.';
