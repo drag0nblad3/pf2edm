@@ -1,4 +1,4 @@
-import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json, ActionInstance } from './contracts';
+import type { ActionAvailability, ActionDefinition, ActionRequest, EventResolution, RandomSource, ResolutionOutput, RuleContext, RuleCost, RuleEvent, RuleException, RuleIssue, RuleModifier, RuleTrace, StateChange, RuleContributions, RuleRequirement, ReactionDecision, Json, ActionInstance, ContinuationPhase, RuleRollScope } from './contracts';
 import { matchesPredicate } from './predicates';
 import { resolveException } from './exceptions';
 import { RuleRegistry } from './ruleRegistry';
@@ -33,6 +33,13 @@ export interface ResolverPorts<S> {
   resumeStart?(state: Readonly<S>, action: PreparedAction, continuation: Json,
     decision: ReactionDecision, random: RandomSource): EventResolution;
   resolve(state: Readonly<S>, action: PreparedAction, random: RandomSource): ResolutionOutput;
+  /** Optional phased effect runner. When present it is the sole effect executor. */
+  resolvePhased?(state: Readonly<S>, action: PreparedAction, random: RandomSource): EventResolution;
+  resumeResolution?(state: Readonly<S>, action: PreparedAction, continuation: Json,
+    decision: ReactionDecision, random: RandomSource): EventResolution;
+  /** Derive roll-specific facts/options from current state, not a previous roll's context. */
+  contextForRoll?(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest,
+    scope: RuleRollScope): RuleContext;
 }
 
 export type ExecutionResult<S> =
@@ -46,10 +53,11 @@ const issue = (code: string, ruleId: string, message: string): RuleIssue => ({ c
 export class ActionResolver<S> {
   constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>) {}
 
-  private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution') {
-    const supplied = this.ports.context(state, definition, request);
+  private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution', scope?: RuleRollScope) {
+    if (scope && !this.ports.contextForRoll) throw new Error('Roll-scoped context provider unavailable');
+    const supplied = scope ? this.ports.contextForRoll!(state, definition, request, scope) : this.ports.context(state, definition, request);
     const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
-      actorId: request.actorId, targetIds: [...request.targetIds], instance: this.rootInstance(request) };
+      actorId: request.actorId, targetIds: [...request.targetIds], instance: this.rootInstance(request), roll: scope };
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
     const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
     const issues = [...(active.issues ?? []), ...elements.issues];
@@ -65,6 +73,17 @@ export class ActionResolver<S> {
       }
     }
     return { context, issues, modifiers, exceptions, requirements };
+  }
+
+  /** Collect freshly scoped modifiers and exceptions for one trusted mechanical occurrence.
+   * C still owns numerical stacking and selector/predicate applicability.
+   * This is not an action execution or permission to invent an additional roll.
+   */
+  collectForRoll(state: Readonly<S>, request: ActionRequest, scope: RuleRollScope) {
+    if (!scope.id || !scope.subjectId || !scope.selector) throw new Error('Incomplete roll scope');
+    const definition = this.registry.action(request.actionId);
+    if (!definition) throw new Error('Unknown action: ' + request.actionId);
+    return this.collect(structuredClone(state), definition, structuredClone(request), 'resolution', structuredClone(scope));
   }
 
   private prepare(state: Readonly<S>, request: ActionRequest): Preparation {
@@ -191,11 +210,14 @@ export class ActionResolver<S> {
       if (checkRevision(snapshot, expectedRevision).length) return reject('stale-revision', 'State changed; use the current window');
       if (pending.windowId !== decision.windowId) return reject('stale-window', 'Response belongs to a different window');
       if (decision.choiceId !== null && !pending.choices.some(c => c.id === decision.choiceId)) return reject('invalid-choice', 'Choice was not offered by this window');
-      if (!this.ports.resumeStart) return reject('resume-unsupported', 'Event continuation handler unavailable');
+      const phase = pending.phase ?? 'start';
+      if (phase !== 'start' && phase !== 'resolution') return reject('invalid-phase', 'Unknown continuation phase');
+      const resume = phase === 'start' ? this.ports.resumeStart : this.ports.resumeResolution;
+      if (!resume) return reject('resume-unsupported', 'Event continuation handler unavailable for ' + phase);
       const work = structuredClone(pending), response = structuredClone(decision);
       const tape = new RecordedRandom(random, work.random);
-      const window = this.ports.resumeStart(work.workingState, work.action, work.continuation, response, tape);
-      return this.advance(snapshot, work.request, work.action, work.workingState, work, [...work.decisions, response], tape, window);
+      const window = resume.call(this.ports, work.workingState, work.action, work.continuation, response, tape);
+      return this.advance(snapshot, work.request, work.action, work.workingState, work, [...work.decisions, response], tape, window, phase);
     } catch (error) {
       return reject('transaction-failed', String(error));
     }
@@ -211,7 +233,7 @@ export class ActionResolver<S> {
   }
 
   private advance(snapshot: RuleSnapshot<S>, input: ActionRequest, action: PreparedAction, state: S,
-    output: ResolutionOutput, decisions: readonly ReactionDecision[], tape: RecordedRandom, window: EventResolution): ExecutionResult<S> {
+    output: ResolutionOutput, decisions: readonly ReactionDecision[], tape: RecordedRandom, window: EventResolution, phase: ContinuationPhase = 'start'): ExecutionResult<S> {
     const trace = [...output.trace], changes = [...output.changes], events = [...output.events];
     const seen = new Set(changes.map(c => c.id));
     const apply = (planned: readonly StateChange[]) => {
@@ -219,26 +241,30 @@ export class ActionResolver<S> {
       changes.push(...planned);
     };
     const reject = (issues: readonly RuleIssue[]): ExecutionResult<S> => ({ status: 'rejected', snapshot, issues, trace });
-    if (window.status === 'pending' && (!this.ports.resumeStart || !window.windowId)) {
+    if (window.status === 'pending' && (!(phase === 'start' ? this.ports.resumeStart : this.ports.resumeResolution) || !window.windowId)) {
       return reject([issue('pending-window-unsupported', input.actionId, 'Resumable window requires a handler and stable window ID')]);
     }
     apply(window.changes ?? []); events.push(...(window.events ?? [])); trace.push(...(window.trace ?? []));
     if (window.status === 'pending') {
       const pending: PendingTransaction<S> = {
         request: input, action, workingState: state, changes, events, trace,
-        windowId: window.windowId!, choices: window.choices, continuation: window.continuation,
+        windowId: window.windowId!, phase, choices: window.choices, continuation: window.continuation,
         random: tape.checkpoint(), decisions,
       };
       const next = publishPending(snapshot, pending);
       return { status: 'pending', snapshot: next, pending: structuredClone(next.pending!), replayed: false };
     }
     const status = window.status === 'disrupted' ? 'disrupted' : 'completed';
-    if (status === 'completed') {
+    if (status === 'completed' && phase === 'start') {
       const updated = this.collect(state, action.definition, input, 'resolution');
       if (updated.issues.length) return reject(updated.issues);
       // Recompute roll contributions, not paid declaration costs.
       const currentAction: PreparedAction = { ...action, context: updated.context,
         modifiers: updated.modifiers, exceptions: updated.exceptions };
+      if (this.ports.resolvePhased) {
+        const result = this.ports.resolvePhased(state, currentAction, tape);
+        return this.advance(snapshot, input, currentAction, state, { changes, events, trace }, decisions, tape, result, 'resolution');
+      }
       const result = this.ports.resolve(state, currentAction, tape);
       apply(result.changes); events.push(...result.events); trace.push(...result.trace);
     }
