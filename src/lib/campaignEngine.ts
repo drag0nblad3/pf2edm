@@ -19,6 +19,7 @@ import {
 import { STARSTONE_ECHOES_ROADMAP, WORLD_FLAG_CATALOG } from '../data/campaignFramework';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { settleConsumableUses } from './consumableLedger';
+import { ensureInventory } from './inventory';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { rescaleCompanionToLevel } from './pf2eCompanions';
@@ -77,7 +78,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     }));
 
     const basePc: CharacterSheet = {
-      ...pc,
+      ...ensureInventory(pc),
       portraitUrl: resolvedPortrait,
       companions: migratedCompanions,
       spellcasters: migratedSpellcasters ?? pc.spellcasters,

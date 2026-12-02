@@ -75,6 +75,10 @@ import {
   useInspect,
 } from './InspectOverlay';
 
+import { CharacterInventoryPanel } from './CharacterInventoryPanel';
+import type { InventoryAction } from '../lib/inventory';
+import type { CampaignVaultItem } from '../types/pf2e';
+
 interface RosterManagerProps {
   roster: CharacterSheet[];
   activePartyIds: string[];
@@ -85,6 +89,9 @@ interface RosterManagerProps {
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
   onAddCharacter: (char: CharacterSheet) => void;
+  onInventoryAction?: (action: InventoryAction) => string;
+  treasuryGp?: number;
+  vaultItems?: CampaignVaultItem[];
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
   onTogglePartyMember: (id: string) => void;
@@ -139,6 +146,9 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   defaultShowImport = false,
   onCloseDefaultImport,
   onAddCharacter,
+  onInventoryAction,
+  treasuryGp = 0,
+  vaultItems = [],
   onUpdateCharacter,
   onDeleteCharacter,
   onTogglePartyMember,
@@ -146,7 +156,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   choiceLog = [],
 }) => {
   const [selectedId, setSelectedId] = useState<string>(roster[0]?.id ?? '');
-  const [sheetTab, setSheetTab] = useState<'overview' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
+  const [sheetTab, setSheetTab] = useState<'overview' | 'inventory' | 'companions' | 'spells' | 'feats' | 'bio'>('overview');
   // Sheet list filters (spells & feats tabs)
   const [sheetSearch, setSheetSearch] = useState('');
   const [sheetRankFilter, setSheetRankFilter] = useState<number[]>([]);
@@ -1355,6 +1365,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             <div className="flex items-center gap-1 border-b border-white/10 overflow-x-auto">
               {[
                 { id: 'overview', label: 'Combat & Skills' },
+                { id: 'inventory', label: 'Inventory' },
                 { id: 'companions', label: `Companions (${selected.companions?.length ?? 0})` },
                 { id: 'spells', label: `All Spells (${allSpells.length})` },
                 { id: 'feats', label: `All Feats (${selected.feats.length})` },
@@ -1504,6 +1515,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 </div>
               </div>
             )}
+
+            {sheetTab==='inventory' && onInventoryAction && <CharacterInventoryPanel key={selected.id} character={selected} roster={roster} vault={vaultItems} treasury={treasuryGp} onAction={onInventoryAction}/>}
 
             {/* Tab 1B: Companions, Eidolons & Familiars */}
             {sheetTab === 'companions' && (

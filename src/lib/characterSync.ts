@@ -68,6 +68,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     equipment: old.equipment,
+    inventory: old.inventory,
     consumables: old.consumables,
     // Preserve the campaign's gear and rune tiers. Blueprint numbers contain planned
     // item bonuses; remove those before applying the owned ones.

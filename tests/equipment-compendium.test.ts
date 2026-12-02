@@ -113,3 +113,36 @@ assert.equal(importedShield('Wooden Shield')?.hardness,3);
 assert.equal(importedShield('Wooden Shield')?.maxHp,12);
 assert.equal(importedShield('Steel Shield')?.maxHp,20);
 assert.equal(importedShield('Unknown Shield'),undefined);
+
+import { ensureInventory, performInventoryAction, inventoryBulk } from '../src/lib/inventory';
+const inventoryPc=ensureInventory({...mundane,equipment:['Longsword','Rope','Healing Potion (Minor) (×2)'],consumables:[]});
+assert.equal(inventoryPc.inventory?.length,1);
+assert.equal(inventoryPc.inventory?.[0].name,'Rope');
+assert.equal(ensureInventory(inventoryPc),inventoryPc);
+assert.equal(inventoryBulk(inventoryPc).bulk,1);
+const other={...inventoryPc,id:'other',inventory:[],equipment:[],weapons:[]};
+const invCamp={...campaign,roster:[inventoryPc,other],treasuryGp:10,vaultItems:[]};
+const rope=lookupEquipmentByName('Rope')!;
+const bought=performInventoryAction(invCamp,{type:'buy',pcId:inventoryPc.id,compendiumId:rope.id,lots:2,id:'new-rope'});
+assert.ok(bought.ok);
+if(bought.ok){
+ assert.equal(bought.campaign.treasuryGp,9);
+ assert.equal(bought.campaign.roster[0].inventory?.find(i=>i.id==='new-rope')?.quantity,2);
+ const transferred=performInventoryAction(bought.campaign,{type:'transfer',pcId:inventoryPc.id,itemId:'new-rope',toPcId:'other'});
+ assert.ok(transferred.ok);
+ if(transferred.ok){
+  assert.equal(transferred.campaign.roster[0].inventory?.some(i=>i.id==='new-rope'),false);
+  const deposited=performInventoryAction(transferred.campaign,{type:'deposit',pcId:'other',itemId:'new-rope'});
+  assert.ok(deposited.ok);
+  if(deposited.ok){
+   const claimed=performInventoryAction(deposited.campaign,{type:'claim',pcId:inventoryPc.id,vaultId:'inventory:new-rope'});
+   assert.ok(claimed.ok);
+   if(claimed.ok){
+    assert.equal(claimed.campaign.roster[0].inventory?.find(i=>i.id==='new-rope')?.quantity,2);
+    assert.equal(performInventoryAction(claimed.campaign,{type:'claim',pcId:inventoryPc.id,vaultId:'inventory:new-rope'}).ok,false);
+   }
+  }
+ }
+}
+assert.equal(performInventoryAction(invCamp,{type:'buy',pcId:inventoryPc.id,compendiumId:rope.id,lots:-2,id:'bad'}).ok,false);
+assert.equal(performInventoryAction({...invCamp,treasuryGp:0},{type:'buy',pcId:inventoryPc.id,compendiumId:rope.id,lots:1,id:'bad'}).ok,false);

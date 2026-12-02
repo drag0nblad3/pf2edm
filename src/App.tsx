@@ -18,6 +18,7 @@ import {
 import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
 import { INITIAL_SESSION_TWO } from './data/sessionTwo';
 import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
+import { ensureInventory, performInventoryAction, type InventoryAction } from './lib/inventory';
 import {
   applyPf2eLevelUp,
   EarnIncomeResult,
@@ -461,7 +462,7 @@ export default function App() {
         ...prev,
         treasuryGp: nextTreasury,
         downtimeLog: nextDowntimeLog,
-        roster: [...prev.roster, applyClassSpellRules(persistedChar)],
+        roster: [...prev.roster, applyClassSpellRules(ensureInventory(persistedChar))],
         activePartyIds:
           prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
@@ -486,6 +487,15 @@ export default function App() {
         return c;
       }),
     }));
+  };
+
+  const handleInventoryAction = (action: InventoryAction) => {
+    const result = performInventoryAction(campaign,action);
+    if(result.ok)updateActiveCampaign(prev => {
+      const fresh=performInventoryAction(prev,action);
+      return fresh.ok?fresh.campaign:prev;
+    });
+    return result.message;
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
@@ -841,7 +851,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
+      const targetPc = prev.roster.find((c) => c.id === pcId);
       if (!targetPc) return prev;
       const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
       if (!consumable) return prev;
@@ -930,6 +940,9 @@ export default function App() {
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}
+              onInventoryAction={handleInventoryAction}
+              treasuryGp={campaign.treasuryGp??24}
+              vaultItems={campaign.vaultItems??[]}
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
               onTogglePartyMember={handleTogglePartyMember}

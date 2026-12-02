@@ -1,0 +1,41 @@
+import React,{useMemo,useState} from 'react';
+import type { CampaignVaultItem,CharacterSheet } from '../types/pf2e';
+import { ensureInventory, inventoryBulk, inventoryRecord, type InventoryAction } from '../lib/inventory';
+import { searchEquipment,equipmentPrice } from '../lib/equipmentCompendium';
+const btn='px-2 py-1.5 rounded border border-white/15 text-xs disabled:opacity-40';
+export function CharacterInventoryPanel({character,roster,vault,treasury,onAction}:{character:CharacterSheet;roster:CharacterSheet[];vault:CampaignVaultItem[];treasury:number;onAction:(a:InventoryAction)=>string}){
+ const pc=ensureInventory(character),bulk=inventoryBulk(pc);
+ const [query,setQuery]=useState(''),[notice,setNotice]=useState(''),[lots,setLots]=useState('1'),[target,setTarget]=useState('');
+ const results=useMemo(()=>query.trim().length>=2?searchEquipment({query,commonOnly:true}).filter(e=>e.priceGp!==undefined).slice(0,25):[],[query]);
+ const act=(a:InventoryAction)=>setNotice(onAction(a));
+ return <section className="space-y-3 text-xs">
+ <div className="rounded-lg bg-[#11141B] p-3 space-y-1">
+ <div className="font-semibold text-sm text-[#E5B85C]">Owned inventory</div>
+ <div>Estimated carried Bulk: <strong>{bulk.bulk} Bulk + {bulk.light} L</strong> · Encumbrance above {bulk.encumberedAbove} · Maximum {bulk.maximum}</div>
+ <p className="text-[#9CA3AF]">Reference only; container allowances, special stacking rules, and combat encumbrance are not applied yet.</p>
+ {bulk.unresolved.length>0&&<details><summary>Unresolved Bulk ({bulk.unresolved.length})</summary>{bulk.unresolved.join(', ')}</details>}
+ </div>
+ {notice&&<p role="status" className="text-[#E5B85C]">{notice}</p>}
+ <div className="space-y-2">
+ {pc.inventory?.map(item=><div className="rounded border border-white/10 p-2 space-y-1" key={item.id}>
+ <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}</div>
+ <div className="text-[#9CA3AF]">{inventoryRecord(item)?.type??'Unresolved item'}{item.review?' · Legacy gear needs review before moving':''}</div>
+ {!item.review&&<div className="flex flex-wrap gap-1">
+ <button className={btn} onClick={()=>act({type:'move',pcId:pc.id,itemId:item.id,location:item.location==='carried'?'stored':'carried'})}>{item.location==='carried'?'Store at Lodge':'Carry'}</button>
+ <button className={btn} onClick={()=>act({type:'deposit',pcId:pc.id,itemId:item.id})}>Deposit in vault</button>
+ <select className="bg-[#11141B] border border-white/15 rounded p-1" value={target} onChange={e=>setTarget(e.target.value)}><option value="">Transfer to...</option>{roster.filter(p=>p.id!==pc.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>
+ <button className={btn} disabled={!target||target===pc.id} onClick={()=>act({type:'transfer',pcId:pc.id,itemId:item.id,toPcId:target})}>Transfer</button>
+ </div>}
+ </div>)}
+ </div>
+ <details className="rounded border border-white/10 p-2"><summary>Combat loadout (separate, unchanged)</summary><p className="mt-1">Weapons: {pc.weapons.map(w=>w.name).join(', ')||'None'} · Shield: {pc.shield?.name??'None'}</p><p className="text-[#9CA3AF]">Newly carried equipment does not automatically alter combat statistics.</p></details>
+ <details className="rounded border border-white/10 p-2"><summary>Consumable stacks ({pc.consumables?.length??0})</summary>{pc.consumables?.map(c=><div key={c.id}>{c.name} ×{c.quantity}{c.manualOnly?' · Manual activation':''}</div>)}</details>
+ <details className="rounded border border-white/10 p-2 space-y-2"><summary>Claim party vault gear</summary>{vault.filter(v=>!v.sold).map(v=><div className="flex justify-between gap-2" key={v.id}><span>{v.name}</span><button className={btn} onClick={()=>act({type:'claim',pcId:pc.id,vaultId:v.id})}>Claim</button></div>)}</details>
+ <details className="rounded border border-white/10 p-2 space-y-2"><summary>Requisition published gear · {treasury.toFixed(2)} gp</summary>
+ <input type="search" value={query} onChange={e=>setQuery(e.target.value)} className="w-full bg-[#11141B] rounded p-2" placeholder="Search common items"/>
+ <label>Purchase lots <input className="w-20 bg-[#11141B] p-1" type="number" min="1" max="999" value={lots} onChange={e=>setLots(e.target.value)}/></label>
+ {results.map(r=><div key={r.id} className="flex items-center justify-between gap-2"><span>{r.n} · {equipmentPrice(r)} · Lv {r.l}</span><button className={btn} disabled={!Number.isSafeInteger(Number(lots))||Number(lots)<1||Number(lots)>999||(r.priceGp??Infinity)*Number(lots)>treasury} onClick={()=>act({type:'buy',pcId:pc.id,compendiumId:r.id,lots:Number(lots),id:'item:'+crypto.randomUUID()})}>Buy</button></div>)}
+ <p className="text-[#9CA3AF]">Common items only. GM decides settlement availability. Purchased weapons and armor are carried, not automatically equipped.</p>
+ </details>
+ </section>;
+}

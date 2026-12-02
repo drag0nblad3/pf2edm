@@ -370,6 +370,8 @@ export interface CharacterSheet {
   specials: string[];
   languages: string[];
   equipment: string[];
+  /** General item instances. Combat profiles and consumable stacks remain authoritative for their own items. */
+  inventory?: InventoryItem[];
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
@@ -1326,6 +1328,19 @@ export interface CampaignActPlan {
   chapters: CampaignChapterSlot[];
 }
 
+export interface InventoryItem {
+  id: string;
+  name: string;
+  compendiumId?: string;
+  quantity: number;
+  location: 'carried' | 'stored';
+  /** Legacy armor and unresolved entries require review before moving or selling. */
+  review?: boolean;
+  description?: string;
+  gpValue?: number;
+  originSession?: number;
+}
+
 export interface CampaignVaultItem {
   id: string;
   name: string;
@@ -1335,6 +1350,7 @@ export interface CampaignVaultItem {
   assignedToPcId?: string;
   sold?: boolean;
   isConsumable?: boolean;
+  inventoryItem?: InventoryItem;
 }
 
 export interface DowntimeActivityRecord {

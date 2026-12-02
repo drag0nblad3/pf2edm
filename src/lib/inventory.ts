@@ -1,0 +1,143 @@
+import type { CampaignState, CharacterSheet, InventoryItem, CampaignVaultItem } from '../types/pf2e';
+import { lookupEquipment, lookupEquipmentByName, type EquipmentRecord } from './equipmentCompendium';
+import { baseWeaponName } from './equipmentRunes';
+import { importedConsumable } from './importedEquipment';
+import { matchLootToConsumable } from '../data/outfitterCatalog';
+
+const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'");
+const money=(n:number)=>Math.round(n*100)/100;
+export function parseInventoryLabel(label:string):{name:string;quantity:number}{
+ const match=/\s*\(?[×x]\s*(\d+)\)?\s*$/i.exec(label);
+ const quantity=match?Number(match[1]):1;
+ return {name:(match?label.slice(0,match.index):label).trim(),quantity:Number.isSafeInteger(quantity)&&quantity>0?quantity:1};
+}
+const label=(item:InventoryItem)=>item.name+(item.quantity>1?' (×'+item.quantity+')':'');
+export function inventoryRecord(item:InventoryItem):EquipmentRecord|undefined{
+ return item.compendiumId?lookupEquipment(item.compendiumId):lookupEquipmentByName(item.name);
+}
+function sameItem(a:string,b:string){
+ const x=lookupEquipmentByName(a),y=lookupEquipmentByName(b);
+ return x&&y?x.id===y.id:norm(a)===norm(b);
+}
+export function ensureInventory(pc:CharacterSheet):CharacterSheet{
+ if(Array.isArray(pc.inventory))return pc;
+ const general:InventoryItem[]=[];
+ const remainingWeapons=[...(pc.weapons??[])];
+ let shieldMatched=false;
+ for(const [i,raw] of (pc.equipment??[]).entries()){
+   const {name,quantity}=parseInventoryLabel(raw);
+   if(!name)continue;
+   const record=lookupEquipmentByName(name);
+   // Legacy equipment text repeats the live consumable ledger, including exhausted
+   // items. Never resurrect them from that text during migration.
+   if(record?.type==='consumable'||(pc.consumables??[]).some(c=>sameItem(c.name,name))||matchLootToConsumable(name,'legacy'))continue;
+   const weaponIndex=remainingWeapons.findIndex(w=>baseWeaponName(w.name)===baseWeaponName(name));
+   let qty=quantity;
+   if(weaponIndex>=0){remainingWeapons.splice(weaponIndex,1);qty--;}
+   else if(!shieldMatched&&pc.shield&&sameItem(pc.shield.name,name)){shieldMatched=true;qty--;}
+   if(qty<1)continue;
+   general.push({id:pc.id+':legacy:'+i,name,quantity:qty,compendiumId:record?.id,location:'carried',
+     // Do not move legacy armor: the flat AC value may still depend on it.
+     review:!record||record.type==='armor'||record.type==='weapon'||record.type==='shield'});
+ }
+ return {...pc,inventory:general};
+}
+function withItems(pc:CharacterSheet,items:InventoryItem[]):CharacterSheet{
+ const equipment=[
+   ...items.map(label),
+   ...(pc.weapons??[]).filter(w=>!/^fist$|^unarmed strike$/i.test(w.name)).map(w=>w.name),
+   ...(pc.shield?[pc.shield.name]:[]),
+   ...(pc.consumables??[]).filter(c=>c.quantity>0).map(c=>c.name+(c.quantity>1?' (×'+c.quantity+')':'')),
+ ];
+ return {...pc,inventory:items,equipment};
+}
+export function inventoryBulk(pc:CharacterSheet){
+ const p=ensureInventory(pc);let tenths=0;const unresolved:string[]=[];
+ const add=(name:string,quantity:number,record?:EquipmentRecord)=>{
+   if(!record){unresolved.push(name);return;}
+   const bulk=record.bulk;
+   const per=record.type==='ammo'?Math.max(1,record.pricePer):1;
+   const units=typeof bulk==='number'?bulk:typeof bulk==='string'&&bulk.toLowerCase()==='l'?0.1:typeof bulk==='string'&&/^\d+(\.\d+)?$/.test(bulk)?Number(bulk):bulk==='-'?0:NaN;
+   if(!Number.isFinite(units)||units<0){unresolved.push(name);return;}
+   tenths+=Math.round(units*10)*quantity/per;
+   if(record.type==='backpack'||record.t.includes('extradimensional'))unresolved.push(name+' (container allowances not applied)');
+ };
+ for(const item of p.inventory??[])if(item.location==='carried')add(item.name,item.quantity,inventoryRecord(item));
+ for(const w of p.weapons??[])if(!/^fist$|^unarmed strike$/i.test(w.name))add(w.name,1,lookupEquipmentByName(baseWeaponName(w.name),'weapon'));
+ if(p.shield)add(p.shield.name,1,lookupEquipmentByName(p.shield.name,'shield'));
+ for(const c of p.consumables??[])if(c.quantity>0)add(c.name,c.quantity,c.compendiumId?lookupEquipment(c.compendiumId):lookupEquipmentByName(c.name,'consumable'));
+ const str=pc.attributes.str??0, bulk=Math.floor((tenths+1e-8)/10);
+ return {bulk,light:Math.floor((tenths+1e-8)%10),encumberedAbove:Math.max(0,5+str),maximum:Math.max(0,10+str),unresolved};
+}
+export type InventoryAction=
+ | {type:'buy';pcId:string;compendiumId:string;lots:number;id:string}
+ | {type:'claim';pcId:string;vaultId:string}
+ | {type:'move';pcId:string;itemId:string;location:InventoryItem['location']}
+ | {type:'transfer';pcId:string;itemId:string;toPcId:string}
+ | {type:'deposit';pcId:string;itemId:string};
+export type InventoryResult={ok:true;campaign:CampaignState;message:string}|{ok:false;message:string};
+export function performInventoryAction(campaign:CampaignState,action:InventoryAction):InventoryResult{
+ const bad=(message:string):InventoryResult=>({ok:false,message});
+ const roster=campaign.roster.map(ensureInventory),pc=roster.find(p=>p.id===action.pcId);
+ if(!pc)return bad('Character not found.');
+ let vault=[...(campaign.vaultItems??[])],treasury=campaign.treasuryGp??24;
+ const items=pc.inventory??[];
+ const replace=(updated:CharacterSheet)=>roster.splice(roster.findIndex(p=>p.id===updated.id),1,updated);
+ const exists=(id:string)=>roster.some(p=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id))||vault.some(v=>!v.sold&&v.inventoryItem?.id===id);
+ let message='';
+ if(action.type==='buy'){
+   const record=lookupEquipment(action.compendiumId);
+   if(!record||record.ra!=='common'||record.priceGp===undefined||!Number.isFinite(record.priceGp)||record.priceGp<0)return bad('Only priced common items can be requisitioned here.');
+   if(!Number.isSafeInteger(action.lots)||action.lots<1||action.lots>999||!action.id||exists(action.id))return bad('Invalid purchase quantity or ID.');
+   const per=record.pricePer;
+   if(!Number.isSafeInteger(per)||per<1)return bad('Unknown purchase unit.');
+   const cost=money(record.priceGp*action.lots),quantity=per*action.lots;
+   if(!Number.isSafeInteger(quantity)||!Number.isFinite(cost)||cost>treasury)return bad('Insufficient treasury or invalid amount.');
+   if(record.type==='consumable'){
+     const c=importedConsumable(record.n,quantity,action.id);
+     if(!c)return bad('Consumable could not be resolved.');
+     replace(withItems({...pc,consumables:[...(pc.consumables??[]),c]},items));
+   }else replace(withItems(pc,[...items,{id:action.id,name:record.n,compendiumId:record.id,quantity,location:'carried',gpValue:cost}]));
+   treasury=money(treasury-cost);message='Purchased '+quantity+' × '+record.n+' for '+cost+' gp.';
+ }else if(action.type==='claim'){
+   const item=vault.find(v=>v.id===action.vaultId&&!v.sold);
+   if(!item)return bad('Vault item unavailable.');
+   const parsed=parseInventoryLabel(item.name),record=lookupEquipmentByName(parsed.name);
+   const id=item.inventoryItem?.id??'vault:'+item.id;
+   if(roster.some(p=>p.inventory?.some(i=>i.id===id)||p.consumables?.some(i=>i.id===id)))return bad('Item already owned.');
+   if(!item.inventoryItem&&(record?.type==='consumable'||item.isConsumable)){
+     const c=importedConsumable(parsed.name,parsed.quantity,id)??matchLootToConsumable(item.name,id);
+     if(!c)return bad('Unresolved consumable; review before claiming.');
+     replace(withItems({...pc,consumables:[...(pc.consumables??[]),c]},items));
+   }else{
+     const gear:InventoryItem=item.inventoryItem?{...item.inventoryItem,location:'carried'}:{id,name:parsed.name,quantity:parsed.quantity,compendiumId:record?.id,location:'carried',description:item.description,gpValue:item.gpValue,originSession:item.originSession};
+     replace(withItems(pc,[...items,gear]));
+   }
+   vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
+ }else{
+   const item=items.find(i=>i.id===action.itemId);
+   if(!item)return bad('Item not found.');
+   if(item.review)return bad('Legacy item is linked to existing statistics or needs ownership review.');
+   if(action.type==='move'){
+     replace(withItems(pc,items.map(i=>i.id===item.id?{...i,location:action.location}:i)));
+     message='Moved '+item.name+' to '+action.location+'.';
+   }else if(action.type==='transfer'){
+     const target=roster.find(p=>p.id===action.toPcId);
+     if(!target||target.id===pc.id)return bad('Choose another character.');
+     replace(withItems(pc,items.filter(i=>i.id!==item.id)));
+     replace(withItems(target,[...(target.inventory??[]),{...item,location:'carried'}]));
+     message='Transferred '+item.name+' to '+target.name+'.';
+   }else{
+     const record=inventoryRecord(item);
+     const value=item.gpValue??(record?.priceGp===undefined?undefined:money(record.priceGp*item.quantity/Math.max(1,record.pricePer)));
+     if(value===undefined||!Number.isFinite(value)||value<0)return bad('Unknown market value; review before depositing.');
+     const vaultId='inventory:'+item.id;
+     if(vault.some(v=>v.id===vaultId&&!v.sold))return bad('Item already in vault.');
+     const entry:CampaignVaultItem={id:vaultId,name:label(item),gpValue:value,description:item.description??record?.d??'',originSession:item.originSession??campaign.completedSessions.length,inventoryItem:item};
+     vault=[...vault.filter(v=>v.id!==vaultId),entry];
+     replace(withItems(pc,items.filter(i=>i.id!==item.id)));
+     message='Deposited '+item.name+' in the party vault.';
+   }
+ }
+ return {ok:true,campaign:{...campaign,roster,vaultItems:vault,treasuryGp:treasury},message};
+}
