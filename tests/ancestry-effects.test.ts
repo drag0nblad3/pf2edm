@@ -23,3 +23,11 @@ assert.equal(sc.slotsMax[1],undefined);
 const options=buildCastOptions({level:5,spellcasters:[sc,{...sc,name:'Other',castingType:'spontaneous'}]});
 assert.equal(options.length,2);assert.ok(options.every(o=>o.usable&&o.remaining===Infinity));
 console.log('Ancestry effect checks passed');
+
+const scar=[{name:'Scar-Thick Skin'}];
+assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',scar),10);
+assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',scar,true),5);
+assert.equal(persistentRecoveryDC('Hold-Scarred Orc','fire',scar),15);
+assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',[]),15);
+assert.equal(persistentRecoveryDC('Hold-Scarred Orc','bleed',[],true),10);
+assert.equal(persistentRecoveryDC('Charhide Goblin','fire',[],true),5);
