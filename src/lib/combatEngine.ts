@@ -14,7 +14,7 @@ import {
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import { ammunitionStacks } from './ammunition';
 import { availableToolkits } from './skillEquipment';
-import { hasTimedItem, conditionalItemSaveBonus, stoneBodySavePenalty, stoneBodySpeed } from './timedConsumables';
+import { hasTimedItem, conditionalItemSaveBonus, stoneBodySavePenalty, stoneBodySpeed, temporaryWeaponProfile } from './timedConsumables';
 import { inventoryBulk } from './inventory';
 import { normalizeGrip } from './equipmentHands';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
@@ -607,6 +607,7 @@ export function getEffectiveAttackBonus(
   overrideAttacksThisTurn?: number,
   opts?: { ignoreCircumstancePenalties?: boolean }
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
+  weapon=temporaryWeaponProfile(attacker,weapon);
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
 

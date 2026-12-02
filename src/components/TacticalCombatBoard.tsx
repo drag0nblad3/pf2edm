@@ -3,7 +3,7 @@ import { consumableUseToken } from '../lib/consumableLedger';
 import { auditConsumable } from '../data/outfitterCatalog';
 import { basicBomb, bombWeapon, bombOutcome } from '../lib/alchemicalBombs';
 import { scrollCastOptions } from '../lib/scrollEquipment';
-import { timedDrink, applyTimedDrink, isTimedItem, stoneBodyResistance, stoneBodySpeed, hasTimedItem } from '../lib/timedConsumables';
+import { timedDrink, applyTimedDrink, isTimedItem, stoneBodyResistance, stoneBodySpeed, hasTimedItem, hasActiveMutagen, energyResistance, energyWeakness, energyMeleeDamage, isPotencyOil, canOilWeapon, applyWeaponOil, temporaryWeaponProfile } from '../lib/timedConsumables';
 import { bestToolkit, toolkitBonus } from '../lib/skillEquipment';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
@@ -1147,7 +1147,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; extraDamage?:{type:string;amount:number} }
   ): number => {
     let finalApplied = 0;
     setCombatants((prev) => {
@@ -1162,6 +1162,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       let dmg = Math.max(0, rawDamage);
       const dt = damageType.toLowerCase();
+      const typedExtra=extra?.extraDamage;
+      if(typedExtra?.type.toLowerCase()===dt)dmg+=Math.max(0,typedExtra.amount);
       const triggeredWeaknesses: Array<{ type: string; value: number }> = [];
       const triggeredResistances: Array<{ type: string; value: number }> = [];
       const triggeredImmunities: string[] = [];
@@ -1195,12 +1197,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         dmg = 0;
       } else if (dmg > 0) {
         // Only the highest applicable weakness and the highest applicable resistance apply.
-        const weak = (target.weaknesses ?? []).filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
+        const itemWeak=energyWeakness(target,dt);
+        const weak = [...(target.weaknesses ?? []),...(itemWeak?[{type:dt,value:itemWeak}]:[])].filter((w) => typeMatches(w.type)).sort((a, b) => b.value - a.value)[0];
         if (weak) {
           dmg += weak.value;
           triggeredWeaknesses.push(weak);
         }
-        const itemResistance=stoneBodyResistance(target,dt);
+        const itemResistance=Math.max(stoneBodyResistance(target,dt),energyResistance(target,dt));
         const res = [...(target.resistances ?? []),...(itemResistance?[{type:dt,value:itemResistance}]:[])].filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
         if (res) {
           dmg = Math.max(0, dmg - res.value);
@@ -1208,6 +1211,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       }
 
+      // Resolve the extra energy component independently, then apply one HP loss.
+      // This avoids counting a single critical Strike twice for Dying.
+      if(typedExtra&&typedExtra.type.toLowerCase()!==dt&&typedExtra.amount>0){
+        const type=typedExtra.type.toLowerCase();
+        let component=typedExtra.amount;
+        const immune=(target.immunities??[]).find(im=>im.toLowerCase()===type);
+        if(immune){component=0;triggeredImmunities.push(immune);}
+        else{
+          const matches=(v:string)=>[type,'all','all-damage'].includes(v.toLowerCase());
+          const weak=[...(target.weaknesses??[]),{type,value:energyWeakness(target,type)}].filter(w=>matches(w.type)&&w.value>0).sort((a,b)=>b.value-a.value)[0];
+          const resist=[...(target.resistances??[]),{type,value:energyResistance(target,type)}].filter(w=>matches(w.type)&&w.value>0).sort((a,b)=>b.value-a.value)[0];
+          if(weak){component+=weak.value;triggeredWeaknesses.push(weak);}
+          if(resist){component=Math.max(0,component-resist.value);triggeredResistances.push(resist);}
+        }
+        dmg+=component;
+      }
       finalApplied = dmg;
       let remDmg = dmg;
       let newTemp = target.tempHp;
@@ -1218,7 +1237,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const newHp = Math.max(0, target.currentHp - remDmg);
 
-      if (triggeredImmunities.length > 0) {
+      if (triggeredImmunities.length > 0 && dmg===0) {
         spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
       } else {
         const tag =
@@ -1538,6 +1557,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       labelOverride?: string;
     }
   ): boolean => {
+    weapon=temporaryWeaponProfile(attacker,weapon);
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
 
@@ -2127,10 +2147,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       },
       isCrit ? 820 : 680
     );
+    const energy=energyMeleeDamage(attacker,weapon);
+    const energyAmount=energy?rollFormula(energy.formula).total*(isCrit?2:1):0;
     applyDamageToCombatant(target.id, totalRawDmg, weapon.damageType, isCrit, attacker.name, {
       precision: precisionPart,
       attackerId: attacker.id,
+      extraDamage:energy?{type:energy.type,amount:energyAmount}:undefined,
     });
+    if(energy)pushLog({actorName:attacker.name,side:attacker.side,action:'Energy Mutagen',detail:energyAmount+' '+energy.type+' extra damage (before resistance and weakness).'});
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';
@@ -4214,12 +4238,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const bomb=basicBomb(item);
     const actor=activeCombatant;
     const drink=timedDrink(item);
+    if(!forceManual&&isPotencyOil(item)&&actor.equipmentGrip){
+      const fail=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:item.name,detail});
+      if(cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||freeHandCount(actor)<2||activeActionsRemaining<2){fail('Draw and apply oil requires two free hands and two actions. Stow weapons first; other cases are manual.');return;}
+      if(combatants.some(c=>c.side!==actor.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=w.reachFt))){fail('An interrupting reaction is possible; resolve manually.');return;}
+      const candidates=actor.weapons.filter(w=>applyWeaponOil(actor.conditions,w));
+      if(!candidates.length){fail('No eligible managed weapon. Armor, allies, legacy and already enhanced weapons are manual.');return;}
+      const answer=window.prompt('Choose a weapon accessible within reach, laid out for oil application. GM confirms accessibility. Armor is manual.\n'+candidates.map((w,i)=>(i+1)+'. '+w.name).join('\n'));
+      if(answer===null||!/^\\d+$/.test(answer.trim()))return;
+      const weapon=candidates[Number(answer)-1];if(!weapon)return;
+      const conditions=applyWeaponOil(actor.conditions,weapon);if(!conditions)return;
+      spendActions(actor.id,2);
+      setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c));
+      if(actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),consumableUseToken(item)]}));
+      pushLog({actorName:actor.name,side:'pc',action:'Draw and apply Oil of Potency (2◆)',detail:weapon.name+' gains effective +1 striking for 1 minute. No permanent runes granted.'});return;
+    }
     if(!forceManual&&drink&&actor.equipmentGrip){
       const fail=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:item.name,detail});
       if(cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||freeHandCount(actor)<1||activeActionsRemaining<2){fail('Draw and drink needs two actions and a free hand; other activation situations are manual.');return;}
       if(combatants.some(c=>c.side!==actor.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=w.reachFt))){fail('An interrupting reaction is possible. Record manual use instead.');return;}
       if(drink.heal&&actor.traits?.some(t=>/undead|construct/i.test(t))){fail('Living creature healing only; resolve unusual physiology manually.');return;}
-      if(drink.name==='Stone Body Mutagen'&&!window.confirm('Confirm no conflicting polymorph or mutagen is active. Apply both benefits and drawbacks?'))return;
+      if(drink.name.endsWith(' Mutagen')){
+        if(hasActiveMutagen(actor)){fail('A mutagen is already active. Resolve polymorph counteracting manually.');return;}
+        if(!window.confirm('Confirm no other conflicting polymorph effect is active. Apply both benefits and drawbacks?'))return;
+      }
       spendActions(actor.id,2);
       const healed=drink.heal?rollFormula(drink.heal).total:0;
       if(healed)healCombatant(actor.id,healed);
@@ -7417,12 +7459,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}{timedDrink(item)&&activeCombatant.equipmentGrip?' · Draw & drink (2◆)':basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip?' · Draw & throw (2◆)':auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
+                                        <span className="truncate">{item.name}{isPotencyOil(item)&&activeCombatant.equipmentGrip?' · Draw & apply to weapon (2◆)':timedDrink(item)&&activeCombatant.equipmentGrip?' · Draw & drink (2◆)':basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip?' · Draw & throw (2◆)':auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
                                     {scrollCastOptions(item,activeCombatant.spellcasters??[],activeCombatant.level).flatMap(opt=>(opt.spell.actions==='variable'?[1,2] as const:[1] as const).map(cost=><button key={opt.key+':'+cost} type="button" className="mr-1 px-2 py-1 rounded bg-[#7C8CF0]/20 text-[11px] disabled:opacity-40" disabled={!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||activeActionsRemaining<cost+1} onClick={()=>initiateSpellCast(opt,cost)}>Draw + {opt.spell.name} {cost}◆ ({activeCombatant.spellcasters?.[opt.casterIndex]?.tradition}, {cost+1} total)</button>))}
-                                    {(timedDrink(item)&&activeCombatant.equipmentGrip||basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip)&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
+                                    {((isPotencyOil(item)||timedDrink(item))&&activeCombatant.equipmentGrip||basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip)&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
                                     </div>
                                   ))}
                               </div>

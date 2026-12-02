@@ -264,6 +264,8 @@ export interface ConsumableItem {
   manualOnly?: boolean;
   /** GM-confirmed spell on an otherwise generic single scroll. */
   scrollSpell?: string;
+  /** Actual element chosen when this Energy Mutagen was created. */
+  energyAttunement?: 'acid'|'cold'|'electricity'|'fire';
   priceGp?: number;
   healFormula?: string;
   damageFormula?: string;
@@ -499,7 +501,9 @@ export type ConditionName =
   | 'Elixir of Life'
   | 'Antidote'
   | 'Antiplague'
-  | 'Stone Body Mutagen';
+  | 'Stone Body Mutagen'
+  | 'Energy Mutagen'
+  | 'Oil of Potency (Weapon)';
 
 export interface ConditionInstance {
   name: ConditionName;

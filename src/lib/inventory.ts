@@ -4,6 +4,7 @@ import { baseWeaponName } from './equipmentRunes';
 import { itemToolkit, toolkitKind } from './skillEquipment';
 import { importedConsumable } from './importedEquipment';
 import { bindScrollSpell } from './scrollEquipment';
+import { identifyEnergyMutagen } from './timedConsumables';
 import { auditConsumable, matchLootToConsumable } from '../data/outfitterCatalog';
 import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank, refreshOwnedWeapon, applyMinorReinforcingRune, repairShieldHp } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
@@ -143,6 +144,7 @@ export type InventoryAction=
  | {type:'weaponRank';pcId:string;weaponId:string;rank:ProficiencyRank}
  | {type:'bombRank';pcId:string;rank:ProficiencyRank|null}
  | {type:'bindScroll';pcId:string;itemId:string;spell:string}
+ | {type:'identifyEnergy';pcId:string;itemId:string;element:NonNullable<ConsumableItem['energyAttunement']>}
  | {type:'equipShield';pcId:string;itemId:string}
  | {type:'stowShield';pcId:string}
  | {type:'recordShieldRepair';pcId:string;hpRestored:number}
@@ -194,6 +196,10 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else if(action.type==='startingGrip'){
    if(action.grip&&!validateGrip(pc,action.grip))return bad('Invalid grip or more than two occupied hands.');
    replace({...pc,startingGrip:action.grip??undefined});message=action.grip?'Starting grip saved.':'Legacy hand handling restored.';
+ }else if(action.type==='identifyEnergy'){
+   const item=pc.consumables.find(c=>c.id===action.itemId),next=item&&identifyEnergyMutagen(item,action.element);
+   if(!next)return bad('Only an unexpended individual Energy Mutagen with unrecorded attunement can be identified.');
+   replace({...pc,consumables:pc.consumables.map(c=>c.id===next.id?next:c)});message='Recorded actual '+next.energyAttunement+' attunement.';
  }else if(action.type==='bindScroll'){
    const item=pc.consumables.find(c=>c.id===action.itemId),bound=item&&bindScrollSpell(item,action.spell);
    if(!bound)return bad('Identify a single unexpended generic scroll with a valid published spell of its rank. Split or review stacks manually.');
