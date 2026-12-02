@@ -386,6 +386,42 @@ function resolveSpellEntryInternal(
   }
 
   // Remastered Cantrips
+  const basicDamage = {criticalSuccess:0,success:.5,failure:1,criticalFailure:2};
+  if (norm === 'gale blast' || norm === 'pummeling rubble') {
+    const gale = norm === 'gale blast';
+    return {...base, actions:2, targetType:gale?'emanation':'aoeCone', rangeFt:gale?5:15, areaRadiusFt:gale?5:15,
+      saveType:gale?'fortitude':'reflex', damageFormula:gale?`${effRank}d6`:`${2*effRank}d4`, damageType:'bludgeoning',
+      saveDamage:basicDamage, savePushFt:{failure:5,criticalFailure:10}, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'timber') {
+    return {...base, actions:2, targetType:'aoeLine', rangeFt:15, areaRadiusFt:15, saveType:'reflex', damageFormula:`${effRank+1}d4`, damageType:'bludgeoning', saveDamage:basicDamage,
+      saveEffects:{criticalFailure:[{name:'Dazzled',durationRounds:1,expiresAt:'end'}]}, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'acidic burst' || norm === 'animal allies') {
+    const acid = norm === 'acidic burst';
+    return {...base, actions:2, targetType:'emanation', rangeFt:5, areaRadiusFt:5, saveType:'reflex',
+      damageFormula:acid?`${2*effRank}d6`:`${3*effRank}d4`, damageType:acid?'acid':'piercing', saveDamage:basicDamage, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'bone spray') {
+    const bleed = Math.max(1,effRank-1);
+    const persistent=(amount:number):import('../types/pf2e').ConditionInstance[]=>amount>0?[{name:'Persistent Damage',damageFormula:String(amount),damageType:'bleed'}]:[];
+    return {...base, actions:2, targetType:'aoeCone', rangeFt:15, areaRadiusFt:15, saveType:'reflex', damageFormula:`${effRank}d10`, damageType:'piercing', saveDamage:basicDamage,
+      saveEffects:{success:persistent(Math.floor(bleed/2)),failure:persistent(bleed),criticalFailure:persistent(2*bleed)}, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'vomit swarm') {
+    const effects:import('../types/pf2e').ConditionInstance[]=[{name:'Sickened',value:1}];
+    return {...base, actions:2, targetType:'aoeCone', rangeFt:30, areaRadiusFt:30, saveType:'reflex', damageFormula:`${effRank}d8`, damageType:'piercing', saveDamage:basicDamage,
+      saveEffects:{failure:effects,criticalFailure:effects}, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'phase bolt') {
+    return {...base, actions:2, targetType:'singleEnemy', rangeFt:60, isSpellAttack:true, damageFormula:`${effRank+2}d4`, damageType:'piercing', attackCircumstanceACReduction:2, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
+  if (norm === 'live wire') {
+    const dice=Math.ceil(effRank/2);
+    return {...base, actions:2, targetType:'singleEnemy', rangeFt:30, isSpellAttack:true, damageFormula:`${dice}d4+${dice}d4`, damageType:'electricity',
+      damageComponents:[{formula:`${dice}d4`,type:'slashing'},{formula:`${dice}d4`,type:'electricity'}],
+      attackDamageByType:{failure:{slashing:0,electricity:1}}, persistentDamage:{formula:`${dice}d4`,type:'electricity'}, description:lookupCompendiumSpell(rawName)?.d ?? ''};
+  }
   if (norm === 'electric arc') {
     return { ...base, actions: 2, targetType: 'multiEnemy', maxTargets: 2, rangeFt: 30, saveType: 'reflex', damageFormula: `${effRank + 1}d4`, damageType: 'electricity', description: `Arc lightning hits up to 2 foes within 30 ft (${effRank + 1}d4 electricity, basic Reflex).` };
   }
