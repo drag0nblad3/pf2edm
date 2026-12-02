@@ -1205,7 +1205,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats.map(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,actions:1 as const,combatActionKey:'exacting_strike' as const,ruleStatus:'automated' as const,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
