@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { stackModifiers, proficiencyBonus, resolveDC } from '../src/lib/rules/resolution/modifiers';
 import { resolveCheck, resolveFlatCheck, multipleAttackPenalty } from '../src/lib/rules/resolution/checks';
-import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP } from '../src/lib/rules/resolution/damage';
+import { rollWeaponDamage, basicSaveMultiplier, scaleDamage, mitigateDamage, absorbTemporaryHP, combineDamageEffects, scaleStrikeComponents } from '../src/lib/rules/resolution/damage';
 const stack = stackModifiers([
   { source: 'shield', type: 'circumstance', value: 2 },
   { source: 'cover', type: 'circumstance', value: 4 },
@@ -86,4 +86,56 @@ assert.equal(mitigateDamage({ components: [{ source: 'bleeding', type: 'bleed', 
 assert.equal(mitigateDamage({ components: [{ source: 'weapon', type: 'slashing', amount: 10, tags: ['non-magical'] }] }, { resistances: [{ id: 'r', require: ['physical'], doubleIf: ['non-magical'], value: 3 }] }).total, 4);
 assert.equal(mitigateDamage({ components: [{ source: 'weapon', type: 'slashing', amount: 3 }] }, { resistances: [{ id: 'r', require: ['physical'], value: 10 }] }).total, 0);
 assert.deepEqual(absorbTemporaryHP(8, 10, 3), { absorbed: 3, hpDamage: 5, hpLost: 5, hp: 5, temporaryHP: 0 });
+// Explicit resistance selection can differ from the automatic defender-optimal choice.
+const mixedDefenses = { resistances: [
+  { id: 'all', require: ['all-damage'], value: 5 },
+  { id: 'fire', require: ['fire'], value: 8 },
+] };
+assert.equal(mitigateDamage(effect, mixedDefenses, {}, { all: 'fire' }).total, 16);
+assert.equal(mitigateDamage(effect, mixedDefenses, {}, { all: 'slashing' }).total, 8);
+assert.throws(() => mitigateDamage(effect, mixedDefenses, {}, { all: 'cold' }));
+assert.throws(() => mitigateDamage(effect, mixedDefenses, {}, { all: 'fire', fire: 'fire' }));
+assert.equal(mitigateDamage(effect, mixedDefenses).resistanceChoices.length, 3);
+
+const contact = { components: [], tags: ['water'], contactWeaknesses: [
+  { defenseId: 'water', damageType: 'untyped' },
+] };
+const contactDefenses = { weaknesses: [
+  { id: 'water', require: ['water'], value: 5 },
+  { id: 'untyped', require: ['untyped'], value: 8 },
+], resistances: [{ id: 'all', require: ['all-damage'], value: 2 }] };
+assert.equal(mitigateDamage(contact, contactDefenses).total, 3);
+assert.equal(mitigateDamage({ components: [], tags: ['water'] }, contactDefenses).total, 0);
+assert.equal(mitigateDamage(contact, { ...contactDefenses, immunities: [{ id: 'no-water', require: ['water'] }] }).total, 0);
+assert.equal(mitigateDamage({ ...contact, components: [{ source: 'water-blast', type: 'cold', amount: 3 }] }, contactDefenses).total, 6);
+assert.throws(() => mitigateDamage({ ...contact, tags: [] }, contactDefenses));
+
+const combined = combineDamageEffects([
+  { tags: ['silver'], components: [{ source: 'first', type: 'slashing', amount: 4 }] },
+  { components: [{ source: 'second', type: 'slashing', amount: 5 }] },
+]);
+const silverResist = { resistances: [{ id: 'physical', require: ['physical'], except: ['silver'], value: 10 }] };
+assert.equal(mitigateDamage(combined, silverResist).total, 4);
+const slashWeak = { weaknesses: [{ id: 'slash', require: ['slashing'], value: 3 }] };
+assert.equal(mitigateDamage(combined, slashWeak).total, 12);
+assert.equal(mitigateDamage({ components: [combined.components[0]] }, slashWeak).total
+  + mitigateDamage({ components: [combined.components[1]] }, slashWeak).total, 15);
+const multipleTypeWeak = mitigateDamage(effect, { weaknesses: [{ id: 'broad', require: ['all-damage'], value: 3 }] }, { broad: 'fire' });
+assert.deepEqual(multipleTypeWeak.weaknessChoices, [{ id: 'broad', types: ['slashing', 'fire'], chosen: 'fire', explicit: true }]);
+
+const criticalParts = [
+  { source: 'weapon', type: 'piercing', amount: 5 },
+  { source: 'precision', type: 'piercing', amount: 3, category: 'precision' as const },
+  { source: 'splash', type: 'fire', amount: 2, category: 'splash' as const },
+];
+assert.deepEqual(scaleStrikeComponents(criticalParts, true).map(p => p.amount), [10, 6, 2]);
+assert.deepEqual(scaleStrikeComponents(criticalParts, true, true).map(p => p.amount), [5, 3, 2]);
+assert.equal(mitigateDamage({ components: scaleStrikeComponents(criticalParts, true) }, {
+  immunities: [{ id: 'precision', require: ['precision'] }],
+}).total, 12);
+assert.equal(scaleDamage(1, 0.5), 1);
+assert.equal(scaleDamage(0, 0.5), 0);
+assert.equal(scaleDamage(1, 0), 0);
+assert.throws(() => scaleDamage(-1, 1));
+assert.throws(() => absorbTemporaryHP(-1, 10, 3));
 console.log('Rules Agent C numerical regression tests passed.');
