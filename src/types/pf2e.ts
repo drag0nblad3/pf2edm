@@ -116,6 +116,7 @@ export interface SpellEntry {
     value?: number;
     durationRounds?: number;
     onSuccess?: boolean;
+    onCriticalFailureOnly?: boolean;
     expiresAt?: 'start' | 'end';
   };
   lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
@@ -123,6 +124,8 @@ export interface SpellEntry {
   description: string;
   sourceBook?: string;
   ruleStatus: 'automated' | 'resolved' | 'custom';
+  /** No automatic execution until a faithful handler is implemented. */
+  manualOnly?: boolean;
   /** Spell traits from the compendium (fear, incapacitation, manipulate...). */
   traits?: string[];
 }
@@ -521,7 +524,7 @@ export interface EnemyAbility {
   name: string;
   actions: 1 | 2 | 3 | 'reaction' | 'free';
   description: string;
-  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive';
+  type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive' | 'manual';
   areaShape?: 'burst' | 'cone' | 'line' | 'emanation';
   rangeFt?: number;
   areaRadiusFt?: number;
@@ -629,6 +632,7 @@ export interface Combatant {
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  manualReview?: string[];
   name: string;
   side: 'pc' | 'enemy' | 'ally';
   level: number;

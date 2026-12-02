@@ -1355,6 +1355,7 @@ export function initializeEncounterWithExploration(
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
       abilities: enemy.abilities,
+      manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
       resistances,
       immunities: enemy.immunities ? [...enemy.immunities] : undefined,
@@ -1635,7 +1636,8 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt);
+  const meleeWeapon = meleeWeapons[0];
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
@@ -1661,10 +1663,10 @@ export function decideEnemyAction(
   }
 
   // Melee strike if within reach
-  if (meleeWeapon) {
+  for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt
+        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt && !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
