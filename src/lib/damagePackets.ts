@@ -28,7 +28,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
   const weak=[...(target.weaknesses??[]),...temporaryWeakness].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(weak){amount+=weak.value;weaknesses.push(weak);}
-  const res=(target.resistances??[]).filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
+  const res=[...(target.resistances??[]),...temporaryRes].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
  }

@@ -44,6 +44,10 @@ export function playerActionPayment(regular:number,quickened:boolean,tandem:bool
  const regularCost=useQuickened||useTandem?0:cost;
  return regularCost<=regular?{regularCost,useQuickened,useTandem}:null;
 }
+export function baneAffected(previous:readonly string[],results:readonly {id:string;failed:boolean}[]):string[]{
+ return Array.from(new Set([...previous,...results.filter(r=>r.failed).map(r=>r.id)]));
+}
+export function withinSpellAura(radius:number,distance:number,blocked:boolean):boolean{return distance<=radius&&!blocked;}
 export const magicShieldHardness=(level:number)=>5*Math.max(1,Math.ceil(Math.ceil(level/2)/2));
 /** Double Slice allows precision on one Strike only. Keep the larger eligible contribution. */
 export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnce=false):DamagePacket[]{

@@ -210,6 +210,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
   if (tag !== 'damage-str') {
     candidates.push(v('Frightened'), v('Sickened'));
   }
+  if(tag.startsWith('attack-'))candidates.push(v('Baned'));
   if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
     candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
   }
@@ -227,7 +228,7 @@ export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
 export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
   let b = 0;
   if (tag === 'attack' && (hasCondition(c, 'Blessed')||hasCondition(c,'Bless Aura'))) b = Math.max(b, 1);
-  if (tag!=='save-fear'&&hasCondition(c, 'Courageous')) b = Math.max(b, 1);
+  if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
   return b;
 }
 
@@ -535,7 +536,7 @@ export function getEffectiveAC(
   const breakdown: string[] = [`Base ${target.ac}`];
 
   const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=getConditionValue(target,'Lay on Hands AC');
+  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
@@ -663,7 +664,7 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save);
+  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
 }
 
 /**
