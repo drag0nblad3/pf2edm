@@ -16,7 +16,7 @@ export interface PreparedAction {
 
 /** All ports except injected randomness are deterministic and pure. No external writes or UI calls. */
 export interface ResolverPorts<S> {
-  context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest): RuleContext;
+  context(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, instance?: ActionInstance): RuleContext;
   /** Collect active actor/target/item/condition/trait contributions from authoritative state.
    * Called once at validation and again after the start window; never charges costs.
    * Target-specific predicates/selectors must remain scoped to the appropriate roll.
@@ -39,7 +39,7 @@ export interface ResolverPorts<S> {
     decision: ReactionDecision, random: RandomSource): EventResolution;
   /** Derive roll-specific facts/options from current state, not a previous roll's context. */
   contextForRoll?(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest,
-    scope: RuleRollScope): RuleContext;
+    scope: RuleRollScope, instance?: ActionInstance): RuleContext;
 }
 
 export type ExecutionResult<S> =
@@ -47,22 +47,31 @@ export type ExecutionResult<S> =
   | { readonly status: 'pending'; readonly snapshot: RuleSnapshot<S>; readonly pending: PendingTransaction<S>; readonly replayed: boolean }
   | { readonly status: 'rejected'; readonly snapshot: RuleSnapshot<S>; readonly issues: readonly RuleIssue[]; readonly trace: readonly RuleTrace[] };
 
-type Preparation = ActionAvailability & { readonly action?: PreparedAction };
+export type Preparation = ActionAvailability & { readonly action?: PreparedAction };
 const issue = (code: string, ruleId: string, message: string): RuleIssue => ({ code, ruleId, message });
+
+/** Trusted internal activity/reaction invocation. No public command can select these overrides. */
+export interface ChildPreparation {
+  readonly parent: ActionInstance;
+  readonly mode: 'subordinate' | 'reaction';
+  readonly request: ActionRequest;
+  /** Explicit action-economy cost IDs covered by the parent's already-paid activity. */
+  readonly coveredActionCostIds?: readonly string[];
+}
 
 export class ActionResolver<S> {
   constructor(private readonly registry: RuleRegistry, private readonly ports: ResolverPorts<S>) {}
 
-  private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution', scope?: RuleRollScope) {
+  private collect(state: Readonly<S>, definition: ActionDefinition, request: ActionRequest, phase: 'validation' | 'resolution', scope?: RuleRollScope, instance = this.rootInstance(request), extraExceptions: readonly RuleException[] = []) {
     if (scope && !this.ports.contextForRoll) throw new Error('Roll-scoped context provider unavailable');
-    const supplied = scope ? this.ports.contextForRoll!(state, definition, request, scope) : this.ports.context(state, definition, request);
+    const supplied = scope ? this.ports.contextForRoll!(state, definition, request, scope, instance) : this.ports.context(state, definition, request, instance);
     const context: RuleContext = { ...supplied, source: definition.source, actionId: definition.id,
-      actorId: request.actorId, targetIds: [...request.targetIds], instance: this.rootInstance(request), roll: scope };
+      actorId: request.actorId, targetIds: [...request.targetIds], instance, roll: scope };
     const active = this.ports.contribute?.(state, definition, context, phase) ?? {};
     const elements = this.registry.collect([...(definition.elements ?? []), ...(active.elements ?? [])], context);
     const issues = [...(active.issues ?? []), ...elements.issues];
     const modifiers = [...(active.modifiers ?? []), ...elements.modifiers];
-    const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions];
+    const exceptions = [...(definition.exceptions ?? []), ...(active.exceptions ?? []), ...elements.exceptions, ...extraExceptions];
     const requirements = [...(active.requirements ?? []), ...elements.requirements];
     // Never silently stack duplicate occurrences across providers or import paths.
     for (const [kind, entries] of [['modifier', modifiers], ['exception', exceptions], ['requirement', requirements]] as const) {
@@ -86,7 +95,40 @@ export class ActionResolver<S> {
     return this.collect(structuredClone(state), definition, structuredClone(request), 'resolution', structuredClone(scope));
   }
 
-  private prepare(state: Readonly<S>, request: ActionRequest): Preparation {
+  /** Prepare a child using the same legality and cost pipeline. E owns actual
+   * sequencing, uniqueness within the activity, and applying the planned costs.
+   * This pure method never commits a transaction or authorizes an external request.
+   */
+  prepareChild(state: Readonly<S>, invocation: ChildPreparation): Preparation {
+    const { parent, mode, request } = invocation;
+    const fail = (message: string): Preparation => ({
+      allowed: false, issues: [issue('invalid-child', request.actionId, message)], trace: [],
+    });
+    try {
+      if (!parent.id || !parent.rootId || !request.id || request.id === parent.id || request.id === parent.rootId)
+        return fail('Child requires a distinct execution ID and valid parent/root');
+      if (mode !== 'subordinate' && mode !== 'reaction') return fail('Unknown child mode');
+      if (mode === 'subordinate' && request.actorId !== parent.actorId) return fail('Subordinate actor must match parent; linked-actor exceptions require explicit integration');
+      const parentDefinition = this.registry.action(parent.actionId), definition = this.registry.action(request.actionId);
+      if (!parentDefinition || !definition) return fail('Unregistered parent or child action');
+      const covered = invocation.coveredActionCostIds ?? [];
+      if (mode !== 'subordinate' && covered.length) return fail('Reaction cannot inherit paid parent action costs');
+      if (new Set(covered).size !== covered.length) return fail('Repeated covered cost ID');
+      const exceptions: RuleException[] = [];
+      for (const id of covered) {
+        const cost = definition.costs.find(c => c.id === id);
+        if (!cost || cost.resource !== 'actions') return fail('Only explicitly identified action-economy costs can be covered');
+        exceptions.push({ id: request.id + ':covered:' + id, source: parentDefinition.source,
+          domain: 'cost', targetRuleId: id, priority: 0, operation: { type: 'suppress' } });
+      }
+      const instance: ActionInstance = { id: request.id, rootId: parent.rootId, parentId: parent.id,
+        actionId: request.actionId, actorId: request.actorId, mode };
+      return this.prepare(structuredClone(state), structuredClone(request), instance, exceptions);
+    } catch (error) { return fail(String(error)); }
+  }
+
+  private prepare(state: Readonly<S>, request: ActionRequest, instance = this.rootInstance(request),
+    extraExceptions: readonly RuleException[] = []): Preparation {
     const issues: RuleIssue[] = [], trace: RuleTrace[] = [];
     const definition = this.registry.action(request.actionId);
     if (!definition) return { allowed: false, issues: [issue('unknown-action', request.actionId, 'Action is not registered')], trace };
@@ -98,7 +140,7 @@ export class ActionResolver<S> {
       issues.push(issue('invalid-targets', definition.id, 'Target count or target definition is invalid'));
     }
     if (issues.length) return { allowed: false, issues, trace };
-    const collected = this.collect(state, definition, request, 'validation');
+    const collected = this.collect(state, definition, request, 'validation', undefined, instance, extraExceptions);
     issues.push(...collected.issues);
     const { context, exceptions } = collected;
     const requirements: RuleRequirement[] = [
