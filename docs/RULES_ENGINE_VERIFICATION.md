@@ -37,3 +37,58 @@ Companion to RULES_ENGINE_PARALLEL_DEVELOPMENT.md. Initial baseline 933fd0ff366a
 5. Run targeted tests first; broader lint, compendium verification and build at synchronization milestones.
 
 Initial fixtures are committed but have not been executed in a repository checkout. No generated data, runtime state, shared contract, package scripts or other agent-owned files are modified. Full inventory, actual coverage percentages, runtime parity and save compatibility are not yet established.
+
+
+## Batch 2: actual snapshot inventory (2026-12-02)
+
+The seven JSON snapshots on the Agent G baseline were retrieved through GitHub and parsed. Counts below were calculated from those actual records, not estimated from the manifest. This is a raw inventory, not a measurement of automated mechanics.
+
+| Source | Records | Low priority subset | Trait array absent | Trait array empty |
+| --- | ---: | ---: | ---: | ---: |
+| Feat | 6,422 | 2,508 | 0 | 28 |
+| Spell | 1,862 | 1,018 | 0 | 3 |
+| Equipment | 4,274 | 1,448 | 0 | 378 |
+| Creature | 1,205 | 539 | 0 | 1 |
+| Creature Strike (nested) | 2,363 | 918 | 0 | 123 |
+| Creature ability (nested) | 5,782 | 1,721 | 0 | 3,772 |
+| Staff reference | 160 | 19 | 160 | 0 |
+| Familiar ability | 85 | unknown | 85 | 0 |
+| Commander tactic | 37 | unknown | 0 | 22 |
+| Total including nested records | 22,190 | 8,171 | 245 | 4,327 |
+
+There are 14,045 top-level records and 8,145 nested creature records. Staff reference entries may overlap equipment records. Low cutoffs: feat level <=5; spell rank <=3 (cantrip rank 0); equipment, staff reference and creature level <=4. Nested records inherit the parent creature's level for prioritization only, not its traits or mechanics. Familiar and tactic level is unknown. No malformed trait arrays or duplicate top-level source identifiers were detected by the retrieval-time inspection.
+
+### P0 raw trait occurrences in the low-level subset
+
+| Trait | Feats | Spells | Equipment | Creature Strikes | Creature abilities |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| attack | 11 | 70 | 1 | 0 | 14 |
+| manipulate | 60 | 867 | 0 | 0 | 46 |
+| concentrate | 99 | 877 | 0 | 0 | 94 |
+| move | 8 | 4 | 0 | 0 | 10 |
+| agile | 0 | 0 | 57 | 434 | 0 |
+| incapacitation | 3 | 22 | 2 | 0 | 13 |
+| flourish | 49 | 0 | 0 | 0 | 0 |
+
+These are exact raw-string matches, counted once per record, not canonicalized trait semantics. A Strike is an Attack action even if its weapon traits do not include an attack tag; zero in that cell is not evidence of a missing Strike rule. An empty trait list is not by itself a defect. Parameterized traits and aliases require Agent B's contextual mapping.
+
+### Additional capability gaps
+
+- F: familiar-ability and staff reference importer omits the trait array in 245 records; these sources cannot be certified on raw data alone. A staff reference may be supplemented by a matching equipment source, but that mapping needs explicit provenance.
+- F: the tactic importer deliberately removes tactic and commander tags. Retain or explicitly reconstruct these tags in a future importer revision; the current inventory flags every tactic until the gap is resolved.
+- B/H: nested Strikes and creature abilities require separate rule contexts; creature classification tags must not be blindly inherited by actions. Attack can be intrinsic to an action definition.
+- A/B/F/H: provide normalized trait mapping, source-specific mechanical reviews, and applicable/verified runtime paths to coverageFromInventory. No evidence defaults to unverified or blocked, never complete.
+
+### Reproduce locally
+
+```sh
+node --test tests/rules-compendium-inventory.test.mjs
+bun tests/rules-coverage.test.ts
+node scripts/audit-rules-coverage.mjs
+node scripts/audit-rules-coverage.mjs --summary-json
+node scripts/audit-rules-coverage.mjs --json > rules-inventory.json
+```
+
+The CLI checks count and SHA-256 integrity against the committed manifest, without network requests or compendium regeneration. The raw inventory module handles all seven datasets and separates absent, invalid, empty and populated trait lists. Nested IDs use parent ID, slug/name and occurrence index; these are snapshot-scoped, not permanent upstream IDs. The new inventory-to-coverage adapter accepts contextual canonicalization and explicit evidence keyed by source. Missing/malformed trait fields and known data-loss flags block completion.
+
+Verification performed in this session: nine synthetic assertions executed against the exact JavaScript inventory function before committing; all passed. Actual snapshot counts and exact raw trait frequencies were calculated through the GitHub connector. The persisted Node and Bun test suites, CLI hash verification and TypeScript compilation were not run in a full checkout; direct GitHub clone is unavailable from the execution container. The new mapping adapter is provisional pending integration contracts. Live automation percentages, deterministic runtime parity and save compatibility remain unverified.
