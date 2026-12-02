@@ -1,3 +1,4 @@
+import { creatureHandoff, instantiateCreature } from './bestiary';
 import { buildExternalRulesExport, externalRulesHandoff } from './externalRules';
 import { buildTokenArtExport, tokenArtHandoff } from './tokenArtRequests';
 import { choiceFlag, isChoiceFlag, summarizeTraits } from './storyChoices';
@@ -275,7 +276,7 @@ export function buildChatHandoffPacket(
     `6. End with a \`downtime\` node (NPC vignettes, one per character, with \`responses\` that carry \`choice\` objects using \`scope: "character"\`) before the \`debrief\`, and add 3–4 \`reflectionQuestions\` gated on this session's flags plus one ungated fallback.`
   );
 
-  lines.push('', ...tokenArtHandoff(campaign.roster), ...externalRulesHandoff(campaign.roster));
+  lines.push('', ...creatureHandoff(nextChapter?.levelRange.min ?? deployed[0]?.level ?? 2, nextChapter?.premise ?? ''), ...tokenArtHandoff(campaign.roster), ...externalRulesHandoff(campaign.roster));
   return lines.join('\n');
 }
 
@@ -304,6 +305,13 @@ export function parseImportedSessionJson(rawText: string): SessionModule {
     throw new Error('Session JSON must specify numeric levelRange { min, max }.');
   }
 
+  for (const node of Object.values(parsed.nodes)) {
+    if (node.type !== 'combat' || !Array.isArray(node.encounter?.enemies)) continue;
+    node.encounter.enemies = node.encounter.enemies.map(enemy => {
+      if (!enemy.compendiumId || typeof enemy.maxHp === 'number') return enemy;
+      return instantiateCreature({...enemy, compendiumId:enemy.compendiumId});
+    });
+  }
   return {
     id: parsed.id || `session-imported-${Date.now()}`,
     schemaVersion: parsed.schemaVersion ?? 6,

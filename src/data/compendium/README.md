@@ -10,3 +10,9 @@ same name. Mythic feats, bonus feats (deity boons and adventure rewards) and rit
 
 The rules text is Paizo game content published under the ORC License (remastered
 books) and the Open Game License (legacy books), as distributed by the Foundry PF2e system.
+
+## Creature compendium
+
+Run `npm run bestiary:generate` for the pinned upstream ORC Monster Core, Monster Core 2 and NPC Core data, or pass a local `packs/pf2e` directory to the generator. CI regenerates the complete catalog. The committed JSON is an offline development snapshot (not the full catalog). Only explicitly ORC-tagged creatures are extracted; no artwork or setting lore. Original rules by Paizo Inc.; source [Foundry PF2e](https://github.com/foundryvtt/pf2e), pinned revision in script. Distribution requires applicable ORC notices from original publications; legacy OGL and adventure packs deferred pending licensing review.
+
+Session modules can reference `{compendiumId,id,spawnX,spawnY,name?,template?,portraitUrl?,falseRecallFact?}`. Existing complete statblocks remain snapshots. Special abilities, spellcasting, conditional defenses and mixed damage need manual adjudication; the importer emits warnings instead of guessing mechanics. The catalog retains ability text, strike components and spell names for reference.
