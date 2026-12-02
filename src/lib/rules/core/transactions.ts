@@ -1,4 +1,4 @@
-import type { ActionRequest, ResolutionOutput, RuleIssue, StateChange, Json, ReactionChoice, ReactionDecision } from './contracts';
+import type { ActionRequest, ResolutionOutput, RuleIssue, StateChange, Json, ReactionChoice, ReactionDecision, ContinuationPhase } from './contracts';
 import type { PreparedAction } from './actionResolver';
 import type { RandomCheckpoint } from './transactionSupport';
 import { equalJson } from './predicates';
@@ -14,6 +14,8 @@ export interface PendingTransaction<S> extends ResolutionOutput {
   readonly action: PreparedAction;
   readonly workingState: S;
   readonly windowId: string;
+  /** Absent in revision-3 envelopes; interpreted as start. */
+  readonly phase?: ContinuationPhase;
   readonly choices: readonly ReactionChoice[];
   readonly continuation: Json;
   readonly random: RandomCheckpoint;
