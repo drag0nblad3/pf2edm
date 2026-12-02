@@ -403,6 +403,7 @@ export interface CharacterSheet {
   battleMedicineImmuneFrom?: string[];
   /** Session-clock expiry in minutes by medic character ID. */
   battleMedicineImmuneUntil?: Record<string, number>;
+  battleMedicineOverrideUntil?: number;
   /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
   armorPotency?: number;
   armorResilient?: number;
@@ -681,6 +682,7 @@ export interface Combatant {
   hasBravery: boolean;
   battleMedicineUsedOn: string[];
   battleMedicineUntil?: Record<string, number>;
+  battleMedicineOverrideUntil?: number;
   /** Character methodology for medical skill effects. */
   subclass?: string;
   specials?: string[];
