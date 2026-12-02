@@ -1,4 +1,26 @@
-import type { ConditionInstance, WeaponAttack } from '../types/pf2e';
+import type { ConditionInstance, WeaponAttack, SpellEntry } from '../types/pf2e';
+
+export function barrageShardCount(rank: number, actions: number): number {
+  return Math.max(1, Math.ceil(rank / 2)) * actions;
+}
+export function isForceBarrage(spell: Pick<SpellEntry,'name'>): boolean {
+  return ['force barrage','magic missile'].includes(spell.name.trim().toLowerCase());
+}
+export function explicitTargetLimit(spell: SpellEntry, actions: number): number {
+  return isForceBarrage(spell) ? barrageShardCount(spell.rank, actions) : spell.maxTargets ?? 1;
+}
+export function selectSpellTarget(ids: string[], id: string, limit: number, allowRepeat: boolean): string[] {
+  if (!allowRepeat && ids.includes(id)) return ids.filter(x => x !== id);
+  return ids.length < limit ? [...ids,id] : ids;
+}
+export function validSpellSelection(ids: string[], limit: number, exact: boolean): boolean {
+  return ids.length > 0 && ids.length <= limit && (!exact || ids.length === limit) && (exact || new Set(ids).size === ids.length);
+}
+export function groupSpellTargets(ids: string[]): Map<string,number> {
+  const result = new Map<string,number>();
+  for (const id of ids) result.set(id,(result.get(id) ?? 0)+1);
+  return result;
+}
 
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;

@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -499,7 +499,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [movingUnits, setMovingUnits] = useState<Record<string, number>>({});
   const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
   const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
-  const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
+  const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3; targetIds: string[] } | null>(null);
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
   const castChoiceRef = useRef<{ option: CastOption; rank: number } | null>(null);
@@ -906,7 +906,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
 
     const energy = lower === 'heal' || lower === 'harm' ? lower : undefined;
-    const mode: 'enemy' | 'ally' | 'tile' | 'creature' = energy ? 'creature' : isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
+    const chooseCreatures = isForceBarrage(spell) || Boolean(spell.maxTargets && spell.maxTargets > 1);
+    const mode: 'enemy' | 'ally' | 'tile' | 'creature' = energy || chooseCreatures ? 'creature' : isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
 
     const shapeLabel =
       spell.targetType === 'aoeCone'
@@ -927,6 +928,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
       if (d > effectiveRangeFt) return false;
       const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap);
+      if (isForceBarrage(spell)) {
+        const visibility = getTargetVisibilityState(activeCombatant,c,encounter,tileMap,lightSources,darknessZones);
+        if (visibility.flatCheckDC >= 11) return false;
+      }
       return !los.blocked;
     });
 
@@ -990,7 +995,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : 0;
 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
-  }, [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
+  }, [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile, lightSources, darknessZones]);
 
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
@@ -2202,7 +2207,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (occupant && spellTargetingInfo.validTargets.some((t) => t.id === occupant.id)) {
-        executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, occupant, { x, y });
+        choosePendingSpellTarget(occupant);
         return;
       }
       return;
@@ -2401,6 +2406,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spell Casting Entry Point: enters interactive target selection on the Flip-Mat
    * for targeted / AoE / Darkness / Summon / Single-Ally spells, or casts immediately for Self/Emanation/Light.
    */
+  const choosePendingSpellTarget = (target: Combatant) => {
+    if (!pendingSpellCast || !spellTargetingInfo.validTargets.some(t=>t.id===target.id)) return;
+    const {spell,actionCost,targetIds} = pendingSpellCast;
+    if (isForceBarrage(spell) || (spell.maxTargets ?? 1) > 1) {
+      setPendingSpellCast(prev => prev ? {...prev,targetIds:selectSpellTarget(targetIds,target.id,explicitTargetLimit(spell,actionCost),isForceBarrage(spell))} : prev);
+      return;
+    }
+    executeSpellCast(spell,actionCost,target,{x:target.x,y:target.y});
+  };
+
+  const confirmPendingSpellTargets = () => {
+    if (!pendingSpellCast) return;
+    const {spell,actionCost,targetIds} = pendingSpellCast;
+    if (!validSpellSelection(targetIds,explicitTargetLimit(spell,actionCost),isForceBarrage(spell))) return;
+    const first = combatants.find(c=>c.id===targetIds[0]);
+    if (first) executeSpellCast(spell,actionCost,first,{x:first.x,y:first.y},false,targetIds);
+  };
+
   const initiateSpellCast = (
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
@@ -2439,7 +2462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const lower = spell.name.toLowerCase();
     // Manual spells still spend their legal casting resources if the player confirms.
-    if (spell.ruleStatus === 'custom') {
+    if (spell.ruleStatus === 'custom' || (spell.targetType === 'multiEnemy' && !spell.maxTargets) || (spell.isSpellAttack && (spell.maxTargets ?? 1) > 1)) {
       if (window.confirm(`${spell.name}: manually adjudicate this spell and spend ${cost} action(s)?\n\n${spell.description}`)) executeSpellCast(spell, cost, null, null, true);
       else castChoiceRef.current = null;
       return;
@@ -2459,7 +2482,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     setMoveMode('none');
-    setPendingSpellCast({ spell, actionCost: cost });
+    setPendingSpellCast({ spell, actionCost: cost, targetIds: [] });
     setSpellHoverTile(null);
 
     // Smoothly zoom/pan if needed so the caster & closest potential targets are clearly visible
@@ -2502,7 +2525,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    manual = false
+    manual = false,
+    selectedIds?: string[]
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (activeActionsRemaining < cost) return;
@@ -2535,6 +2559,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : 30;
     const effectiveRange = baseRange + (reachSpellActive ? 30 : 0);
 
+    if (!manual && (isForceBarrage(spell) || (spell.maxTargets ?? 1) > 1)) {
+      const ids = selectedIds ?? [];
+      if (!validSpellSelection(ids, explicitTargetLimit(spell,cost), isForceBarrage(spell))) return;
+      if (ids.some(id => !spellTargetingInfo.validTargets.some(t=>t.id===id))) return;
+    }
     // Validate chosen tile/target range & LOS before spending slots/focus/actions
     // Cones & Lines originate from caster and use chosenTile purely as aim direction!
     const isDirectionalFromCaster = spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine';
@@ -2876,44 +2905,27 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Variable 1/2/3-action Force Barrage (auto-hit!)
-    if (lowerSpellName === 'force barrage' || lowerSpellName === 'magic missile') {
-      const target =
-        chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
-          ? chosenTarget
-          : combatants.find((c) => c.side === 'enemy' && !c.defeated);
-      if (!target) return;
-      let total = 0;
-      for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
-      focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      spawnVfx(
-        {
-          kind: 'spell_bolt',
-          fromX: activeCombatant.x,
-          fromY: activeCombatant.y,
-          toX: target.x,
-          toY: target.y,
-          color: '#A78BFA',
-          secondaryColor: '#EDE9FE',
-        },
-        760
-      );
-      playSfx('hit');
-      applyDamageToCombatant(target.id, total, 'force', false, spell.name);
-      showResultBanner({
-        actorName: activeCombatant.name,
-        actionName: `${spell.name} (${cost}◆)`,
-        headline: `Unerring Force Struck ${target.name}!`,
-        highlightValue: `-${total} FORCE`,
-        detail: `${cost} shard(s) automatically dealt ${total} force damage.`,
-        tone: 'hit',
-      });
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: `${spell.name} (${cost}◆)`,
-        detail: `${cost} unerring force shard(s) struck ${target.name} for ${total} force damage!`,
-      });
+    // Force Barrage: allocate every shard individually, then combine by target.
+    if (isForceBarrage(spell)) {
+      const allocation = groupSpellTargets(selectedIds ?? []);
+      const results: string[] = [];
+      for (const [id,count] of allocation) {
+        const target = combatants.find(c => c.id === id && !c.defeated);
+        if (!target) continue;
+        const visibility = getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
+        if (visibility.flatCheckDC > 0 && rollD20() < visibility.flatCheckDC) {
+          results.push(`${target.name}: concealed target flat check failed (${count} shards)`);
+          continue;
+        }
+        let damage = 0;
+        for (let i=0;i<count;i++) damage += rollFormula('1d4+1').total;
+        applyDamageToCombatant(id,damage,'force',false,spell.name);
+        spawnVfx({kind:'spell_bolt',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+        results.push(`${target.name}: ${count} shard(s), ${damage} force`);
+      }
+      const detail = results.join(' · ');
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail});
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Force shards',detail,tone:'hit'});
       return;
     }
 
@@ -3005,7 +3017,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Offensive Spells (Single, Multi, True AoE Burst, Directional 90° Cone, LoE Line, Offensive Emanation)
     const primaryTarget =
-      chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
+      chosenTarget && !chosenTarget.defeated
         ? chosenTarget
         : combatants.find((c) => c.side === 'enemy' && !c.defeated);
     const originTile = spell.targetType === 'emanation' ? { x: activeCombatant.x, y: activeCombatant.y } : chosenTile ?? (primaryTarget ? { x: primaryTarget.x, y: primaryTarget.y } : null);
@@ -3013,15 +3025,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     let targets: Combatant[] = primaryTarget ? [primaryTarget] : [];
     if (spell.targetType === 'multiEnemy') {
-      const others = combatants.filter(
-        (c) =>
-          c.side === 'enemy' &&
-          !c.defeated &&
-          c.id !== primaryTarget?.id &&
-          getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <=
-            effectiveRange
-      );
-      targets = [...(primaryTarget ? [primaryTarget] : []), ...others].slice(0, 2);
+      targets = (selectedIds ?? []).flatMap(id => {
+        const found = combatants.find(c => c.id === id && !c.defeated);
+        return found ? [found] : [];
+      });
     } else if (spell.targetType === 'aoeBurst') {
       const cells = getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
       // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
@@ -3256,6 +3263,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isFear = (spell.traits ?? []).includes('fear') || spell.conditionApplied?.name === 'Frightened';
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
+      if (!isArea) {
+        const visibility = getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
+        if (visibility.flatCheckDC > 0 && rollD20() < visibility.flatCheckDC) { summaryParts.push(`${foe.name}: targeting flat check failed`); continue; }
+      }
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
@@ -6179,6 +6190,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       <X className="w-3 h-3" /> Cancel
                     </button>
                   </div>
+                  {(isForceBarrage(pendingSpellCast.spell) || (pendingSpellCast.spell.maxTargets ?? 1)>1) && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span>{pendingSpellCast.targetIds.length}/{explicitTargetLimit(pendingSpellCast.spell,pendingSpellCast.actionCost)} {isForceBarrage(pendingSpellCast.spell) ? 'shards assigned' : 'targets selected'}</span>
+                      <button type="button" onClick={()=>setPendingSpellCast(prev=>prev ? {...prev,targetIds:prev.targetIds.slice(0,-1)} : prev)} className="px-2 py-1 rounded bg-white/10">Undo selection</button>
+                      <button type="button" disabled={!validSpellSelection(pendingSpellCast.targetIds,explicitTargetLimit(pendingSpellCast.spell,pendingSpellCast.actionCost),isForceBarrage(pendingSpellCast.spell))} onClick={confirmPendingSpellTargets} className="px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] disabled:opacity-35">Cast on selected</button>
+                    </div>
+                  )}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (
@@ -6186,7 +6204,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           key={t.id}
                           type="button"
                           onClick={() =>
-                            executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y })
+                            spellTargetingInfo.mode === 'tile' ? executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y }) : choosePendingSpellTarget(t)
                           }
                           className={`px-2.5 py-1 min-h-[30px] rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer ${
                             spellTargetingInfo.mode === 'ally'
@@ -6194,7 +6212,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               : 'bg-[#D4A24C]/25 hover:bg-[#F5C563] hover:text-[#11141B] border-[#F5C563]/65 text-[#FDE68A]'
                           }`}
                         >
-                          {t.name} (
+                          {t.name}{pendingSpellCast.targetIds.includes(t.id) ? ` ×${pendingSpellCast.targetIds.filter(id=>id===t.id).length}` : ''} (
                           {t.side === 'enemy' ? getEnemyWoundStatus(t).label : `${t.currentHp}/${t.maxHp}`})
                         </button>
                       ))}
@@ -6501,7 +6519,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       onSelect={() => {
                         if (pendingSpellCast) {
                           if (isSpellTargetable || spellTargetingInfo.mode === 'tile') {
-                            executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, c, { x: c.x, y: c.y });
+                            if (spellTargetingInfo.mode === 'tile') executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, c, { x: c.x, y: c.y });
+                            else choosePendingSpellTarget(c);
                           }
                           return;
                         }

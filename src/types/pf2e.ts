@@ -105,6 +105,8 @@ export interface SpellEntry {
     | 'utility';
   rangeFt: number;
   areaRadiusFt?: number;
+  /** Explicit target count; unknown multi-target spells require adjudication. */
+  maxTargets?: number;
   saveType?: SaveKey;
   isSpellAttack?: boolean;
   meleeSpellAttack?: boolean;

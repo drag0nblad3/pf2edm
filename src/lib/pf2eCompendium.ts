@@ -387,7 +387,7 @@ function resolveSpellEntryInternal(
 
   // Remastered Cantrips
   if (norm === 'electric arc') {
-    return { ...base, actions: 2, targetType: 'multiEnemy', rangeFt: 30, saveType: 'reflex', damageFormula: `${effRank + 1}d4`, damageType: 'electricity', description: `Arc lightning hits up to 2 foes within 30 ft (${effRank + 1}d4 electricity, basic Reflex).` };
+    return { ...base, actions: 2, targetType: 'multiEnemy', maxTargets: 2, rangeFt: 30, saveType: 'reflex', damageFormula: `${effRank + 1}d4`, damageType: 'electricity', description: `Arc lightning hits up to 2 foes within 30 ft (${effRank + 1}d4 electricity, basic Reflex).` };
   }
   if (norm === 'ignition' || norm === 'produce flame') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, isSpellAttack: true, damageFormula: `${effRank + 1}d4`, damageType: 'fire', persistentDamage: { formula: `${effRank}d4`, type: 'fire' }, description: `Spell attack dealing ${effRank + 1}d4 fire (melee d6; crit inflicts persistent fire).` };
@@ -442,11 +442,8 @@ function resolveSpellEntryInternal(
   if (norm === 'bless') {
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Blessed', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
-    if (norm === 'fear' && effRank >= 3) {
-    return { ...base, actions: 2, targetType: 'utility', rangeFt: 30, description: lookupCompendiumSpell(rawName)?.d ?? 'Heightened Fear: choose up to five targets.', ruleStatus: 'custom' };
-  }
   if (norm === 'fear') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', saveEffects: { success: [{ name: 'Frightened', value: 1 }], failure: [{ name: 'Frightened', value: 2 }], criticalFailure: [{ name: 'Frightened', value: 3 }, { name: 'Fleeing', durationRounds: 1 }] }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
+    return { ...base, actions: 2, targetType: effRank >= 3 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 3 ? 5 : 1, rangeFt: 30, saveType: 'will', saveEffects: { success: [{ name: 'Frightened', value: 1 }], failure: [{ name: 'Frightened', value: 2 }], criticalFailure: [{ name: 'Frightened', value: 3 }, { name: 'Fleeing', durationRounds: 1 }] }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
   }
   if (norm === 'breathe fire' || norm === 'burning hands') {
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 15, areaRadiusFt: 15, saveType: 'reflex', damageFormula: `${effRank * 2}d6`, damageType: 'fire', description: `15-ft cone blast dealing ${effRank * 2}d6 fire damage (basic Reflex).` };
@@ -473,7 +470,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: norm === 'horizon thunder sphere' ? 30 : 60, isSpellAttack: true, damageFormula: `${norm === 'fire ray' ? effRank * 2 : effRank * 2 + 1}d6`, damageType: norm === 'fire ray' ? 'fire' : norm === 'hydraulic push' ? 'bludgeoning' : 'electricity', description: `Spell attack dealing ${Math.max(2, effRank * 2)}d6 damage.` };
   }
   if (norm === 'slow') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
+    return { ...base, actions: 2, targetType: effRank >= 6 ? 'multiEnemy' : 'singleEnemy', maxTargets: effRank >= 6 ? 10 : 1, rangeFt: 30, saveType: 'fortitude', saveEffects: { success: [{ name: 'Slowed', value: 1, durationRounds: 1 }], failure: [{ name: 'Slowed', value: 1, durationRounds: 10 }], criticalFailure: [{ name: 'Slowed', value: 2, durationRounds: 10 }] }, description: 'Fortitude save: Success Slowed 1 (1 rd), Failure Slowed 1 (1 min), Crit Fail Slowed 2.' };
   }
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
