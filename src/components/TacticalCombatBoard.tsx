@@ -2378,6 +2378,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
         pushLog({
           actorName: activeCombatant.name,
           side: 'pc',
