@@ -19,3 +19,16 @@ assert.equal(chooseLuckRoll('Halfling Luck',8,3,4,20),3);
 console.log('Ancestry reaction checks passed');
 
 assert.equal(luckEligible({...cat,reactionAvailable:false},'save','failure','reflex'),"Cat's Luck");
+
+const upgraded=(name:string)=>({...cat,feats:[...cat.feats!,{name}] as Combatant['feats']});
+const lucky=upgraded('Lucky Break');
+assert.equal(luckEligible(lucky,'save','criticalFailure','fortitude'),"Cat's Luck");
+assert.equal(luckEligible(lucky,'save','failure','will'),"Cat's Luck");
+assert.equal(luckEligible(lucky,'skill','failure',undefined,'athletics'),"Cat's Luck");
+assert.equal(luckEligible(lucky,'skill','failure',undefined,'acrobatics'),"Cat's Luck");
+assert.equal(luckEligible(lucky,'skill','failure',undefined,'medicine'),undefined);
+assert.equal(luckEligible(lucky,'skill','success',undefined,'acrobatics'),undefined);
+assert.equal(luckEligible({...lucky,daily:spendAncestryReaction(undefined,"Cat's Luck")},'save','failure','will'),undefined);
+assert.equal(luckEligible(upgraded('Expanded Luck'),'save','failure','will'),"Cat's Luck");
+assert.equal(luckEligible(upgraded('Expanded Luck'),'skill','failure',undefined,'acrobatics'),undefined);
+assert.equal(luckEligible({...lucky,feats:[{name:'Lucky Break'}] as Combatant['feats']},'save','failure','will'),undefined);
