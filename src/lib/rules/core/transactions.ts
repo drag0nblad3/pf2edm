@@ -16,6 +16,7 @@ export interface PendingTransaction<S> extends ResolutionOutput {
   readonly windowId: string;
   /** Absent in revision-3 envelopes; interpreted as start. */
   readonly phase?: ContinuationPhase;
+  readonly rulesetVersion?: string;
   readonly choices: readonly ReactionChoice[];
   readonly continuation: Json;
   readonly random: RandomCheckpoint;
