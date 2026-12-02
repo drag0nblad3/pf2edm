@@ -3432,7 +3432,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       executeStrike(activeCombatant, target, rangedWpn, { actionCost: 0, mapOverride: activeCombatant.attacksThisTurn + 1, labelOverride: 'Hunted Shot (2nd)' });
     } else if (key === 'flurry_of_blows' && activeActionsRemaining >= 1) {
       if (activeCombatant.flurryUsedThisTurn) return;
-      const unarmed = activeCombatant.weapons.find((w) => !w.isRanged && (w.traits.some((t) => t.toLowerCase() === 'unarmed') || /\\bfist\\b/i.test(w.name)));
+      const unarmed = activeCombatant.weapons.find((w) => !w.isRanged && (w.traits.some((t) => t.toLowerCase() === 'unarmed') || /\bfist\b/i.test(w.name)));
       const monastic = activeCombatant.feats?.some((f) => /monastic weaponry/i.test(f.name)) ? activeCombatant.weapons.find((w) => !w.isRanged && w.traits.some((t) => t.toLowerCase() === 'monk')) : undefined;
       const eligible = unarmed ?? monastic;
       if (!eligible) { pushLog({actorName:activeCombatant.name,side:'pc',action:'Flurry of Blows',detail:'Requires an eligible unarmed attack or monk weapon.'}); return; }
