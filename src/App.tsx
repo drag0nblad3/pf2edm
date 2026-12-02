@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { applyClassSpellRules } from './lib/spellcasting';
 import {
   CampaignState,
   CharacterSheet,
@@ -154,8 +155,10 @@ function loadCampaignStore(): CampaignSlotStore {
     // fallback to clean initial campaign
   }
 
+  const fresh = createInitialCampaignState();
   const initial: CampaignState = {
-    ...createInitialCampaignState(),
+    ...fresh,
+    roster: fresh.roster.map(applyClassSpellRules),
     partyName: 'Pathfinder Iconics',
     lastPlayedAt: new Date().toISOString(),
   };
@@ -276,7 +279,7 @@ export default function App() {
       id: `camp-slot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       partyName: cleanName,
       lastPlayedAt: new Date().toISOString(),
-      roster: nextRoster,
+      roster: nextRoster.map(applyClassSpellRules),
       activePartyIds: nextActiveIds,
       variantRules: { freeArchetype: Boolean(options.freeArchetype) },
     };
@@ -321,8 +324,10 @@ export default function App() {
     setStore((prev) => {
       const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
       if (remaining.length === 0) {
+        const base = createInitialCampaignState();
         const fresh: CampaignState = {
-          ...createInitialCampaignState(),
+          ...base,
+          roster: base.roster.map(applyClassSpellRules),
           partyName: 'Pathfinder Iconics',
           lastPlayedAt: new Date().toISOString(),
         };
@@ -392,7 +397,7 @@ export default function App() {
         ...prev,
         treasuryGp: nextTreasury,
         downtimeLog: nextDowntimeLog,
-        roster: [...prev.roster, persistedChar],
+        roster: [...prev.roster, applyClassSpellRules(persistedChar)],
         activePartyIds:
           prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
@@ -412,7 +417,7 @@ export default function App() {
           targetLevel <= c.pathbuilderBlueprint.sourceLevel &&
           c.level !== targetLevel
         ) {
-          return sliceCharacterFromBlueprint(c, targetLevel);
+          return applyClassSpellRules(sliceCharacterFromBlueprint(c, targetLevel));
         }
         return c;
       }),
@@ -422,7 +427,7 @@ export default function App() {
   const handleUpdateCharacter = (updated: CharacterSheet) => {
     updateActiveCampaign((prev) => ({
       ...prev,
-      roster: prev.roster.map((c) => (c.id === updated.id ? updated : c)),
+      roster: prev.roster.map((c) => (c.id === updated.id ? applyClassSpellRules(updated) : c)),
     }));
   };
 
@@ -768,6 +773,7 @@ export default function App() {
                 session={activeSession}
                 party={activeParty}
                 onUpdateExplorationActivity={handleUpdateExplorationActivity}
+                onUpdateCharacter={handleUpdateCharacter}
                 onCompleteSession={handleCompleteSession}
                 onExitToLodge={() => setActiveView('lodge')}
               />

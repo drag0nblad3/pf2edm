@@ -23,6 +23,8 @@ import { rescaleCompanionToLevel } from './pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
+import { applyClassSpellRules } from './spellcasting';
+import { applyFamiliarAbilities } from './dailyResources';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
 
@@ -81,7 +83,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     };
 
     if (basePc.source === 'iconic' && basePc.level === 1) {
-      const upgraded = applyPf2eLevelUp(basePc);
+      const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
       return {
         ...upgraded,
         xp: basePc.xp,
@@ -89,7 +91,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       };
     }
 
-    return basePc;
+    return applyClassSpellRules(basePc);
   });
 
   return {
@@ -540,6 +542,15 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
+    // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
+    if (sc.fontSlots) {
+      const fontRank = Math.max(...Object.keys(nextSlotsMax).map(Number));
+      nextSlotsMax[fontRank] = Math.max(0, (nextSlotsMax[fontRank] ?? 0) - sc.fontSlots);
+    }
+    // The Spell Battery slot moves with your highest rank; applyFamiliarAbilities re-adds it below.
+    if (sc.batterySlotRank) {
+      nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
+    }
 
     if (profile.isFullCaster) {
       const cap = 3 + profile.extraSlotsPerRank;
@@ -593,6 +604,8 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       slotsMax: nextSlotsMax,
       slotsUsed: nextSlotsUsed,
       spells: heightenedSpells,
+      fontSlots: undefined,
+      batterySlotRank: undefined,
     };
   });
 
@@ -619,7 +632,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   }
 
   const nextXp = pc.xp >= 1000 ? pc.xp - 1000 : pc.xp;
-  const updated: CharacterSheet = {
+  const leveled: CharacterSheet = {
     ...pc,
     level: toLevel,
     xp: nextXp,
@@ -641,6 +654,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     focusPointsCurrent: pc.focusPointsMax,
     companions: updatedCompanions,
   };
+  const updated = applyFamiliarAbilities(applyClassSpellRules(leveled));
 
   const preview: LevelUpPreview = {
     fromLevel,
