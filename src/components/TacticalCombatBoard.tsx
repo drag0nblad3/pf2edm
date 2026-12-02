@@ -1538,7 +1538,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (cannotAct(attacker)) return false;
 
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const maxDist = weapon.isRanged ? (weapon.rangeIncrementFt ?? 60) * 6 : weapon.reachFt;
+    const maxDist = weapon.isRanged ? (weapon.maxRangeFt ?? (weapon.rangeIncrementFt ?? 60) * 6) : weapon.reachFt;
     if (dist > maxDist) {
       pushLog({
         actorName: attacker.name,
@@ -6862,7 +6862,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {w.damageDice}d{w.damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
-                                        {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
+                                        {w.isRanged ? (w.maxRangeFt !== undefined ? ` · ${w.maxRangeFt}ft max` : ` · ${w.rangeIncrementFt ?? 30}ft increment`) : ''}
                                       </div>
                                     </div>
                                     <span className="font-mono font-bold text-[#E5B85C] tabular-nums shrink-0">
