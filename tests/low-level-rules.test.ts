@@ -300,3 +300,12 @@ assert.equal(isOffGuardAgainst({...frightened,conditions:[]},dread,[dread,fright
 assert.equal(classFeatFlourish('double_shot'),true);
 for(const [name,key] of [['Brutish Shove','brutish_shove'],['Double Shot','double_shot'],['Twist the Knife','twist_the_knife'],['Furious Finish','furious_finish']])assert.equal(classifyImportedFeat(name,'Class',2).combatActionKey,key);
 console.log('Shove, Stunning Blows, Monastic Weaponry, Rage, range and sneak feat regressions passed.');
+
+import { sneakAttackWeaponEligible } from '../src/lib/classFeatCombat';
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Ruffian'},{...sword,weaponCategory:'simple'}),true);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Ruffian'},{...sword,weaponCategory:'martial'}),false);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Ruffian'},{...sword,weaponCategory:'advanced',damageDie:6}),true);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Ruffian'},{...sword,weaponCategory:'simple'},10),false);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Thief'},unarmed),true);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Thief'},{...ranged,traits:['thrown 20 ft']}),false);
+assert.equal(sneakAttackWeaponEligible({playerSubclass:'Thief'},ranged),true);
