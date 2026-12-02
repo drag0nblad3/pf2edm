@@ -20,7 +20,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile } from './pf2eClassProgression';
-import { baseAncestryLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryRules';
+import { chosenAncestryLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, sourceBoostProfile, sourceHeritages, sourceRuleText, sourceVision } from './ancestrySource';
 import { ancestryKey } from './ancestryRules';
@@ -770,6 +770,9 @@ export interface CharacterBuilderDraft {
   trainedSkills: SkillKey[];
   selectedFeats: string[];
   ancestryFeatChoices?: AncestryChoices;
+  ancestryLanguages?: string[];
+  /** Explicit GM-approved regional/other language choices, not inferred from ancestry. */
+  ancestryOtherLanguages?: string;
   adoptedAncestry?: string;
   adoptedApprovedFeats?: string[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
@@ -1270,7 +1273,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     rituals: [],
     feats,
     specials,
-    languages: baseAncestryLanguages(anc.name),
+    languages: chosenAncestryLanguages(anc.name,mods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(',')).languages,
     equipment,
     consumables,
     companions,

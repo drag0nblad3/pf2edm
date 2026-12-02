@@ -34,7 +34,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
-import { matchesAncestryFeat, matchesAdoptedAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
+import { chosenAncestryLanguages, matchesAncestryFeat, matchesAdoptedAncestryFeat, validAncestryBoosts } from '../lib/ancestryRules';
 import { assignAncestryFeats, adoptedAccess, commonAdoptionOptions, heritageGrantedFeats, heritageSkillRanks, isSkilledHuman, isVersatileHuman, validHeritageGeneralFeat } from '../lib/ancestryProgression';
 import { heritageCantripSpec, heritageCantripOptions, resolveHeritageCantrip, type InnateTradition } from '../lib/ancestryEffects';
 import { ancestryLoreGrants, ancestryTrainingPlan, ancestryChoiceKinds, ancestryChoiceTradition, ancestryMagicOptions, bonusFeatOptions, resolveBonusFeat } from '../lib/ancestryFeats';
@@ -116,6 +116,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     [selectedClass, draft.subclassName]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
+  const languagePlan=chosenAncestryLanguages(draft.ancestryName,liveMods.int,draft.ancestryLanguages,(draft.ancestryOtherLanguages??'').split(','));
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
 
@@ -163,6 +164,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageCantripTradition: prev.heritageCantripTradition,
       selectedFeats: [...rec.selectedFeats,...prev.selectedFeats.filter(n=>lookupCompendiumFeat(n)?.c==='ancestry')],
       ancestryFeatChoices: prev.ancestryFeatChoices,
+      ancestryLanguages: prev.ancestryLanguages,
+      ancestryOtherLanguages: prev.ancestryOtherLanguages,
       adoptedAncestry: prev.adoptedAncestry,
       adoptedApprovedFeats: prev.adoptedApprovedFeats,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
@@ -189,6 +192,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageCantripTradition: undefined,
       adoptedAncestry: undefined,
       adoptedApprovedFeats: [],
+      ancestryLanguages: [],
+      ancestryOtherLanguages: '',
       ancestryFeatChoices: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
@@ -313,7 +318,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const activeAncestryChoices=ancestryChoiceKinds(ancestryPicks);
   const bonusNames=new Set<string>();
   const ancestryChoicesComplete=activeAncestryChoices.every(kind=>{const value=draft.ancestryFeatChoices?.[kind];const trad=ancestryChoiceTradition(kind,draft.heritageName==='Wellspring Gnome'?draft.heritageCantripTradition:undefined);if(trad)return !!value&&ancestryMagicOptions(kind,trad).some(s=>s.n===value);const feat=resolveBonusFeat(kind,value,draft.className);if(!feat)return false;const key=normalizeRulesName(feat.n);if(bonusNames.has(key)||[...draft.selectedFeats,...selectedClass.autoFeats,selectedBackground.bonusFeat,...grantedHeritageFeats,draft.heritageGeneralFeat??''].some(n=>normalizeRulesName(n)===key))return false;bonusNames.add(key);const ctx={...builderCtx,owned:new Set(builderCtx.owned)};ctx.owned.delete(key);return checkFeatEligibility(feat,ctx,{slotLevel:1}).status!=='blocked';});
-  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete;
+  const ancestryComplete=ancestryProgress.remaining===0&&!invalidAncestryFeats.length&&heritageChoiceComplete&&ancestryChoicesComplete&&adoptionComplete&&languagePlan.remaining===0;
   const ancestryBoostsComplete = validAncestryBoosts(draft.ancestryFreeBoosts, draft.useAlternateAncestryBoosts ? [] : selectedAncestry.fixedBoosts, requiredAncestryFree).length === requiredAncestryFree;
   const handleFinish = () => {
     if (!ancestryBoostsComplete || !ancestryComplete) return;
@@ -351,6 +356,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {!heritageChoiceComplete && 'Complete the heritage choice in Skills & Feats. '}
           {!ancestryChoicesComplete && 'Complete ancestry feat bonus choices in Skills & Feats. '}
           {!adoptionComplete && 'Choose an eligible adopted ancestry; Ancestral Paragon requires level 3. '}
+          {languagePlan.remaining>0&&'Choose '+languagePlan.remaining+' more starting languages in Skills & Feats. '}
         </p>
       )}
       {/* Stepper Tabs */}
@@ -781,6 +787,11 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </select>
                   <span className="block text-[11px] text-[#9CA3AF]">Prerequisites must be met at level 1; complex requirements need review.</span>
                 </label>}
+              </div>
+              <div className="p-2 rounded border border-white/10 space-y-2 text-xs">
+                <strong className="text-[#E5B85C]">Starting languages · {languagePlan.selected.length}/{languagePlan.count} additional</strong>
+                <p className="text-[#B4BAC6]">Automatic: {languagePlan.base.join(', ')}{languagePlan.selected.length?' · Chosen: '+languagePlan.selected.join(', '):''}</p>
+                {languagePlan.count>0&&<><div className="flex flex-wrap gap-1">{languagePlan.allowed.map(n=>{const checked=(draft.ancestryLanguages??[]).includes(n);return <button key={n} type="button" aria-pressed={checked} disabled={!checked&&languagePlan.remaining===0} onClick={()=>setDraft(prev=>({...prev,ancestryLanguages:checked?(prev.ancestryLanguages??[]).filter(x=>x!==n):[...(prev.ancestryLanguages??[]),n]}))} className={'px-2 py-2 rounded border disabled:opacity-40 '+(checked?'border-[#62C38E] bg-[#62C38E]/20':'border-white/15 bg-white/5')}>{n}</button>;})}</div><label className="block">Other languages (comma-separated; GM access required)<input value={draft.ancestryOtherLanguages??''} onChange={e=>setDraft(prev=>({...prev,ancestryOtherLanguages:e.target.value}))} className="mt-1 block w-full p-2 rounded bg-[#11141B] border border-white/15" placeholder="GM-approved language"/></label></>}
               </div>
               <div>
                 <div className="flex items-center justify-between mb-2">

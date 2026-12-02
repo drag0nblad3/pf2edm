@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {ancestryLanguagePlan,chosenAncestryLanguages} from '../src/lib/ancestryRules';
+assert.equal(ancestryLanguagePlan('Human',0).count,1);
+assert.equal(ancestryLanguagePlan('Human',-1).count,1);
+assert.equal(ancestryLanguagePlan('Elf',2).count,2);
+assert.equal(ancestryLanguagePlan('Elf',-1).count,0);
+assert.ok(ancestryLanguagePlan('Elf',1).allowed.includes('Draconic'));
+assert.ok(!ancestryLanguagePlan('Elf',1).allowed.includes('Elven'));
+assert.deepEqual(chosenAncestryLanguages('Human',1,['Common','Dwarven','Dwarven','Elven']).languages,['Common','Dwarven','Elven']);
+assert.equal(chosenAncestryLanguages('Elf',1,['Not a language']).remaining,1);
+assert.deepEqual(chosenAncestryLanguages('Elf',1,[],['Taldane','Elven']).selected,['Taldane']);
+console.log('Ancestry language checks passed');

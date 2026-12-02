@@ -518,6 +518,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const enemyStepDelayRef = useRef<number>(620);
 
   const [pendingReaction, setPendingReaction] = useState<PendingReaction | null>(null);
+  const [scuttleOffers,setScuttleOffers]=useState<Array<{reactorId:string;moverId:string}>>([]);
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
   const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>({});
   const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>([]);
@@ -1163,7 +1164,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let finalApplied = 0;
     setCombatants((prev) => {
       const target = prev.find((c) => c.id === targetId);
-      if (!target) return prev;
+      if (!target || target.defeated) return prev;
 
       // Identify Summoner <-> Eidolon Shared HP Pool partner
       const sharedPartnerId =
@@ -2216,7 +2217,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
    */
   const handleTileClick = (x: number, y: number) => {
-    if (dragStateRef.current.moved) return;
+    if (dragStateRef.current.moved||scuttleOffers.length>0||pendingReaction) return;
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
@@ -2400,6 +2401,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     }
 
+    // An ally ending a Move action adjacent to a Goblin Scuttle user offers a Step.
+    const offers=combatants.filter(c=>c.side==='pc'&&c.id!==movedActor.id&&c.reactionAvailable&&!cannotAct(c)&&!hasCondition(c,'Stunned')&&!hasCondition(c,'Confused')&&!hasCondition(c,'Prone')&&!c.mountedOnId&&!c.mountedRiderId&&hasAncestryFeat(c.feats,'Goblin Scuttle')&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,x,y,nextZ)<=5).map(c=>({reactorId:c.id,moverId:movedActor.id}));
+    if(offers.length)setScuttleOffers(prev=>[...prev,...offers]);
     // Sudden Charge immediate melee Strike if adjacent to an enemy!
     if (moveMode === 'sudden_charge') {
       const meleeWpn = movedActor.weapons.find((w) => !w.isRanged) ?? movedActor.weapons[0];
@@ -4689,7 +4693,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const handleEndTurn = () => {
-    if (!turnOwner || battleOutcome !== 'active') return;
+    if (!turnOwner || battleOutcome !== 'active'||scuttleOffers.length>0||pendingReaction) return;
     setMoveMode('none');
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -5100,20 +5104,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Safety auto-advance if the current turn owner becomes defeated mid-turn
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll) return;
+    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || scuttleOffers.length>0) return;
     if (!turnOwner || !turnOwner.defeated) return;
     const timer = setTimeout(() => {
       handleEndTurn();
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll]);
+  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll, scuttleOffers]);
 
   /**
    * Automated Enemy AI Turn Step
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll) return;
+    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || scuttleOffers.length>0) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
     const delayMs = enemyStepDelayRef.current;
@@ -5466,7 +5470,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll]);
+  }, [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll, scuttleOffers]);
 
   /**
    * Inline GM Adjudication Drawer Apply
@@ -5906,6 +5910,31 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
       {/* Main Viewport-Locked Split: Flip-Mat Canvas (Top/Left) + Docked Command Deck (Bottom/Right) */}
       <div className="combat-stage-split">
+        {scuttleOffers.length>0&&!pendingReaction&&!pendingHeroReroll&&(()=>{
+          const offer=scuttleOffers[0],reactor=combatants.find(c=>c.id===offer.reactorId),mover=combatants.find(c=>c.id===offer.moverId);
+          const valid=reactor&&mover&&!reactor.defeated&&reactor.reactionAvailable&&!cannotAct(reactor)&&!hasCondition(reactor,'Stunned')&&!hasCondition(reactor,'Confused')&&!hasCondition(reactor,'Prone')&&!reactor.mountedOnId&&!reactor.mountedRiderId&&getPf2eDistanceFt3D(reactor.x,reactor.y,reactor.zFt,mover.x,mover.y,mover.zFt)<=5;
+          // Use the same Step reachability as ordinary movement. Hazardous/downward Steps stay manual.
+          const cells=valid&&reactor?[...computeReachableCells(reactor,encounter,tileMap,combatants,'step').keys()].map(k=>k.split(',').map(Number)).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&getTileElevationFt(x,y,tileMap)===reactor.zFt&&tileMap.get(tileKey(x,y))?.terrain!=='hazard'):[];
+          return <div className="fixed inset-0 z-[100] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Goblin Scuttle reaction" onPointerDown={e=>e.stopPropagation()}>
+            <div className="w-full max-w-[320px] rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-3 text-xs space-y-3 shadow-xl">
+              <strong className="text-[#E5B85C]">{reactor?.name??'Goblin'} · Goblin Scuttle ↺</strong>
+              <p className="text-[#B4BAC6]">{mover?.name??'An ally'} ended a Move adjacent. Choose a safe Step relative to your current square. Only accepting spends your reaction.</p>
+              <div className="grid grid-cols-3 gap-1">
+                {[-1,0,1].flatMap(dy=>[-1,0,1].map(dx=>{
+                  const x=(reactor?.x??0)+dx,y=(reactor?.y??0)+dy,legal=cells.some(([cx,cy])=>cx===x&&cy===y);
+                  return <button key={dx+','+dy} type="button" disabled={!legal||!reactor} className="min-h-[44px] rounded border border-white/10 bg-[#D4A24C]/20 text-[#E5B85C] disabled:bg-white/5 disabled:text-[#6B7280]" onClick={()=>{
+                    if(!reactor||!legal)return;
+                    triggerUnitSlide([reactor.id],reactor.x,reactor.y,x,y,reactor.side);
+                    setCombatants(prev=>prev.map(c=>c.id===reactor.id?{...c,x,y,zFt:reactor.zFt,reactionAvailable:false,conditions:removeCondition(c.conditions,'Taking Cover')}:c.conditions.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===reactor.id)?{...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===reactor.id))}:c));
+                    pushLog({actorName:reactor.name,side:'pc',action:'Goblin Scuttle ↺',detail:'Stepped to ('+x+', '+y+') without spending an action.'});
+                    setScuttleOffers(prev=>prev.slice(1));
+                  }}>{dx===0&&dy===0?'You':({ '-1,-1':'↖','0,-1':'↑','1,-1':'↗','-1,0':'←','1,0':'→','-1,1':'↙','0,1':'↓','1,1':'↘' } as Record<string,string>)[dx+','+dy]}</button>;
+                }))}
+              </div>
+              <button type="button" className="w-full min-h-[40px] rounded bg-white/10" onClick={()=>setScuttleOffers(prev=>prev.slice(1))}>Decline</button>
+            </div>
+          </div>;
+        })()}
         {/* 24x30 Official Paizo Flip-Mat Pan/Zoom Viewport */}
         <div className="combat-map-pane">
           <div

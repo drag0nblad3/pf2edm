@@ -81,3 +81,25 @@ const attributes = new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
 export function validAncestryBoosts(picks: AttributeKey[], fixed: AttributeKey[], count: number): AttributeKey[] {
   return [...new Set(picks)].filter(k => attributes.has(k) && !fixed.includes(k)).slice(0, count);
 }
+
+/** Source-backed native language budget. The Human record has one extra language even at Int +0. */
+const commonLanguages=['Common','Draconic','Dwarven','Elven','Fey','Gnomish','Goblin','Halfling','Jotun','Orcish'];
+const languageLabel=(s:string)=>s.trim().split(/[- ]+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ');
+export function ancestryLanguagePlan(ancestry:string,int:number){
+ const base=baseAncestryLanguages(ancestry);
+ const source=sourceAncestry(ancestryKey(ancestry))?.system.additionalLanguages;
+ const allowed=(source?.value?.length?source.value.map(languageLabel):commonLanguages).filter(n=>!base.some(b=>normalize(b)===normalize(n)));
+ const count=Math.max(0,Math.floor(source?.count??(ancestryKey(ancestry)==='human'?1:0)))+Math.max(0,Math.floor(int));
+ return {base,allowed:[...new Set(allowed)].sort(),count};
+}
+export function chosenAncestryLanguages(ancestry:string,int:number,choices:readonly string[]=[],other:readonly string[]=[]){
+ const plan=ancestryLanguagePlan(ancestry,int),known=new Map(plan.allowed.map(n=>[normalize(n),n]));
+ const seen=new Set(plan.base.map(normalize));
+ const selected:string[]=[];
+ for(const raw of [...choices.filter(n=>known.has(normalize(n))),...other]){
+  const n=raw.trim(),key=normalize(n);
+  if(!n||n.length>60||seen.has(key)||selected.length>=plan.count)continue;
+  seen.add(key);selected.push(known.get(key)??languageLabel(n));
+ }
+ return {...plan,selected,languages:[...plan.base,...selected],remaining:plan.count-selected.length};
+}
