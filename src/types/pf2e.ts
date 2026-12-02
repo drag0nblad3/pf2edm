@@ -76,6 +76,7 @@ export interface WeaponAttack {
   id: string;
   name: string;
   group: WeaponGroup;
+  weaponCategory?:'simple'|'martial'|'advanced'|'unarmed';
   attackBonus: number;
   /** Potency rune item bonus, tracked separately from proficiency and ability. */
   potency?: number;
