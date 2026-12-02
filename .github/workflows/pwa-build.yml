@@ -1,0 +1,61 @@
+name: Build installable web app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run lint
+      - name: Build PWA
+        run: bun run build
+      - name: Check installability assets
+        run: |
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const manifest = JSON.parse(fs.readFileSync('dist/manifest.webmanifest', 'utf8'));
+          if (manifest.display !== 'standalone') throw new Error('Standalone display required');
+          for (const icon of manifest.icons ?? []) {
+            const file = 'dist/' + icon.src.replace(/^\//, '');
+            if (!fs.existsSync(file)) throw new Error('Missing PWA icon: ' + file);
+          }
+          if (!manifest.icons?.some(i => i.sizes.includes('192x192')) || !manifest.icons?.some(i => i.sizes.includes('512x512'))) throw new Error('Required PWA icons missing');
+          JS
+      - name: Smoke test production server
+        run: |
+          NODE_ENV=production PORT=3000 bun run start > /tmp/wayfinder-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/api/health
+          curl -fsS http://localhost:3000/manifest.webmanifest > /dev/null
+          curl -fsS http://localhost:3000/sw.js > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayfinder-chronicle-pwa
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
