@@ -4165,7 +4165,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const handleUseConsumable = (itemId: string) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
-    if (!item) return;
+    if (!item || item.manualOnly) return;
 
     const distBetween = (a: Combatant, b: Combatant) =>
       getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
@@ -7283,13 +7283,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={activeActionsRemaining < 1}
+                                      disabled={activeActionsRemaining < 1 || item.manualOnly}
+                                      title={item.manualOnly ? 'Requires GM adjudication; not automatically consumed' : undefined}
                                       onClick={() => handleUseConsumable(item.id)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}</span>
+                                        <span className="truncate">{item.name}{item.manualOnly ? ' · Manual' : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>

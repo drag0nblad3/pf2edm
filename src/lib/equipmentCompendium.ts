@@ -10,9 +10,19 @@ const all=raw as unknown as EquipmentRecord[];
 const byId=new Map(all.map(e=>[e.id,e]));
 const normalize=(s:string)=>s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 export function lookupEquipment(id:string){return byId.get(id);}
-export function lookupEquipmentByName(name:string){
+const byName=new Map<string,EquipmentRecord[]>();
+for(const e of all){
+ const key=normalize(e.n), entries=byName.get(key)??[];
+ entries.push(e);byName.set(key,entries);
+}
+for(const entries of byName.values())entries.sort((a,b)=>Number(b.rm)-Number(a.rm)||a.l-b.l||a.id.localeCompare(b.id));
+export function lookupEquipmentByName(name:string,type?:string){
  const q=normalize(name);
- return all.filter(e=>normalize(e.n)===q).sort((a,b)=>Number(b.rm)-Number(a.rm)||a.l-b.l)[0];
+ const exact=byName.get(q)?.find(e=>!type||e.type===type);
+ if(exact)return exact;
+ // Pathbuilder and narrative labels frequently put a variant before its name.
+ const variant=/^(minor|lesser|moderate|greater|major|true) (.+)$/.exec(q);
+ return variant?byName.get(variant[2]+' ('+variant[1]+')')?.find(e=>!type||e.type===type):undefined;
 }
 export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:number;minLevel?:number;commonOnly?:boolean}={}){
  const q=normalize(opts.query??'');

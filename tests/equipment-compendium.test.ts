@@ -102,3 +102,14 @@ assert.deepEqual(settleConsumableUses([first],[token]).map(i=>i.id),[first.id]);
 assert.equal(settleConsumableUses([first,second],[token,first.name]).length,0);
 assert.equal(settleConsumableUses([first,first],[]).length,1);
 assert.equal(mayHaveUsedConsumable(first,[first.name]),true);
+
+import { importedConsumable, importedShield } from '../src/lib/importedEquipment';
+assert.equal(lookupEquipmentByName('Greater Healing Potion')?.n,'Healing Potion (Greater)');
+assert.equal(importedConsumable('Greater Healing Potion',2,'test')?.healFormula,'6d8+20');
+assert.equal(importedConsumable('Major Healing Potion',1,'test')?.healFormula,'8d8+30');
+assert.equal(importedConsumable('Lesser Elixir of Life',1,'test')?.manualOnly,true);
+assert.equal(importedConsumable("Alchemist's Lab",1,'test'),undefined);
+assert.equal(importedShield('Wooden Shield')?.hardness,3);
+assert.equal(importedShield('Wooden Shield')?.maxHp,12);
+assert.equal(importedShield('Steel Shield')?.maxHp,20);
+assert.equal(importedShield('Unknown Shield'),undefined);

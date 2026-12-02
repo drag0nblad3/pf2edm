@@ -244,6 +244,9 @@ export interface ConsumableItem {
   quantity: number;
   usedThisSession: number;
   category: 'potion' | 'elixir' | 'scroll' | 'bomb' | 'talisman' | 'other';
+  compendiumId?: string;
+  /** Owned and displayed, but requires manual adjudication before spending. */
+  manualOnly?: boolean;
   priceGp?: number;
   healFormula?: string;
   damageFormula?: string;
@@ -260,6 +263,7 @@ export interface ConsumableItem {
 
 export interface ShieldProfile {
   name: string;
+  compendiumId?: string;
   acBonus: number;
   hardness: number;
   maxHp: number;

@@ -1,5 +1,7 @@
 import { preserveCampaignCharacterState } from './characterSync';
 import { runeTier, namedRuneTier } from './equipmentRunes';
+import { importedConsumable, importedShield } from './importedEquipment';
+import { lookupEquipmentByName } from './equipmentCompendium';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
   AttributeKey,
@@ -259,51 +261,21 @@ function isWeaponRanged(name: string, rawWeapon: Record<string, unknown>): boole
   );
 }
 
-function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
-  const items: ConsumableItem[] = [];
-  if (!Array.isArray(rawEquipment)) return items;
-  rawEquipment.forEach((entry, idx) => {
-    const name = Array.isArray(entry) ? String(entry[0] ?? '') : String(entry ?? '');
-    const qty = Array.isArray(entry) && typeof entry[1] === 'number' ? entry[1] : 1;
-    const n = name.toLowerCase();
-    if (
-      n.includes('potion') ||
-      n.includes('elixir') ||
-      n.includes('scroll') ||
-      n.includes('bomb') ||
-      n.includes('alchemist') ||
-      n.includes('talisman') ||
-      n.includes('oil') ||
-      n.includes('vial')
-    ) {
-      const isHeal = n.includes('healing') || n.includes('elixir of life');
-      const healFormula = isHeal
-        ? n.includes('moderate')
-          ? '3d8+10'
-          : n.includes('lesser')
-          ? '2d8+5'
-          : '1d8'
-        : undefined;
-      items.push({
-        id: `cons-${idx}-${n.replace(/[^a-z0-9]/g, '_')}`,
-        name,
-        quantity: Math.max(1, qty),
-        usedThisSession: 0,
-        category: n.includes('potion')
-          ? 'potion'
-          : n.includes('elixir') || n.includes('vial')
-          ? 'elixir'
-          : n.includes('scroll')
-          ? 'scroll'
-          : n.includes('bomb')
-          ? 'bomb'
-          : 'talisman',
-        healFormula,
-        effectNote: isHeal ? `Restores ${healFormula} HP (1◆ Interact).` : 'Consumable item tracked for session changes.',
-      });
+function extractConsumables(rawEquipment: unknown, report: CharacterImportReport): ConsumableItem[] {
+  if (!Array.isArray(rawEquipment)) return [];
+  return rawEquipment.flatMap((entry,idx) => {
+    const name=Array.isArray(entry)?String(entry[0]??''):String(entry??'');
+    const qty=Array.isArray(entry)&&entry.length>1?Number(entry[1]):1;
+    const id=`cons-${idx}-${name.toLowerCase().replace(/[^a-z0-9]/g,'_')}`;
+    const item=importedConsumable(name,qty,id);
+    if(item){
+      if(item.manualOnly)report.needsAdjudication.push(name+' (item activation)');
+      return [item];
     }
+    if (!lookupEquipmentByName(name)&&/\b(potion|elixir|scroll|bomb|talisman|oil|vial)\b/i.test(name))
+      report.warnings.push('Unresolved consumable: '+name+'; kept as equipment, no guessed effects.');
+    return [];
   });
-  return items;
 }
 
 /**
@@ -605,17 +577,20 @@ export function parsePathbuilderJson(
   else if (allFeatureLower.some((t) => t.includes('precision'))) rangerEdge = 'precision';
   else if (allFeatureLower.some((t) => t.includes('outwit'))) rangerEdge = 'outwit';
 
-  // Shield
+  // Identify a shield from its actual item record rather than its AC bonus.
   let shield: CharacterSheet['shield'];
-  if (typeof rawAc.shieldBonus === 'number' && rawAc.shieldBonus > 0) {
-    shield = {
-      name: rawAc.shieldBonus >= 2 ? 'Steel Shield' : 'Buckler',
-      acBonus: rawAc.shieldBonus,
-      hardness: rawAc.shieldBonus >= 2 ? 5 : 3,
-      maxHp: rawAc.shieldBonus >= 2 ? 20 : 6,
-      currentHp: rawAc.shieldBonus >= 2 ? 20 : 6,
-    };
+  const armorRows = Array.isArray(build.armor) ? (build.armor as Array<Record<string,unknown>>).filter(a=>a&&typeof a==='object') : [];
+  const explicitShields = armorRows.filter(a=>a.worn!==false && (String(a.prof??'').toLowerCase()==='shield' || lookupEquipmentByName(String(a.name??a.display??''),'shield')));
+  const namedShields = (Array.isArray(build.equipment)?build.equipment:[]).map(a=>Array.isArray(a)?String(a[0]??''):String(a??'')).filter(n=>lookupEquipmentByName(n,'shield'));
+  const candidate = explicitShields.length===1 ? String(explicitShields[0].display??explicitShields[0].name??'') :
+    explicitShields.length===0 && namedShields.length===1 && typeof rawAc.shieldBonus==='number' && rawAc.shieldBonus>0 ? namedShields[0] : '';
+  if(candidate){
+    shield=importedShield(candidate)??importedShield(String(explicitShields[0]?.name??''));
+    if(shield && explicitShields[0] && (explicitShields[0].runes || explicitShields[0].pot || explicitShields[0].reinforcing))
+      report.warnings.push('Review imported shield reinforcement and material; only published base statistics are applied.');
   }
+  if(!shield && (explicitShields.length>0 || (typeof rawAc.shieldBonus==='number'&&rawAc.shieldBonus>0)))
+    report.warnings.push('Shield identity or statistics unresolved; choose the owned shield rather than assuming steel from its AC bonus.');
 
   // Weapons (with groups, scaled potency/striking/property runes, reload, traits)
   const isThiefRacket = classLower === 'rogue' && allFeatureLower.some((t) => t.includes('thief'));
@@ -913,7 +888,7 @@ export function parsePathbuilderJson(
   let equipment: string[] = Array.isArray(build.equipment)
     ? build.equipment.map((e) => (Array.isArray(e) ? `${e[0]}${e[1] && Number(e[1]) > 1 ? ` (×${e[1]})` : ''}` : String(e)))
     : [];
-  let consumables = extractConsumables(build.equipment);
+  let consumables = extractConsumables(build.equipment, report);
 
   // Wealth-by-level is a starting-character guideline, not a cap on legal gear.
   // Audit only: no automatic cash grant, deletion, or conversion.
