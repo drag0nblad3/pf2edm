@@ -215,6 +215,18 @@ export function classifyImportedFeat(
     'retributive strike': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Strike the attacker.', combatActionKey: 'champions_reaction' },
     'glimpse of redemption': { actions: 'reaction', summary: 'Champion’s Reaction: Reduce damage to an ally within 15 ft and Enfeeble 2 the foe.', combatActionKey: 'champions_reaction' },
     'sudden charge': { actions: 2, summary: 'Stride twice (up to double Speed) and make a melee Strike.', combatActionKey: 'sudden_charge' },
+    'twin feint': {actions:2,summary:'Strike once with each of two melee weapons against the same foe; it is off-guard against the second Strike.',combatActionKey:'twin_feint'},
+    'brutal beating': {actions:'passive',summary:'Damaging critical Strikes frighten the target 1.'},
+    'unbalancing blow': {actions:'passive',summary:'Damaging critical Strikes make the target off-guard to you until the end of your next turn.'},
+    'strong arm': {actions:'passive',summary:'+10 feet to thrown weapon range increments.'},
+    'overextending feint': {actions:'passive',summary:'Optional successful Feint outcome: –2 circumstance to next attack against you, or all attacks against you on critical success.'},
+    'defensive advance': {actions:2,summary:'Raise your Shield, Stride and optionally Strike; Flourish.',combatActionKey:'defensive_advance'},
+    'shielded stride': {actions:'passive',summary:'Stride up to half Speed with raised shield without movement-triggered reactions.'},
+    'aura of courage': {actions:'passive',summary:'Reduce your Frightened when gained; at turn end, reduce Frightened of allies in aura.'},
+    'aura of despair': {actions:'passive',summary:'Enemies in aura take –1 circumstance to fear saves and cannot reduce Frightened below 1 by ending turns.'},
+    'weight of guilt': {actions:'passive',summary:'Choose Stupefied 2 instead of Enfeebled 2 for Glimpse of Redemption.'},
+    'nimble reprisal': {actions:'passive',summary:'Retributive Strike can use a ranged weapon; an optional Step to reach is separately adjudicated.'},
+    'ranged reprisal': {actions:'passive',summary:'Legacy Retributive Strike ranged option.'},
     'brutish shove': {actions:1,summary:'Press: two-handed melee Strike; off-guard on failure or eligible hit, optional automatic Shove on eligible hit.',combatActionKey:'brutish_shove'},
     'double shot': {actions:2,summary:'Two reload-0 ranged Strikes against different targets at the original MAP, each at –2.',combatActionKey:'double_shot'},
     'dread striker': {actions:'passive',summary:'Frightened creatures are off-guard against your attacks.'},
@@ -299,7 +311,7 @@ export function classifyImportedFeat(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: 'automated',
+      ruleStatus: ['nimble reprisal','ranged reprisal','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 
