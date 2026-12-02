@@ -17,7 +17,7 @@
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
     "compendium:check": "node scripts/check-compendiums.mjs",
     "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts",
-    "skills:test": "bun tests/skill-advancement.test.ts && bun tests/skill-downtime.test.ts && bun tests/skill-maneuvers.test.ts && bun tests/skill-stealth.test.ts && bun tests/skill-assurance.test.ts && bun tests/skill-recovery-lore.test.ts && bun tests/skill-first-aid.test.ts && bun tests/skill-social.test.ts && bun tests/skill-medical-feats.test.ts && bun tests/skill-exploration-mobility.test.ts && bun tests/skill-jump-proficiency.test.ts"
+    "skills:test": "bun tests/skill-advancement.test.ts && bun tests/skill-downtime.test.ts && bun tests/skill-maneuvers.test.ts && bun tests/skill-stealth.test.ts && bun tests/skill-assurance.test.ts && bun tests/skill-recovery-lore.test.ts && bun tests/skill-first-aid.test.ts && bun tests/skill-social.test.ts && bun tests/skill-medical-feats.test.ts && bun tests/skill-exploration-mobility.test.ts && bun tests/skill-jump-proficiency.test.ts && bun tests/skill-climb-lore.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
