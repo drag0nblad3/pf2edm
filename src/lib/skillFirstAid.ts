@@ -1,5 +1,8 @@
 import type { Combatant, ConditionInstance, DegreeOfSuccess } from '../types/pf2e';
-import { getConditionValue } from './combatEngine';
+function getConditionValue(c: Combatant, name: ConditionInstance['name']): number {
+  const found = c.conditions.find(k => k.name === name);
+  return found?.value ?? (found ? 1 : 0);
+}
 
 export function isBleeding(c: ConditionInstance): boolean {
   return c.name === 'Persistent Damage' && ['bleed', 'bleeding'].includes((c.damageType ?? 'bleed').toLowerCase());
