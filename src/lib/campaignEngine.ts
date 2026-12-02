@@ -95,9 +95,19 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
     return applyClassSpellRules(basePc);
   });
 
+  const migratedKnownNpcs = (raw.knownNpcs ?? []).map((npc) => {
+    const resolvedPortrait =
+      (npc.portraitUrl && !isLegacyCodeArtUrl(npc.portraitUrl) ? npc.portraitUrl : undefined) ??
+      resolveGeneratedTokenUrl({ id: npc.id, name: npc.name, role: npc.role });
+    return resolvedPortrait && resolvedPortrait !== npc.portraitUrl
+      ? { ...npc, portraitUrl: resolvedPortrait }
+      : npc;
+  });
+
   return {
     ...raw,
     roster: migratedRoster,
+    knownNpcs: migratedKnownNpcs,
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
     vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems : [],
     downtimeLog: Array.isArray(raw.downtimeLog) ? raw.downtimeLog : [],

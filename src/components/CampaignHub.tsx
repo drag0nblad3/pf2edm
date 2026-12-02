@@ -51,6 +51,8 @@ import {
   ChronicleSavesPanel,
   DowntimeVaultPanel,
 } from './CampaignFrameworkPanels';
+import { RuneTransferRequest, RuneTransferResult } from '../lib/runeTransfer';
+import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 
 type LodgeTab = 'desk' | 'roadmap' | 'downtime' | 'chronicle';
 
@@ -73,6 +75,7 @@ interface CampaignHubProps {
   onSetFreeArchetype?: (campaignId: string, enabled: boolean) => void;
   onDeleteCampaignSlot: (campaignId: string) => void;
   onStartSession: (sessionId: string) => void;
+  onContinueToNextSession: (targetSessionNumber?: number) => void;
   onPrepareSessionTokens: (sessionId: string) => { totalTokens: number; newlyGenerated: number };
   onImportNextSession: (session: SessionModule) => void;
   onGoToRoster: () => void;
@@ -82,6 +85,7 @@ interface CampaignHubProps {
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
+  onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
   onRestoreCampaignBackup: (restored: CampaignState) => void;
   onSyncBlueprintsToLevel?: (targetLevel: number) => void;
 }
@@ -96,6 +100,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onSetFreeArchetype,
   onDeleteCampaignSlot,
   onStartSession,
+  onContinueToNextSession,
   onPrepareSessionTokens,
   onImportNextSession,
   onGoToRoster,
@@ -105,12 +110,20 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onSellVaultItem,
   onAssignVaultItem,
   onPackVaultConsumable,
+  onTransferRune,
   onRestoreCampaignBackup,
   onSyncBlueprintsToLevel,
 }) => {
+  const pickDefaultSessionId = (c: CampaignState): string => {
+    if (c.activeSessionId) return c.activeSessionId;
+    const completedNums = new Set(c.completedSessions.map((rec) => rec.sessionNumber));
+    const nextUnplayed = c.sessions.find((s) => !completedNums.has(s.sessionNumber));
+    return nextUnplayed?.id ?? c.sessions[c.sessions.length - 1]?.id ?? '';
+  };
+
   const [lodgeTab, setLodgeTab] = useState<LodgeTab>('desk');
-  const [selectedSessionId, setSelectedSessionId] = useState<string>(
-    campaign.activeSessionId ?? campaign.sessions[campaign.sessions.length - 1]?.id ?? ''
+  const [selectedSessionId, setSelectedSessionId] = useState<string>(() =>
+    pickDefaultSessionId(campaign)
   );
 
   // New Campaign Save Slot Creator state
@@ -144,15 +157,15 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const [showContactsSection, setShowContactsSection] = useState(false);
   const { longPressProps } = useInspect();
 
-  // Keep selectedSessionId synced whenever user switches campaign save slots
+  // Keep selectedSessionId synced whenever user switches campaign save slots or finishes a session
   useEffect(() => {
-    setSelectedSessionId(
-      campaign.activeSessionId ?? campaign.sessions[campaign.sessions.length - 1]?.id ?? ''
-    );
-  }, [campaign.id, campaign.activeSessionId, campaign.sessions]);
+    setSelectedSessionId(pickDefaultSessionId(campaign));
+  }, [campaign.id, campaign.activeSessionId, campaign.sessions, campaign.completedSessions.length]);
 
   const treasuryGp = campaign.treasuryGp ?? 24;
   const pendingLevelCount = activeParty.filter((pc) => pc.pendingLevelUp || pc.xp >= 1000).length;
+  const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
+  const nextRoadmapSession = findNextRoadmapSessionInfo(campaign);
 
   const activeSession =
     campaign.sessions.find((s) => s.id === selectedSessionId) ??
@@ -928,6 +941,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             campaign={campaign}
             activeParty={activeParty}
             onStartSession={onStartSession}
+            onContinueToNextSession={onContinueToNextSession}
             onImportNextSession={(session) => {
               onImportNextSession(session);
               setSelectedSessionId(session.id);
@@ -946,6 +960,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             onSellVaultItem={onSellVaultItem}
             onAssignVaultItem={onAssignVaultItem}
             onPackVaultConsumable={onPackVaultConsumable}
+            onTransferRune={onTransferRune}
           />
         )}
 
@@ -1075,20 +1090,64 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
                       <Users className="w-3.5 h-3.5" />
                       <span>Swap Squad ({activeParty.length}/4)</span>
                     </button>
-                    <button
-                      type="button"
-                      disabled={!gate.valid}
-                      onClick={() => onStartSession(activeSession.id)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>
-                        {campaign.activeSessionId === activeSession.id
-                          ? `Resume Session ${activeSession.sessionNumber}`
-                          : `Begin Session ${activeSession.sessionNumber}`}
-                      </span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {nextRoadmapSession &&
+                        completedSessionNums.has(activeSession.sessionNumber) &&
+                        nextRoadmapSession.sessionNumber > activeSession.sessionNumber && (
+                          <button
+                            type="button"
+                            disabled={activeParty.length !== 4}
+                            onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
+                            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-bold transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            <ArrowRight className="w-4 h-4" />
+                            <span>
+                              Continue to Session {nextRoadmapSession.sessionNumber} (No Upload)
+                            </span>
+                          </button>
+                        )}
+                      <button
+                        type="button"
+                        disabled={!gate.valid}
+                        onClick={() => onStartSession(activeSession.id)}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Play className="w-4 h-4" />
+                        <span>
+                          {campaign.activeSessionId === activeSession.id
+                            ? `Resume Session ${activeSession.sessionNumber}`
+                            : completedSessionNums.has(activeSession.sessionNumber)
+                            ? `Replay Session ${activeSession.sessionNumber}`
+                            : `Begin Session ${activeSession.sessionNumber}`}
+                        </span>
+                      </button>
+                    </div>
                   </div>
+
+                  {/* Direct Zero-Upload Next Session Banner when latest loaded chapter is completed */}
+                  {nextRoadmapSession &&
+                    !nextRoadmapSession.existingSession &&
+                    completedSessionNums.has(activeSession.sessionNumber) && (
+                      <div className="rounded-lg bg-[#62C38E]/10 border border-[#62C38E]/35 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                        <div className="space-y-0.5">
+                          <div className="font-semibold text-[#8FD9AE]">
+                            Up Next: Session {nextRoadmapSession.sessionNumber} — {nextRoadmapSession.title} (Level {nextRoadmapSession.levelRange.min})
+                          </div>
+                          <p className="text-[#B4BAC6]">
+                            Continue straight into the next chapter in-app without uploading JSON or Pathbuilder files.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={activeParty.length !== 4}
+                          onClick={() => onContinueToNextSession(nextRoadmapSession.sessionNumber)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[36px] rounded-md bg-[#62C38E] hover:bg-[#77D4A0] disabled:opacity-40 text-[#11141B] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+                        >
+                          <Play className="w-3.5 h-3.5" />
+                          <span>Start Session {nextRoadmapSession.sessionNumber}</span>
+                        </button>
+                      </div>
+                    )}
                 </section>
               )}
 

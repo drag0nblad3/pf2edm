@@ -401,6 +401,9 @@ export interface CharacterSheet {
   persistentConditions?: ConditionInstance[];
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
+  /** Tracked armor fundamental rune tiers (+0..+3 potency, 0..3 resilient) for PF2e rune transfers. */
+  armorPotency?: number;
+  armorResilient?: number;
 }
 
 export interface CharacterDiffItem {
@@ -1333,7 +1336,7 @@ export interface DowntimeActivityRecord {
   afterSessionNumber: number;
   characterId: string;
   characterName: string;
-  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale';
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer';
   summary: string;
   goldDeltaGp?: number;
 }
