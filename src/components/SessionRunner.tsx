@@ -1,3 +1,4 @@
+import { toolkit, repairable } from '../lib/skillToolkits';
 import { medicalHealingBonus, treatmentSkills } from '../lib/skillMedicalFeats';
 import { sheetSkillModifier, wardMedicCapacity, sheetAssurance, medicineCheck, treatmentHealing, hasRecoveryFeat, riskySurgeryCheck, repairMinutes, repairDurationLabel } from '../lib/skillRecovery';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
@@ -940,7 +941,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, assurance = false, group = false, risky = false, skill: 'medicine' | 'nature' = 'medicine') => {
-    if (!treatmentSkills(medic).includes(skill)) return;
+    if (!treatmentSkills(medic).includes(skill) || (skill==='medicine' && toolkit(medic.equipment,'medicine').present===false)) return;
     const capacity = skill === 'nature' ? 1 : wardMedicCapacity(medic);
     if (capacity < 1 || treatWoundsCooldown(restClock, patient.id) > 0) return;
     // The recovery panel does not yet handle dying from treatment damage.
@@ -949,7 +950,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       ((partyHp[p.id] ?? p.maxHp) < p.maxHp || (partyConditions[p.id] ?? []).some(c => c.name === 'Wounded')))
       .sort((a,b) => (b.maxHp - (partyHp[b.id] ?? b.maxHp)) - (a.maxHp - (partyHp[a.id] ?? a.maxHp)));
     const patients = [patient, ...(group ? candidates.slice(0, capacity - 1) : [])];
-    const mod = effectiveSheetSkill(medic, skill);
+    const mod = effectiveSheetSkill(medic, skill) + (skill==='medicine' ? toolkit(medic.equipment,'medicine').bonus : 0);
     const continualRecovery = skill === 'medicine' && hasContinualRecovery(medic);
     const results = patients.map(p => {
       const surgeryDamage = risky ? rollFormula('1d8').total : 0;
@@ -977,13 +978,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
   /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
-    if (!owner.shield) return;
+    if (!owner.shield || toolkit(crafter.equipment,'repair').present===false || !repairable(partyShieldHp[owner.id]??owner.shield.currentHp,owner.shield.maxHp)) return;
     const rank = crafter.skills?.crafting?.profRank ?? 0;
-    const mod = effectiveSheetSkill(crafter, 'crafting');
+    const mod = effectiveSheetSkill(crafter, 'crafting') + toolkit(crafter.equipment,'repair').bonus;
     // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
     const dc = getLevelDC(0);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
+    const fixed = sceneAssurance(crafter,'crafting');
+    const nat = fixed===undefined ? rollD20() : 10;
+    const total = fixed ?? nat+mod;
+    const deg = evaluateDegreeOfSuccess(nat, total, dc);
     const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
     const delta =
       deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -Math.max(0, rollFormula('2d6').total - owner.shield.hardness) : 0;
@@ -991,7 +994,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
     playSfx(delta > 0 ? 'heal' : 'miss');
-    const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
+    const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${fixed!==undefined?'Assurance ':''}${total} vs DC ${dc} → ${degreeLabel(deg)}): ${
       delta >= 0 ? `+${delta}` : delta
     } HP (${next}/${owner.shield.maxHp}).`;
     setRestClock(c => repairMinutes(crafter) === 10 ? takeShortRest(c, line) : logTimedActivity(c, repairMinutes(crafter), line));
@@ -1837,13 +1840,14 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
                     </div>
                   )}
-                  {pc.shield && shieldHp < pc.shield.maxHp && bestCrafter && (
+                  {pc.shield && shieldHp === 0 && <p className="text-xs text-red-300">Shield destroyed; cannot be repaired.</p>}
+                  {pc.shield && repairable(shieldHp,pc.shield.maxHp) && bestCrafter && (
                     <button
                       type="button"
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(effectiveSheetSkill(bestCrafter, 'crafting'))}, {repairDurationLabel(bestCrafter)})
+                      Repair shield ({bestCrafter.name} {formatMod(effectiveSheetSkill(bestCrafter, 'crafting')+toolkit(bestCrafter.equipment,'repair').bonus)}, {repairDurationLabel(bestCrafter)})
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
@@ -1855,7 +1859,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     >
                       {cooldown > 0
                         ? `Treated · again in ${formatDuration(cooldown)}`
-                        : `Treat (${bestMedic.name} ${formatMod(effectiveSheetSkill(bestMedic, 'medicine'))}, 10 min)`}
+                        : `Treat (${bestMedic.name} ${formatMod(effectiveSheetSkill(bestMedic, 'medicine')+toolkit(bestMedic.equipment,'medicine').bonus)}, 10 min)`}
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c => c.name === 'Wounded')) && bestNaturalMedic && cooldown === 0 && (
