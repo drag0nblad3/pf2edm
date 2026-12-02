@@ -14,14 +14,14 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'>;
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[]){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  let total=0;
  for(const p of groupDamage(packets)){
   let amount=p.amount,precision=p.precision??0;
   const matches=(type:string)=>{const t=canonicalDamageType(type);return t===p.type||t==='all'||t==='all-damage'||(t==='physical'&&physicalDamage(p.type))};
-  const immune=(target.immunities??[]).find(matches);
+  const immune=(target.immunities??[]).find(matches)??(target.voidHealing&&p.type==='void'?'void':undefined);
   if(immune){immunities.push(immune);continue;}
   if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
   if(amount<=0)continue;
