@@ -648,6 +648,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const leveled: CharacterSheet = {
     ...pc,
     level: toLevel,
+    bombProficiencyRank: undefined,
     xp: nextXp,
     pendingLevelUp: nextXp >= 1000,
     attributes: baseAttrs,

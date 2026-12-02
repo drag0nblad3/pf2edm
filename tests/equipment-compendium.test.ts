@@ -382,3 +382,5 @@ assert.equal(bombOutcome(acidBomb,'criticalSuccess',1).persistent,'2d6');
 assert.equal(bombOutcome(acidBomb,'failure',1).persistent,undefined);
 assert.equal(basicBomb({name:'Greater Acid Flask',category:'bomb'}),undefined);
 assert.equal(basicBomb({name:'Lesser Acid Flask',category:'other'}),undefined);
+
+assert.equal(basicBomb({name:'Moderate Acid Flask',category:'bomb'})?.damage,'1');

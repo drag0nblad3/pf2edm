@@ -8,7 +8,7 @@ const definitions:Record<string,Omit<BasicBomb,'level'|'splash'|'itemBonus'>>={
  "lesser alchemist's fire":{damage:'1d8',type:'fire',persistent:'1'},
  "moderate alchemist's fire":{damage:'2d8',type:'fire',persistent:'2'},
  'lesser acid flask':{damage:'1',type:'acid',persistent:'1d6'},
- 'moderate acid flask':{damage:'2',type:'acid',persistent:'2d6'},
+ 'moderate acid flask':{damage:'1',type:'acid',persistent:'2d6'},
  'lesser blight bomb':{damage:'1d4',type:'poison',persistent:'1d4'},
  'moderate blight bomb':{damage:'2d4',type:'poison',persistent:'2d4'},
 };

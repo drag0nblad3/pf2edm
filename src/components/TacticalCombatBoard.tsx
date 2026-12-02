@@ -4210,7 +4210,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         fail('An enemy can react to the draw or throw. Resolve the actions and reaction manually.');return;
       }
       const special=actor.className?.toLowerCase().includes('alchemist')||actor.feats?.some(ft=>/quick bomber|calculated splash|expanded splash|directional bombs|far lobber|sticky bomb|weapon specialization|weapon mastery/i.test(ft.name))||hasCondition(actor,'Sure Strike')||hasCondition(actor,'Aided')||hasCondition(actor,'Disarmed')||actor.devisedRoll!=null;
-      if(special&&!window.confirm('Resolve an ordinary bomb without specialized class, feat or temporary modifiers? Cancel and use Record manual use to apply those effects.'))return;
+      if(special){fail('Special bomb, class, feat or temporary modifiers require Record manual use instead.');return;}
       const profile=bombWeapon(item,bomb,actor.level,actor.dexMod,actor.bombProficiencyRank);
       const attack=getEffectiveAttackBonus(actor,profile,target);
       const ac=getEffectiveAC(target,actor,combatants,tileMap,{ranged:true}).ac;
