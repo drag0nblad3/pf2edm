@@ -1375,6 +1375,7 @@ export function initializeEncounterWithExploration(
       side: 'enemy',
       level: enemy.level,
       traits: [...enemy.traits],
+      size: enemy.size,
       vision: enemy.vision ?? 'low-light',
       x: enemy.spawnX,
       y: enemy.spawnY,
