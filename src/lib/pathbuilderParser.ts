@@ -1189,7 +1189,7 @@ export function sliceCharacterFromBlueprint(
     const match = existing.companions?.find(
       (ec) => ec.name.toLowerCase() === rc.name.toLowerCase() || ec.kind === rc.kind
     );
-    return match?.portraitUrl ? { ...rc, id: match.id, portraitUrl: match.portraitUrl } : rc;
+    return match ? { ...rc, id: match.id, portraitUrl: match.portraitUrl ?? rc.portraitUrl, tokenArtRequest: match.tokenArtRequest } : rc;
   });
 
   return {
@@ -1279,7 +1279,10 @@ export function computePathbuilderUpdateMerge(
     physicalDescription: existing.physicalDescription,
     backgroundSummary: existing.backgroundSummary,
     personalHooks: existing.personalHooks,
-    companions: incoming.companions && incoming.companions.length > 0 ? incoming.companions : existing.companions,
+    companions: incoming.companions?.length ? incoming.companions.map(comp => {
+      const old = existing.companions?.find(c => c.name.toLowerCase() === comp.name.toLowerCase() && c.kind === comp.kind);
+      return old ? { ...comp, id: old.id, portraitUrl: old.portraitUrl ?? comp.portraitUrl, tokenArtRequest: old.tokenArtRequest } : comp;
+    }) : existing.companions,
     explorationActivity: existing.explorationActivity,
     sessionsPlayed: existing.sessionsPlayed,
     lastUpdatedAt: new Date().toISOString(),
