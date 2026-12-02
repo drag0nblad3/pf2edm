@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
+import { rebaseSavedAssets } from './lib/assetPaths';
 import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {
@@ -60,7 +61,8 @@ function deriveDefaultPartyName(campaign: CampaignState, index: number): string 
   return names.length > 0 ? `${names[0]}’s Squad` : `Campaign Slot ${index + 1}`;
 }
 
-function sanitizeAndMigrateSlot(parsed: CampaignState, index: number): CampaignState {
+function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
+  parsed = rebaseSavedAssets(parsed);
   const freshDefaults = createInitialCampaignState();
 
   const sanitizedRoster = parsed.roster.map((pc) => {
@@ -97,21 +99,29 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number): CampaignS
   }
 
   const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
+  let resumable = preserveSessions;
+  if (!resumable && s1) {
+    try {
+      const raw = localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${parsed.id}:${s1.id}`) ?? (parsed.id === 'camp-starstone-echoes' ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${s1.id}`) : null);
+      const progress = raw ? JSON.parse(raw) : null;
+      resumable = !!progress && (progress.schemaVersion ?? 0) === (s1.schemaVersion ?? 0) && Boolean(s1.nodes[progress.currentNodeId]);
+    } catch { /* no resumable expedition */ }
+  }
   const upgradedSessions =
-    s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
+    !resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
       ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
       : parsed.sessions;
 
   const activeSessionId =
-    s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
+    !resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
 
   return migrateCampaignState({
     ...parsed,
     partyName: deriveDefaultPartyName(parsed, index),
     lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
     roster: sanitizedRoster,
-    arcTitle: parsed.completedSessions?.length ? parsed.arcTitle : freshDefaults.arcTitle,
-    overarchingPlot: freshDefaults.overarchingPlot,
+    arcTitle: parsed.arcTitle || freshDefaults.arcTitle,
+    overarchingPlot: parsed.overarchingPlot || freshDefaults.overarchingPlot,
     knownNpcs: mergedNpcs,
     sessions: upgradedSessions,
     activeSessionId,
@@ -215,10 +225,8 @@ export default function App() {
     try {
       const backup = parseDeviceBackup(await file.text());
       if (!window.confirm(`Restore ${backup.store.campaigns.length} campaigns and their saved expedition progress? This replaces all current slots. Export a backup first if needed.`)) return;
-      const migrated = { ...backup.store, campaigns: backup.store.campaigns.map((c,i)=>sanitizeAndMigrateSlot(c,i)) };
-      // Persist the original backup first. Migration can change a session schema;
-      // incompatible progress is safely rejected by the session loader.
-      restoreDeviceBackup(backup);
+      const migrated = { ...backup.store, campaigns: backup.store.campaigns.map((c,i)=>sanitizeAndMigrateSlot(c,i,true)) };
+      restoreDeviceBackup({ ...backup, store: migrated, progress: rebaseSavedAssets(backup.progress) });
       setStore(migrated); setActiveView('lodge'); setBackupNotice('Device backup restored.');
     } catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Restore failed.'); }
   };
@@ -526,6 +534,7 @@ export default function App() {
   };
 
   const handleImportNextSession = (newSession: SessionModule) => {
+    newSession = rebaseSavedAssets(newSession);
     const prepped = prepareSessionAndPartyTokens(activeParty, newSession);
     const updatedById = new Map(prepped.updatedParty.map((pc) => [pc.id, pc]));
     updateActiveCampaign((prev) => {

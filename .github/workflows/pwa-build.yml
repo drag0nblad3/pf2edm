@@ -27,7 +27,7 @@ jobs:
       - name: Type check
         run: bun run lint
       - name: Test backup, synchronization and adjudication
-        run: bun test tests/standalone.test.ts
+        run: bun tests/standalone.test.ts
       - name: Build PWA
         run: bun run build
       - name: Check installability assets
