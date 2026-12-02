@@ -1,4 +1,5 @@
 import type { ActionDefinition, ActionRequest, RuleContext, RuleSource, StateChange } from '../src/lib/rules/core/contracts';
+import { EffectRegistry } from '../src/lib/rules/core/effectRegistry';
 import { ActionResolver, type ResolverPorts } from '../src/lib/rules/core/actionResolver';
 import { RuleRegistry } from '../src/lib/rules/core/ruleRegistry';
 import { resolveException } from '../src/lib/rules/core/exceptions';
@@ -354,4 +355,51 @@ assert(successfulResume.status === 'disrupted' && successfulResume.snapshot.stat
 assert(freshSeed.checkpoint() === baselineSeed.checkpoint(), 'resumed RNG state matches uninterrupted sequence');
 const mismatchResume = seededResolver.resume(seededSaved, seededResponse, 1, { next: () => 0.5 });
 assert(mismatchResume.status === 'rejected', 'cannot substitute incompatible RNG source for saved deterministic stream');
+
+const declarative = { ...definition, id: 'test:declarative', effects: [
+  { id: 'first', type: 'add-hit', data: { amount: 1 } },
+  { id: 'middle', type: 'wait-effect', data: {} },
+  { id: 'last', type: 'add-hit', data: { amount: 2 } },
+] };
+registry.registerAction(declarative);
+const declarativeRequest = { ...request, id: 'declarative-tx', actionId: declarative.id };
+assert(resolver.availability(initial, declarativeRequest).issues.some(i => i.code === 'effect-support-unverified'), 'declarative effects need explicit capability preflight');
+const effects = new EffectRegistry<State>();
+let simpleEffects = 0, waitingBegins = 0, waitingResumes = 0;
+effects.register({ type: 'add-hit', validate: (_s, v) => typeof v.effect.data.amount === 'number' ? [] :
+  [{ code: 'invalid-effect-data', ruleId: v.effect.id, message: 'Number required' }],
+  begin: (s, v) => {
+    simpleEffects++;
+    if (v.index === 2) assert(s.hits === 2, 'later registered effect sees previous effects');
+    return { status: 'continue', changes: [change(v.occurrenceId, 'hits', Number(v.effect.data.amount))], events: [], trace: [] };
+  },
+});
+const effectPorts = effects.ports(ports.mutate);
+const registered = new ActionResolver(registry, { ...ports, ...effectPorts, resolve: () => { throw Error('No legacy effect path'); } }, 'test-ruleset-v1');
+assert(registered.availability(initial, declarativeRequest).issues.some(i => i.code === 'unsupported-effect' && i.ruleId === 'middle'), 'missing registered handler blocks before costs');
+assert(simpleEffects === 0, 'preflight never executes registered effects');
+effects.register({ type: 'wait-effect', validate: () => [],
+  begin: (s, v, rng) => {
+    waitingBegins++;
+    assert(s.hits === 1 && s.actions === 2, 'middle effect sees prior effect and paid cost');
+    return { status: 'pending', windowId: 'registered-window', choices: [offer('one')], continuation: { value: rng.next() },
+      changes: [change(v.occurrenceId + ':partial', 'hits', 1)] };
+  },
+  resume: (s, _v, continuation, decision) => {
+    waitingResumes++;
+    assert(s.hits === 2 && JSON.stringify(continuation) === '{"value":0.5}', 'registered effect restores own continuation');
+    assert(decision.choiceId === null, 'registered effect decline');
+    return { status: 'continue', changes: [], events: [], trace: [] };
+  },
+});
+assert(registered.availability(initial, declarativeRequest).allowed, 'registered effects available');
+const effectPending = registered.execute(initial, declarativeRequest, 0, random);
+assert(effectPending.status === 'pending' && effectPending.pending.workingState.hits === 2 && effectPending.pending.rulesetVersion === 'test-ruleset-v1', 'effect runner checkpoints partial work and ruleset identity');
+const effectResponse = { id: 'effect-response', transactionId: declarativeRequest.id, windowId: 'registered-window', choiceId: null };
+const mismatched = new ActionResolver(registry, { ...ports, ...effectPorts }, 'test-ruleset-v2');
+assert(mismatched.resume(effectPending.snapshot, effectResponse, 1, random).status === 'rejected', 'different ruleset cannot resume old pending effect');
+const finishedEffect = registered.resume(JSON.parse(JSON.stringify(effectPending.snapshot)), effectResponse, 1, random);
+assert(finishedEffect.status === 'completed' && finishedEffect.snapshot.state.hits === 4 && finishedEffect.snapshot.state.actions === 2, 'registered effects complete in order and pay once');
+assert(Number(simpleEffects) === 2 && Number(waitingBegins) === 1 && Number(waitingResumes) === 1, 'registered effect runner does not repeat completed effects');
+assert(registered.resume(finishedEffect.snapshot, effectResponse, 1, random).status === 'replayed' && Number(waitingResumes) === 1, 'registered effect response replay');
 console.log('Rules core fixture checks passed');
