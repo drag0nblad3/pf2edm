@@ -27,6 +27,9 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
+import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
+import { isChoiceFlag } from '../lib/storyChoices';
+import { ChoiceChronicle } from './ChoiceChronicle';
 import {
   CampaignState,
   CampaignVaultItem,
@@ -74,6 +77,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
   onImportNextSession,
 }) => {
   const { longPressProps } = useInspect();
+  const { dmMode } = useDmMode();
   const [showImporter, setShowImporter] = useState(false);
   const [targetChapterHint, setTargetChapterHint] = useState<string | null>(null);
   const [sessionJsonText, setSessionJsonText] = useState('');
@@ -94,8 +98,20 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
     ? campaign.campaignArc
     : STARSTONE_ECHOES_ROADMAP;
 
-  const totalChapters = arc.reduce((sum, a) => sum + a.chapters.length, 0);
-  const mainChapterCount = arc.reduce(
+  const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
+
+  // Future content plans stay behind the DM screen: players only see chapters that have a
+  // playable session loaded (or were already completed). DM Mode reveals the full outline, dimmed.
+  const findLinkedSession = (ch: (typeof arc)[number]['chapters'][number]) =>
+    campaign.sessions.find((s) => s.id === ch.linkedSessionId || s.sessionNumber === ch.sessionNumber);
+  const isChapterUnlocked = (ch: (typeof arc)[number]['chapters'][number]) =>
+    Boolean(findLinkedSession(ch)) || completedSessionNums.has(ch.sessionNumber);
+  const countedArc = dmMode
+    ? arc
+    : arc.map((a) => ({ ...a, chapters: a.chapters.filter(isChapterUnlocked) }));
+
+  const totalChapters = countedArc.reduce((sum, a) => sum + a.chapters.length, 0);
+  const mainChapterCount = countedArc.reduce(
     (sum, a) => sum + a.chapters.filter((ch) => ch.chapterKind !== 'side').length,
     0
   );
@@ -113,7 +129,6 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
     setExpandedActs(nextMap);
   };
 
-  const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
   const avgLevel =
     activeParty.length > 0
       ? (activeParty.reduce((s, p) => s + p.level, 0) / activeParty.length).toFixed(1)
@@ -166,7 +181,14 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
-              Campaign Architecture · Levels 2–20 · {arc.length} Acts
+              {dmMode ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>Campaign Architecture · Levels 2–20 · {arc.length} Acts</span>
+                  <DmTag label="DM Outline" />
+                </span>
+              ) : (
+                <>Campaign Chronicle · {totalChapters} Chapter{totalChapters === 1 ? '' : 's'} Unlocked</>
+              )}
             </div>
             <div className="text-xs sm:text-sm text-[#D1D5DB] tabular-nums">
               Current Act: <strong className="text-[#F3F4F6]">Act {campaign.currentAct}</strong> ·{' '}
@@ -366,32 +388,43 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
       <div className="space-y-3.5">
         {arc.map((act) => {
           const isCurrentAct = campaign.currentAct === act.actNumber;
+          const actUnlocked = act.chapters.some(isChapterUnlocked);
+          if (!actUnlocked && !dmMode) return null;
           const visibleChapters = act.chapters.filter((ch) => {
+            if (!dmMode && !isChapterUnlocked(ch)) return false;
             if (chapterFilter === 'main') return ch.chapterKind !== 'side';
             if (chapterFilter === 'side') return ch.chapterKind === 'side';
             return true;
           });
           if (visibleChapters.length === 0) return null;
           const isExpanded = chapterFilter !== 'all' || Boolean(expandedActs[act.actNumber]);
-          const actSideCount = act.chapters.filter((ch) => ch.chapterKind === 'side').length;
-          const actMainCount = act.chapters.length - actSideCount;
+          const countedChapters = dmMode ? act.chapters : act.chapters.filter(isChapterUnlocked);
+          const actSideCount = countedChapters.filter((ch) => ch.chapterKind === 'side').length;
+          const actMainCount = countedChapters.length - actSideCount;
 
           return (
             <section
               key={act.actNumber}
               className={`rounded-xl bg-[#1A1F2B] border p-4 space-y-3 ${
-                isCurrentAct ? 'border-[#D4A24C]/45' : 'border-white/10'
+                !actUnlocked
+                  ? 'border-dashed border-[#A78BFA]/60'
+                  : isCurrentAct
+                  ? 'border-[#D4A24C]/45'
+                  : 'border-white/10'
               }`}
             >
               <button
                 type="button"
                 onClick={() => toggleActExpanded(act.actNumber)}
-                className="w-full flex flex-wrap items-start justify-between gap-2 text-left cursor-pointer"
+                className={`w-full flex flex-wrap items-start justify-between gap-2 text-left cursor-pointer ${
+                  !actUnlocked ? 'opacity-50' : ''
+                }`}
               >
                 <div className="space-y-0.5">
                   <div className="text-[11px] uppercase tracking-wider text-[#E5B85C] font-semibold">
                     {act.levelBand} · {act.region}
                     {isCurrentAct ? ' · Current Act' : ''}
+                    {!actUnlocked && <DmTag label="DM · Future Act" className="ml-1.5" />}
                   </div>
                   <h3 className="font-display text-base md:text-lg font-bold text-[#F3F4F6] flex items-center gap-1.5">
                     {isExpanded ? (
@@ -406,15 +439,16 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                   {actMainCount} Main{actSideCount > 0 ? ` · ${actSideCount} Side` : ''}
                 </span>
               </button>
-              <p className="text-xs text-[#B4BAC6] leading-relaxed">{act.summary}</p>
+              <p className={`text-xs text-[#B4BAC6] leading-relaxed ${!actUnlocked ? 'opacity-50' : ''}`}>
+                {act.summary}
+              </p>
 
               {isExpanded && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {visibleChapters.map((chapter) => {
                     const isSideStory = chapter.chapterKind === 'side';
-                    const linkedSession = campaign.sessions.find(
-                      (s) => s.id === chapter.linkedSessionId || s.sessionNumber === chapter.sessionNumber
-                    );
+                    const linkedSession = findLinkedSession(chapter);
+                    const isDmOnlyChapter = !isChapterUnlocked(chapter);
                     const isCompleted = completedSessionNums.has(chapter.sessionNumber);
                     const isActive = Boolean(linkedSession && campaign.activeSessionId === linkedSession.id);
                     const gate = linkedSession
@@ -452,13 +486,15 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                           ],
                         }))}
                         className={`rounded-lg bg-[#11141B] border p-3.5 flex flex-col justify-between gap-3 ${
-                          isCompleted
+                          isDmOnlyChapter
+                            ? DM_DIM_CLASS
+                            : isCompleted
                             ? 'border-[#62C38E]/35'
                             : linkedSession
                             ? 'border-[#D4A24C]/40'
                             : isSideStory
                             ? 'border-[#6DA3E8]/35'
-                            : 'border-white/10 opacity-90'
+                            : 'border-white/10'
                         }`}
                       >
                         <div className="space-y-1.5">
@@ -483,7 +519,8 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
                               </span>
                             ) : (
                               <span className="text-[#9CA3AF] inline-flex items-center gap-1 shrink-0">
-                                <Lock className="w-3 h-3" /> Upcoming
+                                <Lock className="w-3 h-3" /> Planned
+                                <DmTag />
                               </span>
                             )}
                           </div>
@@ -1208,7 +1245,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
     setTimeout(() => setCopiedParty(false), 2500);
   };
 
-  const flagEntries = campaign.worldFlags.map((flag) => describeWorldFlag(flag));
+  const flagEntries = campaign.worldFlags.filter((flag) => !isChoiceFlag(flag)).map((flag) => describeWorldFlag(flag));
 
   return (
     <div className="space-y-4">
@@ -1374,6 +1411,16 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
             ))}
           </div>
         )}
+        <div className="pt-1 space-y-2">
+          <h4 className="text-xs uppercase tracking-wider text-[#8FD9AE] font-semibold">
+            Role-Play Choices ({(campaign.choiceLog ?? []).length})
+          </h4>
+          <ChoiceChronicle
+            records={campaign.choiceLog ?? []}
+            showSession
+            emptyText="No role-play choices yet. Decisions marked “Choice” in conversations and downtime are recorded here."
+          />
+        </div>
       </section>
 
       {/* 3. Completed Sessions Chronicle Archive */}

@@ -10,15 +10,17 @@ import {
   getEnemyKnowledge,
   getRecallEscalationInfo,
 } from '../lib/enemyIntel';
+import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 export interface InspectDetail {
   title: string;
   subtitle?: string;
   badge?: string;
   accent?: 'gold' | 'green' | 'red' | 'blue' | 'purple';
-  stats?: Array<{ label: string; value: string }>;
+  stats?: Array<{ label: string; value: string; dmOnly?: boolean }>;
   traits?: string[];
-  sections: Array<{ heading?: string; body: string }>;
+  /** dmOnly sections are hidden from players and shown dimmed in DM Mode */
+  sections: Array<{ heading?: string; body: string; dmOnly?: boolean }>;
   footer?: string;
 }
 
@@ -43,6 +45,7 @@ const MOVE_CANCEL_PX = 9;
 
 export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [detail, setDetail] = useState<InspectDetail | null>(null);
+  const { dmMode } = useDmMode();
   const suppressClickUntilRef = useRef<number>(0);
 
   const inspect = useCallback((next: InspectDetail) => {
@@ -199,12 +202,15 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
             <div className="px-4 py-3 overflow-y-auto space-y-3 text-xs sm:text-sm">
               {detail.stats && detail.stats.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {detail.stats.map((st, idx) => (
+                  {detail.stats.filter((st) => dmMode || !st.dmOnly).map((st, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg bg-[#11141B] border border-white/10 px-2.5 py-1.5"
+                      className={`rounded-lg bg-[#11141B] px-2.5 py-1.5 ${st.dmOnly ? DM_DIM_CLASS : 'border border-white/10'}`}
                     >
-                      <div className="text-[10px] text-[#9CA3AF]">{st.label}</div>
+                      <div className="text-[10px] text-[#9CA3AF] flex items-center gap-1">
+                        {st.dmOnly && <DmTag />}
+                        <span>{st.label}</span>
+                      </div>
                       <div className="font-mono text-xs font-semibold text-[#F3F4F6] tabular-nums">
                         {st.value}
                       </div>
@@ -213,10 +219,13 @@ export const InspectProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 </div>
               )}
 
-              {detail.sections.map((sec, idx) => (
-                <div key={idx} className="space-y-1">
-                  {sec.heading && (
-                    <div className="text-[11px] font-semibold text-[#E5B85C]">{sec.heading}</div>
+              {detail.sections.filter((sec) => dmMode || !sec.dmOnly).map((sec, idx) => (
+                <div key={idx} className={`space-y-1 ${sec.dmOnly ? `${DM_DIM_CLASS} px-2 py-1.5` : ''}`}>
+                  {(sec.heading || sec.dmOnly) && (
+                    <div className={`text-[11px] font-semibold flex items-center gap-1.5 ${sec.dmOnly ? 'text-[#C4B5FD]' : 'text-[#E5B85C]'}`}>
+                      {sec.dmOnly && <DmTag />}
+                      {sec.heading && <span>{sec.heading}</span>}
+                    </div>
                   )}
                   <p className="text-xs sm:text-[13px] text-[#D1D5DB] leading-relaxed whitespace-pre-line">
                     {sec.body}
@@ -267,6 +276,49 @@ export const useInspect = (): InspectContextValue => {
 };
 
 // ==================== PF2e Domain Inspector Builders ====================
+
+function buildEnemyDmStatblock(c: Combatant): string {
+  const lines: string[] = [];
+  lines.push(
+    `Level ${c.level}${c.traits && c.traits.length > 0 ? ` · ${c.traits.join(', ')}` : ''}`,
+    `HP ${c.currentHp}/${c.maxHp}${c.tempHp > 0 ? ` (+${c.tempHp} temp)` : ''} · AC ${c.ac} · Speed ${c.speedFt} ft`,
+    `Fort ${formatMod(c.saves.fortitude)} · Ref ${formatMod(c.saves.reflex)} · Will ${formatMod(c.saves.will)} · Perception ${formatMod(c.perception)} (${c.vision})`
+  );
+  const skills = Object.entries(c.skills ?? {})
+    .filter(([, v]) => typeof v === 'number')
+    .map(([k, v]) => `${k} ${formatMod(v as number)}`);
+  if (skills.length > 0) lines.push(`Skills: ${skills.join(', ')}`);
+  for (const w of c.weapons ?? []) {
+    const dmg = `${w.damageDice}d${w.damageDie}${w.damageBonus ? (w.damageBonus > 0 ? `+${w.damageBonus}` : w.damageBonus) : ''} ${w.damageType}`;
+    lines.push(`Strike: ${w.name} ${formatMod(w.attackBonus)} (${dmg}${w.traits.length > 0 ? `; ${w.traits.join(', ')}` : ''})`);
+  }
+  for (const a of c.abilities ?? []) {
+    lines.push(`Ability: ${a.name} [${a.actions}] — ${a.description}`);
+  }
+  if (c.weaknesses && c.weaknesses.length > 0) {
+    lines.push(`Weaknesses: ${c.weaknesses.map((w) => `${w.type} ${w.value}`).join(', ')}`);
+  }
+  if (c.resistances && c.resistances.length > 0) {
+    lines.push(`Resistances: ${c.resistances.map((r) => `${r.type} ${r.value}`).join(', ')}`);
+  }
+  if (c.immunities && c.immunities.length > 0) lines.push(`Immunities: ${c.immunities.join(', ')}`);
+  const reactions = [
+    c.hasReactiveStrike ? 'Reactive Strike' : null,
+    c.hasShieldBlock ? 'Shield Block' : null,
+  ].filter(Boolean);
+  if (reactions.length > 0) lines.push(`Reactions: ${reactions.join(', ')}`);
+  if (c.recallKnowledgeDC !== undefined) {
+    lines.push(
+      `Recall Knowledge DC ${c.recallKnowledgeDC}${
+        c.recallKnowledgeSkills && c.recallKnowledgeSkills.length > 0 ? ` (${c.recallKnowledgeSkills.join(', ')})` : ''
+      }`
+    );
+  }
+  if (c.tactics) {
+    lines.push(`AI Tactics: ${c.tactics.replace(/_/g, ' ')}`);
+  }
+  return lines.join('\n');
+}
 
 export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: number): InspectDetail {
   const summary = getCombatantConditionSummary(c, flanked);
@@ -347,7 +399,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
       stats.push({ label: 'Distance', value: `${distFt} ft` });
     }
 
-    const sections: Array<{ heading?: string; body: string }> = [];
+    const sections: InspectDetail['sections'] = [];
 
     if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
       const condLines: string[] = [];
@@ -418,6 +470,17 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
       });
     }
 
+    // DM Mode: the real statblock, hidden from players (rendered dimmed by the overlay)
+    sections.push({ dmOnly: true, heading: 'True Statblock', body: buildEnemyDmStatblock(c) });
+    const falseFacts = intel.recalledFacts.filter((f) => f.isFalse);
+    if (falseFacts.length > 0) {
+      sections.push({
+        dmOnly: true,
+        heading: 'False Recall Knowledge (crit failure)',
+        body: falseFacts.map((f) => `• ${f.askedByName} believes: ${f.text}`).join('\n'),
+      });
+    }
+
     const traitList: string[] = [c.size ?? 'Medium'];
     if (intel.knownTraits && intel.knownTraits.length > 0) {
       traitList.push(...intel.knownTraits);
@@ -468,7 +531,7 @@ export function buildCombatantInspect(c: Combatant, flanked = false, distFt?: nu
     });
   }
 
-  const sections: Array<{ heading?: string; body: string }> = [];
+  const sections: InspectDetail['sections'] = [];
 
   if (summary.persistentDamages.length > 0 || summary.statBadges.length > 0 || c.conditions.length > 0) {
     const condLines: string[] = [];
