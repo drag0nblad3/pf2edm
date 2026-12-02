@@ -12,6 +12,8 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
+import { ammunitionStacks } from './ammunition';
+import { inventoryBulk } from './inventory';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   createInitialEnemyKnowledge,
@@ -1037,6 +1039,12 @@ export function initializeEncounterWithExploration(
 
     const activity = pc.explorationActivity;
     const conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
+    // Apply only when all carried Bulk is known; do not guess legacy items or container reductions.
+    const bulk=inventoryBulk(pc);
+    if(pc.inventory&&bulk.unresolved.length===0&&bulk.bulk>bulk.encumberedAbove&&!conditions.some(c=>c.name==='Encumbered')){
+      conditions.push({name:'Encumbered'});
+      explorationLogs.push({actorName:pc.name,summary:'Encumbered',detail:'Carried '+bulk.bulk+' Bulk exceeds '+bulk.encumberedAbove+' Bulk; Clumsy 1 and −10 ft Speed.'});
+    }
     if (startBlessed) {
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
@@ -1175,6 +1183,7 @@ export function initializeEncounterWithExploration(
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
       lores: (pc.lores ?? []).map((l) => ({ name: l.name, modifier: l.modifier })),
       weapons: pc.weapons.map((w) => ({ ...w, loaded: true })),
+      ammunitionStacks: ammunitionStacks(pc),
       shield: pc.shield ? { ...pc.shield } : undefined,
       spellcasters: pc.spellcasters.map((sc) => ({
         ...sc,

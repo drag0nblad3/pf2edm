@@ -168,3 +168,15 @@ if(equipped.ok){
  assert.ok(stowed.ok);
  if(stowed.ok)assert.equal(stowed.campaign.roster[0].inventory?.[0].id,ownedSword.id);
 }
+
+import { ammunitionFamily, deductAmmunition, weaponAmmunition } from '../src/lib/ammunition';
+const arrowsRecord=lookupEquipmentByName('Arrows','ammo');
+if(arrowsRecord){
+ const arrows={id:'arrows-1',name:'Arrows',compendiumId:arrowsRecord.id,quantity:10,location:'carried' as const,gpValue:0.1};
+ assert.equal(ammunitionFamily(arrows),'arrows');
+ assert.equal(weaponAmmunition('Shortbow'),'arrows');
+ assert.equal(weaponAmmunition('Heavy Crossbow'),'bolts');
+ assert.equal(deductAmmunition([arrows],[consumableUseToken(arrows)])[0].quantity,9);
+ assert.equal(deductAmmunition([arrows],['Arrows'])[0].quantity,10);
+ assert.equal(deductAmmunition([arrows],Array(10).fill(consumableUseToken(arrows))).length,0);
+}

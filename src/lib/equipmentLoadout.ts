@@ -4,6 +4,7 @@ import { getWeaponSpecializationBonus } from './pf2eClassProgression';
 import { inferWeaponGroup } from './pf2eCompendium';
 import { importedShield } from './importedEquipment';
 import { weaponPotency, weaponStriking } from './equipmentRunes';
+import { weaponAmmunition } from './ammunition';
 
 export const validRank=(rank:number):rank is ProficiencyRank=>[0,2,4,6,8].includes(rank);
 const prof=(level:number,rank:ProficiencyRank)=>rank>0?level+rank:0;
@@ -34,7 +35,7 @@ export function buildOwnedWeapon(pc:CharacterSheet,item:InventoryItem,rank:Profi
  const group=inferWeaponGroup(r.n);
  return {id:item.id,name:item.name,ownedItem:{...item,quantity:1,location:'carried'},proficiencyRank:rank,group,attackBonus:ability+prof(pc.level,rank),
  damageDice:1,damageDie:die,damageBonus:damageAbility+getWeaponSpecializationBonus(pc.className,pc.level,rank),damageType:damage.damageType,
- propertyRunes:[],potencyRune:0,strikingRune:0,isRanged:ranged,rangeIncrementFt:range,reachFt:r.t.includes('reach')?10:5,reload,loaded:true,traits};
+ propertyRunes:[],potencyRune:0,strikingRune:0,ammunition:ranged&&!thrown?weaponAmmunition(r.n):undefined,isRanged:ranged,rangeIncrementFt:range,reachFt:r.t.includes('reach')?10:5,reload,loaded:true,traits};
 }
 export function canStowWeapon(w:WeaponAttack){
  return !!w.ownedItem&&weaponPotency(w)===0&&weaponStriking(w)===0&&!w.propertyRunes.length;

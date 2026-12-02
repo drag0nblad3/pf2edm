@@ -85,6 +85,7 @@ import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { applyConsumableUses, consumableUseName, mayHaveUsedConsumable } from '../lib/consumableLedger';
+import { deductAmmunition } from '../lib/ammunition';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
@@ -2768,6 +2769,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 spellcasters: partyCasters[p.id] ?? p.spellcasters,
                 daily: partyDaily[p.id],
                 consumables: combinedConsumables,
+                inventory: p.inventory?deductAmmunition(p.inventory,usedNames):undefined,
                 heroPoints: partyHeroPoints[p.id] ?? 1,
                 persistentConditions: partyConditions[p.id] ?? [],
                 battleMedicineImmuneFrom: battleMedicineImmunity[p.id] ?? [],

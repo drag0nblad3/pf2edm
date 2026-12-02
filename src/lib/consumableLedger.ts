@@ -6,17 +6,17 @@ const prefix = 'item-use:';
 export function consumableUseToken(item: Pick<ConsumableItem,'id'|'name'>): string {
   return prefix + JSON.stringify([item.id,item.name]);
 }
-function decode(value: string): {id:string;name:string}|undefined {
+export function decodeConsumableUse(value: string): {id:string;name:string}|undefined {
   if (!value.startsWith(prefix)) return;
   try {
     const parts: unknown = JSON.parse(value.slice(prefix.length));
     if (Array.isArray(parts) && parts.length === 2 && parts.every(p=>typeof p==='string')) return {id:parts[0],name:parts[1]};
   } catch { /* legacy/malformed value */ }
 }
-export function consumableUseName(value: string): string { return decode(value)?.name ?? value; }
+export function consumableUseName(value: string): string { return decodeConsumableUse(value)?.name ?? value; }
 export function mayHaveUsedConsumable(item: Pick<ConsumableItem,'id'|'name'>, events: readonly string[]): boolean {
   return events.some(event => {
-    const use = decode(event);
+    const use = decodeConsumableUse(event);
     return use ? use.id === item.id : event === item.name;
   });
 }
@@ -25,7 +25,7 @@ export function mayHaveUsedConsumable(item: Pick<ConsumableItem,'id'|'name'>, ev
 export function applyConsumableUses(items: readonly ConsumableItem[], events: readonly string[]): ConsumableItem[] {
   const byId = new Map<string,number>(), byName = new Map<string,number>();
   for (const event of events) {
-    const use = decode(event);
+    const use = decodeConsumableUse(event);
     const counts = use ? byId : byName, key = use?.id ?? event;
     counts.set(key,(counts.get(key)??0)+1);
   }

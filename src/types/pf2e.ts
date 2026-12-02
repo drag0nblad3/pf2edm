@@ -78,6 +78,8 @@ export interface WeaponAttack {
   /** Link to the individually owned item for managed loadouts. */
   ownedItem?: InventoryItem;
   proficiencyRank?: ProficiencyRank;
+  /** Explicitly tracked ammunition family for supported ranged weapons. */
+  ammunition?: 'arrows' | 'bolts' | 'sling bullets';
   damageDie: number;
   damageBonus: number;
   damageType: string;
@@ -670,6 +672,7 @@ export interface Combatant {
   daily?: DailyResources;
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
+  ammunitionStacks?: Array<{id:string;name:string;quantity:number;family:NonNullable<WeaponAttack['ammunition']>}>;
   abilities?: EnemyAbility[];
   weaknesses?: Array<{ type: string; value: number }>;
   resistances?: Array<{ type: string; value: number }>;

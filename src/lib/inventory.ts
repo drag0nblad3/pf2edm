@@ -5,6 +5,7 @@ import { importedConsumable } from './importedEquipment';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { armorContribution, armorStats, buildOwnedShield, buildOwnedWeapon, canStowWeapon, validRank } from './equipmentLoadout';
 import type { ProficiencyRank } from '../types/pf2e';
+import { weaponAmmunition } from './ammunition';
 
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'");
 const money=(n:number)=>Math.round(n*100)/100;
@@ -81,6 +82,7 @@ export type InventoryAction=
  | {type:'deposit';pcId:string;itemId:string}
  | {type:'equipWeapon';pcId:string;itemId:string;rank:ProficiencyRank}
  | {type:'stowWeapon';pcId:string;weaponId:string}
+ | {type:'trackAmmunition';pcId:string;weaponId:string;enabled:boolean}
  | {type:'equipShield';pcId:string;itemId:string}
  | {type:'stowShield';pcId:string}
  | {type:'adoptArmor';pcId:string;itemId:string;rank:ProficiencyRank}
@@ -126,6 +128,11 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
      replace(withItems(pc,[...items,gear]));
    }
    vault=vault.map(v=>v.id===item.id?{...v,sold:true}:v);message='Claimed '+item.name+'.';
+ }else if(action.type==='trackAmmunition'){
+   const w=pc.weapons.find(w=>w.id===action.weaponId),family=w&&weaponAmmunition(w.name);
+   if(!w||!w.isRanged||!family)return bad('Unsupported ammunition family.');
+   if(w.ownedItem&&!action.enabled)return bad('Managed ranged weapons always track ammunition.');
+   replace({...pc,weapons:pc.weapons.map(x=>x.id===w.id?{...x,ammunition:action.enabled?family:undefined}:x)});message=action.enabled?'Ammunition tracking enabled.':'Legacy ammunition tracking disabled.';
  }else if(action.type==='stowWeapon'){
    const w=pc.weapons.find(w=>w.id===action.weaponId);
    if(!w||!canStowWeapon(w)||!w.ownedItem)return bad('Only managed mundane weapons can be stowed; review runes first.');

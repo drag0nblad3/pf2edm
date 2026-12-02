@@ -20,6 +20,7 @@ import { STARSTONE_ECHOES_ROADMAP, WORLD_FLAG_CATALOG } from '../data/campaignFr
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { settleConsumableUses } from './consumableLedger';
 import { ensureInventory } from './inventory';
+import { deductAmmunition } from './ammunition';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
 import { rescaleCompanionToLevel } from './pf2eCompanions';
@@ -763,6 +764,7 @@ export function settleCompletedSession(
       currentHp: survivingHp[pc.id] ?? pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax,
       consumables: combinedConsumables,
+      inventory: pc.inventory?deductAmmunition(pc.inventory,usedNames):undefined,
       sessionsPlayed: Array.from(new Set([...pc.sessionsPlayed, record.sessionNumber])),
     };
   });

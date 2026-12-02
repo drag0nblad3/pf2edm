@@ -516,6 +516,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [pendingReaction, setPendingReaction] = useState<PendingReaction | null>(null);
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
   const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>({});
+  const ammoSpent = useRef(new Map<string,number>());
+  const availableAmmo=(actor:Combatant,weapon:WeaponAttack)=>actor.ammunitionStacks?.filter(s=>s.family===weapon.ammunition).reduce((total,s)=>total+Math.max(0,s.quantity-(ammoSpent.current.get(s.id)??0)),0)??0;
   const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>([]);
   const [showAdjudicate, setShowAdjudicate] = useState(false);
   const [adjNote, setAdjNote] = useState('');
@@ -1586,6 +1588,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return false;
     }
 
+    // Spend ammunition only after reach, line of sight and other strike validations.
+    if(attacker.sourceCharacterId&&weapon.ammunition){
+      const stack=attacker.ammunitionStacks?.find(s=>s.family===weapon.ammunition&&s.quantity>(ammoSpent.current.get(s.id)??0));
+      if(!stack){pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'No '+weapon.ammunition+' remaining.'});return false;}
+      ammoSpent.current.set(stack.id,(ammoSpent.current.get(stack.id)??0)+1);
+      setConsumablesUsedByPc(prev=>({...prev,[attacker.sourceCharacterId!]:[...(prev[attacker.sourceCharacterId!]??[]),consumableUseToken(stack)]}));
+    }
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
     const attackedFromHidden = unseenStateFor(attacker, target) !== null;
 
@@ -6771,6 +6780,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             {activeCombatant.weapons.map((w) => {
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget);
                               const needsReload = w.reload > 0 && w.loaded === false;
+                              const noAmmo=!!w.ammunition&&!!activeCombatant.sourceCharacterId&&availableAmmo(activeCombatant,w)<=0;
                               const wLp = longPressProps(() =>
                                 buildWeaponInspect(w, atkInfo.bonus, atkInfo.breakdown)
                               );
@@ -6779,7 +6789,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   <button
                                     type="button"
                                     {...wLp}
-                                    disabled={activeActionsRemaining < 1 || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload}
+                                    disabled={activeActionsRemaining < 1 || !selectedTarget || selectedTarget.side !== 'enemy' || needsReload || noAmmo}
                                     onClick={() => selectedTarget && executeStrike(activeCombatant, selectedTarget, w)}
                                     className="flex-1 text-left px-2.5 py-2 min-h-[44px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between gap-2 cursor-pointer"
                                   >
@@ -6788,7 +6798,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {w.damageDice}d{w.damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
-                                        {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
+                                        {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}{w.ammunition ? ` · ${availableAmmo(activeCombatant,w)} ${w.ammunition}` : ''}
                                       </div>
                                     </div>
                                     <span className="font-mono font-bold text-[#E5B85C] tabular-nums shrink-0">
@@ -6798,9 +6808,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   {needsReload && (
                                     <button
                                       type="button"
-                                      disabled={activeActionsRemaining < 1}
+                                      disabled={activeActionsRemaining < w.reload || noAmmo}
                                       onClick={() => {
-                                        spendActions(activeCombatant.id, 1);
+                                        spendActions(activeCombatant.id, w.reload);
                                         setCombatants((prev) =>
                                           prev.map((c) =>
                                             c.id === activeCombatant.id
@@ -6808,7 +6818,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                               : c
                                           )
                                         );
-                                        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Reload (1◆)', detail: `Reloaded ${w.name}.` });
+                                        pushLog({ actorName: activeCombatant.name, side: 'pc', action: `Reload (${w.reload}◆)`, detail: `Reloaded ${w.name}.` });
                                       }}
                                       className="px-3 min-h-[44px] rounded-lg bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
                                     >
