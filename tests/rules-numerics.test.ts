@@ -138,4 +138,17 @@ assert.equal(scaleDamage(0, 0.5), 0);
 assert.equal(scaleDamage(1, 0), 0);
 assert.throws(() => scaleDamage(-1, 1));
 assert.throws(() => absorbTemporaryHP(-1, 10, 3));
+assert.equal(mitigateDamage(combineDamageEffects([contact, contact]), contactDefenses).total, 3);
+const damageWithModifiers = rollWeaponDamage({ ...weapon, modifiers: [
+  { source: 'rage', type: 'status', value: 2 },
+  { source: 'courage', type: 'status', value: 1 },
+  { source: 'enfeebled', type: 'status', value: -1 },
+] }, () => 3);
+assert.equal(damageWithModifiers.total, 24);
+assert.equal(damageWithModifiers.modifiers.trace[1].suppressedBy, 'rage');
+assert.equal(rollWeaponDamage({ ...weapon, weaponDice: 1, flat: -10, critical: false }, () => 1).total, 1);
+assert.equal(scaleStrikeComponents([{ source: 'bleed', type: 'bleed', amount: 3,
+  category: 'persistent', doubleOnCritical: true }], true)[0].amount, 6);
+assert.equal(scaleStrikeComponents([{ source: 'crit-only', type: 'fire', amount: 3,
+  doubleOnCritical: false }], true)[0].amount, 3);
 console.log('Rules Agent C numerical regression tests passed.');
