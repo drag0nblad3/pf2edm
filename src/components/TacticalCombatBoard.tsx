@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { consumableUseToken } from '../lib/consumableLedger';
 import { auditConsumable } from '../data/outfitterCatalog';
+import { basicBomb, bombWeapon, bombOutcome } from '../lib/alchemicalBombs';
 import { bestToolkit, toolkitBonus } from '../lib/skillEquipment';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
@@ -4184,7 +4185,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
-  const handleUseConsumable = (itemId: string) => {
+  const handleUseConsumable = (itemId: string, forceManual=false) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const rawItem = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!rawItem) return;
@@ -4192,7 +4193,53 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if ((item.category==='potion'||item.category==='elixir') && hasCondition(activeCombatant,'Sickened')) {
       pushLog({actorName:activeCombatant.name,side:'pc',action:item.name,detail:'Sickened creatures cannot willingly ingest potions or elixirs.'});return;
     }
-    if (item.manualOnly) {
+    const bomb=basicBomb(item);
+    const actor=activeCombatant;
+    // Explicit rank and hand tracking are needed; otherwise keep the item usable
+    // through the existing GM record path. Special class/feat adjustments remain manual.
+    if(!forceManual&&bomb&&actor.bombProficiencyRank!==undefined&&actor.dexMod!==undefined&&actor.equipmentGrip){
+      const fail=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:item.name,detail});
+      if(cannotAct(actor)||hasCondition(actor,'Restrained')||hasCondition(actor,'Grabbed')){fail('Cannot automatically draw and throw in this condition; resolve manually.');return;}
+      if(activeActionsRemaining<2||freeHandCount(actor)<1){fail('Draw and throw requires two actions and a free hand. Already-held bombs and Quick Bomber can be resolved manually.');return;}
+      const target=selectedTarget;
+      if(!target||target.side!=='enemy'||target.defeated){fail('Select the intended enemy first.');return;}
+      const distance=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt);
+      if(distance>120||checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked){fail('Target is beyond six range increments or blocked.');return;}
+      // Avoid incorrectly resolving the two-action shortcut through an interrupting reaction.
+      if(combatants.some(c=>c.side!==actor.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=w.reachFt))){
+        fail('An enemy can react to the draw or throw. Resolve the actions and reaction manually.');return;
+      }
+      const special=actor.className?.toLowerCase().includes('alchemist')||actor.feats?.some(ft=>/quick bomber|calculated splash|expanded splash|directional bombs|far lobber|sticky bomb|weapon specialization|weapon mastery/i.test(ft.name))||hasCondition(actor,'Sure Strike')||hasCondition(actor,'Aided')||hasCondition(actor,'Disarmed')||actor.devisedRoll!=null;
+      if(special&&!window.confirm('Resolve an ordinary bomb without specialized class, feat or temporary modifiers? Cancel and use Record manual use to apply those effects.'))return;
+      const profile=bombWeapon(item,bomb,actor.level,actor.dexMod,actor.bombProficiencyRank);
+      const attack=getEffectiveAttackBonus(actor,profile,target);
+      const ac=getEffectiveAC(target,actor,combatants,tileMap,{ranged:true}).ac;
+      const vis=getTargetVisibilityState(actor,target,encounter,tileMap,lightSources,darknessZones);
+      const flat=vis.flatCheckDC?rollD20():20;
+      const nat=rollD20();
+      const degree=flat<vis.flatCheckDC?'criticalFailure':evaluateDegreeOfSuccess(nat,nat+attack.bonus,ac);
+      const result=bombOutcome(bomb,degree,rollFormula(bomb.damage).total);
+      spendActions(actor.id,2,1);
+      setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions:c.conditions.filter(k=>!['Hidden','Undetected','Aided'].includes(k.name)),aidBonus:undefined,consumables:c.consumables?.map(ci=>ci.id===itemId?{...ci,usedThisSession:ci.usedThisSession+1}:ci)}:c));
+      if(actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),consumableUseToken(item)]}));
+      if(result.targetDamage>0)applyDamageToCombatant(target.id,result.targetDamage,bomb.type,result.critical,item.name);
+      if(result.adjacentDamage>0)for(const c of combatants){
+        if(c.id!==target.id&&!c.defeated&&getPf2eDistanceFt3D(target.x,target.y,target.zFt,c.x,c.y,c.zFt)<=5&&!checkLineAndCover(target.x,target.y,c.x,c.y,tileMap).blocked)
+          applyDamageToCombatant(c.id,result.adjacentDamage,bomb.type,false,item.name+' splash');
+      }
+      if(result.persistent||result.offGuard)setCombatants(prev=>prev.map(c=>{
+        if(c.id!==target.id||c.defeated)return c;
+        let conditions=c.conditions;
+        if(result.persistent)conditions=addOrUpdateCondition(conditions,{name:'Persistent Damage',damageFormula:result.persistent,damageType:bomb.type});
+        if(result.offGuard)conditions=addOrUpdateCondition(conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id});
+        return {...c,conditions};
+      }));
+      const detail=flat<vis.flatCheckDC?'Targeting flat check failed; no splash.':degreeLabel(degree)+' · '+result.targetDamage+' '+bomb.type+' to target; '+result.adjacentDamage+' splash to adjacent creatures'+(result.persistent?' · '+result.persistent+' persistent':'')+(result.offGuard?' · off-guard until your next turn':'');
+      pushLog({actorName:actor.name,side:'pc',action:'Draw and throw '+item.name+' (2◆)',detail,degree});
+      showResultBanner({actorName:actor.name,actionName:item.name,headline:degreeLabel(degree),detail,tone:result.hit?'hit':'miss',degree});
+      return;
+    }
+    if (item.manualOnly || forceManual) {
       // Record-only workflow: the GM resolves the published effect, targeting,
       // reactions, prerequisites, hands and any MAP outside this shortcut.
       const answer = window.prompt(item.name + '\n' + (item.effectNote ?? 'Consult published rules.') + '\nAfter GM resolution, enter the number of actions still to deduct (0–3). Cancel to leave stock unchanged.');
@@ -7321,13 +7368,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (
                               <div className="space-y-1">
                                 <div className="text-[10px] font-semibold text-[#9CA3AF]">
-                                  Supplies &amp; Consumables (1◆ · hold to inspect)
+                                  Supplies &amp; Consumables (hold to inspect)
                                 </div>
                                 {activeCombatant.consumables
                                   .filter((i) => i.quantity > i.usedThisSession)
                                   .map((item) => (
+                                    <div key={item.id} className="space-y-1">
                                     <button
-                                      key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
                                       disabled={activeActionsRemaining < 1 && !auditConsumable(item).manualOnly}
@@ -7337,10 +7384,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}{auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
+                                        <span className="truncate">{item.name}{basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip?' · Draw & throw (2◆)':auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
+                                    {basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
+                                    </div>
                                   ))}
                               </div>
                             )}

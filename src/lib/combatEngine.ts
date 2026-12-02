@@ -1216,6 +1216,8 @@ export function initializeEncounterWithExploration(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])
       ) as Partial<Record<SkillKey, ProficiencyRank>>,
       attackProfRank: attackProfRankFor(pc.className, pc.level),
+      bombProficiencyRank:pc.bombProficiencyRank,
+      dexMod:pc.attributes.dex,
       hasCritSpecialization: hasCritSpecializationFor(pc),
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,

@@ -72,6 +72,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     equipment: old.equipment,
+    bombProficiencyRank:old.level===next.level?old.bombProficiencyRank:undefined,
     inventory: old.inventory,
     equippedArmor: old.equippedArmor,
     startingGrip: old.startingGrip,

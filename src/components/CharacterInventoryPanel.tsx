@@ -23,6 +23,8 @@ export function CharacterInventoryPanel({character,roster,vault,treasury,onActio
  {notice&&<p role="status" className="text-[#E5B85C]">{notice}</p>}
  <label>Actual proficiency for item being equipped <select className="bg-[#11141B] p-2" value={rank} onChange={e=>setRank(Number(e.target.value) as ProficiencyRank)}>{[[0,'Untrained'],[2,'Trained'],[4,'Expert'],[6,'Master'],[8,'Legendary']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
  <p className="text-[#9CA3AF]">Confirm the actual weapon group or armor proficiency. No automatic rune or proficiency grant.</p>
+ <label>Confirmed bomb proficiency <select className="bg-[#11141B] p-2" value={pc.bombProficiencyRank??''} onChange={e=>act({type:'bombRank',pcId:pc.id,rank:e.target.value===''?null:Number(e.target.value) as ProficiencyRank})}><option value="">GM resolution</option>{[[0,'Untrained'],[2,'Trained'],[4,'Expert'],[6,'Master'],[8,'Legendary']].map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+ <p className="text-[#9CA3AF]">Confirm actual bomb rank; review it after leveling. Specialized bomb feats and features may require GM resolution.</p>
  <div className="space-y-2">
  {pc.inventory?.map(item=><div className="rounded border border-white/10 p-2 space-y-1" key={item.id}>
  <div className="font-semibold">{item.name} ×{item.quantity} · {item.location}{item.containerId?' · Packed':''}</div>

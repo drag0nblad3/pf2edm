@@ -45,6 +45,6 @@ export function repairDelta(rank:ProficiencyRank,degree:DegreeOfSuccess,hardness
  const steps=rank/2;
  if(degree==='criticalSuccess')return 10+10*steps;
  if(degree==='success')return 5+5*steps;
- if(degree==='criticalFailure')return -Math.max(0,criticalFailureDamage-hardness);
+ if(degree==='criticalFailure')return Math.min(0,hardness-criticalFailureDamage);
  return 0;
 }

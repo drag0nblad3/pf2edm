@@ -391,6 +391,8 @@ export interface CharacterSheet {
   equippedArmor?: { item: InventoryItem; proficiencyRank: ProficiencyRank };
   /** Confirmed starting grip; undefined keeps legacy hand behavior. */
   startingGrip?: EquipmentGrip;
+  /** Confirmed proficiency with alchemical bombs, including group-specific features. */
+  bombProficiencyRank?: ProficiencyRank;
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
@@ -685,6 +687,8 @@ export interface Combatant {
   feats?: ImportedFeat[];
   consumables?: ConsumableItem[];
   toolkits?: import('../lib/skillEquipment').ToolkitAccess[];
+  bombProficiencyRank?: ProficiencyRank;
+  dexMod?: number;
   ammunitionStacks?: Array<{id:string;name:string;quantity:number;family:NonNullable<WeaponAttack['ammunition']>}>;
   abilities?: EnemyAbility[];
   weaknesses?: Array<{ type: string; value: number }>;

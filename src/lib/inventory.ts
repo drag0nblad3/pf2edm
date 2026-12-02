@@ -140,6 +140,7 @@ export type InventoryAction=
  | {type:'trackAmmunition';pcId:string;weaponId:string;enabled:boolean}
  | {type:'split';pcId:string;itemId:string;quantity:number;newId:string}
  | {type:'weaponRank';pcId:string;weaponId:string;rank:ProficiencyRank}
+ | {type:'bombRank';pcId:string;rank:ProficiencyRank|null}
  | {type:'equipShield';pcId:string;itemId:string}
  | {type:'stowShield';pcId:string}
  | {type:'recordShieldRepair';pcId:string;hpRestored:number}
@@ -191,6 +192,9 @@ export function performInventoryAction(campaign:CampaignState,action:InventoryAc
  }else if(action.type==='startingGrip'){
    if(action.grip&&!validateGrip(pc,action.grip))return bad('Invalid grip or more than two occupied hands.');
    replace({...pc,startingGrip:action.grip??undefined});message=action.grip?'Starting grip saved.':'Legacy hand handling restored.';
+ }else if(action.type==='bombRank'){
+   if(action.rank!==null&&!validRank(action.rank))return bad('Confirm actual proficiency with bombs.');
+   replace({...pc,bombProficiencyRank:action.rank??undefined});message=action.rank===null?'Bomb automation uses GM resolution.':'Bomb proficiency confirmed for ordinary attacks.';
  }else if(action.type==='weaponRank'){
    const w=pc.weapons.find(w=>w.id===action.weaponId);
    if(!w?.ownedItem||!validRank(action.rank))return bad('Select a managed weapon and its actual proficiency.');
