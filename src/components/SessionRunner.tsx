@@ -87,6 +87,7 @@ import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem }
 import { applyConsumableUses, consumableUseName, mayHaveUsedConsumable } from '../lib/consumableLedger';
 import { deductAmmunition } from '../lib/ammunition';
 import { availableToolkits, bestToolkit, toolkitBonus, repairDelta, shieldRepairLevel } from '../lib/skillEquipment';
+import { advanceTimedItems,isTimedItem } from '../lib/timedConsumables';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
@@ -923,6 +924,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
+  const elapseItemEffects=(rounds:number)=>setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,advanceTimedItems(conditions,rounds)])));
   const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
     if (treatWoundsCooldown(restClock, patient.id) > 0) return;
     const rank = medic.skills?.medicine?.profRank ?? 0;
@@ -952,6 +954,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
     }. ${patient.name} can't be treated again for 1 hour.`;
     // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
+    elapseItemEffects(100);
     setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -976,6 +979,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
       delta >= 0 ? `+${delta}` : delta
     } HP (${next}/${owner.shield.maxHp}).`;
+    elapseItemEffects(100);
     setRestClock((c) => takeShortRest(c, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -1018,6 +1022,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const line = `10-minute rest: ${gained.length ? `${gained.join(', ')} Refocus (+1 Focus Point). ` : ''}${
       vialers.length ? `${vialers.map((p) => p.name).join(', ')} gather 2 versatile vials. ` : ''
     }${healed.length ? `${healed.map((p) => p.name).join(', ')} lose wounded. ` : ''}`.trim() || '10-minute rest.';
+    elapseItemEffects(100);
     setRestClock((c) => takeShortRest(c, line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
@@ -1050,7 +1055,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const next: Record<string, ConditionInstance[]> = {};
       for (const p of party) {
         const restedHp = Math.min(p.maxHp, (partyHp[p.id] ?? p.maxHp) + nightlyRestHp(p));
-        next[p.id] = (prev[p.id] ?? [])
+        next[p.id] = advanceTimedItems(prev[p.id] ?? [],4800)
           .filter((c) => c.name !== 'Fatigued')
           .filter((c) => !(c.name === 'Wounded' && restedHp >= p.maxHp))
           .map((c) => (c.name === 'Doomed' || c.name === 'Drained' ? { ...c, value: (c.value ?? 1) - 1 } : c))
@@ -1814,7 +1819,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   })}
                   {lasting.length > 0 && (
                     <div className="text-[10px] text-[#E5B85C]">
-                      {lasting.map((c) => `${c.name}${c.value ? ` ${c.value}` : ''}`).join(', ')}
+                      {lasting.map((c) => `${c.name}${c.value ? ` ${c.value}` : ''}${isTimedItem(c)?' ('+c.durationRounds+' rounds left)':''}`).join(', ')}
                     </div>
                   )}
                   {pc.shield && (

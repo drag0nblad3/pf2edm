@@ -494,7 +494,12 @@ export type ConditionName =
   | 'Undetected'
   | 'Unnoticed'
   | 'Encumbered'
-  | 'Climbing';
+  | 'Climbing'
+  | 'Mistform Elixir'
+  | 'Elixir of Life'
+  | 'Antidote'
+  | 'Antiplague'
+  | 'Stone Body Mutagen';
 
 export interface ConditionInstance {
   name: ConditionName;

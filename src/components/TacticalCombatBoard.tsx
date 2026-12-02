@@ -3,6 +3,7 @@ import { consumableUseToken } from '../lib/consumableLedger';
 import { auditConsumable } from '../data/outfitterCatalog';
 import { basicBomb, bombWeapon, bombOutcome } from '../lib/alchemicalBombs';
 import { scrollCastOptions } from '../lib/scrollEquipment';
+import { timedDrink, applyTimedDrink, isTimedItem, stoneBodyResistance, stoneBodySpeed, hasTimedItem } from '../lib/timedConsumables';
 import { bestToolkit, toolkitBonus } from '../lib/skillEquipment';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
@@ -1017,7 +1018,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
     const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
-    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
+    const speed = moveMode === 'sudden_charge' ? stoneBodySpeed(activeCombatant,activeCombatant.speedFt) * 2 : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
   }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
 
@@ -1199,7 +1200,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           dmg += weak.value;
           triggeredWeaknesses.push(weak);
         }
-        const res = (target.resistances ?? []).filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
+        const itemResistance=stoneBodyResistance(target,dt);
+        const res = [...(target.resistances ?? []),...(itemResistance?[{type:dt,value:itemResistance}]:[])].filter((r) => typeMatches(r.type)).sort((a, b) => b.value - a.value)[0];
         if (res) {
           dmg = Math.max(0, dmg - res.value);
           triggeredResistances.push(res);
@@ -3225,7 +3227,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
+      const saveMod = getEffectiveSave(foe, saveKey, spell.traits??[]) + coverBonus + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
       deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
@@ -4211,6 +4213,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const bomb=basicBomb(item);
     const actor=activeCombatant;
+    const drink=timedDrink(item);
+    if(!forceManual&&drink&&actor.equipmentGrip){
+      const fail=(detail:string)=>pushLog({actorName:actor.name,side:'pc',action:item.name,detail});
+      if(cannotAct(actor)||hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained')||freeHandCount(actor)<1||activeActionsRemaining<2){fail('Draw and drink needs two actions and a free hand; other activation situations are manual.');return;}
+      if(combatants.some(c=>c.side!==actor.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=w.reachFt))){fail('An interrupting reaction is possible. Record manual use instead.');return;}
+      if(drink.heal&&actor.traits?.some(t=>/undead|construct/i.test(t))){fail('Living creature healing only; resolve unusual physiology manually.');return;}
+      if(drink.name==='Stone Body Mutagen'&&!window.confirm('Confirm no conflicting polymorph or mutagen is active. Apply both benefits and drawbacks?'))return;
+      spendActions(actor.id,2);
+      const healed=drink.heal?rollFormula(drink.heal).total:0;
+      if(healed)healCombatant(actor.id,healed);
+      setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions:applyTimedDrink(c.conditions,drink),consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)}:c));
+      if(actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),consumableUseToken(item)]}));
+      pushLog({actorName:actor.name,side:'pc',action:'Draw and drink '+item.name+' (2◆)',detail:(healed?'Healed '+healed+' HP; ':'')+drink.note+' for '+drink.rounds+' rounds. Conditional bonuses on effects without known traits require GM review.'});return;
+    }
     // Explicit rank and hand tracking are needed; otherwise keep the item usable
     // through the existing GM record path. Special class/feat adjustments remain manual.
     if(!forceManual&&bomb&&actor.bombProficiencyRank!==undefined&&actor.dexMod!==undefined&&actor.equipmentGrip){
@@ -5548,8 +5564,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
         conditionsByPc[c.sourceCharacterId] = c.conditions
-          .filter((cond) => LASTING_CONDITIONS.includes(cond.name))
-          .map((cond) => ({ name: cond.name, value: cond.value }));
+          .filter((cond) => LASTING_CONDITIONS.includes(cond.name)||isTimedItem(cond))
+          .map((cond) => isTimedItem(cond)?{...cond,expiresOnId:undefined}:{ name: cond.name, value: cond.value });
         battleMedicineImmunity[c.sourceCharacterId] = [];
         if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
       }
@@ -7401,12 +7417,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{item.name}{basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip?' · Draw & throw (2◆)':auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
+                                        <span className="truncate">{item.name}{timedDrink(item)&&activeCombatant.equipmentGrip?' · Draw & drink (2◆)':basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip?' · Draw & throw (2◆)':auditConsumable(item).manualOnly ? ' · Record manual use' : ''}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
                                     {scrollCastOptions(item,activeCombatant.spellcasters??[],activeCombatant.level).flatMap(opt=>(opt.spell.actions==='variable'?[1,2] as const:[1] as const).map(cost=><button key={opt.key+':'+cost} type="button" className="mr-1 px-2 py-1 rounded bg-[#7C8CF0]/20 text-[11px] disabled:opacity-40" disabled={!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||activeActionsRemaining<cost+1} onClick={()=>initiateSpellCast(opt,cost)}>Draw + {opt.spell.name} {cost}◆ ({activeCombatant.spellcasters?.[opt.casterIndex]?.tradition}, {cost+1} total)</button>))}
-                                    {basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
+                                    {(timedDrink(item)&&activeCombatant.equipmentGrip||basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip)&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
                                     </div>
                                   ))}
                               </div>

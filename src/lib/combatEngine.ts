@@ -14,6 +14,7 @@ import {
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import { ammunitionStacks } from './ammunition';
 import { availableToolkits } from './skillEquipment';
+import { hasTimedItem, conditionalItemSaveBonus, stoneBodySavePenalty, stoneBodySpeed } from './timedConsumables';
 import { inventoryBulk } from './inventory';
 import { normalizeGrip } from './equipmentHands';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
@@ -407,7 +408,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
     };
   }
-  if (hasCondition(target, 'Concealed')) {
+  if (hasCondition(target, 'Concealed') || hasTimedItem(target,'Mistform Elixir')) {
     return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
   }
   if (hasCondition(attacker, 'Dazzled')) {
@@ -663,8 +664,8 @@ export function getEffectiveAttackBonus(
   return { bonus, mapPenalty, breakdown };
 }
 
-export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save);
+export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', traits:readonly string[]=[]): number {
+  return c.saves[save] - statusPenalty(c, save) - stoneBodySavePenalty(c,save) + conditionalItemSaveBonus(c,save,traits);
 }
 
 /**
@@ -697,14 +698,15 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  const baseSpeed=stoneBodySpeed(actor,actor.speedFt);
+  const speed = Math.max(5, (customSpeedFt ?? baseSpeed) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
       ? 5
       : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
+      ? Math.max(5, Math.floor(baseSpeed / 2 / 5) * 5)
       : speed;
 
   const occupiedByEnemy = new Map<string, string>();
