@@ -17,8 +17,8 @@ export function clearOwnGrapple(conditions: ConditionInstance[], sourceId: strin
   return conditions.filter(c => !((c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === sourceId));
 }
 export function maneuverEligibility(actor: Combatant, target: Combatant, kind: AthleticsManeuver, distance: number): { error?: string; weapon?: WeaponAttack } {
-  if ((kind === 'disarm' || kind === 'reposition') && actor.skillRanks?.athletics !== undefined && actor.skillRanks.athletics < 2) {
-    return { error: 'This maneuver requires trained Athletics.' };
+  if (kind === 'disarm' && actor.skillRanks?.athletics !== undefined && actor.skillRanks.athletics < 2) {
+    return { error: 'Disarm requires trained Athletics.' };
   }
   const actorSize = combatantSizeIndex(actor), targetSize = combatantSizeIndex(target);
   const titan = hasSkillFeat(actor, 'Titan Wrestler');
