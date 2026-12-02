@@ -13,8 +13,8 @@ export function adoptedAccess(ancestry:string,heritage:string,level:number,selec
  const firstAncestry=selected.find(n=>lookupCompendiumFeat(n)?.c==='ancestry');
  const fromTraining=normalizeRulesName(firstAncestry??'')==='general training'&&matchesAncestryFeat(['human'],ancestry,heritage)&&normalizeRulesName(generalTrainingChoice??'')==='adopted ancestry';
  const direct=level>=3&&selected.some(n=>normalizeRulesName(n)==='adopted ancestry');
- const cultural=level>=5&&assignAncestryFeats(selected,ancestry,heritage,level,lookupCompendiumFeat,{paragon:level>=3&&selected.some(n=>normalizeRulesName(n)==='ancestral paragon')}).assigned.some(a=>normalizeRulesName(a.feat.n)==='cultural adaptability');
- return fromHeritage||fromTraining||direct||cultural?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:direct?3:5,approvedNames}:undefined;
+ const cultural=level>=5&&assignAncestryFeats(selected,ancestry,heritage,level,lookupCompendiumFeat,{paragon:level>=3&&selected.some(n=>normalizeRulesName(n)==='ancestral paragon')}).assigned.find(a=>normalizeRulesName(a.feat.n)==='cultural adaptability');
+ return fromHeritage||fromTraining||direct||cultural?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:direct?3:cultural?cultural.slotLevel:5,approvedNames}:undefined;
 }
 
 /** Only enforce prerequisites that resolve entirely to named ancestry feats.
