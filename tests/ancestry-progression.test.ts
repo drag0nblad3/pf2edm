@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assignAncestryFeats, ancestryFeatSlots, heritageSkillRanks, heritageGrantedFeats, buildHeritageWeapons, deathThreshold, recoveryCheckDC } from '../src/lib/ancestryProgression';
+import { assignAncestryFeats, missingEarlierAncestryPrerequisites, ancestryFeatSlots, heritageSkillRanks, heritageGrantedFeats, buildHeritageWeapons, deathThreshold, recoveryCheckDC } from '../src/lib/ancestryProgression';
 import type { CompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 const mk=(n:string,l:number,t:string[]):CompendiumFeat=>({n,l,t,c:'ancestry',a:'p',d:'',src:'fixture',rm:1});
 const feats=[mk('Elf 1',1,['elf']),mk('Elf 5',5,['elf']),mk('Elf 9',9,['elf']),mk('Orc 1',1,['orc']),mk('Lineage',1,['elf','lineage'])];
@@ -25,4 +25,18 @@ assert.equal(deathThreshold(1,[{name:'Diehard'}]),4);
 assert.equal(deathThreshold(0,[],'Hold-Scarred Orc'),5);
 assert.equal(recoveryCheckDC(3,[],'Nine Lives Catfolk'),10);
 assert.equal(recoveryCheckDC(3,[{name:'Toughness'}]),12);
+// A level-five upgrade must be preceded by its ancestry prerequisite.
+const first=mk('Halfling Luck',1,['halfling']);
+const other=mk('Distracting Shadows',1,['halfling']);
+const shared={...mk('Shared Luck',5,['halfling']),pre:'Halfling Luck'};
+const ingenuity={...mk('Halfling Ingenuity',5,['halfling']),pre:'@UUID[Compendium.pf2e.feats-srd.Item.example]{Halfling Luck}'};
+const chain=[first,other,shared,ingenuity];
+const findChain=(n:string)=>chain.find(f=>f.n===n)??null;
+assert.deepEqual(assignAncestryFeats([other.n,shared.n],'Halfling','Hillock Halfling',5,findChain).rejected,[shared.n]);
+assert.deepEqual(assignAncestryFeats([first.n,shared.n],'Halfling','Hillock Halfling',5,findChain).rejected,[]);
+assert.deepEqual(assignAncestryFeats([first.n,ingenuity.n],'Halfling','Hillock Halfling',5,findChain).rejected,[]);
+assert.deepEqual(assignAncestryFeats([shared.n,first.n],'Halfling','Hillock Halfling',5,findChain).rejected,[shared.n]);
+assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'Halfling Luck or Distracting Shadows'},new Set(['distracting shadows']),findChain),[]);
+assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'Halfling Luck or GM-approved feature'},new Set(),findChain),[]);
+assert.deepEqual(missingEarlierAncestryPrerequisites({...shared,pre:'trained in Stealth; Halfling Luck'},new Set(),findChain),['Halfling Luck']);
 console.log('Ancestry progression checks passed');
