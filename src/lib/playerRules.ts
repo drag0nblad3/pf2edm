@@ -62,12 +62,12 @@ export function playerClassFeatures(className:string):string[]{
   case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
  }
 }
-export function investigatorWeapon(w:WeaponAttack):boolean{
- const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse');
+export function investigatorWeapon(w:WeaponAttack,actor?:Pick<Combatant,'feats'|'heldWeaponHands'>):boolean{
+ const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse')||!!actor?.feats?.some(f=>f.name.toLowerCase()==='takedown expert')&&!w.isRanged&&w.group==='club'&&(actor.heldWeaponHands?.[w.id]??weaponHands(w))===1;
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
-export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
- const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
+export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'|'feats'|'heldWeaponHands'>,weapon:WeaponAttack):number{
+ const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon,actor))return 0;
  const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
 }
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
