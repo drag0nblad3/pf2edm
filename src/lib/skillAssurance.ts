@@ -61,3 +61,11 @@ export function escapeOptions(actor: Combatant, athletics: number, acrobatics: n
   }
   return options.sort((a, b) => b.modifier - a.modifier);
 }
+
+/** Choose the tier yielding the largest guaranteed healing with Assurance. */
+export function assuredMedicineTier(total: number, rank: number): { dc: number; bonus: number } {
+  const tiers = [{ dc: 15, bonus: 0, rank: 2 }, { dc: 20, bonus: 10, rank: 4 }, { dc: 30, bonus: 30, rank: 6 }, { dc: 40, bonus: 50, rank: 8 }];
+  const available = tiers.filter(t => rank >= t.rank && total >= t.dc);
+  const tier = available[available.length - 1] ?? tiers[0];
+  return { dc: tier.dc, bonus: tier.bonus };
+}
