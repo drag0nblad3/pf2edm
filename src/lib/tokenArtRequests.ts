@@ -6,7 +6,7 @@ export const TOKEN_ART_FORMAT = 'wayfinder-token-art-v1';
 export function pendingTokenArtRequests(roster: CharacterSheet[]) {
   return roster.flatMap(pc => {
     const request = pc.tokenArtRequest;
-    if (!request || resolveRequestedTokenAsset(request.id)) return [];
+    if (!request || !/^[a-z0-9-]{1,80}$/i.test(request.id) || resolveRequestedTokenAsset(request.id)) return [];
     const gear = pc.weapons.slice(0, 3).map(w => w.name).join(', ');
     return [{
       requestId: request.id,
