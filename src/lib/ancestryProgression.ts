@@ -46,10 +46,12 @@ export function assignAncestryFeats(names:string[],ancestry:string,heritage:stri
   const key=normalizeRulesName(feat.n);
   const slotLevel=slots[assigned.length];
   const isLineage=feat.t.includes('lineage');
+  // Some biological feats carry a first-level-only Special clause without lineage.
+  const firstLevelOnly=isLineage||(feat.t.includes('orc')&&['tusks','tusks (orc)'].includes(key))||/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
   if(ancestryKey(heritage)==='jinxed halfling'&&key==='halfling luck'){rejected.push(name);continue;}
   const adopted=options.adopted;
   const access=matchesAncestryFeat(feat.t,ancestry,heritage)||!!(adopted&&slotLevel!==undefined&&slotLevel>=adopted.acquiredLevel&&matchesAdoptedAncestryFeat(feat.t,adopted.name)&&adopted.approvedNames.some(n=>normalizeRulesName(n)===key));
-  if(slotLevel===undefined||feat.l>slotLevel||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||missingEarlierAncestryPrerequisites(feat,seen,lookup).length>0||!access||(isLineage&&(lineage||slotLevel!==1))){
+  if(slotLevel===undefined||feat.l>slotLevel||(firstLevelOnly&&slotLevel!==1)||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||missingEarlierAncestryPrerequisites(feat,seen,lookup).length>0||!access||(isLineage&&(lineage||slotLevel!==1))){
    rejected.push(name);continue;
   }
   seen.add(key);lineage ||= isLineage;
