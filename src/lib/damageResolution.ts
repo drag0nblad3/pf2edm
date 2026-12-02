@@ -33,8 +33,8 @@ export function strikeDamageTraits(weapon:Pick<import('../types/pf2e').WeaponAtt
  if(weapon.propertyRunes.some(r=>/^(?:greater-)?ghost-touch$/.test(norm(r.name))))tags.add('ghost-touch');
  return [...tags];
 }
-export function spellDamageTraits(traits:string[],area:boolean):string[]{
- return [...new Set([...traits,'magical',...(area?['area-damage']:[])])];
+export function spellDamageTraits(traits:string[]|undefined,area:boolean):string[]{
+ return [...new Set([...(traits??[]),'magical',...(area?['area-damage']:[])])];
 }
 export function immuneToCriticalDamage(target:DefenseTarget):boolean {
  return defenseList(target,'immunities').some(d=>norm(d.type)==='critical-hits'&&!d.exceptions?.length);
