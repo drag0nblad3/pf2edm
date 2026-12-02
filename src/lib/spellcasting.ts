@@ -288,6 +288,13 @@ export function canTargetEnergySpell(name: 'heal' | 'harm', casterSide: string, 
   return !target.defeated && (effect === 'damage' || (effect === 'heal' && (target.side === casterSide || casterSide === 'pc' && target.side === 'ally')));
 }
 
+export function canTargetLifeCantrip(name: string, target: Parameters<typeof healingPhysiology>[0]): boolean {
+  const norm = name.toLowerCase();
+  if (['void warp', 'chill touch'].includes(norm)) return healingPhysiology(target) === 'living';
+  if (['vitality lash', 'disrupt undead'].includes(norm)) return healingPhysiology(target) === 'void-healing';
+  return true;
+}
+
 export function energySpellHealing(base: number, rank: number, cost: 1 | 2 | 3): number {
   return base + (cost === 2 ? 8 * rank : 0);
 }

@@ -137,6 +137,9 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
       ...(dm.kinds?.includes('healing') && !dm.kinds?.includes('damage') ? { h: 1 } : {}),
       ...(dm.category === 'persistent' ? { p: 1 } : {}),
       ...(dm.applyMod ? { m: 1 } : {}),
+      ...(dm.category ? { category: dm.category } : {}),
+      ...(dm.kinds?.length ? { kinds: dm.kinds } : {}),
+      ...(dm.materials?.length ? { materials: dm.materials } : {}),
     }));
   const hi = s.heightening;
   let heighten;
@@ -169,6 +172,12 @@ for (const file of walk(path.join(packsDir, 'spells'))) {
     ...(traits.includes('attack') ? { atk: 1 } : {}),
     ...(damage.length ? { dm: damage } : {}),
     ...(heighten ? { hi: heighten } : {}),
+    // Keep non-damage fixed heighten changes and variant overrides for future runtime support.
+    ...(hi?.type === 'fixed' ? { fixedOverrides: hi.levels ?? {} } : {}),
+    ...(s.overlays && Object.keys(s.overlays).length ? { overlays: s.overlays } : {}),
+    ...(s.defense ? { defense: s.defense } : {}),
+    ...(s.requirements ? { requirements: s.requirements } : {}),
+    ...(s.cost ? { cost: s.cost } : {}),
     ...(s.duration?.value ? { du: s.duration.value } : {}),
     ...(s.duration?.sustained ? { su: 1 } : {}),
     d: cleanText(s.description?.value),

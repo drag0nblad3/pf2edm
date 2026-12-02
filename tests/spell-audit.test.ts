@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
-import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing } from '../src/lib/spellcasting';
+import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip } from '../src/lib/spellcasting';
 
 const cast = (name: string, rank: number, level = 1) => resolveSpellEntry(name, rank, 'arcane', level);
 assert.equal(cast('Caustic Blast', 0, 3).damageFormula, '1d8');
@@ -44,4 +44,9 @@ assert.equal(canTargetEnergySpell('heal','pc',{side:'enemy',traits:['humanoid']}
 assert.equal(canTargetEnergySpell('harm','pc',{side:'ally',traits:['undead']}), true);
 assert.equal(energySpellHealing(11, 2, 2), 27);
 assert.equal(energySpellHealing(11, 2, 3), 11);
+assert.equal(canTargetLifeCantrip('Vitality Lash',{traits:['undead']}), true);
+assert.equal(canTargetLifeCantrip('Vitality Lash',{traits:['humanoid']}), false);
+assert.equal(canTargetLifeCantrip('Void Warp',{traits:['undead']}), false);
+const legacyMixed = {...hit, dm:[{f:'1d4',t:'fire'},{f:'1d4',t:'cold'}],hi:{i:1,dmg:{alpha:'1d4',beta:'1d4'}}};
+assert.deepEqual(spellFromCompendium(legacyMixed, cast('Ignition',0),3).damageComponents,[{formula:'3d4',type:'fire'},{formula:'3d4',type:'cold'}]);
 console.log('Spell audit regression checks passed');

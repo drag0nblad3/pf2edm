@@ -43,8 +43,13 @@ export interface CompendiumSpell {
   b?: number; // basic save
   pd?: string; // passive defense (e.g. "ac")
   atk?: number; // spell attack roll
-  dm?: Array<{ id?: string; f: string; t: string; h?: number; p?: number; m?: number }>;
+  dm?: Array<{ id?: string; f: string; t: string; h?: number; p?: number; m?: number; category?: string; kinds?: string[]; materials?: string[] }>;
   hi?: { i?: number; dmg?: Record<string, string>; area?: number; fixed?: Record<string, Record<string, string>> };
+  fixedOverrides?: Record<string, unknown>;
+  overlays?: Record<string, unknown>;
+  defense?: unknown;
+  requirements?: unknown;
+  cost?: unknown;
   du?: string;
   su?: number;
   d: string;
@@ -267,8 +272,16 @@ function heightenedFormula(spell: CompendiumSpell, index: number, effRank: numbe
   // Older snapshots omitted component IDs. An unambiguous single-component
   // increment is safe to recover; never guess the mapping for mixed damage.
   const key = entry.id ?? String(index);
-  const componentFormula = (map?: Record<string, string>) =>
-    map?.[key] ?? (!entry.id && spell.dm?.length === 1 && map && Object.keys(map).length === 1 ? Object.values(map)[0] : undefined);
+  const componentFormula = (map?: Record<string, string>) => {
+    if (!map) return undefined;
+    if (map[key] !== undefined) return map[key];
+    if (entry.id || !spell.dm?.length) return undefined;
+    // For old data, recover only logically unambiguous mappings: one remaining
+    // component, or all remaining components share the same increment.
+    const unresolved = spell.dm.map((d,i) => ({d,i})).filter(({d,i}) => !d.id && map[String(i)] === undefined);
+    const remaining = Object.entries(map).filter(([k]) => !spell.dm!.some((d,i) => (d.id ?? String(i)) === k)).map(([,f]) => f);
+    return remaining.length === unresolved.length && remaining.length > 0 && remaining.every(f => f === remaining[0]) ? remaining[0] : undefined;
+  };
   if (hi?.fixed) {
     const ranks = Object.keys(hi.fixed)
       .map(Number)

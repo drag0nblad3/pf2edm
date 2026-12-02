@@ -407,7 +407,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d4`, damageType: 'void', conditionApplied: { name: 'Enfeebled', value: 1, durationRounds: 1, expiresAt: 'start', criticalFailureOnly: true }, description: `Basic Fortitude save dealing ${effRank + 1}d4 void damage (Enfeebled 1 on crit fail).` };
   }
   if (norm === 'vitality lash' || norm === 'disrupt undead') {
-    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d6`, damageType: 'vitality', description: `Basic Fortitude save dealing ${effRank + 1}d6 vitality damage to undead/void creatures.` };
+    return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'fortitude', damageFormula: `${effRank + 1}d6`, damageType: 'vitality', conditionApplied: { name: 'Enfeebled', value: 1, durationRounds: 1, expiresAt: 'start', criticalFailureOnly: true }, description: `Basic Fortitude save dealing ${effRank + 1}d6 vitality damage to undead/void creatures.` };
   }
   if (norm === 'daze') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, criticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };

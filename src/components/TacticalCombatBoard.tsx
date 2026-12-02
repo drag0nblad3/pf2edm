@@ -115,7 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -919,6 +919,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const validTargets = combatants.filter((c) => {
       if (c.defeated) return false;
       if (energy && !canTargetEnergySpell(energy, activeCombatant.side, c)) return false;
+      if (!canTargetLifeCantrip(lower, c)) return false;
       if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
       if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
@@ -2579,6 +2580,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const energy = lowerSpellName === 'heal' || lowerSpellName === 'harm' ? lowerSpellName : undefined;
+    if (chosenTarget && !canTargetLifeCantrip(lowerSpellName, chosenTarget)) {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'This creature does not have the required healing physiology.', tone: 'info' });
+      return;
+    }
     if (energy && cost !== 3 && !manual && (!chosenTarget || !canTargetEnergySpell(energy, activeCombatant.side, chosenTarget))) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Invalid target', detail: 'This spell requires an eligible creature; healing targets must be willing.', tone: 'info' });
       return;
@@ -3260,7 +3265,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants((prev) =>
             prev.map((c) =>
               c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val }, c.hasBravery) }
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, ...(spell.conditionApplied?.expiresAt === 'start' ? { expiresOnId: activeCombatant.id } : {}) }, c.hasBravery) }
                 : c
             )
           );
