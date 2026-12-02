@@ -117,8 +117,8 @@ import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
-import type {PlayerActionKind} from '../lib/playerRules';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,furyRageDamage,vulnerabilityChoices} from '../lib/playerRules';
+import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,furyRageDamage,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -451,6 +451,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
+  const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
@@ -1188,7 +1189,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
       const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
-      const exploit=source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
+      const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
       const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
       const dmg = result.total;
       const triggeredWeaknesses = result.weaknesses;
@@ -1253,7 +1254,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
             nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
             nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
-            nextConditions = addOrUpdateCondition(nextConditions, { name: 'Unconscious' });
+            nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
             nextActions = 0;
             if (newDying >= deathAt) {
               defeated = true;
@@ -1266,7 +1267,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
         return {
           ...c,
-          tempHp: newTemp,
+          tempHp: newHp===0&&c.rageTempHp?0:newTemp,
+          rageTempHp:newHp>0&&c.rageTempHp,
+          rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
+          kineticAuraActive:newHp===0?false:c.kineticAuraActive,
           currentHp: newHp,
           reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
           actionsRemaining: nextActions,
@@ -1817,7 +1821,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           680
         );
-        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name);
+        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name,{precision:halfDmg});
         showResultBanner({
           actorName: attacker.name,
           actionName: options.labelOverride ?? weapon.name,
@@ -2163,6 +2167,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       packets: damagePackets,
       persistent: persistentOnHit,
       attackerId: attacker.id,
+      physicalAttack:true,
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -2582,6 +2587,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
+    if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
     if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
     if(cannotAct(activeCombatant))return;
     incapSpellCtx = { spell, caster: activeCombatant };
@@ -3417,6 +3423,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Intimidating Strike, Rage, Hunt Prey, Hunted Shot, Flurry of Blows, Confident Finisher,
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
+  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
+    if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
+    const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
+    if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
+    const range=mode==='melee'?5:profile.range;
+    if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
+    if(a.classDC===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
+    spendActions(a.id,cost,1);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c));setBlastChoice(null);
+    const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
+    if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
+    const nat=rollD20(),mod=a.classDC-10+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
+    const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
+    const hit=deg==='success'||deg==='criticalSuccess';
+    const damage=hit?Math.max(1,rollFormula(blastDamageDice(a.level)+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
+    if(damage)applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true});
+    pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
+  };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
@@ -3425,7 +3449,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;
     }
-    if(key==='elemental_blast'){setAdjNote(feat.name+': '+(feat.rulesText??feat.summary));setShowAdjudicate(true);return;}
+    if(key==='elemental_blast'){
+      if(activeCombatant.className?.toLowerCase()!=='kineticist'){setAdjNote(feat.name+': '+(feat.rulesText??feat.summary));setShowAdjudicate(true);return;}
+      const elements=knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]);
+      if(!elements.length){setAdjNote('Choose or record your kinetic elements in the character build before using Elemental Blast. No element was reliably identified.');setShowAdjudicate(true);return;}
+      const target=selectedTarget?.side==='enemy'&&!selectedTarget.defeated?selectedTarget:null;
+      setBlastChoice({actorId:activeCombatant.id,channel:!activeCombatant.kineticAuraActive,targetId:target?.id??null});return;
+    }
     if(key==='spellstrike'&&activeCombatant.spellstrikeSpent){if(activeActionsRemaining<1)return;spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Spellstrike is ready again.'});return;}
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged);
@@ -3444,19 +3474,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       spendActions(activeCombatant.id, 1);
-      const rageTemp = activeCombatant.level + (activeCombatant.conMod ?? 0);
+      const rageTemp = (activeCombatant.rageTempCooldown??0)>0?0:Math.max(0,activeCombatant.level + (activeCombatant.conMod ?? 0));
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
             ? {
                 ...c,
                 tempHp: Math.max(c.tempHp, rageTemp),
+                rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,
                 conditions: addOrUpdateCondition(c.conditions, { name: 'Raging', durationRounds: 10 }),
               }
             : c
         )
       );
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage (1◆)', detail: `Rages for 1 minute: ${rageTemp} temporary HP and +2 melee damage (+1 agile), with no AC penalty in the remaster.` });
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Rage (1◆)', detail: `Rages for 1 minute: ${rageTemp} temporary HP; melee damage bonus depends on instinct, halved for agile.` });
       return;
     }
     if (key === 'reach_spell') {
@@ -3538,9 +3569,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;};
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...activeCombatant,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:undefined};
+      const secondActor={...activeCombatant,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
-      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id});}
+      if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       return true;
     };
     if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
@@ -4761,7 +4792,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -4945,7 +4976,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
       const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end');
       const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
-      return startTick.combatants;
+      return startTick.combatants.map(c=>{
+        if(c.side!=='pc')return c;
+        const before=prev.find(p=>p.id===c.id);
+        const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
+        return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+      });
     });
     setTurnIndex(nextIdx);
   };
@@ -6774,6 +6810,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     </div>
 
+                    {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
+                    {blastChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">{blastChoice.channel?'Channel Elements (1◆)':'Elemental Blast'} {blastChoice.channel&&<button className="border rounded px-2 py-1" type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:true}:c));setBlastChoice(null);}}>Activate only</button>}{blastChoice.targetId&&knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]).flatMap(el=>blastElements[el].types.flatMap(type=>(['melee','ranged'] as const).flatMap(mode=>(blastChoice.channel?[1] as const:[1,2] as const).map(cost=><button type="button" key={el+type+mode+cost} className="border rounded px-2 py-1" disabled={!canPay(activeCombatant,cost)} onClick={()=>castElementalBlast(el,type,mode,cost)}>{el} {type} {mode} {cost}◆</button>))))}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setBlastChoice(null)}>Cancel</button></div>}
                     {activeCombatant.stratagemMode==='pending'&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">Stratagem d20: {activeCombatant.devisedRoll}. Choose {(['attack','skill'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border rounded" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemMode:mode}:c))}>{mode==='attack'?'Attack Stratagem':'Skill Stratagem'}</button>)}</div>}
                     {activeCombatant.stratagemMode==='attack'&&activeCombatant.devisedRoll!=null&&<button type="button" className="px-2 py-1 rounded border text-xs" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemUseInt:c.stratagemUseInt===false}:c))}>Stratagem {activeCombatant.devisedRoll} · {activeCombatant.stratagemUseInt===false?'normal attribute':'INT if eligible'} (toggle)</button>}
                     {vulnerabilityChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Exploit Vulnerability: {vulnerabilityChoice.choices.map(choice=><button key={choice.mode+choice.type} type="button" className="px-2 py-1 rounded border" onClick={()=>{setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,exploitedVulnerability:{targetId:vulnerabilityChoice.targetId,...choice}}:c));setVulnerabilityChoice(null);}}>{choice.mode==='personal'?'Personal Antithesis':'Mortal Weakness: '+choice.type} {choice.amount}</button>)}</div>}

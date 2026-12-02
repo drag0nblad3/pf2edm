@@ -977,6 +977,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       group: item.group,
       attackBonus: atkAttr + lvl + weaponProf + wpnPotency,
       potency:wpnPotency,
+      attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       damageDice: wpnDice,
       damageDie: item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
