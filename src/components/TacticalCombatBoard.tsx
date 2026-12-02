@@ -1157,9 +1157,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>prev.map(c=>c.id!==actor.id?c:{...c,reactionAvailable:false,armedMagicDefense:undefined,conditions:defense==='Call on Ancient Blood'?addOrUpdateCondition(c.conditions,{name:'Ancient Blood',durationRounds:1,expiresAt:'end',expiresOnId:turnOwner.id}):c.conditions}));
     pushLog({actorName:actor.name,side:'pc',action:defense+' (reaction)',detail:'+1 circumstance to '+(defense==='Call on Ancient Blood'?'magical saves until end of this turn.':'the triggering magical save.')});return 1;
   };
-  const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will')=>{
+  const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will',skill?:'acrobatics'|'athletics')=>{
     const first=rollD20(),degree=evaluateDegreeOfSuccess(first,first+mod,dc);
-    const name=luckEligible(actor,kind,degree,save);
+    const name=luckEligible(actor,kind,degree,save,skill);
     const key=actor.id+':'+name;
     if(!name||luckSpentRef.current.has(key)||cannotAct(actor))return first;
     luckSpentRef.current.add(key);
@@ -2282,7 +2282,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (foe) {
         const acro = getEffectiveSkill(activeCombatant,'acrobatics');
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const nat = rollWithAncestryLuck(activeCombatant,acro,refDC,'skill');
+        const nat = rollWithAncestryLuck(activeCombatant,acro,refDC,'skill',undefined,'acrobatics');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
         spendActions(activeCombatant.id, 1);
         if (deg === 'failure' || deg === 'criticalFailure') {
@@ -2316,7 +2316,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     } else if (moveMode === 'climb') {
       const ath = getEffectiveSkill(activeCombatant,'athletics')+ancestryClimbBonus(activeCombatant.heritage);
-      const nat = rollWithAncestryLuck(activeCombatant,ath,15,'skill');
+      const nat = rollWithAncestryLuck(activeCombatant,ath,15,'skill',undefined,'athletics');
       const rolledDegree=evaluateDegreeOfSuccess(nat,nat+ath,15);
       const deg=hasAncestryFeat(activeCombatant.feats,'Sure Feet')&&rolledDegree==='success'?'criticalSuccess':ancestryClimbDegree(activeCombatant.heritage,rolledDegree);
       spendActions(activeCombatant.id, 1);
@@ -3854,7 +3854,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mod = bestBase + mapPen;
 
       spendActions(activeCombatant.id, 1, 1);
-      const nat = rollWithAncestryLuck(activeCombatant,mod,escapeDc,'skill');
+      const nat = rollWithAncestryLuck(activeCombatant,mod,escapeDc,'skill',undefined,ath>=acr?'athletics':'acrobatics');
       const total = nat + mod;
       const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
@@ -4026,7 +4026,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
-    const nat = rollWithAncestryLuck(activeCombatant,effectiveMod,skillMap.dc,'skill');
+    const nat = rollWithAncestryLuck(activeCombatant,effectiveMod,skillMap.dc,'skill',undefined,isAttackManeuver?'athletics':undefined);
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
     const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
