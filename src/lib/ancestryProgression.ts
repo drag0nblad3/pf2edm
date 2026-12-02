@@ -16,6 +16,21 @@ export function adoptedAccess(ancestry:string,heritage:string,level:number,selec
  return fromHeritage||fromTraining||direct?{name:sourceAncestry(chosen)?.name??chosen,acquiredLevel:fromHeritage||fromTraining?1:3,approvedNames}:undefined;
 }
 
+/** Only enforce prerequisites that resolve entirely to named ancestry feats.
+ * Unknown prose, skill requirements and non-ancestry features remain GM-reviewed.
+ * An OR clause is enforced only when every alternative resolves.
+ */
+export function missingEarlierAncestryPrerequisites(feat:CompendiumFeat,seen:ReadonlySet<string>,lookup:(name:string)=>CompendiumFeat|null=lookupCompendiumFeat):string[]{
+ return (feat.pre??'').split(/;\s*/).flatMap(raw=>{
+  const clause=raw.trim().replace(/@UUID\[[^\]]*\]\{([^}]+)\}/g,'$1').replace(/<[^>]*>/g,'').trim();
+  if(!clause)return [];
+  const exact=lookup(clause);
+  const alternatives=exact?[exact]:clause.split(/\s+or\s+/i).map(n=>lookup(n.trim()));
+  if(!alternatives.length||alternatives.some(f=>f?.c!=='ancestry'))return [];
+  return alternatives.some(f=>f&&seen.has(normalizeRulesName(f.n)))?[]:[clause];
+ });
+}
+
 /** Assign in selection order. A higher-level feat cannot consume an earlier slot.
  * The existing general feat browser uses names; only known ancestry feats are handled here.
  * Complex prerequisites and repeatable choices still require GM review.
@@ -34,7 +49,7 @@ export function assignAncestryFeats(names:string[],ancestry:string,heritage:stri
   if(ancestryKey(heritage)==='jinxed halfling'&&key==='halfling luck'){rejected.push(name);continue;}
   const adopted=options.adopted;
   const access=matchesAncestryFeat(feat.t,ancestry,heritage)||!!(adopted&&slotLevel!==undefined&&slotLevel>=adopted.acquiredLevel&&matchesAdoptedAncestryFeat(feat.t,adopted.name)&&adopted.approvedNames.some(n=>normalizeRulesName(n)===key));
-  if(slotLevel===undefined||feat.l>slotLevel||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||!access||(isLineage&&(lineage||slotLevel!==1))){
+  if(slotLevel===undefined||feat.l>slotLevel||(slotLevel===3&&(feat.l!==1||isLineage))||seen.has(key)||missingEarlierAncestryPrerequisites(feat,seen,lookup).length>0||!access||(isLineage&&(lineage||slotLevel!==1))){
    rejected.push(name);continue;
   }
   seen.add(key);lineage ||= isLineage;
