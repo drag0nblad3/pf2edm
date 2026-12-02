@@ -308,7 +308,7 @@ export function resolveSpellEntry(
   const cantrip = rank === 0 || Boolean(hit?.t.includes('cantrip'));
   const spell = resolveSpellEntryInternal(rawName, cantrip ? 0 : rank, tradition, casterLevel, isFocus, isInnate);
   const basic = { criticalSuccess: 0, success: 0.5, failure: 1, criticalFailure: 2 };
-  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src, ...(hit.b ? { saveDamage: basic } : {}) } : {}), ...(spell.actions === 'variable' && hit ? { actionChoices: /^1 (?:to|or) 3$/.test(hit.a) ? [1, 2, 3] : /^1 (?:to|or) 2$/.test(hit.a) ? [1, 2] : /^2 (?:to|or) 3$/.test(hit.a) ? [2, 3] : /^2 to 2 rounds$/.test(hit.a) ? [2, 3] : [] } : {}) };
+  return { ...spell, ...(cantrip ? { rank: 0, isCantrip: true } : {}), ...(hit ? { traits: hit.t, sourceBook: hit.src, ...(hit.b && !spell.saveDamage ? { saveDamage: basic } : {}) } : {}), ...(spell.actions === 'variable' && hit && !spell.actionChoices?.length ? { actionChoices: /^1 (?:to|or) 3$/.test(hit.a) ? [1, 2, 3] : /^1 (?:to|or) 2$/.test(hit.a) ? [1, 2] : /^2 (?:to|or) 3$/.test(hit.a) ? [2, 3] : /^2 to 2 rounds$/.test(hit.a) ? [2, 3] : [] } : {}) };
 }
 
 function resolveSpellEntryInternal(
@@ -369,8 +369,8 @@ function resolveSpellEntryInternal(
       actions: 2,
       targetType: 'self',
       rangeFt: 120,
-      lightEffect: { brightRadiusFt: 20, dimRadiusFt: 40 },
-      description: 'Creates a glowing orb shedding bright light in 20 ft (dim out to 40 ft) on the tactical grid.',
+      lightEffect: { brightRadiusFt: effRank >= 4 ? 60 : 20, dimRadiusFt: effRank >= 4 ? 120 : 40 },
+      description: (lookupCompendiumSpell(rawName)?.d ?? 'Creates a glowing orb.') + '\nOrb movement, attachment and dismissal require manual adjudication.',
     };
   }
   if (norm === 'darkness') {
