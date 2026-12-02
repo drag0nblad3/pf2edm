@@ -1,9 +1,12 @@
 import { checkedDie, type DieRoller } from './checks';
+import { stackModifiers, type NumericModifier } from './modifiers';
 
 export interface WeaponDamageInput {
   weaponDice: number;
   dieSize: number;
   flat: number;
+  /** Additional scoped damage candidates, not already included in flat. */
+  modifiers?: readonly NumericModifier[];
   critical: boolean;
   criticalImmune?: boolean;
   /** Actual striking rune dice count (1-4); not other bonus weapon dice. */
@@ -20,13 +23,16 @@ const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
  * are separately constructed by the caller. Critical-only dice are never doubled.
  */
 export function rollWeaponDamage(input: WeaponDamageInput, roll: DieRoller) {
+  if (!Number.isSafeInteger(input.flat) || !Number.isSafeInteger(input.weaponDice) || input.weaponDice < 1
+    || ![1, 2, 3, 4].includes(input.strikingDice)) throw new RangeError('Invalid weapon damage input');
+  const modifiers = stackModifiers(input.modifiers ?? []);
   const size = input.critical && input.fatalDie ? input.fatalDie : input.dieSize;
   const baseDice = dice(input.weaponDice, size, roll);
-  const base = Math.max(1, sum(baseDice) + input.flat);
+  const base = Math.max(1, sum(baseDice) + input.flat + modifiers.total);
   const multiplier = input.critical && !input.criticalImmune ? 2 : 1;
   const deadly = input.critical && input.deadlyDie ? dice(Math.max(1, input.strikingDice - 1), input.deadlyDie, roll) : [];
   const fatal = input.critical && input.fatalDie ? dice(1, input.fatalDie, roll) : [];
-  return { baseDice, size, base, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
+  return { baseDice, size, base, modifiers, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
 }
 export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number {
   if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError('Invalid damage amount');
@@ -44,6 +50,8 @@ export interface DamageComponent {
   /** Already rolled/scaled damage, with precision retaining its underlying type. */
   amount: number;
   category?: 'normal' | 'precision' | 'splash' | 'persistent';
+  /** Explicit policy for persistent or other unusual critical damage. */
+  doubleOnCritical?: boolean;
   tags?: readonly string[];
 }
 /** Match explicit normalized tokens: damage types, physical, all-damage,
@@ -104,12 +112,12 @@ export function combineDamageEffects(effects: readonly DamageEffect[]): DamageEf
 /** Apply an attack's critical multiplier to non-splash, non-persistent rolled
  * damage, including precision. The caller supplies crit-only riders AFTER this
  * step and separates independent effects. Persistent damage from a critical
- * hit may be doubled if the action specifies it; use explicit scaleDamage. */
+ * hit may be doubled if the action specifies it; mark doubleOnCritical explicitly. */
 export function scaleStrikeComponents(components: readonly DamageComponent[],
   critical: boolean, criticalImmune = false): DamageComponent[] {
   return components.map(part => ({
     ...part, amount: scaleDamage(part.amount,
-      critical && !criticalImmune && part.category !== 'splash' && part.category !== 'persistent' ? 2 : 1),
+      critical && !criticalImmune && part.category !== 'splash' && (part.doubleOnCritical ?? part.category !== 'persistent') ? 2 : 1),
   }));
 }
 
