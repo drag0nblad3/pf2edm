@@ -1,3 +1,4 @@
+import { terrainStalkerSneak } from '../lib/skillStealth';
 import { toolkit } from '../lib/skillToolkits';
 import { scrollSpellName, scrollLevel, magicTraditions, trickSkills, scrollCaster, scrollTrickster, trickOutcome, trickAttackBonus } from '../lib/skillTrickMagic';
 import { lookupCompendiumSpell } from '../lib/pf2eRulesCompendium';
@@ -1645,7 +1646,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
-        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
+        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected' && k.name !== 'Unnoticed');
         return {
           ...c,
           devisedRoll: null,
@@ -2417,16 +2418,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
     const observerIds = opponents.map(c => c.id);
     let movedConditions = removeCondition(activeCombatant.conditions, 'Taking Cover');
-    const sneakNatural = moveMode === 'sneak' && !useAssuranceFor(activeCombatant, 'stealth') ? rollD20() : 10;
+    const stalker = moveMode === 'sneak' && terrainStalkerSneak(activeCombatant,movedActor,tileMap,combatants);
+    const sneakNatural = moveMode === 'sneak' && !stalker && !useAssuranceFor(activeCombatant, 'stealth') ? rollD20() : 10;
     const sneakDetails: string[] = [];
     for (const foe of opponents) {
       const before = detectionFor(activeCombatant.conditions, foe.id);
       if (before === 'observed') continue;
       const shelter = stealthShelter(movedActor, foe);
-      const degree = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe), sneakNatural).degree;
-      const next = moveMode === 'sneak' ? sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
+      const degree = stalker ? 'success' : moveMode === 'sneak' ? checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe), sneakNatural).degree : 'success';
+      const next = moveMode === 'sneak' ? stalker ? 'undetected' : sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
       if (moveMode !== 'step' || next !== before) movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
-      if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${degree})`);
+      if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${stalker ? 'Terrain Stalker; no check' : degree})`);
     }
     if (moveMode === 'sneak') pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Sneak (Secret)', detail: 'You move carefully, trying to avoid detection.', isSecret: true, gmDetail: sneakDetails.join(' · ') || 'No observer was already unaware of you.' });
     const riderId = activeCombatant.mountedRiderId;
@@ -2436,7 +2438,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, conditions: c.id === activeCombatant.id ? [...c.conditions.filter(k => !['Taking Cover', 'Hidden', 'Undetected'].includes(k.name)), ...movedConditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected')] : removeCondition(c.conditions, 'Taking Cover') };
+          return { ...c, x, y, zFt: nextZ, conditions: c.id === activeCombatant.id ? [...c.conditions.filter(k => !['Taking Cover', 'Hidden', 'Undetected', 'Unnoticed'].includes(k.name)), ...movedConditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected' || k.name === 'Unnoticed')] : removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
@@ -2739,7 +2741,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Casting a spell reveals a hidden or undetected caster.
     setCombatants((prev) =>
       prev.map((c) =>
-        c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') } : c
+        c.id === activeCombatant.id ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected' && k.name !== 'Unnoticed') } : c
       )
     );
     // Casting a spell (manipulate) provokes Reactive Strike.
@@ -3882,7 +3884,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       details.push(`${foe.name}: ${skillCheckText(check)} vs DC ${dc} (${success ? 'diverted' : 'not diverted'})`);
     }
     setDiversionAttempts(attempts);
-    setCombatants(prev => prev.map(c => c.id === actor.id ? { ...c, conditions: [...c.conditions.filter(k => k.name !== 'Hidden' && k.name !== 'Undetected'), ...conditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected')] } : c));
+    setCombatants(prev => prev.map(c => c.id === actor.id ? { ...c, conditions: [...c.conditions.filter(k => k.name !== 'Hidden' && k.name !== 'Undetected' && k.name !== 'Unnoticed'), ...conditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected' || k.name === 'Unnoticed')] } : c));
     pushLog({ actorName: actor.name, side: 'pc', action: 'Create a Diversion (1◆)', detail: 'You attempt to distract nearby observers. Hide or Sneak before the end of the turn.', isSecret: true, gmDetail: details.join(' · ') });
   };
 
