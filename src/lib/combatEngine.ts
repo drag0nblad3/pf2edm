@@ -122,10 +122,8 @@ export function addOrUpdateCondition(
     return next;
   }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
-    next.push({
-      ...incoming,
-      value: Math.max(existing.value, effectiveValue),
-    });
+    // A weaker effect cannot replace the provenance of the stronger condition.
+    next.push(existing.value > effectiveValue || existing.continuouslyApplied ? existing : { ...incoming, value: effectiveValue });
   } else {
     next.push({ ...incoming, value: effectiveValue });
   }
