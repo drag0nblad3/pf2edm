@@ -745,6 +745,9 @@ export interface Combatant {
   /** Extra action from Haste, usable for a basic Stride or Strike only. */
   quickenedAction?: boolean;
   reactionAvailable: boolean;
+  /** A player may reserve reactions instead of automatically using Reactive Strike/Aid. */
+  reserveReactiveStrike?: boolean;
+  reserveAid?: boolean;
   attacksThisTurn: number;
   conditions: ConditionInstance[];
   heroPoints: number;
@@ -863,7 +866,16 @@ export interface FloatingText {
   tone: 'hit' | 'crit' | 'miss' | 'heal' | 'condition' | 'info';
 }
 
+export interface DefensiveReactionChoice {
+  type:'shield_block'|'magic_shield_block'|'champions_reaction';
+  reactorId:string;
+  label:string;
+}
+
 export interface PendingReaction {
+  choices?:DefensiveReactionChoice[];
+  /** Resume a paused attack before any d20 roll or action expenditure. */
+  onDecision?:(accept:boolean)=>void;
   type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
   reactorId: string;
   triggerActorId: string;

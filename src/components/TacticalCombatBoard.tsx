@@ -115,10 +115,10 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import type { DamagePacket, DamageComponent } from '../types/pf2e';
+import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
-import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem} from '../lib/playerRules';
+import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -1468,7 +1468,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)
+      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
     const mod = skill
@@ -1502,7 +1502,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     strikeTarget: Combatant = actor
   ) => {
     const reactors = combatants.filter((c) => {
-      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c)) return false;
+      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c)||c.side==='pc'&&c.reserveReactiveStrike) return false;
       const melee = c.weapons.find((w) => !w.isRanged);
       if (!melee) return false;
       return getPf2eDistanceFt3D(from.x, from.y, from.zFt, c.x, c.y, c.zFt) <= melee.reachFt;
@@ -1541,6 +1541,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       labelOverride?: string;
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
+      dodgeDecision?:boolean;
     }
   ): boolean => {
     const actionCost = options?.actionCost ?? 1;
@@ -1604,6 +1605,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         detail: `Line of sight to ${target.name} is blocked by solid stone.`,
       });
       return false;
+    }
+
+    // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
+    if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
+      const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
+      if(currentAC.circumstanceBonus<2){
+        setPendingReaction({type:'nimble_dodge',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' targets '+target.name+' with '+weapon.name+'. Use Nimble Dodge before the attack roll?',onDecision:accept=>{executeStrike(attacker,target,weapon,{...options,dodgeDecision:accept});}});
+        return true;
+      }
     }
 
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
@@ -1710,23 +1720,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       extraAtkNotes.push(`${aidRes.value > 0 ? '+' : ''}${aidRes.value} Aid (${aidRes.aiderName})`);
     }
 
-    // Nimble Dodge: +2 circumstance AC against the first attack that targets a PC who has it (reaction).
-    let nimbleDodgeUsed = false;
-    if (
-      target.side === 'pc' &&
-      target.hasNimbleDodge &&
-      target.reactionAvailable &&
-      !cannotAct(target) &&
-      !(target.hasShieldBlock && hasCondition(target, 'Shield Raised'))
-    ) {
-      nimbleDodgeUsed = true;
-      setCombatants((prev) => prev.map((c) => (c.id === target.id ? { ...c, reactionAvailable: false } : c)));
+    const nimbleDodgeUsed=options?.dodgeDecision===true&&target.side==='pc'&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target);
+    if(nimbleDodgeUsed){
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
+      extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged });
-    if (nimbleDodgeUsed) {
-      baseAcRes.ac += 2;
-      extraAtkNotes.push(`${target.name} Nimble Dodge +2 AC`);
-    }
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
@@ -2103,52 +2102,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
-      if(damagePackets.some(p=>physicalDamage(p.type))&&target.reactionAvailable&&hasCondition(target,'Magic Shield')&&!cannotAct(target)){
-        setPendingReaction({type:'magic_shield_block',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary});return true;
+      const choices:DefensiveReactionChoice[]=[];
+      if(!nimbleDodgeUsed&&canOfferReaction(target)&&!cannotAct(target)&&damagePackets.some(p=>physicalDamage(p.type))){
+        if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
+        if(target.hasShieldBlock&&target.shield&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+target.shield.hardness+' Hardness)'});
       }
-      if (damagePackets.some(p=>physicalDamage(p.type)) && target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && !isShieldBroken(target.shield)) {
-        setPendingReaction({
-          type: 'shield_block',
-          reactorId: target.id,
-          triggerActorId: attacker.id,
-          triggerActionLabel: `${attacker.name}’s ${weapon.name} (${totalRawDmg} ${weapon.damageType}${isCrit ? ', CRIT' : ''})`,
-          incomingDamage: totalRawDmg,
-          damagePackets,
-          persistentOnHit,
-          precisionDamage: precisionPart,
-          damageType: weapon.damageType,
-          isCrit,
-          degree,
-          attackSummary,
-        });
-        return true;
+      for(const c of combatants){
+        if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
+        if(!championReactionInRange(getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt),getPf2eDistanceFt3D(c.x,c.y,c.zFt,attacker.x,attacker.y,attacker.zFt),checkLineAndCover(c.x,c.y,target.x,target.y,tileMap).blocked,checkLineAndCover(c.x,c.y,attacker.x,attacker.y,tileMap).blocked))continue;
+        choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
-      // Champion's Reaction from an ally within 15 ft
-      const champion = combatants.find(
-        (c) =>
-          c.side === 'pc' &&
-          c.id !== target.id &&
-          !c.defeated &&
-          c.reactionAvailable &&
-          c.hasChampionsReaction &&
-          getPf2eDistanceFt3D(c.x, c.y, c.zFt, target.x, target.y, target.zFt) <= 15
-      );
-      if (champion) {
-        setPendingReaction({
-          type: 'champions_reaction',
-          reactorId: champion.id,
-          triggerActorId: attacker.id,
-          allyProtectedId: target.id,
-          triggerActionLabel: `${attacker.name} struck ${target.name} for ${totalRawDmg} dmg${isCrit ? ' (CRIT)' : ''}`,
-          incomingDamage: totalRawDmg,
-          damagePackets,
-          persistentOnHit,
-          precisionDamage: precisionPart,
-          damageType: weapon.damageType,
-          isCrit,
-          degree,
-          attackSummary,
-        });
+      if(choices.length){
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices});
         return true;
       }
     }
@@ -5048,22 +5013,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
    */
-  const handleResolveReaction = (accept: boolean) => {
+  const handleResolveReaction = (accept: boolean,choice?:DefensiveReactionChoice) => {
     if (!pendingReaction) return;
-    const pr = pendingReaction;
+    const pr = choice?{...pendingReaction,type:choice.type,reactorId:choice.reactorId}:pendingReaction;
     setPendingReaction(null);
-
     const reactor = combatants.find((c) => c.id === pr.reactorId);
+    if(pr.onDecision){pr.onDecision(accept&&!!reactor&&canOfferReaction(reactor)&&!cannotAct(reactor));return;}
     const targetId = pr.allyProtectedId ?? pr.reactorId;
     let dmg = pr.incomingDamage ?? 0;
     let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
-    if (accept && reactor) {
+    if (accept && reactor&&canOfferReaction(reactor)&&!cannotAct(reactor)) {
       if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&hasCondition(reactor,'Magic Shield')){
         const hard=getConditionValue(reactor,'Magic Shield');packets=reduceDamagePackets(packets,hard,!pr.magicalDamage);dmg=packets.reduce((n,p)=>n+p.amount,0);
         setCombatants(prev=>prev.map(c=>c.id===reactor.id?{...c,reactionAvailable:false,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Magic Shield'),{name:'Shield Spell Immunity',durationRounds:100})}:c));
         pushLog({actorName:reactor.name,side:'pc',action:'Shield spell — Block',detail:'Hardness '+hard+'; '+dmg+' damage remaining. Cannot cast Shield for 10 minutes.'});
-      } else if (pr.type === 'shield_block' && reactor.shield) {
+      } else if (pr.type === 'shield_block' && reactor.shield&&hasCondition(reactor,'Shield Raised')&&!isShieldBroken(reactor.shield)) {
         const hard = reactor.shield.hardness;
         packets=reduceDamagePackets(packets,hard,true);
         const shieldDmg=packets.filter(p=>physicalDamage(p.type)).reduce((sum,p)=>sum+p.amount,0);
@@ -6256,14 +6221,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
                     <strong className="text-[#E5B85C]">Reaction ↺:</strong> {pendingReaction.triggerActionLabel}
                   </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleResolveReaction(true)}
-                      className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
-                    >
-                      {pendingReaction.type === 'magic_shield_block' ? 'Block with Shield spell' : pendingReaction.type === 'shield_block' ? 'Shield Block' : 'Champion’s ↺'}
-                    </button>
+                  <div className="flex flex-wrap gap-1.5">
+                    {pendingReaction.choices?.length?pendingReaction.choices.map(choice=><button key={choice.reactorId+choice.type} type="button" onClick={()=>handleResolveReaction(true,choice)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold">{choice.label}</button>):<button type="button" onClick={()=>handleResolveReaction(true)} className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer">{pendingReaction.type==='nimble_dodge'?'Nimble Dodge':pendingReaction.type==='magic_shield_block'?'Block with Shield spell':pendingReaction.type==='shield_block'?'Shield Block':'Champion reaction'}</button>}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}
@@ -6807,6 +6766,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     </div>
 
+                    {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId)&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{activeCombatant.preparedAidForId&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {activeCombatant.quickTemperAvailable&&<button type="button" className="border rounded px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>handleClassFeat(activeCombatant.feats!.find(f=>f.combatActionKey==='rage')!)}>Quick-Tempered: Rage (free)</button>}
                     {rageChoice?.actorId===activeCombatant.id&&<div className="flex gap-1 text-xs">Choose Rage damage: <button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('normal',undefined,rageChoice.free)}>Weapon type</button><button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('spirit',undefined,rageChoice.free)}>Spirit</button><button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>}
                     {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
