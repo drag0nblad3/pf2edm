@@ -465,7 +465,8 @@ export type ConditionName =
   | 'Unnoticed'
   | 'Encumbered'
   | 'Climbing'
-  | 'Bon Mot';
+  | 'Bon Mot'
+  | 'Dirty Trick';
 
 export interface ConditionInstance {
   name: ConditionName;
