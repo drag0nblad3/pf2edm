@@ -227,6 +227,7 @@ export interface ImportedFeat {
     | 'hunters_aim'
     | 'assisting_shot'
     | 'twin_parry'
+    | 'reactive_shield'
     | 'combat_stance'
     | 'moment_of_clarity'
     | 'dueling_parry'
@@ -905,9 +906,9 @@ export interface DefensiveReactionChoice {
 
 export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
-  /** Resume a paused attack before any d20 roll or action expenditure. */
+  /** Resume a paused attack at its reaction trigger, without repeating action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction' | 'reactive_shield';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
