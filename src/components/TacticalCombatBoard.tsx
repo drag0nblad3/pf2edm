@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { assuranceSkills, assuranceTotal, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
+import { assuranceSkills, assuranceTotal, assuredMedicineTier, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
 import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
 import {
   ChevronDown,
@@ -3356,7 +3356,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       spendActions(activeCombatant.id, 1);
       const med = getEffectiveSkill(activeCombatant, 'medicine');
-      const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
+      const rank = activeCombatant.skillRanks?.medicine ?? 2;
+      const fixed = useAssuranceFor(activeCombatant, 'medicine') ? assuranceTotal(activeCombatant, 'medicine') : undefined;
+      const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
       const check = checkSkill(activeCombatant, 'medicine', med, tier.dc);
       const deg = check.degree;
       const heal =
