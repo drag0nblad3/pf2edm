@@ -247,6 +247,8 @@ export function classifyImportedFeat(
     'lunge': {actions:1,summary:'Make a melee weapon Strike with 5 feet of additional reach.',combatActionKey:'lunge'},
     "hunter's aim": {actions:2,summary:'Ranged Strike against hunted prey, +2 circumstance attack; ignores concealment and lesser cover.',combatActionKey:'hunters_aim'},
     'assisting shot': {actions:1,summary:'Press: ranged Strike; on hit, the next other attacker gains +1 circumstance (+2 on critical hit).',combatActionKey:'assisting_shot'},
+    'extravagant parry': {actions:1,summary:'Parry with one-handed weapons: +1 circumstance AC (+2 with a free hand or parry weapon); missed Strikes grant temporary Panache.',combatActionKey:'extravagant_parry'},
+    'finishing follow-through': {actions:'passive',summary:'Regain Panache when a finisher reduces a target to 0 HP.'},
     'twin parry': {actions:1,summary:'Wield two melee weapons for +1 circumstance AC (+2 with parry trait) until next turn.',combatActionKey:'twin_parry'},
     'point blank stance': {actions:1,summary:'Ranged stance: removes volley penalty or grants +2 circumstance damage in first range increment.',combatActionKey:'combat_stance'},
     'wolf stance': {actions:1,summary:'Wolf jaw attacks; gain trip against flanked targets.',combatActionKey:'combat_stance'},
@@ -352,7 +354,7 @@ export function classifyImportedFeat(
       frequency:compendiumHit?.fr,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['flashy dodge','elegant buckler','mobility','explode','searing restoration','variable core','megaton strike','unleash psyche','psi burst','violent unleash','cackle','tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['extravagant parry','finishing follow-through','flashy dodge','elegant buckler','mobility','explode','searing restoration','variable core','megaton strike','unleash psyche','psi burst','violent unleash','cackle','tidal hands','tremor','esoteric warden','diverse lore','quick bomber','nonlethal spell','reflective ripple stance','takedown expert','dangerous sorcery','athletic strategist','shared stratagem','nimble reprisal','ranged reprisal','defensive advance','overextending feint','aura of despair','monastic weaponry','crane stance','raging intimidation','disarming flair','animal companion','mature animal companion','beastmaster dedication','cavalier dedication','familiar'].includes(norm)?'resolved':'automated',
     };
   }
 

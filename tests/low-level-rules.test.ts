@@ -570,3 +570,21 @@ assert.equal(mobilityAvoidsReaction(mobile,'stride',10,effectiveMovementSpeed(mo
 assert.equal(mobilityAvoidsReaction(mobile,'tumble',10,effectiveMovementSpeed(mobile)),false);
 assert.equal(mobilityAvoidsReaction({...mobile,feats:[]},'stride',5,20),false);
 assert.equal(classifyImportedFeat('Flashy Dodge','Class',1).ruleStatus,'resolved');
+
+import {extravagantParryBonus,extravagantParryPanache,finishingFollowThrough} from '../src/lib/classFeatCombat';
+const parrySword={...flashy.weapons[0],id:'parry-sword',handsRequired:1 as const,attackHands:1,traits:[],isRanged:false};
+const stylishParry={...flashy,weapons:[parrySword],heldWeaponHands:{[parrySword.id]:1},shieldHeld:false,combatGrabHands:0,conditions:[{name:'Extravagant Parry' as const}]};
+assert.equal(extravagantParryBonus(stylishParry),2);
+assert.equal(extravagantParryBonus({...stylishParry,shieldHeld:true}),1);
+assert.equal(extravagantParryBonus({...stylishParry,shieldHeld:true,weapons:[{...parrySword,traits:['parry']}]}),2);
+assert.equal(extravagantParryBonus({...stylishParry,heldWeaponHands:{}}),0);
+assert.equal(extravagantParryPanache(stylishParry,'failure'),true);
+assert.equal(extravagantParryPanache(stylishParry,'success'),false);
+assert.equal(pruneClassFeatConditions([{...stylishParry,heldWeaponHands:{}}],()=>0)[0].conditions.length,0);
+const follow={feats:[classifyImportedFeat('Finishing Follow-Through','Class',2)]};
+assert.equal(finishingFollowThrough(follow,10,0,true),true);
+assert.equal(finishingFollowThrough(follow,10,1,true),false);
+assert.equal(finishingFollowThrough(follow,0,0,true),false);
+assert.equal(finishingFollowThrough(follow,10,0,false),false);
+assert.equal(finishingFollowThrough({feats:[]},10,0,true),false);
+assert.equal(classifyImportedFeat('Extravagant Parry','Class',1).combatActionKey,'extravagant_parry');

@@ -117,7 +117,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
-import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll, bombActionProfile, esotericWardValue, grantEsotericWard, raisedShieldBonus, bucklerPanache, strikeDodgeFeat, temporaryFeatPanache, mobilityAvoidsReaction } from '../lib/classFeatCombat';
+import { classFeatFlourish, damagingStrikeEffect, slamDownTripTraits, exactingMapIncrement, canDuelingParry, snaggingWeapon, pruneClassFeatConditions, hasFeat, twinParryBonus, activeStance, stanceRequirement, stanceWeapon, stanceAllowsStrike, pointBlankBenefits, assistingShotBonus, concentrateAllowed, brutishShoveResult, wieldedTwoHanded, flurryWeaponEligible, stunningBlowsValue, furiousFinishDamage, endRageAfterFinish, featRangeWeapon, rageStrikeEligible, effectiveFeatVision, sneakAttackWeaponEligible, shieldAdvanceEligible, shieldedStrideEligible, criticalRogueEffects, overextendedPenalty, inChampionAura, canReduceFearInAura, reprisalWeapon, shapedRange, widenedArea, stanceSkillBonus, stanceManeuverDefense, preciseStrikeWeapon, athleticStratagemRoll, bombActionProfile, esotericWardValue, grantEsotericWard, raisedShieldBonus, bucklerPanache, strikeDodgeFeat, temporaryFeatPanache, mobilityAvoidsReaction, extravagantParryBonus, extravagantParryPanache, finishingFollowThrough } from '../lib/classFeatCombat';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1197,7 +1197,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean;nonlethal?:boolean }
+    extra?: { finisher?:boolean; precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean;nonlethal?:boolean }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
@@ -1308,6 +1308,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         };
       });
 
+      if(source&&finishingFollowThrough(source,target.currentHp,newHp,!!extra?.finisher)){
+        updatedList=updatedList.map(c=>c.id===source.id?{...c,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Panache'),{name:'Panache'})}:c);
+      }
       // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
       let initShiftLogDetail: string | null = null;
       if (newlyDyingPcId) {
@@ -1620,6 +1623,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       mapIncrement?: number;
       bonusPrecisionDice?: number;
       halfPrecisionOnFail?: boolean;
+      finisher?:boolean;
       unbalanceOnDamage?:boolean;
       autoTripOnHit?: boolean;
       exactingStrike?: boolean;
@@ -1722,6 +1726,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
+    if(options?.finisher&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
     setCombatants((prev) =>
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
@@ -1856,9 +1861,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const total = nat + bonus;
     const finishStrike=(target:Combatant,ac:number):boolean=>{
     const degree = evaluateDegreeOfSuccess(nat, total, ac);
-    if(target.side==='pc'&&((nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'&&(degree==='failure'||degree==='criticalFailure'))||bucklerPanache(target,degree))){
+    if(target.side==='pc'&&((nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'&&(degree==='failure'||degree==='criticalFailure'))||bucklerPanache(target,degree)||extravagantParryPanache(target,degree))){
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:temporaryFeatPanache(c.conditions,c.id,turnOwner?.id===c.id)}:c));
-      pushLog({actorName:target.name,side:'pc',action:nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'?'Flashy Dodge':'Elegant Buckler',detail:'Gains temporary Panache until the end of their next turn.'});
+      pushLog({actorName:target.name,side:'pc',action:nimbleDodgeUsed&&dodgeFeat==='Flashy Dodge'?'Flashy Dodge':bucklerPanache(target,degree)?'Elegant Buckler':'Extravagant Parry',detail:'Gains temporary Panache until the end of their next turn.'});
     }
     const shove=options?.brutishShove?brutishShoveResult(degree,attacker.size,target.size):undefined;
     if(shove?.offGuard)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'end',expiresOnId:attacker.id})}:c));
@@ -1942,7 +1947,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           },
           680
         );
-        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name,{precision:halfDmg});
+        applyDamageToCombatant(target.id, halfDmg, weapon.damageType, false, attacker.name,{precision:halfDmg,attackerId:attacker.id,finisher:options.finisher});
         showResultBanner({
           actorName: attacker.name,
           actionName: options.labelOverride ?? weapon.name,
@@ -2273,6 +2278,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       packets: damagePackets,
       persistent: persistentOnHit,
       attackerId: attacker.id,
+      finisher:options?.finisher,
       physicalAttack:true,
     });
 
@@ -3848,6 +3854,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!canPay(activeCombatant,1)||!twinParryBonus(activeCombatant))return;
       spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Twin Parry',durationRounds:1,expiresAt:'start'})}:c));return;
     }
+    if(key==='extravagant_parry'){
+      const bonus=extravagantParryBonus(activeCombatant);
+      if(!canPay(activeCombatant,1)||!bonus||hasCondition(activeCombatant,'Extravagant Parry'))return;
+      spendActions(activeCombatant.id,1);
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Extravagant Parry',durationRounds:1,expiresAt:'start'})}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'+'+bonus+' circumstance AC while requirements remain met; missed Strikes grant temporary Panache.'});return;
+    }
     if(key==='dueling_parry'){
       if(!canPay(activeCombatant,1)||!canDuelingParry(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a single one-handed melee weapon and a free hand.'});return;}
       spendActions(activeCombatant.id,1);
@@ -4037,7 +4050,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const dist=auraDistance(activeCombatant,target);
       const weapon=activeCombatant.weapons.find(w=>weaponReady(activeCombatant,w)&&preciseStrikeWeapon(activeCombatant,w,dist)&&dist<=(w.isRanged?(w.rangeIncrementFt??0)*6:w.reachFt)&&(!w.reload||w.loaded!==false));
       if(!hasCondition(activeCombatant,'Panache')||!weapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an eligible precise strike weapon in range.'});return;}
-      if(executeStrike(activeCombatant,target,weapon,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:key==='confident_finisher',unbalanceOnDamage:key==='unbalancing_finisher',labelOverride:feat.name}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
+      executeStrike(activeCombatant,target,weapon,{actionCost:1,finisher:true,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:key==='confident_finisher',unbalanceOnDamage:key==='unbalancing_finisher',labelOverride:feat.name});
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;

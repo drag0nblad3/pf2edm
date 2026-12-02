@@ -1,5 +1,5 @@
 import { defendSummonerBonus } from './specializedClassFeats';
-import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue, raisedShieldBonus } from './classFeatCombat';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue, raisedShieldBonus, extravagantParryBonus } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -559,7 +559,7 @@ export function getEffectiveAC(
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,defendSummonerBonus(target,allCombatants,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)),activeStance(target,'Crane Stance')?1:0);
+  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,hasCondition(target,'Extravagant Parry')?extravagantParryBonus(target):0,defendSummonerBonus(target,allCombatants,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)),activeStance(target,'Crane Stance')?1:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, raisedShieldBonus(target));
