@@ -1,4 +1,7 @@
+import { clearOwnGrapple, demoralizeLanguagePenalty, maneuverEligibility, netCircumstance } from '../lib/skillManeuvers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { assuranceSkills, assuranceTotal, assuredMedicineTier, escapeOptions, resolveSkillCheck, skillCheckText } from '../lib/skillAssurance';
+import { detectionFor, setDetectionFor, hideOutcome, seekOutcome, sneakOutcome, sharedSecretRoll } from '../lib/skillStealth';
 import {
   ChevronDown,
   ChevronRight,
@@ -111,7 +114,6 @@ import {
   rollD20,
   rollDie,
   rollFormula,
-  rollSecretCheck,
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
@@ -433,7 +435,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [assuranceChoice, setAssuranceChoice] = useState<Record<string, SkillKey | undefined>>({});
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
 
@@ -539,6 +542,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     return turnOwner;
   }, [turnOwner, controlledUnitId, linkedCompanions]);
+
+  const useAssuranceFor = (actor: Combatant, skill: SkillKey) => assuranceChoice[actor.id] === skill && assuranceTotal(actor, skill) !== undefined;
+  const checkSkill = (actor: Combatant, skill: SkillKey, mod: number, dc: number, natural?: number) => resolveSkillCheck(actor, skill, mod, dc, natural ?? (useAssuranceFor(actor, skill) ? 10 : rollD20()), useAssuranceFor(actor, skill));
 
   const getEffectiveActions = (unit: Combatant | undefined): number => {
     if (!unit) return 0;
@@ -1007,8 +1013,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
-    const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
-    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
+    const mode = moveMode === 'sudden_charge' || moveMode === 'sneak' ? 'stride' : moveMode;
+    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : moveMode === 'sneak' ? Math.floor(activeCombatant.speedFt / 2) : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
   }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
 
@@ -2233,10 +2239,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = activeCombatant.skills.acrobatics ?? 0;
-        const nat = rollD20();
+        const acro = getEffectiveSkill(activeCombatant, 'acrobatics');
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
+        const check = checkSkill(activeCombatant, 'acrobatics', acro, refDC);
+        const deg = check.degree;
         spendActions(activeCombatant.id, 1);
         if (deg === 'failure' || deg === 'criticalFailure') {
           playSfx('miss');
@@ -2244,7 +2250,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actorName: activeCombatant.name,
             side: 'pc',
             action: 'Tumble Through',
-            detail: `Acrobatics ${nat + acro} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
+            detail: `Acrobatics ${skillCheckText(check)} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
             degree: deg,
           });
           setMoveMode('none');
@@ -2263,14 +2269,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Tumble Through',
-          detail: `Acrobatics ${nat + acro} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
+          detail: `Acrobatics ${skillCheckText(check)} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
           degree: deg,
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = activeCombatant.skills.athletics ?? 0;
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const ath = getEffectiveSkill(activeCombatant, 'athletics');
+      const check = checkSkill(activeCombatant, 'athletics', ath, 15);
+      const deg = check.degree;
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -2278,7 +2284,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Climb',
-          detail: `Athletics ${nat + ath} vs DC 15 failed to scale the ledge.`,
+          detail: `Athletics ${skillCheckText(check)} vs DC 15 failed to scale the ledge.`,
           degree: deg,
         });
         setMoveMode('none');
@@ -2288,7 +2294,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Climb',
-        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${nat + ath} vs DC 15).`,
+        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${skillCheckText(check)} vs DC 15).`,
         degree: deg,
       });
     } else {
@@ -2300,6 +2306,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action:
           moveMode === 'step'
             ? 'Step'
+            : moveMode === 'sneak'
+            ? 'Sneak'
             : moveMode === 'fly'
             ? 'Fly'
             : moveMode === 'sudden_charge'
@@ -2325,6 +2333,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Move token smoothly (and carry mounted rider simultaneously if moving a Mount!)
     const movedActor: Combatant = { ...activeCombatant, x, y, zFt: nextZ };
+    const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
+    const observerIds = opponents.map(c => c.id);
+    let movedConditions = removeCondition(activeCombatant.conditions, 'Taking Cover');
+    const sneakNatural = moveMode === 'sneak' && !useAssuranceFor(activeCombatant, 'stealth') ? rollD20() : 10;
+    const sneakDetails: string[] = [];
+    for (const foe of opponents) {
+      const before = detectionFor(activeCombatant.conditions, foe.id);
+      if (before === 'observed') continue;
+      const shelter = stealthShelter(movedActor, foe);
+      const degree = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth'), 10 + getEffectivePerception(foe), sneakNatural).degree;
+      const next = moveMode === 'sneak' ? sneakOutcome(before, degree, shelter.eligible, shelter.unseen) : moveMode === 'step' && shelter.eligible ? before : 'observed';
+      movedConditions = setDetectionFor(movedConditions, foe.id, next, observerIds);
+      if (moveMode === 'sneak') sneakDetails.push(`${foe.name}: ${next} (${degree})`);
+    }
+    if (moveMode === 'sneak') pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Sneak (Secret)', detail: 'You move carefully, trying to avoid detection.', isSecret: true, gmDetail: sneakDetails.join(' · ') || 'No observer was already unaware of you.' });
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
@@ -2332,7 +2355,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...c, x, y, zFt: nextZ, conditions: c.id === activeCombatant.id ? [...c.conditions.filter(k => !['Taking Cover', 'Hidden', 'Undetected'].includes(k.name)), ...movedConditions.filter(k => k.name === 'Hidden' || k.name === 'Undetected')] : removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
@@ -3334,9 +3357,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       spendActions(activeCombatant.id, 1);
       const med = getEffectiveSkill(activeCombatant, 'medicine');
-      const tier = chooseMedicineTier(med, activeCombatant.skillRanks?.medicine ?? 2);
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
+      const rank = activeCombatant.skillRanks?.medicine ?? 2;
+      const fixed = useAssuranceFor(activeCombatant, 'medicine') ? assuranceTotal(activeCombatant, 'medicine') : undefined;
+      const tier = fixed === undefined ? chooseMedicineTier(med, rank) : assuredMedicineTier(fixed, rank);
+      const check = checkSkill(activeCombatant, 'medicine', med, tier.dc);
+      const deg = check.degree;
       const heal =
         deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
       if (heal > 0) healCombatant(ally.id, heal);
@@ -3356,7 +3381,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${nat + med} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${skillCheckText(check)} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
         degree: deg,
       });
       return;
@@ -3546,6 +3571,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
+  function stealthShelter(actor: Combatant, observer: Combatant) {
+    const line = checkLineAndCover(observer.x, observer.y, actor.x, actor.y, tileMap);
+    // Ignore existing Hidden/Undetected markers when checking physical shelter.
+    const visibleActor = { ...actor, conditions: actor.conditions.filter(c => c.name !== 'Hidden' && c.name !== 'Undetected') };
+    const visibility = getTargetVisibilityState(observer, visibleActor, encounter, tileMap, lightSources, darknessZones);
+    const coverBonus = line.coverBonus >= 2 ? (hasCondition(actor, 'Taking Cover') ? 4 : 2) : 0;
+    return { eligible: line.blocked || coverBonus > 0 || visibility.state !== 'observed', coverBonus, unseen: line.blocked || visibility.state === 'hidden' };
+  }
+
   const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const recallTarget =
@@ -3563,56 +3597,43 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     playSfx('click');
 
     if (kind === 'hide') {
-      const maxEnemyPercDC = Math.max(
-        14,
-        ...combatants.filter((c) => c.side === 'enemy' && !c.defeated).map((e) => 10 + e.perception)
-      );
-      const hideRoll = rollSecretCheck(activeCombatant.skills.stealth ?? 0, maxEnemyPercDC);
-      const { degree } = hideRoll;
-      if (degree === 'success' || degree === 'criticalSuccess') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Hidden' }) } : c
-          )
-        );
+      const opponents = combatants.filter(c => c.side === 'enemy' && !c.defeated);
+      const observerIds = opponents.map(c => c.id);
+      const natural = useAssuranceFor(activeCombatant, 'stealth') ? 10 : rollD20();
+      let conditions = activeCombatant.conditions;
+      const details: string[] = [];
+      for (const foe of opponents) {
+        const shelter = stealthShelter(activeCombatant, foe);
+        if (!shelter.eligible) continue;
+        const result = checkSkill(activeCombatant, 'stealth', getEffectiveSkill(activeCombatant, 'stealth') + shelter.coverBonus, 10 + getEffectivePerception(foe), natural);
+        const before = detectionFor(conditions, foe.id);
+        const next = hideOutcome(before, result.degree);
+        if (next !== before) conditions = setDetectionFor(conditions, foe.id, next, observerIds);
+        details.push(`${foe.name}: ${skillCheckText(result)} vs DC ${10 + getEffectivePerception(foe)} (${next})`);
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Hide (Secret)',
-        detail: 'You duck low into cover/shadow, unsure whether every sentry lost track of you.',
-        isSecret: true,
-        gmDetail: `Stealth vs best enemy Perception DC: ${formatSecretRollText(hideRoll)}${
-          degree === 'success' || degree === 'criticalSuccess' ? ' (now Hidden)' : ' (still seen)'
-        }`,
-      });
+      setCombatants(prev => prev.map(c => c.id === activeCombatant.id ? { ...c, conditions } : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Hide (Secret)', detail: 'You try to conceal yourself from nearby observers.', isSecret: true, gmDetail: details.join(' · ') || 'No observer against whom you have cover or concealment.' });
       return;
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      const observerIds = combatants.filter(c => c.side !== 'enemy' && !c.defeated).map(c => c.id);
+      const foes = combatants.filter(c => c.side === 'enemy' && !c.defeated && detectionFor(c.conditions, activeCombatant.id) !== 'observed' &&
+        getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <= 15 &&
+        !checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap).blocked);
+      const natural = rollD20();
       let revealed = 0;
-      const seekRolls: string[] = [];
-      for (const foe of hiddenFoes) {
-        const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
-        const { degree } = seekRoll;
-        seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
-        if (degree === 'success' || degree === 'criticalSuccess') {
-          revealed++;
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
-          );
-        }
+      const changes = new Map<string, 'observed' | 'hidden' | 'undetected'>();
+      const details: string[] = [];
+      for (const foe of foes) {
+        const result = sharedSecretRoll(natural, getEffectivePerception(activeCombatant), 10 + getEffectiveSkill(foe, 'stealth'));
+        const before = detectionFor(foe.conditions, activeCombatant.id);
+        const next = seekOutcome(before, result.degree);
+        if (next !== before) { changes.set(foe.id, next); revealed++; }
+        details.push(`${foe.name}: ${formatSecretRollText(result)} (${next})`);
       }
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Seek (Secret)',
-        detail: revealed > 0 ? `Spotted ${revealed} hidden foe(s) in the shadows!` : 'You scan the chamber carefully; nothing new reveals itself.',
-        isSecret: true,
-        gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
-      });
+      setCombatants(prev => prev.map(c => changes.has(c.id) ? { ...c, conditions: setDetectionFor(c.conditions, activeCombatant.id, changes.get(c.id)!, observerIds) } : c));
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Seek (Secret)', detail: revealed ? 'You detect signs of a nearby creature.' : 'You scan the nearby area and notice nothing new.', isSecret: true, gmDetail: details.join(' · ') || 'No hidden or undetected foes in the 15-foot search area.' });
     }
   };
 
@@ -3627,8 +3648,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
-    // Restrained PCs may only attempt Escape!
-    if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
+    // Restrained blocks attack and manipulate actions other than Escape.
+    if (hasCondition(activeCombatant, 'Restrained') && ['trip', 'shove', 'grapple', 'disarm', 'regrip'].includes(kind)) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3730,21 +3751,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
         )[0];
       const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
+        ? 10 + (grappler.skills.athletics === undefined ? grappler.level + 6 : getEffectiveSkill(grappler, 'athletics'))
         : 15 + activeCombatant.level;
 
       const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const acr = getEffectiveSkill(activeCombatant, 'acrobatics');
-      const bestBase = Math.max(ath, acr);
-      const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
-      // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
-      const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
-      const mod = bestBase + mapPen;
-
+      const options = escapeOptions(activeCombatant, ath, acr, w => getEffectiveAttackBonus(activeCombatant, w, grappler ?? null).bonus);
+      const preferred = options.find(o => o.skill && useAssuranceFor(activeCombatant, o.skill));
+      const option = preferred ?? options[0];
+      const skillName = option.label;
       spendActions(activeCombatant.id, 1, 1);
-      const nat = rollD20();
-      const total = nat + mod;
-      const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
+      const check = option.skill ? checkSkill(activeCombatant, option.skill, option.modifier, escapeDc) :
+        (() => { const natural = rollD20(); const total = natural + option.modifier; return { natural, total, modifier: option.modifier, degree: evaluateDegreeOfSuccess(natural, total, escapeDc), assured: false }; })();
+      const { total, degree: deg } = check;
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -3777,7 +3796,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actionName: 'Escape',
         headline: succeeded ? `${activeCombatant.name} Escaped!` : 'Escape Failed',
         highlightValue: succeeded ? 'FREE' : `Roll ${total}`,
-        detail: `${skillName} ${total} (d20=${nat} ${formatMod(mod)}${mapPen ? `, MAP ${mapPen}` : ''}) → ${degreeLabel(deg)}${
+        detail: `${skillName}: ${skillCheckText(check)} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' (Cannot Escape again this turn!)' : ''
         }.`,
         tone: succeeded ? 'buff' : 'miss',
@@ -3787,7 +3806,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Escape (1◆)',
-        detail: `${skillName} rolled ${total} (d20=${nat} ${formatMod(mod)}) → ${degreeLabel(deg)}${
+        detail: `${skillName}: ${skillCheckText(check)} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' — locked out of Escape for the rest of this turn!' : '.'
         }`,
         degree: deg,
@@ -3845,44 +3864,35 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Weapon maneuver trait synergy (Trip / Shove / Grapple / Disarm) -> reach + Agile MAP!
-    const maneuverTraitName =
-      kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
-    const traitWeapon = maneuverTraitName
-      ? activeCombatant.weapons.find(
-          (w) => !w.isRanged && w.traits.some((t) => t.toLowerCase().includes(maneuverTraitName))
-        )
-      : undefined;
-
     const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
-    const meleeReachFt = traitWeapon
-      ? traitWeapon.reachFt
-      : Math.max(5, ...activeCombatant.weapons.filter((w) => !w.isRanged).map((w) => w.reachFt));
+    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
+    const eligibility: ReturnType<typeof maneuverEligibility> = isAttackManeuver ? maneuverEligibility(activeCombatant, target, kind, distFt) : {};
+    const traitWeapon = eligibility.weapon;
+    const meleeReachFt = Math.max(5, ...activeCombatant.weapons.filter(w => !w.isRanged).map(w => w.reachFt));
     const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
-    if (distFt > maxSkillDistFt) {
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: kind.charAt(0).toUpperCase() + kind.slice(1),
-        detail: `${target.name} is too far away (${distFt} ft vs ${maxSkillDistFt} ft max).`,
-      });
+    const blocked = checkLineAndCover(activeCombatant.x, activeCombatant.y, target.x, target.y, tileMap).blocked;
+    const error = eligibility.error ?? (!isAttackManeuver && distFt > maxSkillDistFt ? 'Target is out of range.' : undefined) ??
+      (blocked ? 'A solid obstacle blocks the target.' : undefined);
+    if (error) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: kind.charAt(0).toUpperCase() + kind.slice(1), detail: error });
+      return;
+    }
+    if (kind === 'demoralize' && target.immunities?.some(i => ['mental', 'fear', 'emotion', 'frightened'].includes(i.trim().toLowerCase()))) {
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Demoralize', detail: 'This target is immune to Demoralize.' });
       return;
     }
 
-    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
     const mapPenalty = isAttackManeuver
-      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget)
+      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? ['agile'], isFlurryTarget)
       : 0;
     const maneuverSkill: SkillKey =
       kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
-    const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
+    const aidRes: { value: number; aiderName?: string } = useAssuranceFor(activeCombatant, maneuverSkill) ? { value: 0 } : resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
-    const noSharedLanguage =
-      kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
-      !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
+    const noSharedLanguage = kind === 'demoralize' && demoralizeLanguagePenalty(activeCombatant, target) < 0;
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
@@ -3905,7 +3915,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
 
     const skillMap = {
-      demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation') - (noSharedLanguage ? 4 : 0), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
+      demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation'), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
       trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
       shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
@@ -3913,11 +3923,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
-    const effectiveMod = skillMap.baseMod + mapPenalty + aidCircBonus + disarmBonus;
-    const nat = rollD20();
-    const total = nat + effectiveMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
-    const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
+    const effectiveMod = skillMap.baseMod + mapPenalty + netCircumstance(aidCircBonus, disarmBonus, noSharedLanguage ? -4 : 0);
+    const check = checkSkill(activeCombatant, maneuverSkill, effectiveMod, skillMap.dc);
+    const { total, degree: deg } = check;
+    const statDeducedNote = check.natural === null ? '' : recordEnemySaveOrPercDeduction(target, skillMap.stat, check.natural, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 880);
@@ -3936,6 +3945,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     let extraNote = '';
     let appliedLabel = '';
+    if (kind === 'grapple') {
+      setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, conditions: clearOwnGrapple(c.conditions, activeCombatant.id) } : c));
+    }
     if (succeeded) {
       if (kind === 'demoralize') {
         const val = deg === 'criticalSuccess' ? 2 : 1;
@@ -4039,7 +4051,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 withoutOld,
                 deg === 'criticalSuccess'
                   ? { name: 'Disarmed', value: 2 }
-                  : { name: 'Disarmed', value: 1, durationRounds: 1, expiresOnId: target.id, expiresAt: 'start' }
+                  : { name: 'Disarmed', value: 1 }
               ),
             };
           })
@@ -4047,7 +4059,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         extraNote =
           deg === 'criticalSuccess'
             ? ' The weapon falls to the ground (it must be picked up with an Interact before it can Strike again).'
-            : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
+            : ' Weakened grip: -2 circumstance to attacks with that weapon until regripped (and +2 to further Disarms).'
       } else if (kind === 'feint') {
         appliedLabel = 'OFF-GUARD';
         // Success: off-guard against your next melee attack this turn. Crit: against your melee attacks until the end of your next turn.
@@ -4145,7 +4157,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actionName: skillMap.label,
       headline: succeeded ? `${skillMap.label} Succeeded on ${target.name}` : `${skillMap.label} ${deg === 'criticalFailure' ? 'Critically Failed!' : 'Failed'}`,
       highlightValue: appliedLabel || `Roll ${total}`,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
+      detail: `${skillCheckText(check)}${check.assured ? '' : modDetail} → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
       tone: succeeded ? 'debuff' : 'miss',
       degree: deg,
     });
@@ -4153,7 +4165,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actorName: activeCombatant.name,
       side: 'pc',
       action: skillMap.label,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
+      detail: `${skillCheckText(check)}${check.assured ? '' : modDetail} → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
       degree: deg,
     });
   };
@@ -5661,7 +5673,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly';
+    mode: 'stride' | 'step' | 'sneak' | 'tumble' | 'climb' | 'fly';
     label: string;
     shortDesc: string;
     rules: string;
@@ -5677,6 +5689,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       label: 'Step',
       shortDesc: '5 ft Safe',
       rules: 'Carefully move 5 feet into an open square without triggering reactions such as Reactive Strike. Cannot Step into difficult terrain.',
+    },
+    {
+      mode: 'sneak',
+      label: 'Sneak',
+      shortDesc: 'Half Speed',
+      rules: 'Move up to half Speed and attempt a secret Stealth check against foes you were already hidden from. End in cover or concealment to remain unseen.',
     },
     {
       mode: 'tumble',
@@ -5715,7 +5733,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     seek: {
       title: 'Seek (1◆)',
       subtitle: 'Secret Perception Check',
-      body: 'Scan the area for Hidden or Undetected foes, hazards, or concealed details.',
+      body: 'Scan within 15 feet for hidden or undetected foes. Success improves your own detection; critical success reveals them to you.',
     },
     demoralize: {
       title: 'Demoralize (1◆)',
@@ -5735,12 +5753,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     grapple: {
       title: 'Grapple (1◆)',
       subtitle: 'Athletics vs Target Fortitude DC (Attack · MAP)',
-      body: 'Success: Target is Grabbed (Off-Guard & Immobilized). Crit Success: Restrained. Crit Failure: You become Off-Guard!',
+      body: 'Success: Grabbed. Crit Success: Restrained. Failure releases your existing hold; on Crit Failure the target can counter-grab or knock you prone (the app chooses counter-grab).',
     },
     disarm: {
       title: 'Disarm (1◆)',
       subtitle: 'Athletics vs Target Reflex DC (Attack · MAP)',
-      body: 'Remastered Disarm: Success inflicts Disarmed (-2 circ to weapon attacks until 1◆ Interact regrip, and +2 to further Disarms). Crit Success: Disarmed & Off-Guard. Crit Failure: You become Off-Guard!',
+      body: 'Remastered Disarm: Success inflicts Disarmed (-2 circ to weapon attacks until 1◆ Interact regrip, and +2 to further Disarms). Crit Success: the weapon is dropped and must be recovered. Crit Failure: You become Off-Guard!',
     },
     feint: {
       title: 'Feint (1◆)',
@@ -6703,6 +6721,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
                   {/* Scrollable Action Area (Inner scroll only — outer page NEVER scrolls!) */}
                   <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+                    {activeCombatant && ['move', 'feats', 'tactics'].includes(actionTab) && assuranceSkills(activeCombatant).length > 0 && (
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#B4BAC6]">
+                        <span>Assurance</span>
+                        <select className="bg-[#11141B] border border-white/15 rounded px-2 py-1.5" value={assuranceChoice[activeCombatant.id] ?? ''} onChange={e => setAssuranceChoice(prev => ({ ...prev, [activeCombatant.id]: (e.target.value || undefined) as SkillKey | undefined }))}>
+                          <option value="">Roll normally</option>
+                          {assuranceSkills(activeCombatant).map(skill => <option key={skill} value={skill}>{skill} · {assuranceTotal(activeCombatant, skill)}</option>)}
+                        </select>
+                      </label>
+                    )}
                     {showAdjudicate ? (
                       <div className="space-y-2 text-xs">
                         <div className="flex items-center justify-between">
