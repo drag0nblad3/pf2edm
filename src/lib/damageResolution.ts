@@ -5,7 +5,9 @@ interface Defense { type:string; value?:number; exceptions?:unknown[]; doubleVs?
 type DefenseTarget = Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'rawRules'|'hasPrecisionImmunity'|'ignoreImportedResistances'>;
 const physical = new Set(['slashing','piercing','bludgeoning']);
 const types = new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped','positive','negative','good','evil','lawful','chaotic']);
-const norm=(x:string)=>x.toLowerCase().trim().replace(/ /g,'-');
+const norm=(x:string)=>x.toLowerCase().trim().replace(/\s+/g,'-');
+// These exceptions are recognized attack tags, not opaque Foundry predicates.
+const knownSourceTags=new Set(['silver','cold-iron','adamantine','orichalcum','ghost-touch','holy','unholy','area-damage','splash-damage']);
 const broad=(t:string)=>['all','all-damage','physical','energy'].includes(t);
 const matches=(t:string,k:string)=>t===k||t==='all'||t==='all-damage'||(t==='physical'&&physical.has(k))||(t==='energy'&&['acid','cold','electricity','fire','force','sonic','vitality','void','positive','negative'].includes(k));
 
@@ -25,6 +27,15 @@ function defenseList(target:DefenseTarget, kind:'weaknesses'|'resistances'|'immu
  }
  return [...map.values()];
 }
+export function strikeDamageTraits(weapon:Pick<import('../types/pf2e').WeaponAttack,'traits'|'propertyRunes'>):string[]{
+ const tags=new Set(weapon.traits.map(norm));
+ if(weapon.propertyRunes.length)tags.add('magical');
+ if(weapon.propertyRunes.some(r=>/^(?:greater-)?ghost-touch$/.test(norm(r.name))))tags.add('ghost-touch');
+ return [...tags];
+}
+export function spellDamageTraits(traits:string[],area:boolean):string[]{
+ return [...new Set([...traits,'magical',...(area?['area-damage']:[])])];
+}
 export function immuneToCriticalDamage(target:DefenseTarget):boolean {
  return defenseList(target,'immunities').some(d=>norm(d.type)==='critical-hits'&&!d.exceptions?.length);
 }
@@ -37,10 +48,13 @@ function predicate(p:unknown, type:string, tags:Set<string>):boolean|undefined {
  if(types.has(k)||broad(k))return matches(k,type);
  if(k.startsWith('damage:type:'))return matches(k.slice(12),type);
  if(tags.has(k))return true;
+ if(k==='non-magical'&&tags.has('magical'))return false;
+ if(k==='magical'&&tags.has('non-magical'))return false;
+ if(knownSourceTags.has(k))return false;
  return undefined;
 }
 export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:string[]=[]){
- const tags=new Set(traits.map(norm)), amounts=new Map<string,number>();
+ const tags=new Set(traits.map(norm)), amounts=new Map<string,number>(), precisionAmounts=new Map<string,number>();
  const immunities:string[]=[], weaknesses:{type:string;value:number}[]=[], resistances:{type:string;value:number}[]=[], manual:string[]=[];
  const defs={immunities:defenseList(target,'immunities'),weaknesses:defenseList(target,'weaknesses'),resistances:defenseList(target,'resistances')};
  const precisionImmune=target.hasPrecisionImmunity||defs.immunities.some(d=>norm(d.type)==='precision'&&!d.exceptions?.length);
@@ -48,7 +62,10 @@ export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:s
   const k=norm(p.type),precision=Math.max(0,Math.min(p.amount,p.precision??0));
   const amount=Math.max(0,p.amount-(precisionImmune?precision:0));
   if(precisionImmune&&precision>0&&!immunities.includes('precision'))immunities.push('precision');
-  if(amount>0)amounts.set(k,(amounts.get(k)??0)+amount);
+  if(amount>0){
+   amounts.set(k,(amounts.get(k)??0)+amount);
+   if(!precisionImmune&&precision>0)precisionAmounts.set(k,(precisionAmounts.get(k)??0)+precision);
+  }
  }
  function applicable(d:Defense,k:string):boolean{
   const t=norm(d.type);
@@ -60,7 +77,7 @@ export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:s
  }
  for(const [k] of amounts){
   const hit=defs.immunities.find(d=>applicable(d,k));
-  if(hit){amounts.delete(k);if(!immunities.includes(hit.type))immunities.push(hit.type);}
+  if(hit){amounts.delete(k);precisionAmounts.delete(k);if(!immunities.includes(hit.type))immunities.push(hit.type);}
  }
  // Player Core Spring 2026 errata: each weakness once per effect; independent
  // damage-type/material weaknesses stack. Apply known material/trait weakness to the first applicable part.
@@ -71,15 +88,19 @@ export function resolveDamage(target:DefenseTarget, parts:DamagePart[], traits:s
   if(k!==undefined){amounts.set(k,amounts.get(k)!+d.value!);weaknesses.push({type:d.type,value:d.value!});}
  }
  // Choose the maximum total reduction with each resistance and each damage type
- // used at most once. Usually only a handful of types and resistances are present.
+ // used at most once. Precision resistance is capped by the precision subtotal
+ // within its parent damage type, not the whole Strike.
  const keys=[...amounts.keys()];
  const candidates=defs.resistances.filter(d=>Number.isFinite(d.value)&&d.value!>0);
  const options=candidates.map(d=>keys.flatMap((k,i)=>{
-  if(!applicable(d,k))return [];
+  const precision=norm(d.type)==='precision';
+  const eligible=precision?(precisionAmounts.get(k)??0):amounts.get(k)!;
+  if(eligible<=0||(!precision&&!applicable(d,k)))return [];
+  if(precision&&d.exceptions?.length){manual.push(d.type+' (exception)');return [];}
   const doubles=(d.doubleVs??[]).map(p=>predicate(p,k,tags));
   if(doubles.includes(undefined))manual.push(d.type+' (double resistance)');
   const value=d.value!*(doubles.includes(true)?2:1);
-  return [{i,value,cut:Math.min(value,amounts.get(k)!)}];
+  return [{i,value,cut:Math.min(value,eligible)}];
  }));
  type Choice={d:Defense;i:number;value:number;cut:number};
  const memo=new Map<string,{total:number;choices:Choice[]}>();

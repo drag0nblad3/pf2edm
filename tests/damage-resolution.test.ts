@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {resolveDamage,immuneToCriticalDamage,rollImportedDamage} from '../src/lib/damageResolution';
+import {resolveDamage,immuneToCriticalDamage,rollImportedDamage,strikeDamageTraits,spellDamageTraits} from '../src/lib/damageResolution';
 const parts=[{type:'slashing',amount:10},{type:'fire',amount:4},{type:'fire',amount:3}];
 assert.equal(resolveDamage({resistances:[{type:'all-damage',value:5}]},parts).total,12);
 assert.equal(resolveDamage({resistances:[{type:'all-damage',value:5},{type:'slashing',value:6}]},parts).total,6);
@@ -10,8 +10,26 @@ assert.equal(resolveDamage({immunities:['precision']},[{type:'slashing',amount:8
 const rawRules={system:{attributes:{resistances:[{type:'physical',value:5,exceptions:['silver']}],immunities:[{type:'critical-hits'}]}}};
 assert.equal(immuneToCriticalDamage({rawRules}),true);
 assert.equal(resolveDamage({rawRules},parts,['silver']).total,17);
-assert.equal(resolveDamage({rawRules},parts).manual.length,1);
+assert.equal(resolveDamage({rawRules},parts).manual.length,0);
+assert.equal(resolveDamage({rawRules},parts).total,12);
 assert.equal(resolveDamage({rawRules,ignoreImportedResistances:true},parts).total,17);
 assert.equal(rollImportedDamage('2d6+1d4+2',()=>3),11);
 assert.equal(rollImportedDamage('2d6+@mod',()=>3),null);
 console.log('Typed damage and 2026 errata regression tests passed');
+
+const precisionHit=[{type:'piercing',amount:10,precision:2}];
+assert.equal(resolveDamage({resistances:[{type:'precision',value:3}]},precisionHit).total,8);
+assert.equal(resolveDamage({resistances:[{type:'precision',value:3}]},[{type:'piercing',amount:10}]).total,10);
+assert.equal(resolveDamage({resistances:[{type:'precision',value:3},{type:'piercing',value:5}]},precisionHit).total,5);
+assert.equal(resolveDamage({immunities:['precision'],resistances:[{type:'precision',value:3}]},precisionHit).total,8);
+const ghost={rawRules:{system:{attributes:{resistances:[{type:'all-damage',value:5,exceptions:['force','ghost-touch','spirit'],doubleVs:['non-magical']}]}}}};
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],['non-magical']).total,2);
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],['magical']).total,7);
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],[]).total,7);
+assert.ok(resolveDamage(ghost,[{type:'slashing',amount:12}],[]).manual.includes('all-damage (double resistance)'));
+assert.equal(resolveDamage(ghost,[{type:'force',amount:12}],['magical']).total,12);
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],strikeDamageTraits({traits:[],propertyRunes:[{name:'Ghost Touch'}]})).total,12);
+assert.equal(resolveDamage({weaknesses:[{type:'area-damage',value:5}]},[{type:'fire',amount:4}],spellDamageTraits([],true)).total,9);
+assert.equal(resolveDamage({weaknesses:[{type:'area-damage',value:5}]},[{type:'fire',amount:4}],spellDamageTraits([],false)).total,4);
+const opaque={rawRules:{system:{attributes:{resistances:[{type:'physical',value:5,exceptions:[{unknown:true}]}]}}}};
+assert.equal(resolveDamage(opaque,parts).manual.length,1);

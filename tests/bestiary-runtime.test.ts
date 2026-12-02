@@ -66,3 +66,36 @@ for(const [name,strike,effect] of [['Giant Frog','Tongue','tongue-grab'],['Hunti
  assert.ok(!e.weapons.some(w=>w.name===strike),name);
  assert.ok(e.manualReview?.some(n=>n.startsWith('Manual Strike — '+strike)&&n.includes(effect)),name);
 }
+
+import {resolveDamage,spellDamageTraits} from '../src/lib/damageResolution';
+// Named published records exercise the runtime path, not just synthetic defenses.
+for(const name of ['Voidworm','Akizendri']){
+ const target=published(name);
+ assert.equal(resolveDamage(target,[{type:'piercing',amount:12,precision:4}]).total,9,name);
+}
+for(const [name,material,amount] of [['Ort','silver',3],['Cythnigot','cold-iron',3],['Barghest','cold-iron',5],['Gargoyle','adamantine',5]] as const){
+ const target=published(name);
+ assert.equal(resolveDamage(target,[{type:'slashing',amount:12}],[]).total,12-amount,name);
+ assert.equal(resolveDamage(target,[{type:'slashing',amount:12}],[material]).total,12,name);
+}
+const crab=published('Giant Crab');
+assert.equal(resolveDamage(crab,[{type:'piercing',amount:10}]).total,7);
+assert.equal(resolveDamage(crab,[{type:'bludgeoning',amount:10}]).total,10);
+const spider=published('Spider Swarm');
+assert.equal(resolveDamage(spider,[{type:'fire',amount:8}],spellDamageTraits([],true)).total,13);
+assert.equal(resolveDamage(spider,[{type:'fire',amount:8}],spellDamageTraits([],false)).total,8);
+const ghost=published('Ghost Commoner');
+assert.equal(resolveDamage(ghost,[{type:'force',amount:12}],spellDamageTraits([],false)).total,12);
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],['magical']).total,7);
+assert.equal(resolveDamage(ghost,[{type:'slashing',amount:12}],['non-magical']).total,2);
+// Every low-level creature with a published area weakness must receive it for a
+// damaging area effect (assuming the test damage type is not itself immune).
+for(const c of searchCreatures({maxLevel:4})){
+ const weakness=c.weaknesses.find(w=>w.type==='area-damage');
+ if(!weakness)continue;
+ const target=instantiateCreature({compendiumId:c.id,id:'area-'+c.id,spawnX:0,spawnY:0});
+ const base=resolveDamage(target,[{type:'force',amount:20}],spellDamageTraits([],false));
+ const area=resolveDamage(target,[{type:'force',amount:20}],spellDamageTraits([],true));
+ assert.ok(area.weaknesses.some(w=>w.type==='area-damage'&&w.value===weakness.value),c.name);
+ assert.ok(area.total>=base.total,c.name);
+}
