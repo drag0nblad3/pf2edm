@@ -51,6 +51,7 @@ import {
   formatClock,
   formatDuration,
   logTreatWounds,
+  hasContinualRecovery,
   newRestClock,
   nightlyRestHp,
   takeDailyRest,
@@ -921,6 +922,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
     const mod = medic.skills?.medicine?.modifier ?? 0;
     // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
+    const continualRecovery = hasContinualRecovery(medic);
     const tier = chooseMedicineTier(mod, rank);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
@@ -940,9 +942,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     playSfx(heal > 0 ? 'heal' : 'miss');
     const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
       deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
-    }. ${patient.name} can't be treated again for 1 hour.`;
-    // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
-    setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line));
+    }. ${continualRecovery ? 'Continual Recovery: treatment immunity has expired.' : `${patient.name} can't be treated again for 50 minutes.`}`;
+    // Treatment time overlaps immunity; Continual Recovery shortens the interval to 10 minutes.
+    setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line, continualRecovery));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
