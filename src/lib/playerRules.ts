@@ -1,4 +1,4 @@
-import type {Combatant, ConditionInstance, WeaponAttack, SpellEntry} from '../types/pf2e';
+import type {Combatant, ConditionInstance, WeaponAttack} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
  const s=option.spell;
@@ -20,8 +20,14 @@ export function consumeGuidance(conditions:ConditionInstance[]):ConditionInstanc
  if(!conditions.some(c=>c.name==='Guidance Armed')||!conditions.some(c=>c.name==='Guidance'))return conditions;
  return conditions.filter(c=>c.name!=='Guidance'&&c.name!=='Guidance Armed');
 }
-export function currentPublishedSpell(spell:SpellEntry,fresh:SpellEntry):SpellEntry{
- // Preserve explicit custom overrides. Published entries from previous saves receive new rule fixes.
- if(spell.ruleStatus==='custom')return spell;
- return {...spell,...fresh,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
+export function weaponPotency(w:WeaponAttack):number {
+ return w.potency??Number(w.name.match(/^\+(\d+)\b/)?.[1]??0);
+}
+export function runicWeaponEligible(w:WeaponAttack):boolean{
+ return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&!/^(fist|unarmed attack)$/i.test(w.name);
+}
+export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
+ if(!runicWeaponEligible(w))return w;
+ const potency=rank>=9?3:rank>=6?2:1, dice=potency+1, existing=weaponPotency(w);
+ return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
 }

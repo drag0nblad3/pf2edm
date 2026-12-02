@@ -314,7 +314,7 @@ export function resolveSpellEntry(
     return {
       id,
       name: rawName,
-      rank: isFocus ? effRank : rank,
+      rank: isFocus&&rank!==0 ? effRank : rank,
       actions: cached.actions ?? 2,
       tradition: isFocus ? 'focus' : isInnate ? 'innate' : tradition,
       isFocus,
@@ -341,7 +341,7 @@ export function resolveSpellEntry(
     name: rawName,
     traits: compendiumHit?.t,
     sourceBook: compendiumHit?.src,
-    rank: isFocus ? effRank : rank,
+    rank: isFocus&&rank!==0 ? effRank : rank,
     tradition: isFocus ? ('focus' as const) : isInnate ? ('innate' as const) : tradition,
     isFocus,
     isCantrip: rank === 0,
@@ -430,7 +430,7 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
   }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
-    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, manualOnly: true, ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Turns the target weapon into a +1 striking weapon. Adjudicate weapon changes manually.' };
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Temporarily improves a chosen weapon to +1 striking (or better when heightened).' };
   }
   if (norm === 'fear') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 30, saveType: 'will', conditionApplied: { name: 'Frightened', value: 2, onSuccess: true }, description: 'Will save: Success Frightened 1, Failure Frightened 2, Crit Fail Frightened 3.' };
