@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import {ancestryActionReady,spendAncestryAction,fruitHealingDice,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontPrerequisite,energizedFontReady} from '../src/lib/ancestryActions';
+import {ancestryActionReady,spendAncestryAction,fruitHealingDice,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits,energizedFontPrerequisite,energizedFontReady,ancestryStepReaction,ancestryStepDestination} from '../src/lib/ancestryActions';
 assert.equal(ancestryActionReady('Jinxed Halfling',undefined,'Jinx'),true);
 assert.equal(ancestryActionReady('Gutsy Halfling',undefined,'Jinx'),false);
 assert.equal(ancestryActionReady('Jinxed Halfling',spendAncestryAction(undefined,'Jinx'),'Jinx'),false);
@@ -36,3 +36,23 @@ assert.equal(energizedFontPrerequisite({...font,spellcasters:font.spellcasters!.
 assert.equal(energizedFontPrerequisite({...font,spellcasters:font.spellcasters!.map(sc=>({...sc,spells:[]}))}),false);
 assert.equal(energizedFontPrerequisite({...font,focusSpells:[]}),false);
 assert.equal(ancestryActionReady('Fey-Touched Gnome',undefined,'Energized Font'),false);
+
+const stepper={id:'halfling',side:'pc',reactionAvailable:true,conditions:[],feats:[{name:'Step Lively'}]} as unknown as Combatant;
+const largeFoe={id:'foe',side:'enemy',size:'Large',conditions:[]} as Combatant;
+assert.equal(ancestryStepReaction(stepper,largeFoe,5),'Step Lively');
+assert.equal(ancestryStepReaction(stepper,{...largeFoe,size:'Huge'},5),'Step Lively');
+assert.equal(ancestryStepReaction(stepper,{...largeFoe,size:'Medium'},5),undefined);
+assert.equal(ancestryStepReaction(stepper,{...largeFoe,size:undefined},5),undefined);
+assert.equal(ancestryStepReaction(stepper,largeFoe,10),undefined);
+assert.equal(ancestryStepReaction(stepper,largeFoe,0),undefined);
+assert.equal(ancestryStepReaction(stepper,{...largeFoe,side:'pc'},5),undefined);
+assert.equal(ancestryStepReaction({...stepper,reactionAvailable:false},largeFoe,5),undefined);
+assert.equal(ancestryStepReaction({...stepper,conditions:[{name:'Immobilized'}]},largeFoe,5),undefined);
+assert.equal(ancestryStepReaction(stepper,{...largeFoe,defeated:true},5),undefined);
+assert.equal(ancestryStepDestination('Step Lively',5),true);
+assert.equal(ancestryStepDestination('Step Lively',10),false);
+assert.equal(ancestryStepDestination('Step Lively',0),false);
+const scuttler={...stepper,feats:[{name:'Goblin Scuttle'}]} as Combatant;
+assert.equal(ancestryStepReaction(scuttler,{...largeFoe,side:'pc'},5),'Goblin Scuttle');
+assert.equal(ancestryStepReaction(scuttler,largeFoe,5),undefined);
+assert.equal(ancestryStepDestination('Goblin Scuttle',10),true);
