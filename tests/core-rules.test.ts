@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { calculateFallingDamage, evaluateDegreeOfSuccess, computeMAP } from '../src/lib/pf2eRules';
-import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType, resolveDyingRecovery } from '../src/lib/combatEngine';
+import { crossesOppositeSquareSides, getEffectiveAC, getAreaCoverBonus, isFlankedBy, addOrUpdateCondition, reduceConditionValue, getConditionValue, tickConditionDurations, regainTurnActions, canReact, removePersistentDamageType, restoreTurnEconomy, criticalDamageMultiplier, isPhysicalDamageType, resolveDyingRecovery, computeReachableCells, canUseMovementMode } from '../src/lib/combatEngine';
 import { newRestClock, takeShortRest, logTreatWounds, treatWoundsCooldown, advanceMinutes, takeDailyRest } from '../src/lib/restTracking';
 import type { Combatant } from '../src/types/pf2e';
 
@@ -88,3 +88,22 @@ const doomed = {...dying, conditions:[{name:'Dying',value:2},{name:'Doomed',valu
 assert.equal(resolveDyingRecovery(doomed,'failure').defeated,true);
 
 assert.equal(getConditionValue({...a,conditions:[{name:'Aided',value:-1}]},'Aided'),-1);
+
+// Movement requirements and route continuity.
+const mover = {...a,x:0,y:0,speedFt:25};
+const arena = {gridWidth:6,gridHeight:6} as import('../src/types/pf2e').CombatEncounterData;
+const proneMover = {...mover,conditions:[{name:'Prone'}]} as Combatant;
+assert.equal(canUseMovementMode(proneMover,'stride'),false);
+assert.equal(canUseMovementMode(proneMover,'crawl'),true);
+assert.equal(canUseMovementMode(mover,'fly'),false);
+assert.equal(canUseMovementMode({...mover,speedFt:5},'step'),false);
+assert.equal(computeReachableCells(proneMover,arena,new Map(),[proneMover],'crawl').get('1,0')?.cost,5);
+assert.equal(computeReachableCells(mover,arena,new Map(),[mover],'stride').get('2,2')?.cost,15);
+const wall = {x:1,y:0,terrain:'wall'} as import('../src/types/pf2e').GridTile;
+assert.equal(computeReachableCells(mover,arena,new Map([['1,0',wall]]),[mover],'step').has('1,1'),false);
+const foe1 = {...t,id:'e1',x:1,y:0}, foe2 = {...t,id:'e2',x:2,y:0};
+const corridor = {...arena,gridHeight:1};
+assert.equal(computeReachableCells(mover,corridor,new Map(),[mover,foe1,foe2],'tumble').has('3,0'),false);
+assert.equal(computeReachableCells(mover,corridor,new Map(),[mover,foe1],'tumble').get('2,0')?.passedEnemyId,'e1');
+const cliff = new Map([['0,0',{x:0,y:0,elevationFt:10,terrain:'normal'} as unknown as import('../src/types/pf2e').GridTile]]);
+assert.equal(computeReachableCells(mover,corridor,cliff,[mover],'stride').get('2,0')?.dropFt,10);

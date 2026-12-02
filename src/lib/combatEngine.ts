@@ -748,137 +748,89 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+export type MovementMode = 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl';
+export interface ReachableCell { cost: number; passedEnemyId?: string; dropFt?: number; path?: Array<{ x: number; y: number }>; }
+
+export function canUseMovementMode(actor: Combatant, mode: MovementMode): boolean {
+  if (cannotAct(actor) || ['Immobilized', 'Grabbed', 'Restrained'].some((name) => hasCondition(actor, name as ConditionName))) return false;
+  if (hasCondition(actor, 'Prone') !== (mode === 'crawl')) return false;
+  const speed = Math.max(5, actor.speedFt - (hasCondition(actor, 'Encumbered') ? 10 : 0));
+  if ((mode === 'step' || mode === 'crawl') && speed < 10) return false;
+  if (mode === 'fly' && !hasCondition(actor, 'Flying')) return false;
+  return true;
+}
+
 export function computeReachableCells(
   actor: Combatant,
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
+  mode: MovementMode = 'stride',
   customSpeedFt?: number
-): Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }> {
-  // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
-  if (
-    hasCondition(actor, 'Immobilized') ||
-    hasCondition(actor, 'Grabbed') ||
-    hasCondition(actor, 'Restrained') ||
-    cannotAct(actor)
-  ) {
-    return new Map();
-  }
-
-  const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
-  // Encumbered: -10 ft Speed (minimum 5 ft).
+): Map<string, ReachableCell> {
+  if (!canUseMovementMode(actor, mode)) return new Map();
+  const isFlying = mode === 'fly';
   const speed = Math.max(5, (customSpeedFt ?? actor.speedFt) - (hasCondition(actor, 'Encumbered') ? 10 : 0));
-  // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
-  const maxCost =
-    mode === 'step'
-      ? 5
-      : mode === 'climb'
-      ? Math.max(5, Math.floor(actor.speedFt / 2 / 5) * 5)
-      : speed;
-
+  const maxCost = mode === 'step' || mode === 'crawl' ? 5
+    : mode === 'climb' ? Math.max(5, Math.floor(speed / 2 / 5) * 5) : speed;
   const occupiedByEnemy = new Map<string, string>();
   const occupiedByAlly = new Set<string>();
-
   for (const c of allCombatants) {
     if (c.id === actor.id || c.defeated) continue;
     const k = tileKey(c.x, c.y);
-    if (c.side !== actor.side) {
-      occupiedByEnemy.set(k, c.id);
-    } else {
-      occupiedByAlly.add(k);
-    }
+    if (c.side !== actor.side) occupiedByEnemy.set(k, c.id);
+    else occupiedByAlly.add(k);
   }
-
-  const bestCost = new Map<string, number>();
-  const passedEnemy = new Map<string, string | undefined>();
-  const maxDropMap = new Map<string, number>();
+  // Diagonal parity and enemy already traversed both affect legal future movement.
+  type Node = { x: number; y: number; cost: number; parity: number; enemyPassed?: string; dropFt: number; path: Array<{x:number;y:number}> };
+  const key = (n: Node) => `${n.x},${n.y}:${n.parity}:${n.enemyPassed ?? ''}`;
+  const initial: Node = { x: actor.x, y: actor.y, cost: 0, parity: 0, dropFt: 0, path: [] };
+  const best = new Map<string, number>([[key(initial), 0]]);
+  const queue: Node[] = [initial];
+  const result = new Map<string, ReachableCell>();
   const startKey = tileKey(actor.x, actor.y);
-  bestCost.set(startKey, 0);
-
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: 0 },
-  ];
-
-  const dirs = [
-    [1, 0], [-1, 0], [0, 1], [0, -1],
-    [1, 1], [1, -1], [-1, 1], [-1, -1],
-  ];
-
-  while (queue.length > 0) {
-    queue.sort((a, b) => a.cost - b.cost);
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  while (queue.length) {
+    queue.sort((a,b) => a.cost - b.cost || a.dropFt - b.dropFt);
     const curr = queue.shift()!;
-    const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
-
-    for (const [dx, dy] of dirs) {
-      const nx = curr.x + dx;
-      const ny = curr.y + dy;
-      if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) continue;
-      if (isWall(nx, ny, tileMap)) continue;
-
-      const nk = tileKey(nx, ny);
-      const enemyIdAtNext = occupiedByEnemy.get(nk);
-      if (enemyIdAtNext && mode !== 'tumble') continue;
-
-      const tile = tileMap.get(nk);
-      const nextElev = tile?.elevationFt ?? 0;
-      const deltaZ = nextElev - currElev;
-
-      // Elevation check (2.5-ft granular rules!)
-      if (!isFlying && mode !== 'climb') {
-        if (deltaZ > 5) continue; // > 5 ft requires Climb or Fly!
-      }
-      if (mode === 'step' && deltaZ > 0) continue; // Cannot Step up an elevation ledge!
-
-      const isDiag = dx !== 0 && dy !== 0;
-      const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
-      let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
-
-      if (!isFlying) {
-        if (tile?.terrain === 'greater_difficult') {
-          if (mode === 'step') continue;
-          moveCost += 10;
-        } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
-          if (mode === 'step') continue;
-          moveCost += 5;
-        } else if (enemyIdAtNext && mode === 'tumble') {
-          // Tumble Through: the enemy's space is difficult terrain.
-          moveCost += 5;
-        }
-
-        // Granular 2.5-ft elevation movement costs!
-        if (deltaZ > 2.5 && deltaZ <= 5) {
-          moveCost += 10; // +5 ft step-up = Greater Difficult Terrain
-        } else if (deltaZ > 0 && deltaZ <= 2.5) {
-          moveCost += 5; // +2.5 ft step-up = Difficult Terrain
-        }
-      }
-
-      const nextCost = curr.cost + moveCost;
-      if (nextCost > maxCost) continue;
-
-      const prevBest = bestCost.get(nk);
-      if (prevBest === undefined || nextCost < prevBest) {
-        bestCost.set(nk, nextCost);
-        const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
-        passedEnemy.set(nk, carryEnemy);
-        if (deltaZ <= -5 && !isFlying) {
-          maxDropMap.set(nk, Math.abs(deltaZ));
-        }
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy });
+    if (curr.cost !== best.get(key(curr))) continue;
+    const currKey = tileKey(curr.x,curr.y);
+    if (currKey !== startKey && !occupiedByEnemy.has(currKey) && !occupiedByAlly.has(currKey)) {
+      const prior = result.get(currKey);
+      if (!prior || curr.cost < prior.cost || (curr.cost === prior.cost && curr.dropFt < (prior.dropFt ?? 0))) {
+        result.set(currKey, { cost: curr.cost, passedEnemyId: curr.enemyPassed, dropFt: curr.dropFt || undefined, path: curr.path });
       }
     }
-  }
-
-  // Cannot END movement on an occupied square or starting square
-  const result = new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
-  for (const [k, cost] of bestCost.entries()) {
-    if (k === startKey) continue;
-    if (occupiedByAlly.has(k) || occupiedByEnemy.has(k)) continue;
-    const ep = passedEnemy.get(k);
-    if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
-    result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k) });
+    const currElev = getTileElevationFt(curr.x,curr.y,tileMap);
+    for (const [dx,dy] of dirs) {
+      const nx = curr.x+dx, ny = curr.y+dy;
+      if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight || isWall(nx,ny,tileMap)) continue;
+      const diagonal = dx !== 0 && dy !== 0;
+      if (diagonal && (isWall(curr.x+dx,curr.y,tileMap) || isWall(curr.x,curr.y+dy,tileMap))) continue;
+      const nk = tileKey(nx,ny);
+      const enemy = occupiedByEnemy.get(nk);
+      if (enemy && (mode !== 'tumble' || (curr.enemyPassed && curr.enemyPassed !== enemy))) continue;
+      if ((mode === 'step' || mode === 'crawl') && occupiedByAlly.has(nk)) continue;
+      const tile = tileMap.get(nk);
+      const deltaZ = (tile?.elevationFt ?? 0) - currElev;
+      if (!isFlying && mode !== 'climb' && deltaZ > 5) continue;
+      if ((mode === 'step' || mode === 'crawl') && deltaZ > 0) continue;
+      let cost = diagonal && curr.parity === 1 ? 10 : 5;
+      if (!isFlying) {
+        const terrain = tile?.terrain === 'greater_difficult' || (deltaZ > 2.5 && deltaZ <= 5) ? 10
+          : tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind || enemy || deltaZ > 0 && deltaZ <= 2.5 ? 5 : 0;
+        cost += terrain;
+      }
+      const next: Node = { x:nx, y:ny, cost:curr.cost+cost, parity:diagonal ? 1-curr.parity : curr.parity,
+        enemyPassed:curr.enemyPassed ?? enemy, dropFt:Math.max(curr.dropFt, !isFlying && mode !== 'climb' && deltaZ < -5 ? -deltaZ : 0),
+        path:[...curr.path,{x:nx,y:ny}] };
+      if (next.cost > maxCost) continue;
+      const nextKey = key(next);
+      if ((best.get(nextKey) ?? Infinity) <= next.cost) continue;
+      best.set(nextKey,next.cost);
+      queue.push(next);
+    }
   }
   return result;
 }

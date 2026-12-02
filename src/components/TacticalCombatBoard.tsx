@@ -68,6 +68,7 @@ import {
   tickConditionDurations,
   unseenStateFor,
   computeReachableCells,
+  canUseMovementMode,
   computeSquareLightLevel,
   decideEnemyAction,
   findOpenTileNear,
@@ -440,7 +441,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
 
@@ -2239,6 +2240,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setMoveMode('none');
       return;
     }
+    if (activeActionsRemaining < (moveMode === 'sudden_charge' ? 2 : 1)) return;
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
 
@@ -2248,7 +2250,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
-        const acro = activeCombatant.skills.acrobatics ?? 0;
+        const acro = getEffectiveSkill(activeCombatant, 'acrobatics');
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
         const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
@@ -2262,6 +2264,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             detail: `Acrobatics ${nat + acro} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
             degree: deg,
           });
+          triggerReactiveStrikes(activeCombatant, activeCombatant, 'failed Tumble Through');
           setMoveMode('none');
           return;
         }
@@ -2283,7 +2286,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = activeCombatant.skills.athletics ?? 0;
+      const ath = getEffectiveSkill(activeCombatant, 'athletics');
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
       spendActions(activeCombatant.id, 1);
@@ -2315,6 +2318,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         action:
           moveMode === 'step'
             ? 'Step'
+            : moveMode === 'crawl' ? 'Crawl'
             : moveMode === 'fly'
             ? 'Fly'
             : moveMode === 'sudden_charge'
@@ -2325,9 +2329,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
-    if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
+    let fellProne = false;
+    if (cellInfo.dropFt && cellInfo.dropFt > 5 && moveMode !== 'fly') {
       const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
       if (fallDmg > 0) {
+        fellProne = true;
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
         pushLog({
           actorName: activeCombatant.name,
@@ -2347,7 +2353,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       prev.map((c) => {
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, conditions: removeCondition(c.conditions, 'Taking Cover') };
+          const conditions = removeCondition(c.conditions, 'Taking Cover');
+          return { ...c, x, y, zFt: nextZ, conditions: fellProne ? addOrUpdateCondition(conditions, { name: 'Prone' }) : conditions };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
@@ -2365,7 +2372,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Check Arcane Sigil Hazard
     const destTile = tileMap.get(tileKey(x, y));
-    if (destTile?.terrain === 'hazard') {
+    if (destTile?.terrain === 'hazard' && moveMode !== 'fly') {
       const saveMod = getEffectiveSave(movedActor, 'reflex');
       const nat = rollD20();
       const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
@@ -5041,6 +5048,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if (decision.type === 'stand') {
         spendActions(activeCombatant.id, 1);
+        triggerReactiveStrikes(activeCombatant, activeCombatant, 'Stand');
         setCombatants((prev) =>
           prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Prone') } : c))
         );
@@ -5645,11 +5653,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl';
     label: string;
     shortDesc: string;
     rules: string;
   }> = [
+    {
+      mode: 'crawl',
+      label: 'Crawl',
+      shortDesc: '5 ft prone',
+      rules: 'Requires Prone and land Speed at least 10 feet. Crawl 5 feet and remain prone.',
+    },
     {
       mode: 'stride',
       label: 'Stride',
@@ -6847,7 +6861,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.map((m) => (
+                            {movementActions.filter((m) => m.mode === 'crawl' ? hasCondition(activeCombatant, 'Prone') : m.mode !== 'fly' || hasCondition(activeCombatant, 'Flying')).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
@@ -6858,7 +6872,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'green',
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
-                                disabled={activeActionsRemaining < 1}
+                                disabled={activeActionsRemaining < 1 || !canUseMovementMode(activeCombatant, m.mode)}
                                 onClick={() => setMoveMode(moveMode === m.mode ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
                                   moveMode === m.mode
