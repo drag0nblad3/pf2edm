@@ -221,6 +221,9 @@ export interface ImportedFeat {
   combatActionKey?:
     | 'sudden_charge'
     | 'exacting_strike'
+    | 'snagging_strike'
+    | 'dueling_parry'
+    | 'quick_draw'
     | 'vicious_swing'
     | 'double_slice'
     | 'slam_down'
@@ -462,6 +465,7 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Dueling Parry'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -520,6 +524,8 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   /** Scoped off-guard from Feint (melee only) or Tumble Behind (any Strike). */
   attackScope?: 'melee' | 'any';
+  snaggingStrike?: boolean;
+  distractingFeint?: boolean;
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
