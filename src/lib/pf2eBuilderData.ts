@@ -20,6 +20,9 @@ import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile } from './pf2eClassProgression';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { canonicalFeatName, featKind } from './rulesFilter';
 
 export interface AncestryOption {
   name: string;
@@ -852,7 +855,11 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
     trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
-    selectedFeats: cls.recommendedFeats.slice(0, Math.min(2, level >= 2 ? 2 : 1)),
+    selectedFeats: cls.recommendedFeats.filter(name => {
+      const feat = lookupCompendiumFeat(name);
+      return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
+    }).filter(name => !subclassFeatGrants(cls.name, cls.subclasses[0]).some(g => canonicalFeatName(g) === canonicalFeatName(name)))
+      .slice(0, Math.min(2, classFeatSlots({className:cls.name,subclassName:cls.subclasses[0],ancestryName:anc.name,level,selectedFeats:[]}).filter(s => s.restriction !== 'impulse').length)),
     primaryWeaponId: cls.defaultWeaponId,
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
@@ -888,12 +895,34 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
   // Feats
-  const allFeatNames = Array.from(
-    new Set([...cls.autoFeats, bg.bonusFeat, ...draft.selectedFeats])
-  ).filter(Boolean);
-  const feats: ImportedFeat[] = allFeatNames.map((fn, idx) =>
-    classifyImportedFeat(fn, idx < cls.autoFeats.length ? 'Feature' : 'Class', idx === 0 ? 1 : Math.min(lvl, 2))
-  );
+  const feats: ImportedFeat[] = [];
+  const seen = new Set<string>();
+  const addFeat = (name: string, category: ImportedFeat['category'], level: number, slot?: string) => {
+    if (!name) return;
+    const key = canonicalFeatName(name);
+    if (seen.has(key)) return;
+    seen.add(key);
+    feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
+  };
+  for (const name of cls.autoFeats) {
+    if (cls.name === 'Cleric' && name === 'Shield Block' && !draft.subclassName.toLowerCase().includes('warpriest')) continue;
+    const featureLevel = name === 'Bravery' ? 3 : 1;
+    if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
+  }
+  for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
+  addFeat(bg.bonusFeat, 'Skill', 1);
+  const slotAudit = auditClassFeatSlots(draft);
+  for (const [index,name] of draft.selectedFeats.entries()) {
+    const hit = lookupCompendiumFeat(name);
+    if (!hit) { addFeat(name, 'Class', lvl); continue; }
+    const kind = featKind(hit);
+    // Until the draft records actual per-slot choices, preserve the published
+    // minimum level, never an invented level 1 or 2 for a higher-level feat.
+    if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
+    const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
+    const assigned = slotAudit.assigned.get(index);
+    addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
+  }
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))

@@ -1,0 +1,74 @@
+import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
+import { canonicalFeatName, featKind } from './rulesFilter';
+
+export interface ClassFeatSlot { level: number; label: string; restriction?: 'class' | 'impulse' }
+export interface ClassFeatSelection { className: string; subclassName: string; ancestryName: string; level: number; selectedFeats: string[] }
+const FIRST_LEVEL = new Set(['alchemist','barbarian','champion','commander','exemplar','fighter','guardian','gunslinger','inventor','investigator','kineticist','monk','ranger','rogue','swashbuckler','thaumaturge']);
+/** Fixed grants are not interchangeable with selectable class feat slots. */
+export function subclassFeatGrants(className: string, subclassName: string): string[] {
+  const cls = className.toLowerCase(), sub = subclassName.toLowerCase();
+  if (cls === 'druid') {
+    if (sub.includes('animal order')) return ['Animal Companion'];
+    if (sub.includes('leaf order')) return ['Leshy Familiar'];
+    if (sub.includes('storm order')) return ['Storm Born'];
+    if (sub.includes('untamed order')) return ['Untamed Form'];
+  }
+  if (cls === 'bard') {
+    if (sub.includes('maestro')) return ['Lingering Composition'];
+    if (sub.includes('polymath')) return ['Versatile Performance'];
+    if (sub.includes('enigma')) return ['Bardic Lore'];
+    if (sub.includes('warrior')) return ['Martial Performance'];
+  }
+  if (cls === 'cleric' && sub.includes('cloistered')) return ['Domain Initiate'];
+  return [];
+}
+export function classFeatSlots(d: ClassFeatSelection): ClassFeatSlot[] {
+  const cls = d.className.toLowerCase(), sub = d.subclassName.toLowerCase();
+  const slots: ClassFeatSlot[] = [];
+  if (FIRST_LEVEL.has(cls)) slots.push({level:1,label:'Class Feat 1'});
+  for (let level=2;level<=Math.min(20,d.level);level+=2) slots.push({level,label:'Class Feat '+level});
+  if (cls==='barbarian' && sub.includes('fury')) slots.push({level:1,label:'Fury Instinct',restriction:'class'});
+  if (cls==='wizard' && sub.includes('unified magical theory')) slots.push({level:1,label:'Unified Magical Theory',restriction:'class'});
+  if (d.ancestryName.toLowerCase()==='human' && d.selectedFeats.some(n=>canonicalFeatName(n)==='natural ambition'))
+    slots.push({level:1,label:'Natural Ambition',restriction:'class'});
+  if (cls==='kineticist') {
+    slots.push({level:1,label:'Kinetic Gate 1',restriction:'impulse'},{level:1,label:'Kinetic Gate 2',restriction:'impulse'});
+    for (const level of [5,9,13,17]) if(level<=d.level) slots.push({level,label:'Gate Threshold '+level,restriction:'impulse'});
+  }
+  return slots.sort((a,b)=>a.level-b.level || Number(!a.restriction)-Number(!b.restriction));
+}
+/** Match eligible known selections to slots without counting skill archetype feats,
+ * fixed subclass grants or Free Archetype selections as ordinary class picks.
+ * This is a budget/level audit, not a full historical prerequisite reconstruction.
+ */
+export function auditClassFeatSlots(d: ClassFeatSelection) {
+  const grants = new Set(subclassFeatGrants(d.className,d.subclassName).map(canonicalFeatName));
+  const slots = classFeatSlots(d);
+  const choices = d.selectedFeats.flatMap((name,index)=>{
+    const f=lookupCompendiumFeat(name);
+    if(!f || grants.has(canonicalFeatName(name))) return [];
+    const kind=featKind(f);
+    if(kind!=='class' && !(kind==='archetype' && f.c!=='skill' && !f.t.includes('skill'))) return [];
+    return [{name,index,feat:f,kind}];
+  });
+  const owners: number[] = slots.map(()=>-1);
+  const fits = (choice: typeof choices[number], slot: ClassFeatSlot) => {
+    if(choice.feat.l>slot.level) return false;
+    if(slot.restriction==='class') return choice.kind==='class';
+    if(slot.restriction==='impulse') return choice.kind==='class' && choice.feat.t.includes('impulse');
+    return true;
+  };
+  const place=(i:number,visited:Set<number>):boolean=>{
+    for(let j=0;j<slots.length;j++){
+      if(visited.has(j)||!fits(choices[i],slots[j])) continue;
+      visited.add(j);
+      if(owners[j]===-1||place(owners[j],visited)){owners[j]=i;return true;}
+    }
+    return false;
+  };
+  const unmatched:string[]=[];
+  for(let i=0;i<choices.length;i++) if(!place(i,new Set())) unmatched.push(choices[i].name);
+  const assigned = new Map<number,ClassFeatSlot>();
+  owners.forEach((i,j)=>{if(i!==-1) assigned.set(choices[i].index,slots[j]);});
+  return {slots,assigned,unmatched,used:assigned.size};
+}
