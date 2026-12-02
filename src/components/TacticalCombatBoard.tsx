@@ -924,7 +924,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : lower==='horizon thunder sphere' && actionCost===3 ? 60 : spell.rangeFt > 0
         ? spell.rangeFt
         : 30;
-    const effectiveRangeFt = baseRange + (reachSpellActive ? 30 : 0);
+    const effectiveRangeFt = baseRange + (reachSpellActive && !['aoeLine','aoeCone','emanation'].includes(spell.targetType) ? 30 : 0);
 
     const isTileSpell =
       spell.targetType === 'aoeBurst' ||
@@ -2719,7 +2719,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : lowerSpellName==='horizon thunder sphere' && cost===3 ? 60 : spell.rangeFt > 0
         ? spell.rangeFt
         : 30;
-    const effectiveRange = baseRange + (reachSpellActive ? 30 : 0);
+    const effectiveRange = baseRange + (reachSpellActive && !['aoeLine','aoeCone','emanation'].includes(spell.targetType) ? 30 : 0);
 
     if (!manual && (isForceBarrage(spell) || (spell.maxTargets ?? 1) > 1)) {
       const ids = selectedIds ?? [];
@@ -3462,7 +3462,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       atkMod += chooseGuidance(activeCombatant,`${spell.name} attack`,Math.max(attackStatus,ancestral));
       const nat = sureStrike ? Math.max(rollD20(), rollD20()) : rollD20();
       const total = nat + atkMod;
-      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: !spell.meleeSpellAttack });
+      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: !spell.meleeSpellAttack, circumstanceReduction: spell.attackCircumstanceACReduction });
       let deg = evaluateDegreeOfSuccess(nat, total, ac);
       if (isIncapacitationVs(primaryTarget)) deg = worsenDegree(deg);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, deg, ac);
@@ -3473,9 +3473,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       for (const effect of spell.attackEffects?.[deg] ?? []) setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{...effect,...(lowerSpellName==='tangle vine'?{sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start'?{expiresOnId:activeCombatant.id}:{})})} : c));
       const pushFt=spell.attackPushFt?.[deg] ?? 0;
       if (pushFt) forcedMoveAway(primaryTarget.id,activeCombatant.x,activeCombatant.y,pushFt/5);
-      if (multiplier>0) {
+      const overrides = spell.attackDamageByType?.[deg];
+      if (multiplier>0 || Object.values(overrides ?? {}).some(n=>n>0)) {
         const parts = spell.damageComponents?.length ? spell.damageComponents : spell.damageFormula ? [{formula: spell.damageFormula, type: spell.damageType ?? 'force'}] : [];
-        const components = parts.map(p => ({ type: p.type, amount: Math.floor(rollFormula(p.formula).total * multiplier) }));
+        const components = parts.map(p => ({ type: p.type, amount: Math.floor(rollFormula(p.formula).total * (overrides?.[p.type] ?? multiplier)) }));
         const dmg = components.reduce((sum, p) => sum + p.amount, 0);
         if (dmg > 0) applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name, { components });
         if (spell.persistentDamage && (deg === 'criticalSuccess' || spell.attackPersistentOnHit)) {
@@ -3631,6 +3632,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
+      const pushFt = spell.savePushFt?.[deg] ?? 0;
+      if (pushFt && foe.id !== activeCombatant.id) forcedMoveAway(foe.id, activeCombatant.x, activeCombatant.y, pushFt / 5);
       const moveFt=spell.saveMoveFt?.[deg] ?? 0;
       if (moveFt && foe.id!==activeCombatant.id) {
         const dirs=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
