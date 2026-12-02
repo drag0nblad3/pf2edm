@@ -115,7 +115,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
+import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, spellForActions, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
 import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult, weaponSurgeFor, glimpseFor, ancestralSavePenalty } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
@@ -957,6 +957,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (lower==='soothe' && c.immunities?.some(x=>x.toLowerCase()==='mental')) return false;
       if (!canTargetLifeCantrip(lower, c)) return false;
       if (lower === 'guidance' && hasCondition(c,'Guidance Immunity')) return false;
+      if (lower === 'stabilize' && (!hasCondition(c,'Dying') || healingPhysiology(c)!=='living')) return false;
       if (['runic weapon', 'magic weapon'].includes(lower) && !c.weapons.some(isRunicWeaponTarget)) return false;
       if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
       if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
@@ -2577,7 +2578,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const option: CastOption | null = 'kind' in spellOrOption && 'spell' in spellOrOption ? spellOrOption : null;
     const rank = slotRank ?? option?.defaultRank ?? undefined;
-    const spell: SpellEntry = option
+    let spell: SpellEntry = option
       ? rank !== undefined && rank !== option.spell.rank
         ? heightenSpell(option.spell, rank)
         : option.spell
@@ -2588,6 +2589,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Manual adjudication required', detail: spell.description, tone: 'info' });
       return;
     }
+    spell = spellForActions(spell,cost);
     if (activeActionsRemaining < cost) return;
     if (spell.name.toLowerCase()==='evil eye' && activeCombatant.conditions.some(x=>x.name==='Evil Eye Sustain') && !window.confirm('Casting Evil Eye again ends your existing Evil Eye. Continue?')) return;
     if (spell.name.toLowerCase() === 'shield' && hasCondition(activeCombatant, 'Shield Immunity')) {
@@ -2863,6 +2865,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Target temporarily immune or invalid',detail:'Choose an eligible creature not immune to Guidance.',tone:'info'});
       return;
     }
+    if (!manual && lowerSpellName==='stabilize' && (!chosenTarget || chosenTarget.defeated || !hasCondition(chosenTarget,'Dying') || healingPhysiology(chosenTarget)!=='living')) return;
+    if (!manual && lowerSpellName==='rousing splash' && (!chosenTarget || chosenTarget.defeated || chosenTarget.side==='enemy')) return;
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2996,6 +3000,35 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const effect:ConditionInstance={name:'Protective Wards Aura',auraRadiusFt:5,durationRounds:10,expiresAt:'start',auraLastExpandedRound:round};
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Created 5-ft AC aura for one minute.'});return;
+    }
+    if (lowerSpellName==='stabilize' && chosenTarget) {
+      const target=chosenTarget;
+      setCombatants(prev=>prev.map(c=>c.id===target.id && hasCondition(c,'Dying') ? {...c,currentHp:0,conditions:addOrUpdateCondition(addOrUpdateCondition(removeCondition(c.conditions,'Dying'),{name:'Unconscious'}),{name:'Wounded',value:getConditionValue(c,'Wounded')+1})}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${target.name} is stabilized at 0 HP; Wounded increases by 1.`});
+      return;
+    }
+    if (lowerSpellName==='rousing splash' && chosenTarget && spell.temporaryHpFormula) {
+      const target=chosenTarget;
+      const immune=hasCondition(target,'Rousing Splash Immunity');
+      const amount=immune?0:rollFormula(spell.temporaryHpFormula).total;
+      const replace=amount>0 && (target.tempHp<=0 || window.confirm(`${target.name}: replace ${target.tempHp} temporary HP with ${amount}?`));
+      const types=[...new Set(target.conditions.filter(c=>c.name==='Persistent Damage' && ['acid','fire'].includes(c.damageType ?? '')).map(c=>c.damageType!))];
+      let recovered:string|undefined;
+      let recoveryNote='';
+      if(types.length) {
+        const input=window.prompt(`Attempt DC 10 assisted recovery? 0 = skip; ${types.map((t,i)=>`${i+1} = ${t}`).join(', ')}`,'1');
+        const type=types[Number(input)-1];
+        if(type) { const flat=rollD20(); if(flat>=10)recovered=type; recoveryNote=` ${type} recovery: ${flat} vs DC 10 (${recovered?'success':'failure'}).`; }
+      }
+      setCombatants(prev=>prev.map(c=>{
+        if(c.id!==target.id)return c;
+        let conditions=recovered?recoverPersistentDamage(c.conditions,recovered):c.conditions;
+        if(!immune)conditions=addOrUpdateCondition(conditions,{name:'Rousing Splash Immunity',durationRounds:100,expiresAt:'start'});
+        if(replace)conditions=addOrUpdateCondition(removeCondition(conditions,'Spell Temporary HP'),{name:'Spell Temporary HP',durationRounds:10,expiresAt:'start',expiresOnId:activeCombatant.id});
+        return {...c,conditions,tempHp:replace?amount:c.tempHp};
+      }));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${target.name}: ${replace?`gains ${amount} temporary HP`:immune?'immune to temporary HP':'keeps existing temporary HP'}.${recoveryNote}`});
+      return;
     }
     if (spell.temporaryHp && spell.conditionApplied) {
       const target=chosenTarget ?? activeCombatant;
@@ -3628,7 +3661,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (deg==='failure'||deg==='criticalFailure') setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Evil Eye Sustain',sustainedTargetId:foe.id,sustainRound:round,sustainRemaining:10,effectDC:spellDC})} : c));
       }
       for (const effect of spell.saveEffects?.[deg] ?? []) {
-        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.name==='Sickened' || effect.spellEffectSource ? {sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (lowerSpellName==='spout' && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
+        setCombatants(prev => prev.map(c => c.id === foe.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, {...effect,...(effect.name==='Sickened' || effect.spellEffectSource ? {sourceId:activeCombatant.id,effectDC:spellDC}:{}),...(effect.expiresAt==='start' || (['spout','disorienting flash'].includes(lowerSpellName) && effect.expiresAt==='end')?{expiresOnId:activeCombatant.id}:{})}, c.hasBravery) } : c));
         spawnFloat(foe.x, foe.y, effect.name.toUpperCase(), 'condition');
         summaryParts.push(`${foe.name}: ${effect.name}${effect.value ? ` ${effect.value}` : ''}`);
       }
