@@ -22,6 +22,8 @@ import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eComp
 import { getClassProgressionProfile } from './pf2eClassProgression';
 import { baseAncestryLanguages, matchesAncestryFeat, resolveAncestryVision, validAncestryBoosts } from './ancestryRules';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
+import { ancestrySourceEntries, sourceAncestry, sourceAncestryHpOverride, sourceBoostProfile, sourceHeritages, sourceRuleText, sourceVision } from './ancestrySource';
+import { ancestryKey } from './ancestryRules';
 
 export interface AncestryOption {
   name: string;
@@ -31,7 +33,8 @@ export interface AncestryOption {
   fixedBoosts: AttributeKey[];
   flaw?: AttributeKey;
   freeBoosts: number;
-  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string }>;
+  rarity?: string;
+  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string; rarity?: string }>;
 }
 
 export interface BackgroundOption {
@@ -99,7 +102,7 @@ export interface ShieldCatalogItem {
   maxHp: number;
 }
 
-export const BUILDER_ANCESTRIES: AncestryOption[] = [
+const LEGACY_BUILDER_ANCESTRIES: AncestryOption[] = [
   {
     name: 'Human',
     hp: 8,
@@ -248,6 +251,35 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
     ],
   },
+];
+
+// Only expose native ancestry options with a representable boost profile and a native
+// heritage. Retain existing legacy choices while the source snapshot is bootstrapped.
+function sourceBackedAncestry(legacy:AncestryOption):AncestryOption {
+  const record=sourceAncestry(legacy.name);
+  if(!record)return legacy;
+  const profile=sourceBoostProfile(record);
+  const hp=record.system.hp??legacy.hp;
+  const heritages=[...legacy.heritages];
+  for(const h of sourceHeritages(record.name)){
+    const index=heritages.findIndex(x=>ancestryKey(x.name)===ancestryKey(h.name));
+    const override=sourceAncestryHpOverride(h);
+    const entry={name:index>=0?heritages[index].name:h.name,rarity:h.system.traits.rarity,
+      hpBonus:override===undefined?undefined:override-hp,
+      note:sourceRuleText(h)+' (Other effects may require manual adjudication.)'};
+    if(index>=0)heritages[index]=entry;else heritages.push(entry);
+  }
+  return {...legacy,...profile,hp,speedFt:record.system.speed??legacy.speedFt,
+    vision:sourceVision(record.system.vision)??legacy.vision,rarity:record.system.traits.rarity,heritages};
+}
+export const BUILDER_ANCESTRIES:AncestryOption[]=[
+  ...LEGACY_BUILDER_ANCESTRIES.map(sourceBackedAncestry),
+  ...ancestrySourceEntries.flatMap(e=>{
+    if(e.type!=='ancestry'||LEGACY_BUILDER_ANCESTRIES.some(a=>ancestryKey(a.name)===ancestryKey(e.name)))return [];
+    const profile=sourceBoostProfile(e),vision=sourceVision(e.system.vision);
+    if(!profile||!vision||e.system.hp===undefined||e.system.speed===undefined||!sourceHeritages(e.name).some(h=>h.system.ancestry!==null))return [];
+    return [sourceBackedAncestry({name:e.name,hp:e.system.hp,speedFt:e.system.speed,vision,...profile,heritages:[]})];
+  }),
 ];
 
 export const BUILDER_BACKGROUNDS: BackgroundOption[] = [

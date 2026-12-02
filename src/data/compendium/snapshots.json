@@ -36,6 +36,11 @@
       "count": 4274,
       "sha256": "157f661c8f4a1faf7f3ab4855a3dce28cc250cd4caf8f00079b693129df089ac",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
+    },
+    "ancestry-source.json": {
+      "count": 29,
+      "sha256": "397d2a95c5eb6c481aeba2b37567e02d624d4ffd25970ca83692d7bf1ae141f7",
+      "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     }
   }
 }

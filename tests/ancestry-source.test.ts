@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { ancestrySourceEntries, sourceAncestry, sourceHeritage, sourceBoostProfile, sourceAncestryHpOverride, sourceStartingLanguages } from '../src/lib/ancestrySource';
+import { BUILDER_ANCESTRIES } from '../src/lib/pf2eBuilderData';
+assert.ok(ancestrySourceEntries.length>=29);
+assert.equal(sourceAncestry('Elf')?.system.hp,6);
+assert.deepEqual(sourceBoostProfile(sourceAncestry('Human')!),{fixedBoosts:[],freeBoosts:2,flaw:undefined});
+assert.equal(sourceAncestryHpOverride(sourceHeritage('Orc','Hold-Scarred Orc')!),12);
+assert.equal(sourceHeritage('Human','Cavern Elf'),undefined);
+assert.ok(sourceHeritage('Dwarf','Dromaar'));
+assert.ok(sourceHeritage('Human','Skilled Human')?.system.rules.some(r=>r.key==='ChoiceSet'));
+assert.deepEqual(sourceStartingLanguages('Leshy'),['Common','Fey']);
+assert.ok(BUILDER_ANCESTRIES.find(a=>a.name==='Elf')?.heritages.some(h=>h.name==='Nephilim'));
+assert.equal(BUILDER_ANCESTRIES.find(a=>a.name==='Goblin')?.heritages.find(h=>h.name==='Unbreakable Goblin')?.hpBonus,4);
+console.log('Ancestry source checks passed');

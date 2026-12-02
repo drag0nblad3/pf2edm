@@ -6,10 +6,11 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {revision,packs} from './build-pf2e-bestiary.mjs';
 const mode=process.argv[2];
-if(!['creatures','equipment','rules','new','all'].includes(mode))throw Error('Usage: node scripts/refresh-compendiums.mjs creatures|equipment|rules|new|all');
+if(!['creatures','equipment','rules','ancestries','new','all'].includes(mode))throw Error('Usage: node scripts/refresh-compendiums.mjs creatures|equipment|rules|ancestries|new|all');
 const rules=mode==='rules'||mode==='all',creatures=['creatures','new','all'].includes(mode),equipment=['equipment','new','all'].includes(mode);
+const ancestry=mode==='ancestries'||mode==='all';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const requested=[...new Set([...(rules?['feats','spells','familiar-abilities','equipment','actions']:[]),...(equipment?['equipment']:[]),...(creatures?packs:[])])];
+const requested=[...new Set([...(rules?['feats','spells','familiar-abilities','equipment','actions']:[]),...(ancestry?['ancestries','heritages']:[]),...(equipment?['equipment']:[]),...(creatures?packs:[])])];
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'wayfinder-compendiums-'));
 const git=(...args)=>execFileSync('git',args,{cwd:temp,stdio:'inherit'});
 const node=(...args)=>execFileSync(process.execPath,args,{cwd:root,stdio:'inherit'});
@@ -21,6 +22,7 @@ try{
  if(creatures)node('scripts/build-pf2e-bestiary.mjs',dir);
  if(equipment)node('scripts/build-pf2e-equipment.mjs',dir);
  if(rules)node('scripts/build-pf2e-compendium.mjs',dir);
+ if(ancestry)node('scripts/build-pf2e-ancestries.mjs',dir);
  node('scripts/check-compendiums.mjs','--record-'+mode);
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}

@@ -18,3 +18,7 @@ Reference: [Foundry PF2e ancestry packs](https://github.com/foundryvtt/pf2e/tree
 - Regression fixtures for all core ancestry/heritage combinations and supported tactical effects.
 
 Run `bun tests/ancestry-rules.test.ts` for focused checks.
+
+## Batch 2: source snapshot and importer
+
+Committed bootstrap data: 10 ORC ancestries and 19 selected ORC heritages (7 versatile). Full ORC pack import is wired to `npm run ancestry:generate` and the explicit workflow; it has not yet been run against a full checkout. The builder uses source base statistics, starting languages, unconditional/known conditional vision, numeric ancestry HP overrides, rarity and reference text. All other raw rule elements, choices, special abilities, UUID links and publication fields are retained for later implementation, not treated as automated. Legacy hard-coded choices remain while the snapshot is incomplete; legacy licensing and unusual ancestry restrictions require review. Full ORC import enables additional options with a supported boost schema and native heritage; mechanical completeness remains a separate audit.

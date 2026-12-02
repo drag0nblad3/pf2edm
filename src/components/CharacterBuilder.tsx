@@ -289,7 +289,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
             PF2e Remastered Character Builder
           </h2>
           <p className="text-xs text-[#9CA3AF] mt-0.5">
-            Build a rules-legal Pathfinder Society agent directly in the Lodge—no Pathbuilder export required.
+            Build a Pathfinder agent in the Lodge. Uncommon/rare access and unautomated ancestry or heritage effects require GM review.
           </p>
         </div>
         <button
@@ -369,7 +369,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {BUILDER_ANCESTRIES.map((a) => (
                       <option key={a.name} value={a.name}>
-                        {a.name} ({a.hp} HP · {a.speedFt} ft)
+                        {a.name} ({a.hp} HP · {a.speedFt} ft){a.rarity && a.rarity !== 'common' ? ' · ' + a.rarity : ''}
                       </option>
                     ))}
                   </select>
@@ -383,7 +383,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {selectedAncestry.heritages.map((h) => (
                       <option key={h.name} value={h.name}>
-                        {h.name}
+                        {h.name}{h.rarity && h.rarity !== 'common' ? ' · ' + h.rarity : ''}
                       </option>
                     ))}
                   </select>

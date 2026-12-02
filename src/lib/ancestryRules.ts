@@ -3,6 +3,7 @@
  * Heritage vision: packs/pf2e/heritages; no inference from incidental words in feat names.
  */
 import type { AttributeKey, VisionType } from '../types/pf2e';
+import { sourceAncestry, sourceHeritage, sourceStartingLanguages, sourceVision } from './ancestrySource';
 
 const normalize = (s: string) => s.trim().toLowerCase().replace(/[’‘]/g, "'").replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
 const aliases: Record<string, string> = { gnoll: 'kholo', grippli: 'tripkee', 'half elf': 'aiuvarin', 'half orc': 'dromaar', 'aiuvarin (half elf)': 'aiuvarin', 'dromaar (half orc)': 'dromaar' };
@@ -43,6 +44,8 @@ export function ancestryFeatTraits(ancestry: string, heritage: string): Set<stri
   if (a === 'kholo') result.add('gnoll');
   if (a === 'tripkee') result.add('grippli');
   if (versatile.has(h)) result.add(h);
+  const record=sourceHeritage(a,h);
+  if(record?.system.ancestry===null)for(const trait of record.system.traits.value)result.add(normalize(trait));
   if (h === 'aiuvarin' || a === 'aiuvarin') { result.add('elf'); result.add('aiuvarin'); result.add('half elf'); }
   if (h === 'dromaar' || a === 'dromaar') { result.add('orc'); result.add('dromaar'); result.add('half orc'); }
   return result;
@@ -55,16 +58,18 @@ export function matchesAncestryFeat(traits: string[], ancestry: string, heritage
 export function resolveAncestryVision(ancestry: string, heritage: string, features: string[] = [], fallback: VisionType = 'normal'): VisionType {
   const a = ancestryKey(ancestry);
   const h = ancestryKey(heritage);
-  const base = bases[a]?.vision ?? fallback;
+  const base = sourceVision(sourceAncestry(a)?.system.vision) ?? bases[a]?.vision ?? fallback;
+  const rules=sourceHeritage(a,h)?.system.rules??[];
+  const sense=(selector:string)=>rules.some(r=>r.key==='Sense'&&r.selector===selector&&(!r.predicate?.length||(base==='low-light'&&r.predicate.length===1&&r.predicate[0]==='self:low-light-vision:from-ancestry')));
   const names = new Set(features.map(normalize));
-  if (base === 'darkvision' || darkHeritages.has(h) || names.has('darkvision') || names.has('greater darkvision') || names.has('orc sight')) return 'darkvision';
+  if (base === 'darkvision' || sense('darkvision') || darkHeritages.has(h) || names.has('darkvision') || names.has('greater darkvision') || names.has('orc sight')) return 'darkvision';
   if (heritageUpgrade.has(h)) return base === 'low-light' ? 'darkvision' : 'low-light';
-  if (base === 'low-light' || lowHeritages.has(h) || names.has('low light vision') || names.has('elven eyes')) return 'low-light';
+  if (base === 'low-light' || sense('low-light-vision') || lowHeritages.has(h) || names.has('low light vision') || names.has('elven eyes')) return 'low-light';
   return base;
 }
 
 export function baseAncestryLanguages(ancestry: string): string[] {
-  return [...(bases[ancestryKey(ancestry)]?.languages ?? ['Common'])];
+  return sourceStartingLanguages(ancestryKey(ancestry)) ?? [...(bases[ancestryKey(ancestry)]?.languages ?? ['Common'])];
 }
 
 const attributes = new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
