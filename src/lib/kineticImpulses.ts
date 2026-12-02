@@ -1,5 +1,5 @@
 import type { Combatant, DegreeOfSuccess, SaveKey } from '../types/pf2e';
-import { blastElements, knownKineticElements } from './playerRules';
+import { blastElements, knownKineticElements, availableHands } from './playerRules';
 import type { BlastElement } from './playerRules';
 import { hasFeat } from './classFeatCombat';
 
@@ -21,7 +21,7 @@ export const impulseProfiles:Record<string,ImpulseProfile>={
 export function impulseKey(name:string){return name.trim().toLowerCase().replace(/[’‘]/g,"'");}
 export function impulseEligible(actor:Combatant,profile:ImpulseProfile){
  const name=profile.name.replace(/ \((?:shards|spines)\)$/,'');
- return hasFeat(actor,name)&&actor.kineticAuraActive===true&&!actor.defeated&&(actor.freeHands===undefined||actor.freeHands-(actor.combatGrabHands??0)>0)&&!actor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Restrained','Stunned'].includes(c.name))&&knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(profile.element);
+ return hasFeat(actor,name)&&actor.kineticAuraActive===true&&!actor.defeated&&availableHands(actor)>0&&!actor.conditions.some(c=>['Unconscious','Dying','Paralyzed','Restrained','Stunned'].includes(c.name))&&knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(profile.element);
 }
 const extraTypes:Record<BlastElement,string>={air:'cold',earth:'poison',fire:'cold',metal:'electricity',water:'acid',wood:'poison'};
 export function blastDamageTypes(actor:Pick<Combatant,'feats'>,element:BlastElement):string[]{
