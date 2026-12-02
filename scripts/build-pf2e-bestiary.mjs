@@ -14,6 +14,7 @@ export function convert(d,pack){
   const level=s.details?.level?.value,hp=a.hp?.max??a.hp?.value,ac=a.ac?.value,speed=a.speed?.value,perception=s.perception?.mod??a.perception?.value;
   const saves=Object.fromEntries(['fortitude','reflex','will'].map(k=>[k,s.saves?.[k]?.value]));
   if(![level,hp,ac,speed,perception,...Object.values(saves)].every(finite)||hp<=0)return null;
+  const intelligenceMod=s.abilities?.int?.mod;
   const notes=[],strikes=[],abilities=[],spells=[];
   const traits=list(s.traits?.value),senses=list(s.perception?.senses).map(x=>({type:x.type,range:x.range,acuity:x.acuity}));
   const skills=Object.fromEntries(Object.entries(s.skills??{}).map(([k,v])=>[k,v.base??v.value]).filter(([,v])=>finite(v)));
@@ -47,7 +48,7 @@ export function convert(d,pack){
     else if(item.type==='spellcastingEntry')notes.push('Manual spellcasting: '+item.name+' (DC '+(x.spelldc?.dc??'?')+', attack '+(x.spelldc?.value??'?')+').');
   }
   if(abilities.some(x=>!['reactive-strike','attack-of-opportunity'].includes(x.slug)))notes.push('Special abilities are reference-only; manual adjudication required.');
-  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
+  return {id:pack+':'+d._id,name:d.name,level,source:p.title||pack,license:'ORC',remaster:!!p.remaster,rarity:s.traits?.rarity??'common',size:s.traits?.size?.value??'med',traits,intelligenceMod:finite(intelligenceMod)?intelligenceMod:undefined,hp,ac,speed,perception,saves,skills,senses,weaknesses,resistances,immunities,strikes,abilities,spells,notes:[...new Set(notes)]};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{const p=path.join(dir,e.name);return e.isDirectory()?walk(p):e.name.endsWith('.json')&&!e.name.startsWith('_')?[p]:[];});}
 export function build(dir){

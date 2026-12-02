@@ -4776,6 +4776,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
+            enemyAbilitiesUsedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
             preparedAidForId: undefined,
             escapeLockedThisTurn: false,
@@ -5055,6 +5056,36 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         handleEndTurn();
         return;
       }
+      if (decision.type === 'take_cover') {
+        spendActions(activeCombatant.id, 1);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c));
+        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Take Cover',detail:'Braces defensively instead of pressing the attack.'});
+        return;
+      }
+      if (decision.type === 'seek') {
+        spendActions(activeCombatant.id, 1);
+        // Fixed local scan, not a search centered on an unseen PC's real square.
+        const revealed = new Set<string>();
+        for (const c of combatants) {
+          if(c.side==='enemy'||c.defeated||!unseenStateFor(c,activeCombatant))continue;
+          if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)>15||checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)continue;
+          const roll=rollSecretCheck(getEffectivePerception(activeCombatant),10+(c.skills.stealth??5));
+          if(roll.degree==='success'||roll.degree==='criticalSuccess')revealed.add(c.id);
+        }
+        setCombatants(prev=>prev.map(c=>{
+          if(!revealed.has(c.id))return c;
+          // The board currently uses global and observer-specific visibility conditions.
+          // Preserve other enemies' knowledge when clearing a global condition for this observer.
+          const conditions=c.conditions.flatMap(k=>{
+            if(k.name!=='Hidden'&&k.name!=='Undetected')return [k];
+            if(k.vsId)return k.vsId===activeCombatant.id?[]:[k];
+            return prev.filter(o=>o.side==='enemy'&&o.id!==activeCombatant.id&&!o.defeated).map(o=>({...k,vsId:o.id}));
+          });
+          return {...c,conditions};
+        }));
+        pushLog({actorName:activeCombatant.name,side:'enemy',action:'Seek',detail:revealed.size?'Searches the nearby area and locates a foe.':'Searches the nearby area.'});
+        return;
+      }
       if (decision.type === 'stand') {
         spendActions(activeCombatant.id, 1);
         setCombatants((prev) =>
@@ -5174,7 +5205,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
         setCombatants((prev) => {
           const moved = prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, x: decision.destX!, y: decision.destY!, zFt: nz } : c
+            c.id === activeCombatant.id ? { ...c, x: decision.destX!, y: decision.destY!, zFt: nz, conditions: removeCondition(c.conditions, 'Taking Cover') } : c
           );
           if (movedDistFt <= 0) return moved;
           return updateCombatantsWithEnemyIntel(moved, activeCombatant.id, (intel) => ({
@@ -5201,8 +5232,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
-        if (ab) {
-          const cost = typeof ab.actions === 'number' ? ab.actions : 2;
+        if (ab && typeof ab.actions === 'number' && ab.actions > 0 && ab.actions <= activeCombatant.actionsRemaining && (ab.type === 'aoe' || (ab.type === 'debuff' && ab.conditionApplied))) {
+          const cost = ab.actions;
+          setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,enemyAbilitiesUsedThisTurn:[...(c.enemyAbilitiesUsedThisTurn??[]),decision.abilityIndex!]}:c));
           enemyStepDelayRef.current = 940;
           spendActions(activeCombatant.id, cost);
           setCombatants((prev) =>

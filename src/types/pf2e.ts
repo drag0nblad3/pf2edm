@@ -534,6 +534,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  intelligenceMod?: number;
+  sentience?: 'mindless' | 'instinctive' | 'sapient';
   compendiumId?: string;
   sourceBook?: string;
   manualReview?: string[];
@@ -629,6 +631,9 @@ export interface Combatant {
   id: string;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  intelligenceMod?: number;
+  sentience?: EnemyStatblock['sentience'];
+  enemyAbilitiesUsedThisTurn?: number[];
   name: string;
   side: 'pc' | 'enemy' | 'ally';
   level: number;
@@ -745,6 +750,7 @@ export interface CombatEncounterData {
   isAmbush?: boolean;
   subtitle: string;
   severity: 'Low' | 'Moderate' | 'Severe';
+  enemyDifficulty?: 'forgiving' | 'standard' | 'challenging';
   xpReward: number;
   description: string;
   gridWidth: number; // Standard Paizo Flip-Mat portrait = 24

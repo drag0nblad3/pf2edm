@@ -4,6 +4,7 @@ import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord {
  id:string;name:string;level:number;source:string;license:string;remaster:boolean;rarity:string;size:string;traits:string[];
+ intelligenceMod?:number;
  hp:number;ac:number;speed:number;perception:number;saves:EnemyStatblock['saves'];skills:EnemyStatblock['skills'];
  senses:{type:string;range?:number;acuity?:string}[];weaknesses:NonNullable<EnemyStatblock['weaknesses']>;
  resistances:NonNullable<EnemyStatblock['resistances']>;immunities:string[];strikes:Strike[];
@@ -16,7 +17,7 @@ export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:numb
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);
 }
-export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite'}
+export interface CreatureReference {intelligenceMod?:number;sentience?:EnemyStatblock['sentience'];compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite'}
 function knowledgeSkills(traits:string[]):SkillKey[]{
  const s=new Set<SkillKey>();
  for(const t of traits){
@@ -37,6 +38,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes],
+  intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],

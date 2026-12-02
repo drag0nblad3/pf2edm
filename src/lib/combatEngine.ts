@@ -12,6 +12,7 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
+import { enemyAIProfile, chooseEnemyOption, type ScoredChoice } from './enemyAI';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   createInitialEnemyKnowledge,
@@ -1335,6 +1336,8 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      intelligenceMod: enemy.intelligenceMod,
+      sentience: enemy.sentience,
       name: enemy.name,
       side: 'enemy',
       level: enemy.level,
@@ -1554,7 +1557,7 @@ export function initializeCombatants(
 }
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'take_cover' | 'seek' | 'end';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -1563,174 +1566,166 @@ export interface EnemyDecision {
 }
 
 /**
- * Tactical Enemy AI adapted for 24x30 Flip-Mat distances & 2.5-ft elevation
+ * Bounded, perception-aware utility policy. Plans one legal action at a time.
+ * Difficulty changes judgment, not dice, AC, HP or encounter XP.
  */
 export function decideEnemyAction(
   enemy: Combatant,
   allCombatants: Combatant[],
   encounter: CombatEncounterData,
-  tileMap: Map<string, GridTile>
+  tileMap: Map<string, GridTile>,
+  random: () => number = Math.random
 ): EnemyDecision {
-  if (enemy.actionsRemaining <= 0 || enemy.defeated) return { type: 'end' };
-
-  // Restrained creatures cannot attack or move — must Escape first!
-  if (hasCondition(enemy, 'Restrained')) {
-    return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
+  const end: EnemyDecision = { type: 'end' };
+  if (enemy.actionsRemaining <= 0 || cannotAct(enemy)) return end;
+  const profile = enemyAIProfile(enemy, encounter.enemyDifficulty);
+  const tactics = profile.tactics;
+  const distance = (a: Combatant,b: Combatant) => getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt);
+  const los = (a: Combatant,b: Combatant) => checkLineAndCover(a.x,a.y,b.x,b.y,tileMap);
+  const alive = allCombatants.filter(c => c.side !== 'enemy' && !c.defeated &&
+    !hasCondition(c,'Dying') && !hasCondition(c,'Unconscious') && c.currentHp > 0);
+  if (!alive.length) return end;
+  // Hidden squares may be known; Undetected squares must not be used as aim points.
+  const targets = alive.filter(c => unseenStateFor(c,enemy) !== 'undetected')
+    .sort((a,b)=>distance(enemy,a)-distance(enemy,b));
+  if (hasCondition(enemy,'Restrained')) return enemy.escapeLockedThisTurn ? end : {type:'escape'};
+  const held = hasCondition(enemy,'Grabbed') || hasCondition(enemy,'Immobilized');
+  if (hasCondition(enemy,'Prone') && !held) return {type:'stand'};
+  if (hasCondition(enemy,'Disarmed') && !hasCondition(enemy,'Fleeing')) return {type:'regrip'};
+  const range = (w: WeaponAttack) => w.isRanged ? (w.rangeIncrementFt ?? 60)*6 : w.reachFt;
+  const melee = enemy.weapons.filter(w=>!w.isRanged);
+  const ranged = enemy.weapons.filter(w=>w.isRanged);
+  const prefersRange = ranged.length>0 && (!melee.length || enemy.tactics==='ranged_skirmisher' || enemy.tactics==='caster_support');
+  const canStrike = (a: Combatant,b: Combatant,w: WeaponAttack) =>
+    distance(a,b)<=range(w) && !los(a,b).blocked;
+  const reachable = () => computeReachableCells(enemy,encounter,tileMap,allCombatants,'stride');
+  if (hasCondition(enemy,'Fleeing')) {
+    if (held) return enemy.escapeLockedThisTurn ? end : {type:'escape'};
+    if (!targets.length) return end;
+    const nearest = (a:Combatant) => Math.min(...targets.map(t=>distance(a,t)));
+    let best = nearest(enemy), flee = end;
+    for (const [key,cell] of reachable()) {
+      if (cell.dropFt || tileMap.get(key)?.hazardDC) continue;
+      const [x,y]=key.split(',').map(Number);
+      const d=nearest({...enemy,x,y,zFt:getTileElevationFt(x,y,tileMap)});
+      if(d>best){best=d;flee={type:'move',destX:x,destY:y};}
+    }
+    return flee;
   }
+  if (held && !enemy.escapeLockedThisTurn && (prefersRange || !targets.some(t=>melee.some(w=>canStrike(enemy,t,w))))) return {type:'escape'};
+  if (!targets.length) return {type:'seek'};
 
-  if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
-    return { type: 'stand' };
-  }
-
-  // Disarmed enemy spends 1◆ Interact to regrip its weapon before swinging at -2!
-  if (hasCondition(enemy, 'Disarmed') && enemy.actionsRemaining >= 1) {
-    return { type: 'regrip' };
-  }
-
-  const livePcs = allCombatants.filter(
-    (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying')
-  );
-  if (livePcs.length === 0) return { type: 'end' };
-
-  // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
-  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
-    const meleeWep = enemy.weapons.find((w) => !w.isRanged);
-    const hasMeleeTarget =
-      meleeWep &&
-      livePcs.some(
-        (pc) => getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWep.reachFt
-      );
-    if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
-      if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
+  const choices: ScoredChoice<EnemyDecision>[]=[];
+  const add=(value:EnemyDecision,score:number)=>choices.push({value,score});
+  const nearest=targets[0];
+  const visibility = (target:Combatant) => getTargetVisibilityState(enemy,target,encounter,tileMap,
+    encounter.lightSources??[],encounter.darknessZones??[]).flatCheckDC;
+  const allies=allCombatants.filter(c=>c.side==='enemy' && c.id!==enemy.id && !cannotAct(c));
+  const proximity=(t:Combatant)=>Math.max(-8, -distance(enemy,t)/10);
+  // Small preference for familiar opponents and dispersed pressure, never lowest HP/AC/save.
+  const targetScore=(t:Combatant)=>proximity(t)
+    +(enemy.targetsAttackedThisTurn?.includes(t.id)?2:0)
+    -profile.coordination*Math.min(3,allies.filter(a=>distance(a,t)<=10).length)*2
+    -visibility(t)*0.35;
+  const strikes: ScoredChoice<EnemyDecision>[]=[];
+  for(const w of enemy.weapons){
+    if(w.reload>0 && w.loaded===false){
+      if(w.reload<=enemy.actionsRemaining && targets.some(t=>canStrike(enemy,t,w)))
+        add({type:'reload',weapon:w}, 13+(prefersRange?4:0)-(enemy.attacksThisTurn*4));
+      continue;
+    }
+    if(enemy.attacksThisTurn>=profile.attackLimit) continue;
+    for(const t of targets){
+      if(!canStrike(enemy,t,w))continue;
+      const map=computeMAP(enemy.attacksThisTurn,w.traits);
+      const flank=!w.isRanged && isFlankedBy(t,enemy,allCombatants);
+      const increment=w.isRanged?Math.max(0,Math.ceil(distance(enemy,t)/(w.rangeIncrementFt??60))-1):0;
+      const score=22+targetScore(t)+map*0.95-increment*2
+        +(flank?5*tactics:0)-(los(enemy,t).coverBonus*tactics)
+        +(w.isRanged===prefersRange?3:0)
+        +Math.max(-3,Math.min(3,(w.attackBonus-enemy.weapons[0].attackBonus)*0.5))*tactics;
+      strikes.push({value:{type:'strike',targetId:t.id,weapon:w},score});
     }
   }
+  strikes.sort((a,b)=>b.score-a.score);
+  choices.push(...strikes.slice(0,3));
 
-  const sortedByDist = [...livePcs].sort(
-    (a, b) =>
-      getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, a.x, a.y, a.zFt) -
-      getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, b.x, b.y, b.zFt)
-  );
-  const nearestPc = sortedByDist[0];
-  const distToNearest = getPf2eDistanceFt3D(
-    enemy.x,
-    enemy.y,
-    enemy.zFt,
-    nearestPc.x,
-    nearestPc.y,
-    nearestPc.zFt
-  );
-
-  // Use special AoE / debuff ability if 2+ actions available and in range
-  if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
-    for (let i = 0; i < enemy.abilities.length; i++) {
-      const ab = enemy.abilities[i];
-      if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
-        if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
-          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
+  // Only automated, affordable abilities; match the board's area geometry exactly.
+  if(enemy.attacksThisTurn===0){
+    const abilities:ScoredChoice<EnemyDecision>[]=[];
+    (enemy.abilities??[]).forEach((ab,i)=>{
+      if(typeof ab.actions!=='number'||ab.actions<1||ab.actions>enemy.actionsRemaining||enemy.enemyAbilitiesUsedThisTurn?.includes(i))return;
+      if(ab.type!=='aoe'&&(ab.type!=='debuff'||!ab.conditionApplied))return;
+      const radius=ab.areaRadiusFt??15;
+      const shape=ab.areaShape??((ab.rangeFt??0)>radius?'burst':'emanation');
+      for(const t of targets){
+        const maxRange=ab.type==='debuff'?(ab.rangeFt??30):shape==='emanation'||shape==='cone'?radius:(ab.rangeFt??30);
+        if(distance(enemy,t)>maxRange||los(enemy,t).blocked)continue;
+        let score=20+targetScore(t)-ab.actions*2;
+        if(ab.type==='debuff'){
+          if(hasCondition(t,ab.conditionApplied!.name))continue;
+          score+=4*tactics;
+        }else{
+          const cells=shape==='cone'?getConeCells(enemy.x,enemy.y,t.x,t.y,radius,encounter,tileMap):
+            shape==='line'?getLineCells(enemy.x,enemy.y,t.x,t.y,ab.rangeFt??30,encounter,tileMap):
+            shape==='emanation'?getEmanationCells(enemy.x,enemy.y,radius,encounter,tileMap,false):
+            getBurstCells(t.x,t.y,radius,encounter,tileMap);
+          const victims=targets.filter(p=>cells.has(tileKey(p.x,p.y)));
+          if(!victims.length)continue;
+          // Cap the bonus for clustered targets; do not seek maximum possible casualties.
+          score+=7+Math.min(2,victims.length-1)*3*tactics;
+          score-=allies.filter(a=>cells.has(tileKey(a.x,a.y))).length*4*tactics;
         }
-        if (ab.type === 'debuff' && distToNearest <= (ab.rangeFt ?? 30) && !hasCondition(nearestPc, 'Frightened')) {
-          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
-        }
+        abilities.push({value:{type:'ability',abilityIndex:i,targetId:t.id},score});
+        if(ab.type==='aoe'&&shape==='emanation')break;
       }
-    }
-  }
-
-  const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
-  const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
-
-  // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
-  if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
-    const losTarget = sortedByDist.find((pc) => {
-      const d = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
-      return (
-        d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
-      );
     });
-    if (losTarget) {
-      if (rangedNeedsReload) {
-        if (enemy.actionsRemaining >= rangedWeapon.reload) {
-          return { type: 'reload', weapon: rangedWeapon };
+    abilities.sort((a,b)=>b.score-a.score);
+    choices.push(...abilities.slice(0,2));
+  }
+
+  // Compare destination utility to current utility, avoiding purposeless shuffling.
+  // Consider at most three nearby targets; use the movement engine's legal cells.
+  if(!held && enemy.speedFt>0){
+    const localTargets=targets.slice(0,profile.sentience==='mindless'?1:3);
+    const positionScore=(a:Combatant)=>{
+      let best=-Infinity;
+      for(const t of localTargets){
+        const d=distance(a,t), line=los(a,t);
+        let s:number;
+        if(prefersRange){
+          const ideal=Math.min(30,ranged[0].rangeIncrementFt??30);
+          s=-Math.abs(d-ideal)/5+(line.blocked?-8:5)
+            +(d<=range(ranged[0])&&!line.blocked?3:0);
+          // Do not kite endlessly: only a small bonus for spacing, no retreat if already able to shoot.
+        }else{
+          const reach=Math.max(5,...melee.map(w=>w.reachFt));
+          s=-Math.max(0,d-reach)/5+(d<=reach&&!line.blocked?8:0);
+          if(d<=reach&&!line.blocked&&isFlankedBy(t,a,allCombatants))s+=5*tactics;
         }
-      } else if (enemy.attacksThisTurn < 2) {
-        return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
+        best=Math.max(best,s);
       }
+      return best;
+    };
+    const current=positionScore(enemy);
+    let bestMove:ScoredChoice<EnemyDecision>|undefined;
+    const canAttackNow=strikes.length>0;
+    for(const [key,cell] of reachable()){
+      if(cell.dropFt||tileMap.get(key)?.hazardDC)continue;
+      const [x,y]=key.split(',').map(Number);
+      const dest={...enemy,x,y,zFt:getTileElevationFt(x,y,tileMap)};
+      if(prefersRange&&canAttackNow&&distance(dest,nearest)>distance(enemy,nearest)+5)continue;
+      const gain=positionScore(dest)-current;
+      if(gain<=1.5)continue;
+      const score=(canAttackNow?9:16)+Math.min(9,gain*1.4)
+        +(enemy.actionsRemaining>1?2:0)-cell.cost*0.03;
+      if(!bestMove||score>bestMove.score)bestMove={value:{type:'move',destX:x,destY:y},score};
     }
+    if(bestMove)choices.push(bestMove);
   }
-
-  // Melee strike if within reach
-  if (meleeWeapon) {
-    const inReach = sortedByDist.filter(
-      (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt
-    );
-    if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
-      const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
-      const target = flankedTarget ?? inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
-      return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
-    }
-  }
-
-  // Reload ranged weapon even if repositioning or preparing for next round
-  if (rangedWeapon && rangedNeedsReload && enemy.actionsRemaining >= rangedWeapon.reload) {
-    return { type: 'reload', weapon: rangedWeapon };
-  }
-
-  // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
-  const reachable = computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
-  if (reachable.size > 0) {
-    let bestCell: { x: number; y: number; score: number } | null = null;
-    const reach = meleeWeapon?.reachFt ?? 5;
-
-    for (const [k] of reachable.entries()) {
-      const [cx, cy] = k.split(',').map(Number);
-      const cz = getTileElevationFt(cx, cy, tileMap);
-      const d = getPf2eDistanceFt3D(cx, cy, cz, nearestPc.x, nearestPc.y, nearestPc.zFt);
-
-      let score = -d;
-      if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
-        const hasLos = !checkLineAndCover(cx, cy, nearestPc.x, nearestPc.y, tileMap).blocked;
-        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
-      } else {
-        if (d <= reach) {
-          score += 50;
-          const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
-          if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
-            score += 35;
-          }
-        }
-      }
-
-      if (!bestCell || score > bestCell.score) {
-        bestCell = { x: cx, y: cy, score };
-      }
-    }
-
-    if (bestCell) {
-      const currentHasLos = !checkLineAndCover(enemy.x, enemy.y, nearestPc.x, nearestPc.y, tileMap).blocked;
-      const currentScore =
-        enemy.tactics === 'ranged_skirmisher' && rangedWeapon
-          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
-          : -distToNearest + (distToNearest <= reach ? 50 : 0);
-      if (bestCell.score > currentScore + 2) {
-        return { type: 'move', destX: bestCell.x, destY: bestCell.y };
-      }
-    }
-  }
-
-  // Fallback ranged attack if stuck on balcony or out of melee (validating reload & max range!)
-  if (rangedWeapon && !rangedNeedsReload && enemy.attacksThisTurn < 2) {
-    const losTarget = sortedByDist.find(
-      (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= rangedMaxRangeFt &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
-    );
-    if (losTarget) {
-      return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
-    }
-  }
-
-  return { type: 'end' };
+  if(profile.sentience==='sapient' && !hasCondition(enemy,'Taking Cover') && enemy.actionsRemaining===1 &&
+    (enemy.attacksThisTurn>=1||prefersRange) && targets.some(t=>!los(enemy,t).blocked))
+    add({type:'take_cover'}, 8+tactics*4);
+  // End is a fallback, not a random mistake when meaningful legal actions exist.
+  return chooseEnemyOption(choices,profile.variety,random)??end;
 }
