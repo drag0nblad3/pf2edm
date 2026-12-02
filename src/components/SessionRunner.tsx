@@ -1,4 +1,4 @@
-import { sheetSkillModifier, wardMedicCapacity, sheetAssurance, medicineCheck, treatmentHealing } from '../lib/skillRecovery';
+import { sheetSkillModifier, wardMedicCapacity, sheetAssurance, medicineCheck, treatmentHealing, hasRecoveryFeat, riskySurgeryCheck, repairMinutes, repairDurationLabel } from '../lib/skillRecovery';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -52,6 +52,7 @@ import {
   formatClock,
   formatDuration,
   logTreatWounds,
+  logTimedActivity,
   hasContinualRecovery,
   newRestClock,
   nightlyRestHp,
@@ -916,9 +917,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, assurance = false, group = false) => {
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, assurance = false, group = false, risky = false) => {
     const capacity = wardMedicCapacity(medic);
     if (capacity < 1 || treatWoundsCooldown(restClock, patient.id) > 0) return;
+    // The recovery panel does not yet handle dying from treatment damage.
+    if (risky && (!hasRecoveryFeat(medic, 'Risky Surgery') || assurance || group || (partyHp[patient.id] ?? patient.maxHp) <= 8)) return;
     const candidates = party.filter(p => p.id !== patient.id && treatWoundsCooldown(restClock, p.id) === 0 &&
       ((partyHp[p.id] ?? p.maxHp) < p.maxHp || (partyConditions[p.id] ?? []).some(c => c.name === 'Wounded')))
       .sort((a,b) => (b.maxHp - (partyHp[b.id] ?? b.maxHp)) - (a.maxHp - (partyHp[a.id] ?? a.maxHp)));
@@ -926,10 +929,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const mod = effectiveSheetSkill(medic, 'medicine');
     const continualRecovery = hasContinualRecovery(medic);
     const results = patients.map(p => {
-      const check = medicineCheck(medic, mod, assurance);
-      const heal = treatmentHealing(check);
+      const surgeryDamage = risky ? rollFormula('1d8').total : 0;
+      const check = risky ? riskySurgeryCheck(medic, mod) : medicineCheck(medic, mod, assurance);
+      const heal = treatmentHealing(check) - surgeryDamage;
       const success = check.degree === 'success' || check.degree === 'criticalSuccess';
-      const line = `${medic.name} treats ${p.name} (${check.assured ? 'Assurance' : 'Medicine'} ${check.total} vs DC ${check.tier.dc} → ${degreeLabel(check.degree)}): ${heal >= 0 ? '+' : ''}${heal} HP${success ? ', wounded removed' : ''}. ${continualRecovery ? 'Immune until treatment ends.' : '50 min immunity remaining.'}`;
+      const line = `${medic.name} treats ${p.name} (${check.assured ? 'Assurance' : 'Medicine'} ${check.total} vs DC ${check.tier.dc} → ${degreeLabel(check.degree)}): ${heal >= 0 ? '+' : ''}${heal} net HP${surgeryDamage ? ` (${surgeryDamage} slashing damage before treatment)` : ''}${success ? ', wounded removed' : ''}. ${continualRecovery ? 'Immune until treatment ends.' : '50 min immunity remaining.'}`;
       return { p, heal, success, line };
     });
     setPartyHp(prev => {
@@ -967,7 +971,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const line = `${crafter.name} Repairs ${owner.name}'s ${owner.shield.name} (Crafting ${nat + mod} vs DC ${dc} → ${degreeLabel(deg)}): ${
       delta >= 0 ? `+${delta}` : delta
     } HP (${next}/${owner.shield.maxHp}).`;
-    setRestClock((c) => takeShortRest(c, line));
+    setRestClock(c => repairMinutes(crafter) === 10 ? takeShortRest(c, line) : logTimedActivity(c, repairMinutes(crafter), line));
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };
 
@@ -1817,7 +1821,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(effectiveSheetSkill(bestCrafter, 'crafting'))}, 10 min)
+                      Repair shield ({bestCrafter.name} {formatMod(effectiveSheetSkill(bestCrafter, 'crafting'))}, {repairDurationLabel(bestCrafter)})
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
@@ -1838,6 +1842,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                         <button type="button" onClick={() => handleTreatWounds(bestMedic, pc, true)} className="w-full py-1.5 rounded bg-[#D4A24C]/15 text-[#E5B85C]">
                           Treat · Assurance {sheetAssurance(bestMedic, 'medicine')}
                         </button>
+                      )}
+                      {hasRecoveryFeat(bestMedic, 'Risky Surgery') && hp > 8 && (
+                        <button type="button" onClick={() => handleTreatWounds(bestMedic, pc, false, false, true)} className="w-full py-1.5 rounded bg-red-500/15 text-red-300" title="Deal 1d8 slashing damage before treatment; +2 circumstance and upgrade success to critical success. Not available when treatment damage could reduce the patient to 0 HP.">Risky Surgery (1d8 damage)</button>
                       )}
                       {wardMedicCapacity(bestMedic) > 1 && (
                         <button type="button" onClick={() => handleTreatWounds(bestMedic, pc, false, true)} className="w-full py-1.5 rounded bg-[#D4A24C]/15 text-[#E5B85C]">
