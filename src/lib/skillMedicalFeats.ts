@@ -29,3 +29,9 @@ export function treatmentSkills(pc: CharacterSheet): ('medicine' | 'nature')[] {
   if ((pc.skills.nature?.profRank ?? 0) >= 2 && medicalFeat(pc,'Natural Medicine')) result.push('nature');
   return result;
 }
+
+/** The dedication's immunity override is one resource per medic, not per patient. */
+export function medicOverrideMinutes(medic: MedicalActor, rank: number): number | undefined {
+  if (!medicalFeat(medic,'Medic Dedication')) return undefined;
+  return rank >= 6 ? 60 : 1440;
+}
