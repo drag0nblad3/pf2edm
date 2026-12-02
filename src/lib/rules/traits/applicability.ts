@@ -22,6 +22,8 @@ export interface ActionTraitFacts {
   /** Derived from D's current-turn finisher lock, not last action's tag. */
   readonly attackLocked?:boolean;
   readonly hasPanache?:boolean;
+  /** Only the authored class/action requires this; the trait alone does not. */
+  readonly finisherRequiresEligibleWeapon?:boolean;
   /** Derive from the character's actual Precise Strike rules, not a hardcoded weapon name. */
   readonly finisherWeaponEligible?:boolean;
   readonly canProduceRequiredSound?:boolean;
@@ -38,7 +40,7 @@ export function actionTraitRequirements(traits:TraitSet,facts:ActionTraitFacts):
   }
   if(hasTrait(traits,'finisher')){
     add('finisher:panache',facts.hasPanache,'Finisher requires panache.');
-    add('finisher:weapon',facts.finisherWeaponEligible,'Finisher requires an eligible weapon or unarmed attack under the applicable class feature.');
+    if(facts.finisherRequiresEligibleWeapon) add('finisher:weapon',facts.finisherWeaponEligible,'Finisher requires an eligible weapon or unarmed attack under the applicable class feature.');
   }
   if(hasTrait(traits,'auditory')) add('auditory:production',facts.canProduceRequiredSound,'The actor must be able to produce the required sound.');
   if(hasTrait(traits,'stance')) add('stance:encounter',facts.inEncounter,'A stance can be entered only in encounter mode.');
