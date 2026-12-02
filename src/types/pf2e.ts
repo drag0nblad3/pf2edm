@@ -130,6 +130,7 @@ export interface SpellEntry {
   savePushFt?: Partial<Record<DegreeOfSuccess, number>>;
   savePullFt?: Partial<Record<DegreeOfSuccess, number>>;
   livingTargetsOnly?: boolean;
+  groundedTargetsOnly?: boolean;
   saveMoveFt?: Partial<Record<DegreeOfSuccess, number>>;
   temporaryHp?: number;
   temporaryHpFormula?: string;
@@ -481,6 +482,10 @@ export type ConditionName =
   | 'Lay on Hands AC Penalty'
   | 'Soothed'
   | 'Evil Eye Sustain'
+  | 'Leaden Steps Sustain'
+  | 'Leaden Steps Weakness'
+  | 'Deafness Immunity'
+  | 'Stunned Duration'
   | 'Evil Eye Floor'
   | 'Panache'
   | 'Raging'
@@ -570,7 +575,9 @@ export interface ConditionInstance {
   sustainRemaining?: number;
   effectDC?: number;
   effectToken?: string;
-  spellEffectSource?: 'phantom-pain' | 'acid-grip';
+  spellEffectSource?: 'phantom-pain' | 'acid-grip' | 'blood-runs-cold' | 'leaden-steps';
+  /** Applied to each persistent damage roll, including half damage on a successful save. */
+  damageMultiplier?: number;
   restrictedActions?: 'strike-stride';
   damageFormula?: string;
   damageType?: string;
