@@ -231,6 +231,14 @@ export function featArchetype(f: CompendiumFeat): string | null {
   return pre ? pre[1].trim() : null;
 }
 
+/** Mechanical identity for the two renamed feats already supported by the engine. */
+export function canonicalFeatName(name: string): string {
+  const normalized = normalizeRulesName(name);
+  if (normalized === 'power attack') return 'vicious swing';
+  if (normalized === 'attack of opportunity') return 'reactive strike';
+  return normalizeRulesName(lookupCompendiumFeat(name)?.n ?? name);
+}
+
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
   return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \\w+ times|twice)/i.test(f.d);
 }
@@ -300,7 +308,7 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   if (ctx.owned.has(norm)) return { met: true, label: c };
   for (const o of ctx.owned) if (o.startsWith(`${norm} (`) || o.startsWith(`${norm}:`)) return { met: true, label: c };
   const known = lookupCompendiumFeat(c);
-  if (known && [...ctx.owned].some(o => lookupCompendiumFeat(o)?.n === known.n)) return { met: true, label: c };
+  if (known && [...ctx.owned].some(o => canonicalFeatName(o) === canonicalFeatName(known.n))) return { met: true, label: c };
   if (/ dedication$/i.test(c) || known) return { met: false, label: c };
 
   // "leaf order", "dragonscaled kobold heritage", "deity with ..." etc.: we can only check a few by keyword
@@ -343,7 +351,7 @@ export function checkFeatEligibility(
 ): FeatEligibility {
   const reasons: string[] = [];
   const unknown: string[] = [];
-  const owned = ctx.owned.has(normalizeRulesName(f.n)) || [...ctx.owned].some(o => lookupCompendiumFeat(o)?.n === f.n);
+  const owned = ctx.owned.has(normalizeRulesName(f.n)) || [...ctx.owned].some(o => canonicalFeatName(o) === canonicalFeatName(f.n));
   const maxLevel = opts.slotLevel ?? ctx.level;
   if (f.l > maxLevel) reasons.push(`Level ${f.l} (slot is ${maxLevel})`);
   if (owned && !isRepeatableFeat(f)) reasons.push('Already taken');
