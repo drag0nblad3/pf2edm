@@ -489,6 +489,11 @@ export type ConditionName =
   | 'Reinforced Eidolon'
   | 'Speed Status Bonus'
   | 'Blurred'
+  | 'Invisible Spell'
+  | 'Invisible Located'
+  | 'Sanctuary'
+  | 'Sanctuary Permission'
+  | 'Revealed by Light'
   | 'Mirror Images'
   | 'Spell Temporary HP'
   | 'Protective Wards Aura'
@@ -548,6 +553,7 @@ export interface ConditionInstance {
   sustainRound?: number;
   sustainRemaining?: number;
   effectDC?: number;
+  effectToken?: string;
   spellEffectSource?: 'phantom-pain' | 'acid-grip';
   restrictedActions?: 'strike-stride';
   damageFormula?: string;

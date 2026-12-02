@@ -105,6 +105,19 @@ export function stupefiedCastDC(value:number):number {
 export function spellRetchDC(conditions:ConditionInstance[]):number|undefined {
   return conditions.find(c=>c.name==='Sickened')?.effectDC;
 }
+export function endHostileProtection(conditions:ConditionInstance[]):ConditionInstance[] {
+  const invisEnds=conditions.some(c=>c.name==='Invisible Spell' && (c.value ?? 1)===1);
+  return conditions.filter(c=>c.name!=='Sanctuary' && !(invisEnds && (c.name==='Invisible Spell'||c.name==='Invisible Located')));
+}
+export function sanctuaryAccess(attacker:Pick<Combatant,'conditions'>,target:Pick<Combatant,'id'|'conditions'>):'allowed'|'blocked'|'save' {
+  const ward=target.conditions.find(c=>c.name==='Sanctuary');
+  if(!ward)return 'allowed';
+  const access=attacker.conditions.find(c=>c.name==='Sanctuary Permission'&&c.vsId===target.id&&c.effectToken===ward.effectToken);
+  return access ? (access.value===1?'allowed':'blocked') : 'save';
+}
+export function sanctuarySaveResult(degree:import('../types/pf2e').DegreeOfSuccess):'ends'|'allowed'|'blocked-turn'|'blocked-duration' {
+  return degree==='criticalSuccess'?'ends':degree==='success'?'allowed':degree==='failure'?'blocked-turn':'blocked-duration';
+}
 export function runicWeaponTier(rank: number): number {
   return rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
 }

@@ -500,6 +500,19 @@ function resolveSpellEntryInternal(
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', maxTargets:effRank>=7 ? 6 : 1, rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10, expiresAt:'start', restrictedActions:'strike-stride' }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
+  if (norm==='sanctuary') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Sanctuary',durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Will save required to attack warded creature.'};
+  }
+  if (norm==='invisibility') {
+    return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Invisible Spell',value:effRank>=4?2:1,durationRounds:effRank>=4?10:100,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Invisible until a hostile action or expiration.'};
+  }
+  if (norm==='revealing light') {
+    const effects=(durationRounds:number):import('../types/pf2e').ConditionInstance[]=>[{name:'Revealed by Light',durationRounds,expiresAt:'start'},{name:'Dazzled',durationRounds,expiresAt:'start'}];
+    return {...base,actions:2,targetType:'aoeBurst',rangeFt:120,areaRadiusFt:10,saveType:'reflex',saveEffects:{success:effects(2),failure:effects(10),criticalFailure:effects(100)},description:lookupCompendiumSpell(rawName)?.d ?? 'Reveal invisible and concealed creatures.'};
+  }
+  if (norm==='faerie fire') {
+    return {...base,actions:2,targetType:'aoeBurst',rangeFt:120,areaRadiusFt:10,conditionApplied:{name:'Revealed by Light',durationRounds:50,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Reveal invisible and concealed creatures.'};
+  }
   if (norm==='blur') {
     return {...base,actions:2,targetType:'singleAlly',rangeFt:5,conditionApplied:{name:'Blurred',durationRounds:10,expiresAt:'start'},description:lookupCompendiumSpell(rawName)?.d ?? 'Concealment that cannot be used to Hide.'};
   }

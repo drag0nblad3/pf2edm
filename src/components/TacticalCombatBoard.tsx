@@ -116,7 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip, innateRemaining } from '../lib/spellcasting';
-import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC } from '../lib/spellEffects';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction, isForceBarrage, explicitTargetLimit, selectSpellTarget, validSpellSelection, groupSpellTargets, guidanceIncrement, isMovingSpellAura, canExpandAura, auraRecipientEffect, saveAgainstMentalBonus, temporaryWeaknesses, splitHasteActions, canSustainEffect, finishSustainTurn, effectiveSpellSpeed, defensiveStatusBonus, temporaryResistances, mirrorImageOutcome, clearTangleVine, tangleVineDC, replaceSpellTerrain, removeScreeCell, type SpellTerrainZone, recoverPersistentDamage, reduceSickened, spellRetchDC, stupefiedCastDC, endHostileProtection, sanctuaryAccess, sanctuarySaveResult } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -1506,6 +1506,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     return increment;
   };
 
+  const breakHostileProtection=(actor:Combatant)=>{
+    if (!hasCondition(actor,'Sanctuary') && !actor.conditions.some(c=>c.name==='Invisible Spell'&&(c.value??1)===1)) return;
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,conditions:endHostileProtection(c.conditions)}:c));
+  };
+  const resolveSanctuary=(attacker:Combatant,target:Combatant):boolean=>{
+    const access=sanctuaryAccess(attacker,target);
+    if(access==='allowed')return true;
+    if(access==='blocked')return false;
+    const ward=target.conditions.find(c=>c.name==='Sanctuary');
+    if(!ward)return true;
+    const dc=ward.effectDC;
+    if(dc===undefined)return true;
+    const nat=rollD20();
+    const mod=getEffectiveSave(attacker,'will')+chooseGuidance(attacker,'Sanctuary Will save',defensiveStatusBonus(attacker,'save'));
+    const degree=applySaveFeatures(attacker,'will',evaluateDegreeOfSuccess(nat,nat+mod,dc));
+    const result=sanctuarySaveResult(degree);
+    if(result==='ends')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:removeCondition(c.conditions,'Sanctuary')}:c));
+    else {
+      const permission:ConditionInstance={name:'Sanctuary Permission',value:result==='allowed'?1:result==='blocked-turn'?-1:-2,vsId:target.id,effectToken:ward.effectToken,...(result==='blocked-duration'?{durationRounds:ward.durationRounds??10,expiresAt:'start' as const,expiresOnId:ward.expiresOnId??target.id}:{durationRounds:1,expiresAt:'end' as const,expiresOnId:turnOwner?.id??attacker.id})};
+      setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,conditions:[...c.conditions.filter(x=>!(x.name==='Sanctuary Permission'&&x.vsId===target.id)),permission]}:c));
+    }
+    pushLog({actorName:attacker.name,side:attacker.side,action:'Sanctuary',detail:`${degreeLabel(degree)}: ${result==='ends'?'ward ends':result==='allowed'?'attack permitted this turn':result==='blocked-turn'?'attack wasted; blocked this turn':'attack wasted; blocked for ward duration'}.`,degree});
+    return result==='ends'||result==='allowed';
+  };
   const resolveMirrorImages=(attacker:Combatant,target:Combatant,degree:DegreeOfSuccess): {degree:DegreeOfSuccess;intercepted:boolean}=>{
     const count=getConditionValue(target,'Mirror Images');
     if (!count || hasCondition(attacker,'Blinded')) return {degree,intercepted:false};
@@ -1653,11 +1677,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return false;
     }
 
+    if(sanctuaryAccess(attacker,target)==='blocked')return false;
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
     const attackedFromHidden = unseenStateFor(attacker, target) !== null;
 
     // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
     spendActions(attacker.id, actionCost, mapInc, !options && actionCost===1);
+    breakHostileProtection(attacker);
+    if(!resolveSanctuary(attacker,target))return true;
     setCombatants((prev) =>
       prev.map((c) => {
         if (c.id !== attacker.id) return c;
@@ -2656,6 +2683,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellDC = (sc?.spellDC ?? 10 + activeCombatant.level + 6) - statusPenalty(activeCombatant,'spell-dc');
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
+    if(!manual && spell.isSpellAttack && chosenTarget && sanctuaryAccess(activeCombatant,chosenTarget)==='blocked')return;
     const baseRange =
       (lowerSpellName === 'heal' || lowerSpellName === 'harm' || lowerSpellName === 'heal animal')
         ? cost === 1
@@ -2878,9 +2906,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    const hostile=manual ? (hasCondition(activeCombatant,'Sanctuary')||hasCondition(activeCombatant,'Invisible Spell')) && window.confirm('Is this manually adjudicated spell a hostile action?') : Boolean(spell.isSpellAttack || spell.saveType && spell.targetType!=='singleAlly' || spell.damageFormula && !spell.healFormula || ['harm','bane','faerie fire','revealing light','glimpse weakness'].includes(lowerSpellName) || lowerSpellName==='lay on hands' && chosenTarget && healingPhysiology(chosenTarget)==='void-healing');
+    if(hostile) breakHostileProtection(activeCombatant);
+    if(!manual && spell.isSpellAttack && chosenTarget && !resolveSanctuary(activeCombatant,chosenTarget))return;
     if (manual) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
       return;
+    }
+    if (['sanctuary','invisibility'].includes(lowerSpellName) && spell.conditionApplied) {
+      const target=chosenTarget??activeCombatant;
+      const effect:ConditionInstance={...spell.conditionApplied,expiresOnId:activeCombatant.id,sourceId:activeCombatant.id,effectDC:spellDC,effectToken:`${activeCombatant.id}:${target.id}:${round}:${Date.now()}`};
+      setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions.filter(x=>x.name!==effect.name && (lowerSpellName!=='invisibility'||x.name!=='Invisible Located')),effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:`${target.name} gains ${spell.name} for ${effect.durationRounds} rounds.`});return;
+    }
+    if(lowerSpellName==='faerie fire' && chosenTile && spell.conditionApplied){
+      const cells=getBurstCells(chosenTile.x,chosenTile.y,10,encounter,tileMap);
+      const effect:ConditionInstance={...spell.conditionApplied,expiresOnId:activeCombatant.id};
+      setCombatants(prev=>prev.map(c=>!c.defeated&&cells.has(tileKey(c.x,c.y))?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Outlined all creatures in the burst.'});return;
     }
     if (spell.terrainSpell && chosenTile) {
       const cells=screeCells ?? [...getBurstCells(chosenTile.x,chosenTile.y,spell.areaRadiusFt ?? 15,encounter,tileMap)];
@@ -3920,7 +3963,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      const hiddenFoes = combatants.filter(c=>c.side==='enemy'&&!c.defeated && unseenStateFor(c,activeCombatant)!==null);
       let revealed = 0;
       const seekRolls: string[] = [];
       for (const foe of hiddenFoes) {
@@ -3931,7 +3974,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (degree === 'success' || degree === 'criticalSuccess') {
           revealed++;
           setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
+            prev.map(c=>c.id===foe.id?{...c,conditions:hasCondition(c,'Invisible Spell')?addOrUpdateCondition(c.conditions,{name:'Invisible Located',vsId:activeCombatant.id}):c.conditions.filter(x=>!(['Hidden','Undetected'].includes(x.name)&&(!x.vsId||x.vsId===activeCombatant.id)))}:c)
           );
         }
       }
@@ -4215,7 +4258,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
     const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
 
+    if(isAttackManeuver && sanctuaryAccess(activeCombatant,target)==='blocked')return;
     spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0);
+    breakHostileProtection(activeCombatant);
+    if(isAttackManeuver && !resolveSanctuary(activeCombatant,target))return;
 
     // Consume Aided bonus & track Demoralize immunity
     setCombatants((prev) =>
@@ -4524,7 +4570,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
 
+      if(sanctuaryAccess(activeCombatant,target)==='blocked')return;
       spendActions(activeCombatant.id, 1);
+      breakHostileProtection(activeCombatant);
       focusActionAndReturn(
         [
           { x: activeCombatant.x, y: activeCombatant.y },

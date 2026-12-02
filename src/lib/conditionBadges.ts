@@ -65,6 +65,12 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
       return [{id:'vine-hold',stat:'ACT',deltaLabel:'Immobilized',polarity:'debuff',sourceName:'Tangle Vine',tooltip:'Escape to remove vine.'}];
     case 'Briny Eyes':
       return [{id:'briny',stat:'VIS',deltaLabel:'Blinded',polarity:'debuff',sourceName:'Briny Bolt',tooltip:'Interact to wipe eyes and remove blindness.'}];
+    case 'Invisible Spell':
+      return [{id:'invisibility',stat:'VIS',deltaLabel:'Invisible',polarity:'buff',sourceName:'Invisibility',tooltip:'Undetected until located; hostile actions end rank 2 Invisibility.'}];
+    case 'Sanctuary':
+      return [{id:'sanctuary',stat:'ALL',deltaLabel:'Will gate',polarity:'buff',sourceName:'Sanctuary',tooltip:'Attackers must save before attacking; hostile actions end the ward.'}];
+    case 'Revealed by Light':
+      return [{id:'revealed',stat:'VIS',deltaLabel:'Outlined',polarity:'debuff',sourceName:'Revealing Light / Faerie Fire',tooltip:'Invisible creatures become concealed; ordinary concealment is suppressed.'}];
     case 'Blurred':
       return [{id:'blur',stat:'VIS',deltaLabel:'DC 5',polarity:'buff',sourceName:'Blur',tooltip:'Concealed, but cannot Hide from Blur alone.'}];
     case 'Ward AC':

@@ -78,6 +78,7 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
   const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
+  if (c.id!==observer.id && hasCondition(c,'Invisible Spell') && !hasCondition(c,'Revealed by Light')) return applies('Invisible Located')?'hidden':'undetected';
   if (applies('Undetected')) return 'undetected';
   if (applies('Hidden')) return 'hidden';
   return null;
@@ -168,6 +169,7 @@ export function tickConditionDurations(
       if (left <= 0) expired.push({ combatantId: c.id, name: cond.name });
       else conds.push({ ...cond, durationRounds: left });
     }
+    if (!conds.some(x=>x.name==='Invisible Spell') && conds.some(x=>x.name==='Invisible Located')) { changed=true; for(let i=conds.length-1;i>=0;i--) if(conds[i].name==='Invisible Located') conds.splice(i,1); }
     const tempExpired = c.conditions.some(x=>x.name==='Spell Temporary HP') && !conds.some(x=>x.name==='Spell Temporary HP');
     return changed ? { ...c, conditions: conds, ...(tempExpired?{tempHp:0}:{}) } : c;
   });
@@ -411,6 +413,9 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
     };
   }
+  if (hasCondition(target,'Revealed by Light') && hasCondition(target,'Invisible Spell')) return {state:'concealed',flatCheckDC:5,reason:'Invisible creature outlined by magical light'};
+  if (hasCondition(attacker,'Dazzled')) return {state:'concealed',flatCheckDC:5,reason:'Attacker is Dazzled (DC 5 flat check)'};
+  if (hasCondition(target,'Revealed by Light')) return {state:'observed',flatCheckDC:0};
   if (hasCondition(target, 'Blurred')) return {state:'concealed',flatCheckDC:5,reason:'Blur (DC 5 flat check; cannot Hide from this effect alone)'};
   if (hasCondition(target, 'Concealed')) {
     return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
