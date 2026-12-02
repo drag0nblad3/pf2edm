@@ -232,7 +232,7 @@ export function featArchetype(f: CompendiumFeat): string | null {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /can (select|take) this feat (more than once|multiple times)/i.test(f.d);
+  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \\w+ times|twice)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -252,35 +252,28 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];
-    const needAll = /\band\b/i.test(rank[2]) && !/\bor\b/i.test(rank[2]);
+    const hasAnd = /\band\b/i.test(rank[2]);
+    const hasOr = /\bor\b/i.test(rank[2]);
+    // Mixed conjunctions and bare comma lists are ambiguous; do not silently
+    // treat them as alternatives and accept an unmet prerequisite.
+    if (hasAnd && hasOr || !hasAnd && !hasOr && rank[2].includes(',')) return { met: null, label: c };
     const parts = rank[2]
       .split(/,\s*(?:or\s+|and\s+)?|\s+or\s+|\s+and\s+/i)
       .map((p) => p.trim().toLowerCase())
       .filter(Boolean);
-    if (needAll) {
-      const results = parts.map((p) => prereqClauseStatus(`${rank[1]} in ${p}`, ctx).met);
-      if (results.some((r) => r === false)) return { met: false, label: c };
-      return { met: results.every((r) => r === true) ? true : null, label: c };
-    }
-    let anyKnown = false;
-    for (const p of parts) {
+    const results = parts.map((p): boolean | null => {
       const sk = SKILL_NAMES[p];
-      if (sk) {
-        anyKnown = true;
-        if ((ctx.skills[sk] ?? 0) >= need) return { met: true, label: c };
-      } else if (p.endsWith(' lore')) {
-        anyKnown = true;
-        const lore = ctx.lores.find((l) => l.name.includes(p.replace(/ lore$/, '')));
-        if (lore && lore.rank >= need) return { met: true, label: c };
-      } else if (p === 'lore') {
-        anyKnown = true;
-        if (ctx.lores.some((l) => l.rank >= need)) return { met: true, label: c };
-      } else if (p === 'at least one skill') {
-        anyKnown = true;
-        if (Object.values(ctx.skills).some((r) => (r ?? 0) >= need)) return { met: true, label: c };
+      if (sk) return (ctx.skills[sk] ?? 0) >= need;
+      if (p.endsWith(' lore')) {
+        const name = p.replace(/ lore$/, '');
+        return ctx.lores.some(l => l.name.replace(/ lore$/, '') === name && l.rank >= need);
       }
-    }
-    return { met: anyKnown ? false : null, label: c };
+      if (p === 'lore' || p === 'a lore skill') return ctx.lores.some(l => l.rank >= need);
+      if (p === 'at least one skill') return Object.values(ctx.skills).some(r => (r ?? 0) >= need);
+      return null;
+    });
+    if (hasAnd) return { met: results.includes(false) ? false : results.every(r => r === true) ? true : null, label: c };
+    return { met: results.includes(true) ? true : results.every(r => r === false) ? false : null, label: c };
   }
 
   // "Charisma +2"
@@ -295,11 +288,20 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
 
+  // Explicit alternatives, including different feat names. Preserve unknown
+  // alternatives for GM verification instead of incorrectly blocking the feat.
+  if (/\s+or\s+/i.test(c) && !/\s+and\s+/i.test(c)) {
+    const alternatives = c.split(/\s+or\s+/i).map(p => prereqClauseStatus(p, ctx).met);
+    return { met: alternatives.includes(true) ? true : alternatives.every(m => m === false) ? false : null, label: c };
+  }
+
   // A feat or class feature by name
   const norm = normalizeRulesName(c);
   if (ctx.owned.has(norm)) return { met: true, label: c };
   for (const o of ctx.owned) if (o.startsWith(`${norm} (`) || o.startsWith(`${norm}:`)) return { met: true, label: c };
-  if (/ dedication$/i.test(c) || lookupCompendiumFeat(c)) return { met: false, label: c };
+  const known = lookupCompendiumFeat(c);
+  if (known && [...ctx.owned].some(o => lookupCompendiumFeat(o)?.n === known.n)) return { met: true, label: c };
+  if (/ dedication$/i.test(c) || known) return { met: false, label: c };
 
   // "leaf order", "dragonscaled kobold heritage", "deity with ..." etc.: we can only check a few by keyword
   if (/ heritage$/i.test(c)) {
@@ -341,7 +343,7 @@ export function checkFeatEligibility(
 ): FeatEligibility {
   const reasons: string[] = [];
   const unknown: string[] = [];
-  const owned = ctx.owned.has(normalizeRulesName(f.n));
+  const owned = ctx.owned.has(normalizeRulesName(f.n)) || [...ctx.owned].some(o => lookupCompendiumFeat(o)?.n === f.n);
   const maxLevel = opts.slotLevel ?? ctx.level;
   if (f.l > maxLevel) reasons.push(`Level ${f.l} (slot is ${maxLevel})`);
   if (owned && !isRepeatableFeat(f)) reasons.push('Already taken');
