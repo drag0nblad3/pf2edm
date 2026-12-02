@@ -116,6 +116,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary, spellActionChoices, energySpellEffect, canTargetEnergySpell, energySpellHealing, healingPhysiology, canTargetLifeCantrip } from '../lib/spellcasting';
+import { runicWeaponBonus, isRunicWeaponTarget, shieldBlockReduction } from '../lib/spellEffects';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -920,6 +921,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (c.defeated) return false;
       if (energy && !canTargetEnergySpell(energy, activeCombatant.side, c)) return false;
       if (!canTargetLifeCantrip(lower, c)) return false;
+      if (['runic weapon', 'magic weapon'].includes(lower) && !c.weapons.some(isRunicWeaponTarget)) return false;
       if (mode === 'ally' && c.side !== 'pc' && c.side !== 'ally') return false;
       if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
@@ -1524,6 +1526,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       labelOverride?: string;
     }
   ): boolean => {
+    // Keep the original attack bonus: getEffectiveAttackBonus handles the item bonus.
+    weapon = { ...weapon, damageDice: runicWeaponBonus(weapon, attacker.conditions).dice };
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
 
@@ -2048,9 +2052,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
-      if (target.reactionAvailable && target.hasShieldBlock && target.shield && hasCondition(target, 'Shield Raised') && target.shield.currentHp > 0) {
+      const physicalDamage = ['slashing', 'piercing', 'bludgeoning'].includes(weapon.damageType.toLowerCase());
+      const physicalShieldAvailable = physicalDamage && target.hasShieldBlock && Boolean(target.shield && !isShieldBroken(target.shield)) && hasCondition(target, 'Shield Raised');
+      const magicShieldHardness = physicalDamage ? getConditionValue(target, 'Magic Shield') : 0;
+      if (target.reactionAvailable && !cannotAct(target) && (physicalShieldAvailable || magicShieldHardness > 0)) {
         setPendingReaction({
           type: 'shield_block',
+          magicShieldHardness,
+          physicalShieldAvailable,
           reactorId: target.id,
           triggerActorId: attacker.id,
           triggerActionLabel: `${attacker.name}’s ${weapon.name} (${totalRawDmg} ${weapon.damageType}${isCrit ? ', CRIT' : ''})`,
@@ -2412,6 +2421,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if (activeActionsRemaining < cost) return;
+    if (spell.name.toLowerCase() === 'shield' && hasCondition(activeCombatant, 'Shield Immunity')) {
+      showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Shield unavailable', detail: 'After magical Shield Block, Shield cannot be cast for 10 minutes.', tone: 'info' });
+      return;
+    }
     if (['sure strike', 'true strike'].includes(spell.name.toLowerCase()) && hasCondition(activeCombatant, 'Sure Strike Immunity')) {
       showResultBanner({ actorName: activeCombatant.name, actionName: spell.name, headline: 'Temporarily immune', detail: 'Sure Strike has a 10-minute immunity after casting.', tone: 'info' });
       return;
@@ -2593,6 +2606,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    let runicWeaponId: string | undefined;
+    if (!manual && ['runic weapon', 'magic weapon'].includes(lowerSpellName)) {
+      const eligible = chosenTarget?.weapons.filter(isRunicWeaponTarget) ?? [];
+      if (!eligible.length || chosenTarget?.side === 'enemy') return;
+      if (eligible.length === 1) runicWeaponId = eligible[0].id;
+      else {
+        const choice = window.prompt(`Choose a weapon to enchant:\n${eligible.map((w,i) => `${i+1}. ${w.name}`).join('\n')}`, '1');
+        if (choice === null || !/^\d+$/.test(choice.trim())) return;
+        runicWeaponId = eligible[Number(choice)-1]?.id;
+        if (!runicWeaponId) return;
+      }
+    }
+
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -2665,6 +2691,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     if (manual) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Resources spent. Manual adjudication: ${spell.description}` });
+      return;
+    }
+    if (runicWeaponId && chosenTarget && spell.conditionApplied) {
+      const weaponName = chosenTarget.weapons.find(w => w.id === runicWeaponId)?.name ?? 'weapon';
+      const effect: ConditionInstance = { ...spell.conditionApplied, weaponId: runicWeaponId, expiresOnId: activeCombatant.id };
+      setCombatants(prev => prev.map(c => c.id === chosenTarget.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, effect) } : c));
+      const detail = `${chosenTarget.name}'s ${weaponName}: at least +${effect.value} potency and ${(effect.value ?? 1)+1} weapon dice for 1 minute.`;
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail});
+      showResultBanner({actorName:activeCombatant.name, actionName:spell.name, headline:'Weapon enchanted',detail,tone:'buff'});
       return;
     }
     const spellColors = vfxColorForDamageType(spell.damageType);
@@ -4902,7 +4937,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
    */
-  const handleResolveReaction = (accept: boolean) => {
+  const handleResolveReaction = (accept: boolean, useMagicShield = false) => {
     if (!pendingReaction) return;
     const pr = pendingReaction;
     setPendingReaction(null);
@@ -4912,7 +4947,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let dmg = pr.incomingDamage ?? 0;
 
     if (accept && reactor) {
-      if (pr.type === 'shield_block' && reactor.shield) {
+      if (pr.type === 'shield_block' && pr.magicShieldHardness && (useMagicShield || !pr.physicalShieldAvailable)) {
+        const hard = pr.magicShieldHardness;
+        dmg = shieldBlockReduction(dmg, hard);
+        setCombatants(prev => prev.map(c => c.id === reactor.id ? {...c, reactionAvailable:false, conditions:addOrUpdateCondition(removeCondition(c.conditions,'Magic Shield'), {name:'Shield Immunity',durationRounds:100,expiresAt:'start'})} : c));
+        pushLog({actorName:reactor.name,side:'pc',action:'Magical Shield Block',detail:`Hardness ${hard}; ${dmg} damage remains. Shield ends and cannot be cast for 10 minutes.`});
+        showResultBanner({actorName:reactor.name,actionName:'Magical Shield Block',headline:`Hardness ${hard}`,detail:`${dmg} damage remains; magical shield expended.`,tone:'buff'});
+      } else if (pr.type === 'shield_block' && reactor.shield && pr.physicalShieldAvailable !== false) {
         const hard = reactor.shield.hardness;
         const reduced = Math.max(0, dmg - hard);
         const shieldDmg = Math.max(0, dmg - hard);
@@ -6041,8 +6082,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       onClick={() => handleResolveReaction(true)}
                       className="px-3 py-1.5 min-h-[34px] rounded-md bg-[#D4A24C] text-[#11141B] text-xs font-semibold cursor-pointer"
                     >
-                      {pendingReaction.type === 'shield_block' ? 'Shield Block' : 'Champion’s ↺'}
+                      {pendingReaction.type === 'shield_block' ? pendingReaction.physicalShieldAvailable ? 'Physical Shield Block' : 'Magical Shield Block' : 'Champion’s ↺'}
                     </button>
+                    {pendingReaction.type === 'shield_block' && pendingReaction.physicalShieldAvailable && Boolean(pendingReaction.magicShieldHardness) && (
+                      <button type="button" onClick={() => handleResolveReaction(true, true)} className="px-3 py-1.5 rounded bg-[#60A5FA] text-[#11141B] text-xs font-semibold">Magic Shield ({pendingReaction.magicShieldHardness})</button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleResolveReaction(false)}
@@ -6811,7 +6855,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     <div className="min-w-0">
                                       <div className="font-semibold text-[#F3F4F6] truncate">{w.name} (1◆)</div>
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
-                                        {w.damageDice}d{w.damageDie}
+                                        {runicWeaponBonus(w, activeCombatant.conditions).dice}d{w.damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
                                         {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
                                       </div>

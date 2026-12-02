@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { magicShieldHardness, runicWeaponBonus, runicWeaponTier, shieldBlockReduction } from '../src/lib/spellEffects';
+import type { WeaponAttack, ConditionInstance } from '../src/types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../src/lib/pf2eRulesCompendium';
 import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import { buildCastOptions, heightenSpell, spellActionChoices, refreshKnownSpell, energySpellEffect, canTargetEnergySpell, energySpellHealing, canTargetLifeCantrip } from '../src/lib/spellcasting';
@@ -25,7 +27,7 @@ assert.deepEqual(cast('Thunderstrike', 2).damageComponents, [{formula:'2d12',typ
 assert.equal(cast('Fear', 1).saveEffects?.criticalFailure?.[1].name, 'Fleeing');
 assert.equal(cast('Slow', 3).saveEffects?.success?.[0].durationRounds, 1);
 assert.equal(cast('Slow', 3).saveEffects?.criticalFailure?.[0].value, 2);
-assert.equal(cast('Runic Weapon', 1).ruleStatus, 'custom');
+assert.equal(cast('Runic Weapon', 1).ruleStatus, 'automated');
 assert.equal(cast('Command', 1).ruleStatus, 'custom');
 assert.equal(cast('Guidance', 0).ruleStatus, 'custom');
 assert.equal(cast('Noise Blast', 2).saveDamage?.success, 0.5);
@@ -49,4 +51,15 @@ assert.equal(canTargetLifeCantrip('Vitality Lash',{traits:['humanoid']}), false)
 assert.equal(canTargetLifeCantrip('Void Warp',{traits:['undead']}), false);
 const legacyMixed = {...hit, dm:[{f:'1d4',t:'fire'},{f:'1d4',t:'cold'}],hi:{i:1,dmg:{alpha:'1d4',beta:'1d4'}}};
 assert.deepEqual(spellFromCompendium(legacyMixed, cast('Ignition',0),3).damageComponents,[{formula:'3d4',type:'fire'},{formula:'3d4',type:'cold'}]);
+assert.equal(runicWeaponTier(6),2);
+assert.equal(runicWeaponTier(9),3);
+const sword = {id:'sword',name:'+1 Sword',damageDice:1,traits:[]} as WeaponAttack;
+const enchant: ConditionInstance = {name:'Runic Weapon',value:2,weaponId:'sword'};
+assert.deepEqual(runicWeaponBonus(sword,[enchant]),{attack:1,dice:3});
+assert.deepEqual(runicWeaponBonus({...sword,id:'other'},[enchant]),{attack:0,dice:1});
+assert.deepEqual(runicWeaponBonus({...sword,name:'+3 Sword',damageDice:4},[enchant]),{attack:0,dice:4});
+assert.equal(magicShieldHardness(1),5);
+assert.equal(magicShieldHardness(5),15);
+assert.equal(cast('Shield',0,9).conditionApplied?.value,15);
+assert.equal(shieldBlockReduction(3,5),0);
 console.log('Spell audit regression checks passed');

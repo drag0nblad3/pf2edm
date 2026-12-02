@@ -451,6 +451,9 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Magic Shield'
+  | 'Shield Immunity'
+  | 'Runic Weapon'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -491,6 +494,8 @@ export interface ConditionInstance {
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
+  /** Weapon ID for temporary fundamental-rune effects. */
+  weaponId?: string;
   damageFormula?: string;
   damageType?: string;
 }
@@ -809,6 +814,8 @@ export interface PendingReaction {
   allyProtectedId?: string;
   triggerActionLabel: string;
   incomingDamage?: number;
+  magicShieldHardness?: number;
+  physicalShieldAvailable?: boolean;
   damageType?: string;
   attackTotal?: number;
   targetAC?: number;

@@ -11,6 +11,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
+import { runicWeaponBonus } from './spellEffects';
 import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
@@ -104,7 +105,8 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (c.weaponId ?? '') === (incoming.weaponId ?? '');
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -551,9 +553,10 @@ export function getEffectiveAC(
   if (hasCondition(target, 'Shield Raised') && shield && !isShieldBroken(shield)) {
     circBonus = Math.max(circBonus, shield.acBonus);
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
-    // Shield cantrip
+    // Older saves may still contain this condition from a cantrip.
     circBonus = Math.max(circBonus, 1);
   }
+  if (hasCondition(target, 'Magic Shield')) circBonus = Math.max(circBonus, 1);
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
@@ -604,6 +607,8 @@ export function getEffectiveAttackBonus(
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
+  const runic = runicWeaponBonus(weapon, attacker.conditions).attack;
+  if (runic > 0) { bonus += runic; breakdown.push(`+${runic} Runic Weapon (item)`); }
 
   const isFlurryTarget =
     attacker.rangerEdge === 'flurry' && Boolean(target && attacker.huntedPreyId === target.id);

@@ -1,3 +1,4 @@
+import { magicShieldHardness, runicWeaponTier } from './spellEffects';
 import {
   ConditionName,
   ImportedFeat,
@@ -413,7 +414,7 @@ function resolveSpellEntryInternal(
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 60, saveType: 'will', damageFormula: `${Math.max(1, Math.ceil(effRank / 2))}d6`, damageType: 'mental', conditionApplied: { name: 'Stunned', value: 1, criticalFailureOnly: true }, description: `Basic Will save for mental damage; Stunned 1 on Critical Failure.` };
   }
   if (norm === 'shield') {
-    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' }, description: 'Raises a magical ward (+1 circumstance AC until your next turn).' };
+    return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Magic Shield', value: magicShieldHardness(effRank), durationRounds: 1, expiresAt: 'start' }, description: `+1 circumstance AC until next turn; Shield Block Hardness ${magicShieldHardness(effRank)}.` };
   }
   if (norm === 'courageous anthem' || norm === 'inspire courage') {
     return { ...base, actions: 1, targetType: 'emanation', rangeFt: 60, conditionApplied: { name: 'Courageous', durationRounds: 1 }, description: 'Composition cantrip: allies within 60 ft gain +1 status bonus to attacks and damage.' };
@@ -474,7 +475,11 @@ function resolveSpellEntryInternal(
   if (norm === 'haste') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 30, conditionApplied: { name: 'Quickened', value: 1, durationRounds: 10 }, description: 'Ally becomes Quickened (+1 action each turn for Stride or Strike).' };
   }
-  if (norm === 'command' || norm === 'runic weapon' || norm === 'magic weapon' || norm === 'guidance' || norm === 'grease' || norm === 'bane') {
+  if (norm === 'runic weapon' || norm === 'magic weapon') {
+    const tier = runicWeaponTier(effRank);
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, conditionApplied: { name: 'Runic Weapon', value: tier, durationRounds: 10, expiresAt: 'start' }, description: `A touched weapon gains at least +${tier} item bonus to attacks and ${tier + 1} weapon dice for 1 minute.` };
+  }
+  if (norm === 'command' || norm === 'guidance' || norm === 'grease' || norm === 'bane') {
     const hit = lookupCompendiumSpell(rawName);
     return { ...base, actions: norm === 'guidance' ? 1 : 2, targetType: 'utility', rangeFt: 30, description: hit?.d ?? 'Manual adjudication required.', ruleStatus: 'custom' };
   }
