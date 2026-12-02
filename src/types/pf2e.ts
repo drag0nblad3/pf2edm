@@ -740,6 +740,14 @@ export interface Combatant {
   antithesis?: { byId: string; amount: number };
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
+  flourishUsed?: boolean;
+  finisherUsed?: boolean;
+  lastStrikeHit?: {targetId:string;weaponId:string};
+  innateSlow?: boolean;
+  monsterSneakFormula?: string;
+  packAttackFormula?: string;
+  hasFerocity?: boolean;
+  voidHealing?: boolean;
   /** Targets this creature has attacked this turn (sweep). */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */

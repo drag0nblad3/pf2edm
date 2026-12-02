@@ -221,7 +221,7 @@ export function classifyImportedFeat(
     'slam down': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
     'knockdown': { actions: 2, summary: 'Make a melee Strike; if it hits, automatically attempt an Athletics Trip.', combatActionKey: 'slam_down' },
     'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },
-    'rage': { actions: 'free', summary: 'Remastered Free Action: Gain temp HP and bonus melee damage with no AC penalty.', combatActionKey: 'rage' },
+    'rage': { actions: 1, summary: 'Gain temp HP and bonus melee damage with no AC penalty. Quick-Tempered can activate Rage on initiative.', combatActionKey: 'rage' },
     'hunt prey': { actions: 1, summary: 'Designate a visible foe as your Hunted Prey to activate your Ranger Edge.', combatActionKey: 'hunt_prey' },
     'hunted shot': { actions: 1, summary: 'Make two Strikes against your Hunted Prey with a reload 0 ranged weapon.', combatActionKey: 'hunted_shot' },
     'twin takedown': { actions: 1, summary: 'Make two melee Strikes against your Hunted Prey.', combatActionKey: 'hunted_shot' },

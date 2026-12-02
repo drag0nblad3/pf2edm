@@ -1,3 +1,4 @@
+import { publishedMonsterFeatures, followupAbility } from './monsterRules';
 import {
   CharacterSheet,
   Combatant,
@@ -1322,7 +1323,8 @@ export function initializeEncounterWithExploration(
     }
 
     const enemy = applySubtierTemplate(rawEnemy, subtierTemplate);
-    const conditions: ConditionInstance[] = [];
+    const features=publishedMonsterFeatures(enemy.abilities??[]);
+    const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
     }
@@ -1355,6 +1357,7 @@ export function initializeEncounterWithExploration(
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
       abilities: enemy.abilities,
+      ...features,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
       weaknesses: enemy.weaknesses,
       resistances,
@@ -1375,8 +1378,8 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: [],
       demoralizedTargetIds: [],
       sneakAttackDice: 0,
-      actionsRemaining: 3,
-      reactionAvailable: true,
+      actionsRemaining: features.innateSlow?2:3,
+      reactionAvailable: !features.innateSlow,
       attacksThisTurn: 0,
       conditions,
       heroPoints: 0,
@@ -1555,7 +1558,8 @@ export function initializeCombatants(
 }
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'end';
+  followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -1621,6 +1625,12 @@ export function decideEnemyAction(
     nearestPc.zFt
   );
 
+  const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
+  const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
+  if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt){
+    const followup=followupAbility(enemy,lastTarget,lastWeapon);
+    if(followup)return {type:'followup',targetId:lastTarget.id,followup};
+  }
   // Use special AoE / debuff ability if 2+ actions available and in range
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {

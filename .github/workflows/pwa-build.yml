@@ -37,6 +37,7 @@ jobs:
           bun tests/standalone.test.ts
           bun tests/low-level-rules.test.ts
           bun tests/damage-packets.test.ts
+          bun tests/monster-rules.test.ts
       - name: Build PWA
         run: bun run build
       - name: Check installability assets

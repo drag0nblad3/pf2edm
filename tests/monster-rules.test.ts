@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {publishedMonsterFeatures,followupAbility} from '../src/lib/monsterRules';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import type {Combatant} from '../src/types/pf2e';
+const enemy=(name:string)=>{const c=searchCreatures({query:name}).find(c=>c.name===name)!;return instantiateCreature({compendiumId:c.id,id:'test',spawnX:0,spawnY:0});};
+const zombie=enemy('Zombie Shambler');
+assert.equal(publishedMonsterFeatures(zombie.abilities).innateSlow,true);
+assert.equal(publishedMonsterFeatures(zombie.abilities).voidHealing,true);
+const wolf=enemy('Wolf');assert.equal(publishedMonsterFeatures(wolf.abilities).packAttackFormula,'1d4');
+const w=wolf.weapons.find(w=>w.attackEffects?.includes('knockdown'))!;
+assert.ok(w);
+const target={id:'hero',conditions:[],defeated:false} as unknown as Combatant;
+const c={...wolf,actionsRemaining:1,lastStrikeHit:{targetId:'hero',weaponId:w.id}} as unknown as Combatant;
+assert.equal(followupAbility(c,target,w),'knockdown');
+assert.equal(followupAbility({...c,lastStrikeHit:undefined},target,w),undefined);
+assert.equal(followupAbility(c,{...target,conditions:[{name:'Prone'}]},w),undefined);
+console.log('Published monster features passed.');
