@@ -222,3 +222,16 @@ export function preciseStrikeWeapon(actor:Pick<Combatant,'feats'>,weapon:WeaponA
 export function athleticStratagemRoll(actor:Pick<Combatant,'feats'|'stratagemMode'|'devisedTargetId'|'devisedRoll'>,targetId:string,kind:string):number|undefined{
  return hasFeat(actor,'Athletic Strategist')&&actor.stratagemMode!=='skill'&&actor.devisedTargetId===targetId&&['trip','disarm','grapple','shove','reposition'].includes(kind)?actor.devisedRoll??undefined:undefined;
 }
+
+export function bombActionProfile(actor:Pick<Combatant,'feats'>){
+ return {cost:hasFeat(actor,'Quick Bomber')?1:2,rangeIncrement:hasFeat(actor,'Far Lobber')?30:20} as const;
+}
+export function esotericWardValue(actor:Pick<Combatant,'conditions'>,sourceId:string,kind:'AC'|'Save'):number{
+ return Math.max(0,...actor.conditions.filter(k=>k.name==='Esoteric Ward '+kind&&k.vsId===sourceId).map(k=>k.value??0));
+}
+export function grantEsotericWard(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ const conditions=actor.conditions.filter(k=>k.name!=='Esoteric Ward AC'&&k.name!=='Esoteric Ward Save');
+ if(!hasFeat(actor,'Esoteric Warden')||!['success','criticalSuccess'].includes(degree)||(actor.wardedEnemyIds??[]).includes(targetId))return {...actor,conditions};
+ const value=degree==='criticalSuccess'?2:1;
+ return {...actor,conditions:[...conditions,{name:'Esoteric Ward AC',vsId:targetId,value},{name:'Esoteric Ward Save',vsId:targetId,value}],wardedEnemyIds:[...(actor.wardedEnemyIds??[]),targetId]};
+}
