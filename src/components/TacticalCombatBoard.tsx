@@ -1,3 +1,4 @@
+import { automaticKnowledgeOptions, automaticKnowledgeAvailable } from '../lib/skillAutomaticKnowledge';
 import { medicalHealingBonus, battleMedicineMinutes, battleMedicineImmune, medicOverrideMinutes } from '../lib/skillMedicalFeats';
 import { applyBonMot, bonMotEligible, retort } from '../lib/skillSocial';
 import { isBleeding, removeBleeding, stabilizationDC, stabilizePatient } from '../lib/skillFirstAid';
@@ -97,6 +98,7 @@ import {
   getEnemyKnowledge,
   getEnemyWoundStatus,
   getRecallEscalationInfo,
+  getRecallSkillOptions,
   mergeBound,
   RecallSkillOption,
   resolveOrganizedPlayRecallKnowledge,
@@ -533,6 +535,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [adjHpDelta, setAdjHpDelta] = useState<number>(0);
   const [adjCondition, setAdjCondition] = useState<'' | ConditionName>('');
   const [controlledUnitId, setControlledUnitId] = useState<string | null>(null);
+  const [automaticRecall, setAutomaticRecall] = useState(false);
+  const [automaticRecallRound, setAutomaticRecallRound] = useState<Record<string, number>>({});
   const [recallModalTargetId, setRecallModalTargetId] = useState<string | null>(null);
   const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>('active');
 
@@ -3568,7 +3572,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     bonusQuestion: RecallQuestionKey | null,
     skillOption: RecallSkillOption
   ) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) {
+    if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant) || (!automaticRecall && activeActionsRemaining < 1)) {
       setRecallModalTargetId(null);
       return;
     }
@@ -3577,8 +3581,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
     setRecallModalTargetId(null);
     if (!target) return;
-
-    spendActions(activeCombatant.id, 1);
+    const availableOptions = getRecallSkillOptions(activeCombatant,target);
+    if (automaticRecall) {
+      if (!automaticKnowledgeAvailable(automaticRecallRound[activeCombatant.id],round) || !automaticKnowledgeOptions(activeCombatant,availableOptions).some(o=>o.id===skillOption.id)) return;
+      setAutomaticRecallRound(prev=>({...prev,[activeCombatant.id]:round}));
+    } else spendActions(activeCombatant.id, 1);
+    const verifiedOption = availableOptions.find(o=>o.id===skillOption.id);
+    if (!verifiedOption) return;
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(
@@ -3586,7 +3595,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       target,
       primaryQuestion,
       bonusQuestion,
-      skillOption
+      verifiedOption
     );
 
     setCombatants((prev) =>
@@ -3634,6 +3643,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (kind === 'recall') {
       if (!recallTarget) return;
       // Open PF2e Remastered / Organized Play question picker BEFORE spending the action!
+      setAutomaticRecall(false);
       setRecallModalTargetId(recallTarget.id);
       return;
     }
@@ -7469,6 +7479,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Tactics, Secret Checks & Consumables */}
                         {actionTab === 'tactics' && (
                           <div className="space-y-2">
+                            {selectedTarget?.side === 'enemy' && !selectedTarget.defeated && automaticKnowledgeOptions(activeCombatant,getRecallSkillOptions(activeCombatant,selectedTarget)).length > 0 && (
+                              <button type="button" disabled={cannotAct(activeCombatant) || !automaticKnowledgeAvailable(automaticRecallRound[activeCombatant.id],round) || getRecallEscalationInfo(getEnemyKnowledge(selectedTarget)).exhausted || getEnemyKnowledge(selectedTarget).rkFailedPcIds.includes(activeCombatant.id)} onClick={() => {setAutomaticRecall(true);setRecallModalTargetId(selectedTarget.id);}} className="w-full rounded border border-white/10 p-2 text-xs disabled:opacity-40">Automatic Knowledge (free · once/round)</button>
+                            )}
                             <div className="grid grid-cols-2 gap-1.5">
                               {(
                                 [
@@ -7675,6 +7688,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           <RecallKnowledgeModal
             actor={activeCombatant}
             target={rkTarget}
+            automatic={automaticRecall}
             onCancel={() => setRecallModalTargetId(null)}
             onConfirm={handleConfirmRecallKnowledge}
           />
