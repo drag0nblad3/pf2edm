@@ -36,12 +36,13 @@ export function classCategoryRank(className:string,subclass:string,category:Weap
 export function nativeWeaponRank(className:string,subclass:string,level:number,weapon:WeaponDef,feats:readonly Named[],chosenGroup?:WeaponGroup):ProficiencyRank{
  const base=classCategoryRank(className,subclass,weapon.category,level,weapon.group,chosenGroup);
  const familiar=classCategoryRank(className,subclass,familiarWeaponCategory(weapon,feats),level,weapon.group,chosenGroup);
- return Math.max(base,familiar) as ProficiencyRank;
+ const floor=weapon.category!=='unarmed'&&level>=11&&hasAncestryFeat(feats,'Martial Experience')?2:0;
+ return Math.max(base,familiar,floor) as ProficiencyRank;
 }
-export function nativeWeaponProficiencyBonus(rank:ProficiencyRank,level:number){return rank>0?level+rank:0;}
+export function nativeWeaponProficiencyBonus(rank:ProficiencyRank,level:number,feats:readonly Named[]=[],category?:WeaponCategory){return rank>0?level+rank:level>=5&&category!==undefined&&category!=='unarmed'&&hasAncestryFeat(feats,'Martial Experience')?level:0;}
 export function ancestryWeaponLevelDelta(className:string,subclass:string,from:number,to:number,weapon:WeaponAttack,feats:readonly Named[],group?:WeaponGroup){
  if(weapon.profRank===undefined||!weapon.category)return undefined;
  const rank=nativeWeaponRank(className,subclass,to,{...weapon,category:weapon.category},feats,group);
- return {profRank:rank,attackDelta:nativeWeaponProficiencyBonus(rank,to)-nativeWeaponProficiencyBonus(weapon.profRank,from),
+ return {profRank:rank,attackDelta:nativeWeaponProficiencyBonus(rank,to,feats,weapon.category)-nativeWeaponProficiencyBonus(weapon.profRank,from,feats,weapon.category),
  damageDelta:getWeaponSpecializationBonus(className,to,rank)-getWeaponSpecializationBonus(className,from,weapon.profRank)};
 }
