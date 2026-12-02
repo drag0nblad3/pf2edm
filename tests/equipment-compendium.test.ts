@@ -384,3 +384,26 @@ assert.equal(basicBomb({name:'Greater Acid Flask',category:'bomb'}),undefined);
 assert.equal(basicBomb({name:'Lesser Acid Flask',category:'other'}),undefined);
 
 assert.equal(basicBomb({name:'Moderate Acid Flask',category:'bomb'})?.damage,'1');
+
+import { scrollIdentity, bindScrollSpell, scrollCastOptions } from '../src/lib/scrollEquipment';
+const healScroll={id:'scroll-test',name:'Scroll of Heal (Rank 2)',category:'scroll' as const,quantity:1,usedThisSession:0};
+assert.equal(scrollIdentity(healScroll)?.rank,2);
+const divineScrollCaster={name:'Divine',tradition:'divine' as const,castingType:'prepared' as const,ability:'wis' as const,attackBonus:7,spellDC:17,slotsMax:{1:2},slotsUsed:{1:2},spells:[]};
+const arcaneScrollCaster={...divineScrollCaster,tradition:'arcane' as const};
+const castFromScroll=scrollCastOptions(healScroll,[arcaneScrollCaster,divineScrollCaster],1);
+assert.equal(castFromScroll.length,1);
+assert.equal(castFromScroll[0].casterIndex,1);
+assert.equal(castFromScroll[0].spell.rank,2);
+assert.equal(castFromScroll[0].spell.healFormula,'2d8+16');
+assert.equal(castFromScroll[0].scrollItemId,healScroll.id);
+assert.equal(scrollCastOptions({...healScroll,usedThisSession:1},[divineScrollCaster],1).length,0);
+assert.equal(scrollCastOptions(healScroll,[arcaneScrollCaster],1).length,0);
+const genericScroll={...healScroll,name:'Scroll of 3rd-rank Spell'};
+assert.equal(scrollIdentity(genericScroll),undefined);
+const boundScroll=bindScrollSpell(genericScroll,'Force Barrage')!;
+assert.equal(scrollIdentity(boundScroll)?.rank,3);
+assert.equal(scrollCastOptions(boundScroll,[arcaneScrollCaster],1)[0].spell.damageFormula,'2d4+2');
+assert.equal(bindScrollSpell(boundScroll,'Heal'),undefined);
+assert.equal(bindScrollSpell({...genericScroll,quantity:2},'Heal'),undefined);
+assert.equal(bindScrollSpell({...genericScroll,name:'Scroll of 1st-rank Spell'},'Light'),undefined);
+assert.equal(scrollCastOptions({...healScroll,name:'Scroll of Bless (Rank 1)'},[divineScrollCaster],1).length,0);

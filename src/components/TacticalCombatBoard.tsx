@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { consumableUseToken } from '../lib/consumableLedger';
 import { auditConsumable } from '../data/outfitterCatalog';
 import { basicBomb, bombWeapon, bombOutcome } from '../lib/alchemicalBombs';
+import { scrollCastOptions } from '../lib/scrollEquipment';
 import { bestToolkit, toolkitBonus } from '../lib/skillEquipment';
 import { canStrikeHeld,canReloadHeld,freeHandCount,weaponHands,twoHandOption,gripWithWeapon,gripWithShield,isUnarmed } from '../lib/equipmentHands';
 import {
@@ -2426,7 +2427,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : option.spell
       : (spellOrOption as SpellEntry);
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (activeActionsRemaining < cost) return;
+    if (activeActionsRemaining < cost+(option?.kind==='scroll'?1:0)) return;
+    if(option?.kind==='scroll'&&(!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')))return;
 
     if (spell.isFocus && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
@@ -2508,6 +2510,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     const castChoice = castChoiceRef.current;
+    const scrollChoice=castChoice?.option.kind==='scroll'?castChoice.option:undefined;
+    const scrollItem=scrollChoice&&activeCombatant.consumables?.find(c=>c.id===scrollChoice.scrollItemId&&c.quantity>c.usedThisSession);
+    if(scrollChoice){
+      if(!scrollItem||!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||activeActionsRemaining<cost+1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Grabbed'))return;
+      if(!scrollCastOptions(scrollItem,activeCombatant.spellcasters??[],activeCombatant.level).some(o=>o.key===scrollChoice.key))return;
+      if(combatants.some(c=>c.side!==activeCombatant.side&&!cannotAct(c)&&c.reactionAvailable&&c.hasReactiveStrike&&c.weapons.some(w=>!w.isRanged&&canStrikeHeld(c,w)&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=w.reachFt))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'A reaction can interrupt drawing or casting the scroll; cancel and record manually.'});return;}
+      if(spell.name.toLowerCase()==='heal'&&(cost===3||!chosenTarget||chosenTarget.side!=='pc'||chosenTarget.defeated||chosenTarget.traits?.some(t=>/undead|construct/i.test(t))))return;
+      if(spell.name.toLowerCase()==='force barrage'&&(!chosenTarget||chosenTarget.side!=='enemy'||chosenTarget.defeated||getTargetVisibilityState(activeCombatant,chosenTarget,encounter,tileMap,lightSources,darknessZones).state!=='observed')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a visible observed enemy; other targeting and split darts require manual resolution.'});return;}
+    }
     const sc =
       (castChoice && castChoice.option.casterIndex >= 0
         ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
@@ -2586,8 +2597,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setPendingSpellCast(null);
     setSpellHoverTile(null);
 
-    // Spend Slot or Focus Point
-    if (spell.isFocus) {
+    // Spend the actual scroll, never a spell slot, only after validation.
+    if(scrollItem&&scrollChoice){
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,consumables:c.consumables?.map(i=>i.id===scrollItem.id?{...i,usedThisSession:i.usedThisSession+1}:i)}:c));
+      if(activeCombatant.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[activeCombatant.sourceCharacterId!]:[...(prev[activeCombatant.sourceCharacterId!]??[]),consumableUseToken(scrollItem)]}));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Draw and cast scroll',detail:scrollItem.name+' · '+(cost+1)+' actions including draw; no spell slot expended.'});
+    } else if (spell.isFocus) {
       if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
       setCombatants((prev) =>
         prev.map((c) =>
@@ -2631,7 +2646,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     castChoiceRef.current = null;
 
-    spendActions(activeCombatant.id, cost);
+    spendActions(activeCombatant.id, cost+(scrollChoice?1:0));
     setReachSpellActive(false);
 
     // Casting a spell reveals a hidden or undetected caster.
@@ -2782,7 +2797,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Variable 1/2/3-action Heal!
     if (lowerSpellName === 'heal') {
-      const die = activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
+      const die = !scrollChoice&&activeCombatant.feats?.some((f) => f.name.toLowerCase().includes('healing hands')) ? 'd10' : 'd8';
       const rank = Math.max(1, spell.rank);
       if (cost === 3) {
         const amt = rollFormula(`${rank}${die}`).total;
@@ -6181,6 +6196,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       type="button"
                       onClick={() => {
                         setPendingSpellCast(null);
+                        castChoiceRef.current=null;
                         setSpellHoverTile(null);
                       }}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#F3F4F6] shrink-0 cursor-pointer"
@@ -7388,6 +7404,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
+                                    {scrollCastOptions(item,activeCombatant.spellcasters??[],activeCombatant.level).flatMap(opt=>(opt.spell.actions==='variable'?[1,2] as const:[1] as const).map(cost=><button key={opt.key+':'+cost} type="button" className="mr-1 px-2 py-1 rounded bg-[#7C8CF0]/20 text-[11px] disabled:opacity-40" disabled={!activeCombatant.equipmentGrip||freeHandCount(activeCombatant)<1||activeActionsRemaining<cost+1} onClick={()=>initiateSpellCast(opt,cost)}>Draw + {opt.spell.name} {cost}◆ ({activeCombatant.spellcasters?.[opt.casterIndex]?.tradition}, {cost+1} total)</button>))}
                                     {basicBomb(item)&&activeCombatant.bombProficiencyRank!==undefined&&activeCombatant.equipmentGrip&&<button type="button" className="text-[10px] underline text-[#9CA3AF]" onClick={()=>handleUseConsumable(item.id,true)}>Record manual use instead</button>}
                                     </div>
                                   ))}

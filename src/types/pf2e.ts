@@ -262,6 +262,8 @@ export interface ConsumableItem {
   compendiumId?: string;
   /** Owned and displayed, but requires manual adjudication before spending. */
   manualOnly?: boolean;
+  /** GM-confirmed spell on an otherwise generic single scroll. */
+  scrollSpell?: string;
   priceGp?: number;
   healFormula?: string;
   damageFormula?: string;

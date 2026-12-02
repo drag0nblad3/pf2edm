@@ -222,7 +222,7 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll';
 
 export interface CastRankChoice {
   rank: number;
@@ -247,6 +247,7 @@ export interface CastOption {
   isSignature?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
+  scrollItemId?: string;
   usable: boolean;
 }
 

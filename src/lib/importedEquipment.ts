@@ -1,6 +1,7 @@
 import type { ConsumableItem, ShieldProfile } from '../types/pf2e';
 import { lookupEquipmentByName } from './equipmentCompendium';
 import { reusableEquipment } from './magicEquipment';
+import { scrollIdentity, genericScrollRecord } from './scrollEquipment';
 
 const potionFormulas: Record<string,string> = {
   'healing potion (minor)':'1d8','healing potion (lesser)':'2d8+5','healing potion (moderate)':'3d8+10',
@@ -8,7 +9,8 @@ const potionFormulas: Record<string,string> = {
 };
 export function importedConsumable(name:string,quantity:number,id:string):ConsumableItem|undefined {
   if(!Number.isSafeInteger(quantity)||quantity<1)return;
-  const record=lookupEquipmentByName(name,'consumable');
+  const scroll=scrollIdentity({name,category:'scroll'});
+  const record=lookupEquipmentByName(name,'consumable')??(scroll?genericScrollRecord(scroll.rank):undefined);
   if(!record||reusableEquipment(record))return;
   const n=record.n.toLowerCase();
   const healFormula=potionFormulas[n];
@@ -16,7 +18,7 @@ export function importedConsumable(name:string,quantity:number,id:string):Consum
   return {id,name,quantity,usedThisSession:0,category,compendiumId:record.id,
     priceGp:record.priceGp===undefined?undefined:record.priceGp/Math.max(1,record.pricePer),
     healFormula,manualOnly:!healFormula,
-    effectNote:healFormula?'Drink to restore '+healFormula+' HP.':record.d||'Review published activation and effects with GM.'};
+    effectNote:scroll?'Contains rank '+scroll.rank+' '+scroll.spell.n+'. Resolve normal casting requirements.':healFormula?'Drink to restore '+healFormula+' HP.':record.d||'Review published activation and effects with GM.'};
 }
 export function importedShield(name:string):ShieldProfile|undefined {
  const record=lookupEquipmentByName(name,'shield');
