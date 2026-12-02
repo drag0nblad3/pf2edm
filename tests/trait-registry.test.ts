@@ -82,7 +82,7 @@ const spell=projectActionTraits(['attack','manipulate','fire','incapacitation','
 assert.deepEqual(spell.action.active.map(t=>t.id),['attack','manipulate']);
 assert.equal(spell.source.active.length,5);
 const actionSet=normalizeTraits(['attack','press','finisher','auditory','stance'],'action');
-const checks=actionTraitRequirements(actionSet,{onOwnTurn:false,affectedByMAP:true,attackLocked:true,hasPanache:true,finisherWeaponEligible:false,canProduceRequiredSound:true,inEncounter:false});
+const checks=actionTraitRequirements(actionSet,{onOwnTurn:false,affectedByMAP:true,attackLocked:true,hasPanache:true,finisherRequiresEligibleWeapon:true,finisherWeaponEligible:false,canProduceRequiredSound:true,inEncounter:false});
 const results=Object.fromEntries(checks.map(c=>[c.ruleId,c.result]));
 assert.deepEqual(results,{'trait:attack:finisher-lock':'not-met','trait:press:own-turn':'not-met','trait:press:map':'met','trait:finisher:panache':'met','trait:finisher:weapon':'not-met','trait:auditory:production':'met','trait:stance:encounter':'not-met'});
 assert.equal(actionTraitRequirements(normalizeTraits(['press'],'action'),{})[0].result,'unresolved');
@@ -101,3 +101,57 @@ assert.deepEqual(normalizeTraits(['fear'],'feat').active.map(t=>t.id),['fear']);
 assert.equal(planTraitInheritance([{sourceId:'fear',scope:'effect',traits:['fear']}],'remaster').dispatch.find(d=>d.capability==='effect-immunity')?.causes.length,3);
 assert.equal(normalizeTraits(['frightened'],'effect').active.length,0); // condition name is not an effect trait
 console.log('RAW same-subject trait implications passed.');
+
+import { weaponTraitProfile } from '../src/lib/rules/traits/weaponProfile.ts';
+import type { WeaponTraitFacts, WeaponAttackHistory } from '../src/lib/rules/traits/weaponProfile.ts';
+import { incapacitationDirective } from '../src/lib/rules/traits/incapacitation.ts';
+const weaponFacts:WeaponTraitFacts={mode:'melee',weaponId:'a',weaponTypeId:'sword',actorId:'pc',targetId:'t2',turnId:'3:pc',onOwnTurn:true,grip:'one-hand',baseDamageType:'slashing',baseDie:6,reachFeet:5};
+const weaponHistory:WeaponAttackHistory[]=[
+  {actorId:'pc',turnId:'2:pc',weaponId:'a',weaponTypeId:'sword',targetId:'t2',outcome:'success'},
+  {actorId:'pc',turnId:'3:pc',weaponId:'a',weaponTypeId:'sword',targetId:'t1',outcome:'failure'},
+  {actorId:'enemy',turnId:'3:pc',weaponId:'a',weaponTypeId:'sword',targetId:'t2',outcome:'success'},
+  {actorId:'pc',turnId:'3:pc',weaponId:'b',weaponTypeId:'sword',targetId:'t1',outcome:'success'},
+];
+const weaponTags=['agile','finesse','sweep','forceful','backswing','twin','deadly-2d8','two-hand-d10','versatile-p','trip'];
+const w=weaponTraitProfile(weaponTags,weaponFacts,weaponHistory);
+assert.equal(w.usable,true);
+assert.deepEqual(w.attackAttributes,['str','dex']);
+assert.equal(w.damageAttribute,'strength');
+assert.equal(w.agile,true);
+assert.equal(w.normalDie,6);
+assert.deepEqual(w.deadly,{kind:'dice',count:2,sides:8});
+assert.deepEqual(w.damageTypes,['slashing','piercing']);
+assert.deepEqual(w.history,{sameWeaponAttempts:1,sweep:true,forceful:true,backswing:true,twin:true});
+assert.deepEqual(w.maneuverTraits,['trip']);
+assert.equal(weaponTraitProfile(weaponTags,{...weaponFacts,grip:'two-hand'},weaponHistory).normalDie,10);
+assert.deepEqual(weaponTraitProfile(weaponTags,{...weaponFacts,onOwnTurn:false},weaponHistory).history,{sameWeaponAttempts:0,sweep:false,forceful:false,backswing:false,twin:false});
+assert.equal(weaponTraitProfile(weaponTags,{...weaponFacts,targetId:'t1'},weaponHistory).history.sweep,false);
+assert.equal(weaponTraitProfile(weaponTags,weaponFacts,[...weaponHistory,{...weaponHistory[1],outcome:'success'}]).history.backswing,false);
+assert.equal(weaponTraitProfile(['reach-0'],weaponFacts,[]).reach,0);
+assert.equal(weaponTraitProfile(['reach'],{...weaponFacts,reachFeet:undefined},[]).usable,false);
+const ranged={...weaponFacts,mode:'ranged' as const,rangeIncrementFeet:60};
+assert.deepEqual(weaponTraitProfile(['brutal'],ranged,[]).attackAttributes,['str']);
+assert.equal(weaponTraitProfile(['finesse'],ranged,[]).damageAttribute,'none');
+assert.equal(weaponTraitProfile(['propulsive'],ranged,[]).damageAttribute,'propulsive-strength');
+assert.equal(weaponTraitProfile(['fatal-aim-d12'],ranged,[]).fatalDie,undefined);
+assert.equal(weaponTraitProfile(['fatal-aim-d12'],{...ranged,grip:'two-hand'},[]).fatalDie,12);
+assert.equal(weaponTraitProfile(['reload-0'],ranged,[]).reloadActions,0);
+assert.equal(weaponTraitProfile(['range-30'],{...ranged,rangeIncrementFeet:undefined},[]).fixedRange,30);
+assert.equal(weaponTraitProfile(['range-30'],ranged,[]).usable,false);
+const thrown=weaponTraitProfile(['thrown-20','finesse'],{...weaponFacts,mode:'thrown'},[]);
+assert.deepEqual(thrown.attackAttributes,['dex']);
+assert.equal(thrown.damageAttribute,'strength');
+assert.equal(thrown.range,20);
+assert.equal(weaponTraitProfile(['agile-looking'],weaponFacts,[]).usable,false);
+const incap=normalizeTraits(['incapacitation'],'effect');
+const cast={source:{kind:'spell' as const,effectiveRank:3},targetLevel:7,checkRole:'target-resisting' as const};
+assert.deepEqual(incapacitationDirective(incap,cast),{status:'apply',source:'trait:incapacitation',shift:1,threshold:6});
+assert.equal(incapacitationDirective(incap,{...cast,targetLevel:6}).status,'not-applicable');
+assert.deepEqual(incapacitationDirective(incap,{...cast,checkRole:'source-incapacitating'}),{status:'apply',source:'trait:incapacitation',shift:-1,threshold:6});
+assert.equal(incapacitationDirective(incap,{...cast,checkRole:'unrelated'}).status,'not-applicable');
+assert.deepEqual(incapacitationDirective(incap,{...cast,source:{kind:'non-spell',generatingLevel:5},targetLevel:6}),{status:'apply',source:'trait:incapacitation',shift:1,threshold:5});
+assert.equal(incapacitationDirective(incap,{...cast,source:{kind:'non-spell',generatingLevel:6},targetLevel:6}).status,'not-applicable');
+assert.equal(incapacitationDirective(incap,{...cast,source:{kind:'spell',effectiveRank:NaN}}).status,'unresolved');
+assert.equal(incapacitationDirective(normalizeTraits(['fire'],'effect'),cast).status,'not-applicable');
+assert.equal(actionTraitRequirements(normalizeTraits(['finisher'],'action'),{hasPanache:true}).length,1);
+console.log('Weapon semantics, scoped history, incapacitation and finisher requirement fixtures passed.');
