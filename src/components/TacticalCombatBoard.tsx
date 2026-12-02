@@ -104,8 +104,8 @@ import { deathThreshold, recoveryCheckDC } from '../lib/ancestryProgression';
 import { persistentRecoveryDC, heritageSaveBonus, heritageSaveContext } from '../lib/ancestryEffects';
 import { lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { ancestryActionReady,spendAncestryAction,goblinSongLimit,goblinSongOutcome,jinxOutcome,jinxDC,magicDefenseOptions,magicDefenseReady,explicitMagicalTraits } from '../lib/ancestryActions';
-import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll } from '../lib/ancestryReactions';
-import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree } from '../lib/ancestryFeats';
+import { DAILY_ANCESTRY_REACTIONS, spendAncestryReaction, canFerocity, luckEligible, chooseLuckRoll, sharedLuckReady } from '../lib/ancestryReactions';
+import { burnItBonus, addAncestryDamageBonus, isSeedpod, ancestryFrightenedDecay, ancestryEmotionSaveBonus, ancestryWeaponCriticalSpecialization, hasAncestryFeat, cooperativeNatureBonus, illusionSenseBonus, ancestryMentalDuration, titanSlingerDie, bloodyBlowsFormula, ancestryMobilityDegree, ancestralSuspicionBonus } from '../lib/ancestryFeats';
 import { ancestryFallDamage, ancestryForcedSquares, ancestryManeuverDCBonus, ancestryClimbBonus, ancestryClimbDegree, ancestrySeekBonus, voidDamageImmune, woodlandForestCover } from '../lib/ancestryPhysical';
 import {
   chooseMedicineTier,
@@ -1159,13 +1159,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
   const rollWithAncestryLuck=(actor:Combatant,mod:number,dc:number,kind:'skill'|'save',save?:'fortitude'|'reflex'|'will',skill?:'acrobatics'|'athletics')=>{
     const first=rollD20(),degree=evaluateDegreeOfSuccess(first,first+mod,dc);
-    const name=luckEligible(actor,kind,degree,save,skill);
-    const key=actor.id+':'+name;
-    if(!name||luckSpentRef.current.has(key)||cannotAct(actor))return first;
-    luckSpentRef.current.add(key);
+    const own=luckEligible(actor,kind,degree,save,skill);
+    const selfReady=own&&!luckSpentRef.current.has(actor.id+':'+own)&&!cannotAct(actor);
+    const provider=selfReady?actor:combatants.find(c=>c.side==='pc'&&sharedLuckReady(c,actor,degree,getPf2eDistanceFt3D(c.x,c.y,c.zFt,actor.x,actor.y,actor.zFt))&&!luckSpentRef.current.has(c.id+':Halfling Luck')&&!cannotAct(c));
+    const name=selfReady?own:provider?'Halfling Luck':undefined;
+    if(!name||!provider)return first;
+    luckSpentRef.current.add(provider.id+':'+name);
     const second=rollD20(),kept=chooseLuckRoll(name,first,second,mod,dc);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,name)}:c));
-    pushLog({actorName:actor.name,side:'pc',action:name+' (free)',detail:'Rerolled failed '+kind+' check: '+first+' → '+second+'; kept '+kept+'.'});
+    setCombatants(prev=>prev.map(c=>c.id===provider.id?{...c,armedAncestryReaction:undefined,daily:spendAncestryReaction(c.daily,name)}:c));
+    pushLog({actorName:provider.name,side:'pc',action:(provider.id===actor.id?name:'Shared Luck')+' (free)',detail:actor.name+' rerolled failed '+kind+' check: '+first+' → '+second+'; kept '+kept+'.'});
     return kept;
   };
   const applyDamageToCombatant = (
@@ -3271,7 +3273,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const saveContext={...heritageSaveContext(spell.traits??[],activeCombatant.traits??[],spell.conditionApplied?.name),fear:isFear};
-      const baseCirc=Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion')),illusionSenseBonus(foe.feats,!!saveContext.illusion,saveKey==='will'?'will':'other'));
+      const baseCirc=Math.max(coverBonus,heritageSaveBonus(foe.heritage,saveContext),ancestryEmotionSaveBonus(foe.feats,isFear||(spell.traits??[]).includes('emotion')),illusionSenseBonus(foe.feats,!!saveContext.illusion,saveKey==='will'?'will':'other'),ancestralSuspicionBonus(foe.feats,!!saveContext.controlled));
       const saveMod = getEffectiveSave(foe, saveKey) + Math.max(baseCirc,magicReactionBonus(foe,true,baseCirc)) + (isFear ? statusBonus(foe, 'save-fear') : 0);
       const nat = foe.side==='pc'?rollWithAncestryLuck(foe,saveMod,spellDC,'save',saveKey):rollD20();
       let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
@@ -5382,7 +5384,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const save=ab.saveType??'reflex';
               const abilityTraits='traits' in ab&&Array.isArray(ab.traits)?ab.traits.filter((t):t is string=>typeof t==='string'):[];
               const saveContext=heritageSaveContext(abilityTraits,activeCombatant.traits??[],ab.conditionApplied?.name);
-              const baseCirc=heritageSaveBonus(pc.heritage,saveContext);
+              const baseCirc=Math.max(heritageSaveBonus(pc.heritage,saveContext),ancestralSuspicionBonus(pc.feats,!!saveContext.controlled),ancestryEmotionSaveBonus(pc.feats,!!(saveContext.emotion||saveContext.fear)),illusionSenseBonus(pc.feats,!!saveContext.illusion,save==='will'?'will':'other'));
               const saveMod = getEffectiveSave(pc,save)+Math.max(baseCirc,magicReactionBonus(pc,explicitMagicalTraits(abilityTraits),baseCirc));
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??17,'save',save);
               const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??17),saveContext);
@@ -5463,7 +5465,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const fear=ab.conditionApplied.name==='Frightened';
               const abilityTraits='traits' in ab&&Array.isArray(ab.traits)?ab.traits.filter((t):t is string=>typeof t==='string'):[];
               const saveContext={...heritageSaveContext(abilityTraits,activeCombatant.traits??[],ab.conditionApplied.name),fear:fear||abilityTraits.includes('fear'),emotion:fear||abilityTraits.includes('emotion')};
-              const baseCirc=Math.max(ancestryEmotionSaveBonus(pc.feats,!!saveContext.emotion),heritageSaveBonus(pc.heritage,saveContext));
+              const baseCirc=Math.max(ancestryEmotionSaveBonus(pc.feats,!!saveContext.emotion),heritageSaveBonus(pc.heritage,saveContext),ancestralSuspicionBonus(pc.feats,!!saveContext.controlled),illusionSenseBonus(pc.feats,!!saveContext.illusion,save==='will'?'will':'other'));
               const saveMod = getEffectiveSave(pc,save)+Math.max(baseCirc,magicReactionBonus(pc,explicitMagicalTraits(abilityTraits),baseCirc));
               const nat = rollWithAncestryLuck(pc,saveMod,ab.dc??16,'save',save);
               const deg = applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,ab.dc??16),saveContext);
