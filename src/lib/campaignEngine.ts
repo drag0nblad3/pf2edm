@@ -739,6 +739,10 @@ export function settleCompletedSession(
     }
   }
 
+  // Assigned playable loot was already available to its owner in combat. Settle it
+  // into the same inventory ledger as purchased gear, never into a second vault copy.
+  const deliveredLoot = new Set<string>();
+  const existingLootIds = new Set((prev.vaultItems ?? []).map(v => v.id));
   // 2. Update roster XP, pendingLevelUp, HP recovery at Lodge, and persistent consumables
   const updatedRoster = prev.roster.map((pc) => {
     const delta = record.perCharacterDeltas.find((d) => d.characterId === pc.id);
@@ -751,7 +755,16 @@ export function settleCompletedSession(
     // Carry forward unused purchased consumables and deduct expended ones
     const usedNames = [...(extras?.consumablesUsedByPc[pc.id] ?? delta.consumablesUsed ?? [])];
     const purchased = extras?.purchasedConsumablesByPc[pc.id] ?? [];
-    const combinedConsumables: ConsumableItem[] = [...(pc.consumables ?? []), ...purchased]
+    const recovered: ConsumableItem[] = [];
+    for (const drop of extras?.lootFound ?? []) {
+      if (drop.assignedToPcId !== pc.id || deliveredLoot.has(drop.id) || existingLootIds.has(drop.id)) continue;
+      const item = matchLootToConsumable(drop.name, drop.id);
+      if (!item) continue;
+      deliveredLoot.add(drop.id);
+      recovered.push(item);
+    }
+    // Keep the same stack order as SessionRunner when resolving legacy name-based usage.
+    const combinedConsumables: ConsumableItem[] = [...(pc.consumables ?? []), ...purchased, ...recovered]
       .map((item) => {
         let remainingQty = item.quantity;
         for (let i = usedNames.length - 1; i >= 0; i--) {
@@ -796,7 +809,7 @@ export function settleCompletedSession(
       // Skip pure coin pouches already converted into goldPurseGp during combat
       const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
       if (isPureCoin) continue;
-      if (existingVault.some((v) => v.id === drop.id)) continue;
+      if (deliveredLoot.has(drop.id) || existingLootIds.has(drop.id) || newVaultItems.some(v => v.id === drop.id)) continue;
       const matchedConsumable = matchLootToConsumable(drop.name, drop.id);
       newVaultItems.push({
         id: drop.id,

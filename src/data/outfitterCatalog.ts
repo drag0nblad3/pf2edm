@@ -334,13 +334,20 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
  * so recovered potions, bombs, talismans, and scrolls automatically become usable in combat!
  */
 export function matchLootToConsumable(lootName: string, idPrefix: string): ConsumableItem | null {
-  const lower = lootName.toLowerCase();
-  const qtyMatch = lootName.match(/[×x](\d+)/i);
-  const quantity = qtyMatch ? Math.max(1, parseInt(qtyMatch[1], 10)) : 1;
+  const qtyMatch = lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
+  const quantity = qtyMatch ? Number(qtyMatch[1]) : 1;
+  if (!Number.isSafeInteger(quantity) || quantity < 1) return null;
+  const normalize = (name: string) => name.toLowerCase().replace(/[’‘]/g, "'").trim()
+    .replace(/\s+/g, ' ')
+    .replace(/^(.+) \((minor|lesser|moderate|greater|major|true)\)$/, '$2 $1');
+  const lower = normalize(qtyMatch ? lootName.slice(0, qtyMatch.index) : lootName);
 
   for (const entry of ABSALOM_OUTFITTER_CATALOG) {
-    const key = entry.name.toLowerCase().replace(/\s*\([^)]*\)/g, '').trim();
-    if (lower.includes(key)) {
+    const key = normalize(entry.name);
+    // Older narrative loot sometimes omits Rank 1 or the talisman label.
+    // Never erase a specified rank: that used to turn Rank 2 Heal into Rank 1.
+    const legacy = key.replace(/ \((?:rank 1|talisman)\)$/, '');
+    if (lower === key || lower === legacy) {
       return {
         id: `${idPrefix}-${entry.catalogId}`,
         quantity,

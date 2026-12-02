@@ -806,7 +806,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = Math.max(0, Math.round(item.gpValue * 0.5 * 100) / 100);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),
