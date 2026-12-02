@@ -228,6 +228,8 @@ export interface ImportedFeat {
     | 'hunters_aim'
     | 'assisting_shot'
     | 'twin_parry'
+    | 'twin_feint'
+    | 'defensive_advance'
     | 'reactive_shield'
     | 'brutish_shove'
     | 'double_shot'
@@ -483,6 +485,7 @@ export type ConditionName =
   | 'Combat Stance'
   | 'Moment of Clarity'
   | 'Assisting Shot'
+  | 'Overextended'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -535,6 +538,8 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Distinguishes a target-bound attack penalty from ordinary Off-Guard. */
+  overextendOnce?:boolean;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -910,6 +915,7 @@ export interface DefensiveReactionChoice {
   type:'shield_block'|'magic_shield_block'|'champions_reaction';
   reactorId:string;
   label:string;
+  guiltChoice?:'stupefied'|'enfeebled';
 }
 
 export interface PendingReaction {
