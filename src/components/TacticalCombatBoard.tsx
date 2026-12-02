@@ -457,7 +457,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
-  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
+  const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean;spirit:boolean}|null>(null);
+  const [doubleShotChoice,setDoubleShotChoice]=useState<{actorId:string;firstId:string;weaponId:string}|null>(null);
   const [blastChoice,setBlastChoice]=useState<{actorId:string;channel:boolean;targetId:string|null}|null>(null);
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
@@ -3539,11 +3540,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(damage)applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true});
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
   };
-  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
+  const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;
-    const rageTemp=(actor.rageTempCooldown??0)>0?0:Math.max(0,actor.level+(actor.conMod??0));
+    const useSecondWind=secondWind&&hasFeat(actor,'Second Wind')&&(actor.rageTempCooldown??0)>0;
+    const rageTemp=(actor.rageTempCooldown??0)>0&&!useSecondWind?0:Math.max(0,actor.level+(actor.conMod??0));
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
+    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,secondWindRage:useSecondWind,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
   };
   const changeHeldEquipment=(weapon:WeaponAttack|null,draw:boolean)=>{
@@ -3568,6 +3570,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     triggerReactiveStrikes(a,a,'Quick Draw Interact');
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,...next}:c));
     executeStrike({...a,...next},t,weapon,{actionCost:0,labelOverride:'Quick Draw — '+weapon.name});
+  };
+  const finishDoubleShot=(secondId:string)=>{
+    const a=activeCombatant,choice=doubleShotChoice;
+    if(!a||!choice||a.id!==choice.actorId||a.flourishUsed||a.finisherUsed||!canPay(a,2)||cannotAct(a))return;
+    const first=combatants.find(c=>c.id===choice.firstId&&!c.defeated&&c.side==='enemy'),second=combatants.find(c=>c.id===secondId&&!c.defeated&&c.side==='enemy');
+    const w=a.weapons.find(w=>w.id===choice.weaponId&&w.isRanged&&w.reload===0&&weaponReady(a,w));
+    if(!first||!second||first.id===second.id||!w)return;
+    if([first,second].some(t=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(w.rangeIncrementFt??60)*6||checkLineAndCover(a.x,a.y,t.x,t.y,tileMap).blocked))return;
+    setDoubleShotChoice(null);
+    if(!executeStrike(a,first,w,{actionCost:2,attackBonusMod:-2,mapOverride:a.attacksThisTurn,skipHeroPrompt:true,labelOverride:'Double Shot (1st)'}))return;
+    const after={...a,conditions:consumeGuidance(removeCondition(removeCondition(a.conditions,'Sure Strike'),'Aided')).filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),devisedRoll:null,targetsAttackedThisTurn:[...(a.targetsAttackedThisTurn??[]),first.id]};
+    executeStrike(after,second,w,{actionCost:0,attackBonusMod:-2,mapOverride:a.attacksThisTurn,skipHeroPrompt:true,labelOverride:'Double Shot (2nd)'});
+    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,flourishUsed:true}:c));
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -3620,7 +3635,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(key==='rage'){
       if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
       const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
-      if(instinct.includes('spirit'))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
+      if(instinct.includes('spirit')||hasFeat(activeCombatant,'Second Wind')&&(activeCombatant.rageTempCooldown??0)>0)setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable,spirit:instinct.includes('spirit')});
       else startRage('normal',undefined,!!activeCombatant.quickTemperAvailable);
       return;
     }
@@ -3713,7 +3728,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }}
       return true;
     };
-    if(key==='twist_the_knife'){
+    if(key==='double_shot'){
+      if(!canPay(activeCombatant,2)||!rangedWpn)return;
+      const distance=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
+      if(distance>(rangedWpn.rangeIncrementFt??60)*6||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked)return;
+      setDoubleShotChoice({actorId:activeCombatant.id,firstId:target.id,weaponId:rangedWpn.id});return;
+    } else if(key==='twist_the_knife'){
       if(!canPay(activeCombatant,1)||activeCombatant.lastSneakStrikeTargetId!==target.id||activeCombatant.sneakAttackDice<1)return;
       spendActions(activeCombatant.id,1);
       if(!target.immunities?.includes('bleed'))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Persistent Damage',damageFormula:String(activeCombatant.sneakAttackDice),damageType:'bleed'})}:c));
@@ -4911,7 +4931,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);setDoubleShotChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -5101,7 +5121,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
+        return {...c,conditions:ended&&c.secondWindRage?addOrUpdateCondition(c.conditions,{name:'Fatigued',durationRounds:100}):c.conditions,secondWindRage:ended?false:c.secondWindRage,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
       });
     });
     setTurnIndex(nextIdx);
@@ -6927,7 +6947,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
                     {(activeCombatant.hasReactiveStrike||activeCombatant.preparedAidForId)&&<div className="flex flex-wrap items-center gap-1 text-xs">{activeCombatant.hasReactiveStrike&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveReactiveStrike:!c.reserveReactiveStrike}:c))}>Reactive Strike: {activeCombatant.reserveReactiveStrike?'reserved':'automatic'}</button>}{activeCombatant.preparedAidForId&&<button type="button" className="border rounded px-2 py-1" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,reserveAid:!c.reserveAid}:c))}>Aid: {activeCombatant.reserveAid?'reserved':'automatic'}</button>}</div>}
                     {activeCombatant.quickTemperAvailable&&<button type="button" className="border rounded px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>handleClassFeat(activeCombatant.feats!.find(f=>f.combatActionKey==='rage')!)}>Quick-Tempered: Rage (free)</button>}
-                    {rageChoice?.actorId===activeCombatant.id&&<div className="flex gap-1 text-xs">Choose Rage damage: <button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('normal',undefined,rageChoice.free)}>Weapon type</button><button type="button" className="border rounded px-2 py-1" onClick={()=>startRage('spirit',undefined,rageChoice.free)}>Spirit</button><button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>}
+                    {rageChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Choose Rage: {(rageChoice.spirit?['normal','spirit'] as const:['normal'] as const).map(mode=><React.Fragment key={mode}><button type="button" className="border rounded px-2 py-1" onClick={()=>startRage(mode,undefined,rageChoice.free)}>{mode==='normal'?'Weapon type':'Spirit'}</button>{hasFeat(activeCombatant,'Second Wind')&&(activeCombatant.rageTempCooldown??0)>0&&<button type="button" className="border rounded px-2 py-1" onClick={()=>startRage(mode,undefined,rageChoice.free,true)}>Second Wind ({mode}; fatigued afterward)</button>}</React.Fragment>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setRageChoice(null)}>Cancel</button></div>}
+                    {doubleShotChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap gap-1 text-xs">Double Shot: choose a different target {combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==doubleShotChoice.firstId).map(c=><button key={c.id} type="button" className="border rounded px-2 py-1" onClick={()=>finishDoubleShot(c.id)}>{c.name}</button>)}<button type="button" className="border rounded px-2 py-1" onClick={()=>setDoubleShotChoice(null)}>Cancel</button></div>}
                     {activeCombatant.className?.toLowerCase()==='kineticist'&&<div className="flex gap-1 items-center text-xs"><span>Kinetic aura: {activeCombatant.kineticAuraActive?'active':'inactive'}</span><button type="button" className="border rounded px-2 py-1" disabled={!activeCombatant.kineticAuraActive&&!canPay(activeCombatant,1)} onClick={()=>{if(activeCombatant.kineticAuraActive){setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:false}:c));}else setBlastChoice({actorId:activeCombatant.id,channel:true,targetId:selectedTarget?.side==='enemy'?selectedTarget.id:null});}}>{activeCombatant.kineticAuraActive?'Dismiss aura':'Channel Elements'}</button></div>}
                     {blastChoice?.actorId===activeCombatant.id&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">{blastChoice.channel?'Channel Elements (1◆)':'Elemental Blast'} {blastChoice.channel&&<button className="border rounded px-2 py-1" type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,kineticAuraActive:true}:c));setBlastChoice(null);}}>Activate only</button>}{blastChoice.targetId&&knownKineticElements([activeCombatant.playerSubclass??'',...(activeCombatant.playerSpecials??[])]).flatMap(el=>blastElements[el].types.flatMap(type=>(['melee','ranged'] as const).flatMap(mode=>(blastChoice.channel?[1] as const:[1,2] as const).map(cost=><button type="button" key={el+type+mode+cost} className="border rounded px-2 py-1" disabled={!canPay(activeCombatant,cost)} onClick={()=>castElementalBlast(el,type,mode,cost)}>{el} {type} {mode} {cost}◆</button>))))}<button type="button" className="px-2 py-1 rounded bg-white/10" onClick={()=>setBlastChoice(null)}>Cancel</button></div>}
                     {activeCombatant.stratagemMode==='pending'&&<div className="flex flex-wrap items-center gap-1 text-xs text-[#86EFAC]">Stratagem d20: {activeCombatant.devisedRoll}. Choose {(['attack','skill'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border rounded" onClick={()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,stratagemMode:mode}:c))}>{mode==='attack'?'Attack Stratagem':'Skill Stratagem'}</button>)}</div>}
