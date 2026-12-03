@@ -188,7 +188,7 @@ export interface SpellEntry {
   /** Encounter-local only; elapsed-time windows require a campaign clock. */
   saveImmunity?: SpellSaveImmunity;
   /** Optional complete, rank-specific variant table for variable-action spells. */
-  castVariants?: SpellCastVariant[];
+  castVariants?: {rank:number;variants:SpellCastVariant[]};
   conditionApplied?: {
     name: ConditionName;
     value?: number;
