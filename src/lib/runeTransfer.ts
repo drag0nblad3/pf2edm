@@ -1,3 +1,4 @@
+import { explicitRuneTier, weaponPotency, weaponStriking } from './rules/imports/equipmentProvenance';
 import {
   CampaignState,
   CampaignVaultItem,
@@ -45,32 +46,11 @@ export const FUNDAMENTAL_RUNE_SPECS: Record<FundamentalRuneKind, Record<1 | 2 | 
   },
 };
 
-export function getWeaponPotencyTier(weapon: WeaponAttack): 0 | 1 | 2 | 3 {
-  const m = weapon.name.trim().match(/^\+([1-3])\b/);
-  if (!m) return 0;
-  return Number(m[1]) as 1 | 2 | 3;
-}
-
-export function getWeaponStrikingTier(weapon: WeaponAttack): 0 | 1 | 2 | 3 {
-  const n = weapon.name.toLowerCase();
-  const byName = n.includes('major striking') ? 3 : n.includes('greater striking') ? 2 : n.includes('striking') ? 1 : 0;
-  const byDice = Math.max(0, Math.min(3, (weapon.damageDice ?? 1) - 1));
-  return Math.max(byName, byDice) as 0 | 1 | 2 | 3;
-}
-
-export function getArmorPotencyTier(pc: CharacterSheet): 0 | 1 | 2 | 3 {
-  if (typeof pc.armorPotency === 'number') {
-    return Math.max(0, Math.min(3, pc.armorPotency)) as 0 | 1 | 2 | 3;
-  }
-  return (pc.level >= 18 ? 3 : pc.level >= 11 ? 2 : pc.level >= 5 ? 1 : 0) as 0 | 1 | 2 | 3;
-}
-
-export function getArmorResilientTier(pc: CharacterSheet): 0 | 1 | 2 | 3 {
-  if (typeof pc.armorResilient === 'number') {
-    return Math.max(0, Math.min(3, pc.armorResilient)) as 0 | 1 | 2 | 3;
-  }
-  return (pc.level >= 20 ? 3 : pc.level >= 14 ? 2 : pc.level >= 8 ? 1 : 0) as 0 | 1 | 2 | 3;
-}
+export const getWeaponPotencyTier=weaponPotency;
+export const getWeaponStrikingTier=weaponStriking;
+export function getArmorPotencyTier(pc:CharacterSheet):0|1|2|3{return explicitRuneTier(pc.armorPotency)??0;}
+export function getArmorResilientTier(pc:CharacterSheet):0|1|2|3{return explicitRuneTier(pc.armorResilient)??0;}
+const knownArmorRunes=(pc:CharacterSheet)=>explicitRuneTier(pc.armorPotency)!==undefined&&explicitRuneTier(pc.armorResilient)!==undefined;
 
 export function formatWeaponNameWithRunes(
   rawName: string,
@@ -271,13 +251,14 @@ export function executeFundamentalRuneTransfer(
     const updatedWeapon: WeaponAttack = {
       ...targetWeapon,
       name: formatWeaponNameWithRunes(targetWeapon.name, nextPot, nextStr),
+      potency:nextPot,striking:nextStr,
       attackBonus:
         req.runeKind === 'weapon_potency'
           ? targetWeapon.attackBonus + (rune.tier - curPot)
           : targetWeapon.attackBonus,
       damageDice:
         req.runeKind === 'weapon_striking'
-          ? Math.max(targetWeapon.damageDice, rune.tier + 1)
+          ? targetWeapon.damageDice+(rune.tier-curStr)
           : targetWeapon.damageDice,
     };
 
@@ -329,6 +310,7 @@ export function executeFundamentalRuneTransfer(
     const targetPc = campaign.roster.find((c) => c.id === req.targetPcId);
     if (!targetPc) return { ok: false, error: 'Target character not found.' };
 
+    if(!knownArmorRunes(targetPc))return {ok:false,error:'Confirm the worn armor rune tiers before transferring runes; legacy sheet totals may already contain bonuses.'};
     const curPot = getArmorPotencyTier(targetPc);
     const curRes = getArmorResilientTier(targetPc);
     if (req.runeKind === 'armor_potency' && curPot >= rune.tier) {
@@ -428,6 +410,7 @@ export function executeFundamentalRuneTransfer(
     const updatedSrcW: WeaponAttack = {
       ...srcW,
       name: formatWeaponNameWithRunes(srcW.name, nextSrcPot, nextSrcStr),
+      potency:nextSrcPot,striking:nextSrcStr,
       attackBonus:
         req.runeKind === 'weapon_potency' ? srcW.attackBonus + (nextSrcPot - srcPot) : srcW.attackBonus,
       damageDice:
@@ -438,6 +421,7 @@ export function executeFundamentalRuneTransfer(
     const updatedDstW: WeaponAttack = {
       ...dstW,
       name: formatWeaponNameWithRunes(dstW.name, nextDstPot, nextDstStr),
+      potency:nextDstPot,striking:nextDstStr,
       attackBonus:
         req.runeKind === 'weapon_potency' ? dstW.attackBonus + (nextDstPot - dstPot) : dstW.attackBonus,
       damageDice:
@@ -492,6 +476,7 @@ export function executeFundamentalRuneTransfer(
   const dstPc = campaign.roster.find((c) => c.id === req.targetPcId);
   if (!srcPc || !dstPc) return { ok: false, error: 'Source or target character not found.' };
 
+  if(!knownArmorRunes(srcPc)||!knownArmorRunes(dstPc))return {ok:false,error:'Confirm both worn armor rune tiers before transferring runes.'};
   const srcPot = getArmorPotencyTier(srcPc);
   const srcRes = getArmorResilientTier(srcPc);
   const dstPot = getArmorPotencyTier(dstPc);
