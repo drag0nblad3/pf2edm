@@ -63,6 +63,6 @@ export function readGrantReview(directory){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2);
  if(args.length!==2)throw Error('Usage: node experiments/foundry-compat/grant-review.mjs <archive-dir> <new-report.json>');
- const r=readGrantReview(args[0]);writeFileSync(args[1],JSON.stringify(r,null,2)+'\n',{flag:'wx'});
+ const r=readGrantReview(args[0]);fs.writeFileSync(args[1],JSON.stringify(r,null,2)+'\n',{flag:'wx'});
  const {rows,...summary}=r;console.log(JSON.stringify(summary,null,2));
 }
