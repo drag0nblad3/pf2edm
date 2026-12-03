@@ -1,5 +1,6 @@
 // Explicit handoff to Agent A's SourceOccurrence, RuleModifier and
 // OwnedRollOption contracts. This is NOT the acquisition or runtime binding.
+import {bindContextualNumber} from './foundry-contextual-number.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 const lit=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&!/[{}@]/.test(x);
 const own=(x,k)=>Object.hasOwn(x,k);
@@ -25,10 +26,16 @@ export function buildNativeHandoff(document,row,revision,binding){
  const predicate=translatePredicate(own(raw,'predicate')?raw.predicate:[],options);
  if(predicate.status!=='candidate')return reject(predicate.code);
  if(raw.key==='FlatModifier'){
-  // Slug arbitration, extra timing and nonliteral values are not yet covered
+  // Slug arbitration, extra timing and unbound contextual values are not covered
   // by A's generic modifier projection. Do not silently discard them.
   if(!Object.keys(raw).every(k=>['key','selector','type','value','predicate','ignored','label'].includes(k))||
-   !types.has(raw.type??'untyped')||!Number.isSafeInteger(raw.value)||!raw.value)return reject('modifier-fields');
+   !types.has(raw.type??'untyped')||typeof raw.value==='number'&&(!Number.isSafeInteger(raw.value)||!raw.value)||!['number','string'].includes(typeof raw.value))return reject('modifier-fields');
+  let value=raw.value;
+  if(typeof value==='string'){
+   const bound=bindContextualNumber(value,binding.contextualFacts);
+   if(bound.status!=='native-shape-review')return reject(bound.code);
+   value=bound.expression;
+  }
   const selectors=Array.isArray(raw.selector)?raw.selector:[raw.selector];
   if(!(binding.selectors instanceof Map)||!selectors.every(s=>{
    const mapped=binding.selectors.get(s);return Array.isArray(mapped)&&mapped.length>0&&mapped.every(lit);
@@ -37,7 +44,7 @@ export function buildNativeHandoff(document,row,revision,binding){
   if(!lit(binding.rollSelector)||!concrete.includes(binding.rollSelector))return reject('unbound-roll-selector');
   // Exactly one native row per roll, even if multiple aliases match.
   return {status:'native-shape-review',occurrence,modifier:{id:row.id,source,selector:binding.rollSelector,
-   type:raw.type??'untyped',value:raw.value,predicate:predicate.predicate},reviewRequired:['scope','ownership','base-stat-provenance','native-stacking','source-prose']};
+   type:raw.type??'untyped',value,predicate:predicate.predicate},reviewRequired:['scope','ownership','base-stat-provenance','native-stacking','source-prose']};
  }
  if(raw.key==='RollOption'){
   if(!Object.keys(raw).every(k=>['key','option','domain','toggleable','predicate','ignored','label'].includes(k))||
