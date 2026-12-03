@@ -1,0 +1,33 @@
+# Automatic content integration: coordination contract
+
+Status: proposed integration foundation, not production activation. Branch from main; do not merge the diverged experiment wholesale. Existing native/audited behavior remains authoritative.
+
+## Common instructions for every agent
+Read src/lib/rules/core/contracts.ts, experiments/foundry-compat/README.md on experiment/foundry-rules-compatibility, and current main before editing. Use separate branches from current main; incorporate the foundation after review. Reuse native RuleSource, RuleContext, RuleRollScope, RuleElement, ActionDefinition and RuleContributions; do not fork them. Work in large tested batches, prioritize unique low-level entries unlocked, and report exact file ownership and blockers. Do not change unrelated campaign/UI work, silently bypass RAW or overwrite audited mechanics. No direct main commits; open reviewable PRs. Recheck main before each batch. The integration coordinator owns cross-cutting wiring and activation policy.
+
+## Agent A — runtime context and ownership
+Branch integration/automatic-context. Own runtime context adapters, source occurrence identity, grant/equipment/effect lifecycle, authoritative option/fact completeness, selector and roll scope binding, baseline-stat ownership and invalidation. Preserve root action vs roll subject and opposing target. Reuse existing grant graph, native predicates and stacking; unknown facts must not become false under negation. Provide source-instance-aware suppression/removal and tests for two actors, duplicate sources, equip/unequip, expiry, grants and save reload. Do not own archive translation or action definitions.
+
+## Agent B — compiler
+Branch integration/automatic-compiler. Own offline orchestration and deterministic manifests; reuse scripts/foundry-rules-priority.mjs and existing translator, experimental translators, archive at data/pf2e-source, and pinned source provenance. Start with FlatModifier, RollOption, ActiveEffectLike, ItemAlteration, DamageDice, GrantItem, Aura, ChoiceSet. Resolve full dependency graph, including embedded sources and choices; emit explicit blockers for unsupported fields, prose, references and unknown licensing. Do not treat translation as executable. Produce native definitions or explicit diagnostics, not a parallel runtime. Coordinate with A and C.
+
+## Agent C — action composition
+Branch integration/automatic-actions. Own action/effect primitive composition, reuse native atomic transactions, costs, targeting, checks/degrees, damage, effects and offline spell compiler. Integrate spell and monster action definitions, prioritize low ranks, heightening, resource costs, duration, sustained effects and afflictions; keep unresolved reaction windows and prose mechanics blocked. Ensure plan/commit atomicity, deterministic replay and no repeated debit. Do not own actor source collection or archive orchestration.
+
+## Agent D — verification and coverage
+Branch integration/automatic-verification. Own archive coverage census, independent fixtures and capability prioritization. Report imported/compiled/bound/executable/verified separately for unique roots, embedded occurrences and families; rank marginal unlocks by unique low-level roots, not raw rule counts. Test native vs translated behavior, negative predicates, stacking, expiry, action economy, save/load and multi-target scopes. Verification requires explicit fixture evidence, not absence of errors. Do not modify production mechanics to make tests pass.
+
+## Shared handoff
+Use a stable source document ID plus pinned revision and occurrence path; keep root vs embedded identity and source edition/license. Runtime instance identity is distinct from source ID. Never key activation on display names alone. Use trusted snapshot adapters, not UI assertions. Each compiler result must retain all blockers including dependencies; no-rules sources are not necessarily mechanically empty. A capability must be declared supported only at the version and runtime scope actually wired. A content root must be complete, not merely have one translated rule. An explicit replacement plan for an audited native mechanic is required before selecting translated behavior. Never run both implementations for the same mechanical contribution.
+
+The initial automaticIntegrationGate.ts is an isolated review gate, not a new runtime registry. It is deliberately conservative: all evidence is supplied by trusted future compiler/runtime/test adapters; a boolean alone is not proof. Gate approval is necessary but not sufficient for live activation. Keep the existing native path until parity and integration are reviewed. A/B/C/D should agree on concrete adapters before any activation.
+
+## Merge sequence
+1. Review this coordination contract and gate; establish shared contract changes with affected agents.
+2. Merge independent non-activating compiler, runtime and composition primitives in small coherent batches.
+3. Run full archive inventory and shadow compilation; no gameplay activation.
+4. Connect verified source instances in opt-in parity tests and audit native replacement ownership.
+5. Enable only reviewed complete roots with a rollback path; keep remaining entries native/manual as appropriate.
+6. Recompile and rerun coverage on each capability release.
+
+Initial branch comparison: experiment/foundry-rules-compatibility was 274 commits ahead and 152 behind main at inspection. Base main f2c81a340b45d0044c8c64d4e15a37a5786e8054; experiment merge base 81369f8b0870c43c848de3b553b0a0cbb21c5354. Recheck before adoption; this is not a merge recommendation.
