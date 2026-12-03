@@ -145,3 +145,50 @@ export function buildGrantHandoff(document,entry,binding){
   inventoryComplete:false,reviewRequired:['complete-root-inventory','grant-lifecycle-and-level','source-prose','choice-decision','ownership','native-overlap','dependency-root-review'],
   siblingIds:entry.siblingIds,otherDependencyIds:entry.otherDependencyIds};
 }
+
+// Conservative closure over EVERY possible explicit choice alternative,
+// independent of level or actual choice. This is a review packet, not an
+// acquisition graph or an activation decision. Do not treat standalone
+// ChoiceSet UUID values as grants unless consumed by a GrantItem.
+export function buildGrantClosureIndex(entries){
+ const byId=new Map(entries.map(d=>[d.id,d])),out=[];
+ for(const root of entries.filter(d=>d.edges.length)){
+  const seen=new Set(),queue=[root.id],arcs=new Map(),issues=[],siblingIds=new Set(),otherDependencyIds=new Set();
+  for(let i=0;i<queue.length;i++){
+   const id=queue[i];if(seen.has(id))continue;
+   if(seen.size>=4096){issues.push({documentId:id,code:'grant-closure-budget'});break;}
+   seen.add(id);
+   const doc=byId.get(id);
+   if(!doc){issues.push({documentId:id,code:'missing-grant-review-target'});continue;}
+   if(doc.revision!==root.revision||doc.status!=='grant-shape-review')issues.push({documentId:id,code:'blocked-or-stale-grant-review-target'});
+   if(id!==root.id&&doc.choices.length)issues.push({documentId:id,code:'nested-choice-unsupported'});
+   for(const sibling of doc.siblingIds)siblingIds.add(sibling);
+   for(const dependency of doc.otherDependencyIds)otherDependencyIds.add(dependency);
+   const targets=new Set();
+   for(const e of doc.edges){
+    const alternatives=e.target.documentId?[e.target]:doc.choices.find(c=>c.occurrenceId===e.target.choiceOccurrenceId)?.alternatives.map(a=>a.target)??[];
+    if(!alternatives.length||alternatives.some(a=>!a)){issues.push({documentId:id,occurrenceId:e.occurrenceId,code:'missing-grant-alternatives'});continue;}
+    for(const t of alternatives){
+     const dest=byId.get(t.documentId);
+     if(!dest||dest.fingerprint!==t.fingerprint||dest.revision!==root.revision)issues.push({documentId:id,occurrenceId:e.occurrenceId,targetId:t.documentId,code:'stale-or-missing-grant-target'});
+     targets.add(t.documentId);
+     if(!seen.has(t.documentId))queue.push(t.documentId);
+    }
+   }
+   arcs.set(id,targets);
+  }
+  // Kahn topological check over visited potential targets. A cycle here
+  // may be mutually exclusive under actual choices; review must resolve it.
+  const indegree=new Map([...seen].map(id=>[id,0]));
+  for(const targets of arcs.values())for(const target of targets)if(indegree.has(target))indegree.set(target,indegree.get(target)+1);
+  const ready=[...indegree].filter(([,n])=>n===0).map(([id])=>id);
+  for(let i=0;i<ready.length;i++)for(const target of arcs.get(ready[i])??[])if(indegree.has(target)){
+   indegree.set(target,indegree.get(target)-1);if(indegree.get(target)===0)ready.push(target);
+  }
+  if(ready.length!==seen.size)issues.push({documentId:root.id,code:'potential-grant-cycle',affectedIds:sorted([...indegree].filter(([,n])=>n>0).map(([id])=>id))});
+  out.push({id:root.id,revision:root.revision,fingerprint:root.fingerprint,status:issues.length?'blocked':'closed-grant-shape-review',
+   documentIds:sorted(seen),siblingIds:sorted(siblingIds),otherDependencyIds:sorted(otherDependencyIds),issues,
+   inventoryComplete:false,levelPoliciesRequired:true,choiceDecisionsRequired:root.choices.length>0});
+ }
+ return out.sort((a,b)=>cmp(a.id,b.id));
+}
