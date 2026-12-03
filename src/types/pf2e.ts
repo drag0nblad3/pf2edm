@@ -427,8 +427,12 @@ export interface CompanionProfile {
   tokenArtRequest?: TokenArtRequest;
 }
 
+export type ClericDoctrineChoice = 'Warpriest' | 'Cloistered Cleric';
+
 export interface PathbuilderBlueprint {
   rawBuild: Record<string, unknown>;
+  /** Explicitly confirmed import choice; not inferred from arbitrary export labels. */
+  clericDoctrine?: ClericDoctrineChoice;
   sourceLevel: number;
   autoSyncLevel?: boolean;
 }
