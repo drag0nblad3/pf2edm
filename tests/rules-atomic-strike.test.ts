@@ -123,3 +123,18 @@ assert.deepEqual(resumeCombatAction(blocked.snapshot,blockDecision,1,defenseGeom
 const complex=initialCombatantSnapshot([enemy,{...blocker,resistances:[{type:'slashing',value:2}]}]);
 assert.equal(dispatchCombatAction(complex,shieldRequest,0,defenseGeometry,new SeededRandom(42)).snapshot.revision,0);
 console.log('Transactional Nimble Dodge and Shield Block checks passed.');
+
+
+const bow={...sword,id:'bow',name:'Bow',isRanged:true,reachFt:0,rangeIncrementFt:30,reload:1,loaded:true,damageType:'piercing',traits:['Volley 30']};
+const archer={...hero,weapons:[bow]};
+const distant={...enemy,x:4};
+const archery=initialCombatantSnapshot([archer,distant]);
+const shot=strikeRequest('bow-1','hero','enemy','bow');
+const fired=dispatchCombatAction(archery,shot,0,geometry,new SeededRandom(42));
+assert.ok(fired.route.route==='resolver'&&fired.route.result.status==='completed',JSON.stringify(fired.route));
+assert.equal(fired.snapshot.state.find(c=>c.id==='hero')?.weapons[0].loaded,false);
+assert.equal(fired.snapshot.state.find(c=>c.id==='hero')?.attacksThisTurn,1);
+assert.equal(dispatchCombatAction(fired.snapshot,{...shot,id:'unloaded-shot'},fired.snapshot.revision,geometry,new SeededRandom(42)).snapshot.revision,fired.snapshot.revision);
+const threatened=initialCombatantSnapshot([archer,{...enemy,hasReactiveStrike:true}]);
+assert.equal(dispatchCombatAction(threatened,shot,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+console.log('Ranged Strike and reload state checks passed.');
