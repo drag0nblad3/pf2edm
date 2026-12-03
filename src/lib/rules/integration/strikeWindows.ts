@@ -4,19 +4,20 @@ import type { PreparedAction } from '../core/actionResolver';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { applyChanges } from '../core/transactions';
-import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct } from '../../combatEngine';
+import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC } from '../../combatEngine';
 import { canOfferReaction } from '../../playerRules';
 import { physicalDamage,resolveDamagePackets } from '../../damagePackets';
+import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
 import { resolveShieldBlock } from '../resolution/damage';
-import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage } from './atomicStrike';
+import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
 type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string};
-type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage};
+type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
- id:input.instance.id+':window:'+type,type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
+ id:input.instance.id+':window:'+type+':'+String(data.window),type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
  ...(input.parentEventId?{parentEventId:input.parentEventId}:{}),data,
 });
 const apply=(state:readonly Combatant[],changes:readonly StateChange[])=>applyChanges([...state],changes,applyStrikeChange,new Set());
@@ -25,7 +26,13 @@ const change=(id:string,type:string,entityId:string,data:StateChange['data']):St
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
- if(!a||!t||!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
+ if(!a||!t)return [];
+ // A Hero Point is a fortune decision, not a reaction expenditure.
+ if(trigger.data.window==='hero'){
+   if(!geometry.outcomeWindows||a.side!=='pc'||a.heroPoints<1||trigger.data.fortune===true)return [];
+   return [{id:JSON.stringify([trigger.id,a.id,'hero-point']),eventId:trigger.id,reactorId:a.id,actionId:'fortune:hero-point'}];
+ }
+ if(!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
  const add=(ruleId:string,facts:Record<string,unknown>)=>{
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
@@ -35,6 +42,9 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones);
    add('nimble-dodge',{checkKind:'attack',targetedByAttack:true,canSeeAttacker:vis.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:trigger.id});
  }
+ if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
+   add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
+ }
  if(trigger.data.window==='damage'&&t.hasShieldBlock&&t.shield){
    add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
  }
@@ -43,7 +53,9 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry):PhaseResult{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id))throw Error('Defensive reaction no longer eligible');
  const t=target(state,choice.reactorId)!;
+ if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  const changes=[change(choice.id+':spend','strike.reaction',t.id,{})];
+ if(choice.actionId==='reaction:reactive-shield')changes.push(change(choice.id+':raise','strike.raiseShield',t.id,{}));
  if(choice.actionId==='reaction:shield-block'){
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
    const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
@@ -54,7 +66,27 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  return {status:'finished',changes,events:[],trace:[]};
 }
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
- const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferDamage:true,reactionPaid});
+ const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid});
+ const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
+ if(!result.checkPlan)return {status:'finished',changes:result.changes,events,trace:[]};
+ const next=outcomePhase(result.state,input,result.checkPlan,geometry,random,true);
+ return {...next,changes:[...result.changes,...next.changes],events:[...events,...next.events]};
+}
+function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,allowHero:boolean):PhaseResult{
+ const degree=evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,plan.ac);
+ if(allowHero&&!plan.fortune&&(degree==='failure'||degree==='criticalFailure')){
+   const trigger=event(input,'check.degree',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree});
+   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'hero',input,plan}),changes:[],events:[],trace:[]};
+ }
+ if(degree==='success'||degree==='criticalSuccess'){
+   const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged});
+   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
+ }
+ return settleCheck(state,input,plan,geometry,random);
+}
+function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
+ const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
@@ -87,6 +119,22 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const t=target(state,phase.input.targetId);
  if(!t)throw Error('Missing Strike target');
  const accepted=!t.reactionAvailable;
+ if(phase.kind==='hero'&&trigger.data.window==='hero'){
+   const actor=target(state,phase.input.instance.actorId);
+   if(!actor)throw Error('Missing Hero Point actor');
+   const spent=actor.heroPoints===phase.plan.heroPoints-1;
+   if(!spent&&actor.heroPoints!==phase.plan.heroPoints)throw Error('Hero Point count changed unexpectedly');
+   const plan=spent?{...phase.plan,natural:dieRollerFromRandom(random)(20),fortune:true}:phase.plan;
+   return outcomePhase(state,phase.input,plan,geometry,random,false);
+ }
+ if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
+   const plan=phase.plan;
+   const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
+   const options={ranged:weapon.isRanged,extraCircumstanceAC:plan.dodge?2:0};
+   const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
+   const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
+   return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
+ }
  if(phase.kind==='targeting'&&trigger.data.window==='targeting')return rollPhase(state,phase.input,geometry,random,accepted,phase.reactionPaid);
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const plan=phase.plan;

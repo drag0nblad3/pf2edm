@@ -649,7 +649,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const boardStrikeGeometry=():GroundGeometry=>{
     const base={encounter,tileMap};
     if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true}};
+    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
   };
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
@@ -7416,14 +7416,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     {resolverPending&&!checkpointBlocked&&(
       <div role="dialog" aria-modal="true" aria-label="Combat reaction" className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
         <div className="w-full max-w-sm rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 shadow-2xl space-y-3">
-          <div className="text-xs uppercase tracking-wide text-[#E5B85C] font-bold">Reaction window</div>
-          <div className="text-sm text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> may react during {resolverPending.rootActorName}'s {resolverPending.actionId==='basic:stride'?'Stride':'Strike'}.</div>
+          <div className="text-xs uppercase tracking-wide text-[#E5B85C] font-bold">{resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'Hero Point':'Reaction window'}</div>
+          <div className="text-sm text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> may {resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'reroll the failed attack':'react'} during {resolverPending.rootActorName}'s {resolverPending.actionId==='basic:stride'?'Stride':'Strike'}.</div>
+          {resolverPending.roll&&<div className="text-xs text-[#F3F4F6]">Original d20: {resolverPending.roll.natural} · Total: {resolverPending.roll.total}. The new result must be used.</div>}
           {resolverPending.position&&resolverPending.actionId==='basic:stride'&&<div className="text-xs text-[#B4BAC6]">Movement paused at square ({resolverPending.position.x}, {resolverPending.position.y}).</div>}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
           {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy reaction…</div>:(
             <div className="flex flex-wrap gap-2">
               {resolverPending.choices.map((choice,i)=><button autoFocus={i===0} key={choice.id} type="button" className="px-4 py-2 rounded bg-[#D4A24C] text-[#11141B] text-sm font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
-              <button type="button" className="px-4 py-2 rounded bg-white/10 text-sm text-white" onClick={()=>respondToPilot(null)}>Decline</button>
+              <button type="button" className="px-4 py-2 rounded bg-white/10 text-sm text-white" onClick={()=>respondToPilot(null)}>{resolverPending.roll?'Keep roll':'Decline'}</button>
             </div>
           )}
         </div>
