@@ -1,5 +1,6 @@
 import raw from '../data/compendium/creatures.json';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
+import {recoverSourceStrike,recoveredStrikeNotes,sourceStrikeSummary} from './enemyStrikeProjection.mjs';
 import {importEnemyCasting} from './enemySpellcasting';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
@@ -36,11 +37,25 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  // A creature with only unsupported actions remains a valid reference; manual review is required.
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(w=>({...w,traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ const projected=[...c.strikes],recoveredNames=new Set<string>(),recoveryNotes:string[]=[];
+ for(const item of c.rawRules?.items??[]){
+  if(item.type!=='melee')continue;
+  const index=projected.findIndex(w=>w.id===item.id);
+  const recovered=recoverSourceStrike(item);
+  if(!recovered){if(index<0)recoveryNotes.push('Manual Strike — '+sourceStrikeSummary(item));continue;}
+  if(index>=0){
+   // Repair older snapshots that represented a fixed maximum as an increment.
+   if(recovered.maxRangeFt!==undefined)projected[index]=recovered;
+   else continue;
+  }else projected.push(recovered);
+  recoveredNames.add(recovered.name);
+  recoveryNotes.push(...recoveredStrikeNotes(item,recovered));
+ }
+ const weapons:WeaponAttack[]=projected.map(w=>({...w,traits:[...w.traits],damageComponents:w.damageComponents.map(d=>({...d})),attackEffects:[...w.attackEffects],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const fastHealing=c.abilities.flatMap(a=>{const m=/^fast healing\s+(\d+)$/i.exec(a.name.trim());return a.action==='passive'&&m&&!/\b(if|while|unless|only|except|deactivat|suppress|until)\b/i.test(a.text)?[Number(m[1])]:[];});
  const enemyCasting=importEnemyCasting(c.rawRules,c.level);
- const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes,...(!c.strikes.length?['No automated Strike; use published actions manually.']:[])],
+ const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...new Set([...c.notes.filter(n=>!(n.startsWith('Unsupported strike: ')&&recoveredNames.has(n.slice('Unsupported strike: '.length)))&&!(n.startsWith('Review fixed maximum range on ')&&recoveredNames.has(n.slice('Review fixed maximum range on '.length,-1)))),...recoveryNotes,...(!weapons.length?['No automated Strike; use published actions manually.']:[])])],
   enemyCasting,fastHealing:fastHealing.length?Math.max(...fastHealing):undefined,attributes:c.attributes,languages:c.languages,alternateSpeeds:c.alternateSpeeds,creatureSize:c.size,senses:c.senses,rawRules:c.rawRules,referenceAbilities:c.abilities,referenceSpells:c.spells,
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',

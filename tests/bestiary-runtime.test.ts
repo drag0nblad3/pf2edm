@@ -26,3 +26,43 @@ assert.deepEqual(enemy.senses,wolf.senses);
 assert.equal(enemy.creatureSize,wolf.size);
 assert.deepEqual(enemy.weapons[0].damageComponents,wolf.strikes[0].damageComponents);
 assert.ok(wolf.rawRules?.id,'Regenerate snapshots before shipping');
+
+const published=(name:string)=>{const c=searchCreatures({query:name}).find(c=>c.name===name)!;assert.ok(c,name);return instantiateCreature({compendiumId:c.id,id:'test-'+name,spawnX:0,spawnY:0});};
+const journal=published('Adept').weapons.find(w=>w.name==='Journal')!;
+assert.ok(journal);assert.equal(journal.isRanged,false);assert.equal(journal.damageDice,1);
+const blowgun=published('Lizardfolk Scout').weapons.find(w=>w.name==='Blowgun')!;
+assert.ok(blowgun);assert.equal(blowgun.damageDice,0);assert.equal(blowgun.damageBonus,1);
+const blade=published('Augur').weapons.find(w=>w.name==='Blade')!;
+assert.ok(blade);assert.equal(blade.damageType,'slashing');assert.equal(blade.damageComponents?.[0].category,undefined);assert.equal(blade.damageComponents?.[1].category,'persistent');
+
+// All published damaging fixed-range Strikes through level 6 must retain their hard cap.
+for(const c of searchCreatures({maxLevel:6})){
+ const e=instantiateCreature({compendiumId:c.id,id:'range-'+c.id,spawnX:0,spawnY:0});
+ for(const item of c.rawRules?.items??[]){
+  if(item.type!=='melee')continue;
+  const system=item.system as {range?:{max?:number;increment?:number};damageRolls?:Record<string,{damage:string;damageType:string;category?:string}>};
+  const range=system.range;
+  if(!range?.max||range.increment||!Object.values(system.damageRolls??{}).some(d=>!d.category))continue;
+  const w=e.weapons.find(w=>w.id===item.id);
+  assert.ok(w,c.name+' '+item.name);assert.equal(w.maxRangeFt,range.max,c.name+' '+item.name);assert.equal(w.rangeIncrementFt,undefined);
+ }
+}
+
+import {hasPermanentEnemySlow,hasCondition,getConditionValue} from '../src/lib/combatEngine';
+import type {Combatant} from '../src/types/pf2e';
+const slowNames=['Zombie Shambler','Plague Zombie','Zombie Brute','Shambler Troop','Sulfur Zombie','Zombie Hulk'];
+for(const name of slowNames){
+ const e=published(name);
+ assert.ok(hasPermanentEnemySlow(e),name);
+ const c={referenceAbilities:e.referenceAbilities,conditions:[]} as Combatant;
+ assert.equal(hasCondition(c,'Slowed'),true,name);
+ assert.equal(getConditionValue(c,'Slowed'),1,name);
+ assert.equal(getConditionValue({...c,conditions:[{name:'Slowed',value:2}]},'Slowed'),2,name);
+}
+assert.equal(hasPermanentEnemySlow(enemy),false);
+assert.equal(hasPermanentEnemySlow({referenceAbilities:[{name:'Slow',action:'passive',actions:null,traits:[],text:'While wet, permanently slowed 1.'}]}),false);
+for(const [name,strike,effect] of [['Giant Frog','Tongue','tongue-grab'],['Hunting Spider','Web','web-trap'],['Nightgaunt','Tail','tickle'],['Bogwid','Larval Spit','ravenous-young']]){
+ const e=published(name);
+ assert.ok(!e.weapons.some(w=>w.name===strike),name);
+ assert.ok(e.manualReview?.some(n=>n.startsWith('Manual Strike — '+strike)&&n.includes(effect)),name);
+}

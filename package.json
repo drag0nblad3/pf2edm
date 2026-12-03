@@ -11,12 +11,13 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "bestiary:generate": "node scripts/refresh-compendiums.mjs creatures",
-    "bestiary:test": "node --test tests/bestiary-generator.test.mjs && bun tests/bestiary-runtime.test.ts",
+    "bestiary:test": "node --test tests/bestiary-generator.test.mjs tests/enemy-strike-projection.test.mjs && bun tests/bestiary-runtime.test.ts",
     "equipment:generate": "node scripts/refresh-compendiums.mjs equipment",
     "compendium:refresh": "node scripts/refresh-compendiums.mjs rules",
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",
     "compendium:check": "node scripts/check-compendiums.mjs",
-    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun tests/damage-resolution.test.ts && bun tests/persistent-damage.test.ts && bun tests/enemy-spellcasting.test.ts"
+    "compendium:test": "bun run bestiary:test && bun tests/equipment-compendium.test.ts && bun tests/damage-resolution.test.ts && bun tests/persistent-damage.test.ts && bun tests/enemy-spellcasting.test.ts",
+    "bestiary:audit:low": "node scripts/audit-low-level-strikes.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

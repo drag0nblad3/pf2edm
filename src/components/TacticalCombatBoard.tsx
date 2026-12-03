@@ -67,6 +67,7 @@ import {
   getBurstCells,
   getConeCells,
   getConditionValue,
+  hasPermanentEnemySlow,
   getEffectiveAC,
   getEffectiveAttackBonus,
   getEffectiveSave,
@@ -1538,7 +1539,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (cannotAct(attacker)) return false;
 
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const maxDist = weapon.isRanged ? (weapon.rangeIncrementFt ?? 60) * 6 : weapon.reachFt;
+    const maxDist = weapon.isRanged ? (weapon.maxRangeFt ?? (weapon.rangeIncrementFt ?? 60) * 6) : weapon.reachFt;
     if (dist > maxDist) {
       pushLog({
         actorName: attacker.name,
@@ -4789,11 +4790,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const left = stunned - lostToStun;
             conds = left > 0 ? addOrUpdateCondition(removeCondition(conds, 'Stunned'), { name: 'Stunned', value: left }) : removeCondition(conds, 'Stunned');
           }
+          if (hasPermanentEnemySlow(updated) && !conds.some(c => c.name === 'Slowed')) conds = addOrUpdateCondition(conds,{name:'Slowed',value:1});
           return {
             ...updated,
             currentHp:updated.fastHealing&&!updated.defeated&&updated.currentHp>0?Math.min(updated.maxHp,updated.currentHp+updated.fastHealing):updated.currentHp,
             actionsRemaining: baseActions,
-            reactionAvailable: !helpless && !hasCondition(updated, 'Confused'),
+            reactionAvailable: !helpless && !hasCondition(updated, 'Confused') && !hasPermanentEnemySlow(updated),
             attacksThisTurn: 0,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.
@@ -6862,7 +6864,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       <div className="text-[10px] text-[#9CA3AF] truncate">
                                         {w.damageDice}d{w.damageDie}
                                         {w.damageBonus >= 0 ? `+${w.damageBonus}` : w.damageBonus} {w.damageType}
-                                        {w.isRanged ? ` · ${w.rangeIncrementFt ?? 30}ft` : ''}
+                                        {w.isRanged ? (w.maxRangeFt !== undefined ? ` · ${w.maxRangeFt}ft max` : ` · ${w.rangeIncrementFt ?? 30}ft increment`) : ''}
                                       </div>
                                     </div>
                                     <span className="font-mono font-bold text-[#E5B85C] tabular-nums shrink-0">
@@ -7421,7 +7423,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 )}
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto space-y-1 border-t border-white/10 pt-1.5">
-                {dmMode&&activeCombatant?.side==='enemy'&&((activeCombatant.referenceAbilities?.length??0)>0||(activeCombatant.referenceSpells?.length??0)>0) && <details className="text-[11px] text-[#D1D5DB]"><summary className="cursor-pointer text-[#E5B85C]">Published enemy rules (GM reference)</summary>{activeCombatant.manualReview?.map((note,i)=><p key={i}>{note}</p>)}{activeCombatant.referenceAbilities?.map((a,i)=><div key={i} className="mt-1"><strong>{a.name} ({a.actions??a.action})</strong><p className="whitespace-pre-line">{a.text}</p></div>)}{activeCombatant.referenceSpells?.map((s,i)=><div key={i}>{s.name} · rank {s.rank??'?'}</div>)}{activeCombatant.enemyCasting?.options.map(o=><div key={o.id}>{o.name} (rank {o.rank}) · {o.resourceKey?(activeCombatant.enemyCasting?.remaining[o.resourceKey]??0)+' uses':'at will'}</div>)}{activeCombatant.enemyCasting?.manual.map((s,i)=><div key={'manual-'+i}>Manual: {s}</div>)}</details>}
+                {dmMode&&activeCombatant?.side==='enemy'&&((activeCombatant.referenceAbilities?.length??0)>0||(activeCombatant.referenceSpells?.length??0)>0||(activeCombatant.manualReview?.length??0)>0) && <details className="text-[11px] text-[#D1D5DB]"><summary className="cursor-pointer text-[#E5B85C]">Published enemy rules (GM reference)</summary>{activeCombatant.manualReview?.map((note,i)=><p key={i}>{note}</p>)}{activeCombatant.referenceAbilities?.map((a,i)=><div key={i} className="mt-1"><strong>{a.name} ({a.actions??a.action})</strong><p className="whitespace-pre-line">{a.text}</p></div>)}{activeCombatant.referenceSpells?.map((s,i)=><div key={i}>{s.name} · rank {s.rank??'?'}</div>)}{activeCombatant.enemyCasting?.options.map(o=><div key={o.id}>{o.name} (rank {o.rank}) · {o.resourceKey?(activeCombatant.enemyCasting?.remaining[o.resourceKey]??0)+' uses':'at will'}</div>)}{activeCombatant.enemyCasting?.manual.map((s,i)=><div key={'manual-'+i}>Manual: {s}</div>)}</details>}
                 {logs.slice(0, 8).map((l) => (
                   <div key={l.id} className="text-[11px] leading-snug text-[#D1D5DB]">
                     <span className="text-[#6B7280] font-mono">R{l.round}</span>{' '}

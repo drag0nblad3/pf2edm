@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {recoverSourceStrike,recoveredStrikeNotes} from '../src/lib/enemyStrikeProjection.mjs';
 import {sourceRecord} from './compendium-source.mjs';
 import path from 'node:path';
 import os from 'node:os';
@@ -34,12 +35,18 @@ export function convert(d,pack){
   for(const item of list(d.items)){
     const x=item.system??{},t=list(x.traits?.value);
     if(item.type==='melee'){
+      if((x.range?.max>0&&!x.range?.increment)||t.some(v=>/^range-\d+$/.test(v))){
+        const recovered=recoverSourceStrike({...item,_id:item._id??String(strikes.length)});
+        if(recovered){strikes.push(recovered);notes.push(...recoveredStrikeNotes(item,recovered));}
+        else notes.push('Unsupported strike: '+item.name);
+        continue;
+      }
       const damageComponents=Object.values(x.damageRolls??{}).map(v=>({formula:v.damage,type:v.damageType,category:v.category}));
       const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(damageComponents[0]?.formula??'').replace(/\s+/g,''));
       const range=x.range?.increment??x.range?.max??Number(t.find(v=>/^range-increment-\d+$/.test(v))?.split('-').at(-1)??0);
       const isRanged=Boolean(x.range||range||t.some(v=>/^range-\d+$|^thrown-\d+$/.test(v)));
       const attackEffects=list(x.attackEffects?.value);
-      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category||(isRanged&&!(range>0))){notes.push('Unsupported strike: '+item.name);continue;}
+      if(!m||!finite(x.bonus?.value)||!damageComponents[0]?.type||damageComponents[0].category||(isRanged&&!(range>0))){const recovered=recoverSourceStrike(item);if(recovered){strikes.push(recovered);notes.push(...recoveredStrikeNotes(item,recovered));}else notes.push('Unsupported strike: '+item.name);continue;}
       if(damageComponents.length>1||attackEffects.length||x.rules?.length)notes.push('Review additional damage/effects on '+item.name+'.');
       if(x.range?.max&&!x.range?.increment)notes.push('Review fixed maximum range on '+item.name+'.');
       const reach=t.find(v=>/^reach-\d+$/.test(v)),reload=t.find(v=>/^reload-\d+$/.test(v));

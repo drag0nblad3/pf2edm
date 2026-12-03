@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import {searchCreatures} from '../lib/bestiary';
+import {recoverSourceStrike,sourceStrikeSummary} from '../lib/enemyStrikeProjection.mjs';
 import {creatureXp} from '../lib/pf2eRules';
 
 export const BestiaryPanel:React.FC<{partyLevel:number}>=({partyLevel})=>{
@@ -23,7 +24,7 @@ export const BestiaryPanel:React.FC<{partyLevel:number}>=({partyLevel})=>{
      <div>Fort {c.saves.fortitude} · Ref {c.saves.reflex} · Will {c.saves.will} · {c.size} · {c.rarity}</div>
      <div>{Object.entries(c.skills).map(([k,v])=>k+' '+v).join(' · ')}</div>
      <div>Weaknesses: {c.weaknesses.map(x=>x.type+' '+x.value).join(', ')||'None listed'} · Resistances: {c.resistances.map(x=>x.type+' '+x.value).join(', ')||'None listed'} · Immunities: {c.immunities.join(', ')||'None listed'}</div>
-     {c.strikes.map(w=><div key={w.id}><strong>{w.name} {w.attackBonus>=0?'+':''}{w.attackBonus}</strong> · {w.damageComponents.map(x=>x.formula+' '+x.type).join(' + ')} · {w.traits.join(', ')}{w.attackEffects.length?' · '+w.attackEffects.join(', '):''}</div>)}
+     {c.rawRules?.items ? c.rawRules.items.filter(i=>i.type==='melee').map((i,index)=><div key={i.id??index}>{sourceStrikeSummary(i)}{!recoverSourceStrike(i)&&!c.strikes.some(w=>w.id===i.id)&&<strong className="text-[#E5B85C]"> · Manual Strike</strong>}</div>) : c.strikes.map(w=><div key={w.id}><strong>{w.name} {w.attackBonus>=0?'+':''}{w.attackBonus}</strong> · {w.damageComponents.map(x=>x.formula+' '+x.type).join(' + ')} · {w.traits.join(', ')}{w.attackEffects.length?' · '+w.attackEffects.join(', '):''}</div>)}
      {c.abilities.map((a,i)=><div key={i} className="whitespace-pre-line"><strong>{a.name} · {a.actions??a.action}</strong>{'\n'}{a.text||'Consult source'}</div>)}
      {c.spells.length>0&&<div>Spells: {c.spells.map(s=>s.name+' ('+(s.rank??'?')+')').join(', ')}</div>}
      {c.notes.map(n=><div key={n} className="text-[#E5B85C]">{n}</div>)}

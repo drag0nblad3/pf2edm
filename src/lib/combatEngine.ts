@@ -72,8 +72,13 @@ export function getPf2eDistanceFt3D(
   return Math.round((maxD + Math.floor(minD / 10) * 5) / 2.5) * 2.5;
 }
 
+// Match the published unconditional Slow ability, not creature names or the undead trait.
+export function hasPermanentEnemySlow(c: Pick<EnemyStatblock,'referenceAbilities'>): boolean {
+  return Boolean(c.referenceAbilities?.some(a => a.action === 'passive' && a.name.trim().toLowerCase() === 'slow' && /\bpermanently slowed 1 and can['’]t use reactions\.?$/i.test(a.text.trim())));
+}
+
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
-  return c.conditions.some((cond) => cond.name === name);
+  return (name === 'Slowed' && hasPermanentEnemySlow(c)) || c.conditions.some((cond) => cond.name === name);
 }
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
@@ -86,7 +91,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
   const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  return Math.max(found?.value ?? (found ? 1 : 0), name === 'Slowed' && hasPermanentEnemySlow(c) ? 1 : 0);
 }
 
 export function addOrUpdateCondition(
@@ -1315,7 +1320,8 @@ export function initializeEncounterWithExploration(
     }
 
     const enemy = applySubtierTemplate(rawEnemy, subtierTemplate);
-    const conditions: ConditionInstance[] = [];
+    const permanentSlow = hasPermanentEnemySlow(enemy);
+    const conditions: ConditionInstance[] = permanentSlow ? [{name:'Slowed',value:1}] : [];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
     }
@@ -1379,8 +1385,8 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: [],
       demoralizedTargetIds: [],
       sneakAttackDice: 0,
-      actionsRemaining: 3,
-      reactionAvailable: true,
+      actionsRemaining: permanentSlow ? 2 : 3,
+      reactionAvailable: !permanentSlow,
       attacksThisTurn: 0,
       conditions,
       heroPoints: 0,
@@ -1661,14 +1667,14 @@ export function decideEnemyAction(
   const meleeWeapon = enemy.weapons.find((w) => !w.isRanged);
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
+  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.maxRangeFt ?? (rangedWeapon.rangeIncrementFt ?? 60) * 6) : 0;
 
   // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
       const d = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
       return (
-        d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
+        d <= Math.min(rangedMaxRangeFt, rangedWeapon.rangeIncrementFt ? rangedWeapon.rangeIncrementFt * 2 : rangedMaxRangeFt) &&
         !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
       );
     });

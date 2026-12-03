@@ -94,6 +94,8 @@ export interface WeaponAttack {
   propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName }>;
   isRanged: boolean;
   rangeIncrementFt?: number;
+  /** Published hard maximum range, independent of range increments. */
+  maxRangeFt?: number;
   reachFt: number;
   reload: number; // 0, 1, or 2
   loaded?: boolean;
