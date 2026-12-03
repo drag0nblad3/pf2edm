@@ -52,6 +52,8 @@ domains.set('saving-throw',saves);domains.set('skill-check',skills);domains.set(
 const conditions=['blinded','clumsy','confused','dazzled','deafened','doomed','drained','dying','encumbered','enfeebled','fascinated','fatigued','fleeing','frightened','grabbed','immobilized','paralyzed','petrified','prone','restrained','sickened','slowed','stunned','stupefied','unconscious','wounded'];
 const conditionOptions=conditions.map(c=>'self:condition:'+c);
 const weaponOptions=['item:melee','item:ranged','item:trait:agile'];
+// Same exact aliases/domain already reviewed by native inheritedCheckEffects.
+const saveTraits=['emotion','fear','plant','poison','wood','air','electricity','inhaled'];
 export function nativeBindingFor(doc,row,selector){
  const raw=row.raw;
  const selectors=Array.isArray(raw.selector)?raw.selector:[raw.selector];
@@ -59,6 +61,7 @@ export function nativeBindingFor(doc,row,selector){
  // Only facts that the existing combatRuntimeContext provider explicitly
  // populates. No identity mapping of arbitrary source predicates.
  const options=new Map([...conditionOptions,...(['attack','damage'].includes(selector)?weaponOptions:[])].map(x=>[x,x]));
+ if(saves.includes(selector))for(const trait of saveTraits){options.set(trait,'effect:trait:'+trait);options.set('item:trait:'+trait,'effect:trait:'+trait);}
  return {sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,selectors:domains,rollSelector:selector,options,numericFacts:new Map(),contextualFacts:new Map([['@actor.level','self:level']])};
 }
 export function compileNativeReviewBatch(archive,report){
@@ -67,7 +70,7 @@ export function compileNativeReviewBatch(archive,report){
  const inc=k=>blockers.set(k,(blockers.get(k)??0)+1);
  let inspected=0;
  for(const {meta,record} of archive.rules){
-  if(meta.type!=='feat'||meta.parentId!==null||!Number.isSafeInteger(meta.level)||meta.level<0||meta.level>5||record.system.actionType?.value!=='passive')continue;
+  if(meta.pack!=='feats'||meta.type!=='feat'||meta.parentId!==null||!Number.isSafeInteger(meta.level)||meta.level<0||meta.level>5||record.system.actionType?.value!=='passive')continue;
   const doc=docs.get(meta.id);assert.ok(doc);
   for(const [index,raw] of record.system.rules.entries()){
    if(raw.key!=='FlatModifier'||raw.ignored===true)continue;
@@ -81,7 +84,7 @@ export function compileNativeReviewBatch(archive,report){
     const binding=nativeBindingFor(doc,row,selector);
     const native=buildNativeHandoff(doc,row,report.revision,binding);
     if(native.status!=='native-shape-review'){issues.add(native.code);continue;}
-    output.push({id:row.id+'@'+selector,occurrenceId:row.id,sourceId:meta.id,sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,level:meta.level,selector,handoff:native,sourceBlockers:doc.blockers,sourceOccurrenceIds:doc.occurrenceIds,activation:'none',acquisitionReviewRequired:true,baselineReviewRequired:true});accepted++;
+    output.push({id:row.id+'@'+selector,occurrenceId:row.id,sourceId:meta.id,sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,level:meta.level,selector,handoff:native,sourceBlockers:doc.blockers,sourceOccurrenceIds:doc.occurrenceIds,fixtureEffectTraits:[...new Set([...binding.options.values()].filter(v=>v.startsWith('effect:trait:')&&JSON.stringify(native.modifier.predicate).includes(JSON.stringify(v))).map(v=>v.slice('effect:trait:'.length)))].sort(cmp),activation:'none',acquisitionReviewRequired:true,baselineReviewRequired:true});accepted++;
    }
    if(!accepted)for(const issue of issues)inc(issue);
   }
