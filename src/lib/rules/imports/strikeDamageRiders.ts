@@ -77,7 +77,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
          const selectedSelector='strike-damage';
          const selectors=new Map([['strike-damage',selectedSelector],...(unarmed?[['unarmed-damage',selectedSelector] as [string,string]]:[])]);
          const candidate=compileDamageDice(rule,{selectors,selectedSelector,options});
-         if(candidate.status!=='candidate')throw Error(candidate.code??'Unsupported translation');
+         if(candidate.status!=='candidate')throw Error('code' in candidate?String(candidate.code):'Unsupported translation');
          // Only established actor values, no generic property traversal or
          // inferred rank. Missing facts trigger the unchanged legacy fallback.
          const facts=new Map<string,number>();
