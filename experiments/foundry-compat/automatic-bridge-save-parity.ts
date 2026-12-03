@@ -2,6 +2,7 @@
 // compiled shape. Only occurrences already present in both reviewed sets
 // participate; do not claim sibling or whole-feat parity.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import type {Combatant,ImportedFeat,SaveKey} from '../../src/types/pf2e';
 import {bindCombatRuntimeContext} from '../../src/lib/rules/integration/combatRuntimeContext';
@@ -15,12 +16,14 @@ const [bridgeFile,outFile]=process.argv.slice(2);
 assert.ok(bridgeFile&&outFile);
 const bridge=JSON.parse(readFileSync(bridgeFile,'utf8'));
 const reviewed=new Set(['1RygexXEjCKuR3Ps','AogIo1gHLdz7DyHx','CWt2iIVRra0K3vT7','arR15QoJH3xokw12','eEVZ19G2BAnHQZpa','g3oJlWGHc74qX2z5','gJDTS7eeIxZws5Lr','ojykhaQkT8IU7ouc','aJUXbe9HJVvv0Mxa'].map(id=>'feats:'+id+'/rule:0'));
+const canonical=(x:any):any=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 let cases=0,withBonus=0,unknown=0;
 const sources=new Set<string>(),occurrences=new Set<string>(),testedBindings=new Set<string>();
 for(const row of bridge.batch.bindings){
  if(!reviewed.has(row.occurrenceId)||!['fortitude','reflex','will'].includes(row.selector))continue;
  const source=catalog.records.find(r=>r.id===row.sourceId)!;
  assert.ok(source&&catalog.revision===bridge.batch.revision);
+ assert.equal(createHash('sha256').update(JSON.stringify(canonical(source.system.rules[0]))).digest('hex'),row.rawFingerprint,'Native catalog source occurrence differs');
  assert.ok(row.traitBindingReview.length>0);
  const h=row.handoff;
  const plain:ImportedFeat={id:'fixture:'+source.id,name:source.name,category:'General',level:row.level,sourceBook:source.publication.title,summary:'Controlled reviewed save parity',ruleStatus:'resolved',actions:'passive'};
