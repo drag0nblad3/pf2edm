@@ -130,6 +130,11 @@ test('embedded scopes inherit root priority, and a runtime observation blocks fu
  assert.equal(r.scopedEvidence.summary[0].lowRootEntries,1);
  assert.equal(r.scopedEvidence.checks[0].rootId,'npc:n');
  assert.equal(r.scopedEvidence.observations[0].affectedOccurrences,1);
+ assert.equal(r.ruleRows.find(x=>x.id===rule).stage,'executable');
+ assert.equal(r.families.find(x=>x.family==='GrantItem').lowStages.mechanicallyVerified,0);
+ assert.ok(r.findings.some(x=>x.code==='contradictory-verification-evidence'&&x.id===rule));
+ const repeated=run(f,{...e,observations:[...e.observations,{...e.observations[0],code:'foreign-source-reload'}]});
+ assert.equal(repeated.families.find(x=>x.family==='GrantItem').lowStages.mechanicallyVerified,0);
  assert.equal(gap(r,'ownership:foreign-source').lowAffectedEntries,1);
  assert.ok(r.findings.some(x=>x.code==='scoped-runtime-gap'&&x.id===rule));
  assert.throws(()=>run(f,{...e,observations:[{...e.observations[0],ruleIds:['feat:f/rule:0']}]}),/Invalid scoped observation/);
