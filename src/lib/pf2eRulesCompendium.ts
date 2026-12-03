@@ -345,14 +345,18 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
  * route may override the broad resolved-status exclusion. Keep the generic
  * resolved flag, and compare against an independent canonical materialization
  * rather than trusting a saved status or explicit table alone. */
-const reviewedAtomicDirectSaveIds=new Set(['spells:nplNt08TvokZUxtR']);
+const reviewedAtomicDirectSaveRanks:Readonly<Record<string,readonly number[]>>={
+ 'spells:nplNt08TvokZUxtR':[3,4,5,6,7,8,9,10],
+ 'spells:J7Y7tl0bbdz7TcCc':[1,2,3], // Enfeeble, exact remaster source
+ 'spells:CQb8HtQ1BPeZmu9h':[2,3], // Stupefy, exact remaster source
+};
 export function reviewedAtomicDirectSaveSource(spell:SpellEntry):string|undefined{
   if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||spell.targetType!=='singleEnemy'||spell.actions!==2||
      spell.isFocus||spell.isCantrip||spell.isInnate||spell.innateUsesPerDay!==undefined||
      !Number.isSafeInteger(spell.rank)||spell.rank<1||spell.rank>10)return;
   const hit=lookupCompendiumSpell(spell.name);
   if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
-  const matches=reviewedSpellSaveRecords.filter(r=>reviewedAtomicDirectSaveIds.has(r.id)&&r.name===hit.n&&r.publication.title===hit.src&&
+  const matches=reviewedSpellSaveRecords.filter(r=>reviewedAtomicDirectSaveRanks[r.id]?.includes(spell.rank)&&r.name===hit.n&&r.publication.title===hit.src&&
     Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
     spell.rank>=r.baseRank&&Object.hasOwn(r.ranks,String(spell.rank)));
   if(matches.length!==1)return;

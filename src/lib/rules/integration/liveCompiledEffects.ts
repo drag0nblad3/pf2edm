@@ -15,13 +15,20 @@ export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|und
 /** Validate checkpoint state as a closed set of exact group/member bindings.
  * The recipient owns persistence, the origin owns expiration. */
 export function validateLiveCompiledEffects(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>):string|undefined{
+ return validateCompiledModifierState(state,recipientId,actorIds,false);
+}
+/** Headless lifecycle action fixtures only. Existing live checkpoint gate remains strict. */
+export function validateCompiledActionState(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>):string|undefined{
+ return validateCompiledModifierState(state,recipientId,actorIds,true);
+}
+function validateCompiledModifierState(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>,allowSustained:boolean):string|undefined{
  try{
   if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length)return 'Unsupported compiled effect state';
   const issue=validateEffectGroups(state.groups);
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Set<string>();
   for(const g of state.groups){
-   if(!actorIds.has(g.ownerId)||g.duration.kind!=='turns'||g.duration.actorId!==g.ownerId||g.duration.boundary!=='start'||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
+   if(!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
    sources.add(g.sourceId);
    for(const link of g.members){
     if(link.kind!=='modifier'||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
@@ -29,7 +36,8 @@ export function validateLiveCompiledEffects(state:CompiledEffectState,recipientI
     if(matches.length!==1)return 'Missing or duplicate modifier';
     const m=matches[0];
     if(m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
-    if(liveCompiledEffectIssue({source:m.source,duration:{kind:'origin-start-or-elapsed',rounds:g.duration.remaining,seconds:g.duration.remaining*6},members:[m.member]}))return 'Invalid live modifier';
+    const remaining=g.duration.kind==='turns'?g.duration.remaining:1;
+    if(liveCompiledEffectIssue({source:m.source,duration:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
     seen.add(m.id);
    }
   }

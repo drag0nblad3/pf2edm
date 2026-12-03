@@ -2,16 +2,17 @@ import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
-import {isValidEffectDuration,type EffectDuration,type DurationEvent} from './durations';
-import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup} from './effectGroups';
+import {isValidEffectDuration,startSustainedDuration,type EffectDuration,type DurationEvent} from './durations';
+import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup,settleGroupedEffectAction} from './effectGroups';
 
-export type CompiledDuration={kind:'until-removed'}|{kind:'encounter'}|{kind:'origin-start-or-elapsed';seconds:number;rounds:number};
+import type {EffectActionRequest,EffectActionBinding} from './effectActions';
+export type CompiledDuration={kind:'until-removed'}|{kind:'encounter'}|{kind:'origin-start-or-elapsed';seconds:number;rounds:number}|{kind:'sustained';maximumSeconds:number};
 export type CompiledMember=
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
 export interface CompiledEffectDefinition {source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
 export type EffectActivation={id:string;originId:string;recipientId:string;clock:
- | {kind:'combat';encounterId:string;turnOwnerId:string;phase:'during-turn'}
+ | {kind:'combat';encounterId:string;turnOwnerId:string;phase:'during-turn';nowSeconds?:number}
  | {kind:'elapsed';nowSeconds:number}};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
@@ -28,9 +29,10 @@ function boundPredicate(p:Predicate):boolean{
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||d.source.kind!=='spell'||!validId(d.source.origin)||
-   !d.duration||!['until-removed','encounter','origin-start-or-elapsed'].includes(d.duration.kind)||
+   !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  if(d.duration.kind==='origin-start-or-elapsed'&&(!Number.isSafeInteger(d.duration.seconds)||d.duration.seconds<=0||!Number.isSafeInteger(d.duration.rounds)||d.duration.rounds*6!==d.duration.seconds))return 'Invalid duration template';
+ if(d.duration.kind==='sustained'&&(!Number.isSafeInteger(d.duration.maximumSeconds)||d.duration.maximumSeconds<=0))return 'Invalid sustained duration template';
  for(const m of d.members){
   if(!m||!validId(m.id)||!m.id.startsWith(d.source.id+'/rule:'))return 'Invalid occurrence identity';
   if(m.kind==='modifier'){
@@ -53,6 +55,7 @@ export function bindCompiledDuration(template:CompiledDuration,activation:Effect
   case 'until-removed':duration={kind:'until-removed'};break;
   case 'encounter':if(clock.kind!=='combat')throw Error('Encounter clock required');duration={kind:'encounter',encounterId:clock.encounterId};break;
   case 'origin-start-or-elapsed':duration=clock.kind==='combat'?{kind:'turns',actorId:activation.originId,boundary:'start',remaining:template.rounds}:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+template.seconds};break;
+  case 'sustained':if(clock.kind!=='combat'||clock.nowSeconds===undefined)throw Error('Authoritative combat time required for Sustain');duration=startSustainedDuration(activation.originId,clock.nowSeconds,true,template.maximumSeconds);break;
   default:throw Error('Unsupported duration');
  }
  if(!isValidEffectDuration(duration))throw Error('Invalid bound duration');
@@ -97,6 +100,13 @@ export function advanceCompiledEffects(state:CompiledEffectState,event:DurationE
 export function removeCompiledEffect(state:CompiledEffectState,groupId:string,originId:string){
  const {active,cleanup}=removeEffectGroup(state.groups,groupId,originId);
  return {state:cleanupState(state,active,cleanup),cleanup};
+}
+/** Settle an already-authorized lifecycle action through the same group
+ * cleanup used by expiry and removal. No special benefit is executed here. */
+export function settleCompiledEffectAction(state:CompiledEffectState,request:EffectActionRequest,binding:EffectActionBinding){
+ const result=settleGroupedEffectAction(state.groups,request,binding);
+ if(!result.ok)return {ok:false as const,reason:result.reason,state};
+ return {ok:true as const,state:cleanupState(state,result.active,result.cleanup),cleanup:result.cleanup,specialSustain:result.specialSustain};
 }
 /** Early condition recovery detaches just the occurrence, not sibling modifiers. */
 export function recoverCompiledCondition(state:CompiledEffectState,recipientId:string,occurrenceId:string):CompiledEffectState{
