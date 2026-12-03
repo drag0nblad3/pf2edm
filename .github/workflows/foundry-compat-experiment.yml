@@ -60,6 +60,13 @@ jobs:
           printf '\n### Typed derived-state opportunities (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-typed-derived-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Build licensed simple grant review queue
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/grant-review.mjs data/pf2e-source "$RUNNER_TEMP/foundry-grant-review.json" | tee "$RUNNER_TEMP/foundry-grant-review-summary.txt"
+          printf '\n### Simple grant review queue (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-grant-review-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -77,5 +84,7 @@ jobs:
             ${{ runner.temp }}/foundry-families-summary.txt
             ${{ runner.temp }}/foundry-typed-derived.json
             ${{ runner.temp }}/foundry-typed-derived-summary.txt
+            ${{ runner.temp }}/foundry-grant-review.json
+            ${{ runner.temp }}/foundry-grant-review-summary.txt
           if-no-files-found: error
           retention-days: 7
