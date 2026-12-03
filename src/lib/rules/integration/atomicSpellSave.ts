@@ -10,6 +10,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {planAtomicSaveTargets,type SaveTargetChoice,type SaveTargetPlan} from './atomicSpellTargetPlan';
+import type {SpellArea} from './spellTargeting';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover,getTargetVisibilityState,hasCondition} from '../../combatEngine';
@@ -114,7 +115,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    effectSupport:(state)=>validate(state),
    pay:(_state,action)=>{
      if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid cast payment');
-     return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
+     return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(targetPlan?.ok&&targetPlan.plan.area?{area:json({shape:targetPlan.plan.area.shape,sizeFt:targetPlan.plan.area.sizeFt,aim:targetPlan.plan.area.aim})}:{})}}];
    },
    mutate:(state,change)=>{
      if(!spell||!selection)throw Error('Spell definition unavailable');
@@ -198,10 +199,23 @@ export function executeDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,reques
 
 /** Classify ownership before any transaction or legacy effects. The board
  * supplies an already selected materialized definition, not a new authority. */
-export function canRouteDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell:SpellEntry):boolean{
+export function canRouteSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell:SpellEntry,expectedArea?:SpellArea):boolean{
  const selection=selectionFor(request);
  if(!selection)return false;
  const plan=planSpellCastDebit(snapshot.state,selection);
  if(!plan.ok||!equalJson(json(plan.spell),json(expectedSpell)))return false;
+ const choice=choiceFor(request);
+ if(!choice)return false;
+ if(choice.kind==='area'){
+   if(!expectedArea)return false;
+   const targetPlan=planAtomicSaveTargets(snapshot.state,selection.actorId,plan.spell,choice,g.encounter,g.tileMap);
+   if(!targetPlan.ok||!targetPlan.plan.area)return false;
+   const area=targetPlan.plan.area;
+   if(area.shape!==expectedArea.shape||area.sizeFt!==expectedArea.sizeFt||area.origin.x!==expectedArea.origin.x||area.origin.y!==expectedArea.origin.y||
+      area.cells.size!==expectedArea.cells.size||[...area.cells].some(cell=>!expectedArea.cells.has(cell)))return false;
+ }else if(expectedArea)return false;
  return previewDirectSaveSpell(snapshot,request,g).allowed;
+}
+export function canRouteDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell:SpellEntry):boolean{
+ return routeFor(request)==='direct'&&canRouteSaveSpell(snapshot,request,g,expectedSpell);
 }
