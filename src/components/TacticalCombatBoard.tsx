@@ -147,8 +147,9 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, scaleBasicPackets, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
+import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -2419,6 +2420,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
+    const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level);
+    if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
     if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
     if(cannotAct(activeCombatant))return;
@@ -3162,45 +3165,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       }
 
-      if (spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage) {
-        const packets=scaleBasicPackets(spellPackets,deg);
-        const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
-        totalDamageDealt += dmg;
-        const persistent=deg==='criticalFailure'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
-        if (dmg > 0 || persistent) applyDamageToCombatant(foe.id, dmg, spell.damageType ?? 'force', deg === 'criticalFailure', spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id});
-        else spawnFloat(foe.x, foe.y, 'SAVED!', 'miss');
-        summaryParts.push(`${foe.name}: ${degreeLabel(deg)} (${dmg} dmg)`);
-      }
-
-      if(lowerSpellName==='frostbite'&&deg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frostbite Weakness',value:effectiveSpellRank(spell,activeCombatant.level),durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
-      if(lowerSpellName==='chilling spray'&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Chilling Spray',value:deg==='criticalFailure'?10:5,durationRounds:2})}:c));
-      if (spell.conditionApplied) {
-        const shouldApply = spell.conditionApplied.onCriticalFailureOnly ? deg === 'criticalFailure' :
-          deg === 'failure' || deg === 'criticalFailure' || (deg === 'success' && spell.conditionApplied.onSuccess);
-        if (shouldApply) {
-          // Use the spell's own values; only Fear (1/2/3) scales by degree here.
-          const val =
-            lowerSpellName === 'fear'
-              ? deg === 'criticalFailure'
-                ? 3
-                : deg === 'failure'
-                ? 2
-                : 1
-              : (lowerSpellName === 'slow'||lowerSpellName==='evil eye') && deg === 'criticalFailure' ? 2 : spell.conditionApplied.value ?? 1;
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === foe.id
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { ...spell.conditionApplied!, value: val, durationRounds: lowerSpellName === 'slow' && deg === 'success' ? 1 : spell.conditionApplied!.durationRounds, expiresOnId:lowerSpellName==='void warp'?activeCombatant.id:undefined }, c.hasBravery) }
-                : c
-            )
-          );
-          spawnFloat(foe.x, foe.y, `${spell.conditionApplied.name.toUpperCase()} ${val}`, 'condition');
-          if (!spell.damageFormula) summaryParts.push(`${foe.name}: ${spell.conditionApplied.name} ${val}`);
-        } else if (!spell.damageFormula) {
-          spawnFloat(foe.x, foe.y, 'RESISTED', 'miss');
-          summaryParts.push(`${foe.name}: Resisted`);
-        }
-      }
+      const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id});
+      const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
+      totalDamageDealt+=dmg;
+      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id});
+      if(outcome.conditions.length){
+        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellOutcomeConditions(c,outcome.conditions):c));
+        for(const condition of outcome.conditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
+      }else if(!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'RESISTED','miss');
+      summaryParts.push(foe.name+': '+degreeLabel(deg)+(spellPackets.length||outcome.persistent.length?' ('+dmg+' dmg)':'')+
+        (outcome.conditions.length?' · '+outcome.conditions.map(c=>c.name+(c.value===undefined?'':' '+c.value)).join(', '):''));
     }
     playSfx(hadCritFail ? 'crit' : 'hit');
     showResultBanner({
@@ -5236,6 +5210,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
         if (ab) {
           const cost = typeof ab.actions === 'number' ? ab.actions : 2;
+          const outcomeIssue=ab.type==='spell'&&ab.spell?validateSpellSaveOutcomes(ab.spell,activeCombatant.level):undefined;
+          if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
           enemyStepDelayRef.current = 940;
           spendActions(activeCombatant.id, cost);
           setCombatants((prev) =>
@@ -5263,22 +5239,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const save=spell.saveType??'will';
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];
+              let saveOutcome:ReturnType<typeof resolveSpellSaveOutcome>|undefined;
               if(spell.isSpellAttack){
                 deg=resolveSpellAttackRoll(activeCombatant,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
                 packets=scaleSpellAttackPackets(spellPackets,deg);
               }else{
                 deg=resolveSpellSave(activeCombatant,pc,spell,save,nat,resolveSpellDC(activeCombatant,ab.dc??0).total).degree;
-                packets=scaleBasicPackets(spellPackets,deg);
+                saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:pc.id});
+                packets=saveOutcome.packets;
               }
               const damage=packets.reduce((sum,p)=>sum+p.amount,0);
-              const persistent=(spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure')&&spell.persistentDamage?[spell.persistentDamage]:undefined;
-              if(damage>0||persistent)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
-              if(!spell.isSpellAttack&&deg==='criticalFailure')setCombatants(prev=>prev.map(c=>{
-                if(c.id!==pc.id)return c;
-                if(spell.name.toLowerCase()==='frostbite')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frostbite Weakness',value:Math.max(1,Math.ceil(activeCombatant.level/2)),durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})};
-                if(spell.conditionApplied)return {...c,conditions:addOrUpdateCondition(c.conditions,{...spell.conditionApplied,expiresOnId:spell.name.toLowerCase()==='void warp'?activeCombatant.id:undefined})};
-                return c;
-              }));
+              const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
+              if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+              if(saveOutcome?.conditions.length){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellOutcomeConditions(c,conditions):c));}
               notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
             }
             pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
