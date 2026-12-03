@@ -1,6 +1,8 @@
-import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
+import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
+import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
@@ -18,7 +20,7 @@ export type CheckpointLoad={status:'empty'}|{status:'loaded';value:EncounterChec
 const integer=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const string=(x:unknown):x is string=>typeof x==='string'&&x.length>0;
-function checkState(value:unknown):asserts value is Combatant[]{
+function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>):asserts value is Combatant[]{
  if(!Array.isArray(value)||!value.length)throw Error('Missing combatants');
  const ids=new Set<string>();
  for(const c of value){
@@ -28,17 +30,25 @@ function checkState(value:unknown):asserts value is Combatant[]{
    ids.add(c.id);
  }
  for(const c of value){
+   if(c.monsterSaveRoot!==undefined){
+     if(!expectedMonsterRoots)throw Error('Monster save root requires authoritative encounter placement');
+     const issue=monsterSaveOwnershipIssue(c,expectedMonsterRoots);if(issue)throw Error(issue);
+   }
+   if(c.wornSaveAcquisition!==undefined){
+     if(!expectedWornAcquisitions)throw Error('Worn save acquisition requires authoritative character sheet');
+     const issue=wornSaveOwnershipIssue(c,expectedWornAcquisitions);if(issue)throw Error(issue);
+   }
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
-export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterCheckpoint{
+export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- validateRevision(s.revision);checkState(s.state);
+ validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions);
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
@@ -50,7 +60,18 @@ export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterC
  }
  const p=s.pending;
  if(p){
-   checkState(p.workingState);
+   checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions);
+   // No current pending action grants or changes an encounter creature root.
+   // Reject a stamp appearing/disappearing between committed and working state.
+   for(const working of p.workingState){
+     const committed=s.state.find(c=>c.id===working.id);
+     if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
+       (!committed||Boolean(working.monsterSaveRoot)!==Boolean(committed.monsterSaveRoot)))
+       throw Error('Monster save root changed during pending transaction');
+     if((working.wornSaveAcquisition||committed?.wornSaveAcquisition)&&
+       (!committed||Boolean(working.wornSaveAcquisition)!==Boolean(committed.wornSaveAcquisition)))
+       throw Error('Worn save acquisition changed during pending transaction');
+   }
    if(p.rulesetVersion!==COMBAT_RULESET_VERSION||!p.request||!string(p.request.id)||ids.has(p.request.id)||!string(p.windowId)||
       !Array.isArray(p.choices)||!p.choices.length||!Array.isArray(p.decisions)||p.decisions.some(d=>d.windowId===p.windowId)||
       !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
@@ -59,15 +80,15 @@ export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterC
  }
  return value;
 }
-export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string):CheckpointLoad{
- try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity)};}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions)};}
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
-export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint){
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>){
  // Serialize the complete transaction, including recorded RNG, exactly once.
  // No receipt truncation: old request IDs are still replay protection.
  const raw=JSON.stringify(value);
- decodeEncounterCheckpoint(raw,value.identity);
+ decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions);
  storage.setItem(key,raw);
 }
 export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
