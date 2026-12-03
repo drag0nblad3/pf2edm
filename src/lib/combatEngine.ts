@@ -2,9 +2,9 @@ import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
-import { monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
+import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
+import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions} from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -1027,6 +1027,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
+  const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
@@ -1225,6 +1226,7 @@ export function initializeEncounterWithExploration(
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
+      wornSaveAcquisition:wornSaveAcquisitions.get(`comb-pc-${pc.id}`),
       wornSkillState:wornSkillStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
@@ -1372,6 +1374,7 @@ export function initializeEncounterWithExploration(
     });
   }
 
+  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
       const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
@@ -1394,6 +1397,7 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
       side: 'enemy',
       level: enemy.level,
