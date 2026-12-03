@@ -154,6 +154,7 @@ import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../l
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
+import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
 import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
@@ -5120,6 +5121,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
         if (ab) {
           const cost = typeof ab.actions === 'number' ? ab.actions : 2;
+          const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;
+          if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}
           const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
           enemyStepDelayRef.current = 940;
@@ -5132,13 +5135,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           );
           if(ab.type==='spell'&&ab.spell){
             const spell=ab.spell;
-            const target=combatants.find(c=>c.id===decision.targetId);
-            if(!target)return;
+            if(!monsterSpellPlan)return;
             const manipulate=spellActionTraits(spell).includes('manipulate');
             if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
             const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20());
             if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
-            const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
+            const candidates=monsterSpellPlan.targets;
+            const area=monsterSpellPlan.area;
+            if(area){const col=vfxColorForDamageType(spell.damageType??'force');spawnVfx({kind:area.shape==='cone'?'spell_cone':area.shape==='line'?'spell_line':'spell_burst',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:area.aim.x,toY:area.aim.y,color:col.primary,secondaryColor:col.secondary,radiusFt:area.sizeFt},880);}
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
@@ -5147,7 +5151,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const immunities=spellEffectImmunity(pc,spell);
               if(immunities.length){notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
               const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
-              if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
+              if(!area&&vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
               const nat=rollD20();
               const save=spell.saveType??'will';
               let deg:DegreeOfSuccess;
@@ -5157,7 +5161,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 deg=resolveSpellAttackRoll(activeCombatant,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
                 packets=scaleSpellAttackPackets(spellPackets,deg);
               }else{
-                deg=resolveSpellSave(activeCombatant,pc,spell,save,nat,resolveSpellDC(activeCombatant,ab.dc??0).total).degree;
+                const cover=area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
+                deg=resolveSpellSave(activeCombatant,pc,spell,save,nat,resolveSpellDC(activeCombatant,ab.dc??0).total,[{source:'area:cover',type:'circumstance',value:cover}]).degree;
                 saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:pc.id});
                 packets=saveOutcome.packets;
               }
