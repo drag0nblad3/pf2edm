@@ -7,6 +7,8 @@ import {revision} from './build-pf2e-bestiary.mjs';
 import {preserveDocument} from './build-pf2e-rule-sources.mjs';
 
 export const runtimeSelectors=new Set(['initiative','land-speed']);
+// Explicit runtime bindings, including actions with no source rule elements.
+const scopedSources=new Set(['onde0SxLoxLBTnvm','dNH8OHEvx3vI9NBQ','jM72TjJ965jocBV8','c3b7DhnDBC7YEgRG','Gw0wGXikhAhiGoud']);
 function walk(dir){
  return fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name)).flatMap(e=>{
   const p=path.join(dir,e.name);
@@ -21,8 +23,8 @@ export function buildRuntimeFeatRules(root,sourceRevision){
  const records=[],diagnostics=[];
  for(const file of walk(path.join(root,'feats'))){
    const d=JSON.parse(fs.readFileSync(file,'utf8'));
-   if(d.type!=='feat'||d.system?.actionType?.value!=='passive'||!Array.isArray(d.system?.rules))continue;
-   if(!d.system.rules.some(r=>r&&[r.selector].flat().some(s=>runtimeSelectors.has(s))))continue;
+   if(d.type!=='feat'||!Array.isArray(d.system?.rules))continue;
+   if(!scopedSources.has(d._id)&&(d.system?.actionType?.value!=='passive'||!d.system.rules.some(r=>r&&[r.selector].flat().some(s=>runtimeSelectors.has(s)))))continue;
    const record=preserveDocument(d,'feats',path.relative(root,file).split(path.sep).join('/'),diagnostics);
    if(!record)continue;
    const {id,name,type,parentId,publication}=record;
