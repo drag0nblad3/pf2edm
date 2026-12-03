@@ -151,6 +151,7 @@ import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPack
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
+import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -1205,64 +1206,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return !los.blocked;
     });
 
-    const previewCells = new Set<string>();
-    if (mode === 'tile' && spellHoverTile) {
-      if (spell.targetType === 'aoeCone') {
-        // Directional 90° cone from caster toward hover tile (any direction tile works to aim!)
-        if (spellHoverTile.x !== activeCombatant.x || spellHoverTile.y !== activeCombatant.y) {
-          getConeCells(
-            activeCombatant.x,
-            activeCombatant.y,
-            spellHoverTile.x,
-            spellHoverTile.y,
-            spell.areaRadiusFt ?? effectiveRangeFt,
-            encounter,
-            tileMap
-          ).forEach((k) => previewCells.add(k));
-        }
-      } else if (spell.targetType === 'aoeLine') {
-        if (spellHoverTile.x !== activeCombatant.x || spellHoverTile.y !== activeCombatant.y) {
-          getLineCells(
-            activeCombatant.x,
-            activeCombatant.y,
-            spellHoverTile.x,
-            spellHoverTile.y,
-            effectiveRangeFt,
-            encounter,
-            tileMap
-          ).forEach((k) => previewCells.add(k));
-        }
-      } else {
-        const hoverDist = getPf2eDistanceFt3D(
-          activeCombatant.x,
-          activeCombatant.y,
-          activeCombatant.zFt,
-          spellHoverTile.x,
-          spellHoverTile.y,
-          getTileElevationFt(spellHoverTile.x, spellHoverTile.y, tileMap)
-        );
-        if (hoverDist <= effectiveRangeFt) {
-          if (spell.summonSubtype) {
-            previewCells.add(tileKey(spellHoverTile.x, spellHoverTile.y));
-          } else {
-            getBurstCells(spellHoverTile.x, spellHoverTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap).forEach((k) =>
-              previewCells.add(k)
-            );
-          }
-        }
-      }
+    const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
+      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
+    const previewCells=previewArea?.cells??new Set<string>();
+    if(mode==='tile'&&spellHoverTile&&!previewArea&&(spell.summonSubtype||spell.lightEffect==='darkness')&&
+      validateSpellPoint(activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap).ok){
+      if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
+      else getBurstCells(spellHoverTile.x,spellHoverTile.y,spell.areaRadiusFt??15,encounter,tileMap).forEach(k=>previewCells.add(k));
     }
-
-    const previewEnemyCount =
-      previewCells.size > 0
-        ? combatants.filter((c) => c.side === 'enemy' && !c.defeated && previewCells.has(tileKey(c.x, c.y))).length
-        : 0;
-    const previewAllyCount =
-      previewCells.size > 0 && !spell.summonSubtype && spell.lightEffect !== 'darkness'
-        ? combatants.filter(
-            (c) => c.side === 'pc' && !c.defeated && c.id !== activeCombatant.id && previewCells.has(tileKey(c.x, c.y))
-          ).length
-        : 0;
+    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id):[];
+    const previewEnemyCount=previewTargets.filter(c=>c.side==='enemy').length;
+    const previewAllyCount=previewTargets.filter(c=>c.side!=='enemy').length;
 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
   }, [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
@@ -2459,59 +2413,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : 30;
     const effectiveRange = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
 
-    // Validate chosen tile/target range & LOS before spending slots/focus/actions
-    // Cones & Lines originate from caster and use chosenTile purely as aim direction!
-    const isDirectionalFromCaster = spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine';
-    if (chosenTile && !isDirectionalFromCaster) {
-      const distTile = getPf2eDistanceFt3D(
-        activeCombatant.x,
-        activeCombatant.y,
-        activeCombatant.zFt,
-        chosenTile.x,
-        chosenTile.y,
-        getTileElevationFt(chosenTile.x, chosenTile.y, tileMap)
-      );
-      if (distTile > effectiveRange) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: 'Target Out of Range',
-          highlightValue: `${distTile}/${effectiveRange} ft`,
-          detail: `Pick a target or square within ${effectiveRange} ft.`,
-          tone: 'info',
-        });
-        return;
-      }
+    // Directional aim is not a ranged target. For ordinary area spells,
+    // validate the actual geometry before spending slots/focus/actions.
+    const areaShape=spellAreaShape(spell);
+    const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
+      !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
+      !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula);
+    const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
+    if(ordinaryArea&&!preparedArea){
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
+      return;
     }
-    if (chosenTarget) {
-      const distT = getPf2eDistanceFt3D(
-        activeCombatant.x,
-        activeCombatant.y,
-        activeCombatant.zFt,
-        chosenTarget.x,
-        chosenTarget.y,
-        chosenTarget.zFt
-      );
-      if (distT > effectiveRange) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: `${chosenTarget.name} Out of Range`,
-          highlightValue: `${distT}/${effectiveRange} ft`,
-          detail: `Move closer or use Reach Spell (max ${effectiveRange} ft).`,
-          tone: 'info',
-        });
-        return;
-      }
-      const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, chosenTarget.x, chosenTarget.y, tileMap);
-      if (los.blocked) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: 'Line of Sight Blocked',
-          detail: `Solid stone blocks your line of sight to ${chosenTarget.name}.`,
-          tone: 'info',
-        });
+    if(!ordinaryArea){
+      const directional=areaShape==='cone'||areaShape==='line';
+      const point=chosenTarget??(!directional?chosenTile:null);
+      if(point&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
+        showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
         return;
       }
     }
@@ -2911,62 +2828,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Offensive Spells (Single, Multi, True AoE Burst, Directional 90° Cone, LoE Line, Offensive Emanation)
-    const primaryTarget =
-      chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
-        ? chosenTarget
-        : combatants.find((c) => c.side === 'enemy' && !c.defeated);
-    const originTile = chosenTile ?? (primaryTarget ? { x: primaryTarget.x, y: primaryTarget.y } : null);
-    if (!originTile) return;
-
-    let targets: Combatant[] = primaryTarget ? [primaryTarget] : [];
-    if (spell.targetType === 'multiEnemy') {
-      const others = combatants.filter(
-        (c) =>
-          c.side === 'enemy' &&
-          !c.defeated &&
-          c.id !== primaryTarget?.id &&
-          !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked &&
-          getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <=
-            effectiveRange
-      );
-      targets = electricArc?[...(primaryTarget?[primaryTarget]:[]),...others.filter(c=>c.id===selection?.secondTargetId)].slice(0,2):[...(primaryTarget ? [primaryTarget] : []), ...others].slice(0, 2);
-    } else if (spell.targetType === 'aoeBurst') {
-      const cells = getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
-      // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
-      targets = combatants.filter((c) => !c.defeated && cells.has(tileKey(c.x, c.y)));
-    } else if (spell.targetType === 'aoeCone') {
-      const coneLen = spell.areaRadiusFt ?? effectiveRange;
-      const cells = getConeCells(
-        activeCombatant.x,
-        activeCombatant.y,
-        originTile.x,
-        originTile.y,
-        coneLen,
-        encounter,
-        tileMap
-      );
-      // PF2e RAW: Cones originate from caster and affect all other creatures caught in the 90° wedge
-      targets = combatants.filter(
-        (c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y))
-      );
-    } else if (spell.targetType === 'aoeLine') {
-      const cells = getLineCells(
-        activeCombatant.x,
-        activeCombatant.y,
-        originTile.x,
-        originTile.y,
-        effectiveRange,
-        encounter,
-        tileMap
-      );
-      targets = combatants.filter(
-        (c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y))
-      );
-    } else if (spell.targetType === 'emanation') {
-      const cells = getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, false);
-      // Areas affect every creature inside, allies included (the caster is excluded from its own emanation).
-      targets = combatants.filter((c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y)));
+    // Offensive spells use the same validated area as preview.
+    const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated
+      ?chosenTarget:undefined;
+    const originTile=preparedArea?.aim??chosenTile??primaryTarget;
+    if(!originTile)return;
+    let targets:Combatant[]=primaryTarget?[primaryTarget]:[];
+    if(preparedArea){
+      targets=spellAreaTargets(preparedArea,combatants,activeCombatant.id);
+    }else if(spell.targetType==='multiEnemy'){
+      const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
+        validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
+      targets=electricArc?[...targets,...others.filter(c=>c.id===selection?.secondTargetId)].slice(0,2):[...targets,...others].slice(0,2);
     }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
@@ -3145,7 +3018,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){summaryParts.push(foe.name+': temporarily immune');continue;}
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
-      const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
+      const areaOrigin = preparedArea?.origin ?? activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
       const mental=(spell.traits??[]).includes('mental');
       if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
