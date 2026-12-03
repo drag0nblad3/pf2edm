@@ -1,4 +1,4 @@
-import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSkillState,WeaponAttack } from '../../../types/pf2e';
+import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
 import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
@@ -77,6 +77,24 @@ export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
  return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers?.length).map(i=>i.id)};
 }
 
+
+/** Independent authority comes from the actual campaign sheet before its
+ * projected encounter statistics are calculated, never from the saved combat
+ * source list. No physical item copy/charge identity is inferred. */
+export function expectedWornSaveAcquisitions(party:readonly CharacterSheet[]):ReadonlyMap<string,WornSaveAcquisition>{
+ const result=new Map<string,WornSaveAcquisition>();
+ const counts=new Map<string,number>();
+ for(const pc of party)counts.set(pc.id,(counts.get(pc.id)??0)+1);
+ for(const pc of party){
+  if(!pc.id||counts.get(pc.id)!==1)continue;
+  const state=projectWornSaveState(pc);
+  if(!state)continue;
+  const actorId=`comb-pc-${pc.id}`;
+  result.set(actorId,{actorId,characterId:pc.id,revision:rawSaves.revision,
+   resilient:state.resilient,sourceIds:[...state.sourceIds].sort()});
+ }
+ return result;
+}
 
 /** Record the exact item subtotal included in the projected encounter stats.
  * Old or unknown imported bases must not declare this provenance. */
