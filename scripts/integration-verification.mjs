@@ -77,22 +77,22 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
    }else if((row.status==='disabled')!==disabled){
     addFinding('silent-ignore-or-disabled-activation',id,row.status);n.gaps.add('compiler:disabled-mismatch');n.ruleRank=0;
    }
-   const f=family.get(key)??{family:key,occurrences:0,disabled:0,candidates:0,stages:counter(),sources:new Set(),roots:new Set()};
-   f.occurrences++;f.sources.add(record.id);let root=n.meta;while(root.parentId)root=node(root.parentId).meta;f.roots.add(root.id);
-   if(disabled){f.disabled++;if(ruleEvidence.has(id))addFinding('disabled-rule-evidence',id,'Disabled source must not execute');}
+   const f=family.get(key)??{family:key,occurrences:0,disabled:0,candidates:0,stages:counter(),lowStages:counter(),lowOccurrences:0,lowDisabled:0,lowCandidates:0,sources:new Set(),roots:new Set(),lowRoots:new Set()};
+   f.occurrences++;f.sources.add(record.id);let root=n.meta;while(root.parentId)root=node(root.parentId).meta;f.roots.add(root.id);const priority=low(root);if(priority){f.lowOccurrences++;f.lowRoots.add(root.id);}
+   if(disabled){f.disabled++;if(priority)f.lowDisabled++;if(ruleEvidence.has(id))addFinding('disabled-rule-evidence',id,'Disabled source must not execute');}
    else{
     const baseline=compiledMembers.has(id)?1:0;
     let rank=evidenceRank(ruleEvidence.get(id),baseline);
     if(!row||row.sourceId!==record.id||row.index!==i||row.key!==key||row.status==='disabled')rank=0;
-    n.ruleCount++;n.ruleRank=Math.min(n.ruleRank,rank);bump(f.stages,rank);
-    if(row?.status==='candidate')f.candidates++;
+    n.ruleCount++;n.ruleRank=Math.min(n.ruleRank,rank);bump(f.stages,rank);if(priority)bump(f.lowStages,rank);
+    if(row?.status==='candidate'){f.candidates++;if(priority)f.lowCandidates++;}
     if(rank<1){
      if(row?.status==='blocked')n.gaps.add(key+':'+(row.reason??'unknown'));
      else if(row?.status==='reference-review')n.gaps.add(key+':'+(row.reason??'reference-review'));
      else n.gaps.add('evidence:rule-compilation');
     }
     if(row?.catalogOccurrencePresent&&rank<2)addFinding('catalog-presence-not-binding',id,'Catalog occurrence alone does not prove active runtime binding');
-    ruleOutput.push({id,sourceId:record.id,family:key,stage:stages[rank],candidate:row?.status==='candidate',catalogOccurrencePresent:!!row?.catalogOccurrencePresent});
+    ruleOutput.push({id,sourceId:record.id,rootId:root.id,low:priority,family:key,stage:stages[rank],candidate:row?.status==='candidate',catalogOccurrencePresent:!!row?.catalogOccurrencePresent});
    }
    family.set(key,f);
   }
@@ -188,7 +188,7 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
   totals:{archiveRoots:archive.roots.length,archiveDocuments:docs.size,archiveRuleOccurrences:expected,structuredEffectMembersCompiled:compiledMembers.size,completeStructuredSpellDrafts:spells.spells.filter(s=>s.draftRankProfiles).length},
   scopedEvidence:{summary:[...scopeSummary.values()].map(({roots,lowRoots,...s})=>({...s,rootEntries:roots.size,lowRootEntries:lowRoots.size})).sort((a,b)=>cmp(a.scope,b.scope)),checks:scopedChecks.sort((a,b)=>cmp(a.id,b.id)||cmp(a.scope,b.scope)),observations:observations.sort((a,b)=>cmp(a.code,b.code))},
   categories:[...categories.values()].sort((a,b)=>cmp(a.category,b.category)),
-  families:[...family.values()].map(({sources,roots,...f})=>({...f,uniqueSources:sources.size,uniqueOwningRoots:roots.size})).sort((a,b)=>cmp(a.family,b.family)),
+  families:[...family.values()].map(({sources,roots,lowRoots,...f})=>({...f,uniqueSources:sources.size,uniqueOwningRoots:roots.size,lowOwningRoots:lowRoots.size})).sort((a,b)=>cmp(a.family,b.family)),
   capabilityGaps:orderedGaps,findings:findings.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail)),
   rows:rows.sort((a,b)=>cmp(a.id,b.id)),ruleRows:ruleOutput.sort((a,b)=>cmp(a.id,b.id))};
 }
@@ -203,6 +203,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(opts['--evidence']&&execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim())throw Error('Evidence requires a clean tracked checkout');
  const report=buildIntegrationCoverage(archive,automation,spells,effects,{commit,evidence:opts['--evidence']?JSON.parse(fs.readFileSync(opts['--evidence'],'utf8')):null});
  if(opts['--out']){const dest=path.resolve(opts['--out']);if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');fs.writeFileSync(dest,JSON.stringify(report,null,2)+'\n',{flag:'wx'});}
- console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,scopedObservations:report.scopedEvidence.observations.map(({ruleIds,...o})=>o),ruleStages:report.families.map(f=>({family:f.family,...f.stages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
+ console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,scopedObservations:report.scopedEvidence.observations.map(({ruleIds,...o})=>o),ruleStages:report.families.map(f=>({family:f.family,...f.stages,low:f.lowStages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
  if(report.findings.some(f=>['missing-or-mismatched-rule','silent-ignore-or-disabled-activation','unknown-compiler-occurrence','disabled-rule-evidence','duplicate-active-handler','partial-entry-evidence','missing-or-mismatched-reference','unknown-reference','malformed-progression'].includes(f.code)))process.exitCode=1;
 }
