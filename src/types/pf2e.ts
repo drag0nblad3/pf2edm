@@ -399,6 +399,8 @@ export interface CharacterSheet {
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Only rebuilt non-item skill and Perception bases are eligible initially. */
   passiveItemBase?: 'pathbuilder-skill-perception-v1';
+  /** Save base reconstructed from attribute, proficiency and explicit resilient rune only. */
+  passiveSaveBase?: 'pathbuilder-resilient-v1';
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
@@ -686,6 +688,8 @@ export interface EnemyKnowledge {
   recalledFacts: RecalledFactEntry[];
 }
 
+export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
+
 export interface Combatant {
   id: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
@@ -709,6 +713,8 @@ export interface Combatant {
   perception: number;
   initiative: number;
   saves: Record<SaveKey, number>;
+  /** Encounter-only verified worn item IDs and included resilient tier. */
+  wornSaveState?: WornSaveState;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number }>;
   weapons: WeaponAttack[];

@@ -1147,6 +1147,7 @@ export function parsePathbuilderJson(
     languages,
     equipment,
     passiveItemBase:'pathbuilder-skill-perception-v1',
+    passiveSaveBase:importedArmor.ambiguous?undefined:'pathbuilder-resilient-v1',
     consumables,
     heroPoints: 1,
     hasReactiveStrike,
