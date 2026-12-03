@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "spell-effects:Gqy7K6FnbLtwGpud",
+      "name": "Spell Effect: Bless",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-bless.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "effects": [
+              {
+                "affects": "allies",
+                "includesSelf": false,
+                "uuid": "Compendium.pf2e.spell-effects.Item.Spell Effect: Bless"
+              }
+            ],
+            "key": "Aura",
+            "predicate": [
+              "self:signature:{item|origin.signature}"
+            ],
+            "radius": "5 + @item.badge.value * 10"
+          },
+          {
+            "key": "FlatModifier",
+            "selector": "attack-roll",
+            "slug": "bless",
+            "type": "status",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "spell-effects:UTLp7omqsiC36bso",
+      "name": "Spell Effect: Bane",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-bane.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "selector": "attack",
+            "type": "status",
+            "value": -1
+          }
+        ]
+      }
+    },
+    {
+      "id": "spell-effects:beReeFroAx24hj83",
+      "name": "Spell Effect: Courageous Anthem",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-courageous-anthem.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "selector": [
+              "attack-roll",
+              "damage"
+            ],
+            "type": "status",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "fear"
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 1
+          },
+          {
+            "damageType": "sonic",
+            "diceNumber": 1,
+            "dieSize": "d6",
+            "hideIfDisabled": true,
+            "key": "DamageDice",
+            "label": "PF2E.SpecificRule.Bard.DiscordantVoice.Label",
+            "predicate": [
+              "parent:origin:discordant-voice",
+              {
+                "not": "parent:origin:signature:{item|parent.signature}"
+              }
+            ],
+            "selector": "strike-damage"
+          },
+          {
+            "key": "RollOption",
+            "option": "courageous-anthem:origin:signature:{item|origin.signature}"
+          }
+        ]
+      }
+    }
+  ]
+}
