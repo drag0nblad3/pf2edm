@@ -24,7 +24,7 @@ const bindings=[
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;
-export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'|'inherited-feat';grantParentIds?:readonly string[];grantRuleId?:string};
+export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'|'inherited-feat';grantParentIds?:readonly string[];grantRuleId?:string;grantRuleIds?:readonly string[]};
 const classTargets:Partial<Record<GrantedActionId,string>>={
  'activity:flurry-of-blows':'class-features:NLHHHiAcdnZ5ohc2',
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
@@ -48,7 +48,7 @@ export function collectActionGrants(actor:GrantOwner,foundryMode?:FoundryRiderMo
    const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
    if(!feat&&!flag&&!inherited){
      const grant=acquired.find(g=>g.actionId===binding.id);
-     if(grant)grants.push({actionId:binding.id,ownerId:actor.id,source:grant.source,occurrenceId:grant.occurrenceId,provenance:'inherited-feat',grantParentIds:grant.parentIds,grantRuleId:grant.ruleId});
+     if(grant)grants.push({actionId:binding.id,ownerId:actor.id,source:grant.source,occurrenceId:grant.occurrenceId,provenance:'inherited-feat',grantParentIds:grant.parentIds,grantRuleId:grant.ruleId,grantRuleIds:grant.ruleIds});
      continue;
    }
    const record=feat&&catalog.records.find(r=>canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
