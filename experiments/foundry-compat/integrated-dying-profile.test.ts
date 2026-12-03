@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,ConditionInstance} from '../../src/types/pf2e';
 import {resolveDyingProfile} from '../../src/lib/rules/imports/foundryDyingProfile';
 import {applyCombatDamage} from '../../src/lib/rules/integration/combatDamage';
+import {finishStrikeDamage,applyStrikeChange} from '../../src/lib/rules/integration/atomicStrike';
+import type {ActionInstance} from '../../src/lib/rules/core/contracts';
+import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {playerRecoveryDC} from '../../src/lib/playerRules';
 const feat=(name:string,extra:Partial<ImportedFeat>={}):ImportedFeat=>({id:name,name,category:'General',level:1,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core',...extra});
 const tough=feat('Toughness'),diehard=feat('Diehard');
@@ -40,3 +43,17 @@ for(const hasDiehard of [false,true])for(const doomed of [0,1,2])for(const criti
  damageCases++;
 }
 console.log(JSON.stringify({scope:'Toughness recovery and Diehard derived damage threshold',cases,damageCases}));
+
+const victim={...hero,feats:[diehard],conditions:[{name:'Dying' as const,value:3},{name:'Unconscious' as const}]};
+const instance:ActionInstance={id:'strike',rootId:'strike',actionId:'basic:strike',actorId:'foe',mode:'ordinary'};
+const plan={targetId:victim.id,damageType:'slashing',packets:[{amount:1,type:'slashing'}],persistent:[],critical:false,attackerId:'foe',turnOwnerId:'foe'};
+const planned=withMode('',()=>finishStrikeDamage([victim],instance,{...plan,foundryDying:true},new SeededRandom(42)));
+assert.equal(planned.state[0].defeated,false);
+assert.equal(planned.state[0].conditions.find(c=>c.name==='Dying')?.value,4);
+assert.equal(planned.changes[0].data.foundryDying,true);
+assert.deepEqual(withMode('',()=>applyStrikeChange([victim],JSON.parse(JSON.stringify(planned.changes[0])))),planned.state);
+const legacy=withMode('?foundryRules=1',()=>finishStrikeDamage([victim],instance,plan,new SeededRandom(42)));
+assert.equal(legacy.state[0].defeated,true);
+assert.equal(Object.hasOwn(legacy.changes[0].data,'foundryDying'),false);
+assert.deepEqual(withMode('?foundryRules=1',()=>applyStrikeChange([victim],JSON.parse(JSON.stringify(legacy.changes[0])))),legacy.state);
+console.log('Derived dying mode is pinned in damage receipts; older receipts remain native.');
