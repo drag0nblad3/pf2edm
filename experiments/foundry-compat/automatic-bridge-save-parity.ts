@@ -42,7 +42,8 @@ for(const row of bridge.batch.bindings){
   assert.deepEqual(native.issues,[]);
   const projection=projectOwnedModifiers(ctx.scope,[owned]);assert.deepEqual(projection.issues,[]);
   const shape=(rows:readonly {type:string;value:number}[])=>rows.map(({type,value})=>({type,value}));
-  assert.deepEqual(shape(projection.candidates),shape(native.candidates),row.id+' '+JSON.stringify(traits));
+  // Native trace retains inapplicable candidates; A emits applicable ones only.
+  assert.deepEqual(shape(projection.candidates),shape(native.candidates.filter(m=>m.applicable!==false)),row.id+' '+JSON.stringify(traits));
   if(projection.candidates.length)withBonus++;
   for(const value of [0,1,2,-1]){
    const existing=[{source:'fixture:circumstance',type:'circumstance' as const,value},{source:'fixture:status',type:'status' as const,value:1}];
