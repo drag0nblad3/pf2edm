@@ -1,3 +1,5 @@
+import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
+import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
@@ -57,6 +59,8 @@ registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',tr
  effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
 for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
 for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
+registry.registerAction(quickDrawDefinition);
+registry.registerAction(runningReloadDefinition);
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -159,6 +163,7 @@ effects.register({
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createEquipmentHandler(geometry,mutate));
+localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
 if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.strike));
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
@@ -193,7 +198,7 @@ localEffects.register({
 });
 // Share non-movement handlers with the existing registry through its ports.
 // The separate movement registry is geometry-scoped, not a second state owner.
-localEffects.register(createMovementWindowHandler<Combatant[]>({
+const movementHandler=createMovementWindowHandler<Combatant[]>({
   path:(_state,invocation)=>{
     const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
     if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
@@ -237,9 +242,11 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
     return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
   mutate,
-}));
+});
+localEffects.register(movementHandler);
+localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -249,6 +256,12 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
+    if(d.id===RUNNING_RELOAD){
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
+      if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
+    }
+    if(d.id===QUICK_DRAW&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     if(equipmentActionIds.some(id=>id===d.id)){
       if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
@@ -303,7 +316,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -345,4 +358,12 @@ export function pairedActivityRequest(id:string,activity:PairedActivityId,actorI
 
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{...selection}};
+}
+
+export function quickDrawRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId:QUICK_DRAW,targetIds:[targetId],choices:{weaponId}};
+}
+
+export function runningReloadRequest(id:string,actorId:string,weaponId:string,mode:GroundMoveMode,x:number,y:number):ActionRequest{
+ return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
