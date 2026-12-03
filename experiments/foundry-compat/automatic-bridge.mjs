@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {loadArchive} from '../../scripts/foundry-content-automation.mjs';
 import {buildNativeHandoff} from '../../scripts/foundry-native-handoff.mjs';
 import {bindReviewedEffectTraits,reviewedSaveTraits,summarizeBridgeGaps} from './automatic-bridge-domains.mjs';
+import {compileActionReviewBatch} from './automatic-bridge-actions.mjs';
 import {pinnedTarget} from '../../scripts/foundry-reference-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -111,7 +112,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(!pilotFile||!reportFile||!archiveDir||!output)throw Error('Expected pilot, unified report, archive and new output');
  const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
  const report=read(reportFile);
- const result={pilot:reconcilePilotHandoff(read(pilotFile),report),batch:compileNativeReviewBatch(loadArchive(archiveDir),report)};
+ const archive=loadArchive(archiveDir);
+ const result={pilot:reconcilePilotHandoff(read(pilotFile),report),batch:compileNativeReviewBatch(archive,report),actions:compileActionReviewBatch(archive,report)};
  fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
- console.log(JSON.stringify({pilot:result.pilot.summary,batch:result.batch.summary,topGapGroups:result.batch.gaps.groups.slice(0,12),topExactGaps:result.batch.gaps.exact.slice(0,12)}));
+ console.log(JSON.stringify({pilot:result.pilot.summary,batch:result.batch.summary,actions:result.actions.summary,topGapGroups:result.batch.gaps.groups.slice(0,12),topExactGaps:result.batch.gaps.exact.slice(0,12)}));
 }
