@@ -1,7 +1,30 @@
 name: Automatic integration evidence
 on:
   push:
-    branches: [integration/agent-d-verification]
+    branches: [main, integration/agent-d-verification, integration/reviewed-verification-baseline]
+    paths:
+      - 'src/lib/**'
+      - 'src/types/pf2e.ts'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/progression-probe-ledger.mjs'
+      - 'scripts/compare-progression-evidence.mjs'
+      - 'tests/progression-probe-ledger.test.mjs'
+      - 'tests/compare-progression-evidence.test.mjs'
+      - 'tests/integration-*'
+      - '.github/workflows/integration-verification.yml'
+  pull_request:
+    paths:
+      - 'src/lib/**'
+      - 'src/types/pf2e.ts'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'scripts/progression-probe-ledger.mjs'
+      - 'scripts/compare-progression-evidence.mjs'
+      - 'tests/progression-probe-ledger.test.mjs'
+      - 'tests/compare-progression-evidence.test.mjs'
+      - 'tests/integration-*'
+      - '.github/workflows/integration-verification.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -93,14 +116,7 @@ jobs:
           node-version: '22'
       - name: Independent compiler reconciliation fixtures
         run: node --test tests/integration-compiler-crosscheck.test.mjs
-      - name: Isolated Agent B compiler snapshot (no source overlay)
-        uses: actions/checkout@v4
-        with:
-          ref: 62c32b99abb3294c9edacc9a22efb58c0f1e8ff7
-          path: compiler-snapshot
-          persist-credentials: false
-      - name: Generate pinned compiler report
-        working-directory: compiler-snapshot
+      - name: Generate report from actual checked-out compiler
         run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
       - name: Check independent archive reconciliation
         run: node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" compiler-crosscheck.json
@@ -171,16 +187,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
-      - name: Disposable merge of Agent C published casting candidate
-        run: |
-          git config user.name 'Integration verification CI'
-          git config user.email 'integration-ci@users.noreply.github.com'
-          git merge --no-edit aae3a39cb1711a3f24ed106ff515560d37628be5
+
       - name: Independent native published casting regression
-        run: bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+        run: |
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression");' "$RUNNER_TEMP/source-evidence.json"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: candidate-cast-evidence
+          name: checked-out-cast-evidence
           path: ${{ runner.temp }}/source-evidence.json
           if-no-files-found: error
