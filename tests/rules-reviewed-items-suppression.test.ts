@@ -96,7 +96,7 @@ if(dir){
  const base={id:'sword',name:'Sword',group:'sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0} satisfies WeaponAttack;
  const second={...base,id:'second'};
  const apply=(rank:number,weaponId=base.id,originId='caster'):ReviewedRunicApplication=>({applicationId:JSON.stringify([rank,weaponId,originId]),ownerId,originId,weaponId,rank,documentId:'spell-effects:GnWkI3T3LYRlm3X8',revision:root.revision,fingerprint:root.fingerprint});
- const condition=(a:ReviewedRunicApplication):ConditionInstance=>({name:'Runic Weapon',sourceId:a.originId,weaponId:a.weaponId,value:a.rank,durationRounds:10});
+ const condition=(a:ReviewedRunicApplication):ConditionInstance=>({name:'Runic Weapon',expiresOnId:a.originId,expiresAt:'start',weaponId:a.weaponId,value:a.rank,durationRounds:10});
  let cases=0;
  for(let rank=1;rank<=10;rank++)for(let potency=0;potency<=3;potency++)for(let dice=1;dice<=5;dice++){
   const w={...base,potency,damageDice:dice},app=apply(rank),actor={id:ownerId,weapons:[w,second],conditions:[condition(app)]};
@@ -115,6 +115,9 @@ if(dir){
  assert.equal(shadowReviewedRunicWeapons({...actor,conditions:[condition(low),condition(low)]},root,[low]).projection.issues[0].code,'invalid-runic-application');
  assert.equal(shadowReviewedRunicWeapons({...actor,weapons:[{...base,potency:undefined},second]},root,[low,high,otherApp]).projection.issues[0].code,'invalid-runic-application');
  assert.equal(shadowReviewedRunicWeapons({...actor,weapons:[{...base,traits:['Unarmed']},second]},root,[low,high,otherApp]).projection.issues[0].code,'invalid-runic-application');
+ assert.equal(shadowReviewedRunicWeapons({...actor,conditions:[{...condition(low),expiresAt:'end'}]},root,[low]).projection.issues[0].code,'unresolved-runic-application');
+ assert.equal(shadowReviewedRunicWeapons({...actor,conditions:[{...condition(low),durationRounds:0}]},root,[low]).projection.issues[0].code,'unresolved-runic-application');
+ assert.equal(shadowReviewedRunicWeapons({...actor,conditions:[condition(low)]},{...root,rows:root.rows.map(r=>({...r,value:{constant:5}}))},[low]).projection.issues[0].code,'invalid-runic-tier');
  console.log('Pinned Runic Weapon shadow parity: '+cases+' rank/potency/dice cases, exact weapon targets, overlap, expiry/removal, JSON and invalid evidence passed.');
 }
 console.log('Typed item alteration and reviewed feature suppression: isolated instances, atomic failure, shared suppression, restoration, cycle rejection passed.');
