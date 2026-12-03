@@ -63,6 +63,7 @@ jobs:
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-contextual-feat-modifiers.test.ts
           bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-published-spell-outcomes.test.ts
           bun tests/bestiary-runtime.test.ts
           bun tests/rules-basic-combat-actions.test.ts
           bun tests/rules-combat-damage.test.ts
