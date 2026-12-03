@@ -4,6 +4,7 @@ import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {collectStrikeDamageRiders} from '../src/lib/rules/imports/strikeDamageRiders';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {countAlliesWithMeleeReach} from '../src/lib/rules/integration/meleeReach';
 
 const feat=(name:string,sourceBook?:string):ImportedFeat=>({id:name,name,level:1,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',...(sourceBook?{sourceBook}:{})});
 const weapon={id:'knife',name:'Knife',group:'knife',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as WeaponAttack;
@@ -55,4 +56,24 @@ assert.equal(resolveDamagePackets({...target,hasPrecisionImmunity:true},[{amount
 const pd=plan(lethal,bare,true);
 const applied=applyCombatDamage([lethal,target],{targetId:target.id,rawDamage:pd.baseDmg,damageType:bare.damageType,isCrit:true,extra:{persistent:pd.persistentOnHit}},hero.id,()=>{throw Error('unexpected die')});
 assert.equal(applied.state.find(c=>c.id===target.id)?.conditions.filter(c=>c.name==='Persistent Damage').length,2);
+// Both source families share geometry, but ordinary monster damage is not precision.
+const wolf={...hero,id:'wolf',side:'enemy' as const,packAttackFormula:'1d4'};
+const prey={...target,side:'pc' as const};
+const wolfA={...ally1,id:'wolf-a',side:'enemy' as const};
+const wolfB={...ally2,id:'wolf-b',side:'enemy' as const};
+const wolves=[wolf,prey,wolfA,wolfB];
+const wolfHit=(state:Combatant[],map:Map<string,GridTile>|undefined=tiles,crit=false)=>planStrikeDamage(wolf,prey,weapon,state,1,crit,false,false,{tileMap:map},die);
+assert.equal(wolfHit(wolves).baseDmg,11);
+assert.equal(wolfHit(wolves).precisionDmg,0);
+assert.equal(wolfHit(wolves,tiles,true).baseDmg,22);
+assert.equal(wolfHit([wolf,prey,wolfA,wolfA]).baseDmg,7);
+assert.equal(wolfHit([wolf,prey,wolfA,{...wolfB,weapons:[{...weapon,handsRequired:1}],heldWeaponHands:{}}]).baseDmg,7);
+assert.equal(wolfHit([wolf,prey,wolfA,{...wolfB,zFt:20}]).baseDmg,7);
+assert.equal(planStrikeDamage(wolf,prey,weapon,wolves,1,false,false,false,undefined,die).baseDmg,7);
+const farAlly={...wolfB,x:3,weapons:[{...weapon,reachFt:10}]};
+const wallMap=new Map<string,GridTile>([['2,0',{x:2,y:0,terrain:'wall'} as GridTile]]);
+assert.equal(countAlliesWithMeleeReach(wolf,prey,[wolf,prey,wolfA,farAlly],tiles),2);
+assert.equal(wolfHit([wolf,prey,wolfA,farAlly],wallMap).baseDmg,7);
+assert.equal(countAlliesWithMeleeReach(pack,target,[pack,target,ally1,ally2],tiles),2);
+assert.equal(countAlliesWithMeleeReach(pack,target,[pack,target,ally1,ally2],undefined),0);
 console.log('Inherited Strike riders: context, precision, critical-only persistence, source identity and mitigation passed.');
