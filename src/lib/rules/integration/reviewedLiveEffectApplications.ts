@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {RuleIssue,RuleSource,Json} from '../core/contracts';
+import type {RuleIssue,Json} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {liveCompiledEffectIssue,validateLiveCompiledEffects} from './liveCompiledEffects';
@@ -27,7 +27,7 @@ export interface ReviewedLiveEffectOccurrence extends StampedRuntimeSource{
 }
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const hash=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
-const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
+const same=(a:unknown,b:unknown)=>a===undefined||b===undefined?a===b:equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 /** Bind native persisted application/member IDs to the committed transaction
  * and exact reviewed definition. No independent clock or second executor.
  * This validates only the current closed native group/member inventory;
