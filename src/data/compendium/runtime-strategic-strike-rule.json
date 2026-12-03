@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "record": {
+    "id": "class-features:2Fe4YZCvAr9Yf6w7",
+    "name": "Strategic Strike",
+    "type": "feat",
+    "file": "class-features/strategic-strike.json",
+    "parentId": null,
+    "publication": {
+      "license": "ORC",
+      "remaster": true,
+      "title": "Pathfinder Player Core 2"
+    },
+    "system": {
+      "actionType": {
+        "value": "passive"
+      },
+      "rules": [
+        {
+          "category": "precision",
+          "diceNumber": "floor((@actor.level+3)/4)",
+          "dieSize": "d6",
+          "key": "DamageDice",
+          "predicate": [
+            "check:substitution:devise-a-stratagem"
+          ],
+          "selector": "strike-damage"
+        }
+      ]
+    }
+  }
+}
