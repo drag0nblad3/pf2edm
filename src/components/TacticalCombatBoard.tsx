@@ -147,7 +147,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
+import { basicDamage, scaleBasicPackets, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
@@ -3054,8 +3054,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=resolveSpellAttackRoll(activeCombatant,primaryTarget,spell,spellAtk,nat,ac,{onOwnTurn:true,attribute:sc?.ability,ignoreCircumstancePenalties:sure,guidance:true});
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
-        const dmg = rollFormula(spell.damageFormula ?? '2d6').total * (deg === 'criticalSuccess' ? 2 : 1);
-        applyDamageToCombatant(primaryTarget.id, dmg, spell.damageType ?? 'force', deg === 'criticalSuccess', spell.name,{attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess'});
+        const packets=scaleSpellAttackPackets(rollSpellDamagePackets(spell,f=>rollFormula(f).total),deg);
+        const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
+        const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess'});
         if(lowerSpellName==='hydraulic push'){
           let x=primaryTarget.x,y=primaryTarget.y;
           const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
@@ -3070,23 +3072,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             setCombatants(prev=>prev.map(c=>c.id===primaryTarget.id?{...c,x,y,zFt,conditions:drop>=5?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c));
             if(drop>=5)applyDamageToCombatant(primaryTarget.id,calculateFallingDamage(drop,primaryTarget.hasCatFall,primaryTarget.skillRanks?.acrobatics??0),'bludgeoning',false,'Hydraulic Push fall');
           }
-        }
-        if (deg === 'criticalSuccess' && spell.persistentDamage) {
-          setCombatants((prev) =>
-            prev.map((c) =>
-              c.id === primaryTarget.id
-                ? {
-                    ...c,
-                    conditions: addOrUpdateCondition(c.conditions, {
-                      name: 'Persistent Damage',
-                      damageFormula: spell.persistentDamage!.formula,
-                      damageType: spell.persistentDamage!.type,
-                    }),
-                  }
-                : c
-            )
-          );
-          spawnFloat(primaryTarget.x, primaryTarget.y, `+${spell.persistentDamage.formula} ${spell.persistentDamage.type.toUpperCase()}`, 'condition');
         }
         playSfx(deg === 'criticalSuccess' ? 'crit' : 'hit');
         showResultBanner({
@@ -3150,7 +3135,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let totalDamageDealt = 0;
     let hadCritFail = false;
     // Area damage is rolled once and applied to every creature (each saves separately).
-    const spellPackets=spell.damageComponents?.map(d=>({amount:rollFormula(d.formula).total,type:d.type}))??(spell.damageFormula?[{amount:rollFormula(spell.damageFormula).total,type:spell.damageType??'force'}]:[]);
+    const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
       const saveKey = spell.saveType ?? 'reflex';
@@ -3177,7 +3162,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       }
 
-      if (spell.damageFormula) {
+      if (spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage) {
         const packets=scaleBasicPackets(spellPackets,deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         totalDamageDealt += dmg;
@@ -5267,7 +5252,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
             if(manipulate&&hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:'Grabbed flat check failed.'});return;}
             const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
-            const base=rollFormula(spell.damageFormula??'0').total;
+            const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             for(const pc of candidates){
@@ -5277,16 +5262,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const nat=rollD20();
               const save=spell.saveType??'will';
               let deg:DegreeOfSuccess;
-              let damage:number;
+              let packets:DamagePacket[];
               if(spell.isSpellAttack){
                 deg=resolveSpellAttackRoll(activeCombatant,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
-                damage=deg==='criticalSuccess'?base*2:deg==='success'?base:0;
+                packets=scaleSpellAttackPackets(spellPackets,deg);
               }else{
                 deg=resolveSpellSave(activeCombatant,pc,spell,save,nat,resolveSpellDC(activeCombatant,ab.dc??0).total).degree;
-                damage=basicDamage(base,deg);
+                packets=scaleBasicPackets(spellPackets,deg);
               }
-              const persistent=spell.isSpellAttack&&deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
-              if(damage>0||persistent)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+              const damage=packets.reduce((sum,p)=>sum+p.amount,0);
+              const persistent=(spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure')&&spell.persistentDamage?[spell.persistentDamage]:undefined;
+              if(damage>0||persistent)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
               if(!spell.isSpellAttack&&deg==='criticalFailure')setCombatants(prev=>prev.map(c=>{
                 if(c.id!==pc.id)return c;
                 if(spell.name.toLowerCase()==='frostbite')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frostbite Weakness',value:Math.max(1,Math.ceil(activeCombatant.level/2)),durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})};
