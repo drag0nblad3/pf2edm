@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-contextual-number.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 
@@ -188,4 +189,50 @@ test('pinned name review requires exact source and target fingerprints, and neve
  assert.throws(()=>compileArchive(a,{referenceApprovals:approval}),/Stale or invalid/);
  assert.throws(()=>compileArchive(a,{referenceApprovals:{...approval,revision:'stale'}}),/revision or schema/);
  assert.throws(()=>compileArchive(a,{referenceApprovals:{...approval,approvals:[{...approval.approvals[0],edgeId:'missing'}]}}),/Unknown reference approvals/);
+});
+
+test('pinned upstream build resolves source names in complete verified item packs only',()=>{
+ const a=fixture([{...grant,uuid:'Compendium.pf2e.feats-srd.Item.Target'}]);
+ const upstream='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+ a.manifest={...a.manifest,upstream:'foundryvtt/pf2e',revision:upstream,packs:[{pack:'feats',collection:'pf2e.feats-srd',type:'Item',exclusions:0,rejects:{count:0},inputFiles:2,rootDocuments:2,source:{count:2}}]};
+ a.integrityVerified=true;
+ const target=a.docs.get('feats:target');a.docs.delete(target.id);
+ target.sourceId='1234567890abcdef';target.id='feats:'+target.sourceId;a.docs.set(target.id,target);
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],[target.id,'b'.repeat(64)]]);
+ const report=compileArchive(a),edge=report.dependencies[0];
+ assert.equal(edge.status,'name-review');
+ assert.equal(edge.identity.disposition,'upstream-compiled-name');
+ assert.equal(edge.identity.upstream.compiledUuid,'Compendium.pf2e.feats-srd.Item.1234567890abcdef');
+ assert.equal(report.dependencyAnalysis.upstreamCompiledNameDependencyEdges,1);
+ assert.equal(report.occurrences[0].reviewOperation.referenceReviewRequired.length,0);
+ assert.equal(report.summary.executable,0);
+ a.manifest.packs[0].exclusions=1;
+ assert.equal(compileArchive(a).dependencies[0].identity.disposition,'unique-name-candidate');
+ a.manifest.packs[0].exclusions=0;a.integrityVerified=false;
+ assert.equal(compileArchive(a).dependencies[0].identity.disposition,'unique-name-candidate');
+});
+test('bounded contextual arithmetic uses explicit native facts and preserves precedence',()=>{
+ const result=parseContextualNumber('5 + floor(@item.level / 2) * 10');
+ assert.equal(result.status,'review-expression');
+ assert.deepEqual(result.requiredReferences,['@item.level']);
+ assert.deepEqual(result.expression,{op:'add',args:[{constant:5},{op:'multiply',args:[{op:'floor',args:[{op:'divide',args:[{reference:'@item.level'},{constant:2}]}]},{constant:10}]}]});
+ assert.equal(bindContextualNumber('@actor.level',new Map()).code,'unmapped-contextual-reference');
+ assert.deepEqual(bindContextualNumber('-@actor.level',new Map([['@actor.level','actor-level']])).expression,{op:'negate',args:[{fact:'actor-level'}]});
+ for(const raw of ['@actor.__proto__.value','2d6','ternary(gte(@actor.level,2),2,1)','foo(1)','@actor.level;1','{item|flags.x}','1e2','2**3','1 2','max(1,2,3)','1+'.repeat(100)+'1'])assert.equal(parseContextualNumber(raw).status,'blocked',raw);
+ const r=compileArchive(fixture([{...flat,value:'floor(@actor.level/2)'}]));
+ const doc=r.documents[0],row=r.occurrences[0];
+ assert.equal(row.reviewOperation.status,'lowered-review');
+ assert.equal(row.stages.runtimeBound,false);
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
+ selectors:new Map([['initiative',['initiative']]]),options:new Map(),rollSelector:'initiative'};
+ assert.equal(buildNativeHandoff(doc,row,revision,binding).code,'explicit-fact-map-required');
+ const native=buildNativeHandoff(doc,row,revision,{...binding,contextualFacts:new Map([['@actor.level','actor-level']])});
+ assert.equal(native.status,'native-shape-review');
+ assert.deepEqual(native.modifier.value,{op:'floor',args:[{op:'divide',args:[{fact:'actor-level'},{constant:2}]}]});
+});
+test('literal UUIDs outside named uuid fields are inventoried exactly once',()=>{
+ const r=compileArchive(fixture([{key:'ChoiceSet',choices:[grant.uuid,{value:grant.uuid,label:'target'}]},{key:'EphemeralEffect',effects:[grant.uuid]}]));
+ assert.equal(r.dependencies.length,3);
+ assert.equal(r.dependencies.filter(e=>e.kind==='choice').length,2);
+ assert.equal(r.dependencies.filter(e=>e.kind==='reference').length,1);
 });
