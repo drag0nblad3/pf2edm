@@ -101,3 +101,22 @@ test('stable output order and source identity validation',()=>{
  f.automation.rows.push(f.automation.rows[0]);
  assert.throws(()=>run(f),/Duplicate/);
 });
+
+test('scoped native evidence never promotes a complete entry; source and rank identity are mandatory',()=>{
+ const f=fixture(),id='feat:f',rule=id+'/rule:0';
+ f.archive.docs=new Map(f.archive.docs);
+ f.archive.docs.set(id,{...f.archive.docs.get(id),file:'feat.json'});
+ const partial={id:rule,compiled:['catalog'],runtimeBound:['provider'],executable:['native check trace']};
+ const check={id,scope:'native-statistic',test:'native.test.ts',sourceFile:'feat.json',ruleIds:[rule]};
+ const e={...ledger([],[partial]),scopedChecks:[check]};
+ const r=run(f,e);
+ assert.equal(r.ruleRows.find(x=>x.id===rule).stage,'executable');
+ assert.equal(byId(r,id).stage,'imported');
+ assert.equal(r.scopedEvidence.summary[0].entries,1);
+ assert.equal(r.scopedEvidence.summary[0].lowEntries,1);
+ assert.throws(()=>run(f,{...e,scopedChecks:[check,check]}),/duplicate scoped/);
+ assert.throws(()=>run(f,{...e,scopedChecks:[{...check,sourceFile:'other.json'}]}),/Invalid or duplicate scoped/);
+ assert.throws(()=>run(f,{...e,rules:[]}),/Scoped rule evidence/);
+ assert.throws(()=>run(f,{...e,scopedChecks:[{...check,ruleIds:['class:a/rule:0']}]}),/Scoped rule evidence/);
+ assert.throws(()=>run(f,{...e,scopedChecks:[{...check,variants:[3,3]}]}),/Invalid scoped variants/);
+});
