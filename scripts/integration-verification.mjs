@@ -42,7 +42,7 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  const docs=archive.docs,ruleRows=indexUnique(automation.rows,'compiler occurrence');
  const entryEvidence=indexUnique(evidence?.entries,'entry evidence'),ruleEvidence=indexUnique(evidence?.rules,'rule evidence');
  const handlerIndex=indexUnique(evidence?.handlers,'handler evidence');
- const nodes=new Map(),findings=[],family=new Map(),ruleOutput=[],compiledMembers=new Set();
+ const nodes=new Map(),findings=[],family=new Map(),ruleOutput=[],compiledMembers=new Set(),expectedGrants=new Map();
  const addFinding=(code,id,detail)=>findings.push({code,id,detail});
  const node=id=>{const n=nodes.get(id);if(!n)throw Error('Unknown archive ID: '+id);return n;};
  for(const [id,m] of docs)nodes.set(id,{meta:m,edges:new Set(),gaps:new Set(),rank:0,ruleRank:4,ruleCount:0});
@@ -71,6 +71,7 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
    expected++;
    const row=ruleRows.get(id),n=node(record.id);
    const disabled=raw?.ignored===true;
+   if(key==='GrantItem'&&!disabled)expectedGrants.set(id,record.id);
    if(!row||row.sourceId!==record.id||row.index!==i||row.key!==key){
     addFinding('missing-or-mismatched-rule',id,key);n.gaps.add('compiler:missing-occurrence');n.ruleRank=0;
    }else if((row.status==='disabled')!==disabled){
@@ -95,6 +96,12 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
    }
    family.set(key,f);
   }
+  if(!record.parentId&&['class','ancestry','heritage','background'].includes(record.type)&&record.system.items&&typeof record.system.items==='object'&&!Array.isArray(record.system.items)){
+   for(const [key,item] of Object.entries(record.system.items)){
+    if(item&&typeof item==='object'&&!Array.isArray(item))expectedGrants.set(record.id+'/progression:'+key,record.id);
+    else{node(record.id).gaps.add('reference:malformed-progression');addFinding('malformed-progression',record.id,key);}
+   }
+  }
  }
  if(expected!==archive.manifest.totals.ruleElements)throw Error('Archive rule count mismatch');
  // Unknown rule IDs (even if compiler totals happen to match) are invalid.
@@ -102,7 +109,10 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  for(const id of ruleRows.keys())if(!actualIds.has(id))addFinding('unknown-compiler-occurrence',id,'Not in archive');
  for(const id of ruleEvidence.keys())if(!actualIds.has(id))throw Error('Unknown rule evidence: '+id);
  for(const id of entryEvidence.keys())node(id);
- for(const g of indexUnique(automation.grants,'reference').values()){
+ const references=indexUnique(automation.grants,'reference');
+ for(const [id,sourceId] of expectedGrants){if(!references.has(id)||references.get(id).sourceId!==sourceId){node(sourceId).gaps.add('reference:missing-dependency');addFinding('missing-or-mismatched-reference',id,sourceId);}}
+ for(const g of references.values()){
+  if(expectedGrants.get(g.id)!==g.sourceId){addFinding('unknown-reference',g.id,g.sourceId);continue;}
   const n=node(g.sourceId);
   if(g.status==='exact-source'&&docs.has(g.targetId))n.edges.add(g.targetId);
   else{
@@ -175,6 +185,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(opts['--evidence']&&execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim())throw Error('Evidence requires a clean tracked checkout');
  const report=buildIntegrationCoverage(archive,automation,spells,effects,{commit,evidence:opts['--evidence']?JSON.parse(fs.readFileSync(opts['--evidence'],'utf8')):null});
  if(opts['--out']){const dest=path.resolve(opts['--out']);if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');fs.writeFileSync(dest,JSON.stringify(report,null,2)+'\n',{flag:'wx'});}
- console.log(JSON.stringify({revision:report.revision, ...{commit:report.commit,totals:report.totals,categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length}},null,2));
- if(report.findings.some(f=>['missing-or-mismatched-rule','silent-ignore-or-disabled-activation','unknown-compiler-occurrence','disabled-rule-evidence','duplicate-active-handler','partial-entry-evidence'].includes(f.code)))process.exitCode=1;
+ console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
+ if(report.findings.some(f=>['missing-or-mismatched-rule','silent-ignore-or-disabled-activation','unknown-compiler-occurrence','disabled-rule-evidence','duplicate-active-handler','partial-entry-evidence','missing-or-mismatched-reference','unknown-reference','malformed-progression'].includes(f.code)))process.exitCode=1;
 }
