@@ -6,6 +6,7 @@ import {buildGeneralFeatSourceReview,comparePrinting} from '../scripts/foundry-g
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
+import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape} from '../scripts/foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from '../scripts/foundry-subclass-resource-review.mjs';
 import {buildClassFeatureHandoff} from '../scripts/foundry-class-feature-handoff.mjs';
 test('pinned class feature handoff on actual licensed archive',()=>{
@@ -29,6 +30,22 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.ok(school.operation.requires.includes('selected-non-unified-school'));
  assert.ok(h.classes.every(c=>!c.inventoryComplete&&c.drafts.every(d=>!d.inventoryComplete)));
  assert.deepEqual(buildClassFeatureHandoff(a,r),h);
+ const structured=buildStructuredClassReview(root,a,r);
+ assert.equal(structured.summary.classes,29);
+ assert.equal(structured.summary.structuredFeatures,31);
+ assert.equal(structured.summary.structuredFields,58);
+ assert.equal(structured.summary.supportedFields,57);
+ assert.ok(structured.summary.shapeCompatibleChoices>=15);
+ assert.ok(structured.summary.flagRoutes>=4);
+ const ruffian=structured.structured.find(x=>x.source.id==='class-features:3KPZ7svIO6kmmEKH');
+ assert.equal(ruffian.fields[0].slot,'medium');assert.equal(ruffian.directRoutes.length,0);
+ const racket=structured.choiceRoutes.find(x=>x.shape.tag==='rogue-racket'&&x.shape.status==='tag-grant-shape-review');
+ assert.ok(racket.candidates.some(c=>c.target.id===ruffian.source.id));
+ assert.equal(racket.queryComplete,false);
+ assert.ok(structured.flagRoutes.some(x=>x.target.target.id==='class-features:xxkszluN9icAiTO4'));
+ assert.ok(structured.flagRoutes.some(x=>x.target.target.id==='class-features:sa7BWfnyCswAvBVa'));
+ assert.ok(structured.flagRoutes.every(x=>!x.inventoryComplete));
+ assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const sub=buildSubclassResourceReview(root,a,r);
  assert.deepEqual([sub.summary.doctrineBranches,sub.summary.shieldRoutes,sub.summary.reviewedCurricula,sub.summary.schoolCandidates,sub.summary.fontProviders],[2,8,6,19,476]);
  assert.equal(sub.shieldBlock.feat.id,sub.doctrine.branches[1].shieldGrant.target.id);
@@ -80,3 +97,15 @@ test('full compact projection comparison distinguishes duplicate printings and m
  assert.equal(comparePrinting({...compact,src:'Other'},[row]).status,'projection-mismatch');
  assert.equal(comparePrinting({...compact,n:'Legacy Alias'},[row]).status,'projection-mismatch');
 });
+
+ test('structured rank and tag grant shape reject unknown semantics',()=>{
+ const row={system:{subfeatures:{proficiencies:{fortitude:{rank:2},medium:{attribute:null,rank:1},cleric:{rank:2},reflex:{rank:2,attribute:'dex'},will:{rank:5}}}}};
+ const fields=structuredProficiencyFields(row);
+ assert.deepEqual(fields.filter(x=>x.status==='structured-rank-review').map(x=>x.slot),['fortitude','medium']);
+ assert.equal(fields.filter(x=>x.status==='blocked').length,3);
+ const choice={key:'ChoiceSet',flag:'racket',choices:{filter:['item:tag:rogue-racket']}};
+ const grant={key:'GrantItem',uuid:'{item|flags.system.rulesSelections.racket}'};
+ assert.equal(tagGrantShape([choice,grant],0).status,'tag-grant-shape-review');
+ for(const rules of [[choice],[choice,grant,grant],[{...choice,predicate:['class:rogue']},grant],[choice,{...grant,predicate:['self:level:1']}],[choice,grant,choice],[{...choice,choices:{filter:['item:tag:rogue-racket','item:level:1']}},grant]])
+  assert.equal(tagGrantShape(rules,0).status,'blocked');
+ });

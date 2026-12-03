@@ -1,0 +1,138 @@
+// Generic, bounded offline review of structured class feature proficiency,
+// tag-choice grants, and actor-flag progression dependencies. No acquisition.
+import {createHash} from 'node:crypto';
+import {readPack} from './foundry-subclass-resource-review.mjs';
+import {targetShape} from './foundry-grant-handoff.mjs';
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const slots=new Set(['perception','fortitude','reflex','will','simple','martial','advanced','unarmed','unarmored','light','medium','heavy','spellcasting']);
+const keys=(x,allowed)=>Object.keys(x).every(k=>allowed.includes(k));
+const unconditional=x=>x.predicate===undefined||Array.isArray(x.predicate)&&!x.predicate.length;
+const active=x=>x.ignored===undefined||x.ignored===false;
+const flag=/^[A-Za-z][A-Za-z0-9_-]*$/;
+const requirements=['authoritative-acquisition','choice-eligibility-and-access','native-baseline-and-exclusive-provider','remaining-feature-mechanics','independent-verification'];
+export function structuredProficiencyFields(record){
+ const raw=record.system?.subfeatures?.proficiencies;
+ if(raw===undefined)return [];
+ if(!obj(raw))return [{path:['system','subfeatures','proficiencies'],raw,status:'blocked',code:'malformed-proficiency-map'}];
+ return Object.entries(raw).sort(([a],[b])=>cmp(a,b)).map(([slot,value])=>{
+  const path=['system','subfeatures','proficiencies',slot],base={path,raw:value,rawFingerprint:hash(value)};
+  if(!slots.has(slot))return {...base,status:'blocked',code:'unmapped-proficiency-slot'};
+  if(!obj(value)||!keys(value,['rank','attribute'])||!Number.isInteger(value.rank)||value.rank<0||value.rank>4||value.attribute!==undefined&&value.attribute!==null)
+   return {...base,status:'blocked',code:'unsupported-proficiency-value'};
+  return {...base,status:'structured-rank-review',slot,rank:value.rank,rankEncoding:'foundry-0-to-4'};
+ });
+}
+export function tagGrantShape(rules,index){
+ const r=rules[index],base={choiceIndex:index};
+ if(!obj(r)||r.key!=='ChoiceSet'||!obj(r.choices)||!Array.isArray(r.choices.filter))return null;
+ const tags=r.choices.filter.filter(x=>typeof x==='string'&&x.startsWith('item:tag:'));
+ if(!tags.length)return null;
+ const tag=tags.length===1?tags[0].slice(9):null;
+ const grants=rules.map((g,i)=>({g,i})).filter(({g})=>g?.key==='GrantItem'&&g.uuid==='{item|flags.system.rulesSelections.'+r.flag+'}');
+ const fail=code=>({...base,status:'blocked',code,tag,grantIndices:grants.map(x=>x.i)});
+ if(!tag||!flag.test(tag)||r.choices.filter.length!==1||!keys(r.choices,['filter','itemType'])||
+    r.choices.itemType!==undefined&&r.choices.itemType!=='feat'||!keys(r,['key','choices','flag','prompt','label','adjustName','allowNoSelection','ignored','predicate'])||
+    !flag.test(r.flag??'')||!active(r)||!unconditional(r)||r.adjustName!==undefined&&r.adjustName!==false||r.allowNoSelection!==undefined&&r.allowNoSelection!==false)
+  return fail('unsupported-tag-choice-shape');
+ if(grants.length!==1)return fail('missing-or-ambiguous-choice-consumer');
+ const {g,i}=grants[0];
+ if(!active(g)||!unconditional(g)||!keys(g,['key','uuid','ignored','predicate','allowDuplicate'])||g.allowDuplicate!==undefined&&g.allowDuplicate!==false||i<=index||
+    rules.filter(x=>x?.key==='ChoiceSet'&&x.flag===r.flag&&x.ignored!==true).length!==1)
+  return fail('unsupported-choice-consumer');
+ return {...base,status:'tag-grant-shape-review',tag,flag:r.flag,grantIndex:i};
+}
+export function buildStructuredClassReview(root,archive,report){
+ if(archive.integrityVerified!==true||archive.manifest.revision!==report.revision)throw Error('Class review revision mismatch');
+ const features=readPack(root,archive,'class-features'),classes=readPack(root,archive,'classes');
+ const raw=new Map(features.map(r=>[r.id,r])),docs=new Map(report.documents.map(d=>[d.id,d])),edges=new Map(report.dependencies.map(e=>[e.id,e])),rows=new Map(report.occurrences.map(r=>[r.id,r]));
+ const stamp=id=>{
+  const d=docs.get(id),m=archive.docs.get(id);
+  if(!d||!m||d.parentId||d.revision!==report.revision||d.archiveFingerprint!==archive.documentFingerprints.get(id)||! /^[a-f0-9]{64}$/.test(d.sourceFingerprint))throw Error('Stale source '+id);
+  return {id,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint};
+ };
+ const occurrence=(id,index)=>{
+  const oid=id+'/rule:'+index,r=rows.get(oid);
+  if(!r||r.sourceId!==id||r.index!==index||!same(r.raw,raw.get(id)?.system.rules[index]))throw Error('Stale occurrence '+oid);
+  return {id:oid,rawFingerprint:r.rawFingerprint};
+ };
+ const pinEdge=(id,source,target,path,reference)=>{
+  const e=edges.get(id),s=stamp(source),t=stamp(target);
+  const pin=targetShape(e,docs.get(source),docs);
+  if(!pin||pin.documentId!==target||e.sourceId!==source||!same(e.path,path)||e.reference!==reference)return null;
+  return {id,source:s,target:t,identity:pin.identity,path};
+ };
+ const progression=[],unresolvedProgression=[];
+ for(const c of classes){
+  for(const [key,item] of Object.entries(c.system.items??{})){
+   if(!Number.isInteger(item.level)||item.level<1||item.level>5)continue;
+   const id=c.id+'/progression:'+key,e=edges.get(id);
+   const target=e?.targetId;
+   const pinned=target&&raw.has(target)&&e.kind==='progression'&&e.level===item.level?pinEdge(id,c.id,target,['system','items',key],item.uuid):null;
+   if(pinned)progression.push({...pinned,minLevel:item.level});
+   else unresolvedProgression.push({id,classId:c.id,minLevel:item.level,targetId:target??null,code:'unresolved-class-feature-progression'});
+  }
+ }
+ progression.sort((a,b)=>cmp(a.id,b.id));
+ const low=features.filter(r=>Number.isInteger(r.system.level?.value)&&r.system.level.value>=1&&r.system.level.value<=5);
+ const structured=low.flatMap(r=>{
+  const fields=structuredProficiencyFields(r);
+  return fields.length?[{source:stamp(r.id),fields,sourceRuleIds:[...docs.get(r.id).occurrenceIds],dependencyIds:[...docs.get(r.id).dependencyIds],directRoutes:progression.filter(p=>p.target.id===r.id),inventoryComplete:false,requires:requirements}]:[];
+ }).sort((a,b)=>cmp(a.source.id,b.source.id));
+ const choiceRoutes=[];
+ for(const p of progression){
+  const wrapper=raw.get(p.target.id),rules=wrapper.system.rules;
+  for(let i=0;i<rules.length;i++){
+   const shape=tagGrantShape(rules,i);
+   if(!shape)continue;
+   const choice=occurrence(wrapper.id,i);
+   const route={progression:p,choice,shape,requires:requirements,inventoryComplete:false};
+   if(shape.status==='blocked'){choiceRoutes.push({...route,candidates:[]});continue;}
+   const consumer=occurrence(wrapper.id,shape.grantIndex);
+   // This is a class-feature pack subset of possible Foundry query results.
+   // In particular no rarity, archetype, predicate, duplicate or access decision.
+   const candidates=features.filter(r=>r.type==='feat'&&r.system.traits?.otherTags?.includes(shape.tag)).map(r=>({
+    target:stamp(r.id),rarity:r.system.traits?.rarity??null,category:r.system.category??null,sourceLevel:r.system.level?.value??null,
+    prerequisiteSource:r.system.prerequisites??null,sourceRuleIds:[...docs.get(r.id).occurrenceIds],dependencyIds:[...docs.get(r.id).dependencyIds],
+    structuredProficiency:structuredProficiencyFields(r),status:'tag-match-review'
+   })).sort((a,b)=>cmp(a.target.id,b.target.id));
+   choiceRoutes.push({...route,consumer,candidates,queryComplete:false});
+  }
+ }
+ // Bounded join of selected subclass's literal actor-flag map with another
+ // scheduled class feature's dynamic GrantItem. No arbitrary actor mutation.
+ const flagRoutes=[],unresolvedFlagRoutes=[];
+ for(const route of choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review')){
+  for(const candidate of route.candidates){
+   const provider=raw.get(candidate.target.id);
+   for(const [i,r] of provider.system.rules.entries()){
+    if(r.key!=='ActiveEffectLike'||typeof r.path!=='string'||!/^flags\.system\.[A-Za-z][A-Za-z0-9_]*$/.test(r.path)||!obj(r.value)||!Object.values(r.value).some(v=>typeof v==='string'&&v.startsWith('Compendium.')))continue;
+    for(const consumerProgression of progression.filter(p=>p.source.id===route.progression.source.id&&p.minLevel>=route.progression.minLevel)){
+     const consumer=raw.get(consumerProgression.target.id);
+     for(const [j,g] of consumer.system.rules.entries()){
+      if(g.key!=='GrantItem'||typeof g.uuid!=='string'||!g.uuid.startsWith('{actor|'+r.path+'.')||!g.uuid.endsWith('}'))continue;
+      const field=g.uuid.slice(('{actor|'+r.path+'.').length,-1),reference=r.value[field];
+      const providerOccurrence=occurrence(provider.id,i),consumerOccurrence=occurrence(consumer.id,j);
+      const id=providerOccurrence.id+'/ref:'+JSON.stringify(['value',field]),e=edges.get(id);
+      const base={choiceRouteId:route.choice.id,provider:providerOccurrence,selection:candidate.target,consumer:consumerOccurrence,consumerProgression,flagPath:r.path+'.'+field,reference:reference??null};
+      const target=flag.test(field)&&typeof reference==='string'&&e?.targetId&&raw.has(e.targetId)?pinEdge(id,provider.id,e.targetId,['value',field],reference):null;
+      if(!target||r.mode!=='override'||!active(r)||!unconditional(r)||!keys(r,['key','mode','path','value','ignored','predicate'])||
+        !active(g)||!unconditional(g)||!keys(g,['key','uuid','ignored','predicate','allowDuplicate'])||g.allowDuplicate!==undefined&&g.allowDuplicate!==false){
+       unresolvedFlagRoutes.push({...base,code:'unsupported-or-unresolved-flag-grant'});continue;
+      }
+      const targetRecord=raw.get(target.target.id);
+      flagRoutes.push({...base,target,structuredProficiency:structuredProficiencyFields(targetRecord),targetRuleIds:[...docs.get(target.target.id).occurrenceIds],targetDependencyIds:[...docs.get(target.target.id).dependencyIds],status:'flag-grant-shape-review',inventoryComplete:false,requires:[...requirements,'provider-conflict-and-removal-review']});
+     }
+    }
+   }
+  }
+ }
+ const order=(a,b)=>cmp(JSON.stringify([a.choiceRouteId,a.selection?.id,a.consumer?.id]),JSON.stringify([b.choiceRouteId,b.selection?.id,b.consumer?.id]));
+ flagRoutes.sort(order);unresolvedFlagRoutes.sort(order);
+ return {schemaVersion:1,revision:report.revision,scope:'Low-level class feature source review; tag query subset and conditional routes, never acquisition or runtime authorization.',
+  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,inventoryComplete:false,
+  summary:{classes:classes.length,structuredFeatures:structured.length,structuredFields:structured.reduce((n,x)=>n+x.fields.length,0),supportedFields:structured.reduce((n,x)=>n+x.fields.filter(f=>f.status==='structured-rank-review').length,0),
+   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,runtimeBound:0,executable:0,verified:0}};
+}
