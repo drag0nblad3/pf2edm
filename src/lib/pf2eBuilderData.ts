@@ -23,6 +23,8 @@ import { getClassProgressionProfile } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import {resolveFreshBuilderDerived,isCannyAcumen,type CannyAcumenChoice} from './rules/imports/foundryBuilderDerived';
+import type {FoundryRiderMode} from './rules/imports/foundryPilotMode';
 
 export interface AncestryOption {
   name: string;
@@ -730,6 +732,8 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Explicit selection for the reviewed Canny Acumen builder pilot. */
+  cannyAcumenChoice?: CannyAcumenChoice;
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
@@ -880,7 +884,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   };
 }
 
-export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): CharacterSheet {
+export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,foundryMode?:FoundryRiderMode): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -934,23 +938,30 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       feat.isFreeArchetype = true;
       feats.push(feat);
     });
-  const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
   const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
   // HP
   const ancHp = anc.hp + (heritage.hpBonus ?? 0);
-  const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
+  const freshHp = ancHp + (cls.hpPerLevel + mods.con) * lvl;
 
   // Proficiencies scaled cleanly by level
   const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
   const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
-  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
+  const derived=resolveFreshBuilderDerived({hp:freshHp,ranks:{
+    perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
+    fortitude:rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
+    reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
+    will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)
+  }},feats,lvl,draft.cannyAcumenChoice,foundryMode);
+  const maxHp=Math.max(10,derived.hp);
+  const percProf=derived.ranks.perception;
   const perception = mods.wis + lvl + percProf;
+  if(derived.cannyApplied){const feat=feats.find(f=>isCannyAcumen(f.name));if(feat)feat.extra=draft.cannyAcumenChoice;}
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels),
-    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
-    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
+    fortitude: mods.con + lvl + derived.ranks.fortitude,
+    reflex: mods.dex + lvl + derived.ranks.reflex,
+    will: mods.wis + lvl + derived.ranks.will,
   };
 
   // Armor & AC
