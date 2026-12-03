@@ -119,12 +119,14 @@ test('review lowering preserves explicit fields and never advances readiness',()
   {key:'ChoiceSet',choices:[{value:'x',label:'A'},{value:'x',label:'B'}]},
   {key:'RollOption',option:'foo',disabledIf:['bar']}
  ]));
- assert.ok(blocked.occurrences.every(row=>row.reviewOperation.status==='blocked'));
+ assert.ok(blocked.occurrences.filter((_,i)=>i!==2).every(row=>row.reviewOperation.status==='blocked'));
+ assert.equal(blocked.occurrences[2].reviewOperation.status,'lowered-review');
+ assert.equal(blocked.occurrences[2].reviewOperation.referenceReviewRequired.length,1);
 });
 test('dependency graph resolves local flags and diagnoses cycles without activation',()=>{
  const rules=[
   {key:'ChoiceSet',flag:'selection',choices:[{value:grant.uuid,label:'Target'}]},
-  {key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.selection}'},
+  {key:'GrantItem',uuid:'{item|flags.system.rulesSelections.selection}'},
   {key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.missing}'},
   {key:'RollOption',option:'a',predicate:['b']},
   {key:'RollOption',option:'b',predicate:[{not:'a'}]},
@@ -159,4 +161,26 @@ test('native handoff requires explicit maps and exact fingerprint; one modifier 
  const out=buildNativeHandoff(d,o,revision,b);
  assert.equal(out.status,'native-shape-review');assert.deepEqual(out.selectors,['initiative']);assert.equal(out.toggle,'explicit');
  assert.equal(buildNativeHandoff(d,o,revision,{...b,sourceDomain:'wrong'}).code,'unmapped-option-domain');
+});
+
+test('pinned name review requires exact source and target fingerprints, and never changes UUID status',()=>{
+ const a=fixture([{...grant,uuid:'Compendium.pf2e.feats-srd.Item.Target'}]);
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const before=compileArchive(a),edge=before.dependencies[0];
+ assert.equal(edge.status,'name-review');
+ assert.equal(edge.identity.disposition,'unique-name-candidate');
+ assert.equal(before.occurrences[0].reviewOperation.referenceReviewRequired.length,1);
+ const approval={schemaVersion:1,revision,approvals:[{edgeId:edge.id,fingerprint:edge.identity.evidence.fingerprint,targetId:edge.targetId,reviewEvidence:'fixture: exact source inspection'}]};
+ const after=compileArchive(a,{referenceApprovals:approval});
+ assert.equal(after.dependencies[0].status,'name-review');
+ assert.equal(after.dependencies[0].identity.disposition,'reviewed-name');
+ assert.equal(after.occurrences[0].reviewOperation.referenceReviewRequired.length,0);
+ assert.equal(after.occurrences[0].stages.runtimeBound,false);
+ assert.ok(after.documents[0].blockers.includes('dependency-lifecycle-not-certified'));
+ assert.equal(after.dependencyAnalysis.exactDependencyEdges,1);
+ assert.deepEqual(compilerDelta(before,after).affected,['feats:owner']);
+ a.documentFingerprints.set('feats:target','c'.repeat(64));
+ assert.throws(()=>compileArchive(a,{referenceApprovals:approval}),/Stale or invalid/);
+ assert.throws(()=>compileArchive(a,{referenceApprovals:{...approval,revision:'stale'}}),/revision or schema/);
+ assert.throws(()=>compileArchive(a,{referenceApprovals:{...approval,approvals:[{...approval.approvals[0],edgeId:'missing'}]}}),/Unknown reference approvals/);
 });
