@@ -31,7 +31,7 @@ const request=compiledEffectSpellRequest('cast:fixture',selection,ally.id);
 const initial=initialCombatantSnapshot([caster,ally]);
 const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected die');}});
 assert.equal(cast.status,'completed',JSON.stringify(cast));
-const proof:ReviewedEffectApplication={requestId:request.id,originId:caster.id,recipientId:ally.id,rank:1,optionKey:selection.optionKey,actionCost:2,revision,fingerprint,definition};
+const proof:ReviewedEffectApplication={requestId:request.id,originId:caster.id,recipientId:ally.id,rank:1,optionKey:selection.optionKey,spellSource:{id:spell.id,kind:'spell',name:spell.name},actionCost:2,revision,fingerprint,definition};
 const snapshot=cast.snapshot;
 const reviewed=collectReviewedLiveEffects(snapshot,[proof]);
 assert.deepEqual(reviewed.issues,[]);assert.equal(reviewed.occurrences.length,2);
@@ -44,6 +44,7 @@ assert.equal(collectReviewedLiveEffects({...snapshot,receipts:[]},[proof]).issue
 assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,rank:2}]).issues[0].code,'missing-effect-receipt');
 assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,recipientId:'other'}]).issues[0].code,'unreviewed-effect-application');
 assert.equal(collectReviewedLiveEffects(snapshot,[proof,proof]).issues[0].code,'invalid-effect-evidence');
+assert.equal(collectReviewedLiveEffects(snapshot,[{...proof,spellSource:{...proof.spellSource,id:'other-spell'}}]).issues[0].code,'invalid-effect-receipt');
 const copy=():RuleSnapshot<Combatant[]>=>JSON.parse(JSON.stringify(snapshot));
 const wrongMember=copy();
 wrongMember.state[1].compiledEffects!.modifiers[0].member.value=17;
@@ -66,7 +67,7 @@ assert.deepEqual(collectReviewedLiveEffects({...snapshot,state:snapshot.state.ma
 // Review-only native aura group membership planning, no new effect executor.
 const auraSource:RuleSource={id:'feats:aura-fixture',kind:'feat',name:'Fixture Aura',origin:'archive@fixture'};
 const aura:ReviewedAuraApplication={groupId:'aura:hero',originId:hero.id,source:{revision,fingerprint,acquisition:{ownerId:hero.id,instanceId:'feat:fixture',documentId:auraSource.id,kind:'intrinsic',activation:'active'}},
- definition:{occurrence:{source:auraSource,revision,path:'system.rules.0'},sourceFingerprint:fingerprint,rawFingerprint:'b'.repeat(64),reviewId:'fixture review',radiusFt:10,effects:[
+ definition:{occurrence:{source:auraSource,revision,path:'system.rules.0'},sourceFingerprint:fingerprint,rawFingerprint:'b'.repeat(64),reviewId:'fixture review',radiusFt:10,policy:'native-creature-sides-active-combatants',effects:[
  {target:{documentId:'spell-effects:ally',fingerprint,referenceId:auraSource.id+'/rule:0/ref:'+JSON.stringify(['effects',0,'uuid']),identity:'exact-id'},affects:'allies',includesSelf:true,events:['enter'],removeOnExit:true},
  {target:{documentId:'feat-effects:enemy',fingerprint,referenceId:auraSource.id+'/rule:0/ref:'+JSON.stringify(['effects',1,'uuid']),identity:'exact-id'},affects:'enemies',includesSelf:false,events:['enter'],removeOnExit:true}
  ]}};
@@ -104,6 +105,8 @@ assert.equal(plan(actors,[{...group,ownerId:'foe'}]).issues[0].code,'unbound-aur
 assert.equal(plan(actors,[{...group,members:[...group.members,{kind:'modifier',entityId:'ally',occurrenceId:'foreign'}]}]).issues[0].code,'unknown-aura-member');
 assert.equal(plan(actors,groups,tileMap,{...aura,definition:{...aura.definition,effects:[{...aura.definition.effects[0],events:['turn-start'] as unknown as ['enter']}]}}).issues[0].code,'unsupported-aura-review');
 assert.equal(plan(actors,groups,tileMap,{...aura,definition:{...aura.definition,radiusFt:7}}).issues[0].code,'unsupported-aura-review');
+assert.equal(planReviewedAuraMembership(actors,{...encounter,gridWidth:NaN},tileMap,groups,aura).issues[0].code,'invalid-aura-geometry');
+assert.equal(plan([...actors,{...ally,id:'unknown-elevation',zFt:NaN}],groups).issues[0].code,'invalid-aura-geometry');
 assert.equal(plan(actors,groups,tileMap,{...aura,source:{...aura.source,acquisition:{...aura.source.acquisition,ownerId:'foe'}}}).issues[0].code,'unsupported-aura-review');
 const tick=advanceEffectGroups(settled,{kind:'turn',actorId:hero.id,boundary:'start'});
 assert.equal(tick.active[0].duration.kind,'turns');assert.equal(tick.cleanup.length,0);
