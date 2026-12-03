@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {loadArchive,buildAutomationReport,resolveReference} from './foundry-content-automation.mjs';
+import {loadArchive,buildAutomationReport,resolveReference,catalogSources} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
@@ -82,6 +82,7 @@ function syntax(raw){
 
 function references(raw,archive,id){
  const refs=[];
+ if(!object(raw))return refs;
  const add=(value,at,kind)=>{
   refs.push({id:id+'/ref:'+JSON.stringify(at),kind,path:at,reference:typeof value==='string'?value:null,...resolveReference(value,archive)});
  };
@@ -195,10 +196,10 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   }
   for(const reason of ef?.blockers??[]){blockers.add(reason);addGap(reason,'effect',meta,false);}
   for(const reason of sorted((sp?.rows??[]).flatMap(x=>x.blockers??[]))){blockers.add(reason);addGap(reason,'spell',meta,false);}
-  const sourceFingerprint=digest([meta,r??null,sp?.sourceFingerprint??null,ef?.sourceFingerprint??null]);
+  const sourceFingerprint=digest([meta,archive.documentFingerprints?.get(meta.id)??r??null,sp?.sourceFingerprint??null,ef?.sourceFingerprint??null]);
   const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
   const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
-  const translation=allTranslated||draft?'translated-candidate':rows.some(x=>x.translations.length)?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
+  const translation=(allTranslated||draft)&&rows.every(x=>x.stages.translation!=='blocked')?'translated-candidate':rows.some(x=>x.translations.length)||draft?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
   const document={...meta,low:low(meta),sourceFingerprint,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
    occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
   documents.push(document);
@@ -222,18 +223,61 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions};
 }
+// Compute an incremental publication set from two independently compiled
+// snapshots. Recompute dependent owners transitively, including removed edges
+// and embedded children. No previous report can grant a readiness stage.
+export function compilerDelta(previous,current){
+ if(!previous||previous.schemaVersion!==SCHEMA)throw Error('Invalid previous compiler report');
+ const old=indexUnique(previous.documents,'previous document'),now=indexUnique(current.documents,'current document');
+ const oldDefs=indexUnique(previous.definitions,'previous definition'),newDefs=indexUnique(current.definitions,'current definition');
+ const changed=new Set(),removed=[],added=[];
+ const reverse=new Map();
+ const edge=(target,owner)=>{
+  if(!target)return;
+  const owners=reverse.get(target)??new Set();owners.add(owner);reverse.set(target,owners);
+ };
+ for(const report of [previous,current]){
+  for(const d of report.documents)edge(d.id,d.parentId);
+  for(const e of report.dependencies)if(e.targetId)edge(e.targetId,e.sourceId);
+ }
+ for(const [id,d] of now){
+  const prior=old.get(id);
+  if(!prior)added.push(id);
+  if(!prior||previous.compiler!==current.compiler||digest(prior)!==digest(d)||digest(oldDefs.get(id)??null)!==digest(newDefs.get(id)??null))changed.add(id);
+ }
+ for(const id of old.keys())if(!now.has(id)){removed.push(id);changed.add(id);}
+ const queue=[...changed];
+ for(let i=0;i<queue.length;i++)for(const owner of reverse.get(queue[i])??[]){
+  if(owner&&!changed.has(owner)){changed.add(owner);queue.push(owner);}
+ }
+ const affected=sorted([...changed].filter(id=>now.has(id)));
+ const affectedSet=new Set(affected);
+ return {schemaVersion:SCHEMA,revision:current.revision,previousRevision:previous.revision,compiler:current.compiler,
+  scope:'incremental review publication; full translator validation retained',
+  added:sorted(added),removed:sorted(removed),affected,
+  removedDefinitions:sorted([...oldDefs.keys()].filter(id=>!newDefs.has(id))),
+  documents:current.documents.filter(d=>affectedSet.has(d.id)),
+  occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
+  dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id))};
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),opts={},args=process.argv.slice(2);
  for(let i=0;i<args.length;i++){
-  const key=args[i];if(!['--out','--previous'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json]');
+  const key=args[i];if(!['--out','--previous','--delta-out'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json --delta-out delta.json]');
   opts[key]=args[++i];
  }
  const previous=opts['--previous']?JSON.parse(fs.readFileSync(opts['--previous'],'utf8')):null;
- const report=compileArchive(loadArchive(path.join(root,'data/pf2e-source')),{previous});
- if(opts['--out']){
-  const target=path.resolve(opts['--out']),parent=fs.realpathSync(path.dirname(target));
+ if(opts['--delta-out']&&!previous)throw Error('--delta-out requires --previous');
+ const archive=loadArchive(path.join(root,'data/pf2e-source'));
+ const report=compileArchive(archive,{previous,catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
+ const write=(file,value)=>{
+  const target=path.resolve(file),parent=fs.realpathSync(path.dirname(target));
   if(['src','data'].some(d=>parent===path.join(root,d)||parent.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
-  fs.writeFileSync(target,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
- }
+  fs.writeFileSync(target,JSON.stringify(value,null,2)+'\n',{flag:'wx'});
+ };
+ if(opts['--out'])write(opts['--out'],report);
+ if(opts['--delta-out'])write(opts['--delta-out'],compilerDelta(previous,report));
  console.log(JSON.stringify({revision:report.revision,summary:report.summary,priorities:report.priorities.slice(0,25)},null,2));
 }
