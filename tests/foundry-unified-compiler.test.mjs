@@ -357,10 +357,12 @@ test('Agent A corrected decimal predicate strings retain literal comparison thre
 });
 
 test('grant handoff emits exact stamped direct and same-root choice targets but never acquisition authority',()=>{
- const a=fixture([grant,{key:'ChoiceSet',flag:'selection',choices:[{value:grant.uuid,label:'Target'}]},
+ const a=fixture([grant,{key:'ChoiceSet',flag:'selection',choices:[{value:'Compendium.pf2e.feats-srd.Item.zother',label:'Other'}]},
  {key:'GrantItem',uuid:'{item|flags.system.rulesSelections.selection}'},flat]);
  a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
- const r=compileArchive(a),doc=r.documents[0],target=r.documents[1],entry=r.grantReview[0];
+ const other={...a.docs.get('feats:target'),id:'feats:zother',sourceId:'zother',name:'Other',file:'other.json'};
+ a.docs.set(other.id,other);a.documentFingerprints.set(other.id,'c'.repeat(64));
+ const r=compileArchive(a),doc=r.documents[0],target=r.documents[1],otherDoc=r.documents[2],entry=r.grantReview[0];
  assert.equal(entry.id,doc.id);
  assert.equal(doc.archiveFingerprint,'a'.repeat(64));
  assert.equal(entry.status,'grant-shape-review');
@@ -370,7 +372,7 @@ test('grant handoff emits exact stamped direct and same-root choice targets but 
  assert.equal(entry.edges[0].target.documentId,target.id);
  assert.equal(entry.edges[0].target.fingerprint,target.sourceFingerprint);
  assert.equal(entry.edges[0].target.identity,'exact-id');
- assert.equal(entry.choices[0].alternatives[0].target.fingerprint,target.sourceFingerprint);
+ assert.equal(entry.choices[0].alternatives[0].target.fingerprint,otherDoc.sourceFingerprint);
  assert.deepEqual(entry.edges[1].target,{choiceOccurrenceId:doc.id+'/rule:1'});
  assert.equal(r.grantReview[1].id,target.id);
  assert.deepEqual(r.grantReview[1].edges,[]);
@@ -412,4 +414,13 @@ test('grant review fails closed for unpinned names, conditional lifecycle, dupli
  assert.equal(report.grantReview[0].status,'blocked');
  assert.ok(report.grantReview[0].issues.some(x=>x.code==='progression-contract-requires-source-path'));
  assert.equal(report.grantReview[0].edges.length,0);
+});
+
+test('potential same-parent duplicate grants are not emitted as compatible handoff',()=>{
+ const a=fixture([grant,{key:'ChoiceSet',flag:'selection',choices:[grant.uuid]},
+ {key:'GrantItem',uuid:'{item|flags.system.rulesSelections.selection}'}]);
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),entry=r.grantReview[0];
+ assert.equal(entry.status,'blocked');
+ assert.ok(entry.issues.some(x=>x.code==='possible-duplicate-grant-target'));
 });
