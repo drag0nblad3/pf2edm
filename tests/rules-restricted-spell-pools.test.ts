@@ -11,6 +11,7 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,type RestrictedSpellSelection} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
 import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -338,3 +339,43 @@ const blocked={...wizardLive,spellcasters:[{...top,preparedSlots:{...top.prepare
 assert.equal(sliceCharacterFromBlueprint(blocked,1),blocked);
 const changed=parsePathbuilderJson({build:{...wizardRaw,name:'Different blueprint'}},undefined,undefined,{auditEquipmentWealth:false});
 assert.equal(computePathbuilderUpdateMerge(wizardLive,changed).merged,wizardLive);
+
+// Native creation plus independent approval and checkpoint authority handoff.
+const selections: {className:'Wizard'|'Cleric';subclassName:string;pick:RestrictedSpellSelection}[]=[
+ {className:'Wizard',subclassName:'School of Battle Magic',pick:{kind:'curriculum',schoolId:'class-features:E4GZDMn4DYk6qSEV',revision}},
+ {className:'Wizard',subclassName:'School of Ars Grammatica',pick:{kind:'curriculum',schoolId:'class-features:wObrT6PytPdS5aUi',revision}},
+ {className:'Cleric',subclassName:'Warpriest',pick:{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'heal',revision}},
+ {className:'Cleric',subclassName:'Cloistered Cleric',pick:{kind:'font',deityId:'deities:QRkcFciCOmFoxF1B',choice:'harm',revision}},
+ {className:'Cleric',subclassName:'Cloistered Cleric',pick:{kind:'font',deityId:'deities:9EKyWmjLUu42evxC',choice:'heal',revision}},
+ {className:'Cleric',subclassName:'Cloistered Cleric',pick:{kind:'font',deityId:'deities:9EKyWmjLUu42evxC',choice:'harm',revision}}
+];
+for(const {className,subclassName,pick} of selections)for(const level of [1,2,3,4,5]){
+ const draft={...createRecommendedDraft(className,level),subclassName};
+ assert.equal(buildReviewedRestrictedSpellCharacter(draft,pick,()=>undefined).ok,false);
+ assert.equal(buildReviewedRestrictedSpellCharacter(draft,pick,a=>({...a,ownerId:'foreign'})).ok,false);
+ assert.equal(buildReviewedRestrictedSpellCharacter(draft,pick,a=>({...a,featureId:'wrong'})).ok,false);
+ assert.equal(buildReviewedRestrictedSpellCharacter(draft,{...pick,revision:'stale'},a=>a).ok,false);
+ const result=buildReviewedRestrictedSpellCharacter(draft,pick,a=>a); // test-only independent fixture
+ assert.ok(result.ok);
+ const {sheet,approval}=result,profile=sheet.spellcasters[0];
+ assert.equal(profile.curriculum?.ownerId??profile.fontAcquisition?.ownerId,sheet.id);
+ assert.equal(expectedReviewedRestrictedSpells([sheet],[]).ok,false);
+ assert.equal(expectedReviewedRestrictedSpells([sheet],[approval,approval]).ok,false);
+ assert.equal(expectedReviewedRestrictedSpells([sheet],[{...approval,revision:'stale'}]).ok,false);
+ assert.equal(expectedReviewedRestrictedSpells([{...sheet,subclass:'unsupported'}],[approval]).ok,false);
+ const expected=expectedReviewedRestrictedSpells([JSON.parse(JSON.stringify(sheet))],[JSON.parse(JSON.stringify(approval))]);
+ assert.ok(expected.ok);
+ const actor=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
+ assert.deepEqual(expected.authority.get(actor.id)?.get(0),JSON.parse(JSON.stringify(profile)));
+ const identity=encounterCheckpointIdentity('creation-fixture',encounter.id,'none',[sheet],[]);
+ const checkpoint:EncounterCheckpoint={version:1,identity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ assert.doesNotThrow(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint),identity,undefined,expectedWornSaveAcquisitions([sheet]),expected.authority));
+ const legacy=buildCharacterSheetFromDraft(draft);
+ assert.equal(legacy.spellcasters[0].curriculum,undefined);
+ assert.equal(legacy.spellcasters[0].fontAcquisition,undefined);
+}
+const theory={...createRecommendedDraft('Wizard',1),subclassName:'School of Unified Magical Theory'};
+assert.equal(buildReviewedRestrictedSpellCharacter(theory,selections[0].pick,a=>a).ok,false);
+assert.equal(buildReviewedRestrictedSpellCharacter(theory,{kind:'curriculum',schoolId:'class-features:xYYhJtGhFSWNifcO',revision},a=>a).ok,false);
+const clericDraft=createRecommendedDraft('Cleric',1);
+assert.equal(buildReviewedRestrictedSpellCharacter(clericDraft,{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'harm',revision},a=>a).ok,false);
