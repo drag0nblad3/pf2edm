@@ -72,7 +72,7 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
   const top = ranks[ranks.length - 1];
   const known = rankedSpells(sc);
   const next: Record<number, PreparedSlot[]> = {};
-  let changed = !sc.preparedSlots;
+  let changed = !sc.preparedSlots || Object.keys(sc.preparedSlots).some((r) => !ranks.includes(Number(r)));
   for (const r of ranks) {
     const max = sc.slotsMax[r] ?? 0;
     const font = r === top ? Math.min(max, sc.fontSlots ?? 0) : 0;
@@ -108,6 +108,19 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
       slots.push({ spellName: fontName, expended: prev?.expended ?? false, font: true });
     }
     if (oldFont.length !== font) changed = true;
+    // Count-only legacy saves can have spent more slots than the ordinary pool
+    // contains. Carry the remaining expenditure into the restricted slots instead
+    // of silently restoring font uses when the prepared list is materialized.
+    if (!sc.preparedSlots) {
+      let remainingUsed = Math.max(0, usedCount - slots.filter((s) => s.expended).length);
+      for (const slot of slots) {
+        if (remainingUsed <= 0) break;
+        if (slot.font && !slot.expended) {
+          slot.expended = true;
+          remainingUsed--;
+        }
+      }
+    }
     next[r] = slots;
   }
   let preparedCantrips = sc.preparedCantrips;
