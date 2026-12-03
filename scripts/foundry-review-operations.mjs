@@ -42,7 +42,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  if(own(raw,'slug')&&!lit(raw.slug))issues.add('dynamic-slug');
  if(own(raw,'label')&&typeof raw.label!=='string')issues.add('invalid-label');
  const need=(condition,issue)=>{if(!condition)issues.add(issue);};
- const op={kind:key,fields:Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='key'&&k!=='ignored'&&k!=='predicate')),predicate:syntax.predicate?.ast??{all:[]},requiredOptions:syntax.predicate?.requiredOptions??[]};
+ const op={kind:key,fields:Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='key'&&k!=='ignored'&&k!=='predicate')),predicate:syntax.predicate?.ast??{all:[]},requiredOptions:syntax.predicate?.requiredOptions??[],requiredNumericDomains:syntax.predicate?.requiredNumericDomains??[]};
  const contextual=(field)=>{
   const parsed=parseContextualNumber(raw[field]);
   if(parsed.status==='blocked'){issues.add('contextual-'+field+':'+parsed.code);return false;}
@@ -115,6 +115,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
