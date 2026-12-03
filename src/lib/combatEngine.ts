@@ -1,4 +1,5 @@
-import { combatStatusPenalty, combatStatusBonus, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
+import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
+import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
 import { effectiveConditions } from './rules/effects/conditions';
 import { resolveInitiativeModifier } from './rules/imports/runtimeModifiers';
@@ -562,69 +563,35 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean }
-): { bonus: number; mapPenalty: number; breakdown: string[] } {
-  let bonus = weapon.attackBonus;
-  const breakdown: string[] = [`Base +${weapon.attackBonus}`];
-
-  const isFlurryTarget =
-    attacker.rangerEdge === 'flurry' && Boolean(target && attacker.huntedPreyId === target.id);
-  const atkCount = overrideAttacksThisTurn ?? attacker.attacksThisTurn;
-  const mapPenalty = computeMAP(atkCount, weapon.traits, isFlurryTarget);
-  if (mapPenalty !== 0) {
-    bonus += mapPenalty;
-    breakdown.push(`${mapPenalty} MAP${isFlurryTarget ? ' (Flurry)' : ''}`);
-  }
-
-  const statusPen = combatStatusPenalty(attacker, weapon.isRanged ? 'attack-ranged' : 'attack-melee',weaponConditionAttribute(weapon));
-  if (statusPen > 0) {
-    bonus -= statusPen;
-    breakdown.push(`-${statusPen} Status`);
-  }
-
-  if (!opts?.ignoreCircumstancePenalties) {
-    let circPen = 0;
-    if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
-    const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
-    if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
-      circPen = Math.max(circPen, 2);
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; extraModifiers?: readonly NumericModifier[] }
+) {
+  const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
+  const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
+  const candidates:NumericModifier[]=[
+    {source:'MAP',type:'untyped',value:mapPenalty},
+    ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
+    ...combatStatusCandidates(attacker,'attack'),
+    ...(opts?.extraModifiers??[]),
+  ];
+  const disarm=attacker.conditions.find(c=>c.name==='Disarmed');
+  if(disarm&&(disarm.value??1)===1&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed'))
+    candidates.push({source:'Disarmed',type:'circumstance',value:-2});
+  if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
+    candidates.push({source:'Guidance',type:'status',value:1});
+  if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
+  if(weapon.isRanged&&target){
+    const dist=getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt);
+    if(weapon.rangeIncrementFt){
+      const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
+      if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
-    if (circPen > 0) {
-      bonus -= circPen;
-      breakdown.push(`-${circPen} Circ`);
-    }
+    const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
+    if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
-
-  const sBonus = statusBonus(attacker, 'attack');
-  if (sBonus > 0) {
-    bonus += sBonus;
-    breakdown.push(`+${sBonus} Status`);
-  }
-
-  if (hasCondition(attacker, 'Aided')) {
-    const aidVal = getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1;
-    bonus += aidVal;
-    breakdown.push(`${aidVal >= 0 ? '+' : ''}${aidVal} Aided`);
-  }
-
-  // Range increment penalty for ranged weapons (max 6 increments)
-  if (weapon.isRanged && weapon.rangeIncrementFt && target) {
-    const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0) {
-      const rangePen = increments * 2;
-      bonus -= rangePen;
-      breakdown.push(`-${rangePen} Range`);
-    }
-  }
-
-  // Volley and range are untyped; Sure Strike removes circumstance penalties only.
-  const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
-  if(weapon.isRanged&&target&&volley&&getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt)<=Number(volley[1])){
-    bonus-=2;
-    breakdown.push('-2 Volley');
-  }
-  return { bonus, mapPenalty, breakdown };
+  const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
+    {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
+  const breakdown=[`Base +${weapon.attackBonus}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
