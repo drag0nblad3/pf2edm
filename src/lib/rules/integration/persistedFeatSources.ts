@@ -83,3 +83,18 @@ export function reconcileFeatSourceLinks(previous:readonly ImportedFeat[],incomi
     return {...plain,sourceLink:{...link}};
   });
 }
+
+/** Connect exact saved acquisitions to the reviewed-root handoff stamp.
+ * Neither the source fingerprint nor the acquisition link alone suffices. */
+export function collectStampedFeatSources(owner:{id:string;sourceCharacterId?:string;feats?:readonly ImportedFeat[]},
+  approved:readonly ReviewedFeatAcquisition[]):{
+    sources:readonly import('../core/reviewedRollProjection').StampedRuntimeSource[];
+    issues:readonly RuleIssue[];
+  }{
+  const result=collectPersistedFeatSources(owner,approved);
+  if(result.issues.length)return {sources:[],issues:result.issues};
+  return {issues:[],sources:result.sources.map(acquisition=>{
+    const link=owner.feats!.find(f=>f.sourceLink?.acquisitionId===acquisition.instanceId)!.sourceLink!;
+    return {acquisition,revision:link.revision,fingerprint:link.fingerprint};
+  })};
+}
