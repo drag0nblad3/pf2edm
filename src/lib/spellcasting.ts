@@ -338,6 +338,8 @@ export interface CastOption {
 }
 
 export interface CasterLike {
+  id?: string;
+  sourceCharacterId?: string;
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
@@ -348,8 +350,10 @@ export interface CasterLike {
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
+    const owner=pc.sourceCharacterId??pc.id;
     if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
-        (rawSc.curriculum && !curriculumProgressionValid(rawSc,pc.level))) return;
+        (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
+        (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =

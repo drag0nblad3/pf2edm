@@ -269,7 +269,7 @@ export interface SpellcasterProfile {
   fontSlots?: number;
   /** Exact reviewed school identity; capacity is included in slotsMax at listed ranks.
    * Only the acquisition owner may install this record. */
-  curriculum?: {schoolId:string; ranks:number[]; cantripName:string|null};
+  curriculum?: {schoolId:string; ownerId:string; revision:string; ranks:number[]; cantripName:string|null};
   /** Rank of the extra slot from the familiar's Spell Battery (included in slotsMax). */
   batterySlotRank?: number;
 }

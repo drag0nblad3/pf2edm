@@ -27,7 +27,7 @@ export function curriculumShapeValid(sc:SpellcasterProfile):boolean{
  const c=sc.curriculum;
  if(!c)return !Object.values(sc.preparedSlots??{}).some(slots=>slots.some(s=>s.curriculum));
  return sc.castingType==='prepared'&&sc.tradition==='arcane'&&!sc.fontSlots&&
-  Boolean(schoolFor(c.schoolId))&&Array.isArray(c.ranks)&&c.ranks.length>0&&
+  Boolean(schoolFor(c.schoolId))&&typeof c.ownerId==='string'&&c.ownerId.length>0&&c.revision===catalog.revision&&Array.isArray(c.ranks)&&c.ranks.length>0&&
   c.ranks.every((r,i)=>r===i+1&&r<=3&&Number.isSafeInteger(sc.slotsMax[r])&&sc.slotsMax[r]>=2)&&
   (c.cantripName===null||typeof c.cantripName==='string')&&
   Boolean(sc.preparedSlots)&&c.ranks.every(r=>sc.preparedSlots?.[r]?.filter(s=>s.curriculum).length===1)&&
@@ -54,7 +54,7 @@ export function installReviewedCurriculum(sc:SpellcasterProfile,level:number,acq
  }))return;
  const slots:Record<number,PreparedSlot[]>={},max={...sc.slotsMax};
  for(const r of ranks){slots[r]=[...sc.preparedSlots[r],{spellName:null,expended:false,curriculum:true}];max[r]++;}
- return {...sc,slotsMax:max,preparedSlots:slots,curriculum:{schoolId:acquisition.schoolId,ranks,cantripName:null}};
+ return {...sc,slotsMax:max,preparedSlots:slots,curriculum:{...acquisition,ranks,cantripName:null}};
 }
 /** Daily choice changes cannot restore an already expended slot. */
 export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:string|null):SpellcasterProfile{
