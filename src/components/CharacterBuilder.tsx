@@ -35,6 +35,8 @@ import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import {foundryRiderMode} from '../lib/rules/imports/foundryPilotMode';
+import {cannyAcumenChoices,isCannyAcumen,isCannyAcumenChoice} from '../lib/rules/imports/foundryBuilderDerived';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -216,6 +218,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       return {
         ...prev,
         selectedFeats: nextFeats,
+        ...(isCannyAcumen(featName)&&exists?{cannyAcumenChoice:undefined}:{}),
         attachCompanion: shouldEnableComp ? true : prev.attachCompanion,
         companionKind:
           shouldEnableComp && featName.toLowerCase().includes('familiar')
@@ -283,7 +286,10 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     }));
   };
 
+  const needsCannyChoice=foundryRiderMode()==='translated'&&draft.selectedFeats.some(isCannyAcumen);
   const handleFinish = () => {
+    if(needsCannyChoice&&!isCannyAcumenChoice(draft.cannyAcumenChoice)){setFeatError('Canny Acumen: choose Fortitude, Reflex, Will, or Perception.');return;}
+    if(needsCannyChoice&&!livePreview.feats.some(f=>isCannyAcumen(f.name)&&f.extra===draft.cannyAcumenChoice)){setFeatError('Canny Acumen: the selected proficiency could not be verified.');return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
@@ -801,6 +807,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
                 )}
 
+                {needsCannyChoice && (
+                  <label className="block text-xs text-[#E5B85C] space-y-1">
+                    Canny Acumen proficiency
+                    <select aria-label="Canny Acumen proficiency" value={draft.cannyAcumenChoice ?? ''} onChange={e=>{const value=e.target.value;setDraft(prev=>({...prev,cannyAcumenChoice:isCannyAcumenChoice(value)?value:undefined}));setFeatError(null);}} className="block w-full rounded-md bg-[#1A1F2B] border border-white/20 px-3 py-2 text-[#F3F4F6]">
+                      <option value="">Choose a proficiency</option>
+                      {cannyAcumenChoices.map(choice=><option key={choice} value={choice}>{choice[0].toUpperCase()+choice.slice(1)}</option>)}
+                    </select>
+                    <span className="block text-[#9CA3AF]">Expert, or master at level 17; never reduces a higher rank.</span>
+                  </label>
+                )}
                 {/* Find any feat from the bundled compendium */}
                 {showFeatBrowser ? (
                   <FeatBrowser
