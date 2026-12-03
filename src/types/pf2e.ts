@@ -160,6 +160,13 @@ export interface SpellCastVariant {
   conditionApplied?:SpellEntry['conditionApplied'];
 }
 
+/** Complete reviewed mechanics for one effective cast rank. No interpolation. */
+export interface SpellRankProfile {
+  rank:number;
+  mode:'fixed'|'variable';
+  variants:SpellCastVariant[];
+}
+
 export interface SpellEntry {
   id: string;
   name: string;
@@ -198,6 +205,8 @@ export interface SpellEntry {
   saveImmunity?: SpellSaveImmunity;
   /** Optional complete, rank-specific variant table for variable-action spells. */
   castVariants?: {rank:number;variants:SpellCastVariant[]};
+  /** Explicit rank profiles replace generic heightening for this definition. */
+  rankProfiles?: SpellRankProfile[];
   conditionApplied?: {
     name: ConditionName;
     value?: number;
