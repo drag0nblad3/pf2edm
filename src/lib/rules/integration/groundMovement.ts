@@ -28,7 +28,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
-      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked);
+      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked,geometry.strike?.runicWeapons===true);
       if(candidates.length){
         if(!geometry.strike)return {route:'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);
