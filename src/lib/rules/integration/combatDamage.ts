@@ -2,12 +2,13 @@ import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -169,5 +170,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   }
 
 
+ // A critical save failure is not a critical attack. The execution adapter
+ // must explicitly identify a critical attack, and the damage must survive
+ // mitigation (temporary HP absorption still counts as taking damage).
+ if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
+   updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
+ }
  return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift};
 }
