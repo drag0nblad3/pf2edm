@@ -5,7 +5,8 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
-import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices} from '../src/lib/rules/integration/curriculumResources';
+import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices,editPreparedSlot,clearUnspentPreparations,fillUnspentOrdinaryPreparations} from '../src/lib/rules/integration/curriculumResources';
+import {bindReviewedFontChoice,editLegacyFontChoice} from '../src/lib/rules/integration/fontChoice';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -174,11 +175,47 @@ for(const level of [1,2,3,4,5]){
  assert.equal(spent.preparedSlots?.[1][0].expended,false);
  assert.equal(spent.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
  assert.equal(prepareCurriculumSpell(spent,1,null),spent);
+ const extraIndex=spent.preparedSlots![1].findIndex(s=>s.curriculum);
+ assert.equal(editPreparedSlot(spent,1,extraIndex,'Command'),spent);
+ const cleared=clearUnspentPreparations(spent);
+ assert.deepEqual(cleared.preparedSlots?.[1][extraIndex],spent.preparedSlots?.[1][extraIndex]);
+ const filled=fillUnspentOrdinaryPreparations(cleared);
+ assert.deepEqual(filled.preparedSlots?.[1][extraIndex],spent.preparedSlots?.[1][extraIndex]);
+ const empty=clearUnspentPreparations(prepared);
+ assert.equal(empty.preparedSlots?.[1][extraIndex].curriculum,true);
+ assert.equal(fillUnspentOrdinaryPreparations(empty).preparedSlots?.[1][extraIndex].spellName,null);
+
  assert.equal(planCastResources({...actor,spellcasters:[spent]},{actorId:actor.id,optionKey:extra.key,rank:1}).ok,false);
  assert.equal(refreshSlots(spent).preparedSlots?.[1].find(s=>s.curriculum)?.expended,false);
  const missing={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].filter(s=>!s.curriculum)}};
  assert.equal(buildCastOptions({...actor,spellcasters:[missing]}).length,0);
  const forged={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].map(s=>s.curriculum?{...s,spellName:'Command'}:s)}};
  assert.equal(buildCastOptions({...actor,spellcasters:[forged]}).some(o=>o.preparedPool==='curriculum'),false);
+}
+// Bound Font choice, source eligibility and immutable daily editing.
+for(const level of [1,2,3,4,5]){
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric',level));
+ const sc=pc.spellcasters[0],rank=Math.ceil(level/2);
+ const a={ownerId:pc.id,deityId:'deities:QRkcFciCOmFoxF1B',revision,choice:'harm' as const};
+ const approve=(x:NonNullable<SpellcasterProfile['fontAcquisition']>)=>x===a;
+ assert.equal(bindReviewedFontChoice(sc,level,pc.id,a,()=>false),undefined);
+ assert.equal(bindReviewedFontChoice(sc,level,'other',a,()=>true),undefined);
+ assert.equal(bindReviewedFontChoice(sc,level,pc.id,{...a,choice:'heal'},()=>true),undefined);
+ const bound=bindReviewedFontChoice(sc,level,pc.id,a,approve);
+ assert.ok(bound);
+ assert.equal(bound.fontSpell,'harm');
+ assert.equal(editLegacyFontChoice(bound,'heal'),bound);
+ assert.ok(bound.preparedSlots?.[rank].filter(s=>s.font).every(s=>s.spellName==='Harm'));
+ assert.equal(bindReviewedFontChoice(bound,level,pc.id,a,approve),undefined);
+ const actor={id:pc.id,level,spellcasters:[JSON.parse(JSON.stringify(bound))]};
+ assert.equal(buildCastOptions(actor).find(o=>o.preparedPool==='divine-font')?.spell.name,'Harm');
+ assert.equal(buildCastOptions({...actor,spellcasters:[{...bound,fontSpell:'heal'}]}).length,0);
+ assert.deepEqual(refreshSlots(bound).fontAcquisition,bound.fontAcquisition);
+ if(level<5){
+  const next=applyPf2eLevelUp({...pc,spellcasters:[bound]}).spellcasters[0];
+  assert.deepEqual(next.fontAcquisition,bound.fontAcquisition);
+  assert.equal(next.fontSpell,'harm');
+  assert.ok(next.preparedSlots?.[Math.ceil((level+1)/2)].filter(s=>s.font).every(s=>s.spellName==='Harm'));
+ }
 }
 console.log('Restricted Font and candidate curriculum resource regression (levels 1–5; no new acquisition authority).');
