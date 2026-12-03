@@ -7,7 +7,8 @@ import {BUILDER_CLASSES,createRecommendedDraft,buildCharacterSheetFromDraft} fro
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {collectActionGrants,inheritedClassGrants,inheritedActionOptions} from '../src/lib/rules/imports/actionGrants';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
+import {encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
+import {decodeFixtureCheckpoint} from './integration-checkpoint-authority';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import catalog from '../src/data/compendium/runtime-class-grants.json';
 const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
@@ -98,7 +99,7 @@ for(const cls of BUILDER_CLASSES)for(const level of [1,2,3,4,5]){
  // Actual JSON checkpoint boundary with the current native schema.
  const identity=encounterCheckpointIdentity('agent-d',encounter.id,'none',[sheet],[]);
  const checkpoint={version:1,identity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
- const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),identity).snapshot.state[0];
+ const restored=decodeFixtureCheckpoint(JSON.stringify(checkpoint),identity,[sheet],encounter,[]).snapshot.state[0];
  assert.deepEqual(inspect(restored,expected),ids);positive++;
  // Remove selected feats and legacy flags: the reviewed root alone grants
  // the scoped actions. Conversely removing class ownership removes those
