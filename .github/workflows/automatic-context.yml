@@ -8,6 +8,8 @@ on:
       - 'src/lib/rules/core/runtimeRollOptions.ts'
       - 'src/lib/rules/integration/combatRuntimeContext.ts'
       - 'src/lib/rules/integration/actorSourceInventory.ts'
+      - 'src/lib/rules/integration/nativeStatisticBaseline.ts'
+      - 'src/lib/rules/integration/liveEffectInventory.ts'
       - 'tests/rules-automatic-context-adapters.test.ts'
       - 'src/lib/rules/integration/groupedEffectSources.ts'
       - 'tests/rules-runtime-ownership.test.ts'
