@@ -1,3 +1,4 @@
+import type { CompiledEffectDefinition, CompiledEffectState } from '../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../lib/rules/effects/sourceScopedEffects';
 
 export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -143,6 +144,8 @@ export interface SpellTargetCount {
   pairwiseWithinFt?:number;
 }
 export interface SpellCastVariant {
+  /** Reviewed effect-only cast at this exact rank/mode. */
+  compiledEffect?: CompiledEffectDefinition;
   actions:1|2|3;
   targetType:SpellEntry['targetType'];
   targetCount?:SpellTargetCount;
@@ -160,7 +163,16 @@ export interface SpellCastVariant {
   conditionApplied?:SpellEntry['conditionApplied'];
 }
 
+/** Complete reviewed mechanics for one effective cast rank. No interpolation. */
+export interface SpellRankProfile {
+  rank:number;
+  mode:'fixed'|'variable';
+  variants:SpellCastVariant[];
+}
+
 export interface SpellEntry {
+  /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
+  compiledEffect?: CompiledEffectDefinition;
   id: string;
   name: string;
   rank: number; // 0 = cantrip
@@ -198,6 +210,8 @@ export interface SpellEntry {
   saveImmunity?: SpellSaveImmunity;
   /** Optional complete, rank-specific variant table for variable-action spells. */
   castVariants?: {rank:number;variants:SpellCastVariant[]};
+  /** Explicit rank profiles replace generic heightening for this definition. */
+  rankProfiles?: SpellRankProfile[];
   conditionApplied?: {
     name: ConditionName;
     value?: number;
@@ -491,6 +505,7 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
+  downtimeUsage?: { sessionNumber: number; days: number };
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
@@ -757,6 +772,8 @@ export interface Combatant {
   id: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
+  /** Recipient-owned, exact compiled effect occurrences in encounter state. */
+  compiledEffects?: CompiledEffectState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
   manualReview?: string[];
@@ -1279,6 +1296,11 @@ export interface ConversationScene {
 }
 
 export interface ExplorationHotspot {
+  /** Mutually exclusive alternative approaches to one obstacle. */
+  exclusiveGroup?: string;
+  alternateLore?: { names: string[]; dc: number };
+  /** Authored scene-specific uses of spells, with ordinary resource accounting. */
+  utilitySpell?: { names: string[]; minRank: number; maxTargets?: number; minutes?: number };
   id: string;
   label: string;
   description: string;
@@ -1297,6 +1319,10 @@ export interface ExplorationHotspot {
 }
 
 export interface ExplorationScene {
+  /** Elapsed travel time on entry, without automatic recovery. */
+  travelMinutes?: number;
+  requiredAttemptGroups?: string[];
+  derivedFlags?: { requiresAll: string[]; setsFlag: string }[];
   id: string;
   type: 'exploration';
   title: string;
@@ -1416,7 +1442,18 @@ export type SessionNode =
   | DowntimeScene
   | DebriefScene;
 
+export interface SessionAlternateRoute {
+  fromNodeId: string;
+  defaultTargetId: string;
+  targetNodeId: string;
+  requiresFlag: string;
+  label: string;
+}
+
 export interface SessionModule {
+  advancementXp?: number;
+  downtimeDays?: number;
+  alternateRoutes?: SessionAlternateRoute[];
   id: string;
   schemaVersion?: number;
   sessionNumber: number;
@@ -1464,6 +1501,8 @@ export interface KnownNpcRecord {
 }
 
 export interface CompletedSessionRecord {
+  /** Local playtest data; optional for older completed chronicles. */
+  trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;
   sessionNumber: number;
   title: string;
@@ -1522,7 +1561,8 @@ export interface DowntimeActivityRecord {
   afterSessionNumber: number;
   characterId: string;
   characterName: string;
-  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer';
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
+  daysSpent?: number;
   summary: string;
   goldDeltaGp?: number;
 }

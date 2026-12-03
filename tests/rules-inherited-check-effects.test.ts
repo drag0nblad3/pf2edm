@@ -445,3 +445,107 @@ assert.ok(validateSpellTargetCount({...countSpell,isSpellAttack:true}));
 assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:3,max:2}}));
 assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:1,max:2,pairwiseWithinFt:0}}));
 console.log('Explicit spell target selection: distinct IDs, partial selection, exact count, separation, range, faction and legacy Electric Arc passed.');
+
+
+import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../src/lib/rules/integration/spellAllocation';
+const barrage:SpellEntry={...resourceSpell,name:'Force Barrage',rank:1,actions:'variable',ruleStatus:'automated',rangeFt:120,damageType:'force'};
+for(let rank=1;rank<=10;rank++){
+ for(const actions of [1,2,3]){
+  const rule=forceBarrageProjectiles({...barrage,rank},20,actions)!;
+  assert.equal(rule.count,actions*Math.ceil(rank/2));
+  assert.equal(rule.formula,'1d4+1');
+ }
+}
+assert.equal(forceBarrageProjectiles({...barrage,ruleStatus:'custom'},1,2),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,manualOnly:true},1,2),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,rank:11},20,2),undefined);
+assert.equal(forceBarrageProjectiles(barrage,1,4),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,name:'Magic Missile'},1,3)?.count,3);
+const projectiles=forceBarrageProjectiles({...barrage,rank:3},5,2)!;
+const allocate=(ids:string[],partial=false)=>planProjectileAllocation(projectiles,countCaster,ids,countActors,120,geometryBoard,openGeometry,partial);
+assert.equal(allocate(['a']).ok,false);
+assert.equal(allocate(['a'],true).ok,true);
+assert.equal(allocate(['a','b','a','friend']).ok,false);
+assert.equal(allocate(['a','b','a','dead']).ok,false);
+assert.equal(allocate(['a','b','a','c','b']).ok,false);
+assert.equal(planProjectileAllocation(projectiles,countCaster,['a','b','a','c'],countActors,120,geometryBoard,walls).ok,false);
+const allocations=allocate(['a','b','a','a']);
+assert.ok(allocations.ok);
+if(allocations.ok){
+ assert.deepEqual(allocations.allocations.map(a=>[a.target.id,a.count]),[['a',3],['b',1]]);
+ const dice=[2,3,4,5];
+ const damage=rollAllocatedProjectiles(projectiles,allocations.allocations,f=>{assert.equal(f,'1d4+1');return dice.shift()!;});
+ assert.deepEqual(damage.map(a=>[a.target.id,a.count,a.packet]),[['a',3,{amount:9,type:'force'}],['b',1,{amount:5,type:'force'}]]);
+ assert.equal(dice.length,0);
+ assert.throws(()=>rollAllocatedProjectiles(projectiles,allocations.allocations.slice(0,1),()=>{throw Error('Should reject before rolling');}),/Invalid projectile allocation/);
+}
+console.log('Projectile allocation: rank scaling, repeated target assignments, exact counts, per-target aggregation and validation passed.');
+
+
+import {planMonsterSpellTargets} from '../src/lib/rules/integration/monsterSpellTargeting';
+const monsterCaster={...pc,id:'monster-caster',side:'enemy' as const,x:2,y:2,zFt:0,conditions:[],defeated:false};
+const monsterVictims=countActors.filter(a=>a.id!=='caster').map(a=>({...pc,...a,side:a.side==='enemy'?'pc' as const:'enemy' as const,conditions:[]}));
+const monsterBoardActors=[monsterCaster,...monsterVictims];
+const monsterSpell:SpellEntry={...countSpell,rank:1,rangeFt:30,manualOnly:false,saveType:'reflex',targetCount:{min:2,max:3,pairwiseWithinFt:10}};
+const monsterPlan=planMonsterSpellTargets(monsterCaster,monsterSpell,monsterBoardActors,geometryBoard,openGeometry);
+assert.ok(monsterPlan);
+assert.deepEqual(monsterPlan.targets.map(t=>t.id),['a','b','c']);
+assert.equal(planMonsterSpellTargets(monsterCaster,{...monsterSpell,manualOnly:true},monsterBoardActors,geometryBoard,openGeometry),undefined);
+assert.equal(planMonsterSpellTargets(monsterCaster,{...monsterSpell,targetCount:{min:5,max:5}},monsterBoardActors,geometryBoard,openGeometry),undefined);
+assert.equal(planMonsterSpellTargets(monsterCaster,{...monsterSpell,targetType:'singleEnemy',targetCount:undefined,rangeFt:4},monsterBoardActors,geometryBoard,openGeometry),undefined);
+assert.equal(planMonsterSpellTargets(monsterCaster,{...monsterSpell,targetType:'singleEnemy',targetCount:undefined,traits:['mental']},[monsterCaster,...monsterVictims.map(a=>({...a,immunities:['mental']}))],geometryBoard,openGeometry),undefined);
+const areaMonsterSpell:SpellEntry={...monsterSpell,targetType:'aoeCone',targetCount:undefined,areaRadiusFt:15};
+const coneActors=monsterBoardActors.filter(a=>a.id!=='friend');
+const coneMonsterPlan=planMonsterSpellTargets(monsterCaster,areaMonsterSpell,coneActors,geometryBoard,openGeometry);
+assert.ok(coneMonsterPlan?.area);
+assert.equal(coneMonsterPlan.area.shape,'cone');
+assert.deepEqual(coneMonsterPlan.targets.map(t=>t.id),['a','b','c']);
+const withFriendly=planMonsterSpellTargets(monsterCaster,areaMonsterSpell,[...coneActors,{...monsterCaster,id:'ally-enemy',x:3,y:2}],geometryBoard,openGeometry);
+assert.ok(withFriendly?.targets.some(t=>t.id==='ally-enemy'));
+const areaMonsterEmanation={...areaMonsterSpell,targetType:'emanation' as const,rangeFt:30,areaRadiusFt:5};
+const emanationPlan=planMonsterSpellTargets(monsterCaster,areaMonsterEmanation,coneActors,geometryBoard,openGeometry);
+assert.ok(emanationPlan);
+assert.deepEqual(emanationPlan.targets.map(t=>t.id),['a']);
+assert.equal(planMonsterSpellTargets(monsterCaster,areaMonsterSpell,coneActors,geometryBoard,walls),undefined);
+console.log('Monster spell targeting: explicit counts, geometry, friendly fire, actual area extent, blocked paths and immune targets passed.');
+
+
+import {planAtomicSaveTargets} from '../src/lib/rules/integration/atomicSpellTargetPlan';
+const transactionTargets=(spell:SpellEntry,choice:Parameters<typeof planAtomicSaveTargets>[3],actors:Combatant[]=monsterBoardActors,map=openGeometry)=>planAtomicSaveTargets(actors,monsterCaster.id,spell,choice,geometryBoard,map);
+const explicitMulti=transactionTargets(monsterSpell,{kind:'direct',targetIds:['c','a','b']});
+assert.ok(explicitMulti.ok);
+if(explicitMulti.ok)assert.deepEqual(explicitMulti.plan.targets,[{id:'c',coverBonus:0},{id:'a',coverBonus:0},{id:'b',coverBonus:0}]);
+assert.equal(transactionTargets(monsterSpell,{kind:'direct',targetIds:['a']}).ok,false);
+assert.equal(transactionTargets(monsterSpell,{kind:'direct',targetIds:['a','a']}).ok,false);
+assert.equal(transactionTargets({...monsterSpell,targetCount:undefined},{kind:'direct',targetIds:['a','b']}).ok,false);
+assert.equal(transactionTargets(monsterSpell,{kind:'area',aim:{x:4,y:2}}).ok,false);
+const directTransactionSpell:SpellEntry={...monsterSpell,targetType:'singleEnemy',targetCount:undefined};
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']}).ok,true);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['friend']}).ok,false);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']},[...monsterBoardActors,monsterBoardActors[1]]).ok,false);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']},monsterBoardActors,walls).ok,false);
+const burstTransactionSpell:SpellEntry={...monsterSpell,targetType:'aoeBurst',targetCount:undefined,areaRadiusFt:10};
+const coverActors=monsterBoardActors.map(a=>a.id==='b'?{...a,conditions:[{name:'Taking Cover' as const}]}:a);
+const burstTransaction=transactionTargets(burstTransactionSpell,{kind:'area',aim:{x:4,y:2}},coverActors);
+assert.ok(burstTransaction.ok);
+if(burstTransaction.ok){
+ assert.ok(burstTransaction.plan.targets.some(t=>t.id===monsterCaster.id));
+ assert.ok(burstTransaction.plan.targets.some(t=>t.id==='friend'));
+ assert.ok(!burstTransaction.plan.targets.some(t=>t.id==='dead'||t.id==='d'));
+ assert.equal(burstTransaction.plan.targets.find(t=>t.id==='b')?.coverBonus,2);
+ assert.deepEqual(burstTransaction.plan.area?.origin,{x:4,y:2});
+}
+assert.equal(transactionTargets({...burstTransactionSpell,areaRadiusFt:undefined},{kind:'area',aim:{x:4,y:2}}).ok,false);
+assert.equal(transactionTargets(burstTransactionSpell,{kind:'area',aim:{x:4,y:2}},monsterBoardActors,walls).ok,false);
+assert.equal(transactionTargets(burstTransactionSpell,{kind:'direct',targetIds:['a']}).ok,false);
+const emptyBurst=transactionTargets({...burstTransactionSpell,rangeFt:120,areaRadiusFt:5},{kind:'area',aim:{x:10,y:10}});
+assert.ok(emptyBurst.ok);
+if(emptyBurst.ok)assert.equal(emptyBurst.plan.targets.length,0);
+const directionalTransaction=transactionTargets(areaMonsterSpell,{kind:'area',aim:{x:11,y:2}},coneActors);
+assert.ok(directionalTransaction.ok);
+if(directionalTransaction.ok)assert.deepEqual(directionalTransaction.plan.targets.map(t=>t.id),['a','b','c']);
+const emanationTransaction=transactionTargets(areaMonsterEmanation,{kind:'area'},coneActors);
+assert.ok(emanationTransaction.ok);
+if(emanationTransaction.ok)assert.deepEqual(emanationTransaction.plan.targets.map(t=>t.id),['a']);
+assert.equal(transactionTargets(areaMonsterEmanation,{kind:'area',aim:{x:3,y:2}},coneActors).ok,false);
+console.log('Atomic save target planning: exact choices, authoritative area recipients, caster/friendly fire, cover, empty area, malformed inputs passed.');
