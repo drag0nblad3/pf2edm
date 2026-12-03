@@ -1,3 +1,4 @@
+import { createStrikeWindowHandler } from './strikeWindows';
 import { STRIKE, strikeSource, strikePilotIssues, resolvePilotStrike, applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
 import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '../core/contracts';
@@ -169,23 +170,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
     return {choice,weapon};
   });
 };
-localEffects.register({
- type:'strike.resolve',
- validate:(state,invocation)=>{
-   const a=invocation.action.context;
-   const weaponId=a.facts['strike.weaponId'];
-   const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',1);
-   return issues.map(message=>({code:'unsupported-strike',ruleId:STRIKE,message,source:strikeSource}));
- },
- begin:(state,invocation,random)=>{
-   const a=invocation.action.context;
-   if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return resolvePilotStrike(state,a.instance,a.targetIds[0],String(a.facts['strike.weaponId']),geometry.strike,random);
- },
-});
-// Share non-movement handlers with the existing registry through its ports.
-// The separate movement registry is geometry-scoped, not a second state owner.
+localEffects.register(createStrikeWindowHandler(geometry?.strike));
 localEffects.register(createMovementWindowHandler<Combatant[]>({
   path:(_state,invocation)=>{
     const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
@@ -272,7 +257,7 @@ const ports: ResolverPorts<Combatant[]> = {
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
-return new ActionResolver(registry, ports, 'combatant-pilot-v4');
+return new ActionResolver(registry, ports, 'combatant-pilot-v5');
 }
 const resolver=createResolver();
 const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const]]);
