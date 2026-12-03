@@ -1,3 +1,4 @@
+import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
@@ -139,3 +140,16 @@ assert.ok(ranged.route.route==='resolver'&&ranged.route.result.status==='complet
 assert.equal(ranged.snapshot.state.find(c=>c.id==='hero')?.weapons[0].loaded,false);
 assert.equal(ranged.snapshot.state.find(c=>c.id==='hero')?.attacksThisTurn,1);
 console.log('Defensive reaction windows, nested Shield Block, and ranged reload passed.');
+
+const prompt=pendingCombatPrompt(blockPending.snapshot)!;
+assert.equal(prompt.reactorName,'Hero');
+assert.equal(prompt.choices[0].label,'Shield Block');
+assert.equal(prompt.revision,blockPending.snapshot.revision);
+const uiDecision=combatPromptDecision(prompt,prompt.choices[0].id);
+assert.equal(uiDecision.windowId,blockPending.snapshot.pending!.windowId);
+assert.deepEqual(combatPromptDecision(prompt,prompt.choices[0].id),uiDecision);
+assert.throws(()=>combatPromptDecision(prompt,'unoffered-choice'));
+assert.equal(pendingCombatPrompt(blocked.snapshot),null);
+assert.equal(blocked.snapshot.receipts[0].events.filter(e=>e.type==='damage.before').length,1);
+assert.equal(resumed.snapshot.receipts[0].events.filter(e=>e.type==='damage.before').length,1);
+console.log('Pending combat prompt command identity and event deduplication passed.');
