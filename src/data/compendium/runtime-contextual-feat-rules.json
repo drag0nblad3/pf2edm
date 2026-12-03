@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:1XuytsxHDUMgyVH1",
+      "name": "Climbing Tail",
+      "type": "feat",
+      "file": "feats/ancestry/vanara/level-1/climbing-tail.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Impossible Lands"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Combat Climber"
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:climb"
+            ],
+            "selector": "athletics",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:4M36jGbeSDfZFM38",
+      "name": "Elven Instincts",
+      "type": "feat",
+      "file": "feats/ancestry/elf/level-5/elven-instincts.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "perception"
+            ],
+            "selector": "initiative",
+            "type": "circumstance",
+            "value": 2
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "override",
+            "path": "system.initiative.tiebreakPriority",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:7w8O3g3KM1HCDBSL",
+      "name": "Ambush Awareness",
+      "type": "feat",
+      "file": "feats/ancestry/goloma/level-5/ambush-awareness.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens The Mwangi Expanse"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "check:statistic:base:perception"
+            ],
+            "selector": "initiative",
+            "type": "circumstance",
+            "value": 2
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "override",
+            "path": "system.initiative.tiebreakPriority",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AlhyF8LCW011w9kq",
+      "name": "Bouncy Goblin",
+      "type": "feat",
+      "file": "feats/ancestry/goblin/level-1/bouncy-goblin.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:tumble-through"
+            ],
+            "selector": "acrobatics",
+            "type": "circumstance",
+            "value": 2
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "system.skills.acrobatics.rank",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:FVDozRTuCQQzD97D",
+      "name": "Eye of Ozem",
+      "type": "feat",
+      "file": "feats/archetype/lastwall-sentry/eye-of-ozem.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens World Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "perception"
+            ],
+            "selector": "initiative",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:Hf57bgbPJMkPqsfq",
+      "name": "It Takes a Village",
+      "type": "feat",
+      "file": "feats/ancestry/nagaji/level-1/it-takes-a-village.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Tian Xia Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "check",
+            "type": "circumstance",
+            "value": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:aZIdjtIYlLtJJP3g",
+      "name": "Amorphous Aspect",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/amorphous-aspect.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder War of Immortals"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:escape",
+              "unarmed"
+            ],
+            "selector": "attack",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": [
+              "acrobatics",
+              "athletics"
+            ],
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:squeeze"
+            ],
+            "selector": "acrobatics",
+            "slug": "squeeze",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:squeeze"
+            ],
+            "selector": "acrobatics",
+            "type": "skill"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:axDwTLGN32Qfv0SD",
+      "name": "Divine Dragonblood",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/dragonblood/divine-dragonblood.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "system.skills.religion.rank",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "selector": "initiative",
+            "type": "circumstance",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:enRKfPyCLU5FMUOX",
+      "name": "Proximity Alert",
+      "type": "feat",
+      "file": "feats/ancestry/android/level-1/proximity-alert.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "perception"
+            ],
+            "selector": "initiative",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:lwLcUHQMOqfaNND4",
+      "name": "Cooperative Nature",
+      "type": "feat",
+      "file": "feats/ancestry/human/level-1/cooperative-nature.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "check",
+            "type": "circumstance",
+            "value": 4
+          }
+        ]
+      }
+    }
+  ]
+}
