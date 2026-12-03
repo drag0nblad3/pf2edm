@@ -50,7 +50,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
-    const inherited=inheritedStrikeDamage(attacker,target,weapon);
+    const inherited=inheritedStrikeDamage(attacker,target,weapon,options?.foundryMode);
     const damageModifiers=stackModifiers([
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
@@ -184,5 +184,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:inheritedRiders.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:inheritedRiders.pilot,foundryModifierPilot:inherited.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
