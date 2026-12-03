@@ -1,6 +1,7 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
-import {reviewTarget} from './foundry-reference-review.mjs';
+import {parseContextualNumber} from './foundry-contextual-number.mjs';
+import {reviewTarget,pinnedTarget} from './foundry-reference-review.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
 const int=x=>Number.isSafeInteger(x);
@@ -42,11 +43,16 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  if(own(raw,'label')&&typeof raw.label!=='string')issues.add('invalid-label');
  const need=(condition,issue)=>{if(!condition)issues.add(issue);};
  const op={kind:key,fields:Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='key'&&k!=='ignored'&&k!=='predicate')),predicate:syntax.predicate?.ast??{all:[]},requiredOptions:syntax.predicate?.requiredOptions??[]};
+ const contextual=(field)=>{
+  const parsed=parseContextualNumber(raw[field]);
+  if(parsed.status==='blocked'){issues.add('contextual-'+field+':'+parsed.code);return false;}
+  op.contextualNumbers??={};op.contextualNumbers[field]=parsed;return true;
+ };
  // All fields remain explicit. Missing values whose upstream defaults matter
  // are not invented. The operation is a handoff, not an engine command.
  switch(key){
   case 'FlatModifier':
-   need(!!syntax.selectors,'literal-selector');need(int(raw.value)&&raw.value!==0,'literal-integer-modifier');
+   need(!!syntax.selectors,'literal-selector');need(int(raw.value)&&raw.value!==0||typeof raw.value==='string'&&contextual('value'),'integer-or-contextual-modifier');
    need(raw.type===undefined||types.includes(raw.type),'modifier-type');break;
   case 'RollOption':
    need(lit(raw.option),'literal-option');
@@ -59,13 +65,13 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
   case 'ActiveEffectLike':
   case 'ItemAlteration':
    need(modes.has(raw.mode),'mutation-mode');
-   need(scalar(raw.value),'literal-mutation-value');
+   need(typeof raw.value==='string'&&(/[@{}]/.test(raw.value)||/^(?:floor|ceil|abs|min|max|ternary|match)\(/.test(raw.value))?contextual('value'):scalar(raw.value),'literal-or-contextual-mutation-value');
    if(key==='ActiveEffectLike')need(lit(raw.path)&&raw.path.split('.').every(x=>/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x)),'typed-path-required');
    else {need(lit(raw.property),'literal-property');need(lit(raw.itemType),'literal-item-type');}
    need(raw.priority===undefined||int(raw.priority),'mutation-priority');break;
   case 'DamageDice':
    need(!!syntax.selectors,'literal-selector');
-   need(raw.diceNumber===undefined||int(raw.diceNumber)&&raw.diceNumber>0&&raw.diceNumber<=100,'literal-dice-number');
+   need(raw.diceNumber===undefined||int(raw.diceNumber)&&raw.diceNumber>0&&raw.diceNumber<=100||typeof raw.diceNumber==='string'&&contextual('diceNumber'),'literal-or-contextual-dice-number');
    need(['d4','d6','d8','d10','d12'].includes(raw.dieSize),'literal-die-size');
    need(raw.damageType===undefined||lit(raw.damageType),'literal-damage-type');
    need(raw.category===undefined||lit(raw.category),'literal-damage-category');
@@ -78,7 +84,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'onDeleteActions'))need(obj(raw.onDeleteActions)&&Object.keys(raw.onDeleteActions).length>0&&Object.entries(raw.onDeleteActions).every(([k,v])=>['granter','grantee'].includes(k)&&['cascade','detach','restrict'].includes(v)),'grant-deletion-policy-shape');
    break;
   case 'Aura':
-   need(int(raw.radius)&&raw.radius>0&&raw.radius%5===0,'literal-aura-radius');
+   need(int(raw.radius)&&raw.radius>0&&raw.radius%5===0||typeof raw.radius==='string'&&contextual('radius'),'literal-or-contextual-aura-radius');
    need(Array.isArray(raw.effects)&&raw.effects.length>0,'aura-effect-list');
    if(Array.isArray(raw.effects))for(const e of raw.effects){
     need(obj(e)&&lit(e.uuid)&&Object.keys(e).every(k=>['uuid','affects','events','removeOnExit','includesSelf'].includes(k)),'aura-effect-shape');
@@ -109,6 +115,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[])]);
- return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&x.identity?.disposition!=='reviewed-name').map(x=>x.id).sort(cmp)};
+ const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[])]);
+ return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
