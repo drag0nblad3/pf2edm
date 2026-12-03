@@ -1,12 +1,13 @@
-import type { ImportedFeat,SkillKey } from '../../../types/pf2e';
+import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
 import type { RuleContext,RuleModifier,RuleIssue } from '../core/contracts';
 import { isPredicate,matchesPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { translateRule } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
+import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
-export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack';
+export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack'|SaveKey;
 export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
@@ -82,6 +83,10 @@ export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:r
 
 export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
 const reviewedCheckRules=new Set([
+ 'feats:eSP2938INGUG9b3w/rule:0', // Musetouched
+ 'feats:cT18roxM5P5MWDRT/rule:0', // Reliable Squire
+ 'feats:ARBIhYAREcytOIaL/rule:0', // Helpful Poppet
+ 'feats:AjdmoGFoSIyx1mxd/rule:0', // Intuitive Cooperation
  'feats:1XuytsxHDUMgyVH1/rule:1', // Climbing Tail
  'feats:AlhyF8LCW011w9kq/rule:0', // Bouncy Goblin
  'feats:aZIdjtIYlLtJJP3g/rule:1', // Amorphous Aspect: skill-based Escape
@@ -97,7 +102,7 @@ export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeat
    selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true
- },base,existing,contextualCatalog);
+ },base,existing,{...contextualCatalog,records:[...contextualCatalog.records,...checkCatalog.records]});
 }
 /** Eye of Ozem is also a Scout improvement for other party members. */
 export function hasImprovedScout(owner:FeatOwner):boolean {
