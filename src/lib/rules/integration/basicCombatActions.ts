@@ -17,7 +17,6 @@ import { RuleRegistry } from '../core/ruleRegistry';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import type { RuleSnapshot } from '../core/transactions';
 import { contributeActionTraits } from '../traits/coreContributions';
-import { playerActionPayment } from '../../playerRules';
 import { conditionRestrictions, type ConditionEffect } from '../effects/conditions';
 import { createLegacyAdapter } from './legacyAdapter';
 
@@ -161,7 +160,7 @@ function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
-  if(!actor||!geometry)return [];
+  if(!actor||!geometry||cannotAct(actor))return [];
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   return candidates.map(({reactor,weapon})=>{
