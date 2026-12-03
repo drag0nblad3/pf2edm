@@ -1,6 +1,7 @@
 // Diagnostic family shapes only, no lifecycle or predicate authority.
 import {readProfile,hypotheticalOptions} from './translator-profile.mjs';
 import {translateRule} from '../../src/lib/rules/imports/foundryTranslation.mjs';
+import {compileTagAddition} from './item-tags.mjs';
 import {compileDamageDice} from './damage-dice.mjs';
 import {compileItemAlteration,policies,priorities} from './item-alteration.mjs';
 import {compileSelectedSkill,selectedSkillPath} from './selected-skill.mjs';
@@ -12,7 +13,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const inc=(m,k)=>m[k]=(m[k]??0)+1;
 const key=s=>typeof s==='string'&&/^[a-zA-Z0-9:_-]+$/.test(s)?s:'(dynamic or invalid)';
-const bucket=()=>({occurrences:0,candidates:0,numericRecovered:0,rootDocuments:0,lowRootDocuments:0,blockers:Object.create(null),fields:Object.create(null),domains:Object.create(null),categories:Object.create(null)});
+const bucket=()=>({occurrences:0,candidates:0,numericRecovered:0,candidateDomains:Object.create(null),rootDocuments:0,lowRootDocuments:0,blockers:Object.create(null),fields:Object.create(null),domains:Object.create(null),categories:Object.create(null)});
 export function probeFamily(rule){
  const options=hypotheticalOptions(rule.predicate);
  let compile;
@@ -22,7 +23,7 @@ export function probeFamily(rule){
    compile=r=>compileDamageDice(r,{selectors:mapped,selectedSelector:selectors[0],options});
  }else if(rule.key==='ItemAlteration'){
    const bindings=new Map(Object.entries(policies).map(([p,v])=>[p,{slot:p,types:v.types,modes:Object.keys(priorities)}]));
-   compile=r=>compileItemAlteration(r,{bindings,options});
+   compile=r=>r.property==='other-tags'?compileTagAddition(r,{types:new Set([r.itemType]),tags:new Set([r.value]),itemIds:new Map([[r.itemId,'hypothetical-item-instance']]),options}):compileItemAlteration(r,{bindings,options});
  }else if(rule.key==='ActiveEffectLike'&&rule.path===selectedSkillPath){
    const bindings=new Map([['system.skills.nature.rank',{slot:'nature',kind:'rank',phases:[...phases],modes:['override','upgrade','downgrade']}]]);
    compile=r=>compileSelectedSkill(r,bindings,options,{ownerId:'hypothetical',sourceInstanceId:'hypothetical',choice:{ownerId:'hypothetical',sourceInstanceId:'hypothetical',flag:'skill',confirmed:true,value:'nature'},allowedSkills:new Set(['nature'])});
@@ -46,6 +47,7 @@ export function createFamilyCensus(){
    const p=probeFamily(rule);
    if(p.result.status==='candidate'){
      f.candidates++;
+     if(family==='ItemAlteration')inc(f.candidateDomains,key(rule.property));
      if(p.initial.status!=='candidate')f.numericRecovered++;
      if(!r.parentId){
        roots.get(family).add(r.id);
