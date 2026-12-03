@@ -148,3 +148,45 @@ test('progression review cannot alter class rank encoding, level gates or target
  f.report.progressionReview=[];
  assert.ok(has(audit(f),'missing-progression-review'));
 });
+
+test('item review inventory cannot alter property, operand, source priority or hide unresolved siblings',()=>{
+ const f=fixture(),id='feats:f',doc=f.report.documents[1],raw={key:'ItemAlteration',itemType:'armor',property:'dex-cap',mode:'add',value:1,priority:10},unsupported={key:'ItemAlteration',itemId:'dynamic',property:'description',mode:'override',value:'text'};
+ const occurrence=(r,index)=>({id:id+'/rule:'+index,sourceId:id,index,key:r.key,raw:structuredClone(r),rawFingerprint:hash(r),stages:stage('blocked'),translations:[],dependencyIds:[],blockers:['review-only']});
+ const a=occurrence(raw,0),z=occurrence(unsupported,1);
+ f.archive.rules.push({record:{...f.archive.docs.get(id),system:{rules:[raw,unsupported]}}});
+ f.report.occurrences.push(a,z);f.report.summary.occurrences+=2;doc.occurrenceIds=[a.id,z.id];
+ const candidate={id:a.id,rawFingerprint:a.rawFingerprint,sourceProperty:'dex-cap',nativeProperty:'dex-cap',itemType:'armor',mode:'add',value:1,sourcePriority:10,selection:'reviewed-physical-instance-required'};
+ f.report.itemReview=[{id,revision,fingerprint:sha,status:'partial-item-review',inventory:doc.occurrenceIds.map((key,i)=>({id:key,rawFingerprint:[a,z][i].rawFingerprint})),candidates:[candidate],runic:null,issues:[{occurrenceId:z.id,code:'unsupported'}],siblingIds:[z.id],dependencyIds:[],inventoryComplete:false}];
+ f.report.summary.itemReviewCounts={'partial-item-review':1};f.report.summary.itemPropertyCounts={'dex-cap':1};
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ candidate.value=2;assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.value=1;
+ candidate.nativeProperty='speed-penalty';assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.nativeProperty='dex-cap';
+ candidate.sourcePriority=20;assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.sourcePriority=10;
+ f.report.itemReview[0].issues=[];assert.ok(has(audit(f),'item-review-unresolved-inventory'));
+ f.report.itemReview[0].inventoryComplete=true;assert.ok(has(audit(f),'item-review-identity'));
+ f.report.itemReview=[];assert.ok(has(audit(f),'missing-item-review'));
+});
+
+test('suppression terminal inventory is not optional and cannot certify itself',()=>{
+ const f=fixture(),id='feats:f';
+ f.archive.suppressionSources=new Map([[id,[]]]);
+ f.report.suppressionReview=[{id,revision,fingerprint:sha,status:'suppression-shape-review',relationships:[],issues:[],rawInventory:[],inventoryComplete:false}];
+ Object.assign(f.report.summary,{suppressionReviewCounts:{'suppression-shape-review':1},suppressionIssues:{},suppressionReviewEdges:0});
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ f.report.suppressionReview[0].relationships=[{relationshipId:'invented',target:{documentId:'classes:c'}}];
+ assert.ok(has(audit(f),'suppression-target-inventory'));
+ f.report.suppressionReview[0].inventoryComplete=true;
+ assert.ok(has(audit(f),'suppression-review-identity'));
+ f.report.suppressionReview=[];assert.ok(has(audit(f),'suppression-root-inventory'));
+});
+
+test('documents with no rule occurrences still require the independent archive stamp when declared',()=>{
+ const f=fixture(),doc=f.report.documents[1];
+ f.archive.documentFingerprints=new Map([[doc.id,'b'.repeat(64)]]);
+ // Legacy fixture lacks identity mode on purpose; test the document stamp
+ // separately from the expected missing edge identity diagnostics.
+ doc.revision=revision;doc.archiveFingerprint='c'.repeat(64);
+ assert.ok(has(audit(f),'document-archive-stamp-mismatch'));
+ doc.archiveFingerprint='b'.repeat(64);
+ assert.ok(!has(audit(f),'document-archive-stamp-mismatch'));
+});
