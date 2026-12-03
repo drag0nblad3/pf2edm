@@ -1,6 +1,6 @@
 import type { Combatant,WeaponAttack } from '../../../types/pf2e';
 import { resolveInheritedStatistic,type FeatRuleCatalog } from './runtimeModifiers';
-import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
+import { projectScopedOptions,refreshScopedEffect } from '../effects/sourceScopedEffects';
 import raw from '../../../data/compendium/runtime-strike-feat-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
@@ -37,8 +37,11 @@ export function inheritedStrikeDamage(attacker:Combatant,target:Combatant,weapon
    if(observed.has(trait))activeOptions.push('target:trait:'+trait);
  }
  options.set('target:mode:undead','target:trait:undead');
- options.set(mountainOption,mountainOption);
- if(ownsMountainStrategy(attacker)&&hasScopedEffect(attacker.sourceScopedEffects??[],mountainScope(attacker.id,target.id)))activeOptions.push(mountainOption);
+ const scoped=projectScopedOptions(attacker.sourceScopedEffects??[],attacker.id,target.id,[
+   {sourceId:mountainSource,option:mountainOption,sourceActive:ownsMountainStrategy(attacker)},
+ ]);
+ for(const [option,key] of scoped.options)options.set(option,key);
+ activeOptions.push(...scoped.activeOptions);
  for(const mode of ['melee','ranged'])options.set('item:'+mode,'weapon:'+mode);
  activeOptions.push(weapon.isRanged?'weapon:ranged':'weapon:melee');
  const frightened=Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1).filter(v=>Number.isSafeInteger(v)&&v>0));
