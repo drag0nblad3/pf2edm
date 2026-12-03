@@ -1,3 +1,5 @@
+import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
+import { SUDDEN_CHARGE, planSuddenCharge, suddenChargeStrikeChoices } from '../lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../lib/rules/integration/basicCombatActions';
 import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runningReload';
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
@@ -492,6 +494,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step'>('none');
+  const [chargeDraft,setChargeDraft]=useState<{actorId:string;first?:{x:number;y:number};second?:{x:number;y:number}}|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -765,6 +768,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId===SUDDEN_CHARGE){
+        const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
+        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);playSfx('move');}
+        pushLog({actorName:actor.name,side:actor.side,action:'Sudden Charge (2◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Charge ended at ('+actor.x+', '+actor.y+').'});
+      }
       else if(receipt.request.actionId===RUNNING_RELOAD){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         const reload=receipt.changes.find(c=>c.type==='equipment.change');
@@ -1268,9 +1276,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
-    const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
-    return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
-  }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
+    if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
+      if(chargeDraft.second)return new Map<string,{cost:number;passedEnemyId?:string;dropFt?:number}>();
+      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap)};
+      return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
+    }
+    return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
+  }, [activeCombatant, moveMode, encounter, tileMap, combatants,chargeDraft]);
 
   // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist
   const lightGrid = useMemo(() => {
@@ -2087,6 +2099,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
 
+    if(moveMode==='sudden_charge'){
+      if(!chargeDraft||chargeDraft.actorId!==activeCombatant.id||chargeDraft.second){return;}
+      const geometry=boardStrikeGeometry();
+      if(!chargeDraft.first){
+        const p=planGroundMovement(storedCombatants,activeCombatant.id,'stride',x,y,geometry);
+        if(p.route!=='resolver'||p.path.length<2){pushLog({actorName:activeCombatant.name,side:'pc',action:'Sudden Charge unavailable',detail:p.route==='resolver'?'Choose a different square':p.reason});return;}
+        setChargeDraft({...chargeDraft,first:{x,y}});
+      }else{
+        const p=planSuddenCharge(storedCombatants,{actorId:activeCombatant.id,first:chargeDraft.first,second:{x,y}},geometry);
+        if(!p.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:'Sudden Charge unavailable',detail:p.reason});return;}
+        setChargeDraft({...chargeDraft,second:{x,y}});
+      }
+      return;
+    }
     if(moveMode==='running_reload_stride'||moveMode==='running_reload_step'){
       if(!reloadMoveChoice||reloadMoveChoice.actorId!==activeCombatant.id){setMoveMode('none');return;}
       const mode=moveMode==='running_reload_stride'?'stride':'step';
@@ -2171,7 +2197,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         degree: deg,
       });
     } else {
-      const cost = moveMode === 'sudden_charge' ? 2 : 1;
+      const cost = 1;
       spendActions(activeCombatant.id, cost,0,moveMode==='stride'?'stride':'ordinary');
       pushLog({
         actorName: activeCombatant.name,
@@ -2181,8 +2207,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'
-            : moveMode === 'sudden_charge'
-            ? 'Sudden Charge'
             : 'Stride',
         detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
       });
@@ -2244,20 +2268,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         detail: `Reflex ${nat + saveMod} vs DC ${hazDc} → ${degreeLabel(deg)} (${final} damage).`,
         degree: deg,
       });
-    }
-
-    // Sudden Charge immediate melee Strike if adjacent to an enemy!
-    if (moveMode === 'sudden_charge') {
-      const meleeWpn = movedActor.weapons.find((w) => !w.isRanged&&weaponReady(movedActor,w));
-      const adjacentFoe = combatants.find(
-        (c) =>
-          c.side === 'enemy' &&
-          !c.defeated &&
-          !!meleeWpn&&getPf2eDistanceFt3D(x, y, nextZ, c.x, c.y, c.zFt) <= meleeWpn.reachFt
-      );
-      if (adjacentFoe && meleeWpn) {
-        executeStrike(movedActor, adjacentFoe, meleeWpn, { actionCost: 0, labelOverride: 'Sudden Charge Strike' });
-      }
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
@@ -3299,7 +3309,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
     if (key === 'sudden_charge') {
-      if (!canPay(activeCombatant,2)||activeCombatant.finisherUsed) return;
+      if (!canPay(activeCombatant,2)||activeCombatant.flourishUsed||!hasActionGrant(activeCombatant,SUDDEN_CHARGE)||!boardStrikeGeometry().strike) return;
+      setChargeDraft({actorId:activeCombatant.id});
       setMoveMode('sudden_charge');
       return;
     }
@@ -6203,7 +6214,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
                   <Footprints className="w-3.5 h-3.5 text-[#62C38E] shrink-0" />
                   <span className="text-[#D1FAE5] font-medium">
-                    Tap a green square to <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong>
+                    {moveMode==='sudden_charge'?(chargeDraft?.second?'Choose a melee Strike or finish without attacking.':chargeDraft?.first?'Choose second Stride destination.':'Choose first Stride destination.'):<span>Tap a green square to <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong></span>}
                   </span>
                   <button
                     type="button"
@@ -6214,6 +6225,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   </button>
                 </div>
               )}
+
+              {!pendingSpellCast&&moveMode==='sudden_charge'&&activeCombatant&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first&&chargeDraft.second&&(()=>{
+                const selection={actorId:activeCombatant.id,first:chargeDraft.first,second:chargeDraft.second};
+                const geometry=boardStrikeGeometry();
+                const choices=suddenChargeStrikeChoices(storedCombatants,selection,geometry);
+                const submit=(strike?:{targetId:string;weaponId:string})=>{
+                  if(dispatchBoardTransaction(suddenChargeRequest('board:charge:'+(++pilotSequence.current),{...selection,strike}),geometry)){setChargeDraft(null);setMoveMode('none');}
+                };
+                return <div className="pointer-events-auto max-w-[440px] rounded-lg border border-[#62C38E]/65 bg-[#0F1E18]/95 p-2 flex flex-wrap gap-1 text-xs">
+                  {choices.map(choice=><button key={choice.targetId+':'+choice.weaponId} className="border border-white/20 rounded px-2 py-2" type="button" onClick={()=>submit(choice)}>{choice.weaponName} → {choice.targetName}</button>)}
+                  <button type="button" className="border border-white/20 rounded px-2 py-2" onClick={()=>submit()}>Finish without Strike</button>
+                </div>;
+              })()}
 
               {/* Compact Inspected Tile Chip */}
               {inspectedTile && !pendingSpellCast && !pendingReaction && !pendingHeroReroll && (() => {
@@ -6379,6 +6403,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       (nElev !== elev || nTerrain === 'wall') &&
                       (wElev !== elev || wTerrain === 'wall');
 
+                    const chargeWaypoint=moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
+                      ?chargeDraft?.second?.x===x&&chargeDraft.second.y===y?2:chargeDraft?.first?.x===x&&chargeDraft.first.y===y?1:0:0;
                     const isSpellPreview = spellTargetingInfo.previewCells.has(k);
                     const tileLp = longPressProps(() => inspectTileDetail(x, y));
 
@@ -6412,6 +6438,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           <div className="absolute inset-0 bg-[#04060C]/70 pointer-events-none" />
                         )}
 
+                        {chargeWaypoint!==0&&<span className="absolute inset-0 z-[7] flex items-center justify-center pointer-events-none">
+                          <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{chargeWaypoint}</span>
+                        </span>}
                         {!cleanArt &&
                           elev !== 0 &&
                           tilePx >= 20 &&

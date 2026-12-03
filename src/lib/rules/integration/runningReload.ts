@@ -1,3 +1,4 @@
+import { activityChildInvocation, movementChildFacts } from './activityChild';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleTrace, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
@@ -46,9 +47,8 @@ export function createRunningReloadHandler(geometry:GroundGeometry|undefined,mut
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[],seen=new Set<string>();
    function invocation(id:string,index:number):EffectInvocation{
      const definition=index===0?definitions[saved.mode]:reloadDefinition;
-     const child:ActionInstance={id,rootId:parent!.rootId,parentId:parent!.id,actorId:saved.actorId,actionId:definition.id,mode:'subordinate'};
-     const facts:Record<string,Json>=index===0?{'movement.route':'resolver','movement.path':saved.move.path,'movement.cost':saved.move.cost,'movement.suppressReactions':saved.move.suppressReactions}:{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId};
-     return {index:0,occurrenceId:JSON.stringify([id,definition.effects[0].id]),effect:definition.effects[0],action:{definition,costs:[],modifiers:[],exceptions:[],context:{actorId:child.actorId,targetIds:[],source:definition.source,actionId:definition.id,traits:definition.traits,options:[],facts,instance:child,parentActionId:RUNNING_RELOAD}}};
+     const facts:Record<string,Json>=index===0?movementChildFacts(saved.move):{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId};
+     return activityChildInvocation(parent!,id,definition,facts);
    }
    const handler=(index:number)=>index===0?movement:equipment;
    const settle=(r:EventResolution,id:string):EventResolution|undefined=>{
