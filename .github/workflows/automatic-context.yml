@@ -1,0 +1,19 @@
+name: Automatic context regression
+on:
+  push:
+    branches: ['integration/automatic-context']
+  pull_request:
+    paths:
+      - 'src/lib/rules/core/runtimeOwnership.ts'
+      - 'src/lib/rules/integration/groupedEffectSources.ts'
+      - 'tests/rules-runtime-ownership.test.ts'
+      - '.github/workflows/automatic-context.yml'
+permissions:
+  contents: read
+jobs:
+  runtime-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/rules-runtime-ownership.test.ts
