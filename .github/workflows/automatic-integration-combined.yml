@@ -7,6 +7,7 @@ on:
       - '.github/workflows/automatic-integration-combined.yml'
       - 'tests/automatic-integration-handoff.test.mjs'
       - 'tests/automatic-integration-published-shadow.test.mjs'
+      - 'tests/automatic-integration-checkpoint.test.mjs'
       - 'docs/automatic-content-integration.md'
       - 'scripts/reconcile-automatic-checkpoint.mjs'
   workflow_dispatch:
@@ -96,6 +97,7 @@ jobs:
         run: |
           bun tests/integration-monster-ownership-review.test.mjs
           bun tests/integration-worn-ownership-review.test.mjs
+          bun tests/automatic-integration-checkpoint.test.mjs
           bun tests/bestiary-runtime.test.ts
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-atomic-strike.test.ts
