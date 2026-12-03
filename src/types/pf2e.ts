@@ -393,6 +393,10 @@ export interface CharacterSheet {
   specials: string[];
   languages: string[];
   equipment: string[];
+  /** Confirmed worn item source IDs; invested is an explicit daily choice. */
+  wornItemRules?: {sourceId:string;invested:boolean}[];
+  /** Only rebuilt non-item skill and Perception bases are eligible initially. */
+  passiveItemBase?: 'pathbuilder-skill-perception-v1';
   consumables: ConsumableItem[];
   heroPoints: number;
   hasReactiveStrike: boolean;
