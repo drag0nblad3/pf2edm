@@ -1,3 +1,10 @@
+import { createReactionDriver } from '../resolution/reactions.mjs';
+import { applyChanges, type MutationPort } from '../core/transactions';
+import { beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
+import { STRIKE, strikePilotIssues } from './atomicStrike';
+import type { PreparedAction } from '../core/actionResolver';
+import type { EffectInvocation } from '../core/effectRegistry';
+import type { EventResolution, Json, RandomSource, ReactionChoice, ReactionDecision, RuleEvent } from '../core/contracts';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler } from '../core/effectRegistry';
@@ -35,8 +42,9 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  }else if(!(weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,geometry.tileMap).blocked).length)
-   return {route:'legacy',reason:'Manipulate reaction window not migrated'};
+ const threats=manipulateThreats(state,actor,geometry);
+ if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
+   return {route:'legacy',reason:'Unsupported Manipulate reaction'};
  return {route:'resolver',selection,name:weapon?.name??actor.shield!.name};
 }
 export function applyEquipmentChange(state:readonly Combatant[],change:StateChange):Combatant[]{
@@ -56,12 +64,64 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  if(!next)throw Error('Equipment change unavailable');
  return state.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c);
 }
-export function createEquipmentHandler(geometry?:GroundGeometry):EffectHandler<Combatant[]>{
+function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+ return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+}
+const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
+type ReactionPhase=ReturnType<typeof beginStrikePhase>;
+/** A crit can precede a nested Shield Block window. Preserve disruption across
+ * all nested phases rather than trying to infer it from the final damage. */
+function markManipulateReaction(result:ReactionPhase,alreadyCritical=false){
+ const critical=alreadyCritical||result.changes.some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess');
+ return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation})}:
+   {...result,disruptsTrigger:critical};
+}
+export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],invocation:Parameters<EffectHandler<Combatant[]>['validate']>[1])=>{
    const context=invocation.action.context,id=context.actionId as EquipmentActionId,f=context.facts;
    const selection:EquipmentSelection|null=f['equipment.kind']==='shield'?{kind:'shield'}:f['equipment.kind']==='weapon'&&typeof f['equipment.weaponId']==='string'?{kind:'weapon',weaponId:f['equipment.weaponId']}:null;
    return selection?planEquipmentAction(state,context.actorId,id,selection,geometry):{route:'rejected' as const,reason:'Missing equipment selection'};
  };
+ const choices=(state:readonly Combatant[],event:RuleEvent)=>{
+   const actor=state.find(c=>c.id===event.actorId);
+   if(!geometry?.strike||!actor||combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
+   return manipulateThreats(state,actor,geometry).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
+     .map(({reactor,weapon})=>({weapon,choice:{id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'} as ReactionChoice}));
+ };
+ const driver=createReactionDriver({
+   candidates:(state:Combatant[],_action:PreparedAction,event:RuleEvent)=>event.data.window==='equipment-manipulate'?choices(state,event).map(x=>x.choice):geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
+   beginReaction:(state:Combatant[],_action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource)=>{
+     if(!geometry?.strike)throw Error('Reaction geometry unavailable');
+     if(event.data.window!=='equipment-manipulate')return applyDefensiveReaction(state,choice,event,geometry.strike);
+     const selected=choices(state,event).find(x=>x.choice.id===choice.id);
+     if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
+     const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
+     return markManipulateReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random));
+   },
+   resumeReaction:(state:Combatant[],_action:PreparedAction,_choice:ReactionChoice,value:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource)=>{
+     const saved=value as unknown as {kind:string;critical:boolean;inner:Json};
+     if(saved?.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'||!geometry?.strike)throw Error('Invalid Manipulate continuation');
+     if(outcome.disrupted)return {status:'finished',disruptsTrigger:saved.critical,changes:[],events:[],trace:[]};
+     return markManipulateReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical);
+   },
+   mutate,
+ });
+ function settle(state:readonly Combatant[],invocation:EffectInvocation,random:RandomSource,resolution:EventResolution,trigger?:RuleEvent):EventResolution{
+   const changes=[...resolution.changes??[]],events=[...(trigger?[trigger]:[]),...resolution.events??[]],trace=[...resolution.trace??[]];
+   if(resolution.status==='pending')return {...resolution,changes,events,trace,continuation:json({kind:'equipment-window-v1',occurrenceId:invocation.occurrenceId,inner:resolution.continuation})};
+   const working=applyChanges([...state],changes,mutate,new Set());
+   const plan=read(working,invocation),context=invocation.action.context;
+   if(resolution.status==='disrupted'||plan.route!=='resolver'||!context.instance)return {status:'disrupted',changes,events,trace};
+   const actor=working.find(c=>c.id===context.actorId)!;
+   const check=actionDisruption(projectCombatConditions(actor),{id:'interact',traits:['manipulate']});
+   if(check){
+     const result=resolveFlatCheck(check.dc,dieRollerFromRandom(random));
+     events.push({id:invocation.occurrenceId+':flat',type:'check.after',transactionId:context.instance.rootId,actorId:actor.id,actionId:context.actionId,targetIds:[],instance:context.instance,data:{kind:'flat',natural:result.natural,dc:result.dc,success:result.success}});
+     if(!result.success)return {status:'disrupted',changes,events,trace};
+   }
+   changes.push({id:invocation.occurrenceId,type:'equipment.change',entityId:actor.id,source:context.source,data:{actionId:context.actionId,...plan.selection,name:plan.name}});
+   return {status:'continue',changes,events,trace};
+ }
  return {type:'equipment.interact',
  validate(state,invocation):RuleIssue[]{
    const plan=read(state,invocation);
@@ -70,14 +130,12 @@ export function createEquipmentHandler(geometry?:GroundGeometry):EffectHandler<C
  begin(state,invocation,random){
    const plan=read(state,invocation),context=invocation.action.context;
    if(plan.route!=='resolver'||!context.instance)throw Error('Equipment action unavailable');
-   const actor=state.find(c=>c.id===context.actorId)!;
-   const check=actionDisruption(projectCombatConditions(actor),{id:'interact',traits:['manipulate']});
-   if(check){
-     const result=resolveFlatCheck(check.dc,dieRollerFromRandom(random));
-     const event={id:invocation.occurrenceId+':flat',type:'check.after' as const,transactionId:context.instance.rootId,actorId:actor.id,actionId:context.actionId,targetIds:[],instance:context.instance,data:{kind:'flat',natural:result.natural,dc:result.dc,success:result.success}};
-     if(!result.success)return {status:'disrupted',changes:[],events:[event],trace:[]};
-     return {status:'continue',changes:[{id:invocation.occurrenceId,type:'equipment.change',entityId:actor.id,source:context.source,data:{actionId:context.actionId,...plan.selection,name:plan.name}}],events:[event],trace:[]};
-   }
-   return {status:'continue',changes:[{id:invocation.occurrenceId,type:'equipment.change',entityId:actor.id,source:context.source,data:{actionId:context.actionId,...plan.selection,name:plan.name}}],events:[],trace:[]};
+   const trigger:RuleEvent={id:invocation.occurrenceId+':manipulate',type:'action.started',transactionId:context.instance.rootId,actorId:context.actorId,actionId:context.actionId,targetIds:[],instance:context.instance,data:{window:'equipment-manipulate'}};
+   return settle(state,invocation,random,driver.open(state,invocation.action,trigger,random).resolution as EventResolution,trigger);
+ },
+ resume(state,invocation,value,decision:ReactionDecision,random){
+   const saved=value as unknown as {kind:string;occurrenceId:string;inner:Json};
+   if(saved?.kind!=='equipment-window-v1'||saved.occurrenceId!==invocation.occurrenceId)throw Error('Invalid equipment continuation');
+   return settle(state,invocation,random,driver.resume(state,invocation.action,saved.inner,decision,random).resolution as EventResolution);
  }};
 }

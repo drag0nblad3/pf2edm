@@ -1,3 +1,5 @@
+import { equipmentRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { planEquipmentAction } from '../src/lib/rules/integration/equipmentActions';
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { planCriticalSpecialization } from '../src/lib/rules/integration/criticalSpecialization';
 import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
@@ -343,3 +345,29 @@ const combinedPackets=sneakDouble.snapshot.receipts[0].changes.find(c=>c.type===
 assert.ok(combinedPackets.reduce((n,p)=>n+(p.precision??0),0)<=12);
 assert.equal(sneakDouble.snapshot.receipts[0].changes.filter(c=>c.type==='strike.damage').length,1);
 console.log('Activity grants, held-weapon requirements, Haste and precision grouping verified.');
+
+const drawBlade={...sword,id:'draw-blade',handsRequired:1 as const,attackHands:1 as const};
+const drawingHero={...hero,currentHp:100,maxHp:100,heldWeaponHands:{},freeHands:2,shieldHeld:false,weapons:[drawBlade]};
+const manipulator={...enemy,hasReactiveStrike:true,weapons:[{...sword,attackBonus:35}]};
+const equipmentGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true,outcomeWindows:true}};
+const drawReq=equipmentRequest('threatened-draw','hero','basic:draw',{kind:'weapon',weaponId:drawBlade.id});
+const threatenedDraw=initialCombatantSnapshot([drawingHero,manipulator]);
+assert.equal(planEquipmentAction(threatenedDraw.state,'hero','basic:draw',{kind:'weapon',weaponId:drawBlade.id},equipmentGeometry).route,'resolver');
+const offeredDraw=dispatchCombatAction(threatenedDraw,drawReq,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+assert.ok(offeredDraw.pending);
+assert.equal(offeredDraw.pending.workingState[0].actionsRemaining,2);
+assert.equal(offeredDraw.pending.workingState[0].heldWeaponHands?.[drawBlade.id],undefined);
+const drawDecision={id:'draw-answer',transactionId:drawReq.id,windowId:offeredDraw.pending.windowId,choiceId:offeredDraw.pending.choices[0].id};
+const critDraw=resumeCombatAction(JSON.parse(JSON.stringify(offeredDraw)),drawDecision,offeredDraw.revision,equipmentGeometry,new SeededRandom(999)).snapshot;
+assert.equal(critDraw.receipts[0].status,'disrupted');
+assert.equal(critDraw.state[0].actionsRemaining,2);
+assert.ok(critDraw.state[0].currentHp>0&&critDraw.state[0].currentHp<100);
+assert.equal(critDraw.state[0].heldWeaponHands?.[drawBlade.id],undefined);
+assert.equal(critDraw.state[1].reactionAvailable,false);
+assert.equal(critDraw.state[1].attacksThisTurn,0);
+const declinedDraw=resumeCombatAction(offeredDraw,{...drawDecision,id:'draw-decline',choiceId:null},offeredDraw.revision,equipmentGeometry,new SeededRandom(999)).snapshot;
+assert.equal(declinedDraw.receipts[0].status,'completed');
+assert.equal(declinedDraw.state[0].heldWeaponHands?.[drawBlade.id],1);
+assert.equal(declinedDraw.state[1].reactionAvailable,true);
+assert.equal(declinedDraw.state[0].actionsRemaining,2);
+console.log('Manipulate window, critical disruption, decline, and persisted continuation passed.');
