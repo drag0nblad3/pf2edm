@@ -75,3 +75,29 @@ Reuse the existing archive loader, automation planner, spell compiler and effect
 - Extend references beyond exact grants and progression; conditional alternatives, choice sets and descriptive references must not be guessed.
 - Expand native journey coverage to actual spell/focus/slot expenditure, equipped-item lifecycle and character persistence through the application store and browser. Current journey exercises builder JSON and the production encounter checkpoint API, not browser UI.
 - Review CI results and integrate only after failures are reproduced/fixed or documented; no production changes or merge authorized by this workstream.
+
+## Batch 2 — native evidence collection and independent compiler reconciliation
+
+Main 51a7f4d83b7bc403890d042db723ec850cd5d0f4 was merged into this isolated verification branch at b88d4605feb5ea43318775199e16363420c56038 without modifying production files relative to main. The branch does not merge Agents A/B/C's work or activate their mechanics.
+
+Run:
+
+```sh
+node scripts/build-runtime-worn-item-rules.mjs --check
+bun tests/integration-source-evidence.test.ts /tmp/source-evidence.json
+node scripts/integration-verification.mjs --evidence /tmp/source-evidence.json --out /tmp/integration-verification.json
+node --test tests/integration-compiler-crosscheck.test.mjs
+node scripts/integration-compiler-crosscheck.mjs /tmp/unified.json /tmp/compiler-crosscheck.json
+```
+
+The source evidence collector exercises every exact catalogued worn statistic occurrence, with the actual character builder, equipment activation, encounter initialization, native skill/perception check resolution and typed trace. It checks source ID/file/publication, literal value, all selectors, predicate eligibility, one contribution per selector, stronger same-type modifier, lost ownership, explicit removal, unknown base provenance and investment. It uses JSON-round-tripped sheets, not browser persistence. The existing published spell-outcome fixture is also executed before its four source IDs/ranks are recorded in scoped evidence. This tests the outcome resolver, not all spell cast paths or full RAW.
+
+Evidence artifacts are checkout-specific. `rules` contains exact occurrence-stage references only; `scopedChecks` records independently tested mechanical slices (source ID, file, scope, fixture and optional rule IDs or ranks). It does not promote whole-entry stages. Rule execution evidence from a production statistic resolver does not imply a complete action receipt, AI/simulator parity or whole-source review. Mechanically verified remains uncredited absent explicit reviewed RAW and sufficient fixtures.
+
+Verified CI run [47157132517](https://github.com/drag0nblad3/pf2edm/actions/runs/47157132517): 9 reporting regression tests, 177 worn item sources / 177 exact FlatModifier occurrences / 179 selector contexts, including 34 low-level sources; 4 low-rank published spell save-outcome definitions. Full archive census unchanged at 29,977 roots, 123,624 documents and 36,033 occurrences. FlatModifier now has 220 compiled (177 live-catalog rules plus 43 complete effect draft members) and 177 runtime-bound/executable exact occurrences. These are measured previously existing mechanics, not new gameplay implementations.
+
+### Agent B reconciliation
+
+The independent checker consumes the unified review report as an external artifact, without importing or running its compiler inside the native D checkout. It compares every archived document and rule occurrence, canonical raw hashes, ignored-rule disposition, exact nested reference paths and progression references, identity of resolved targets, linked ID sets, and review definitions. It rejects runtime readiness claims from review-only compiler output. Spell-effect links are advisory: target identity is checked, but completeness of descriptive spell-effect inference is not certified. The check does not independently verify the compiler's document fingerprint construction or translation semantics, only the raw occurrence hashes, source identity fields and matching report/definition fingerprint. The workflow runs B at pinned commit 9dcb4c3e38542ab973a08ea61cd94ccf00f9fa2c in a separate checkout; only the sanitized reconciliation output is uploaded. No source archive/report containing raw descriptions is uploaded by this job.
+
+This supplements B's dependency analysis rather than replacing it. Exact references are checked with the existing reference resolver; choices and conditional aura/grant semantics still need native lifecycle evidence. Update the pinned B commit after verifying its report schema and archive revision. Agent A's ownership adapter and C's save-batch composition are inspected, not included in D's runtime coverage until integrated and tested on an actual combined checkout.
