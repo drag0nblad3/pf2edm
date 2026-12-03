@@ -14,18 +14,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - name: Reporting regression fixtures
         run: node --test tests/integration-verification.test.mjs
+      - name: Exact-source native evidence
+        run: |
+          node scripts/build-runtime-worn-item-rules.mjs --check
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
       - name: Full archive and compiler evidence report
         if: ${{ !cancelled() }}
         run: |
           node scripts/foundry-content-automation.mjs --out "$RUNNER_TEMP/automation.json"
-          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/automation.json" --out integration-verification.json
+          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/automation.json" --evidence "$RUNNER_TEMP/source-evidence.json" --out integration-verification.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: integration-verification
-          path: integration-verification.json
+          path: |
+            integration-verification.json
+            ${{ runner.temp }}/source-evidence.json
           if-no-files-found: error
   behavior:
     runs-on: ubuntu-latest
