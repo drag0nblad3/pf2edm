@@ -1,3 +1,4 @@
+import {resolveFrostbiteWeakness} from './rules/imports/foundryDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
 export function canonicalDamageType(type:string):string {
@@ -14,7 +15,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions'];id?:string};
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -34,7 +35,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   if(immune){immunities.push(immune);continue;}
   if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
   if(amount<=0)continue;
-  const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}));
+  const temporaryWeakness=(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>resolveFrostbiteWeakness(target.id??'packet-target',c.value??1).entry);
   const weak=[...(target.weaknesses??[]),...temporaryWeakness].filter(w=>matches(w.type)||(w.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   const forced=!appliedExploit&&exploit&&exploit.amount>0?{type:exploit.type,value:exploit.amount}:undefined;
   const chosen=forced&&forced.value>(weak?.value??0)?forced:weak;
