@@ -1,0 +1,56 @@
+name: Automatic integration evidence
+on:
+  push:
+    branches: [integration/agent-d-verification]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reporting regression fixtures
+        run: node --test tests/integration-verification.test.mjs
+      - name: Full archive and compiler evidence report
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/foundry-content-automation.mjs --out "$RUNNER_TEMP/automation.json"
+          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/automation.json" --out integration-verification.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: integration-verification
+          path: integration-verification.json
+          if-no-files-found: error
+  behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Character to encounter and checkpoint
+        run: bun tests/integration-verification-journey.test.ts
+      - name: Context, source identity, stacking and degree boundaries
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-runtime-modifiers.test.ts
+          bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-coverage.test.ts
+      - name: Effects, duration and resource transactions
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-effects-lifecycle.test.ts
+          bun tests/rules-foundry-compiled-effects.test.ts
+          bun tests/rules-atomic-strike.test.ts
+      - name: Spell compiler and real gateway
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-foundry-spell-profiles.test.ts
+          bun tests/rules-cross-agent.integration.mjs
+          bun tests/bestiary-runtime.test.ts
+          bun tests/equipment-compendium.test.ts
