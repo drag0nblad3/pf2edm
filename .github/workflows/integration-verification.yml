@@ -61,3 +61,33 @@ jobs:
           bun tests/rules-cross-agent.integration.mjs
           bun tests/bestiary-runtime.test.ts
           bun tests/equipment-compendium.test.ts
+
+  compiler-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independent compiler reconciliation fixtures
+        run: node --test tests/integration-compiler-crosscheck.test.mjs
+      - name: Isolated Agent B compiler snapshot (no source overlay)
+        uses: actions/checkout@v4
+        with:
+          ref: 9dcb4c3e38542ab973a08ea61cd94ccf00f9fa2c
+          path: compiler-snapshot
+          persist-credentials: false
+      - name: Generate pinned compiler report
+        working-directory: compiler-snapshot
+        run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+      - name: Check independent archive reconciliation
+        run: node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" compiler-crosscheck.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: compiler-crosscheck
+          path: compiler-crosscheck.json
+          if-no-files-found: error
