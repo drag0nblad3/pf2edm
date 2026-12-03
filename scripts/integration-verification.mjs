@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {loadArchive,buildAutomationReport} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
+import {crosscheckUnifiedReport,loadIndependentArchive} from './integration-compiler-crosscheck.mjs';
 
 export const stages=['imported','compiled','runtimeBound','executable','mechanicallyVerified'];
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -35,7 +36,7 @@ function evidenceRank(row,baseline=0){
  }
  return rank;
 }
-export function buildIntegrationCoverage(archive,automation,spells,effects,{commit=null,evidence=null}={}){
+export function buildIntegrationCoverage(archive,automation,spells,effects,{commit=null,evidence=null,unifiedReport=null}={}){
  const revision=archive.manifest.revision;
  for(const report of [automation,spells,effects])if(report.revision!==revision)throw Error('Report revision mismatch');
  if(evidence&&(!commit||evidence.commit!==commit||evidence.revision!==revision||evidence.schemaVersion!==1))throw Error('Stale or invalid evidence artifact');
@@ -109,17 +110,46 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  for(const id of ruleRows.keys())if(!actualIds.has(id))addFinding('unknown-compiler-occurrence',id,'Not in archive');
  for(const id of ruleEvidence.keys())if(!actualIds.has(id))throw Error('Unknown rule evidence: '+id);
  for(const id of entryEvidence.keys())node(id);
+ // An independently checked modern report can establish the exact target of
+ // literal named references. It cannot establish acquisition, grant policy,
+ // choice selection, suppression, or any runtime stage.
+ let auditedEdges=null;
+ const identityReadiness={compiler:null,counts:{},newlyPinnedEdges:0,newlyPinnedSourceRoots:0,newlyPinnedLowSourceRoots:0};
+ if(unifiedReport){
+  if(!archive.integrityVerified||!(archive.documentFingerprints instanceof Map)||archive.documentFingerprints.size!==docs.size||unifiedReport.documents?.some(d=>d.revision!==revision||d.archiveFingerprint!==archive.documentFingerprints.get(d.id)))throw Error('Unified reference readiness requires independently verified archive stamps');
+  const audit=crosscheckUnifiedReport(archive,unifiedReport);
+  if(audit.issueCount)throw Error('Unified reference reconciliation failed: '+JSON.stringify(audit.issues.slice(0,5)));
+  auditedEdges=indexUnique(unifiedReport.dependencies,'unified reference');
+  identityReadiness.compiler=audit.compiler;
+ }
+ const newlyPinnedRoots=new Set(),newlyPinnedLowRoots=new Set();
  const references=indexUnique(automation.grants,'reference');
  for(const [id,sourceId] of expectedGrants){if(!references.has(id)||references.get(id).sourceId!==sourceId){node(sourceId).gaps.add('reference:missing-dependency');addFinding('missing-or-mismatched-reference',id,sourceId);}}
  for(const g of references.values()){
   if(expectedGrants.get(g.id)!==g.sourceId){addFinding('unknown-reference',g.id,g.sourceId);continue;}
   const n=node(g.sourceId);
-  if(g.status==='exact-source'&&docs.has(g.targetId))n.edges.add(g.targetId);
-  else{
+  let disposition=g.status==='exact-source'?'exact-id':g.status==='name-review'?'unique-name-candidate':'unresolved';
+  if(auditedEdges){
+   const edgeId=g.id.includes('/progression:')?g.id:g.id+'/ref:'+JSON.stringify(['uuid']);
+   const e=auditedEdges.get(edgeId);
+   if(!e||e.sourceId!==g.sourceId||e.kind!==(g.id.includes('/progression:')?'progression':'grant')||e.reference!==g.reference||e.status!==g.status||e.targetId!==g.targetId||!e.identity)throw Error('Legacy/unified dependency mismatch: '+g.id);
+   disposition=e.identity.disposition;
+  }
+  identityReadiness.counts[disposition]=(identityReadiness.counts[disposition]??0)+1;
+  if((disposition==='exact-id'||disposition==='upstream-compiled-name')&&docs.has(g.targetId)){
+   n.edges.add(g.targetId);
+   if(disposition==='upstream-compiled-name'){
+    identityReadiness.newlyPinnedEdges++;
+    let root=n.meta;while(root.parentId)root=node(root.parentId).meta;
+    newlyPinnedRoots.add(root.id);if(low(root))newlyPinnedLowRoots.add(root.id);
+   }
+  }else{
    n.gaps.add('reference:'+(g.reason??g.status??'unknown'));
    addFinding('unresolved-reference',g.id,g.reason??g.status);
   }
  }
+ identityReadiness.newlyPinnedSourceRoots=newlyPinnedRoots.size;
+ identityReadiness.newlyPinnedLowSourceRoots=newlyPinnedLowRoots.size;
  // Extra explicit dependencies are supplied by compiler/review adapters,
  // not guessed from descriptions. References must resolve to exact IDs.
  for(const e of entryEvidence.values())for(const target of e.dependencies??[])node(e.id).edges.add(node(target).meta.id);
@@ -208,6 +238,7 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  return {schemaVersion:1,revision,commit,scope:'Archive roots and active rule occurrences; cumulative evidence stages; no implied gameplay import or RAW parity',
   totals:{archiveRoots:archive.roots.length,archiveDocuments:docs.size,archiveRuleOccurrences:expected,structuredEffectMembersCompiled:compiledMembers.size,completeStructuredSpellDrafts:spells.spells.filter(s=>s.draftRankProfiles).length},
   scopedEvidence:{summary:[...scopeSummary.values()].map(({roots,lowRoots,...s})=>({...s,rootEntries:roots.size,lowRootEntries:lowRoots.size})).sort((a,b)=>cmp(a.scope,b.scope)),checks:scopedChecks.sort((a,b)=>cmp(a.id,b.id)||cmp(a.scope,b.scope)),observations:observations.sort((a,b)=>cmp(a.code,b.code)),blockedScopes:blockedScopes.sort((a,b)=>cmp(a.id,b.id)||cmp(a.scope,b.scope))},
+  identityReadiness,
   categories:[...categories.values()].sort((a,b)=>cmp(a.category,b.category)),
   families:[...family.values()].map(({sources,roots,lowRoots,...f})=>({...f,uniqueSources:sources.size,uniqueOwningRoots:roots.size,lowOwningRoots:lowRoots.size})).sort((a,b)=>cmp(a.family,b.family)),
   capabilityGaps:orderedGaps,findings:findings.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail)),
@@ -216,14 +247,14 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=fileURLToPath(new URL('../',import.meta.url)),opts={};
- for(let i=2;i<process.argv.length;i+=2){const k=process.argv[i],v=process.argv[i+1];if(!['--out','--evidence','--automation-report'].includes(k)||opts[k]||!v||v.startsWith('--'))throw Error('Usage: node scripts/integration-verification.mjs [--out file] [--evidence file] [--automation-report file]');opts[k]=v;}
- const archive=loadArchive(path.join(root,'data/pf2e-source'));
+ for(let i=2;i<process.argv.length;i+=2){const k=process.argv[i],v=process.argv[i+1];if(!['--out','--evidence','--automation-report','--unified-report'].includes(k)||opts[k]||!v||v.startsWith('--'))throw Error('Usage: node scripts/integration-verification.mjs [--out file] [--evidence file] [--automation-report file] [--unified-report file]');opts[k]=v;}
+ const archive=(opts['--unified-report']?loadIndependentArchive:loadArchive)(path.join(root,'data/pf2e-source'));
  const automation=opts['--automation-report']?JSON.parse(fs.readFileSync(opts['--automation-report'],'utf8')):buildAutomationReport(archive);
  const spells=buildSpellReport(archive),effects=buildEffectReport(archive,spells);
  const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  if(opts['--evidence']&&execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim())throw Error('Evidence requires a clean tracked checkout');
- const report=buildIntegrationCoverage(archive,automation,spells,effects,{commit,evidence:opts['--evidence']?JSON.parse(fs.readFileSync(opts['--evidence'],'utf8')):null});
+ const report=buildIntegrationCoverage(archive,automation,spells,effects,{commit,evidence:opts['--evidence']?JSON.parse(fs.readFileSync(opts['--evidence'],'utf8')):null,unifiedReport:opts['--unified-report']?JSON.parse(fs.readFileSync(opts['--unified-report'],'utf8')):null});
  if(opts['--out']){const dest=path.resolve(opts['--out']);if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');fs.writeFileSync(dest,JSON.stringify(report,null,2)+'\n',{flag:'wx'});}
- console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,scopedObservations:report.scopedEvidence.observations.map(({ruleIds,...o})=>o),blockedScopes:report.scopedEvidence.blockedScopes,ruleStages:report.families.map(f=>({family:f.family,...f.stages,low:f.lowStages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
+ console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,scopedObservations:report.scopedEvidence.observations.map(({ruleIds,...o})=>o),blockedScopes:report.scopedEvidence.blockedScopes,ruleStages:report.families.map(f=>({family:f.family,...f.stages,low:f.lowStages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),identityReadiness:report.identityReadiness,categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
  if(report.findings.some(f=>['missing-or-mismatched-rule','silent-ignore-or-disabled-activation','unknown-compiler-occurrence','disabled-rule-evidence','duplicate-active-handler','partial-entry-evidence','missing-or-mismatched-reference','unknown-reference','malformed-progression'].includes(f.code)))process.exitCode=1;
 }
