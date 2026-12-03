@@ -2,6 +2,7 @@ import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import type {FoundryRiderMode} from '../imports/foundryPilotMode';
 import {resolveDyingProfile} from '../imports/foundryDyingProfile';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
@@ -9,6 +10,8 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
+ /** Explicit mode for replayable damage transactions. */
+ foundryMode?:FoundryRiderMode;
  extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean};
 }
 export interface DamageTransition {
@@ -79,7 +82,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         const currentDying = getConditionValue(c, 'Dying');
         // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
         const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-        const deathAt = resolveDyingProfile(c,currentDying,getConditionValue(c,'Doomed')).deathAt;
+        const deathAt = resolveDyingProfile(c,currentDying,getConditionValue(c,'Doomed'),input.foundryMode).deathAt;
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
