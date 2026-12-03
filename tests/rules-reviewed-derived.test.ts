@@ -41,7 +41,8 @@ assert.deepEqual(projectOwnedDerived(base,scope,[{...ordered[0],stamp:{...ordere
 assert.equal(projectOwnedDerived(base,scope,[{...ordered[0],stamp:{...ordered[0].stamp,acquisition:{...ordered[0].stamp.acquisition,activation:'unknown'}}}]).issues[0].code,'unknown-derived-activation');
 assert.equal(projectOwnedDerived(base,scope,[{...ordered[0],binding:{...ordered[0].binding,sourcePath:'system.__proto__.recoveryDC'}}]).issues[0].code,'unsupported-derived-binding');
 assert.equal(projectOwnedDerived(base,scope,[{...ordered[0],binding:{...ordered[0].binding,predicate:{not:{option:'unbound'}}}}]).issues[0].code,'unknown-derived-predicate');
-assert.deepEqual(projectOwnedDerived(base,scope,[{...ordered[0],binding:{...ordered[0].binding,predicate:{option:'known-false'}}}],).values,base.values);
+const falseProjection=projectOwnedDerived(base,{...scope,knownOptions:['known-false']},[{...ordered[0],binding:{...ordered[0].binding,predicate:{option:'known-false'}}}]);
+assert.deepEqual(falseProjection.issues,[]);assert.deepEqual(falseProjection.values,base.values);
 assert.equal(projectOwnedDerived(base,scope,[...ordered,row(6,'override',0,60)]).issues[0].code,'invalid-derived-result');
 assert.deepEqual(projectOwnedDerived(base,scope,[...ordered,row(6,'override',0,60)]).trace,[]);
 const rankRow:OwnedDerivedAlteration={...row(8,'upgrade',3),binding:{...row(8,'upgrade',3).binding,sourcePath:'system.saves.will.rank',slot:'rank:will'}};
@@ -80,7 +81,7 @@ if(dir){
  assert.equal(toughness.system.rules[0].key,'FlatModifier');assert.equal(toughness.system.rules[1].path,'system.attributes.dying.recoveryDC');
  assert.equal(toughness.system.rules[1].mode,'subtract');assert.equal(toughness.system.rules[1].value,1);
  assert.equal(diehard.system.rules[0].path,'system.attributes.dying.max');assert.equal(diehard.system.rules[0].mode,'upgrade');assert.equal(diehard.system.rules[0].value,5);
- const toughRoot=rootFor(toughness,[{...identity(toughness,0),disposition:'native-owned'},
+ const toughRoot=rootFor(toughness,[{...identity(toughness,0),disposition:'native-owned',nativeScope:'outside-derived-slots'},
   {...identity(toughness,1),disposition:'replacement-reviewed',binding:{path:{literal:String(toughness.system.rules[1].path)},phase:'applyAEs',mode:'subtract',priority:20,order:1,value:1}}]);
  const dieRoot=rootFor(diehard,[{...identity(diehard,0),disposition:'disjoint',binding:{path:{literal:String(diehard.system.rules[0].path)},phase:'applyAEs',mode:'upgrade',priority:40,order:0,value:5}}]);
  function approve(sheet:CharacterSheet,r:SourceRecord):{feat:ImportedFeat;approval:ReviewedFeatAcquisition}{
@@ -112,6 +113,7 @@ if(dir){
   const stamp=collectStampedFeatSources(sheet,[approval]),choices=collectReviewedChoices(sheet,[approval],[decision]);
   assert.equal(bindReviewedDerivedRoots(sheet.id,stamp.sources,choices.choices,[{...cannyRoot,rows:cannyRoot.rows.slice(1)}]).issues[0].code,'incomplete-derived-root');
   assert.equal(bindReviewedDerivedRoots(sheet.id,stamp.sources,choices.choices,[{...cannyRoot,fingerprint:'b'.repeat(64)}]).issues[0].code,'incomplete-derived-root');
+  assert.ok(bindReviewedDerivedRoots(sheet.id,[...stamp.sources,{...stamp.sources[0],acquisition:{...stamp.sources[0].acquisition,instanceId:'duplicate'}}],choices.choices,[cannyRoot]).issues.some(i=>i.code==='duplicate-derived-document'));
   assert.equal(shadowFreshBuilderRanks(draft,{...sheet,feats:sheet.feats.filter(f=>f.id!==feat.id)},evidence).values[slot],before);
   rankCases++;
  }
@@ -127,6 +129,7 @@ if(dir){
    const result=shadowDyingProfile(actor,d,doomed,evidence);assert.deepEqual(result.projection.issues,[]);
    const max=names.includes('Diehard')?5:4;
    assert.deepEqual(result.profile,{recoveryDC:playerRecoveryDC(d,names.includes('Toughness')),dyingMax:max,deathAt:Math.max(1,max-doomed)});
+   assert.equal(result.projection.nativeOwnedOccurrenceIds.length,Number(names.includes('Toughness')));
    dyingCases++;
   }
  }
