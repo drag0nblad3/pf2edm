@@ -21,7 +21,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -203,7 +203,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
   const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
   const translation=(allTranslated||draft)&&rows.every(x=>x.stages.translation!=='blocked')?'translated-candidate':rows.some(x=>x.translations.length)||draft?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
-  const document={...meta,low:low(meta),sourceFingerprint,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
+  const document={...meta,revision,low:low(meta),sourceFingerprint,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
    occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
   documents.push(document);
   dependencies.push(...edges.map(x=>({...x,sourceId:meta.id})));
@@ -219,12 +219,17 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  if(occurrences.length!==archive.manifest.totals.ruleElements||occurrences.length!==ar.size)throw Error('Unified occurrence census mismatch');
  indexUnique(dependencies,'dependency');
  const dependencyAnalysis=analyzeDependencies(documents,occurrences,dependencies);
+ const portableBySource=new Map();
  const reviewOperationCounts={};
  for(const row of occurrences)if(row.reviewOperation){
   const count=reviewOperationCounts[row.key]??{lowered:0,blocked:0};
   count[row.reviewOperation.status==='lowered-review'?'lowered':'blocked']++;reviewOperationCounts[row.key]=count;
+  if(row.reviewOperation.status==='lowered-review'){
+   const ids=portableBySource.get(row.sourceId)??[];ids.push(row.id);portableBySource.set(row.sourceId,ids);
+  }
  }
- const summary={reviewOperationCounts,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const portableDefinitions=documents.filter(d=>portableBySource.has(d.id)).map(d=>({id:d.id,sourceFingerprint:d.sourceFingerprint,revision,operationIds:portableBySource.get(d.id),inventoryComplete:false,stage:'review-only'}));
+ const summary={reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -238,7 +243,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
  return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,
-  documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions};
+  documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions,portableDefinitions};
 }
 // Compute an incremental publication set from two independently compiled
 // snapshots. Recompute dependent owners transitively, including removed edges
@@ -274,7 +279,7 @@ export function compilerDelta(previous,current){
   if(owner&&!changed.has(owner)){changed.add(owner);queue.push(owner);}
  }
  const affected=sorted([...changed].filter(id=>now.has(id)));
- const affectedSet=new Set(affected);
+ const affectedSet=new Set(affected),portableIds=new Set(current.portableDefinitions.map(d=>d.id));
  return {schemaVersion:SCHEMA,revision:current.revision,previousRevision:previous.revision,compiler:current.compiler,
   scope:'incremental review publication; full translator validation retained',
   added:sorted(added),removed:sorted(removed),affected,
@@ -282,7 +287,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),dependencyAnalysis:current.dependencyAnalysis};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
