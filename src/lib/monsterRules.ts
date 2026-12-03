@@ -1,11 +1,52 @@
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
+export interface MonsterStrikeRider {
+ formula: string;
+ category: 'ordinary' | 'precision';
+ predicate: 'off-guard' | 'pack';
+}
+
+/** Recognize bounded passive damage clauses, not arbitrary ability prose.
+ * The first sentence is the base rider; later conditional increases require
+ * independent provenance and remain manual. */
+export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrikeRider | undefined {
+ if (ability.type !== 'passive') return;
+ const name=ability.name.trim().toLowerCase();
+ if (name !== 'sneak attack' && name !== 'pack attack') return;
+ const clause=ability.description.replace(/^Published rule \(manual unless separately automated\):\s*/i,'').split(/\.\s|\.$/)[0]
+   .replace(/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.Off-Guard\]/gi,'off-guard')
+   .replace(/@Damage\[(\d+d\d+)\[untyped\]\]/gi,'$1');
+ const match=clause.match(/\b(\d+d(?:4|6|8|10|12))\b(?:\s+extra)?\s+(precision\s+)?damage\b/i);
+ if (!match || !/\b(?:extra|additional)\b/i.test(clause)) return;
+ const predicate=name==='sneak attack'?'off-guard':'pack';
+ if (predicate==='off-guard' ? !/\boff-guard\b/i.test(clause) : !/\bwithin (?:the )?reach of at least two of\b/i.test(clause)) return;
+ if (!/^[1-9]\d?d(?:4|6|8|10|12)$/i.test(match[1])) return;
+ return {formula:match[1].toLowerCase(),category:match[2]?'precision':'ordinary',predicate};
+}
+
+/** Old encounter saves without ability records retain their previous formula
+ * behavior. If an actual named source exists, it is authoritative. */
+export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSneakFormula'|'packAttackFormula'>): MonsterStrikeRider[] {
+ const result: MonsterStrikeRider[]=[];
+ for (const [name,predicate,fallback,category] of [
+  ['sneak attack','off-guard',actor.monsterSneakFormula,'precision'],
+  ['pack attack','pack',actor.packAttackFormula,'ordinary'],
+ ] as const) {
+  const sources=(actor.abilities??[]).filter(a=>a.name.trim().toLowerCase()===name);
+  if (sources.length===1) {
+   const parsed=publishedMonsterStrikeRider(sources[0]);
+   if (parsed) result.push(parsed);
+  } else if (!sources.length && fallback) result.push({formula:fallback,category,predicate});
+ }
+ return result;
+}
+
 export function publishedMonsterFeatures(abilities:readonly EnemyAbility[]){
  const find=(name:string)=>abilities.find(a=>a.name.toLowerCase()===name)?.description??'';
- const sneak=find('sneak attack'),pack=find('pack attack');
+ const sneak=abilities.find(a=>a.name.toLowerCase()==='sneak attack'),pack=abilities.find(a=>a.name.toLowerCase()==='pack attack');
  return {
   innateSlow:/permanently slowed 1/i.test(find('slow')) && /can't use reactions/i.test(find('slow')),
-  monsterSneakFormula:/off-guard/i.test(sneak)?sneak.match(/\b\d+d\d+\b/i)?.[0]:undefined,
-  packAttackFormula:/at least two/i.test(pack)?pack.match(/\b\d+d\d+\b/i)?.[0]:undefined,
+  monsterSneakFormula:sneak?publishedMonsterStrikeRider(sneak)?.formula:undefined,
+  packAttackFormula:pack?publishedMonsterStrikeRider(pack)?.formula:undefined,
   hasFerocity:abilities.some(a=>a.name.toLowerCase()==='ferocity'&&a.actions==='reaction'),
   voidHealing:abilities.some(a=>['void healing','negative healing'].includes(a.name.toLowerCase()))
  };
