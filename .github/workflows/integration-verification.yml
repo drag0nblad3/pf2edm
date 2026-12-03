@@ -71,6 +71,7 @@ jobs:
           bun tests/integration-class-grants.test.ts
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
           bun tests/integration-import-progression.test.ts "$RUNNER_TEMP/import-statistics.json"
+          bun tests/integration-import-weapon-progression.test.ts "$RUNNER_TEMP/import-weapon-statistics.json"
           bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
           node --test tests/compare-progression-evidence.test.mjs tests/progression-probe-ledger.test.mjs
           node scripts/progression-probe-ledger.mjs class "$RUNNER_TEMP/class-statistics.json"
@@ -101,6 +102,7 @@ jobs:
           path: |
             ${{ runner.temp }}/class-statistics.json
             ${{ runner.temp }}/import-statistics.json
+            ${{ runner.temp }}/import-weapon-statistics.json
             ${{ runner.temp }}/weapon-slot-statistics.json
           if-no-files-found: error
 
