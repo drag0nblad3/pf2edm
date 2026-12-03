@@ -2,13 +2,14 @@ import type { SaveKey, SkillKey, ProficiencyRank } from '../../../types/pf2e';
 import type { Predicate, RuleIssue } from './contracts';
 import { evaluateRuntimePredicate, sourceOccurrenceId, type RuntimeContext, type SourceOccurrence } from './runtimeOwnership';
 import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
+import {applyNumericAlteration,type NumericAlterationMode} from './numericAlterations';
 import type { StampedRuntimeSource } from './reviewedRollProjection';
 
 /** Fixed native slots, never a generic actor-property writer. The first
  * bounded paths have experimental parity fixtures; native dispatch is separate. */
 export type DerivedRankSlot=`rank:${SkillKey|SaveKey|'perception'}`;
 export type DerivedSlot=DerivedRankSlot|'dying:recovery-base'|'dying:max';
-export type DerivedMode='multiply'|'add'|'subtract'|'downgrade'|'upgrade'|'override';
+export type DerivedMode=NumericAlterationMode;
 export type DerivedPhase='applyAEs';
 export type DerivedBase=Readonly<Partial<Record<DerivedSlot,number>>>;
 export interface ReviewedDerivedBinding {
@@ -127,8 +128,8 @@ export function projectOwnedDerived(snapshot:FreshDerivedSnapshot,scope:RuntimeC
  pending.sort((a,b)=>a.priority-b.priority||a.order-b.order||(a.slot<b.slot?-1:a.slot>b.slot?1:0));
  for(const p of pending){
   const old=values[p.slot],v=p.operand;
-  const next=p.mode==='multiply'?Math.trunc(old*v):p.mode==='add'?old+v:p.mode==='subtract'?old-v:
-   p.mode==='upgrade'?Math.max(old,v):p.mode==='downgrade'?Math.min(old,v):v;
+  let next:number;
+  try{next=applyNumericAlteration(old,v,p.mode);}catch{fail('invalid-derived-result',p.id,'Invalid numeric alteration');return rejected();}
   if(!validValue(p.slot,next)){fail('invalid-derived-result',p.id,'Mutation exceeds reviewed native domain');return rejected();}
   values[p.slot]=next;trace.push({occurrenceId:p.id,slot:p.slot,before:old,operand:v,after:next,priority:p.priority,order:p.order});
  }
