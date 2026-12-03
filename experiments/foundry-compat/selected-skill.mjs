@@ -4,12 +4,12 @@
 import {compileDerived} from './derived-state.mjs';
 export const selectedSkillPath='system.skills.{item|flags.system.rulesSelections.skill}.rank';
 export const standardSkills=Object.freeze(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
-export function compileSelectedSkill(rule,bindings,options,{ownerId,sourceInstanceId,choice,allowedSkills}={}){
+export function compileSelectedSkill(rule,bindings,options,{ownerId,sourceInstanceId,choice,allowedSkills,flag='skill'}={}){
  const reject=code=>({status:'unsupported',code});
- if(rule?.key!=='ActiveEffectLike'||rule.path!==selectedSkillPath)return reject('unsupported-injection');
+ if(!['skill','skillOne','skillTwo'].includes(flag)||rule?.key!=='ActiveEffectLike'||rule.path!==('system.skills.{item|flags.system.rulesSelections.'+flag+'}.rank'))return reject('unsupported-injection');
  if(rule.ignored===true)return {status:'disabled'};
  if(typeof ownerId!=='string'||!ownerId||typeof sourceInstanceId!=='string'||!sourceInstanceId||
-    choice?.ownerId!==ownerId||choice?.sourceInstanceId!==sourceInstanceId||choice?.flag!=='skill'||
+    choice?.ownerId!==ownerId||choice?.sourceInstanceId!==sourceInstanceId||choice?.flag!==flag||
     choice?.confirmed!==true||!(allowedSkills instanceof Set)||!standardSkills.includes(choice.value)||!allowedSkills.has(choice.value))
    return reject('unverified-skill-choice');
  const path='system.skills.'+choice.value+'.rank';
