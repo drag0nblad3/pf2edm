@@ -18,7 +18,6 @@ assert.equal(built.generalFeatSourceChoices?.[0].documentId,initiative);
 assert.deepEqual(collectStampedFeatSources(built,[]).sources,[]);
 const independent={documentId:initiative,revision:source.revision,fingerprint:'a'.repeat(64)};
 const checked=buildReviewedGeneralCharacter(draft,[independent]);assert.equal(checked.ok,true);
-if(!checked.ok)throw Error(checked.reason);
 assert.equal(checked.approvals.length,1);
 assert.equal(collectStampedFeatSources(checked.sheet,checked.approvals).sources.length,1);
 const restored=JSON.parse(JSON.stringify(checked.sheet));
