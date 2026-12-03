@@ -61,6 +61,10 @@ export function parseContextualNumber(raw,{reviewConditionals=false}={}){
   if(num){pos+=num[0].length;const value=Number(num[0]);if(!finite(value))fail('invalid-constant');return node({constant:value});}
   const ref=factToken.exec(rest);
   if(ref){
+   // A hyphen inside a bare source path is ambiguous with subtraction.
+   // Reject until an upstream lexical contract disambiguates it; explicit
+   // whitespace/parentheses around subtraction remain supported.
+   if(ref[0].includes('-'))fail('ambiguous-reference-hyphen');
    if(ref[0].split('.').some(s=>['__proto__','prototype','constructor'].includes(s)))fail('unsafe-reference');
    pos+=ref[0].length;refs.add(ref[0]);return node({reference:ref[0]});
   }
