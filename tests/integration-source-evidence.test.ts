@@ -6,16 +6,19 @@ import {writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck} from '../src/lib/combatEngine';
+import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
 import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant} from '../src/types/pf2e';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
+import monsterSaves from '../src/data/compendium/runtime-monster-save-rules.json';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
 assert.equal(catalog.revision,archive.manifest.revision);
 assert.equal(spells.revision,archive.manifest.revision);
+assert.equal(monsterSaves.revision,archive.manifest.revision);
 const sources=new Map(archive.rules.map(({record})=>[record.id,record]));
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Agent D source evidence'});
 const encounter={id:'source-evidence',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
@@ -84,6 +87,88 @@ for(const item of catalog.records){
 }
 assert.ok(evidence.size>0);
 console.log('Native worn modifier evidence: '+testedSources.size+' exact item sources, '+evidence.size+' rule occurrences, '+selectors+' selector contexts.');
+// Verify all reviewed embedded monster save rules against exact source data
+// and the actual rolled-save pipeline after production encounter initialization.
+type Term=string|{or:string[]};
+const tag=(v:string)=>v.replace(/^item:trait:/,'');
+const terms=(p:Term)=>typeof p==='string'?[tag(p)]:p.or.map(tag);
+const appliesTo=(predicate:Term[],traits:string[])=>predicate.every(p=>terms(p).some(t=>traits.includes(t)));
+const monsterIds=new Set<string>();
+const ownershipGaps:string[]=[];
+const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf')!;
+assert.ok(wolf);
+const foreignStat=instantiateCreature({compendiumId:wolf.id,id:'foreign-owner',spawnX:7,spawnY:7});
+const foreign=initializeCombatants([base],{...encounter,enemies:[foreignStat]},[]).find(c=>c.side==='enemy')!;
+assert.ok(foreign);
+let savesTested=0;
+for(const record of monsterSaves.records){
+ const id=record.id+'/rule:0',raw=sources.get(record.id);
+ assert.ok(!monsterIds.has(record.id),record.id);monsterIds.add(record.id);
+ assert.ok(raw&&archive.docs.has(record.parentId),record.id);
+ assert.equal(raw.parentId,record.parentId);
+ assert.equal(raw.file,record.file);
+ assert.equal(raw.name,record.name);
+ assert.deepEqual(raw.publication,record.publication);
+ assert.deepEqual(raw.system.rules,[record.rule]);
+ assert.equal(raw.system.description.value,'');
+ assert.equal(raw.system.actionType.value,'passive');
+ assert.equal(raw.system.actions.value,null);
+ const stat=instantiateCreature({compendiumId:record.parentId,id:'monster:'+record.id,spawnX:7,spawnY:7});
+ const actual=initializeCombatants([base],{...encounter,enemies:[stat]},[]).find(c=>c.side==='enemy')!;
+ assert.ok(actual,record.id);
+ const matches=actual.abilities.filter(a=>a.publishedSaveSourceId===record.id);
+ assert.equal(matches.length,1,record.id+' instantiated source');
+ const owned=matches[0],actor={...actual,conditions:[],abilities:[owned]};
+ const predicate=record.rule.predicate as Term[];
+ assert.ok(predicate.length>0);
+ const positive=predicate.map(p=>terms(p)[0]);
+ // Exercise each OR alternative individually and every single missing term.
+ const traitSets=new Map<string,string[]>();
+ const add=(xs:string[])=>{const t=[...new Set(xs)].sort();traitSets.set(JSON.stringify(t),t);};
+ add([]);add(['fixture-unrelated']);add(positive);
+ for(const [i,term] of predicate.entries()){
+  for(const t of terms(term))add(positive.map((p,j)=>j===i?t:p));
+  add(positive.filter(t=>!terms(term).includes(t)));
+ }
+ for(const save of ['fortitude','reflex','will'] as const){
+  const baseline=getEffectiveSave(actor,save);
+  assert.equal(baseline,stat.saves[save],id+' static save');
+  const dc=baseline+10;
+  for(const traits of traitSets.values()){
+   savesTested++;
+   const applies=(record.rule.selector==='saving-throw'||record.rule.selector===save)&&appliesTo(predicate,traits);
+   const expected=applies?record.rule.value:0;
+   const result=resolveRolledEffectSave(actor,save,10,dc,traits);
+   assert.equal(result.total,baseline+expected,id+' '+save+' '+traits.join(','));
+   assert.equal(result.rollTotal,10+baseline+expected,id);
+   assert.equal(result.rawDegree,expected>=10?'criticalSuccess':expected>=0?'success':expected<=-10?'criticalFailure':'failure',id);
+   assert.equal(result.trace.filter(t=>t.modifier.source===id).length,applies?1:0,id+' exact occurrence');
+  }
+  for(const rejected of [
+   {...actor,abilities:[{...owned,publishedSaveSourceId:undefined}]},
+   {...actor,abilities:[owned,owned]},
+   {...actor,abilities:[{...owned,name:'unverified'}]},
+   {...actor,abilities:[]},
+  ]){
+   const result=resolveRolledEffectSave(rejected,save,10,dc,positive);
+   assert.equal(result.total,baseline,id+' invalid ownership');
+   assert.ok(!result.trace.some(t=>t.modifier.source===id),id);
+  }
+  assert.equal(resolveRolledEffectSave(actor,save,10,dc).total,baseline,id+' unknown trait context');
+ }
+ // A persisted source ID copied to an unrelated actor is not the same as
+ // an exact fresh acquisition. Record this known boundary independently;
+ // do not silently treat the successful positive path as ownership parity.
+ const selected=record.rule.selector==='saving-throw'?'fortitude':record.rule.selector as 'fortitude'|'reflex'|'will';
+ const copied={...foreign,conditions:[],abilities:[owned]};
+ if(resolveRolledEffectSave(copied,selected,10,20,positive).trace.some(t=>t.modifier.source===id))ownershipGaps.push(id);
+ evidence.set(id,{id,compiled:['src/data/compendium/runtime-monster-save-rules.json#'+record.id],runtimeBound:['instantiateCreature -> initializeCombatants -> exact embedded ability source'],executable:['tests/integration-source-evidence.test.ts#'+id+' rolled-save selector and positive/negative trait contexts']});
+ scopedChecks.push({id:record.id,scope:'monster-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,ruleIds:[id]});
+}
+assert.ok(monsterIds.size>0);
+console.log('Native monster save evidence: '+monsterIds.size+' exact embedded rules, '+savesTested+' rolled save contexts.');
+console.log('Cross-parent copied source ID diagnostic: '+ownershipGaps.length+' affected rules (not full source ownership verification).');
+
 // Reuse the existing independently maintained spell outcome regression.
 // It tests the published catalog and real outcome resolution, not full casts.
 await import('./rules-published-spell-outcomes.test');
@@ -96,7 +181,7 @@ for(const s of spells.records){
 }
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
-const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
+const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],observations:ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
 const out=process.argv[2];
 if(out)writeFileSync(out,JSON.stringify(artifact,null,2)+'\n',{flag:'wx'});
 console.log('Source evidence emitted only after all scoped native assertions passed; no whole-entry or RAW certification.');
