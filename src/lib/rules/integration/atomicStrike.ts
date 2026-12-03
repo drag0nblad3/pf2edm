@@ -39,6 +39,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(state.some(c=>c.preparedAidForId===a.id&&canOfferReaction(c)))return ['Aid window not migrated'];
  if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(t.hasNimbleDodge||t.hasShieldBlock))))return ['Defensive reaction window not migrated'];
+ if(t.side==='pc'&&canOfferReaction(t)&&t.hasShieldBlock&&t.shield&&hasCondition(t,'Shield Raised')&&(t.resistances?.length||t.weaknesses?.length||t.immunities?.length||t.hasPrecisionImmunity||t.voidHealing||t.conditions.some(c=>['Frostbite Weakness','Reinforced'].includes(c.name))||a.exploitedVulnerability?.targetId===t.id))return ['Shield Block with damage defenses not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&c.id!==t.id&&c.hasChampionsReaction&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
  return [];
@@ -83,6 +84,11 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
      next=updateCombatantsWithEnemyIntel(next,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
    return next;
+ }
+ if(change.type==='strike.shield'){
+   const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
+   if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
+   return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
  }
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
