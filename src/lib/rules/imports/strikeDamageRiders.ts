@@ -4,6 +4,7 @@ import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
+import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
 import {devisedForTarget} from '../../playerRules';
 import raw from '../../../data/compendium/runtime-strike-rider-rules.json';
 
@@ -44,8 +45,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  bind('item:group:knife',weapon.group==='knife');
  for(const type of ['piercing','slashing'])bind('item:damage:type:'+type,norm(weapon.damageType)===type);
  bind('check:substitution:devise-a-stratagem',devisedForTarget(owner,target.id)!==undefined);
- const thrown=[...traits].some(t=>/^thrown(?: |-|$)/.test(t));
- bind('item:tag:sneak-attack',owner.sneakAttackDice>0&&(traits.has('agile')||traits.has('finesse')||weapon.isRanged&&!thrown));
+ bind('item:tag:sneak-attack',owner.sneakAttackDice>0&&sneakAttackWeaponEligible(weapon));
  if(scope.tileMap&&owned.some(r=>r.id==='feats:Mq6wjHaaqBnfScYe')){
    bind('pack-attack',countAlliesWithMeleeReach(owner,target,combatants,scope.tileMap)>=2);
  }
