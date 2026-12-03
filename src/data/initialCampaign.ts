@@ -18,6 +18,7 @@ import {
   TOWNHOUSE_UPPER_ENCOUNTER,
 } from './sessionTwo';
 import {
+  BONDED_YARD_ENCOUNTER,
   FOUNDRY_RAID_ENCOUNTER,
   INITIAL_SESSION_THREE,
   PIER_AMBUSH_ENCOUNTER,
@@ -30,6 +31,7 @@ import {
   RAIDER_CAMP_ENCOUNTER,
   STAKE_CLIMAX_ENCOUNTER,
   WATCHFORT_BREACH_ENCOUNTER,
+  WOLF_GULLY_ENCOUNTER,
 } from './sessionFour';
 
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
@@ -1327,9 +1329,9 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
   title: 'Climax: The Azlanti Resonance Sanctum',
   subtitle: '26×15 Deep Sanctum · Glowing Astrolabe Dais, 4 Crystal Pylons & Flooded Alcoves',
   severity: 'Moderate',
-  xpReward: 85,
+  xpReward: 100,
   description:
-    'Far beneath Siege Tower Seven, four luminous cyan pylons hum around a gleaming brass-and-marble astrolabe dais. Aspis Field Factor Korvyn has tethered an Overcharged Azlanti Resonance Construct directly to the central relay—stop his extraction before the ancient Starstone conduit shatters!',
+    'Far beneath Siege Tower Seven, four luminous cyan pylons hum around a gleaming brass-and-marble astrolabe dais. Aspis Field Factor Korvyn has tethered an Overcharged Azlanti Resonance Construct directly to the central relay, while a mercenary rearguard shields the approach—stop his extraction before the ancient Starstone conduit shatters!',
   gridWidth: 26,
   gridHeight: 15,
   ambientLight: 'dim',
@@ -1377,6 +1379,46 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
+    {
+      id: 's1-sanctum-rearguard',
+      name: 'Aspis Sanctum Rearguard',
+      level: -1,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 8,
+      ac: 15,
+      speedFt: 25,
+      perception: 4,
+      saves: { fortitude: 5, reflex: 4, will: 3 },
+      skills: { athletics: 5 },
+      weapons: [
+        {
+          id: 's1-sanctum-aspis-axe',
+          name: 'Battle Axe',
+          group: 'axe',
+          attackBonus: 6,
+          damageDice: 1,
+          damageDie: 8,
+          damageBonus: 1,
+          damageType: 'slashing',
+          propertyRunes: [],
+          isRanged: false,
+          reachFt: 5,
+          reload: 0,
+          loaded: true,
+          traits: ['Sweep'],
+        },
+      ],
+      abilities: [],
+      recallKnowledgeDC: 13,
+      recallKnowledgeSkills: ['society'],
+      falseRecallFact: 'Consortium enforcers are trained fighters with Reactive Strike on every approach.',
+      tactics: 'melee_flanker',
+      spawnX: 18,
+      spawnY: 10,
+      spawnElevationFt: 0,
+      tokenColor: '#A14646',
+    },
     {
       id: 'factor-korvyn',
       name: 'Factor Korvyn (Aspis Overseer)',
@@ -1605,21 +1647,21 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 14,
+  schemaVersion: 15,
   sessionNumber: 1,
   advancementXp: 500,
   downtimeDays: 4,
   alternateRoutes: [{"fromNodeId":"node-cairnlands-road-ambush-conv","defaultTargetId":"node-cairnlands-road-combat","targetNodeId":"node-cairnlands-approach","requiresFlag":"s1_causeway_bypassed","label":"Take the concealed route to Siege Tower Seven"}],
   title: 'The Absalom Confirmation',
-  subtitle: 'Full 3-Act Pathfinder Expedition · 3–5 Combats, Absalom Outfitter, Exploration & 500 advancement XP',
+  subtitle: 'Full 3-Act Pathfinder Expedition · 2–4 Combats, Absalom Outfitter, Exploration & 500 advancement XP',
   golarionRegion: 'Grand Lodge, Absalom & The Cairnlands (Isle of Kortos)',
   levelRange: { min: 2, max: 2 },
   subtierSplit: 2,
   ventureCaptain: 'Venture-Captain Ambrus Valsin',
   summary:
-    'Your four initiates arrive at the Grand Lodge of Absalom for your full Confirmation: pass Master Farabellus’s opening Swords-School trial, purchase tactical gear at the Lodge Outfitter, investigate at least 2 of 5 Absalom district leads, survive an Aspis ambush on the Cairnlands Causeway, breach Siege Tower Seven’s Antechamber, and confront Factor Korvyn inside the Deep Azlanti Resonance Sanctum (~500 XP by PF2e Remastered guidelines).',
+    'Your four initiates arrive at the Grand Lodge of Absalom for your full Confirmation: purchase tactical gear at the Lodge Outfitter, investigate at least 2 of 5 Absalom district leads, evade or defeat an Aspis ambush on the Cairnlands Causeway, breach Siege Tower Seven’s Antechamber, and confront Factor Korvyn inside the Deep Azlanti Resonance Sanctum (~500 XP by PF2e Remastered guidelines).',
   continuityNotes:
-    'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 3–4 route-dependent combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
+    'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 2–3 route-dependent combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
   foreshadowingSeeds: INITIAL_FORESHADOWING_SEEDS,
   reflectionQuestions: [
     {
@@ -2019,8 +2061,8 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       introNarration:
         'Tall arched windows of amber stained glass bathe the oak map tables of Skyreach in warm afternoon light. Sea charts of the Inner Sea, charcoal rubbings of Osiriani obelisks, and pinned red wax markers cover every available surface. Venture-Captain Ambrus Valsin—Chamberlain of the Grand Lodge—closes a heavy leather-bound Pathfinder Chronicle and folds his scarred hands as your four initiates step to attention.',
       startTurnId: 'valsin-hub',
-      returnNodeId: 'node-sparring-conv',
-      nextNodeId: 'node-sparring-conv',
+      returnNodeId: 'node-lodge-absalom-hub',
+      nextNodeId: 'node-lodge-absalom-hub',
       turns: {
         'valsin-hub': {
           id: 'valsin-hub',
@@ -2119,7 +2161,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           id: 'valsin-2-trial',
           speakerName: 'Venture-Captain Ambrus Valsin',
           speakerRole: 'Chamberlain of the Grand Lodge',
-          text: '“Here is your Confirmation docket—along with a 24 gp Society field stipend for potions, alchemical bombs, scrolls, or talismans at Quartermaster Bramble’s Outfitter. First, report straight to Master Marcos Farabellus in the Swords-School Sparring Yard for a mandatory readiness drill. Once you pass his whistle, five leads across Absalom open for the afternoon—complete at least three before dusk, then march north to Siege Tower Seven.”\n\nHe holds the writ a moment longer before letting go. “One more thing. If you find Aspis agents under that tower, what do I tell the Watch to expect from my squad?”',
+          text: '“Here is your Confirmation docket—along with a 24 gp Society field stipend for potions, alchemical bombs, scrolls, or talismans at Quartermaster Bramble’s Outfitter. Five leads across Absalom are open for the afternoon—complete at least two before dusk, then march north to Siege Tower Seven. If you want tactical advice, consult the Masters at the Lodge.”\n\nHe holds the writ a moment longer before letting go. “One more thing. If you find Aspis agents under that tower, what do I tell the Watch to expect from my squad?”',
           options: [
             {
               id: 'valsin-doctrine-alive',
@@ -2525,86 +2567,9 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       ],
     },
 
-    'node-sparring-conv': {
-      id: 'node-sparring-conv',
-      type: 'conversation',
-      title: 'The Swords-School Sparring Yard',
-      location: 'Grand Lodge Training Grounds',
-      backdropUrl: grandLodgeHero,
-      npcId: 'npc-marcos',
-      introNarration:
-        'Wooden practice blades clack and leather boots crunch through pale footing sand across the sunlit courtyard. Master of Swords Marcos Farabellus leans over the northern stone bleacher railing beside a brass-and-oak training automaton, twirling a battered whistle between two scarred fingers as he grins down at your four initiates.',
-      startTurnId: 'spar-1',
-      returnNodeId: 'node-lodge-absalom-hub',
-      nextNodeId: 'node-sparring-combat',
-      turns: {
-        'spar-1': {
-          id: 'spar-1',
-          speakerName: 'Marcos Farabellus',
-          speakerRole: 'Master of Swords',
-          isTopicHub: true,
-          hubPrompt: 'Ask Marcos about yard tactics or inspect the automaton before stepping onto the sand.',
-          text: '“Welcome to the pit, initiates! Before Valsin sends you out to the Cairnlands where the blades aren’t blunted and the walls don’t forgive sloppy footwork, let’s see how the four of you fight as a unit. Everything here is nonlethal—win cleanly and the Swords-School armory opens for your squad. Any questions before I blow the whistle?”',
-          options: [
-            {
-              id: 'spar-ask-terrain',
-              topicTag: 'Yard Tactics',
-              stayOnTurn: true,
-              label: '“What should we watch for in this courtyard’s layout?”',
-              tone: 'Tactical',
-              outcomes: {
-                success:
-                  'Marcos taps the stone railing with his whistle. “Good question! The four pale sand quadrants are ankle-deep difficult terrain—don’t get bogged down trying to chase an archer through them. The wooden weapon racks on the east and west flanks give solid low cover (+2 AC against arrows), the four ring pillars block line of sight completely, and stepping up onto the raised central ring or northern bleachers takes extra movement. Own the center and flank!”',
-              },
-            },
-            {
-              id: 'spar-inspect',
-              topicTag: 'Automaton Study',
-              stayOnTurn: true,
-              label: 'Inspect the Automaton’s Hinges Before the Whistle',
-              tone: 'Tactical',
-              skill: 'crafting',
-              dc: 14,
-              isSecret: true,
-              outcomes: {
-                criticalSuccess:
-                  'You spot exposed copper coils humming beneath its brass pauldrons—electricity spells or arcing attacks will short-circuit it fast (+3 weakness), and its padded halberd commands a full 10-foot reach!',
-                success:
-                  'You notice its long 10-foot reach and delicate copper coils—lightning should sting it hard.',
-                failure:
-                  'It looks like sturdy Grand Lodge oak and brasswork riveted tightly over coiled springs.',
-                criticalFailure:
-                  'You judge its wooden limbs slow and fragile—surely it cannot reach past 5 feet or withstand a single shove.',
-              },
-            },
-            {
-              id: 'spar-accept',
-              topicTag: 'Begin Trial',
-              concludesConversation: true,
-              label: 'Step onto the Sand — Sound the Whistle! (24×32 Bright Courtyard)',
-              tone: 'Heroic',
-              outcomes: {
-                success:
-                  'Marcos blows a piercing blast on his brass whistle! Watching initiates cheer from the bleachers as the clockwork automaton clacks to life on the raised central ring and the Swords-School archer nocks a blunted arrow high on the northern terrace.',
-              },
-            },
-          ],
-        },
-      },
-    },
 
-    'node-sparring-combat': {
-      id: 'node-sparring-combat',
-      type: 'combat',
-      title: 'Grand Lodge Sparring Yard Trial',
-      location: 'Swords-School Courtyard, Grand Lodge',
-      encounter: SPARRING_YARD_ENCOUNTER,
-      victoryFlag: 'sparring_trial_won',
-      victoryNarration:
-        'Marcos Farabellus applauds so loudly his voice echoes off Skyreach Tower as the training automaton powers down with a cheerful brass chime. “Textbook flanking, smart use of cover, and nobody left their healer hanging! Take a Potency Crystal and a healing draught from my stores—you’re going to make fine Field Agents.”',
-      allowPostCombatRecovery: true,
-      nextNodeId: 'node-lodge-absalom-hub',
-    },
+
+
 
     'node-teahouse-conv': {
       id: 'node-teahouse-conv',
@@ -4334,7 +4299,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               label: 'Tell him something true about yourself',
               tone: 'Candid',
               reply:
-                'Korvyn listens with unsettling attention, then nods as if filing it away. “Fair trade. My buyer pays in Alkenstar pyrite and signs with a split astrolabe. And they knew your names before you passed the sparring trial. Think about who could have told them.”',
+                'Korvyn listens with unsettling attention, then nods as if filing it away. “Fair trade. My buyer pays in Alkenstar pyrite and signs with a split astrolabe. And they knew your names before you accepted the Confirmation writ. Think about who could have told them.”',
               setsFlag: 'korvyn_traded_truth',
               choice: {
                 id: 's1_dt_korvyn',
@@ -4411,7 +4376,9 @@ export const STANDALONE_ENCOUNTERS: CombatEncounterData[] = [
   PIER_AMBUSH_ENCOUNTER,
   WAREHOUSE_BREACH_ENCOUNTER,
   S3_VAULT_CLIMAX_ENCOUNTER,
+  BONDED_YARD_ENCOUNTER,
   RAIDER_CAMP_ENCOUNTER,
+  WOLF_GULLY_ENCOUNTER,
   CARAVAN_AMBUSH_ENCOUNTER,
   WATCHFORT_BREACH_ENCOUNTER,
   STAKE_CLIMAX_ENCOUNTER,
