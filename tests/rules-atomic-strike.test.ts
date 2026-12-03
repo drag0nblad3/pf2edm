@@ -754,6 +754,52 @@ assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),identity));
 assert.equal(validateLiveCompiledEffects(buffed.compiledEffects!,buffed.id,new Set([buffed.id])), 'Invalid live group clock or source');
 console.log('Live compiled effects: recipient persistence, actual checks, shared stacking, caster-bound expiry, checkpoint and tamper rejection passed.');
 
+
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+const effectVariant={actions:2 as const,targetType:'singleAlly' as const,rangeFt:30,compiledEffect:liveDefinition};
+const effectSpell:SpellEntry={...directSpell,id:'test:effect',name:'Synthetic Blessing',traits:['manipulate','concentrate'],damageFormula:undefined,damageType:undefined,saveType:undefined,saveOutcomes:undefined,targetType:'singleAlly',rankProfiles:[{rank:1,mode:'fixed',variants:[effectVariant]}]};
+const effectCaster={...liveHero,spellcasters:[{...directCaster,spells:[effectSpell]}]};
+const effectAlly={...liveEnemy,id:'effect-ally',side:'pc' as const,hasReactiveStrike:false};
+const effectSnapshot=initialCombatantSnapshot([effectCaster,effectAlly]);
+const effectSelection={...spellSelection,optionKey:buildCastOptions(effectCaster)[0].key};
+const effectRequest=compiledEffectSpellRequest('effect-cast:1',effectSelection,effectAlly.id);
+const noEffectRoll={next:()=>{throw Error('No check expected');}};
+assert.equal(previewCompiledEffectSpell(effectSnapshot,effectRequest,spellGeometry).allowed,true);
+const effectResult=executeCompiledEffectSpell(effectSnapshot,effectRequest,0,spellGeometry,noEffectRoll);
+assert.equal(effectResult.status,'completed',JSON.stringify(effectResult));
+assert.equal(effectResult.snapshot.state[0].actionsRemaining,1);
+assert.equal(effectResult.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(effectResult.snapshot.state[0].compiledEffects,undefined);
+assert.equal(effectResult.snapshot.state[1].compiledEffects?.groups.length,1);
+assert.equal(resolveEffectSave(effectResult.snapshot.state[1],'fortitude').total,4);
+assert.equal(effectResult.snapshot.receipts[0].changes.filter(c=>c.type==='spell.compiled-effect').length,1);
+assert.equal(executeCompiledEffectSpell(effectResult.snapshot,effectRequest,0,spellGeometry,noEffectRoll).status,'replayed');
+assert.equal(executeCompiledEffectSpell(effectSnapshot,effectRequest,1,spellGeometry,noEffectRoll).status,'rejected');
+const disruptedEffect=executeCompiledEffectSpell(initialCombatantSnapshot([{...effectCaster,conditions:[{name:'Stupefied',value:2}]},effectAlly]),effectRequest,0,spellGeometry,{next:()=>.1});
+assert.equal(disruptedEffect.status,'disrupted');
+assert.equal(disruptedEffect.snapshot.state[0].actionsRemaining,1);
+assert.equal(disruptedEffect.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(disruptedEffect.snapshot.state[1].compiledEffects,undefined);
+for(const badState of [
+ [{...effectCaster,actionsRemaining:1},effectAlly],
+ [effectCaster,{...effectAlly,side:'enemy' as const}],
+ [effectCaster,{...effectAlly,x:7,y:7}],
+ [effectCaster,effectAlly,{...liveEnemy,hasReactiveStrike:true,reactionAvailable:true}],
+]){
+ const initial=initialCombatantSnapshot(badState);
+ const result=executeCompiledEffectSpell(initial,effectRequest,0,spellGeometry,noEffectRoll);
+ assert.equal(result.status,'rejected');
+ assert.equal(result.snapshot,initial);
+}
+const selfSpell:SpellEntry={...effectSpell,targetType:'self',rangeFt:0,rankProfiles:[{rank:1,mode:'fixed',variants:[{...effectVariant,targetType:'self',rangeFt:0}]}]};
+const selfCaster={...effectCaster,spellcasters:[{...directCaster,spells:[selfSpell]}]};
+const selfRequest=compiledEffectSpellRequest('self:1',{...effectSelection,optionKey:buildCastOptions(selfCaster)[0].key},selfCaster.id);
+const selfResult=executeCompiledEffectSpell(initialCombatantSnapshot([selfCaster]),selfRequest,0,spellGeometry,noEffectRoll);
+assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
+assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
+console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
+
+
 import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from '../src/lib/rules/integration/spellSaveOutcomes';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 const composedTable={
@@ -789,3 +835,48 @@ assert.equal(JSON.stringify(compositionInitial),compositionBefore);
 assert.throws(()=>settleSaveOutcome(compositionInitial,composedOutcome,{...settlementContext,targetId:'missing'},()=>1));
 assert.throws(()=>settleSaveOutcome([...compositionInitial,compositionInitial[0]],composedOutcome,settlementContext,()=>1));
 console.log('Shared save composition: non-spell origin, all degrees, rank gate, pure native settlement and identity rejection passed.');
+
+import {composeSaveBatch,type SaveBatchPorts} from '../src/lib/rules/integration/saveOutcomeBatch';
+import type {DegreeOfSuccess,DamagePacket} from '../src/types/pf2e';
+const thirdSaveTarget={...compositionInitial[0],id:'third-save-target',name:'Third save target'};
+const batchActors=[...compositionInitial,thirdSaveTarget];
+const batchBefore=JSON.stringify(batchActors);
+let sharedDamageRolls=0,saveChecks=0,settlementCalls=0;
+const batchPorts:SaveBatchPorts<{degree:DegreeOfSuccess},string,{state:Combatant[]}>={
+ check:(snapshot,origin,target,recipient,roll)=>{
+   assert.equal(origin.id,liveEnemy.id);
+   assert.equal(snapshot.find(a=>a.id===liveHero.id)?.currentHp,20);
+   saveChecks++;
+   assert.equal(roll(20),10);
+   return {kind:'resolved',check:{degree:recipient.coverBonus===2?'success':'failure'}};
+ },
+ rollDamage:roll=>{sharedDamageRolls++;return [{type:'fire',amount:roll(6)}];},
+ settle:(working,recipient,check,base,roll)=>{
+   settlementCalls++;
+   if(settlementCalls===2)assert.equal(working.find(a=>a.id===liveHero.id)?.currentHp,15);
+   const outcome=resolveExplicitSaveOutcome(composedTable,check.degree,base,{originId:liveEnemy.id,targetId:recipient.id});
+   // Mutation of a recipient-local copy must not change the next packet.
+   base[0].amount=99;
+   return settleSaveOutcome(working,outcome,{...settlementContext,targetId:recipient.id},roll);
+ }
+};
+const batchPlan=[{id:liveHero.id,coverBonus:0},{id:thirdSaveTarget.id,coverBonus:2}];
+const batchDice=[10,5,10];
+const batchResult=composeSaveBatch(batchActors,liveEnemy.id,batchPlan,batchPorts,()=>batchDice.shift()!);
+assert.equal(batchDice.length,0);
+assert.equal(sharedDamageRolls,1);
+assert.equal(saveChecks,2);
+assert.equal(settlementCalls,2);
+assert.equal(batchResult.state.find(a=>a.id===liveHero.id)?.currentHp,15);
+assert.equal(batchResult.state.find(a=>a.id===thirdSaveTarget.id)?.currentHp,18);
+assert.equal(batchResult.basePackets?.[0].amount,5);
+assert.equal(batchResult.entries[0].kind==='resolved'&&batchResult.entries[0].basePackets[0].amount,5);
+assert.equal(JSON.stringify(batchActors),batchBefore);
+const skippedBatch=composeSaveBatch(batchActors,liveEnemy.id,batchPlan,{...batchPorts,check:()=>({kind:'skipped',detail:'immune'})},()=>{throw Error('All immune batch must not roll');});
+assert.equal(skippedBatch.basePackets,undefined);
+assert.equal(skippedBatch.entries.every(e=>e.kind==='skipped'),true);
+assert.deepEqual(skippedBatch.state,batchActors);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],batchPlan[0]],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],{id:'missing',coverBonus:0}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[{id:liveHero.id,coverBonus:1}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+console.log('Shared save batch: one damage roll, pre-effect checks, sequential settlement, isolated packets, immune skips and preflight passed.');

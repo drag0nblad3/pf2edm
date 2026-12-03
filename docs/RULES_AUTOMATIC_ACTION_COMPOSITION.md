@@ -20,3 +20,13 @@ Agent A: pass current authoritative origin and recipient identities from RuleCon
 4. Nested activities and reaction windows through the existing activity plans and event resolver; no alternate executor.
 
 Regression fixtures extend tests/rules-atomic-strike.test.ts (existing CI entry). No live content is declared automated by this change. Local full repository test execution is not available through this connector; require branch CI and review before merge.
+
+## Batch 2 — save batch composition
+
+Merged main 51a7f4d83b7bc403890d042db723ec850cd5d0f4 with batch 1, preserving the new live compiled-effect casting and published outcome fixtures. The existing rules/atomic-multi-save-resolution branch already owns player area/multi-target board dispatch; do not implement a competing live route here.
+
+saveOutcomeBatch.ts defines composeSaveBatch: a native resolver subroutine with explicit target identities and cover, a pre-effect check port, lazy once-per-cast damage roll, and sequential private settlement. Each recipient receives its own packet copy and recorded recovery dice. Immune/visibility skips may be returned by the check port; an all-skipped or empty area rolls no damage. Checks use the paid pre-effect snapshot; the working state accumulates damage, intel and other changes. The returned entries are evidence for the existing ActionResolver's StateChange and RuleEvent receipts, not independently replayable or authorized requests. The direct-save atomic spell pilot uses the batch helper with one recipient and preserves its existing receipt IDs, immunity, visibility and debit. The multi-save branch can replace its recipient loop with the same helper after reconciliation; its geometry and board routing remain unchanged.
+
+Agent A's integration/automatic-context branch now provides bindCombatRuntimeContext with trusted root action and per-roll subject/opponent. For batch checks, pass a distinct roll scope per target (subjectId=recipient.id; opposingId=originId, omitted for self), derived from the authoritative snapshot. Do not manufacture options or collect owned modifiers twice. Agent B's unified compiler is review-only; bind only complete reviewed action data. Neither branch is assumed merged.
+
+Current batch adapter is synchronous, with native post-reaction settlement only; unresolved reactions, shared HP and nonstandard recipient eligibility must stay behind the existing route guards. No new published spell or monster ability is activated. Regression tests include different degrees from a shared roll, snapshot/working-state isolation, immutable packet copies, all-skipped no dice and invalid target/cover preflight.

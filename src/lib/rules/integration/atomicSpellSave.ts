@@ -18,6 +18,7 @@ import {rollSpellDamagePackets} from '../../spellEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {composeSaveBatch} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
 
@@ -128,10 +129,15 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        if(!flat.success)return {changes:[],events,trace:[]};
      }
      const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
-     const natural=roll(20),result=resolveSpellSave(caster,target,spell,spell.saveType,natural,dc);
-     const base=rollSpellDamagePackets(spell,f=>rollFormula(f,roll).total);
-     const recoveryDice:number[]=[];
-     const preview=settle(state,spell,caster.id,target.id,result.degree,base,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+     const save=spell.saveType;
+     const batch=composeSaveBatch(state,caster.id,[{id:target.id,coverBonus:0}],{
+       check:(_snapshot,origin,recipient,_plan,die)=>({kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)}),
+       rollDamage:die=>rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),
+       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die)
+     },roll);
+     const entry=batch.entries[0];
+     if(!entry||entry.kind!=='resolved')throw Error('Expected direct save outcome');
+     const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
      const change:StateChange={id:request.id+':outcome',type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[spell.saveType],basePackets:json(base),recoveryDice}};
      events.push(event('save','check.degree',{subjectId:target.id,degree:result.degree}));
      if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(event('damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage}));
