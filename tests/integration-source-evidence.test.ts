@@ -17,6 +17,11 @@ import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifi
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
 import monsterSaves from '../src/data/compendium/runtime-monster-save-rules.json';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {encodeEncounterCheckpoint,decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -348,6 +353,75 @@ for(const s of spells.records){
  assert.deepEqual(m.publication,s.publication);
  scopedChecks.push({id:s.id,scope:'published-spell-save-outcome-resolution',test:'tests/rules-published-spell-outcomes.test.ts',sourceFile:s.file,variants:Object.keys(s.ranks).map(Number).sort((a,b)=>a-b)});
 }
+// Published, non-area save spells: actual transaction through the existing
+// guarded native resolver, with deterministic saves/damage and real resource
+// payment. Area/focus spells stay at outcome-only scope until their route is
+// independently exercised.
+let castContexts=0;
+const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[base],[]);
+for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
+ const spell=resolveSpellEntry(record.name,record.baseRank,'arcane',record.baseRank*2-1);
+ assert.equal(spell.manualOnly,false,record.name);
+ const testedRanks:number[]=[];
+ for(let rank=record.baseRank;rank<=3;rank++){
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
+  const initialActors=initializeCombatants([{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]}],{...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]},[]);
+  const hero=initialActors.find(c=>c.side==='pc')!;
+  const wolfTarget=initialActors.find(c=>c.side==='enemy')!;
+  const target={...wolfTarget,conditions:[],reactionAvailable:false,hasReactiveStrike:false,maxHp:200,currentHp:200,hasBravery:false,feats:[],immunities:[],resistances:[],weaknesses:[]};
+  const selection={actorId:hero.id,optionKey:buildCastOptions(hero).find(o=>o.spell.name===record.name)!.key,rank,actionCost:2 as const};
+  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id};
+  const data=record.ranks[String(rank) as keyof typeof record.ranks];
+  assert.ok(data,record.name+' rank '+rank);
+  const expectedDamage=('damageComponents' in data?data.damageComponents??[]:[]).reduce((n,c)=>{
+   const dice=/^(\d+)d(\d+)$/.exec(c.formula);
+   assert.ok(dice,c.formula);
+   return n+Number(dice[1]); // deterministic minimum 1 per damage die
+  },0);
+  for(const [i,degree] of degreeOrder.entries()){
+   castContexts++;
+   const defender={...target,saves:{...target.saves,[record.saveType]:17-10+[-10,-1,0,10][i]}};
+   const initial=initialCombatantSnapshot([hero,defender]);
+   const request=directSaveSpellRequest('published:'+record.id+':'+rank+':'+degree,selection,defender.id);
+   assert.ok(previewDirectSaveSpell(initial,request,geometry).allowed,record.name+' rank '+rank);
+   let rolls=0;
+   const result=executeDirectSaveSpell(initial,request,0,geometry,{next:()=>rolls++===0?.46:0});
+   assert.equal(result.status,'completed',record.name+' '+JSON.stringify(result));
+   const [caster,recipient]=result.snapshot.state;
+   assert.equal(caster.actionsRemaining,1,record.name);
+   assert.equal(caster.spellcasters?.[0].slotsUsed[rank],1,record.name);
+   assert.equal(caster.attacksThisTurn,0);
+   assert.equal(initial.state[0].actionsRemaining,3);
+   assert.equal(initial.state[1].currentHp,200);
+   const outcome=data.saveOutcomes[degree];
+   assert.equal(recipient.currentHp,200-Math.floor(expectedDamage*outcome.damageMultiplier),record.name+' '+degree);
+   for(const condition of outcome.conditions){
+    const actual=recipient.conditions.find(c=>c.name===condition.name);
+    assert.ok(actual,record.name+' '+condition.name);
+    assert.equal(actual.value,'value' in condition?condition.value:undefined);
+    if('durationRounds' in condition)assert.equal(actual.durationRounds,condition.durationRounds);
+    if('expiresOn' in condition)assert.equal(actual.expiresOnId,condition.expiresOn==='caster'?hero.id:recipient.id);
+    if('expiresAt' in condition)assert.equal(actual.expiresAt,condition.expiresAt);
+   }
+   assert.equal(recipient.conditions.length,outcome.conditions.length,record.name+' '+degree);
+   const receipt=result.snapshot.receipts[0];
+   assert.equal(receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+   assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
+   assert.equal(receipt.changes.filter(c=>c.type==='spell.save-outcome').length,1);
+   const checkpoint:EncounterCheckpoint={version:1,identity:castStorageIdentity,snapshot:result.snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+   const restored=decodeEncounterCheckpoint(encodeEncounterCheckpoint(checkpoint),castStorageIdentity);
+   assert.deepEqual(restored.snapshot,JSON.parse(JSON.stringify(result.snapshot)));
+   const replay=executeDirectSaveSpell(restored.snapshot,request,0,geometry,{next:()=>{throw Error('Replayed cast must not roll');}});
+   assert.equal(replay.status,'replayed');assert.deepEqual(replay.snapshot,restored.snapshot);
+   const exhausted=executeDirectSaveSpell(restored.snapshot,{...request,id:request.id+':again'},1,geometry,{next:()=>{throw Error('Unavailable cast must not roll');}});
+   assert.equal(exhausted.status,'rejected');assert.equal(exhausted.snapshot,restored.snapshot);
+  }
+  testedRanks.push(rank);
+ }
+ scopedChecks.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,variants:testedRanks});
+}
+console.log('Published direct-save spell transaction evidence: '+castContexts+' rank/degree cases, atomic slot and action debit, checkpoint replay and unavailable-cast rejection.');
+
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
 const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
