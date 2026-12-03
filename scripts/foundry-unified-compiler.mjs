@@ -218,9 +218,17 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const summary={documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
+ const byFamily=new Map();
+ for(const g of gaps.values()){
+  const entry=byFamily.get(g.key)??{key:g.key,roots:new Set(),lowRoots:new Set()};
+  for(const id of g.roots)entry.roots.add(id);
+  for(const id of g.lowRoots)entry.lowRoots.add(id);
+  byFamily.set(g.key,entry);
+ }
+ const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -231,6 +239,12 @@ export function compilerDelta(previous,current){
  const old=indexUnique(previous.documents,'previous document'),now=indexUnique(current.documents,'current document');
  const oldDefs=indexUnique(previous.definitions,'previous definition'),newDefs=indexUnique(current.definitions,'current definition');
  const changed=new Set(),removed=[],added=[];
+ const grouped=(items)=>{
+  const by=new Map();
+  for(const item of items){const xs=by.get(item.sourceId)??[];xs.push(item);by.set(item.sourceId,xs);}
+  return new Map([...by].map(([id,xs])=>[id,digest(xs.slice().sort((a,b)=>cmp(a.id,b.id)))]));
+ };
+ const oldRows=grouped(previous.occurrences),newRows=grouped(current.occurrences),oldEdges=grouped(previous.dependencies),newEdges=grouped(current.dependencies);
  const reverse=new Map();
  const edge=(target,owner)=>{
   if(!target)return;
@@ -243,7 +257,7 @@ export function compilerDelta(previous,current){
  for(const [id,d] of now){
   const prior=old.get(id);
   if(!prior)added.push(id);
-  if(!prior||previous.compiler!==current.compiler||digest(prior)!==digest(d)||digest(oldDefs.get(id)??null)!==digest(newDefs.get(id)??null))changed.add(id);
+  if(!prior||previous.compiler!==current.compiler||digest(prior)!==digest(d)||digest(oldDefs.get(id)??null)!==digest(newDefs.get(id)??null)||oldRows.get(id)!==newRows.get(id)||oldEdges.get(id)!==newEdges.get(id))changed.add(id);
  }
  for(const id of old.keys())if(!now.has(id)){removed.push(id);changed.add(id);}
  const queue=[...changed];
@@ -279,5 +293,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  };
  if(opts['--out'])write(opts['--out'],report);
  if(opts['--delta-out'])write(opts['--delta-out'],compilerDelta(previous,report));
- console.log(JSON.stringify({revision:report.revision,summary:report.summary,priorities:report.priorities.slice(0,25)},null,2));
+ console.log(JSON.stringify({revision:report.revision,summary:report.summary,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
 }
