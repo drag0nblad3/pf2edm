@@ -1,0 +1,239 @@
+// Unified offline compiler: reuse existing native-facing translators; never activate gameplay.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {loadArchive,buildAutomationReport,resolveReference} from './foundry-content-automation.mjs';
+import {buildSpellReport} from './foundry-spell-compiler.mjs';
+import {buildEffectReport} from './foundry-effect-compiler.mjs';
+import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const literal=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
+const families=new Set(['FlatModifier','RollOption','ActiveEffectLike','ItemAlteration','DamageDice','GrantItem','Aura','ChoiceSet']);
+const sorted=xs=>[...new Set(xs)].sort(cmp);
+const canonical=x=>Array.isArray(x)?x.map(canonical):object(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
+const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
+export const SCHEMA=1;
+// Include implementation files in cache identity so a translator update cannot
+// accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
+const compilerIdentity=()=>digest([
+ 'foundry-unified-compiler.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
+ '../src/lib/rules/imports/foundryTranslation.mjs'
+].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
+
+function predicateShape(raw){
+ if(!Array.isArray(raw))return {status:'blocked',code:'malformed-predicate'};
+ const opts=new Map();
+ // Identity mappings here are syntax placeholders, NOT authoritative context.
+ const walk=(p,depth=0)=>{
+  if(depth>16)return;
+  if(typeof p==='string'){if(literal(p))opts.set(p,p);return;}
+  if(!object(p))return;
+  for(const [k,v] of Object.entries(p)){
+   if(k==='eq'&&Array.isArray(v)&&literal(v[0])&&typeof v[1]==='number'&&Number.isFinite(v[1])){
+    const o=v[0]+':'+v[1];opts.set(o,o);
+   }else if(['and','or','nand','nor','xor','iff'].includes(k)&&Array.isArray(v))v.forEach(x=>walk(x,depth+1));
+   else if(['if','then','not'].includes(k))walk(v,depth+1);
+  }
+ };
+ raw.forEach(p=>walk(p));
+ const r=translatePredicate(raw,opts);
+ return r.status==='candidate'?{status:'syntax-only',ast:r.predicate,requiredOptions:sorted(opts.keys())}:{status:'blocked',code:r.code,message:r.message};
+}
+function syntax(raw){
+ if(!object(raw)||!literal(raw.key))return {status:'blocked',code:'malformed-rule'};
+ if(raw.ignored===true)return {status:'disabled'};
+ if(raw.ignored!==undefined&&raw.ignored!==false)return {status:'blocked',code:'invalid-ignored-flag'};
+ const issues=[],shape={status:'syntax-only',family:raw.key,fields:Object.keys(raw).sort(cmp)};
+ if(Object.hasOwn(raw,'selector')){
+  const ss=Array.isArray(raw.selector)?raw.selector:[raw.selector];
+  if(!ss.length||ss.length>32||!ss.every(literal)||new Set(ss).size!==ss.length)issues.push('selector-shape');
+  else shape.selectors=ss;
+ }
+ if(Object.hasOwn(raw,'predicate')){
+  shape.predicate=predicateShape(raw.predicate);
+  if(shape.predicate.status==='blocked')issues.push(shape.predicate.code);
+ }
+ if(raw.key==='FlatModifier'||raw.key==='DamageDice'){
+  if(!shape.selectors)issues.push('missing-literal-selector');
+ }
+ if(raw.key==='RollOption'){
+  if(literal(raw.option))shape.option=raw.option;else issues.push('dynamic-or-missing-roll-option');
+  // Domain, toggles, suboptions and priority are retained in raw, not inferred.
+ }
+ if(raw.key==='ActiveEffectLike'||raw.key==='ItemAlteration'){
+  if(literal(raw.mode))shape.mode=raw.mode;else issues.push('missing-or-dynamic-mode');
+  if(raw.key==='ActiveEffectLike'){
+   if(literal(raw.path))shape.path=raw.path;else issues.push('missing-or-dynamic-path');
+  }else if(literal(raw.property))shape.property=raw.property;else issues.push('missing-or-dynamic-property');
+ }
+ if(raw.key==='GrantItem'&&!literal(raw.uuid))issues.push('dynamic-or-missing-grant');
+ if(raw.key==='Aura'&&!Array.isArray(raw.effects))issues.push('nonliteral-aura-effects');
+ if(raw.key==='ChoiceSet'){
+  shape.choiceKind=Array.isArray(raw.choices)?'explicit':object(raw.choices)?'query':typeof raw.choices==='string'?'reference':'unknown';
+  if(shape.choiceKind==='unknown')issues.push('missing-choice-provider');
+ }
+ if(!families.has(raw.key))issues.push('family-not-in-priority-slice');
+ return {...shape,issues:sorted(issues)};
+}
+
+function references(raw,archive,id){
+ const refs=[];
+ const add=(value,at,kind)=>{
+  refs.push({id:id+'/ref:'+JSON.stringify(at),kind,path:at,reference:typeof value==='string'?value:null,...resolveReference(value,archive)});
+ };
+ const walk=(v,at)=>{
+  if(Array.isArray(v)){v.forEach((x,i)=>walk(x,[...at,i]));return;}
+  if(!object(v))return;
+  for(const k of Object.keys(v).sort(cmp)){
+   const x=v[k],p=[...at,k];
+   if(['uuid','itemUuid','effectUuid'].includes(k)){
+    add(x,p,raw.key==='GrantItem'&&at.length===0&&k==='uuid'?'grant':raw.key==='Aura'?'aura':'reference');
+   }else if(raw.key==='ChoiceSet'&&k==='value'&&typeof x==='string'&&x.startsWith('Compendium.'))add(x,p,'choice');
+   else walk(x,p);
+  }
+ };
+ walk(raw,[]);
+ if(raw.key==='GrantItem'&&!Object.hasOwn(raw,'uuid'))add(undefined,['uuid'],'grant');
+ if(raw.key==='ChoiceSet'&&Array.isArray(raw.choices))raw.choices.forEach((x,i)=>{
+  if(typeof x==='string'&&x.startsWith('Compendium.'))add(x,['choices',i],'choice');
+ });
+ return refs.sort((a,b)=>cmp(a.id,b.id));
+}
+const low=(m)=>m.priorityLevel===null?['class','ancestry','heritage','background'].includes(m.type):
+ Number.isSafeInteger(m.priorityLevel)&&m.priorityLevel<=(m.parentId||['npc','hazard'].includes(m.type)?7:m.type==='spell'?3:5);
+const stage=(translation)=>({translation,runtimeBound:false,executable:false,verified:false});
+const indexUnique=(rows,label)=>{
+ const m=new Map();
+ for(const r of rows){if(m.has(r.id))throw Error('Duplicate '+label+': '+r.id);m.set(r.id,r);}
+ return m;
+};
+
+// Cache only pure, local syntax artifacts, keyed by exact input and compiler
+// bytes. Reference resolution, specialized translators, and coverage are
+// always recalculated against the complete current archive.
+export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects}={}){
+ const compiler=compilerIdentity(),revision=archive.manifest.revision;
+ const a=automation??buildAutomationReport(archive,catalogs);
+ const s=spells??buildSpellReport(archive);
+ const e=effects??buildEffectReport(archive,s);
+ for(const report of [a,s,e])if(report.revision!==revision)throw Error('Translator revision mismatch');
+ const ar=indexUnique(a.rows,'automation occurrence'),proposals=indexUnique(a.proposals,'proposal');
+ const effectDocs=indexUnique(e.effects,'effect'),spellDocs=indexUnique(s.spells,'spell');
+ const er=indexUnique(e.effects.flatMap(x=>x.rows),'effect occurrence');
+ const rawDocs=indexUnique(archive.rules.map(x=>({id:x.record.id,record:x.record})), 'source');
+ // Previous reports are hints, not trusted input. Cache only when the exact
+ // syntax result hash matches the original content-addressed cache entry.
+ // Recompute cheap predicate shape on cache misses; callers should only pass
+ // locally generated reports (not external approvals or runtime definitions).
+ const cache=previous?.schemaVersion===SCHEMA&&previous.compiler===compiler?
+  indexUnique(previous.occurrences??[],'previous occurrence'):new Map();
+ const occurrences=[],dependencies=[],documents=[],definitions=[],gaps=new Map();
+ const addGap=(reason,key,meta,occurrence)=>{
+  const k=key+':'+reason,entry=gaps.get(k)??{key,reason,occurrences:0,sources:new Set(),roots:new Set(),lowRoots:new Set()};
+  entry.occurrences+=Number(occurrence);entry.sources.add(meta.id);
+  let root=meta;
+  while(root.parentId){root=archive.docs.get(root.parentId);if(!root)throw Error('Missing source parent');}
+  entry.roots.add(root.id);if(low(meta))entry.lowRoots.add(root.id);gaps.set(k,entry);
+ };
+ for(const meta of [...archive.docs.values()].sort((x,y)=>cmp(x.id,y.id))){
+  const r=rawDocs.get(meta.id)?.record,rows=[],edges=[],blockers=new Set();
+  for(const [index,raw] of (r?.system.rules??[]).entries()){
+   const id=meta.id+'/rule:'+index,key=typeof raw?.key==='string'?raw.key:'<malformed>';
+   const general=ar.get(id),effect=er.get(id),proposal=proposals.get(id);
+   if(!general)throw Error('Missing occurrence in automation report '+id);
+   const rawFingerprint=digest(raw),old=cache.get(id);
+   // Cache is deliberately advisory; syntax remains independently validated.
+   // This avoids a forged previous report manufacturing a candidate.
+   const checked=syntax(raw);
+   const shape=old?.rawFingerprint===rawFingerprint&&digest(old.syntax??null)===digest(checked)?old.syntax:checked;
+   const refs=shape.status==='disabled'?[]:references(raw,archive,id);
+   edges.push(...refs);
+   const translated=[];
+   if(general.status==='candidate')translated.push({adapter:'content-automation',binding:general.binding,bindings:general.bindings??[general.binding],selectors:general.selectors??[],fingerprint:proposal?.fingerprint??null});
+   if(effect?.status==='candidate')translated.push({adapter:'effect-compiler',member:effect.member});
+   const disabled=shape.status==='disabled';
+   const reasons=new Set();
+   if(!disabled){
+    if(!translated.length)reasons.add(general.reason??'no-native-translation');
+    if(effect?.status==='blocked'&&!translated.length)reasons.add(effect.reason??'effect-translation-blocked');
+    if(!translated.length){
+     if(shape.code)reasons.add(shape.code);
+     for(const issue of shape.issues??[])reasons.add(issue);
+    }
+    for(const ref of refs)if(ref.status!=='exact-source')reasons.add('dependency-'+(ref.reason??ref.status));
+    // A candidate does not imply scope, ownership, action binding, or provenance.
+    if(translated.length)reasons.add('runtime-contract-not-certified');
+   }
+   const row={id,sourceId:meta.id,index,key,raw,rawFingerprint,syntax:shape,
+    stages:stage(disabled?'disabled':translated.length?'translated-candidate':'blocked'),
+    translations:translated,dependencyIds:refs.map(x=>x.id),blockers:sorted(reasons),
+    catalogOccurrencePresent:general.catalogOccurrencePresent===true,catalogSourcePresent:general.catalogSourcePresent===true};
+   rows.push(row);occurrences.push(row);
+   for(const reason of row.blockers){blockers.add(reason);addGap(reason,key,meta,true);}
+  }
+  // Class/ancestry/heritage/background progression edges from the existing
+  // reference resolver, including review-only names and missing targets.
+  for(const [progression,item] of Object.entries(r?.system.items??{}).sort(([a],[b])=>cmp(a,b))){
+   if(!['class','ancestry','heritage','background'].includes(meta.type)||meta.parentId)continue;
+   const id=meta.id+'/progression:'+progression;
+   edges.push({id,kind:'progression',path:['system','items',progression],reference:typeof item?.uuid==='string'?item.uuid:null,level:item?.level??null,...resolveReference(item?.uuid,archive)});
+  }
+  const sp=spellDocs.get(meta.id),ef=effectDocs.get(meta.id);
+  for(const link of sp?.effectLinks??[]){
+   const id=meta.id+'/spell-link:'+digest(link);
+   if(!edges.some(x=>x.id===id))edges.push({id,kind:'spell-effect-link',reference:link.reference,targetId:link.effectId,status:link.match,link});
+  }
+  for(const edge of edges)if(edge.status!=='exact-source'){
+   const reason='dependency-'+(edge.reason??edge.status);blockers.add(reason);addGap(reason,'dependency',meta,false);
+  }
+  if(edges.some(x=>['grant','progression','choice','aura','spell-effect-link'].includes(x.kind))){
+   blockers.add('dependency-lifecycle-not-certified');addGap('dependency-lifecycle-not-certified','dependency',meta,false);
+  }
+  for(const reason of ef?.blockers??[]){blockers.add(reason);addGap(reason,'effect',meta,false);}
+  for(const reason of sorted((sp?.rows??[]).flatMap(x=>x.blockers??[]))){blockers.add(reason);addGap(reason,'spell',meta,false);}
+  const sourceFingerprint=digest([meta,r??null,sp?.sourceFingerprint??null,ef?.sourceFingerprint??null]);
+  const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
+  const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
+  const translation=allTranslated||draft?'translated-candidate':rows.some(x=>x.translations.length)?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
+  const document={...meta,low:low(meta),sourceFingerprint,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
+   occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
+  documents.push(document);
+  dependencies.push(...edges.map(x=>({...x,sourceId:meta.id})));
+  // Automatic registration into a review-only definition index, never the
+  // native runtime catalog. Partial definitions are kept separate by stage.
+  if(rows.some(x=>x.translations.length)||draft){
+   definitions.push({id:meta.id,sourceFingerprint,stages:document.stages,blockers:document.blockers,
+    rules:rows.filter(x=>x.translations.length).map(x=>({id:x.id,translations:x.translations})),
+    ...(sp?.draftRankProfiles?{spell:{rankProfiles:sp.draftRankProfiles,effectLinks:sp.effectLinks}}:{}),
+    ...(ef?.draft?{effect:ef.draft}:{}),...(ef?.rankDrafts?{rankedEffect:{rankDrafts:ef.rankDrafts,rankBindingRequired:ef.rankBindingRequired}}:{})});
+  }
+ }
+ if(occurrences.length!==archive.manifest.totals.ruleElements||occurrences.length!==ar.size)throw Error('Unified occurrence census mismatch');
+ indexUnique(dependencies,'dependency');
+ const summary={documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+  occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
+ for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
+ const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
+  .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,
+  documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),opts={},args=process.argv.slice(2);
+ for(let i=0;i<args.length;i++){
+  const key=args[i];if(!['--out','--previous'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json]');
+  opts[key]=args[++i];
+ }
+ const previous=opts['--previous']?JSON.parse(fs.readFileSync(opts['--previous'],'utf8')):null;
+ const report=compileArchive(loadArchive(path.join(root,'data/pf2e-source')),{previous});
+ if(opts['--out']){
+  const target=path.resolve(opts['--out']),parent=fs.realpathSync(path.dirname(target));
+  if(['src','data'].some(d=>parent===path.join(root,d)||parent.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
+  fs.writeFileSync(target,JSON.stringify(report,null,2)+'\n',{flag:'wx'});
+ }
+ console.log(JSON.stringify({revision:report.revision,summary:report.summary,priorities:report.priorities.slice(0,25)},null,2));
+}
