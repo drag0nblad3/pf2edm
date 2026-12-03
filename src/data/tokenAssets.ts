@@ -54,6 +54,9 @@ import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_179626646231
 import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.jpg';
 import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.jpg';
 import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.jpg';
+import tokenKoboldScoutFullbody from '../assets/images/token_kobold_scout_1796308503657.jpg';
+import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_1796308506503.jpg';
+import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_1796308505434.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
@@ -70,6 +73,10 @@ import npcCalisroBenarry from '../assets/images/npc_calisro_benarry_179620980618
 import npcStellaFane from '../assets/images/npc_stella_fane_1796261763643.jpg';
 import npcNordenBalentiir from '../assets/images/npc_norden_balentiir_1796261764646.jpg';
 import npcDecemvirateEnvoy from '../assets/images/npc_decemvirate_envoy_1796262645294.jpg';
+import npcWatchClerkSela from '../assets/images/npc_watch_clerk_sela_1796322955199.jpg';
+import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.jpg';
+import npcReliefNera from '../assets/images/npc_relief_nera_1796322958814.jpg';
+import npcWardenTorren from '../assets/images/npc_warden_torren_1796322957318.jpg';
 
 import precipiceTownhouseMap from '../assets/images/precipice_townhouse_battlemap_1796209796770.jpg';
 import precipiceAlleyMap from '../assets/images/precipice_alley_battlemap_1796210396048.jpg';
@@ -89,6 +96,11 @@ import clockworkLibraryMap from '../assets/images/clockwork_library_battlemap_17
 import azlantChoirMap from '../assets/images/azlant_choir_battlemap_1796210128535.jpg';
 import mazeOpenRoadMap from '../assets/images/maze_open_road_battlemap_1796262651034.jpg';
 import starstoneNexusMap from '../assets/images/starstone_nexus_battlemap_1796261768116.jpg';
+import tavernCommonroomMap from '../assets/images/tavern_commonroom_battlemap_1796308500786.jpg';
+import forestCampMap from '../assets/images/forest_camp_battlemap_1796308502092.jpg';
+import goblinCaveMap from '../assets/images/goblin_cave_battlemap_1796308502838.jpg';
+import puddlesBondedYardMap from '../assets/images/puddles_bonded_yard_battlemap_1796322952559.jpg';
+import cairnlandsWolfGullyMap from '../assets/images/cairnlands_wolf_gully_battlemap_1796322953028.jpg';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -148,6 +160,9 @@ export const FULLBODY_TOKEN_ASSETS = {
   giantSpider: tokenGiantSpiderFullbody,
   arcaneElemental: tokenArcaneElementalFullbody,
   feyStalker: tokenFeyStalkerFullbody,
+  koboldScout: tokenKoboldScoutFullbody,
+  direWolf: tokenDireWolfFullbody,
+  zombieShambler: tokenZombieShamblerFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -166,6 +181,10 @@ export const NPC_GENERATED_PORTRAITS = {
   stellaFane: npcStellaFane,
   nordenBalentiir: npcNordenBalentiir,
   decemvirateEnvoy: npcDecemvirateEnvoy,
+  watchClerkSela: npcWatchClerkSela,
+  freightClerkMarek: npcFreightClerkMarek,
+  reliefNera: npcReliefNera,
+  wardenTorren: npcWardenTorren,
 };
 
 export const FUTURE_SESSION_BATTLEMAPS = {
@@ -187,6 +206,11 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   azlantChoirMap,
   mazeOpenRoadMap,
   starstoneNexusMap,
+  tavernCommonroomMap,
+  forestCampMap,
+  goblinCaveMap,
+  puddlesBondedYardMap,
+  cairnlandsWolfGullyMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -236,7 +260,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('clockwork_quarter') || h.includes('clockwork') || h.includes('workshop') || h.includes('foundry') || h.includes('gearshop')) {
     return clockworkQuarterMap;
   }
+  if (h.includes('bonded_yard') || h.includes('bonded yard') || h.includes('lockup')) return puddlesBondedYardMap;
   if (h.includes('transfer') || h.includes('ledger') || h.includes('warehouse')) return puddlesTransferMap;
+  if (h.includes('wolf_gully') || h.includes('wolf gully') || h.includes('shale gully')) return cairnlandsWolfGullyMap;
   if (h.includes('watchroad') || h.includes('watch-road') || h.includes('wolves') || h.includes('survey')) return cairnlandsWatchroadMap;
   if (h.includes('escadar') || h.includes('semaphore') || h.includes('fortress') || h.includes('harbor_fort') || h.includes('otari') || h.includes('reef')) {
     return escadarFortressMap;
@@ -262,6 +288,42 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
     return starstoneNexusMap;
   }
   if (h.includes('azlant') || h.includes('choir') || h.includes('citadel') || h.includes('abyssal') || h.includes('glass')) return azlantChoirMap;
+  if (
+    h.includes('tavern_commonroom') ||
+    h.includes('tavern') ||
+    h.includes('taproom') ||
+    h.includes('commonroom') ||
+    h.includes('alehouse') ||
+    /\binn\b/.test(h) ||
+    /\bpub\b/.test(h)
+  ) {
+    return tavernCommonroomMap;
+  }
+  if (
+    h.includes('forest_camp') ||
+    h.includes('forest') ||
+    h.includes('woodland') ||
+    h.includes('woods') ||
+    h.includes('clearing') ||
+    h.includes('glade') ||
+    h.includes('grove') ||
+    h.includes('campsite') ||
+    /\bcamp\b/.test(h)
+  ) {
+    return forestCampMap;
+  }
+  if (
+    h.includes('goblin_cave') ||
+    h.includes('grotto') ||
+    h.includes('cavern') ||
+    /\bcave(s)?\b/.test(h) ||
+    h.includes('kobold') ||
+    h.includes('goblin_lair') ||
+    h.includes('lair') ||
+    /\bmine(s)?\b/.test(h)
+  ) {
+    return goblinCaveMap;
+  }
   if (typeof sessionNumber === 'number' && CHAPTER_BATTLEMAP_PREVIEWS[sessionNumber]) {
     return CHAPTER_BATTLEMAP_PREVIEWS[sessionNumber].url;
   }
@@ -332,6 +394,10 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('stella') || hay.includes('fane')) return npcStellaFane;
   if (hay.includes('norden') || hay.includes('balentiir')) return npcNordenBalentiir;
   if (hay.includes('decemvirate') || hay.includes('three deans')) return npcDecemvirateEnvoy;
+  if (hay.includes('sela marr') || hay.includes('watch-clerk') || hay.includes('watch clerk')) return npcWatchClerkSela;
+  if (hay.includes('marek pell') || hay.includes('freed-clerk') || hay.includes('freight clerk')) return npcFreightClerkMarek;
+  if (hay.includes('nera voss') || hay.includes('relief-coordinator') || hay.includes('relief coordinator')) return npcReliefNera;
+  if (hay.includes('warden torren') || hay.includes('road-warden') || hay.includes('road warden')) return npcWardenTorren;
 
   // Distinct Encounter Enemies (most specific first)
   if (
@@ -556,11 +622,19 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenFeyStalkerFullbody;
   }
   if (
-    hay.includes('goblin') ||
     hay.includes('kobold') ||
+    hay.includes('xulgath') ||
+    hay.includes('troglodyte') ||
+    hay.includes('lizardfolk') ||
+    hay.includes('iruxi') ||
+    hay.includes('scalekin')
+  ) {
+    return tokenKoboldScoutFullbody;
+  }
+  if (
+    hay.includes('goblin') ||
     hay.includes('gremlin') ||
     hay.includes('mitflit') ||
-    hay.includes('xulgath') ||
     hay.includes('boggard')
   ) {
     return tokenGoblinRaiderFullbody;
@@ -598,14 +672,24 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenGiantRatFullbody;
   }
   if (
+    hay.includes('zombie') ||
+    hay.includes('ghoul') ||
+    hay.includes('ghast') ||
+    hay.includes('wight') ||
+    hay.includes('draugr') ||
+    hay.includes('revenant') ||
+    hay.includes('corpse') ||
+    hay.includes('plaguebearer')
+  ) {
+    return tokenZombieShamblerFullbody;
+  }
+  if (
     hay.includes('specter') ||
     hay.includes('wraith') ||
     hay.includes('ghost') ||
     hay.includes('haunt') ||
     hay.includes('shadow') ||
     hay.includes('undead') ||
-    hay.includes('zombie') ||
-    hay.includes('ghoul') ||
     hay.includes('lich') ||
     hay.includes('vampire') ||
     hay.includes('phantom') ||
@@ -642,7 +726,22 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('clockwork') || hay.includes('automaton') || hay.includes('construct')) {
     return tokenClockworkWardenFullbody;
   }
-  if (hay.includes('mastiff') || hay.includes('hound') || hay.includes('dog') || hay.includes('wolf')) {
+  if (
+    hay.includes('wolf') ||
+    hay.includes('wolves') ||
+    hay.includes('warg') ||
+    hay.includes('worg') ||
+    hay.includes('hyena') ||
+    hay.includes('jackal') ||
+    hay.includes('boar') ||
+    /\bbear(s)?\b/.test(hay) ||
+    hay.includes('panther') ||
+    hay.includes('cougar') ||
+    hay.includes('tiger')
+  ) {
+    return tokenDireWolfFullbody;
+  }
+  if (hay.includes('mastiff') || hay.includes('hound') || hay.includes('dog')) {
     return tokenGuardMastiffFullbody;
   }
   if (hay.includes('arcanist') || hay.includes('mage') || hay.includes('wizard') || hay.includes('cultist')) {
