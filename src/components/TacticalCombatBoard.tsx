@@ -688,12 +688,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const geometry=boardStrikeGeometry();
     const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
     if(plan.route==='legacy')return false;
-    if(plan.route==='rejected'||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
+    if(pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
+    if(plan.route==='rejected'){
+      if(actor.side==='enemy')handleEndTurn();
+      return true;
+    }
     const request=moveRequest('board:move:'+(++pilotSequence.current),actor.id,mode,x,y);
     const preview=previewBasicAction(combatantSnapshot,request,geometry);
-    if(preview.route!=='resolver'||!preview.result.allowed)return true;
+    if(preview.route!=='resolver'||!preview.result.allowed){
+      if(actor.side==='enemy')handleEndTurn();
+      return true;
+    }
     const expectedRevision=combatantSnapshot.revision;
-    if(geometry.strike)dispatchBoardTransaction(request,geometry);
+    if(geometry.strike){if(!dispatchBoardTransaction(request,geometry)&&actor.side==='enemy')handleEndTurn();}
     else setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
     return true;
   };
@@ -707,6 +714,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setReachSpellActive(false);
       // Presentation is derived from newly committed events, including nested
       // reactions. Enemy AC is deliberately not printed in player-facing logs.
+      for(const change of receipt.changes){
+        if(change.type!=='strike.shield')continue;
+        const defender=combatantSnapshot.state.find(c=>c.id===change.entityId);
+        if(defender){
+          playSfx('shieldBlock');
+          pushLog({actorName:defender.name,side:defender.side,action:'Shield Block',detail:'Shield HP: '+change.data.hp+(change.data.broken?' (broken)':'')+'.'});
+        }
+      }
       for(const event of receipt.events){
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
         if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
