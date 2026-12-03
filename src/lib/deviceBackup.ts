@@ -1,3 +1,4 @@
+import { decodeEncounterCheckpoint } from './rules/integration/encounterCheckpoint';
 import type { CampaignState } from '../types/pf2e';
 export interface CampaignSlotStore { activeCampaignId: string; campaigns: CampaignState[] }
 export const SLOT_KEY = 'wayfinder_chronicle_slots_v1';
@@ -36,6 +37,18 @@ function validateProgress(raw: unknown, session: CampaignState['sessions'][numbe
   for (const field of ['visitedNodes','visitedLeadIds','sessionFlags','noticedSeeds','adjudicationNotes','lootFound','convTranscript','askedOptionIds']) if (!Array.isArray(raw[field])) fail('Invalid expedition progress: '+field);
   for (const field of ['partyHp','partyFocus','consumablesUsedByPc','hotspotResults']) if (!record(raw[field])) fail('Invalid expedition progress: '+field);
 }
+function combatKey(key:string,session:CampaignState['sessions'][number],parent:unknown):{key:string;encounterId:string}|null{
+  if(!record(parent)||typeof parent.currentNodeId!=='string')return null;
+  const node=session.nodes[parent.currentNodeId];
+  if(node?.type!=='combat')return null;
+  return {key:key+':combat:'+encodeURIComponent(node.id)+':v'+(session.schemaVersion??0),encounterId:node.encounter.id};
+}
+function validateCombatCheckpoint(value:unknown,expected:{key:string;encounterId:string}){
+  if(!record(value)||typeof value.identity!=='string')fail('Invalid encounter checkpoint');
+  const identity:unknown=JSON.parse(value.identity);
+  if(!Array.isArray(identity)||identity[0]!==expected.key||identity[1]!==expected.encounterId)fail('Encounter checkpoint does not match its session node');
+  decodeEncounterCheckpoint(JSON.stringify(value),value.identity);
+}
 export function buildDeviceBackup(store: CampaignSlotStore, storage: Storage = localStorage): string {
   const progress: Record<string, unknown> = {};
   for (const [key,session] of progressKeys(store)) {
@@ -45,6 +58,11 @@ export function buildDeviceBackup(store: CampaignSlotStore, storage: Storage = l
       // Ignore only obsolete schema-version saves, which the app cannot resume either.
       if (record(value) && (value.schemaVersion ?? 0) !== (session.schemaVersion ?? 0)) continue;
       validateProgress(value,session); progress[key] = value;
+      const expected=combatKey(key,session,value);
+      if(expected){
+        const combat=storage.getItem(expected.key);
+        if(combat!==null){const checkpoint:unknown=JSON.parse(combat);validateCombatCheckpoint(checkpoint,expected);progress[expected.key]=checkpoint;}
+      }
     }
   }
   const cache = storage.getItem(RULE_CACHE_KEY);
@@ -62,10 +80,19 @@ export function parseDeviceBackup(raw: string) {
   if (!campaigns.length || ids.size !== campaigns.length || typeof b.store.activeCampaignId !== 'string' || !ids.has(b.store.activeCampaignId)) fail('Invalid campaign slots');
   const store: CampaignSlotStore = {campaigns,activeCampaignId:b.store.activeCampaignId};
   const allowed = progressKeys(store);
-  for (const [key,value] of Object.entries(b.progress)) {
-    const session = allowed.get(key);
-    if (!session) fail('Unknown expedition progress key');
+  const combatAllowed=new Map<string,{key:string;encounterId:string}>();
+  for(const [key,session] of allowed){
+    const value=b.progress[key];
+    if(value===undefined)continue;
     validateProgress(value,session);
+    const expected=combatKey(key,session,value);
+    if(expected)combatAllowed.set(expected.key,expected);
+  }
+  for(const [key,value] of Object.entries(b.progress)){
+    if(allowed.has(key))continue;
+    const expected=combatAllowed.get(key);
+    if(!expected)fail('Unknown expedition progress key');
+    validateCombatCheckpoint(value,expected);
   }
   if (b.resolvedRules !== null && (!record(b.resolvedRules) || !record(b.resolvedRules.spells) || !record(b.resolvedRules.feats))) fail('Invalid legacy rules cache');
   return {store,progress:b.progress,resolvedRules:b.resolvedRules};

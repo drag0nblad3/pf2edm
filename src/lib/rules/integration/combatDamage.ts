@@ -1,13 +1,13 @@
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
-import { resolveDamagePackets } from '../../damagePackets';
+import { physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
-import { absorbTemporaryHP } from '../resolution/damage';
+import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -30,7 +30,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
   const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
-  const dmg = result.total;
+  // Only the trusted Strike settlement sets blockHardness after a selected
+  // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
+  const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+  const blocked=extra?.blockHardness!==undefined&&physical>0?resolveShieldBlock({blockableDamage:physical,otherDamage:result.total-physical,hardness:extra.blockHardness}):undefined;
+  const dmg=blocked?.creatureDamage??result.total;
   const triggeredWeaknesses = result.weaknesses;
   const triggeredResistances = result.resistances;
   const triggeredImmunities = result.immunities;
