@@ -256,9 +256,17 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  for(const edge of dependencies)if(Object.hasOwn(relationshipCapability,edge.kind))relationshipCounts[edge.kind]=(relationshipCounts[edge.kind]??0)+1;
  const conditionalValueCounts={};
  for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')){const g=conditionalValueCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');conditionalValueCounts[row.key]=g;}
- const grantReviewCounts={};
- for(const d of grantReview)grantReviewCounts[d.status]=(grantReviewCounts[d.status]??0)+1;
- const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,grantReviewCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const grantReviewCounts={},grantReviewDetails={directGrantEdges:0,choiceGrantEdges:0,choiceDefinitions:0,compatibleDirectGrantEdges:0,compatibleChoiceGrantEdges:0,compatibleChoiceDefinitions:0,compatibleDocumentsWithOperations:0,compatibleTerminalDocuments:0};
+ for(const d of grantReview){
+  grantReviewCounts[d.status]=(grantReviewCounts[d.status]??0)+1;
+  const direct=d.edges.filter(e=>e.target.documentId).length,choice=d.edges.length-direct;
+  grantReviewDetails.directGrantEdges+=direct;grantReviewDetails.choiceGrantEdges+=choice;grantReviewDetails.choiceDefinitions+=d.choices.length;
+  if(d.status==='grant-shape-review'){
+   grantReviewDetails.compatibleDirectGrantEdges+=direct;grantReviewDetails.compatibleChoiceGrantEdges+=choice;grantReviewDetails.compatibleChoiceDefinitions+=d.choices.length;
+   grantReviewDetails[d.edges.length||d.choices.length?'compatibleDocumentsWithOperations':'compatibleTerminalDocuments']++;
+  }
+ }
+ const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,grantReviewCounts,grantReviewDetails,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -281,6 +289,7 @@ export function compilerDelta(previous,current){
  if(!previous||previous.schemaVersion!==SCHEMA)throw Error('Invalid previous compiler report');
  const old=indexUnique(previous.documents,'previous document'),now=indexUnique(current.documents,'current document');
  const oldDefs=indexUnique(previous.definitions,'previous definition'),newDefs=indexUnique(current.definitions,'current definition');
+ const oldGrant=indexUnique(previous.grantReview??[],'previous grant review'),newGrant=indexUnique(current.grantReview??[],'current grant review');
  const changed=new Set(),removed=[],added=[];
  const grouped=(items)=>{
   const by=new Map();
@@ -300,7 +309,7 @@ export function compilerDelta(previous,current){
  for(const [id,d] of now){
   const prior=old.get(id);
   if(!prior)added.push(id);
-  if(!prior||previous.compiler!==current.compiler||digest(prior)!==digest(d)||digest(oldDefs.get(id)??null)!==digest(newDefs.get(id)??null)||oldRows.get(id)!==newRows.get(id)||oldEdges.get(id)!==newEdges.get(id))changed.add(id);
+  if(!prior||previous.compiler!==current.compiler||digest(prior)!==digest(d)||digest(oldDefs.get(id)??null)!==digest(newDefs.get(id)??null)||digest(oldGrant.get(id)??null)!==digest(newGrant.get(id)??null)||oldRows.get(id)!==newRows.get(id)||oldEdges.get(id)!==newEdges.get(id))changed.add(id);
  }
  for(const id of old.keys())if(!now.has(id)){removed.push(id);changed.add(id);}
  const queue=[...changed];
@@ -316,7 +325,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:current.grantReview.filter(d=>affectedSet.has(d.id))};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:(current.grantReview??[]).filter(d=>affectedSet.has(d.id)),removedGrantReview:sorted([...oldGrant.keys()].filter(id=>!newGrant.has(id)))};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
