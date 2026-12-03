@@ -248,19 +248,79 @@ interface ChapterTheme {
 }
 
 function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
-  const hay = `${chapter.title} ${chapter.region} ${chapter.premise}`.toLowerCase();
+  const region = chapter.region.toLowerCase();
+  const title = chapter.title.toLowerCase();
+  const titleAndRegion = `${title} ${region}`;
 
-  if (hay.includes('alkenstar') || hay.includes('smogstack') || hay.includes('gunworks') || hay.includes('mana wastes')) {
+  if (
+    chapter.levelRange.min >= 17 ||
+    titleAndRegion.includes('starstone') ||
+    region.includes('axis') ||
+    titleAndRegion.includes('vault of keys') ||
+    titleAndRegion.includes('maze of the open road') ||
+    region.includes('ascendant court') ||
+    title.includes('convergence') ||
+    title.includes('crown of the first age')
+  ) {
+    const isCapstone = chapter.sessionNumber >= 26 || title.includes('crown of the first age');
+    const isRiftAssault = chapter.sessionNumber === 24 || title.includes('convergence');
     return {
-      mapHint: 'alkenstar_rail',
+      mapHint:
+        titleAndRegion.includes('maze of the open road') || title.includes('fallen pathfinders')
+          ? 'maze_open_road'
+          : 'starstone_nexus',
+      ambientLight: 'bright',
+      faction: 'Vigilant Seal',
+      scoutName: isRiftAssault ? 'Planar Rift Fiend' : 'Axiomite Arbiter Scout',
+      scoutTraits: isRiftAssault ? ['Fiend', 'Planar'] : ['Monitor', 'Axiomite', 'Planar'],
+      scoutWeapon: isRiftAssault ? 'Infernal Rift Greatsword' : 'Harmonic Starlight Spear',
+      bruiserName: 'Starstone Echo Warden',
+      bruiserTraits: ['Construct', 'Planar'],
+      bruiserWeapon: 'Crystal Resonant Halberd',
+      casterName: 'Planar Herald of Axis',
+      casterTraits: ['Monitor', 'Planar'],
+      casterWeapon: 'Axiomatic Lance',
+      bossName: isCapstone
+        ? 'Starstone Arcane Dragon'
+        : isRiftAssault
+        ? 'Overlord Planar Rift Fiend'
+        : 'Ascended First Age Herald',
+      bossTraits: isCapstone
+        ? ['Dragon', 'Arcane']
+        : isRiftAssault
+        ? ['Fiend', 'Planar']
+        : ['Monitor', 'Axiomite', 'Planar'],
+      bossWeapon: isCapstone
+        ? 'Starlight Jaws & Arcane Claws'
+        : isRiftAssault
+        ? 'Flaming Rift Greatsword'
+        : 'Crown-Forged Starlight Halberd',
+      bossSpecialName: isCapstone
+        ? 'First Age Starlight Breath'
+        : 'Starstone Harmonic Convergence',
+      bossSpecialDesc: isCapstone
+        ? 'Unleashes a torrent of radiant First Age arcane starlight across the harmonic dais.'
+        : 'Channels raw First Age ley-line resonance across the nexus dais in a blazing shockwave.',
+    };
+  }
+
+  if (region.includes('alkenstar') || region.includes('mana wastes') || title.includes('smogstack') || title.includes('gunworks') || title.includes('silent sun')) {
+    const isBadlands = titleAndRegion.includes('canyon') || title.includes('silent sun') || region.includes('badlands');
+    return {
+      mapHint:
+        title.includes('auction') || region.includes('bazaar') || region.includes('embassy')
+          ? 'alkenstar_gala'
+          : isBadlands
+          ? 'mana_wastes_canyon'
+          : 'alkenstar_rail',
       ambientLight: 'dim',
       faction: 'Grand Archive',
       scoutName: 'Alkenstar Saboteur',
       scoutTraits: ['Human', 'Humanoid'],
       scoutWeapon: 'Black-Powder Pistol',
-      bruiserName: 'Clockwork Enforcer',
-      bruiserTraits: ['Construct', 'Clockwork'],
-      bruiserWeapon: 'Steam-Piston Hammer',
+      bruiserName: isBadlands ? 'Mana Wastes Rift Beast' : 'Clockwork Enforcer',
+      bruiserTraits: isBadlands ? ['Beast', 'Mutant'] : ['Construct', 'Clockwork'],
+      bruiserWeapon: isBadlands ? 'Crystalline Claw & Rift Bite' : 'Steam-Piston Hammer',
       casterName: 'Smog-Ward Alchemist',
       casterTraits: ['Human', 'Humanoid'],
       casterWeapon: 'Alchemical Fire Bomb',
@@ -272,9 +332,13 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
     };
   }
 
-  if (hay.includes('osirion') || hay.includes('sothis') || hay.includes('wati') || hay.includes('tomb') || hay.includes('scarab')) {
+  if (region.includes('osirion') || region.includes('sothis') || region.includes('wati') || title.includes('scarab') || titleAndRegion.includes('pillars of the sun')) {
     return {
-      mapHint: hay.includes('wati') || hay.includes('tomb') ? 'wati_tomb' : 'sothis_spire',
+      mapHint: region.includes('wati') || title.includes('tomb')
+        ? 'wati_tomb'
+        : titleAndRegion.includes('pillars')
+        ? 'mana_wastes_canyon'
+        : 'sothis_spire',
       ambientLight: 'dim',
       faction: 'Grand Archive',
       scoutName: 'Skeletal Tomb Sentinel',
@@ -294,9 +358,14 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
     };
   }
 
-  if (hay.includes('azlant') || hay.includes('abyssal') || hay.includes('choir') || hay.includes('starstone') || chapter.levelRange.min >= 15) {
+  if (region.includes('azlant') || region.includes('arcadian ocean') || titleAndRegion.includes('abyssal') || title.includes('choir') || chapter.levelRange.min >= 14) {
     return {
-      mapHint: 'azlant_choir',
+      mapHint:
+        title.includes('voyage') || region.includes('arcadian ocean')
+          ? 'expedition_ship'
+          : title.includes('library') || title.includes('talmandor')
+          ? 'clockwork_library'
+          : 'azlant_choir',
       ambientLight: 'dim',
       faction: 'Vigilant Seal',
       scoutName: 'Faceless Stalker Infiltrator',
@@ -316,29 +385,36 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
     };
   }
 
-  if (hay.includes('diobel') || hay.includes('reef') || hay.includes('aroden') || hay.includes('escadar') || hay.includes('sea')) {
+  if (region.includes('diobel') || region.includes('otari') || region.includes('aroden') || region.includes('escadar') || region.includes('inner sea')) {
+    const isReef = title.includes('reef') || region.includes('otari');
     return {
-      mapHint: hay.includes('aroden') || hay.includes('beacon') ? 'aroden_beacon' : 'diobel_cove',
+      mapHint: titleAndRegion.includes('aroden') || title.includes('beacon')
+        ? 'aroden_beacon'
+        : region.includes('escadar') || isReef
+        ? 'escadar_fortress'
+        : 'diobel_cove',
       ambientLight: 'dim',
       faction: 'Horizon Hunters',
       scoutName: 'Sea Devil Raider',
       scoutTraits: ['Humanoid', 'Aquatic'],
       scoutWeapon: 'Barbed Trident',
-      bruiserName: 'Aspis Dock Bruiser',
-      bruiserTraits: ['Human', 'Humanoid'],
-      bruiserWeapon: 'Boarding Cutlass',
+      bruiserName: isReef ? 'Brine Reef Predator' : 'Aspis Dock Bruiser',
+      bruiserTraits: isReef ? ['Beast', 'Aquatic'] : ['Human', 'Humanoid'],
+      bruiserWeapon: isReef ? 'Venomous Fangs & Reef Claws' : 'Boarding Cutlass',
       casterName: 'Consortium Tide Arcanist',
       casterTraits: ['Human', 'Humanoid'],
       casterWeapon: 'Brine Bolt',
-      bossName: 'Aspis Salvage Captain',
-      bossTraits: ['Human', 'Humanoid'],
-      bossWeapon: 'Masterwork Boarding Saber',
-      bossSpecialName: 'Tuning-Prism Shockwave',
-      bossSpecialDesc: 'Strikes a salvaged Azlanti tuning prism to unleash a concussive acoustic wave.',
+      bossName: isReef ? 'Alpha Brine Reef Predator' : 'Aspis Salvage Captain',
+      bossTraits: isReef ? ['Beast', 'Aquatic'] : ['Human', 'Humanoid'],
+      bossWeapon: isReef ? 'Crushing Salt-Drake Jaws' : 'Masterwork Boarding Saber',
+      bossSpecialName: isReef ? 'Tidal Brine Spray' : 'Tuning-Prism Shockwave',
+      bossSpecialDesc: isReef
+        ? 'Unleashes a pressurized jet of scalding salt spray across the tide-locked cavern.'
+        : 'Strikes a salvaged Azlanti tuning prism to unleash a concussive acoustic wave.',
     };
   }
 
-  if (hay.includes('cairnlands') || hay.includes('wolves') || hay.includes('watch-road')) {
+  if (region.includes('cairnlands') || title.includes('wolves') || region.includes('watch-road')) {
     return {
       mapHint: 'cairnlands_watchroad',
       ambientLight: 'dim',
@@ -362,7 +438,11 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
 
   // Default Absalom / Puddles / Clockwork Quarter theme (e.g. Session 3: The Alkenstar Ledger)
   return {
-    mapHint: hay.includes('clockwork') ? 'clockwork_quarter' : 'puddles_transfer',
+    mapHint: region.includes('puddles')
+      ? 'puddles_transfer'
+      : titleAndRegion.includes('clockwork')
+      ? 'clockwork_quarter'
+      : 'puddles_transfer',
     ambientLight: 'dim',
     faction: 'Grand Archive',
     scoutName: 'Aspis Assassin',
