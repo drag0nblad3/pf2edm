@@ -88,9 +88,9 @@ for(const phase of ['manipulate','ranged','departure','stationary'] as const){
  assert.equal(withMode('?foundryRules=1',()=>reactiveStrikeCandidates(enemy,enemy,[{...readyHero,reactionAvailable:false},enemy],phase,()=>true)).length,0);
  assert.equal(withMode('?foundryRules=1',()=>reactiveStrikeCandidates(enemy,enemy,[readyHero,enemy],phase,()=>false)).length,0);
 }
-const shieldHero={...hero,level:4,shieldHeld:true,shield:{name:'Test shield',acBonus:2,hardness:5,currentHp:100,maxHp:100},conditions:[],feats:[bastion]} as Combatant;
+const shieldHero={...hero,level:4,freeHands:1,shieldHeld:true,shield:{name:'Test shield',acBonus:2,hardness:5,currentHp:100,maxHp:100},conditions:[],feats:[bastion]} as Combatant;
 const defenseGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'enemy'}};
-const lowAttack={...enemy,weapons:[{...blade,attackBonus:3}]};
+const lowAttack={...enemy,attacksThisTurn:0,weapons:[{...blade,attackBonus:3}]};
 let reactionCases=0;
 for(const source of [bastion,sentry]){
  const defender={...shieldHero,feats:[source]};
@@ -109,7 +109,7 @@ for(const source of [bastion,sentry]){
  reactionCases++;
 }
 const blockHero={...shieldHero,conditions:[{name:'Shield Raised' as const}],feats:[viking]};
-const blockRequest=strikeRequest('grant-block','enemy','hero','blade'),blockInit=initialCombatantSnapshot([enemy,blockHero]);
+const blockRequest=strikeRequest('grant-block','enemy','hero','blade'),blockInit=initialCombatantSnapshot([{...enemy,attacksThisTurn:0},blockHero]);
 const blockPending=withMode('?foundryRules=1',()=>dispatchCombatAction(blockInit,blockRequest,0,defenseGeometry,new SeededRandom(42))).snapshot;
 assert.ok(blockPending.pending);assert.equal(blockPending.pending.choices[0].actionId,'reaction:shield-block');
 const blockResponse={id:'block-response',transactionId:blockRequest.id,windowId:blockPending.pending.windowId,choiceId:blockPending.pending.choices[0].id};
