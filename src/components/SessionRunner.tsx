@@ -154,6 +154,8 @@ const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {
   return entries;
 };
 
+import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
+
 interface SessionRunnerProps {
   campaign: CampaignState;
   session: SessionModule;
@@ -2997,6 +2999,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             key={currentNode.id}
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
             encounter={currentNode.encounter}
+            reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             party={party.map((p) => {
               const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
               const lootConsumables = lootFound

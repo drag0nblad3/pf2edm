@@ -76,6 +76,8 @@ import {
   useInspect,
 } from './InspectOverlay';
 
+import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+
 interface RosterManagerProps {
   roster: CharacterSheet[];
   activePartyIds: string[];
@@ -85,7 +87,7 @@ interface RosterManagerProps {
   freeArchetype?: boolean;
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
-  onAddCharacter: (char: CharacterSheet) => void;
+  onAddCharacter: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
   onTogglePartyMember: (id: string) => void;
@@ -734,8 +736,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       {/* Built-in PF2e Remastered Character Builder */}
       {showBuilder && (
         <CharacterBuilder
-          onCreate={(builtChar) => {
-            onAddCharacter(builtChar);
+          onCreate={(builtChar,approvals) => {
+            onAddCharacter(builtChar,approvals);
             setSelectedId(builtChar.id);
             setShowBuilder(false);
           }}
