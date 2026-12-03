@@ -766,7 +766,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       ? 'elite'
       : 'none';
 
+  const routeFor = (targetId: string) => session.alternateRoutes?.find(
+    (route) => route.fromNodeId === currentNodeId && route.defaultTargetId === targetId && sessionFlags.includes(route.requiresFlag)
+  );
   const navigateToNode = (targetId: string) => {
+    const alternate = routeFor(targetId);
+    if (alternate && session.nodes[alternate.targetNodeId]) {
+      targetId = alternate.targetNodeId;
+      awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
+    }
     const target = session.nodes[targetId];
     if (!target) return;
 
@@ -1390,7 +1398,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const allSeedIds = session.foreshadowingSeeds.map((s) => s.id);
     const missedSeeds = allSeedIds.filter((id) => !noticedSeeds.includes(id));
 
-    const earnedXpFinal = totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward;
+    const earnedXpFinal = session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
@@ -1529,11 +1537,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             {...longPressProps(() => ({
               title: 'Expedition XP Progress',
               subtitle: 'PF2e Remastered Advancement',
-              badge: `${totalEarnedXp} / 500 XP`,
+              badge: `${totalEarnedXp} / ${session.advancementXp ?? 500} XP`,
               accent: 'gold',
               stats: [
                 { label: 'Earned', value: `${totalEarnedXp} XP` },
-                { label: 'Target', value: '500 XP' },
+                { label: 'Target', value: `${session.advancementXp ?? 500} XP` },
                 { label: 'Entries', value: `${xpLedger.length}` },
               ],
               sections: [
@@ -1551,7 +1559,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             title="View PF2e Remastered XP breakdown earned so far"
           >
             <Award className="w-3 h-3 shrink-0" />
-            <span>{totalEarnedXp}/500</span>
+            <span>{totalEarnedXp}/{session.advancementXp ?? 500}</span>
           </button>
           {canAccessOutfitter && (
             <button
@@ -1648,7 +1656,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </p>
             </div>
             <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-              {totalEarnedXp} / 500 XP
+              {totalEarnedXp} / {session.advancementXp ?? 500} XP
             </span>
           </div>
           {xpLedger.length === 0 ? (
@@ -2309,7 +2317,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => navigateToNode(currentNode.nextNodeId)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold"
                     >
-                      <span>{currentNode.nextLabel || 'Continue'}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -2336,7 +2344,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   onClick={() => navigateToNode(currentNode.nextNodeId)}
                   className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
                 >
-                  <span>{currentNode.nextLabel || 'Continue'}</span>
+                  <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -2798,7 +2806,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => navigateToNode(currentNode.nextNodeId!)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
                     >
-                      <span>Proceed to {session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}
@@ -2932,13 +2940,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 }));
               }
               if (payload.victory) {
-                const extraReinforcementXp =
-                  currentNode.id === 'node-vault-combat' && !sessionFlags.includes('courier_intercepted')
-                    ? 20
-                    : 0;
+                // Conditional creatures already belong to the encounter roster.
+                const extraReinforcementXp = 0;
                 // XP comes from each creature's level against the party's level (after Weak/Elite adjustments).
                 const partyLevel = Math.round(avgLevel);
-                const creatureXpTotal = currentNode.encounter.enemies.reduce(
+                const creatureXpTotal = currentNode.encounter.enemies.filter((enemy) => !enemy.conditionalFlag || sessionFlags.includes(enemy.conditionalFlag) === (enemy.spawnOnlyIfFlag !== false)).reduce(
                   (sum, e) => sum + creatureXp(applySubtierTemplate(e, subtierTemplate).level, partyLevel),
                   0
                 );
@@ -3040,7 +3046,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     <span>PF2e Remastered XP Earned This Session</span>
                   </h3>
                   <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-                    Total: +{totalEarnedXp} XP per Agent
+                    Encounter & accomplishment XP: {totalEarnedXp}; advancement: +{session.advancementXp ?? totalEarnedXp} XP per Agent
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">

@@ -850,7 +850,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
   title: 'Climax: The Sunken Lantern Sanctum',
   subtitle: '24×32 Flooded Cellar Flip-Mat · Emerald Lantern Glow, Golden Astrolabe Circle & Floating Cover',
   severity: 'Severe',
-  xpReward: 120,
+  xpReward: 115,
   description:
     'Knee-deep black water laps against floating desks and rotting wine casks at the foot of the townhouse stairs. In the southern vault, an eerie emerald-green lantern floats inches above a golden Azlanti astrolabe circle etched into the stone floor. Bound to its cold flame, the spectral shade of Archivist Vaelen wails in harmonic dissonance while a Split-Astrolabe shadow infiltrator scrambles to finish copying the final cipher!',
   gridWidth: 24,
@@ -1024,52 +1024,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       spawnElevationFt: -2.5,
       tokenColor: '#6D28D9',
     },
-    {
-      id: 's2-cellar-skeleton',
-      name: 'Vaelen Crypt Skeleton Sentinel',
-      level: 0,
-      traits: ['Undead', 'Skeleton', 'Mindless'],
-      vision: 'darkvision',
-      maxHp: 12,
-      ac: 16,
-      speedFt: 25,
-      perception: 4,
-      saves: { fortitude: 4, reflex: 7, will: 3 },
-      skills: { athletics: 6 },
-      weaknesses: [{ type: 'bludgeoning', value: 3 }],
-      resistances: [
-        { type: 'piercing', value: 3 },
-        { type: 'slashing', value: 3 },
-      ],
-      immunities: ['mental', 'poison'],
-      weapons: [
-        {
-          id: 'crypt-halberd',
-          name: 'Corroded Halberd',
-          group: 'polearm',
-          attackBonus: 7,
-          damageDice: 1,
-          damageDie: 8,
-          damageBonus: 2,
-          damageType: 'slashing',
-          propertyRunes: [],
-          isRanged: false,
-          reachFt: 10,
-          reload: 0,
-          loaded: true,
-          traits: ['Reach', 'Versatile P'],
-        },
-      ],
-      abilities: [],
-      recallKnowledgeDC: 14,
-      recallKnowledgeSkills: ['religion'],
-      falseRecallFact: 'Crypt sentinels cannot take steps in flooded water and are rooted to their starting tile.',
-      tactics: 'brute',
-      spawnX: 16,
-      spawnY: 17,
-      spawnElevationFt: -2.5,
-      tokenColor: '#B8B09C',
-    },
+
     {
       id: 's2-cutthroat-rat',
       name: 'Cellar Plague Rat',
@@ -1143,11 +1098,14 @@ export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
   schemaVersion: 4,
   sessionNumber: 2,
+  advancementXp: 500,
+  downtimeDays: 7,
+  alternateRoutes: [{"fromNodeId":"node-s2-townhouse-entry","defaultTargetId":"node-s2-upper-house-combat","targetNodeId":"node-s2-cellar-climax","requiresFlag":"s2_watch_laid_to_rest","label":"Descend past the peaceful house watch"}],
   title: 'The Sunken Lantern’s Debt',
   subtitle: 'Act I Lodge Commission · Precipice Quarter Mystery & Flooded Cellar Vault',
   golarionRegion: 'Absalom · Foreign Quarter & The Precipice Quarter',
   levelRange: { min: 2, max: 2 },
-  subtierSplit: 3,
+  subtierSplit: 2,
   ventureCaptain: 'Archivist Tessa Vane',
   summary:
     'A quiet between-missions Grand Archive commission turns perilous: trace missing courier Milo Fenwick across Absalom’s misty Foreign and Precipice Quarters, untangle a Puddles debt-broker’s hold over desperate Pathfinders, and descend into the flooded cellar of haunted House Vaelen to reclaim stolen First Age astrolabe rubbings.',
@@ -2035,6 +1993,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 clue in the culvert lane before returning to the district hub.',
       hotspots: [
+        {"id":"hs-s2-street-performance","label":"Draw out witnesses with a street ballad","description":"Draw out witnesses with a street ballad","skill":"performance","dc":15,"setFlagOnSuccess":"s2_street_witnesses","outcomes":{"success":"A local recognizes your account and describes the courier being taken to House Vaelen.","failure":"The rain drives the listeners indoors."}},
         {
           id: 'hs-s2-rear-breach',
           label: 'Trace the Sunken Culvert to House Vaelen’s Cellar Wall',
@@ -2081,6 +2040,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
         startXPct: 30,
         startYPct: 82,
         markers: [
+          {"id":"mk-hs-s2-street-performance","label":"Draw out witnesses with a street ballad","kind":"skill_check","xPct":73,"yPct":40,"hotspotId":"hs-s2-street-performance"},
           {
             id: 'mk-s2-culvert-grate',
             label: 'Steaming Sewer Grate',
@@ -2185,6 +2145,9 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 feature in House Vaelen’s foyer or speak with Milo Fenwick before pushing into the upper hall.',
       hotspots: [
+        {"id":"hs-s2-milo-medicine","label":"Examine Milo for exposure and injuries","description":"Examine Milo for exposure and injuries","skill":"medicine","dc":15,"setFlagOnSuccess":"s2_milo_treated","outcomes":{"success":"You distinguish mundane injuries from spectral symptoms and stabilize Milo.","failure":"Milo needs further care at the Lodge."}},
+        {"id":"hs-s2-resonance","label":"Break the echo holding the watch","description":"Break the echo holding the watch","skill":"occultism","dc":16,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"You interrupt the spectral memory. The guards fade and the stair is safe.","failure":"The memory tightens around the lantern."}},
+        {"id":"hs-s2-repose","label":"Perform the house guards’ burial rites","description":"Perform the house guards’ burial rites","skill":"religion","dc":15,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"The spectral guards recognize the rites and lower their weapons. Their watch ends, leaving a clear stair.","failure":"The spirits cannot hear the incomplete litany."}},
         {
           id: 'hs-s2-foyer-arch',
           label: 'Inspect the Cracked Chelish Entry Arch & Joists',
@@ -2230,6 +2193,9 @@ export const INITIAL_SESSION_TWO: SessionModule = {
         startXPct: 32,
         startYPct: 88,
         markers: [
+          {"id":"mk-hs-s2-milo-medicine","label":"Examine Milo for exposure and injuries","kind":"skill_check","xPct":73,"yPct":70,"hotspotId":"hs-s2-milo-medicine"},
+          {"id":"mk-hs-s2-resonance","label":"Break the echo holding the watch","kind":"skill_check","xPct":53,"yPct":70,"hotspotId":"hs-s2-resonance"},
+          {"id":"mk-hs-s2-repose","label":"Perform the house guards’ burial rites","kind":"skill_check","xPct":63,"yPct":40,"hotspotId":"hs-s2-repose"},
           {
             id: 'mk-s2-th-foyer',
             label: 'Cracked Entry Arch',

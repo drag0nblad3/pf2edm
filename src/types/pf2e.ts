@@ -1425,7 +1425,18 @@ export type SessionNode =
   | DowntimeScene
   | DebriefScene;
 
+export interface SessionAlternateRoute {
+  fromNodeId: string;
+  defaultTargetId: string;
+  targetNodeId: string;
+  requiresFlag: string;
+  label: string;
+}
+
 export interface SessionModule {
+  advancementXp?: number;
+  downtimeDays?: number;
+  alternateRoutes?: SessionAlternateRoute[];
   id: string;
   schemaVersion?: number;
   sessionNumber: number;
