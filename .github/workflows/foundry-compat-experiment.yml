@@ -24,6 +24,12 @@ jobs:
           printf '\n### Experimental translator profile (not automation coverage)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Audit modifier field gaps and default normalization
+        run: |
+          node experiments/foundry-compat/run-field-audit.mjs data/pf2e-source "$RUNNER_TEMP/foundry-fields.json" | tee "$RUNNER_TEMP/foundry-fields-summary.txt"
+          printf '\n### Modifier field audit (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-fields-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -31,4 +37,6 @@ jobs:
           path: |
             ${{ runner.temp }}/foundry-profile.json
             ${{ runner.temp }}/foundry-summary.txt
+            ${{ runner.temp }}/foundry-fields.json
+            ${{ runner.temp }}/foundry-fields-summary.txt
           retention-days: 7
