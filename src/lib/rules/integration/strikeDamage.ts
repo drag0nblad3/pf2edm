@@ -1,7 +1,7 @@
-import { weaponHistoryProfile } from './weaponHistory';
+import { liveWeaponTraitProfile } from './weaponHistory';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty, cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
-import { extractCritTraitDie, rollFormula } from '../../pf2eRules';
+import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
 import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
 import { checkedDie, type DieRoller } from '../resolution/checks';
@@ -19,17 +19,17 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
  const roll=(sides:number)=>checkedDie(die,sides);
  const formula=(value:string)=>rollFormula(value,roll);
  let hunterUpdate:{hunterHitRound:number;hunterHits:number}|undefined;
-    const fatalDie = isCrit ? extractCritTraitDie(weapon.traits, 'fatal') : null;
-    const deadlyDie = isCrit ? extractCritTraitDie(weapon.traits, 'deadly') : null;
-    // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
-    const twoHandDie = extractCritTraitDie(weapon.traits, 'two-hand');
-    const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
-    const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
+    const profile=liveWeaponTraitProfile(attacker,weapon,target.id,options?.weaponHistoryTurnId);
+    // Grip is explicit; no shield absence or spare-hand inference. Imported
+    // base damage remains authoritative when a legacy save has no grip data.
+    const fatalDie=isCrit?profile.fatalDie:undefined;
+    const deadlyDie=isCrit?profile.deadly?.sides:undefined;
+    const dieSides=fatalDie??profile.normalDie;
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
     const isAgile = traitsLower.includes('agile');
     const isFinesse = traitsLower.includes('finesse');
     const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
-    const history=weaponHistoryProfile(attacker,weapon,target.id,options?.weaponHistoryTurnId);
+    const history=profile.history;
 
     let diceRolled = 0;
     for (let i = 0; i < weapon.damageDice; i++) diceRolled += roll(dieSides);
