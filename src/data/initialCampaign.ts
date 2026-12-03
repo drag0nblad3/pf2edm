@@ -17,6 +17,20 @@ import {
   SUNKEN_LANTERN_CLIMAX_ENCOUNTER,
   TOWNHOUSE_UPPER_ENCOUNTER,
 } from './sessionTwo';
+import {
+  FOUNDRY_RAID_ENCOUNTER,
+  INITIAL_SESSION_THREE,
+  PIER_AMBUSH_ENCOUNTER,
+  VAULT_CLIMAX_ENCOUNTER as S3_VAULT_CLIMAX_ENCOUNTER,
+  WAREHOUSE_BREACH_ENCOUNTER,
+} from './sessionThree';
+import {
+  CARAVAN_AMBUSH_ENCOUNTER,
+  INITIAL_SESSION_FOUR,
+  RAIDER_CAMP_ENCOUNTER,
+  STAKE_CLIMAX_ENCOUNTER,
+  WATCHFORT_BREACH_ENCOUNTER,
+} from './sessionFour';
 
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
 import teahouseArt from '../assets/images/teahouse_diplomacy_1796053625909.jpg';
@@ -70,6 +84,9 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'aspis ambush captain': FULLBODY_TOKEN_ASSETS.ambushCaptain,
   'npc-vaelen-spirit': FULLBODY_TOKEN_ASSETS.undeadSpecter,
   'spirit of archivist corvus vaelen': FULLBODY_TOKEN_ASSETS.undeadSpecter,
+  's3-overseer-vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
+  'split-astrolabe overseer vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
+  'overseer vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
 };
 
 export const ASSET_IMAGES = {
@@ -4375,6 +4392,14 @@ export const STANDALONE_ENCOUNTERS: CombatEncounterData[] = [
   LANTERN_ALLEY_AMBUSH_ENCOUNTER,
   TOWNHOUSE_UPPER_ENCOUNTER,
   SUNKEN_LANTERN_CLIMAX_ENCOUNTER,
+  FOUNDRY_RAID_ENCOUNTER,
+  PIER_AMBUSH_ENCOUNTER,
+  WAREHOUSE_BREACH_ENCOUNTER,
+  S3_VAULT_CLIMAX_ENCOUNTER,
+  RAIDER_CAMP_ENCOUNTER,
+  CARAVAN_AMBUSH_ENCOUNTER,
+  WATCHFORT_BREACH_ENCOUNTER,
+  STAKE_CLIMAX_ENCOUNTER,
 ];
 
 export function createInitialCampaignState(): CampaignState {
@@ -4464,7 +4489,12 @@ export function createInitialCampaignState(): CampaignState {
     ],
     roster,
     activePartyIds: roster.slice(0, 4).map((c) => c.id),
-    sessions: [INITIAL_SESSION_ONE, INITIAL_SESSION_TWO],
+    sessions: [
+      INITIAL_SESSION_ONE,
+      INITIAL_SESSION_TWO,
+      INITIAL_SESSION_THREE,
+      INITIAL_SESSION_FOUR,
+    ],
     completedSessions: [],
     activeSessionId: null,
     treasuryGp: 24,

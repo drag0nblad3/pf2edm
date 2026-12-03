@@ -17,6 +17,8 @@ import {
 } from './types/pf2e';
 import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
 import { INITIAL_SESSION_TWO } from './data/sessionTwo';
+import { INITIAL_SESSION_THREE } from './data/sessionThree';
+import { INITIAL_SESSION_FOUR } from './data/sessionFour';
 import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
 import {
   applyPf2eLevelUp,
@@ -133,16 +135,18 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
   let activeSessionId =
     !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
 
-  // Automatically bundle or upgrade built-in Session 2 for existing saved campaigns
-  // (never overwrites a custom imported Session 2 or a resumable mid-session run).
-  const existingS2 = upgradedSessions.find((s) => s.sessionNumber === 2);
-  if (!existingS2) {
-    upgradedSessions = [...upgradedSessions, INITIAL_SESSION_TWO];
-  } else if (existingS2.authoredBy === 'builtin') {
-    const s2Resumable = hasResumableProgress(existingS2);
-    if (!s2Resumable && (existingS2.schemaVersion ?? 0) < (INITIAL_SESSION_TWO.schemaVersion ?? 1)) {
-      upgradedSessions = upgradedSessions.map((s) => (s.id === existingS2.id ? INITIAL_SESSION_TWO : s));
-      if (activeSessionId === existingS2.id) activeSessionId = INITIAL_SESSION_TWO.id;
+  // Automatically bundle or upgrade built-in Sessions 2–4 for existing saved campaigns
+  // (never overwrites a custom imported session or a resumable mid-session run).
+  for (const builtinSession of [INITIAL_SESSION_TWO, INITIAL_SESSION_THREE, INITIAL_SESSION_FOUR]) {
+    const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
+    if (!existing) {
+      upgradedSessions = [...upgradedSessions, builtinSession];
+    } else if (existing.authoredBy === 'builtin') {
+      const isResumable = hasResumableProgress(existing);
+      if (!isResumable && (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
+        upgradedSessions = upgradedSessions.map((s) => (s.id === existing.id ? builtinSession : s));
+        if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
+      }
     }
   }
 

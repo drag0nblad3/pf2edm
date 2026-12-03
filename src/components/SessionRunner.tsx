@@ -841,6 +841,104 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 30,
         category: 'accomplishment',
       });
+    } else if (currentNodeId === 'node-s3-evidence-room' && targetId === 'node-s3-briefing') {
+      awardXp({
+        id: 'xp-s3-evidence-room',
+        label: 'Skyreach Pyrite-Seal Evidence Audit (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-briefing' && targetId === 'node-s3-puddles-hub') {
+      awardXp({
+        id: 'xp-s3-briefing',
+        label: 'Valsin’s Puddles Raid Briefing (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-archive-cipher' && targetId === 'node-s3-puddles-hub') {
+      awardXp({
+        id: 'xp-s3-archive-cipher',
+        label: 'Alkenstar Pyrite Cipher Decoded (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-puddles-hub' && targetId === 'node-s3-pier-ambush') {
+      awardXp({
+        id: 'xp-s3-pier-approach',
+        label: 'Transfer House Four Pier Approach (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-transfer-approach' && targetId === 'node-s3-warehouse-breach') {
+      awardXp({
+        id: 'xp-s3-transfer-approach',
+        label: 'Transfer House Four Perimeter Recon (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-ledger-parley' && targetId !== 'node-s3-ledger-parley') {
+      awardXp({
+        id: 'xp-s3-ledger-parley',
+        label: 'Overseer Vexen & Alkenstar Ledger Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-downtime' && targetId === 'node-s3-debrief') {
+      awardXp({
+        id: 'xp-s3-chronicle-closed',
+        label: 'Alkenstar Ledger Delivered to Grand Archive (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-horizon-prep' && targetId === 'node-s4-dalen-briefing') {
+      awardXp({
+        id: 'xp-s4-horizon-prep',
+        label: 'North Gate Wreckage & Track Inspection (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-dalen-briefing' && targetId === 'node-s4-cairn-hub') {
+      awardXp({
+        id: 'xp-s4-dalen-briefing',
+        label: 'Dalen Korr’s Cairnlands Commission (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-stake-study' && targetId === 'node-s4-cairn-hub') {
+      awardXp({
+        id: 'xp-s4-stake-study',
+        label: 'First Age Brass Survey Shard Decoded (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-cairn-hub' && targetId === 'node-s4-caravan-ambush') {
+      awardXp({
+        id: 'xp-s4-caravan-intercept',
+        label: 'Bonekeep Watch-Road Caravan Intercept (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-watchfort-approach' && targetId === 'node-s4-watchfort-breach') {
+      awardXp({
+        id: 'xp-s4-watchfort-approach',
+        label: 'Bonekeep Watch-Fort Ridge Recon (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-stake-resolution' && targetId !== 'node-s4-stake-resolution') {
+      awardXp({
+        id: 'xp-s4-stake-resolution',
+        label: 'First Age Brass Survey Stake Neutralized (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-downtime' && targetId === 'node-s4-debrief') {
+      awardXp({
+        id: 'xp-s4-act1-closed',
+        label: 'Act I Complete: Cairnlands Watch-Road Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
     } else if (session.sessionNumber > 1 && currentNode) {
       if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
         awardXp({
@@ -1302,7 +1400,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
       const used = consumablesUsedByPc[pc.id] ?? [];
       const ties: string[] = [];
-      if (sessionFlags.includes('valsin_impressed') || session.sessionNumber === 1) {
+      if (
+        sessionFlags.includes('valsin_impressed') ||
+        sessionFlags.includes('s3_vexen_captured') ||
+        sessionFlags.includes('s3_watch_warrant') ||
+        session.sessionNumber === 1
+      ) {
         ties.push('Venture-Captain Ambrus Valsin (Friendly)');
       }
       if (sessionFlags.includes('masters_tactics_boon') || sessionFlags.includes('sparring_trial_won')) {
@@ -1311,13 +1414,26 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       if (sessionFlags.includes('kreighton_bypass_rubbing')) {
         ties.push('Master Kreighton Shaine (Friendly)');
       }
-      if (sessionFlags.includes('tessa_vault_key') || sessionFlags.includes('tessa_scholar_bond') || sessionFlags.includes('s2_cellar_climax_won')) {
+      if (
+        sessionFlags.includes('tessa_vault_key') ||
+        sessionFlags.includes('tessa_scholar_bond') ||
+        sessionFlags.includes('s2_cellar_climax_won') ||
+        sessionFlags.includes('s3_ledger_intact') ||
+        sessionFlags.includes('s3_vault_cipher_known') ||
+        sessionFlags.includes('s4_stake_preserved')
+      ) {
         ties.push('Archivist Tessa Vane (Friendly)');
       }
-      if (sessionFlags.includes('secret_stair_discovered') || sessionFlags.includes('s2_bonds_burned') || sessionFlags.includes('s2_bonds_split') || sessionFlags.includes('s2_lantern_key_gained')) {
+      if (
+        sessionFlags.includes('secret_stair_discovered') ||
+        sessionFlags.includes('s2_bonds_burned') ||
+        sessionFlags.includes('s2_bonds_split') ||
+        sessionFlags.includes('s2_lantern_key_gained') ||
+        sessionFlags.includes('s4_dalen_loyal')
+      ) {
         ties.push('Scout Dalen Korr (Helpful)');
       }
-      if (sessionFlags.includes('s2_calisro_ally')) {
+      if (sessionFlags.includes('s2_calisro_ally') || sessionFlags.includes('s3_diobel_ship_named') || sessionFlags.includes('s4_act1_complete')) {
         ties.push('Venture-Captain Calisro Benarry (Friendly)');
       }
       if (sessionFlags.includes('s2_lantern_ward_known')) {
@@ -1325,6 +1441,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       }
       if (sessionFlags.includes('s2_milo_forgiven') || sessionFlags.includes('s2_milo_tribunal') || sessionFlags.includes('s2_milo_spotter')) {
         ties.push('Courier Milo Fenwick (Grateful)');
+      }
+      if (sessionFlags.includes('s3_floorplan_secured')) {
+        ties.push('Puddles Dockfolk & Barge-Pilots (Friendly)');
+      }
+      if (sessionFlags.includes('s4_caravan_guild_ally') || sessionFlags.includes('s4_caravan_ambush_cleared')) {
+        ties.push('Kortos Pilgrim Caravan Guild (Grateful)');
       }
 
       return {
@@ -2701,13 +2823,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
+              const isMajorSubsystem =
+                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
               awardXp({
                 id:
                   currentNode.id === 'node-teahouse-influence'
                     ? 'xp-lead-teahouse'
                     : `xp-influence-${currentNode.id}`,
-                label: `${currentNode.title} (Moderate)`,
-                xp: 30,
+                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
+                xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
               navigateToNode(currentNode.nextNodeId);
@@ -2730,10 +2854,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
+              const isMajorSubsystem =
+                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
               awardXp({
                 id: `xp-chase-${currentNode.id}`,
-                label: `${currentNode.title} (Moderate)`,
-                xp: 30,
+                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
+                xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
               navigateToNode(currentNode.nextNodeId);
