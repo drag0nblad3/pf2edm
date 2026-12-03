@@ -7,7 +7,7 @@ import {numericDomains} from './extension-audit.mjs';
 import {writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-const boolPaths=new Set(['system.attributes.hp.negativeHealing','system.attributes.flanking.flankable','system.attributes.flanking.offGuardable']);
+const boolPaths=new Set(['system.attributes.hp.negativeHealing','system.attributes.flanking.flankable']);
 const skills=new Set(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const rankPath=p=>typeof p==='string'&&(/^system\.skills\.([a-z]+)\.rank$/.test(p)&&skills.has(p.split('.')[2]));
 const inc=(m,k)=>m.set(k,(m.get(k)??0)+1);
@@ -16,7 +16,7 @@ const bound=(p,kind)=>new Map([[p,{slot:p,kind,phases:[...phases],modes:Object.k
 export function probeTypedDerived(rule){
  const options=hypotheticalOptions(rule.predicate),p=rule.path;
  const baseline=compileDerived(rule,bound(p,'integer'),options);
- const kind=boolPaths.has(p)?'boolean':rankPath(p)?'rank':'integer';
+ const kind=p==='system.attributes.flanking.offGuardable'?'flank-threshold':boolPaths.has(p)?'boolean':rankPath(p)?'rank':'integer';
  const typed=compileDerived(rule,bound(p,kind),options);
  let combined=typed;
  if(typed.code==='predicate:unsupported-comparison'){
@@ -27,7 +27,7 @@ export function probeTypedDerived(rule){
  return {baseline,typed,combined,kind};
 }
 export function auditTypedDerived(directory){
- const stats={occurrences:0,baseline:0,typed:0,combined:0,booleanCandidates:0,rankCandidates:0,added:0,reclassifiedBlocked:0};
+ const stats={occurrences:0,baseline:0,typed:0,combined:0,booleanCandidates:0,rankCandidates:0,flankThresholdCandidates:0,added:0,reclassifiedBlocked:0};
  const paths=new Map(),bools=new Map(),ranks=new Map(),remaining=new Map(),valueKinds=new Map(),addedRoots=new Set(),lowRoots=new Set();
  function visit(r){
    for(const rule of (Array.isArray(r.system?.rules)?r.system.rules:[])){
@@ -37,6 +37,7 @@ export function auditTypedDerived(directory){
      if(b)stats.baseline++;if(t)stats.typed++;if(c)stats.combined++;
      if(c&&p.kind==='boolean'){stats.booleanCandidates++;inc(bools,rule.path);}
      if(c&&p.kind==='rank'){stats.rankCandidates++;inc(ranks,rule.path);}
+     if(c&&p.kind==='flank-threshold')stats.flankThresholdCandidates++;
      if(c&&!b){
        stats.added++;inc(paths,rule.path);
        if(!r.parentId){
