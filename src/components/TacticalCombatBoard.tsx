@@ -1,6 +1,7 @@
+import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest } from '../lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
 import {
   ChevronDown,
   ChevronRight,
@@ -616,6 +617,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const expectedRevision=combatantSnapshot.revision;
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
+  // Ownership is classified before dispatch, never after a failed execution.
+  const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
+    const geometry={encounter,tileMap};
+    const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
+    if(plan.route==='legacy')return false;
+    if(plan.route==='rejected'||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
+    const request=moveRequest('board:move:'+(++pilotSequence.current),actor.id,mode,x,y);
+    const preview=previewBasicAction(combatantSnapshot,request,geometry);
+    if(preview.route!=='resolver'||!preview.result.allowed)return true;
+    const expectedRevision=combatantSnapshot.revision;
+    setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
+    return true;
+  };
   // Publish presentation only after React commits the authoritative snapshot.
   useEffect(() => {
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
@@ -626,6 +640,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setReachSpellActive(false);
       if(receipt.request.actionId==='basic:raise-shield')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
+        const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
+        if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number')continue;
+        const ms=triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);
+        if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
+        playSfx('move');
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':'Stride',
+          detail:'Moved to ('+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation ('+move.cost+' ft).'});
+      }
       else if(receipt.request.actionId==='basic:stand'){
         spawnFloat(actor.x,actor.y,'STOOD UP','info');
         pushLog({actorName:actor.name,side:actor.side,action:'Stand (1◆)',detail:'Stood up from Prone.'});
@@ -2305,6 +2328,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!cellInfo) return;
 
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
+
+    if((moveMode==='step'||moveMode==='stride')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
+      setMoveMode('none');
+      return;
+    }
 
     // Tumble Through Acrobatics check
     if (moveMode === 'tumble' && cellInfo.passedEnemyId) {
@@ -5344,6 +5372,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
+        if(dispatchGroundMove(activeCombatant,'stride',decision.destX,decision.destY))return;
         const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);
         const movedDistFt = getPf2eDistanceFt3D(
           activeCombatant.x,
