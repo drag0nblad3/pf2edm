@@ -1,3 +1,5 @@
+import { reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
@@ -5,6 +7,7 @@ import {
   AttributeKey,
   CharacterDiffItem,
   CharacterSheet,
+  ClericDoctrineChoice,
   CompanionProfile,
   ConsumableItem,
   CharacterImportReport,
@@ -36,6 +39,7 @@ import {
   getClassWeaponRank,
   isFighterWeaponGroup,
   type WeaponProficiencyCategory,
+  getReviewedEarlyClericRanks,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
@@ -56,6 +60,8 @@ export interface PathbuilderParseOptions {
   /** Explicit user confirmation, not inferred from exported equipment or display names. */
   fighterWeaponGroup?: WeaponGroup;
   autoSyncLevel?: boolean;
+  /** Actual user-confirmed Cleric doctrine, not a guessed export label. */
+  clericDoctrine?: ClericDoctrineChoice;
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
   /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
@@ -380,6 +386,8 @@ export function parsePathbuilderJson(
   const profile = getClassProgressionProfile(className);
   const confirmedFighterGroup = classLower === 'fighter' && sourceLevel >= 5 && isFighterWeaponGroup(options?.fighterWeaponGroup)
     ? options.fighterWeaponGroup : undefined;
+  const confirmedDoctrine = className === 'Cleric' && (options?.clericDoctrine === 'Warpriest' || options?.clericDoctrine === 'Cloistered Cleric') ? options.clericDoctrine : undefined;
+  const doctrineRanks = confirmedDoctrine ? getReviewedEarlyClericRanks(className,level,confirmedDoctrine) : undefined;
   const ancestry = String(build.ancestry ?? 'Human');
   const heritage = String(build.heritage ?? 'Versatile Human');
 
@@ -507,8 +515,21 @@ export function parsePathbuilderJson(
   const classDcRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.classDc, profile.classDcBumpLevels, level, normalizeProf(rawProfs.classDC ?? 2))
     : normalizeProf(rawProfs.classDC ?? 2);
+  // A confirmed choice establishes the reviewed class floor, not the timing
+  // of unrelated higher imported ranks. Never exceed an explicit source cap.
+  const doctrineRankAtSlice = (expected:ProficiencyRank,raw:unknown,label:string):ProficiencyRank => {
+    if(typeof raw !== 'number' || ![0,2,4,6,8].includes(raw)) {
+      report.warnings.push('Confirmed doctrine: '+label+' source rank missing or invalid; using reviewed class rank for this slice.');
+      return expected;
+    }
+    const cap=normalizeProf(raw);
+    if(cap<expected) report.warnings.push('Confirmed doctrine: '+label+' source rank below reviewed class rank; retaining source cap.');
+    if(cap>expected) report.warnings.push('Confirmed doctrine: '+label+' higher source rank may include other grants; their acquisition timing is unresolved.');
+    return Math.min(expected,cap) as ProficiencyRank;
+  };
   const fortRank = isSlicedDown
-    ? computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
+    ? doctrineRanks ? doctrineRankAtSlice(doctrineRanks.fortitude,rawProfs.fortitude,'Fortitude')
+      : computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
     : normalizeProf(rawProfs.fortitude ?? 2);
   const refRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.ref, profile.refBumpLevels, level, normalizeProf(rawProfs.reflex ?? 2))
@@ -594,8 +615,11 @@ export function parsePathbuilderJson(
     const finalArmorRank = normalizeProf(
       rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
     );
+    const knownDoctrineArmor = doctrineRanks && !importedArmor.ambiguous && (armorProfKey === 'unarmored' || armorProfKey === 'light' || armorProfKey === 'medium' || armorProfKey === 'heavy')
+      ? doctrineRanks.armor[armorProfKey] : undefined;
     const armorProfRank = isSlicedDown
-      ? computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
+      ? knownDoctrineArmor !== undefined ? doctrineRankAtSlice(knownDoctrineArmor,rawProfs[armorProfKey],armorProfKey+' armor')
+        : computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
       : finalArmorRank;
 
     const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
@@ -624,8 +648,8 @@ export function parsePathbuilderJson(
     classLower === 'fighter' ||
     allFeatureLower.some((t) => t.includes('reactive strike') || t.includes('attack of opportunity'));
   const hasShieldBlock =
-    classLower === 'fighter' ||
-    classLower === 'champion' ||
+    classGrantsShieldBlock(className,level) ||
+    Boolean(confirmedDoctrine && reviewedDoctrineShieldGrant(className,confirmedDoctrine,level)) ||
     allFeatureLower.some((t) => t.includes('shield block'));
   const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
   const hasChampionsReaction =
@@ -1170,6 +1194,7 @@ export function parsePathbuilderJson(
       sourceLevel,
       autoSyncLevel: options?.autoSyncLevel ?? isSlicedDown,
       fighterWeaponGroup: confirmedFighterGroup,
+      clericDoctrine: confirmedDoctrine,
     },
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
@@ -1178,6 +1203,7 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
+    subclass: confirmedDoctrine,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
@@ -1255,7 +1281,7 @@ export function sliceCharacterFromBlueprint(
       backgroundSummary: existing.backgroundSummary,
       personalHooks: existing.personalHooks,
     },
-    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup }
+    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup, clericDoctrine: bp.clericDoctrine }
   );
 
   // Preserve custom companion portraits if names match
@@ -1304,6 +1330,15 @@ export function computePathbuilderUpdateMerge(
 
   if (existing.level !== incoming.level) {
     diffs.push({ field: 'Level', before: `Level ${existing.level}`, after: `Level ${incoming.level}` });
+  }
+  if (existing.pathbuilderBlueprint?.clericDoctrine !== incoming.pathbuilderBlueprint?.clericDoctrine) {
+    diffs.push({ field: 'Confirmed Cleric doctrine', before: existing.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed', after: incoming.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed' });
+  }
+  if (existing.saves.fortitude !== incoming.saves.fortitude) {
+    diffs.push({ field: 'Fortitude', before: String(existing.saves.fortitude), after: String(incoming.saves.fortitude) });
+  }
+  if (existing.hasShieldBlock !== incoming.hasShieldBlock) {
+    diffs.push({ field: 'Shield Block', before: existing.hasShieldBlock ? 'Available' : 'Not acquired', after: incoming.hasShieldBlock ? 'Available' : 'Not acquired' });
   }
   if (existing.maxHp !== incoming.maxHp) {
     diffs.push({ field: 'Max HP', before: `${existing.maxHp} HP`, after: `${incoming.maxHp} HP` });
