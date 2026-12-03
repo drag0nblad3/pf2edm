@@ -96,7 +96,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    const id=queue[i];if(graph.has(id))continue;
    const doc=byId.get(id);
    if(!doc||doc.revision!==stamp.revision||!hash(doc.fingerprint)||!text(doc.reviewId)||doc.inventoryComplete!==true||
-     !text(doc.source.origin)||!text(doc.source.name)||!['class','feat','action'].includes(doc.source.kind)||
+     !text(doc.source.origin)||!text(doc.source.name)||!['class','feat'].includes(doc.source.kind)||
      !Array.isArray(doc.edges)||!Array.isArray(doc.choices)||
      !unique([...doc.edges.map(e=>e.occurrenceId),...doc.choices.map(c=>c.occurrenceId)])||
      !unique(doc.choices.map(c=>c.flag))){
@@ -145,7 +145,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
      queue.push(target.documentId);
     }
    }
-   graph.set(id,{id,name:doc.source.name,source:doc.source,kind:doc.source.kind as GrantSource['kind'],grants:edges});
+   graph.set(id,{id,name:doc.source.name,source:doc.source,kind:doc.source.kind==='class'?'class':'feat',grants:edges});
    if(issues.length)break;
   }
   if(issues.length)continue;
