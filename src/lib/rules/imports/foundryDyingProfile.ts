@@ -25,7 +25,7 @@ export function resolveDyingProfile(owner:Owner,dying:number,doomed:number,expli
   for(const record of catalog.records){
    const index=record.id===toughness?1:record.id===diehard?0:-1;
    if(index<0||record.type!=='feat'||record.parentId!==null||record.publication.license!=='ORC'||record.system.actionType.value!=='passive')throw Error('Unreviewed source');
-   const owned=owner.feats?.filter(f=>f.name.trim().toLowerCase()===record.name.toLowerCase()&&f.category==='General'&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive'))??[];
+   const owned=owner.feats?.filter(f=>f.name.trim().toLowerCase()===record.name.toLowerCase()&&f.category==='General'&&f.ruleStatus!=='custom'&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive'))??[];
    if(!owned.length)continue;
    // Duplicate acquisition records for a nonrepeatable general feat never stack.
    const c=compileDerived(record.system.rules[index],bindings);
