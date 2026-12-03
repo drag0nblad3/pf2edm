@@ -1,0 +1,70 @@
+// Run against a disposable merge of the proposed worn-save ownership fix.
+// A real sheet is the independent authority; saved actor claims are not.
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {loadArchive} from '../scripts/foundry-content-automation.mjs';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
+import {setWornItemRule,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
+import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
+const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
+assert.equal(archive.manifest.revision,catalog.revision);
+const records=new Map(archive.rules.map(({record})=>[record.id,record]));
+const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+const encounter={id:'worn-ownership-review',title:'Worn ownership review',subtitle:'Fixture',description:'Regression only',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
+const spawn=sheet=>initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc');
+const keys=['fortitude','reflex','will'];
+const tags=p=>p.map(x=>(typeof x==='string'?x:x.or[0]).replace(/^item:trait:/,''));
+let positive=0,negative=0;
+for(const item of catalog.records){
+ const raw=records.get(item.id);
+ assert.ok(raw);
+ assert.equal(raw.name,item.name);assert.equal(raw.file,item.file);
+ for(const tier of [0,1,2,3]){
+  const plain={...base,id:'owner:'+item.id+':'+tier,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:tier,saves:Object.fromEntries(keys.map(k=>[k,base.saves[k]+tier])),wornItemRules:[]};
+  const sheet=setWornItemRule(plain,item.id,true);
+  const actor=spawn(sheet);
+  const expected=expectedWornSaveAcquisitions([sheet]);
+  const proof=expected.get(actor.id);
+  assert.ok(proof,item.id);assert.deepEqual(actor.wornSaveAcquisition,proof);assert.deepEqual(proof.sourceIds,[item.id]);
+  const identity=encounterCheckpointIdentity('agent-d',encounter.id,'none',[sheet],[]);
+  const checkpoint=a=>({version:1,identity,snapshot:initialCombatantSnapshot([a]),ownerId:a.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
+  const decode=(a,authority)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(a)),identity,new Map(),authority).snapshot.state[0];
+  const original=item.saveModifiers[0],save=original.selectors.includes('saving-throw')?'fortitude':original.selectors[0],traits=tags(original.predicate),id=item.id+'/rule:'+original.index;
+  const roll=a=>resolveRolledEffectSave(a,save,10,20,traits);
+  const active=a=>roll(a).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/'));
+  const baseline=plain.saves[save];
+  assert.equal(active(actor),true,item.id+' equipped trace');positive++;
+  const restored=decode(actor,expected);
+  assert.deepEqual(restored,JSON.parse(JSON.stringify(actor)));
+  assert.equal(roll(restored).total,roll(actor).total,item.id+' reload total');positive++;
+  assert.throws(()=>decode(actor),/authoritative character sheet/);negative++;
+  const legacy={...actor,wornSaveAcquisition:undefined};
+  assert.equal(active(legacy),false);assert.equal(roll(legacy).total,baseline);negative++;
+  assert.equal(active(decode(legacy,expected)),false);negative++;
+  const unownedSheet={...sheet,equipment:[]},unowned=spawn(unownedSheet),unownedAuthority=expectedWornSaveAcquisitions([unownedSheet]);
+  assert.equal(active(unowned),false);negative++;
+  const copied={...unowned,wornSaveState:actor.wornSaveState};
+  assert.equal(active(copied),false,item.id+' copied state');negative++;
+  assert.throws(()=>decode(copied,unownedAuthority),/Invalid or stale/);negative++;
+  const forged={...copied,wornSaveAcquisition:proof};
+  assert.throws(()=>decode(forged,unownedAuthority),/differs from character sheet/);negative++;
+  assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,revision:'stale'}},expected),/Invalid or stale/);negative++;
+  assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,resilient:(tier+1)%4}},expected),/Invalid or stale/);negative++;
+  assert.throws(()=>decode({...actor,wornSaveAcquisition:{...proof,sourceIds:[item.id,item.id]}},expected),/Invalid or stale/);negative++;
+  const foreignSheet={...unownedSheet,id:'foreign:'+item.id+':'+tier},foreign=spawn(foreignSheet);
+  const foreignAuthority=expectedWornSaveAcquisitions([foreignSheet]);
+  const foreignCopy={...foreign,wornSaveState:actor.wornSaveState,wornSaveAcquisition:proof};
+  assert.equal(active(foreignCopy),false);negative++;
+  assert.throws(()=>decode(foreignCopy,foreignAuthority),/Invalid or stale/);negative++;
+  const rewritten={...foreignCopy,wornSaveAcquisition:{...proof,actorId:foreign.id,characterId:foreignSheet.id}};
+  assert.throws(()=>decode(rewritten,foreignAuthority),/differs from character sheet/);negative++;
+  const removed=setWornItemRule(sheet,item.id,false);
+  assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([removed])),/differs from character sheet/);negative++;
+  assert.equal(expectedWornSaveAcquisitions([sheet,sheet]).size,0);negative++;
+  assert.throws(()=>decode(actor,expectedWornSaveAcquisitions([sheet,sheet])),/differs from character sheet/);negative++;
+ }
+}
+console.log('Independent #121 candidate census: '+catalog.records.length+' sources across four rune tiers; '+positive+' positive checks; '+negative+' negative ownership and checkpoint checks. No RAW certification or merge.');
