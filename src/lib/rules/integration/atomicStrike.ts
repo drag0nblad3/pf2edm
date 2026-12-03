@@ -1,3 +1,7 @@
+import { isShieldBroken } from '../../combatEngine';
+import { physicalDamage, reduceDamagePackets } from '../../damagePackets';
+import { resolveShieldBlock } from '../resolution/damage';
+import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus } from '../../combatEngine';
@@ -17,7 +21,7 @@ export interface StrikeGeometry {
  tileMap:Parameters<typeof getTargetVisibilityState>[3];
  lightSources:Parameters<typeof getTargetVisibilityState>[4];
  darknessZones:Parameters<typeof getTargetVisibilityState>[5];
- round:number;turnOwnerId:string;
+ round:number;turnOwnerId:string;defensiveWindows?:boolean;
 }
 export type StrikeMode='ordinary'|'reaction';
 /** Explicit pilot capability gate. Unhandled choice windows, traits, and
@@ -35,13 +39,21 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(state.some(c=>c.preparedAidForId===a.id&&canOfferReaction(c)))return ['Aid window not migrated'];
- if(t.side==='pc'&&canOfferReaction(t)&&(t.hasNimbleDodge||t.hasShieldBlock||hasCondition(t,'Magic Shield')))return ['Defensive reaction window not migrated'];
+ if(canOfferReaction(t)&&(t.hasNimbleDodge||t.hasShieldBlock||hasCondition(t,'Magic Shield'))){
+   if(mode==='reaction'||!geometry.defensiveWindows||hasCondition(t,'Magic Shield'))return ['Defensive reaction window not migrated'];
+   // Hardness must follow IWR. Until the full IWR projection is connected,
+   // shield-block ownership is restricted to targets without other mitigation.
+   if(t.hasShieldBlock&&t.shield&&hasCondition(t,'Shield Raised')&&
+      (t.weaknesses?.length||t.resistances?.length||t.immunities?.length||t.hasPrecisionImmunity||t.voidHealing||
+       t.conditions.some(c=>['Frostbite Weakness','Reinforced'].includes(c.name))||a.exploitedVulnerability))
+      return ['Shield Block with IWR not migrated'];
+ }
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&c.id!==t.id&&c.hasChampionsReaction&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive))return ['Companion support effects not migrated'];
  return [];
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
-function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
+export function strikeEvent(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
 /** Apply deterministic deltas emitted by the planner. No live dice or UI
@@ -57,6 +69,12 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    const a=state.find(c=>c.id===change.entityId);
    if(!a||!canOfferReaction(a)||cannotAct(a))throw Error('Reaction unavailable');
    return state.map(c=>c.id===a.id?{...c,reactionAvailable:false}:c);
+ }
+ if(change.type==='strike.shield-block'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||!a.shield||!canOfferReaction(a)||cannotAct(a)||!a.hasShieldBlock||a.shieldHeld===false||!hasCondition(a,'Shield Raised')||isShieldBroken(a.shield))throw Error('Shield Block unavailable');
+   const result=resolveShieldBlock({blockableDamage:Number(d.physical),hardness:a.shield.hardness,shield:{hp:a.shield.currentHp,brokenThreshold:a.shield.brokenThreshold??Math.floor(a.shield.maxHp/2)}});
+   return state.map(c=>c.id===a.id?{...c,reactionAvailable:false,shield:{...a.shield!,currentHp:result.shieldHP!}}:c);
  }
  if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...c,
@@ -93,7 +111,51 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
 }
 /** Trusted effect execution after ordinary action cost was paid; a reaction
  * uses the identical calculation, with its own debit and no MAP. */
-export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource){
+export interface DeferredStrikeDamage {
+ targetId:string;weaponId:string;damageType:string;critical:boolean;packets:DamagePacket[];persistent:DamageComponent[];
+}
+export function strikeDodgeEligible(state:readonly Combatant[],instance:ActionInstance,targetId:string,geometry:StrikeGeometry){
+ const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId);
+ if(!a||!t||!t.hasNimbleDodge||!canOfferReaction(t)||cannotAct(t))return false;
+ const visibility=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones);
+ return matchReactionTrigger('nimble-dodge',strikeEvent(instance,'check.before',targetId,{}),targetId,{
+   targetId,checkKind:'attack',targetedByAttack:true,canSeeAttacker:visibility.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:instance.id+':attack',
+ }).eligible;
+}
+export function strikeShieldEligible(state:readonly Combatant[],instance:ActionInstance,plan:DeferredStrikeDamage){
+ const t=state.find(c=>c.id===plan.targetId);
+ if(!t||!t.hasShieldBlock||!canOfferReaction(t)||cannotAct(t)||!t.shield)return false;
+ return matchReactionTrigger('shield-block',strikeEvent(instance,'damage.before',t.id,{}),t.id,{
+   targetId:t.id,damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),
+   shieldId:t.id+':shield',damageId:instance.id+':damage',damageComponents:plan.packets,
+ }).eligible;
+}
+/** Finalize the stored packet without re-rolling the attack or weapon dice. */
+export function finishPilotStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:DeferredStrikeDamage,geometry:StrikeGeometry,random:RandomSource,block=false){
+ const changes:StateChange[]=[],events:RuleEvent[]=[];
+ let working=[...state],packets=plan.packets;
+ const append=(type:string,entityId:string,data:StateChange['data'])=>{
+   const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
+   working=applyStrikeChange(working,change);changes.push(change);
+ };
+ if(block){
+   if(!strikeShieldEligible(state,instance,plan))throw Error('Shield Block no longer eligible');
+   const shield=state.find(c=>c.id===plan.targetId)!.shield!;
+   const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
+   append('strike.shield-block',plan.targetId,{physical});
+   packets=reduceDamagePackets(packets,shield.hardness,true);
+ }
+ const amount=packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
+ const roll=dieRollerFromRandom(random);
+ const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,
+   extra:{packets,persistent:plan.persistent,attackerId:instance.actorId,physicalAttack:true}};
+ const target=working.find(c=>c.id===plan.targetId)!;
+ const preview=applyCombatDamage(working,input,geometry.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+ append('strike.damage',plan.targetId,{amount,damageType:plan.damageType,critical:plan.critical,packets:json(packets),persistent:json(plan.persistent),attackerId:instance.actorId,turnOwnerId:geometry.turnOwnerId,recoveryDice});
+ events.push(strikeEvent(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,target.currentHp-(working.find(c=>c.id===plan.targetId)?.currentHp??0))}));
+ return {changes,events,trace:[],state:working};
+}
+export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,dodge=false,deferShield=false):{status:'continue';changes:StateChange[];events:RuleEvent[];trace:[];state:Combatant[];deferredDamage?:DeferredStrikeDamage}{
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  if(instance.mode==='subordinate')throw Error('Subordinate Strike not migrated');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0);
@@ -106,6 +168,11 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
    working=applyStrikeChange(working,change);changes.push(change);
  };
+ if(dodge){
+   if(!strikeDodgeEligible(state,instance,targetId,geometry))throw Error('Nimble Dodge no longer eligible');
+   const change={id:instance.id+':nimble-dodge',type:'strike.reaction',entityId:targetId,source:strikeSource,data:{}};
+   working=applyStrikeChange(working,change);changes.push(change);
+ }
  if(mode==='reaction')append('strike.reaction',attacker.id,{});
  else append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined});
@@ -114,7 +181,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(vis.flatCheckDC>0&&!sure){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
-     events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
+     events.push(strikeEvent(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
    }
  }
@@ -123,27 +190,25 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForTarget(attacker,targetId)!==undefined&&investigatorWeapon(weapon);
  if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
  if(attacker.side==='pc')bonus+=guidanceBonus(attacker.conditions,statusBonus(attacker,'attack'));
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap);
+ const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{extraCircumstanceAC:dodge?2:0});
  const hidden=unseenStateFor(attacker,target)!==null;
  const ac=acInfo.ac-(hidden&&!acInfo.isOffGuard?2:0);
- events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
+ events.push(strikeEvent(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
  const check=rollStrikeCheck(attacker,targetId,bonus,ac,roll);
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ordinary:mode==='ordinary'});
- events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ events.push(strikeEvent(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  if(hit){
    const critical=check.degree==='criticalSuccess';
    const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,acInfo.isOffGuard||hidden,useInt,{mapOverride:map},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus);
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
-   const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const recoveryDice:number[]=[];
-   const input={targetId,rawDamage:amount,damageType:weapon.damageType,isCrit:critical,extra:{packets,persistent:damage.persistentOnHit,attackerId:attacker.id,physicalAttack:true}};
-   const preview=applyCombatDamage(working,input,geometry.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
-   events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
-   append('strike.damage',targetId,{amount,damageType:weapon.damageType,critical,packets:json(packets),persistent:json(damage.persistentOnHit),attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,recoveryDice});
-   events.push(event(instance,'damage.after',targetId,{amount:preview.damage,hpLost:Math.max(0,target.currentHp-(working.find(c=>c.id===targetId)?.currentHp??0))}));
+   const plan:DeferredStrikeDamage={targetId,weaponId,damageType:weapon.damageType,critical,packets,persistent:damage.persistentOnHit};
+   events.push(strikeEvent(instance,'damage.before',targetId,{amount:packets.reduce((n,p)=>n+p.amount,0),packets:json(packets),critical}));
+   if(deferShield&&strikeShieldEligible(working,instance,plan))return {status:'continue',changes,events,trace:[],state:working,deferredDamage:plan};
+   const finished=finishPilotStrikeDamage(working,instance,plan,geometry,random);
+   changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
  }
  return {status:'continue' as const,changes,events,trace:[],state:working};
 }
