@@ -87,3 +87,30 @@ const removedProjection=projectReviewedRoll(scope,removed.sources,[root],[{...pr
 assert.deepEqual(removedProjection.projection.issues,[]);assert.equal(removedProjection.projection.candidates.length,0);
 assert.ok(!removedProjection.scope.context.options.includes(option));
 console.log('Reviewed standalone root handoff, complete sibling and producer census, native baseline shadow parity and acquisition removal passed.');
+
+import { applyReviewedFeatAcquisitions } from '../src/lib/rules/integration/persistedFeatSources';
+import { preserveCampaignCharacterState } from '../src/lib/characterSync';
+import { computePathbuilderUpdateMerge } from '../src/lib/pathbuilderParser';
+import type { CharacterSheet } from '../src/types/pf2e';
+const sheet={id:'sheet',feats:[feat],spellcasters:[],focusSpells:[],weapons:[],equipment:[],consumables:[],
+ maxHp:20,currentHp:20,tempHp:0,focusPointsMax:0,focusPointsCurrent:0,heroPoints:1,level:1,xp:0,ac:15,perception:5,
+ armorPotency:0,armorResilient:0,saves:{fortitude:5,reflex:5,will:5},skills:{},sessionsPlayed:[]} as unknown as CharacterSheet;
+const applied=applyReviewedFeatAcquisitions(sheet,[approved]);
+assert.ok(applied.ok);
+assert.deepEqual(applied.sheet.feats,[linked]);
+assert.deepEqual(sheet.feats,[feat]);
+assert.equal(applyReviewedFeatAcquisitions(sheet,[approved,approved]).ok,false);
+assert.equal(applyReviewedFeatAcquisitions({...sheet,feats:[{...feat,extra:'changed'}]},[approved]).ok,false);
+const synced=preserveCampaignCharacterState(applied.sheet,{...sheet,feats:[feat]});
+assert.deepEqual(synced.feats,[linked]);
+const reimported=computePathbuilderUpdateMerge(applied.sheet,{...sheet,id:'incoming',feats:[feat]}).merged;
+assert.equal(reimported.id,'sheet');
+assert.deepEqual(reimported.feats,[linked]);
+assert.equal(collectStampedFeatSources(reimported,[approved]).sources.length,1);
+assert.equal(collectStampedFeatSources(reimported,[]).issues[0].code,'stale-feat-source');
+const changed=computePathbuilderUpdateMerge(applied.sheet,{...sheet,id:'incoming',feats:[{...linked,extra:'different'}]}).merged;
+assert.equal(changed.feats[0].sourceLink,undefined);
+const forged=computePathbuilderUpdateMerge(sheet,{...sheet,id:'incoming',feats:[linked]}).merged;
+assert.equal(forged.feats[0].sourceLink,undefined);
+assert.equal(preserveCampaignCharacterState(applied.sheet,{...sheet,id:'other'}).feats[0].sourceLink,undefined);
+console.log('Reviewed source link application and actual native Pathbuilder update merge preservation/rejection passed.');
