@@ -17,6 +17,7 @@ export function verifyRuntimeCatalog(directory,catalog){
    if(!target)return;
    const project=r=>({id:r.id,name:r.name,type:r.type,file:r.file,parentId:r.parentId??null,publication:r.publication,system:{actionType:r.system.actionType,rules:r.system.rules}});
    assert.deepEqual(project(target),project(r),'Source fidelity: '+r.id);
+   if(Object.hasOwn(target.system,'ancestry'))assert.deepEqual(target.system.ancestry,r.system.ancestry,'Heritage ancestry fidelity: '+r.id);
    assert.equal(target.parentId,null);assert.ok(['ORC','OGL'].includes(target.publication.license));
    expected.delete(r.id);count++;
  });
