@@ -1,6 +1,7 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
-import { projectWornItemStatistics } from './rules/imports/wornItemModifiers';
+import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
+import { projectWornItemStatistics,projectWornSaveState } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -593,21 +594,23 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
-export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[]){
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[]){
+ const worn=wornSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
+   ...worn.candidates,
    ...combatConditionCandidates(c,save),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,
  ]);
- return {base:c.saves[save],total:c.saves[save]+resolved.total,trace:resolved.trace};
+ return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,wornIssues:worn.issues};
 }
 
 /** Only actual saves against a known effect receive effect-specific feat
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates]);
- return {...result,issues:inherited.issues};
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates],traits);
+ return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
 
@@ -954,6 +957,7 @@ export function initializeEncounterWithExploration(
   worldFlags: string[],
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
+  const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1150,6 +1154,7 @@ export function initializeEncounterWithExploration(
       perception: pc.perception,
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
+      wornSaveState:wornSaveStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,

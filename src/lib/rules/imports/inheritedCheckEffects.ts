@@ -3,6 +3,7 @@ import type { RuleContext,RuleIssue,RuleSource } from '../core/contracts';
 import { isPredicate,matchesPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
 import { resolveInheritedStatistic,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { effectTraitScope } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
 
@@ -32,22 +33,7 @@ const reviewedDegreeIds=new Set([
 
 type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- const options=new Map<string,string>(),activeOptions:string[]=[];
- const observed=new Set((traits??[]).map(norm));
- // Only observed traits establish a domain. The reviewed positive-only
- // predicates never treat omitted/unknown traits as authoritative negatives.
- for(const trait of ['emotion','fear','plant','poison','wood','air','electricity','inhaled']){
-   if(!observed.has(trait))continue;
-   options.set(trait,'effect:trait:'+trait);
-   options.set('item:trait:'+trait,'effect:trait:'+trait);
-   activeOptions.push('effect:trait:'+trait);
- }
- // For reviewed OR expressions a missing sibling is false only when the
- // source trait list is actually supplied by the executing spell adapter.
- if(traits!==undefined)for(const trait of ['emotion','fear','plant','poison','wood','air','electricity','inhaled']){
-   options.set(trait,'effect:trait:'+trait);options.set('item:trait:'+trait,'effect:trait:'+trait);
- }
- return {kind:'save',selectors:['saving-throw',save],options,activeOptions};
+ return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the

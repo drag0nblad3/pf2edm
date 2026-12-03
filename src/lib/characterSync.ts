@@ -1,4 +1,4 @@
-import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName } from './rules/imports/equipmentProvenance';
+import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
@@ -68,6 +68,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
     ...preserveArmorRuneStatistics(old,next),
+    passiveSaveBase:explicitRuneTier(old.armorResilient)!==undefined&&explicitRuneTier(next.armorResilient)!==undefined?next.passiveSaveBase:undefined,
     equipment: old.equipment,
     wornItemRules:old.wornItemRules,
     consumables: old.consumables,
