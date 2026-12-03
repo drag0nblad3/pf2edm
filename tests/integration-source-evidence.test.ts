@@ -8,7 +8,7 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
-import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant} from '../src/types/pf2e';
+import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutcome} from '../src/types/pf2e';
 import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
 import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
 import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
@@ -237,7 +237,7 @@ for(const item of wornSaves.records){
  }
  const traitSets=truthTable(item.saveModifiers.map(m=>m.predicate as Positive[]));
  for(const tier of [0,1,2,3] as const){
-  const sheet={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:tier,saves:Object.fromEntries(saveKeys.map(k=>[k,base.saves[k]+tier])),wornItemRules:[]} as CharacterSheet;
+  const sheet={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:tier,saves:{fortitude:base.saves.fortitude+tier,reflex:base.saves.reflex+tier,will:base.saves.will+tier},wornItemRules:[]} as CharacterSheet;
   const equipped=setWornItemRule(sheet,item.id,true),actor=spawn(equipped);
   assert.deepEqual(actor.wornSaveState?.sourceIds,[item.id],item.id);
   const rejected=[spawn({...equipped,equipment:[]}),spawn(setWornItemRule(equipped,item.id,false)),spawn({...equipped,passiveSaveBase:undefined}),spawn({...equipped,armorResilient:undefined}),spawn({...equipped,passiveItemBase:undefined}),...(item.invested?[spawn({...equipped,wornItemRules:[{sourceId:item.id,invested:false}]})]:[])];
@@ -432,7 +432,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
    assert.equal(caster.attacksThisTurn,0);
    assert.equal(initial.state[0].actionsRemaining,3);
    assert.equal(initial.state[1].currentHp,200);
-   const outcome=data.saveOutcomes[degree];
+   const outcome:SpellSaveOutcome=data.saveOutcomes[degree] as SpellSaveOutcome;
    assert.equal(recipient.currentHp,200-Math.floor(expectedDamage*outcome.damageMultiplier),record.name+' '+degree);
    for(const condition of outcome.conditions){
     const actual=recipient.conditions.find(c=>c.name===condition.name);
