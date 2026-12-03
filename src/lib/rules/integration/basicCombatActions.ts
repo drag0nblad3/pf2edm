@@ -1,3 +1,4 @@
+import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
 import { STRIKE, strikeSource, strikePilotIssues, applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
@@ -286,7 +287,7 @@ const ports: ResolverPorts<Combatant[]> = {
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
-return new ActionResolver(registry, ports, 'combatant-pilot-v5');
+return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
 const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const]]);
