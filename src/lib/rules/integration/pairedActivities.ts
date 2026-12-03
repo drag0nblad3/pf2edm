@@ -112,7 +112,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    if(saved.hits.length){
      const first=saved.hits[0];
-     const plan:PendingStrikeDamage={...first,packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical)};
+     const plan:PendingStrikeDamage={...first,packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
      append(finishStrikeDamage(working,parent,plan,random));
