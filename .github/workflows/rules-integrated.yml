@@ -69,6 +69,7 @@ jobs:
           bun tests/rules-runtime-adapter.test.ts
           node scripts/build-runtime-worn-item-rules.mjs --check
           node scripts/build-runtime-worn-save-rules.mjs --check
+          node scripts/build-runtime-monster-save-rules.mjs --check
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-contextual-feat-modifiers.test.ts
           bun tests/rules-inherited-check-effects.test.ts
