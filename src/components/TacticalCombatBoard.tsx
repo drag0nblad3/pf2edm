@@ -77,6 +77,7 @@ import {
   addOrUpdateCondition,
   applySaveFeatures,
   resolveEffectSave,
+  resolveRolledEffectSave,
   buildTileMap,
   cannotAct,
   checkLineAndCover,
@@ -5359,9 +5360,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const persistentVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             for (const pc of victims) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'reflex');
-              const nat = rollD20();
-              const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 17);
+              const saveKey=ab.saveType??'reflex';
+              const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
+              const {degree:deg}=resolveRolledEffectSave(pc,saveKey,rollD20(),ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
               const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -5435,9 +5436,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if (ab.type === 'debuff' && decision.targetId && ab.conditionApplied) {
             const pc = combatants.find((c) => c.id === decision.targetId);
             if (pc) {
-              const saveMod = getEffectiveSave(pc, ab.saveType ?? 'will');
-              const nat = rollD20();
-              const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, ab.dc ?? 16);
+              const nat=rollD20();
+              const {total:saveMod,degree:deg}=resolveRolledEffectSave(pc,ab.saveType??'will',nat,ab.dc??16,ab.traits);
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnVfx(
                 {
