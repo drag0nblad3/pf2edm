@@ -1,6 +1,7 @@
 // Diagnostic family shapes only, no lifecycle or predicate authority.
 import {readProfile,hypotheticalOptions} from './translator-profile.mjs';
 import {translateRule} from '../../src/lib/rules/imports/foundryTranslation.mjs';
+import {compilePlainTrait} from './item-traits.mjs';
 import {compileTagAddition} from './item-tags.mjs';
 import {compileDamageDice} from './damage-dice.mjs';
 import {compileItemAlteration,policies,priorities} from './item-alteration.mjs';
@@ -23,7 +24,7 @@ export function probeFamily(rule){
    compile=r=>compileDamageDice(r,{selectors:mapped,selectedSelector:selectors[0],options});
  }else if(rule.key==='ItemAlteration'){
    const bindings=new Map(Object.entries(policies).map(([p,v])=>[p,{slot:p,types:v.types,modes:Object.keys(priorities)}]));
-   compile=r=>r.property==='other-tags'?compileTagAddition(r,{types:new Set([r.itemType]),tags:new Set([r.value]),itemIds:new Map([[r.itemId,'hypothetical-item-instance']]),options}):compileItemAlteration(r,{bindings,options});
+   compile=r=>r.property==='other-tags'?compileTagAddition(r,{types:new Set([r.itemType]),tags:new Set([r.value]),itemIds:new Map([[r.itemId,'hypothetical-item-instance']]),options}):r.property==='traits'?compilePlainTrait(r,{types:new Set([r.itemType]),allowedTraits:new Set([r.value]),itemIds:new Map([[r.itemId,'hypothetical-item-instance']]),options}):compileItemAlteration(r,{bindings,options});
  }else if(rule.key==='ActiveEffectLike'&&rule.path===selectedSkillPath){
    const bindings=new Map([['system.skills.nature.rank',{slot:'nature',kind:'rank',phases:[...phases],modes:['override','upgrade','downgrade']}]]);
    compile=r=>compileSelectedSkill(r,bindings,options,{ownerId:'hypothetical',sourceInstanceId:'hypothetical',choice:{ownerId:'hypothetical',sourceInstanceId:'hypothetical',flag:'skill',confirmed:true,value:'nature'},allowedSkills:new Set(['nature'])});
