@@ -2,7 +2,7 @@ import { recordWeaponAttempt, weaponTurnId } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
-import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
 import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
@@ -94,7 +94,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    const actor=state.find(c=>c.id===change.entityId);
    const outcome=d.outcome;
    if(!actor||typeof d.turnId!=='string'||typeof d.weaponId!=='string'||typeof d.targetId!=='string'||(outcome!=='success'&&outcome!=='criticalSuccess'&&outcome!=='failure'&&outcome!=='criticalFailure'))throw Error('Invalid weapon attempt');
-   const entry={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
+   const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
  if(change.type==='strike.check'){
