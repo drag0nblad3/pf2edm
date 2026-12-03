@@ -1,0 +1,71 @@
+import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import type { RuleSnapshot } from '../core/transactions';
+import { validateEvents, validateRevision } from '../core/transactions';
+import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
+
+export const ENCOUNTER_CHECKPOINT_VERSION=1;
+export const COMBAT_RULESET_VERSION='combatant-pilot-v5';
+export interface EncounterCheckpoint {
+ version:1; identity:string; snapshot:RuleSnapshot<Combatant[]>;
+ ownerId:string; round:number; sequence:number; presentedReceipts:number;
+ lightSources:MapLightSource[];darknessZones:DarknessZone[];
+ logs:CombatLogEntry[];consumablesUsedByPc:Record<string,string[]>;adjudicationNotes:string[];
+ outcome:'active'|'victory'|'defeat';
+}
+export interface CheckpointStorage {getItem(key:string):string|null;setItem(key:string,value:string):void;removeItem(key:string):void}
+export type CheckpointLoad={status:'empty'}|{status:'loaded';value:EncounterCheckpoint}|{status:'invalid';reason:string};
+const integer=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
+const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const string=(x:unknown):x is string=>typeof x==='string'&&x.length>0;
+function checkState(value:unknown):asserts value is Combatant[]{
+ if(!Array.isArray(value)||!value.length)throw Error('Missing combatants');
+ const ids=new Set();
+ for(const c of value){
+   if(!object(c)||!string(c.id)||ids.has(c.id)||!string(c.name)||!['pc','enemy','ally'].includes(String(c.side))||
+      ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
+      !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
+   ids.add(c.id);
+ }
+}
+/** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
+ * unreadable or mismatched pending action: that silently loses the decision. */
+export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterCheckpoint{
+ const value=JSON.parse(raw) as EncounterCheckpoint;
+ if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
+ const s=value.snapshot;
+ if(!object(s))throw Error('Missing rules snapshot');
+ validateRevision(s.revision);checkState(s.state);
+ if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
+    !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
+    !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
+ const ids=new Set<string>();let prior=0;
+ for(const r of s.receipts){
+   if(!r.request||!string(r.request.id)||ids.has(r.request.id)||!integer(r.revision,1)||r.revision<=prior||r.revision>s.revision||
+      !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
+   validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
+ }
+ const p=s.pending;
+ if(p){
+   checkState(p.workingState);
+   if(p.rulesetVersion!==COMBAT_RULESET_VERSION||!p.request||!string(p.request.id)||ids.has(p.request.id)||!string(p.windowId)||
+      !Array.isArray(p.choices)||!p.choices.length||!Array.isArray(p.decisions)||p.decisions.some(d=>d.windowId===p.windowId)||
+      !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
+   if(p.choices.some(c=>!string(c.id)||!p.workingState.some(w=>w.id===c.reactorId))||new Set(p.choices.map(c=>c.id)).size!==p.choices.length)throw Error('Malformed reaction choices');
+   validateEvents(p.request,p);new RecordedRandom(new SeededRandom(0),p.random);
+ }
+ return value;
+}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity)};}
+ catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
+}
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint){
+ // Serialize the complete transaction, including recorded RNG, exactly once.
+ // No receipt truncation: old request IDs are still replay protection.
+ const raw=JSON.stringify(value);
+ decodeEncounterCheckpoint(raw,value.identity);
+ storage.setItem(key,raw);
+}
+export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
+ return JSON.stringify([scope,encounterId,subtier,party.map(c=>[c.id,c.level]),[...flags].sort()]);
+}
