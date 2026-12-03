@@ -8,6 +8,7 @@ import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCond
 import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
+import {resolveDyingProfile} from '../imports/foundryDyingProfile';
 import { applyCombatDamage } from './combatDamage';
 import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
@@ -126,7 +127,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
  if(change.type==='strike.damage'){
    const tape=[...(d.recoveryDice as readonly number[])];
-   const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
+   const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,foundryMode:d.foundryDying===true?'translated':'native',
      extra:{packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,criticalAttack:d.criticalAttack===true,...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;});
    if(tape.length)throw Error('Unused recovery die');
@@ -136,13 +137,13 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
 }
 /** Trusted effect execution after ordinary action cost was paid; a reaction
  * uses the identical calculation, with its own debit and no MAP. */
-export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; criticalAttack?:boolean }
+export interface PendingStrikeDamage { targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; criticalAttack?:boolean; foundryDying?:true }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness}};
+ const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,foundryMode:plan.foundryDying===true?'translated' as const:'native' as const,extra:{packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness}};
  const preview=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness})}};
+ const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.foundryDying===true?{foundryDying:true}:{}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness})}};
  const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
  return {changes:[change],events:[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after)})],state:preview.state,trace:[]};
 }
@@ -228,7 +229,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
+   // Pin the opt-in only where the translated dying threshold differs.
+   // Legacy and parity-only receipts remain byte-compatible, including old saves.
+   const affected=[target,...state.filter(c=>c.id!==target.id&&(target.companionKind==='eidolon'?c.id===target.masterCombatantId:c.masterCombatantId===target.id&&c.companionKind==='eidolon'))];
+   const translatedDying=affected.some(c=>resolveDyingProfile(c,0,0).dyingMax===5);
+   const damagePlan:PendingStrikeDamage={...(translatedDying?{foundryDying:true as const}:{}),targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random);
