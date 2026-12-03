@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import type {ImportedFeat,WeaponAttack} from '../../src/types/pf2e';
+import {projectFreshFistTraits,resolveRunicWeaponFloors} from '../../src/lib/rules/imports/foundryEquipment';
+import {effectiveRunicWeapon} from '../../src/lib/playerRules';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../../src/lib/pf2eBuilderData';
+import {maneuverWeaponItemModifier} from '../../src/lib/rules/imports/wornItemModifiers';
+const feat:ImportedFeat={id:'iron-fists',name:'Iron Fists',category:'Ancestry',level:1,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core'};
+const owner={ancestry:'Orc',level:1,feats:[feat]};
+const traits=['Agile','Finesse','Unarmed','Nonlethal'];
+const projected=projectFreshFistTraits(traits,'fist',owner,'translated');
+assert.equal(projected.applied,true,JSON.stringify(projected.issues));
+assert.deepEqual(projected.traits,['Agile','Finesse','Unarmed','shove']);
+assert.deepEqual(traits,['Agile','Finesse','Unarmed','Nonlethal']);
+assert.deepEqual(projectFreshFistTraits(traits,'claw',owner,'translated').traits,traits);
+assert.deepEqual(projectFreshFistTraits(traits,'fist',owner,'native').traits,traits);
+assert.equal(projectFreshFistTraits(traits,'fist',{...owner,ancestry:'Human'},'translated').applied,false);
+assert.equal(projectFreshFistTraits(traits,'fist',{...owner,feats:[{...feat,ruleStatus:'custom'}]},'translated').applied,false);
+assert.equal(projectFreshFistTraits(traits,'fist',{...owner,feats:[{...feat,sourceBook:'Homebrew'}]},'translated').applied,false);
+assert.deepEqual(projectFreshFistTraits(projected.traits,'fist',owner,'translated').traits,projected.traits);
+let builderCases=0;
+for(const level of [1,2,5,10,20]){
+ const draft={...createRecommendedDraft('Monk',level),ancestryName:'Orc',primaryWeaponId:'fist',secondaryWeaponId:'dagger',selectedFeats:['Iron Fists']};
+ const legacy=buildCharacterSheetFromDraft(draft,'native'),pilot=buildCharacterSheetFromDraft(draft,'translated');
+ const nativeFist=legacy.weapons.find(w=>w.id==='wpn-b-fist')!,fist=pilot.weapons.find(w=>w.id==='wpn-b-fist')!;
+ assert.ok(fist.traits.includes('shove'),JSON.stringify(pilot.feats));
+ assert.deepEqual({...fist,traits:nativeFist.traits},nativeFist);
+ assert.deepEqual(pilot.weapons.find(w=>w.id==='wpn-b-dagger'),legacy.weapons.find(w=>w.id==='wpn-b-dagger'));
+ const removed=buildCharacterSheetFromDraft({...draft,selectedFeats:[]},'translated');
+ assert.equal(removed.weapons.find(w=>w.id==='wpn-b-fist')!.traits.includes('shove'),false);
+ if(fist.potency)assert.equal(maneuverWeaponItemModifier(fist,'shove')?.value,fist.potency);
+ builderCases++;
+}
+const weapon={id:'sword',name:'Sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0} as unknown as WeaponAttack;
+let cases=0;
+for(let rank=1;rank<=10;rank++)for(let potency=0;potency<=3;potency++)for(let dice=1;dice<=5;dice++){
+ const w={...weapon,potency,damageDice:dice};
+ const selection={ownerId:'hero',weaponId:w.id};
+ const result=resolveRunicWeaponFloors(w,rank,potency,'translated',selection);
+ assert.equal(result.mode,'translated',JSON.stringify(result.issues));
+ const native=effectiveRunicWeapon(w,rank,'native'),pilot=effectiveRunicWeapon(w,rank,'translated',selection);
+ assert.deepEqual(pilot,native);
+ assert.equal(w.potency,potency);assert.equal(w.damageDice,dice);
+ assert.deepEqual(effectiveRunicWeapon(pilot,rank,'translated',selection),pilot);
+ cases++;
+}
+const invalid=resolveRunicWeaponFloors(weapon,3,0,'translated',{ownerId:'hero',weaponId:'other'});
+assert.equal(invalid.mode,'fallback');assert.equal(invalid.issues[0]?.code,'foundry-rune-fallback');
+assert.equal(resolveRunicWeaponFloors({...weapon,potency:undefined},3,0,'translated',{ownerId:'hero',weaponId:weapon.id}).mode,'fallback');
+const unarmed={...weapon,traits:['Unarmed']};
+assert.equal(effectiveRunicWeapon(unarmed,9,'translated',{ownerId:'hero',weaponId:weapon.id}),unarmed);
+console.log(JSON.stringify({scope:'Iron Fists per-item traits and selected Runic Weapon source rank upgrades',builderCases,cases}));
