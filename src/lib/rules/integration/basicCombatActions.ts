@@ -1,4 +1,5 @@
-import { STRIKE, strikeSource, strikePilotIssues, resolvePilotStrike, applyStrikeChange } from './atomicStrike';
+import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
+import { STRIKE, strikeSource, strikePilotIssues, applyStrikeChange } from './atomicStrike';
 import { planCombatActionDebit } from './combatActionDebit';
 import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '../core/contracts';
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
@@ -158,6 +159,7 @@ effects.register({
 });
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
+const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -181,7 +183,11 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return resolvePilotStrike(state,a.instance,a.targetIds[0],String(a.facts['strike.weaponId']),geometry.strike,random);
+   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId'])},random);
+ },
+ resume:(state,invocation,continuation,decision,random)=>{
+   if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
+   return strikeWindows.resume(state,invocation.action,continuation,decision,random);
  },
 });
 // Share non-movement handlers with the existing registry through its ports.
@@ -211,16 +217,24 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
     data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost},
   }],
-  candidates:(state,action,event)=>candidatesFor(state,action.context.actorId,event).map(x=>x.choice),
+  candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+    geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
+    if(event.type!=='movement.leave'){
+      if(!geometry?.strike)throw Error('Defensive geometry unavailable');
+      return applyDefensiveReaction(state,choice,event,geometry.strike);
+    }
     const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
     const parent=action.context.instance;
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    const result=resolvePilotStrike(state,child,action.context.actorId,selected.weapon.id,geometry.strike,random);
-    return {status:'finished',changes:result.changes,events:result.events.map(e=>({...e,parentEventId:event.id})),trace:result.trace};
+    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random);
   },
-  resumeReaction:()=>{throw Error('Nested Strike continuation not migrated');},
+  resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
+    if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
+    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
+    return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
+  },
   mutate,
 }));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
@@ -272,7 +286,7 @@ const ports: ResolverPorts<Combatant[]> = {
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
-return new ActionResolver(registry, ports, 'combatant-pilot-v4');
+return new ActionResolver(registry, ports, 'combatant-pilot-v5');
 }
 const resolver=createResolver();
 const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const]]);
