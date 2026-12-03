@@ -8,6 +8,10 @@ const types=new Set(['acid','bleed','poison','bludgeoning','piercing','slashing'
 const sizes=new Set(['d4','d6','d8','d10','d12']);
 const literal=s=>typeof s==='string'&&/^[a-z][a-z0-9:_-]*$/.test(s);
 const reject=code=>({status:'unsupported',code});
+/**
+ * @param {Record<string, any>} rule
+ * @param {{selectors?: Map<string,string>, selectedSelector?: string, options?: Map<string,string>}} [bindings]
+ */
 export function compileDamageDice(rule,{selectors=new Map(),selectedSelector,options=new Map()}={}){
  if(rule?.key!=='DamageDice')return reject('wrong-family');
  if(rule.ignored===true)return {status:'disabled'};
