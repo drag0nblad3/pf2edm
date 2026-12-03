@@ -136,9 +136,16 @@ export interface SpellSaveImmunity {
 
 /** Reviewed variant data at the actual cast rank. Geometry and effects
  * are resolved from this table, not inferred from action count or prose. */
+export interface SpellTargetCount {
+  min:number;
+  max:number;
+  /** Optional maximum separation between any two selected targets. */
+  pairwiseWithinFt?:number;
+}
 export interface SpellCastVariant {
   actions:1|2|3;
   targetType:SpellEntry['targetType'];
+  targetCount?:SpellTargetCount;
   rangeFt:number;
   areaRadiusFt?:number;
   saveType?:SaveKey;
@@ -174,6 +181,8 @@ export interface SpellEntry {
     | 'multiEnemy'
     | 'emanation'
     | 'utility';
+  /** Reviewed explicit distinct hostile targets at this cast rank. */
+  targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
   saveType?: SaveKey;
