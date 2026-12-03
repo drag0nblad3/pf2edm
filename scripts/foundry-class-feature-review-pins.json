@@ -1,0 +1,414 @@
+{
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "classes": [
+    {
+      "id": "classes:15Yc1r6s9CEhSTMe",
+      "name": "Sorcerer"
+    },
+    {
+      "id": "classes:3gweRQ5gn7szIWAv",
+      "name": "Bard"
+    },
+    {
+      "id": "classes:4wrSCyX6akmyo7Wj",
+      "name": "Investigator"
+    },
+    {
+      "id": "classes:7s57JDCaiYYCAdFx",
+      "name": "Druid"
+    },
+    {
+      "id": "classes:8zn3cD6GSmoo1LW4",
+      "name": "Fighter"
+    },
+    {
+      "id": "classes:bYDXk9HUMKOuym9h",
+      "name": "Witch"
+    },
+    {
+      "id": "classes:EizrWvUPMS67Pahd",
+      "name": "Cleric"
+    },
+    {
+      "id": "classes:HQBA9Yx2s8ycvz3C",
+      "name": "Magus"
+    },
+    {
+      "id": "classes:LO9STvskJemPkiAI",
+      "name": "Rogue"
+    },
+    {
+      "id": "classes:RggQN3bX5SEcsffR",
+      "name": "Kineticist"
+    },
+    {
+      "id": "classes:RwjIZzIxzPpUglnK",
+      "name": "Wizard"
+    },
+    {
+      "id": "classes:uJ5aCzlw34GGdWjp",
+      "name": "Swashbuckler"
+    },
+    {
+      "id": "classes:x8iwnpdLbfcoZkHA",
+      "name": "Champion"
+    },
+    {
+      "id": "classes:Y5GsHqzCzJlKka6x",
+      "name": "Thaumaturge"
+    },
+    {
+      "id": "classes:YDRiP7uVvr9WRhOI",
+      "name": "Barbarian"
+    },
+    {
+      "id": "classes:Yix76sfxrIlltSTJ",
+      "name": "Ranger"
+    },
+    {
+      "id": "classes:YPxpk9JbMnKjbNLc",
+      "name": "Monk"
+    },
+    {
+      "id": "classes:YtOm245r8GFSFYeD",
+      "name": "Summoner"
+    }
+  ],
+  "pins": {
+    "classes:15Yc1r6s9CEhSTMe": "14df3917052bda5c3034f70610ba194f48b26cdddb2af0463669eeb40108407b",
+    "classes:3gweRQ5gn7szIWAv": "5c57b039c1d9692af41dd26366e21e9a5a094aa409102900550bc35b9effb3dd",
+    "classes:4wrSCyX6akmyo7Wj": "02cbc43e8f8057f981ea9b6552fb6f22973f7f6a95e851ec8900db64a658c412",
+    "classes:7s57JDCaiYYCAdFx": "8cd0195eccf4949ed19e5a5c779d1ca43083e98abdbb4e4a038d4a8cf0c46908",
+    "classes:8zn3cD6GSmoo1LW4": "785c770a6341902254fbaff786213eb0b4fee092cbe2976e93e83143a2ebe309",
+    "classes:EizrWvUPMS67Pahd": "c51d8aae796799fef1ff20c6e8c1215f8220798e46890ff365e7d4aec19a41c2",
+    "classes:HQBA9Yx2s8ycvz3C": "62c245d8c0d57f6bf73520cacabe6696f774090d8c4d8d3135f23dc3f41abea4",
+    "classes:LO9STvskJemPkiAI": "76547f086f5da8f7e972ee147735ea2d303112abf7de33c06acfa85fc35bc5db",
+    "classes:RggQN3bX5SEcsffR": "ed39e900e92232ac875b98dccd888a970d826ef79936c5145e74245ffad29182",
+    "classes:RwjIZzIxzPpUglnK": "866a8635ad0be5d7cecd0cb454e3b88281c208e1e1dd8ee563890d07339eb51d",
+    "classes:Y5GsHqzCzJlKka6x": "49e9c2cbd36859bbe2bef5ec49e7f5bf926a309327832cc1c39f2ed6a3734c44",
+    "classes:YDRiP7uVvr9WRhOI": "33e7daf92ddcf99c83d254bd35c2dbbe438f79559bac7f04777d53cb07c28f9f",
+    "classes:YPxpk9JbMnKjbNLc": "6eb03ac45677dbeca6f9ff8fa79eea971def8a33dd268d6c7c7530e709c891fd",
+    "classes:Yix76sfxrIlltSTJ": "021a7ba66cac8facc2bc7ed47073b1ce005eb667abba89f10818f0b47798706b",
+    "classes:YtOm245r8GFSFYeD": "6b1102274c9b5e3b4176e26b132fa5ff043600f1626f9a71afaa2a101ea196bf",
+    "classes:bYDXk9HUMKOuym9h": "be7c7deaa8c6b5f8931d7d35b691e068960ee84ab1dc80278ba9777235323e00",
+    "classes:uJ5aCzlw34GGdWjp": "7096c62d913f8cdecdb4946e0fa7f42d7879082c587ace2ab78097961d2630fa",
+    "classes:x8iwnpdLbfcoZkHA": "33bd2ca3450382a50dd52cd483f1ee825975f63c3a4fc8de5f259c24262ec6e4",
+    "class-features:70jqXP2eS4tRZ0Ok": "177bb1308a9a69474159631c62b05b7b773f691e82a0407bfd22983e36c6b2a7",
+    "class-features:7nbKDBGvwSx9T27G": "4939bf9f6fc716863b2e5ba02686ab778a217c429b033e2618652cfdc27f30a1",
+    "class-features:9XLUh9iMepZesdmc": "e65611cfab43fed6034c34fad3a29412819e82282de39e2a2802263694118dd8",
+    "class-features:EEUTd0jAyfwTLzjk": "4e765ab4f99aa52acc752857cf0fc89cff3a1a786876de76739c743fac03bcf6",
+    "class-features:F57Na5VxfBp56kke": "3bf9bccfa81be0a171189306310f40d6a03a9efd4162db18242b9f24a7561a83",
+    "class-features:GJKJafDGuX4BeAeN": "a7122e4169d00527a91e958ae89a4a11316a93b0cfdc8c0b36ff2f387a2a71e7",
+    "class-features:JCqACxgrm5ixX0Jy": "07a041b7df5cc6e3260d0502844f48d20a86781950b01c1134a5a961994e357b",
+    "class-features:NhcF2CbXA8R1UCg4": "3a6d48d78f617dfb9127d959bfc38e198882d81c856a35856d9fe0f3d3dcf784",
+    "class-features:QhoW8ivPvYmWzyEZ": "07c4e16d7ca3af0d456dd36c57230bace4c815c4206b3cdeea3d3132f44ae3a8",
+    "class-features:QiMlJ33kNEoyh1M0": "2b863fab9456f2b5d4019db49c87537f7f66aa0158301c408c05c6972e9936b6",
+    "class-features:S6WW4Yyg4XonXGHD": "9695ef458c8d9c2c0659c08350a11306807a4f1e9172d4dde5dcdeb37f6decea",
+    "class-features:TUOeATt52P43r5W0": "1c1e0e3d94dbe98dccec69e3d5b63b0fc5e65aae52aca342a5c09ee873910c1d",
+    "class-features:VgZIutWjFl8oZQFi": "50baa342f33e097770c66e46c8e5dd3b1122266ab85d3cce322cca59b1043b7b",
+    "class-features:gApJtAdNb9ST4Ms9": "a9946532a40f0a331b4bbf3dc5045424da6972f6fcdacdc7f3946602c3a47c1e",
+    "class-features:gblTFUOgolqFS9v4": "7ced6d52657c28d9cbab1b386773cb6fce746d0a9e5cfb45e3210ebe0daebbed",
+    "class-features:v8UNEJR5IDKi8yqa": "f389da36edd94c38b425bd5c1a3c144ffc5ead0cf3252e9aa8d32e89a79fd04a"
+  },
+  "rows": [
+    {
+      "classId": "classes:15Yc1r6s9CEhSTMe",
+      "featureId": "class-features:70jqXP2eS4tRZ0Ok",
+      "key": "tr1s2",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "fortitude"
+      ]
+    },
+    {
+      "classId": "classes:3gweRQ5gn7szIWAv",
+      "featureId": "class-features:TUOeATt52P43r5W0",
+      "key": "UKinY",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "reflex"
+      ]
+    },
+    {
+      "classId": "classes:4wrSCyX6akmyo7Wj",
+      "featureId": "class-features:9XLUh9iMepZesdmc",
+      "key": "j15np",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:7s57JDCaiYYCAdFx",
+      "featureId": "class-features:TUOeATt52P43r5W0",
+      "key": "LCR42",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "reflex"
+      ]
+    },
+    {
+      "classId": "classes:7s57JDCaiYYCAdFx",
+      "featureId": "class-features:JCqACxgrm5ixX0Jy",
+      "key": "XOa0H",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "perception"
+      ]
+    },
+    {
+      "classId": "classes:7s57JDCaiYYCAdFx",
+      "featureId": "class-features:F57Na5VxfBp56kke",
+      "key": "ZdbqS",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "fortitude"
+      ]
+    },
+    {
+      "classId": "classes:8zn3cD6GSmoo1LW4",
+      "featureId": "class-features:GJKJafDGuX4BeAeN",
+      "key": "lakjk",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "will"
+      ]
+    },
+    {
+      "classId": "classes:8zn3cD6GSmoo1LW4",
+      "featureId": "class-features:gApJtAdNb9ST4Ms9",
+      "key": "u8k07",
+      "level": 5,
+      "kind": "fighter-choice",
+      "slots": []
+    },
+    {
+      "classId": "classes:bYDXk9HUMKOuym9h",
+      "featureId": "class-features:70jqXP2eS4tRZ0Ok",
+      "key": "vkt9a",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "fortitude"
+      ]
+    },
+    {
+      "classId": "classes:EizrWvUPMS67Pahd",
+      "featureId": "class-features:gblTFUOgolqFS9v4",
+      "key": "7gkd0",
+      "level": 1,
+      "kind": "divine-font",
+      "slots": []
+    },
+    {
+      "classId": "classes:EizrWvUPMS67Pahd",
+      "featureId": "class-features:JCqACxgrm5ixX0Jy",
+      "key": "BhM5T",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "perception"
+      ]
+    },
+    {
+      "classId": "classes:HQBA9Yx2s8ycvz3C",
+      "featureId": "class-features:9XLUh9iMepZesdmc",
+      "key": "31b86",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:HQBA9Yx2s8ycvz3C",
+      "featureId": "class-features:TUOeATt52P43r5W0",
+      "key": "yKZAU",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "reflex"
+      ]
+    },
+    {
+      "classId": "classes:LO9STvskJemPkiAI",
+      "featureId": "class-features:v8UNEJR5IDKi8yqa",
+      "key": "1nwhg",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:RggQN3bX5SEcsffR",
+      "featureId": "class-features:NhcF2CbXA8R1UCg4",
+      "key": "lS1AZ",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "will"
+      ]
+    },
+    {
+      "classId": "classes:RwjIZzIxzPpUglnK",
+      "featureId": "class-features:S6WW4Yyg4XonXGHD",
+      "key": "13v1o",
+      "level": 1,
+      "kind": "wizard-curriculum",
+      "slots": []
+    },
+    {
+      "classId": "classes:RwjIZzIxzPpUglnK",
+      "featureId": "class-features:7nbKDBGvwSx9T27G",
+      "key": "3XT0E",
+      "level": 1,
+      "kind": "school-choice",
+      "slots": []
+    },
+    {
+      "classId": "classes:RwjIZzIxzPpUglnK",
+      "featureId": "class-features:TUOeATt52P43r5W0",
+      "key": "oNOEz",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "reflex"
+      ]
+    },
+    {
+      "classId": "classes:uJ5aCzlw34GGdWjp",
+      "featureId": "class-features:9XLUh9iMepZesdmc",
+      "key": "8DtzF",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:uJ5aCzlw34GGdWjp",
+      "featureId": "class-features:F57Na5VxfBp56kke",
+      "key": "t8VSZ",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "fortitude"
+      ]
+    },
+    {
+      "classId": "classes:x8iwnpdLbfcoZkHA",
+      "featureId": "class-features:9XLUh9iMepZesdmc",
+      "key": "m8rj4",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:Y5GsHqzCzJlKka6x",
+      "featureId": "class-features:TUOeATt52P43r5W0",
+      "key": "o1UCf",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "reflex"
+      ]
+    },
+    {
+      "classId": "classes:Y5GsHqzCzJlKka6x",
+      "featureId": "class-features:9XLUh9iMepZesdmc",
+      "key": "WiLza",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:YDRiP7uVvr9WRhOI",
+      "featureId": "class-features:EEUTd0jAyfwTLzjk",
+      "key": "3gwvw",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:Yix76sfxrIlltSTJ",
+      "featureId": "class-features:QhoW8ivPvYmWzyEZ",
+      "key": "jhhhl",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed",
+        "martial"
+      ]
+    },
+    {
+      "classId": "classes:Yix76sfxrIlltSTJ",
+      "featureId": "class-features:NhcF2CbXA8R1UCg4",
+      "key": "uo4PG",
+      "level": 3,
+      "kind": "rank",
+      "slots": [
+        "will"
+      ]
+    },
+    {
+      "classId": "classes:YPxpk9JbMnKjbNLc",
+      "featureId": "class-features:VgZIutWjFl8oZQFi",
+      "key": "ai4sq",
+      "level": 5,
+      "kind": "weapon",
+      "slots": [
+        "simple",
+        "unarmed"
+      ]
+    },
+    {
+      "classId": "classes:YPxpk9JbMnKjbNLc",
+      "featureId": "class-features:JCqACxgrm5ixX0Jy",
+      "key": "dZCTM",
+      "level": 5,
+      "kind": "rank",
+      "slots": [
+        "perception"
+      ]
+    },
+    {
+      "classId": "classes:YtOm245r8GFSFYeD",
+      "featureId": "class-features:QiMlJ33kNEoyh1M0",
+      "key": "4mev6",
+      "level": 3,
+      "kind": "conditional-rank",
+      "slots": [
+        "perception"
+      ]
+    }
+  ]
+}
