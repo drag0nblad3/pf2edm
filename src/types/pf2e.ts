@@ -653,6 +653,8 @@ export interface DarknessZone {
 
 export interface EnemyAbility {
   name: string;
+  /** Exact archived passive save-rule source, only on verified compendium abilities. */
+  publishedSaveSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
   traits?: string[];
   actions: 1 | 2 | 3 | 'reaction' | 'free';
