@@ -28,6 +28,8 @@ function components(nodes,adj,reverse){
 }
 export function analyzeDependencies(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),adj=new Map(),reverse=new Map(),potential=[];
+ const byRule=new Map();for(const e of dependencies){const at=e.id.indexOf('/ref:');if(at>=0)push(byRule,e.id.slice(0,at),e);}
+ const occurrenceById=new Map(occurrences.map(r=>[r.id,r]));
  const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link'].includes(e.kind));
  for(const e of edges){
   if(!pinnedTarget(e)||!docs.has(e.targetId)){potential.push(e.id);continue;}
@@ -54,7 +56,15 @@ export function analyzeDependencies(documents,occurrences,dependencies){
     const match=/^\{item\|flags\.(?:pf2e|system)\.rulesSelections\.([A-Za-z0-9_-]+)\}$/.exec(raw.uuid);
     if(match){
      const producerIds=sorted(x.choices.get(match[1])??[]);
-     choiceConsumers.push({sourceId,consumerId:row.id,flag:match[1],producerIds,status:producerIds.length===1?'local-provider-review':producerIds.length?'ambiguous-provider':'missing-provider'});
+     const provider=producerIds.length===1?occurrenceById.get(producerIds[0]):null;
+     const alternatives=provider&&Array.isArray(provider.raw.choices)?provider.raw.choices.map((choice,index)=>{
+      const value=choice&&typeof choice==='object'?choice.value:choice;
+      const edge=(byRule.get(provider.id)??[]).find(e=>e.path?.[0]==='choices'&&e.path[1]===index);
+      return {index,value, ...(edge?{edgeId:edge.id,targetId:edge.targetId,identity:edge.identity?.disposition??edge.status}:{})};
+     }):null;
+     const explicitUuidAlternatives=!!alternatives?.length&&alternatives.every(a=>typeof a.value==='string'&&a.value.startsWith('Compendium.')&&a.targetId);
+     choiceConsumers.push({sourceId,consumerId:row.id,flag:match[1],producerIds,status:producerIds.length===1?'local-provider-review':producerIds.length?'ambiguous-provider':'missing-provider',
+      ...(alternatives?{alternatives,explicitUuidAlternatives}:{}),selectionRequired:true});
     }
    }
    for(const option of row.syntax?.predicate?.requiredOptions??[]){
@@ -83,7 +93,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
   for(const id of seen){const r=rootOf(id);if(r)roots.set(r.id,r);}
   impact.push({need,directDocuments:new Set(ids).size,affectedDocuments:seen.size,affectedRoots:roots.size,lowRoots:[...roots.values()].filter(d=>d.low).length});
  }
- return {exactDependencyEdges:edges.length-potential.length,reviewOrBlockedEdges:sorted(potential),
+ return {exactDependencyEdges:edges.filter(e=>e.status==='exact-source'&&docs.has(e.targetId)).length,reviewedNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='reviewed-name'&&docs.has(e.targetId)).length,pinnedDependencyEdges:edges.length-potential.length,reviewOrBlockedEdges:sorted(potential),
   potentialDependencyCycles:cycles,localChoiceConsumers:choiceConsumers.sort((a,b)=>cmp(a.consumerId,b.consumerId)),
   duplicateChoiceFlags:duplicateChoiceFlags.sort((a,b)=>cmp(a.sourceId+':'+a.flag,b.sourceId+':'+b.flag)),
   localOptionConsumers:optionConsumers.sort((a,b)=>cmp(a.consumerId+':'+a.option,b.consumerId+':'+b.option)),
