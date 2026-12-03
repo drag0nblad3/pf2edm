@@ -29,9 +29,10 @@ for(const record of catalog.records){
    assert.equal(translated.pilot.fallback,0);
    const nativePlan=planStrikeDamage(owner,target,w,combatants,1,critical,offGuard,false,{tileMap:tiles,foundryMode:'native'},s=>Math.min(s,4));
    const translatedPlan=planStrikeDamage(owner,target,w,combatants,1,critical,offGuard,false,{tileMap:tiles,foundryMode:'translated'},s=>Math.min(s,4));
-   const {foundryPilot:legacyTrace,...legacyResult}=nativePlan;
-   const {foundryPilot:pilotTrace,...pilotResult}=translatedPlan;
+   const {foundryPilot:legacyTrace,foundryModifierPilot:legacyModifierTrace,...legacyResult}=nativePlan;
+   const {foundryPilot:pilotTrace,foundryModifierPilot:pilotModifierTrace,...pilotResult}=translatedPlan;
    assert.deepEqual(pilotResult,legacyResult);
+   assert.equal(legacyModifierTrace.translated,0);assert.equal(pilotModifierTrace.translated,0);
    assert.equal(legacyTrace.translated,0);assert.equal(pilotTrace.translated,native.riders.length);
    cases++;if(translated.riders.length)active++;else inactive++;
  }
