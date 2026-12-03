@@ -27,4 +27,5 @@ jobs:
       - run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
       - run: bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       - run: bun tests/automatic-integration-initiative-journey.test.mjs "$RUNNER_TEMP/unified.json"
+      - run: bun tests/rules-runtime-modifiers.test.ts
       - run: bun run lint

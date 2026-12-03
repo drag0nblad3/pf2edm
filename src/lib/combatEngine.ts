@@ -11,7 +11,7 @@ import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatC
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from './rules/effects/conditions';
 import { sensoryConsequences } from './rules/effects/conditionChecks';
-import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
+import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
@@ -984,6 +984,7 @@ export function findOpenTileNear(
 
 export interface EncounterInitResult {
   combatants: Combatant[];
+  initiativeObservations: NativeInitiativeObservation[];
   explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
   extraLightSources: MapLightSource[];
 }
@@ -1035,6 +1036,7 @@ export function initializeEncounterWithExploration(
   let combatants: Combatant[] = [];
   const explorationLogs: Array<{ actorName: string; summary: string; detail: string }> = [];
   const extraLightSources: MapLightSource[] = [];
+  const initiativeObservations: NativeInitiativeObservation[] = [];
 
   const bonusInit = encounter.flagEffects?.some(
     (f) => f.effectType === 'pc_bonus_initiative' && flagSet.has(f.flag)
@@ -1088,13 +1090,19 @@ export function initializeEncounterWithExploration(
 
     // The sheet carries final Perception/skill modifiers, not initiative's
     // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
-    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic).total;
+    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
+      const die=rollD20();
+      const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
+      const total=die+result.total;
+      initiativeObservations.push({characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result});
+      return total;
+    };
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
     if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
-      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
+      rolledInitTotal = initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
         pcName: pc.name,
@@ -1112,7 +1120,7 @@ export function initializeEncounterWithExploration(
             ? ownStealth.modifier
             : (ownStealth?.modifier ?? 0) + pc.level;
         const totalCirc = Math.max(initCircBonus, followCirc);
-        rolledInitTotal = rollD20() + initiative(effectiveStealth,totalCirc,'stealth');
+        rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth');
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,
@@ -1125,7 +1133,7 @@ export function initializeEncounterWithExploration(
         });
       } else {
         // No ally is an expert in Stealth using Avoid Notice: Follow the Expert grants nothing.
-        rolledInitTotal = rollD20() + initiative(pc.perception,initCircBonus);
+        rolledInitTotal = initiative(pc.perception,initCircBonus);
         explorationLogs.push({
           actorName: pc.name,
           summary: 'Exploration · Follow the Expert (no expert to follow)',
@@ -1133,7 +1141,7 @@ export function initializeEncounterWithExploration(
         });
       }
     } else {
-      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus);
+      rolledInitTotal = initiative(initBaseMod,initCircBonus);
     }
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
@@ -1606,7 +1614,7 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
-  return { combatants, explorationLogs, extraLightSources };
+  return { combatants, explorationLogs, extraLightSources, initiativeObservations };
 }
 
 export function initializeCombatants(

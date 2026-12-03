@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
-import {initializeCombatants} from '../src/lib/combatEngine';
+import {initializeCombatants,initializeEncounterWithExploration} from '../src/lib/combatEngine';
 import {preserveCampaignCharacterState} from '../src/lib/characterSync';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
@@ -61,7 +61,8 @@ try{
  Math.random=()=>0.45; // deterministic native d20 = 10
  for(const activity of ['Scout','Avoid Notice'])for(const flags of [[],['initiative-pilot-bonus']]){
   const party=[{...sheet,explorationActivity:activity}];
-  const actors=initializeCombatants(party,encounter,flags);
+  const init=initializeEncounterWithExploration(party,encounter,flags);
+  const actors=init.combatants;
   const hero=actors.find(a=>a.sourceCharacterId===sheet.id);assert.ok(hero);
   const statistic=activity==='Avoid Notice'?'stealth':'perception';
   const base=statistic==='stealth'?party[0].skills.stealth.modifier:party[0].perception;
@@ -77,16 +78,27 @@ try{
   assert.equal(stamped.sources[0].acquisition.ownerId,hero.id);
   const context={context:{actorId:hero.id,targetIds:[],source:handoff.occurrence.source,actionId:'initiative',traits:{},options:[],facts:{},roll:{id:'initiative-pilot:'+statistic,kind:'other',selector:'initiative',subjectId:hero.id}},selectors:['initiative'],knownOptions:[],completeTraits:[]};
   const existing=[{source:'encounter:initiative',type:'circumstance',value:circumstance}];
-  const native=resolveInitiativeModifier(restored,base,existing,statistic);
-  assert.deepEqual(native.issues,[]);assert.equal(native.total,hero.initiative-10);
-  assert.equal(native.modifiers.filter(m=>m.source.id===id).length,1);
+  const observation=init.initiativeObservations.find(x=>x.combatantId===hero.id);
+  assert.ok(observation);assert.equal(init.initiativeObservations.length,1);
+  assert.equal(observation.characterId,sheet.id);assert.equal(observation.statistic,statistic);
+  assert.equal(observation.die,10);assert.equal(observation.total,hero.initiative);
+  const native=observation.result;
+  assert.equal(native.base,base);assert.deepEqual(native.issues,[]);assert.equal(native.total,hero.initiative-observation.die);
+  const nativeRows=native.modifiers.filter(m=>m.source.id===id);assert.equal(nativeRows.length,1);
+  const replacedTrace=native.trace.filter(t=>t.modifier.source===nativeRows[0].id);
+  assert.equal(replacedTrace.length,1);assert.equal(replacedTrace[0].modifier.value,2);
+  const remainingNative=native.trace.filter(t=>t.modifier.source!==nativeRows[0].id).map(t=>t.modifier);
+  assert.deepEqual(remainingNative,existing);
+  // Check restored actor still resolves identically, but use the actual
+  // original native observation for parity and exclusive shadow replacement.
+  assert.equal(resolveInitiativeModifier(restored,base,existing,statistic).total,native.total);
   const retained=projectReviewedRoll(context,stamped.sources,[root],[],[]);
   assert.deepEqual(retained.projection.issues,[]);assert.equal(retained.projection.candidates.length,0);
   const compared=shadowReviewedStatistic({kind:'unmodified',total:base},native.trace.map(t=>t.modifier),native.total,retained);
   assert.equal(compared.matchesNative,true);assert.equal(compared.shadow.ok,true);assert.equal(compared.shadow.total,native.total);
   const projected=projectReviewedRoll(context,stamped.sources,[alternate],[],[]);
   assert.deepEqual(projected.projection.issues,[]);
-  const substitute=reconcileOwnedStatistic({kind:'unmodified',total:base},existing,projected.projection);
+  const substitute=reconcileOwnedStatistic({kind:'unmodified',total:base},remainingNative,projected.projection);
   assert.equal(substitute.ok,true);assert.equal(substitute.total,native.total);
   assert.ok(projectReviewedRoll(context,stamped.sources,[{...root,rows:[]}],[],[]).projection.issues.length);
   assert.ok(collectStampedFeatSources({...restored,sourceCharacterId:'unrelated'},[approved]).issues.length);

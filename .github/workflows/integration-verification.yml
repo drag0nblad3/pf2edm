@@ -1,0 +1,179 @@
+name: Automatic integration evidence
+on:
+  push:
+    branches: [main, integration/agent-d-verification, integration/reviewed-verification-baseline]
+    paths:
+      - 'src/lib/**'
+      - 'src/types/pf2e.ts'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'tests/integration-*'
+      - '.github/workflows/integration-verification.yml'
+  pull_request:
+    paths:
+      - 'src/lib/**'
+      - 'src/types/pf2e.ts'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-*.mjs'
+      - 'tests/integration-*'
+      - '.github/workflows/integration-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Reporting regression fixtures
+        run: node --test tests/integration-verification.test.mjs
+      - name: Exact-source native evidence
+        run: |
+          node scripts/build-runtime-worn-item-rules.mjs --check
+          node scripts/build-runtime-worn-save-rules.mjs --check
+          node scripts/build-runtime-monster-save-rules.mjs --check
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+      - name: Full archive and compiler evidence report
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/foundry-content-automation.mjs --out "$RUNNER_TEMP/automation.json"
+          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/automation.json" --evidence "$RUNNER_TEMP/source-evidence.json" --out integration-verification.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: integration-verification
+          path: |
+            integration-verification.json
+            ${{ runner.temp }}/source-evidence.json
+          if-no-files-found: error
+  behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Character to encounter and checkpoint
+        run: |
+          bun tests/integration-verification-journey.test.ts
+          bun tests/integration-class-grants.test.ts
+          bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
+          bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
+      - name: Context, source identity, stacking and degree boundaries
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-runtime-modifiers.test.ts
+          bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-coverage.test.ts
+      - name: Effects, duration and resource transactions
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-effects-lifecycle.test.ts
+          bun tests/rules-foundry-compiled-effects.test.ts
+          bun tests/rules-atomic-strike.test.ts
+      - name: Spell compiler and real gateway
+        if: ${{ !cancelled() }}
+        run: |
+          bun tests/rules-foundry-spell-profiles.test.ts
+          bun tests/rules-cross-agent.integration.mjs
+          bun tests/bestiary-runtime.test.ts
+          bun tests/equipment-compendium.test.ts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: class-statistics
+          path: |
+            ${{ runner.temp }}/class-statistics.json
+            ${{ runner.temp }}/weapon-slot-statistics.json
+          if-no-files-found: error
+
+  compiler-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independent compiler reconciliation fixtures
+        run: node --test tests/integration-compiler-crosscheck.test.mjs
+      - name: Generate report from actual checked-out compiler
+        run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+      - name: Check independent archive reconciliation
+        run: node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" compiler-crosscheck.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: compiler-crosscheck
+          path: compiler-crosscheck.json
+          if-no-files-found: error
+
+  monster-ownership-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Independent negative census against landed ownership baseline
+        run: bun tests/integration-monster-ownership-review.test.mjs
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+
+  worn-ownership-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Independent worn source and checkpoint census
+        run: bun tests/integration-worn-ownership-review.test.mjs
+      - name: Recompute broad native evidence using original acquisition authority
+        run: |
+          bun tests/integration-verification-journey.test.ts
+          bun tests/integration-class-grants.test.ts
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/repaired-source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Repaired source census still has ownership gaps"); console.log("No previously observed monster/worn ownership gaps in landed baseline evidence.")' "$RUNNER_TEMP/repaired-source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: landed-ownership-source-evidence
+          path: ${{ runner.temp }}/repaired-source-evidence.json
+          if-no-files-found: error
+
+  published-cast-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Independent native published casting regression
+        run: |
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression");' "$RUNNER_TEMP/source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: checked-out-cast-evidence
+          path: ${{ runner.temp }}/source-evidence.json
+          if-no-files-found: error
