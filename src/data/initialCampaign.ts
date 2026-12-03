@@ -89,6 +89,17 @@ export const NPC_PORTRAITS: Record<string, string> = {
   's3-overseer-vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
   'split-astrolabe overseer vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
   'overseer vexen': FULLBODY_TOKEN_ASSETS.cabalOverseer,
+  'inf-s3-watch-clerk': NPC_GENERATED_PORTRAITS.watchClerkSela,
+  'harbor watch clerk sela marr': NPC_GENERATED_PORTRAITS.watchClerkSela,
+  'sela marr': NPC_GENERATED_PORTRAITS.watchClerkSela,
+  'inf-s3-freed-clerk': NPC_GENERATED_PORTRAITS.freightClerkMarek,
+  'marek pell': NPC_GENERATED_PORTRAITS.freightClerkMarek,
+  'inf-s4-relief-coordinator': NPC_GENERATED_PORTRAITS.reliefNera,
+  'relief coordinator nera voss': NPC_GENERATED_PORTRAITS.reliefNera,
+  'nera voss': NPC_GENERATED_PORTRAITS.reliefNera,
+  'inf-s4-road-warden': NPC_GENERATED_PORTRAITS.wardenTorren,
+  'road warden torren': NPC_GENERATED_PORTRAITS.wardenTorren,
+  'warden torren': NPC_GENERATED_PORTRAITS.wardenTorren,
 };
 
 export const ASSET_IMAGES = {
