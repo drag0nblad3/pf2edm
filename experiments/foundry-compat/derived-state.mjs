@@ -15,8 +15,8 @@ export function compileDerived(rule,bindings,options=new Map()){
  if(rule.ignored!==undefined&&rule.ignored!==false)return reject('invalid-ignored');
  if(!literalPath(rule.path))return reject('dynamic-path');
  if(!Object.hasOwn(priorities,rule.mode))return reject('unsupported-mode');
- const phase=rule.phase??'applyAEs';
- const priority=rule.priority??priorities[rule.mode];
+ const phase=Object.hasOwn(rule,'phase')?rule.phase:'applyAEs';
+ const priority=Object.hasOwn(rule,'priority')?rule.priority:priorities[rule.mode];
  if(!phases.has(phase)||!Number.isSafeInteger(priority))return reject('invalid-phase-priority');
  const binding=bindings.get(rule.path);
  if(!binding||typeof binding.slot!=='string'||!binding.slot||!binding.phases?.includes(phase)||!binding.modes?.includes(rule.mode))
@@ -27,8 +27,8 @@ export function compileDerived(rule,bindings,options=new Map()){
  if(pred.status!=='candidate')return reject('predicate:'+pred.code);
  return {status:'candidate',slot:binding.slot,phase,priority,mode:rule.mode,value,predicate:pred.predicate};
 }
-export function resolveDerived(base,contributions,{phase,facts,matches}){
- if(!(base instanceof Map)||!phases.has(phase)||!Array.isArray(contributions)||typeof matches!=='function')
+export function resolveDerived(base,contributions,{phase,factsFor,matches}){
+ if(!(base instanceof Map)||!phases.has(phase)||!Array.isArray(contributions)||typeof matches!=='function'||typeof factsFor!=='function')
    throw Error('Invalid derived state input');
  const result=new Map(base),seen=new Set(),trace=[];
  for(const [slot,value] of result)if(typeof slot!=='string'||!Number.isSafeInteger(value))throw Error('Invalid base slot');
@@ -43,7 +43,7 @@ export function resolveDerived(base,contributions,{phase,facts,matches}){
    const applicable=matches(c.predicate,c.id);
    if(typeof applicable!=='boolean')throw Error('Unknown predicate state');
    if(!applicable)continue;
-   const old=result.get(c.slot),v=c.value.evaluate(facts);
+   const old=result.get(c.slot),v=c.value.evaluate(factsFor(c.id));
    const next=c.mode==='multiply'?Math.trunc(old*v):c.mode==='add'?old+v:
      c.mode==='subtract'?old-v:c.mode==='upgrade'?Math.max(old,v):c.mode==='downgrade'?Math.min(old,v):v;
    if(!Number.isSafeInteger(next))throw Error('Invalid derived result');
