@@ -1,0 +1,152 @@
+import type { RuleIssue, RuleSource } from './contracts';
+import { isPredicate } from './predicates';
+import { projectOwnedModifiers, reconcileOwnedStatistic, sourceOccurrenceId,
+  type ModifierProjection, type OwnedModifier, type RuntimeContext, type RuntimeSource, type SourceOccurrence, type StatisticBaseline, type StatisticReconciliation } from './runtimeOwnership';
+import { projectOwnedRollOptions, type OwnedRollOption, type RuntimeToggle } from './runtimeRollOptions';
+import type { NumericModifier } from '../resolution/modifiers';
+
+/** Agent B's exact native-shape-review handoff. The candidate is not an
+ * activation decision and carries no runtime ownership. */
+export type NativeReviewHandoff =
+ | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly modifier:OwnedModifier['modifier'];readonly reviewRequired:readonly string[]}
+ | {readonly status:'native-shape-review';readonly occurrence:SourceOccurrence;readonly option:string;readonly selectors:readonly string[];readonly predicate?:OwnedRollOption['predicate'];readonly toggle:OwnedRollOption['toggle'];readonly reviewRequired:readonly string[]};
+export interface StampedRuntimeSource {
+ readonly acquisition:RuntimeSource;
+ readonly revision:string;
+ readonly fingerprint:string;
+}
+/** Trusted review artifact after complete root inventory/ownership review.
+ * This adapter does not replace the coordinator's IntegrationRoot gate.
+ * It never authorizes gameplay. Embedded/dependent roots are out of scope. */
+export interface ReviewedStandaloneRoot {
+ readonly source:RuleSource;
+ readonly revision:string;
+ readonly fingerprint:string;
+ readonly reviewId:string;
+ readonly inventory:readonly {id:string;rawFingerprint:string}[];
+ readonly rows:readonly {
+   id:string;rawFingerprint:string;
+   disposition:'disabled'|'native-owned'|'disjoint';
+   evidence:string;
+   handoffs:readonly NativeReviewHandoff[];
+ }[];
+}
+export interface ReviewedProducerInventory {
+ readonly option:string;
+ /** Exact applicable-scope producer instances, including inactive sources
+  * supplied in the inventory; no inference from missing source documents. */
+ readonly producerIds:readonly string[];
+ readonly nativeCoverage:'known'|'no-native-producer';
+}
+export interface ReviewedRollProjection {
+ readonly scope:RuntimeContext;
+ readonly projection:ModifierProjection;
+ readonly nativeOwnedOccurrenceIds:readonly string[];
+}
+const nonempty=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
+const hash=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const unique=(xs:readonly string[])=>xs.every(nonempty)&&new Set(xs).size===xs.length;
+function sameSource(a:RuleSource,b:RuleSource){
+ return a.id===b.id&&a.origin===b.origin&&a.kind===b.kind&&a.name===b.name&&a.edition===b.edition;
+}
+function validRoot(root:ReviewedStandaloneRoot):string|undefined{
+ if(!nonempty(root.source?.id)||!nonempty(root.source.origin)||!nonempty(root.revision)||!hash(root.fingerprint)||
+   !nonempty(root.reviewId)||root.source.kind!=='feat'||!root.source.id.startsWith('feats:')||
+   !root.inventory.length||!unique(root.inventory.map(r=>r.id))||!unique(root.rows.map(r=>r.id))||
+   root.inventory.length!==root.rows.length)return 'Invalid or incomplete standalone feat root inventory';
+ for(const row of root.rows){
+   const index=root.inventory.find(r=>r.id===row.id);
+   const suffix=row.id.slice(root.source.id.length);
+   if(!row.id.startsWith(root.source.id+'/rule:')||!/^\/rule:(0|[1-9][0-9]*)$/.test(suffix)||
+     !index||!hash(row.rawFingerprint)||index.rawFingerprint!==row.rawFingerprint||!nonempty(row.evidence)||
+     !['disabled','native-owned','disjoint'].includes(row.disposition))return 'Stale or incomplete occurrence review';
+   if(row.disposition!=='disjoint'){
+     if(row.handoffs.length)return 'Native-owned or disabled occurrence cannot contribute a translated handoff';
+     continue;
+   }
+   if(!row.handoffs.length)return 'Disjoint occurrence missing handoff';
+   const selectors:string[]=[];
+   for(const h of row.handoffs){
+     if(h.status!=='native-shape-review'||!h.occurrence||!sameSource(h.occurrence.source,root.source)||
+       h.occurrence.revision!==root.revision||h.occurrence.path!=='system.rules.'+suffix.slice(6)||
+       !Array.isArray(h.reviewRequired)||!h.reviewRequired.length||!h.reviewRequired.every(nonempty))return 'Handoff provenance mismatch';
+     if('modifier'in h){
+       if(h.modifier.id!==row.id||!sameSource(h.modifier.source,root.source)||!nonempty(h.modifier.selector)||
+         !['item','status','circumstance','untyped'].includes(h.modifier.type)||
+         (h.modifier.predicate!==undefined&&!isPredicate(h.modifier.predicate)))return 'Invalid modifier handoff';
+       selectors.push(h.modifier.selector);
+     }else{
+       if(row.handoffs.length!==1||!nonempty(h.option)||!h.selectors.length||!unique(h.selectors)||
+         !['constant','explicit'].includes(h.toggle)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
+     }
+   }
+   if(!unique(selectors))return 'Duplicate concrete modifier selector';
+ }
+}
+const issue=(code:string,ruleId:string,message:string):RuleIssue=>({code,ruleId,message});
+/** Shadow-only end-to-end collection. Each input root is the independently
+ * reviewed inventory of a standalone acquired feat, not a raw compiler
+ * report. The caller owns completeness of the acquisition/producer census.
+ * No live registry, persistence or combat state is changed. */
+export function projectReviewedRoll(scope:RuntimeContext,acquisitions:readonly StampedRuntimeSource[],
+ roots:readonly ReviewedStandaloneRoot[],producerInventory:readonly ReviewedProducerInventory[],
+ toggles:readonly RuntimeToggle[]):ReviewedRollProjection{
+ const issues:RuleIssue[]=[],nativeOwnedOccurrenceIds:string[]=[],modifiers:OwnedModifier[]=[],options:OwnedRollOption[]=[];
+ const fail=(code:string,id:string,message:string)=>issues.push(issue(code,id,message));
+ const result=():ReviewedRollProjection=>({scope,projection:{candidates:[],issues},nativeOwnedOccurrenceIds:[]});
+ const subject=scope.context.roll?.subjectId,selector=scope.context.roll?.selector;
+ if(!nonempty(subject)||!nonempty(selector)||!scope.selectors.includes(selector)){fail('unbound-roll',scope.context.actionId,'Trusted roll scope required');return result();}
+ const seen=new Set<string>();
+ for(const row of acquisitions){
+   const a=row.acquisition;
+   if(a.ownerId!==subject)continue;
+   if(!nonempty(a.instanceId)||seen.has(a.instanceId)){fail('duplicate-acquisition',a.instanceId,'Duplicate or invalid acquisition instance');continue;}
+   seen.add(a.instanceId);
+   if(a.kind!=='intrinsic'||!['active','inactive'].includes(a.activation)){fail('unsupported-acquisition',a.instanceId,'Only authoritative intrinsic feat sources supported');continue;}
+   const matches=roots.filter(r=>r.source.id===a.documentId&&r.revision===row.revision&&r.fingerprint===row.fingerprint);
+   if(matches.length!==1){fail('missing-root-review',a.documentId,'Exact unique reviewed root required');continue;}
+   const root=matches[0];
+   const invalid=validRoot(root);
+   if(invalid){fail('invalid-root-review',root.source.id,invalid);continue;}
+   for(const entry of root.rows){
+     if(entry.disposition==='native-owned'){
+       if(a.activation==='active')nativeOwnedOccurrenceIds.push(sourceOccurrenceId({source:root.source,revision:root.revision,path:'system.rules.'+entry.id.slice(entry.id.lastIndexOf(':')+1)},a));
+       continue;
+     }
+     if(entry.disposition==='disabled')continue;
+     for(const h of entry.handoffs){
+       if('modifier'in h){
+         if(h.modifier.selector===selector)modifiers.push({occurrence:h.occurrence,acquisition:a,modifier:h.modifier,ownership:'disjoint'});
+       }else if(h.selectors.some(s=>scope.selectors.includes(s))){
+         options.push({occurrence:h.occurrence,acquisition:a,option:h.option,selectors:h.selectors,predicate:h.predicate,toggle:h.toggle,ownership:'disjoint'});
+       }
+     }
+   }
+ }
+ if(!unique(producerInventory.map(p=>p.option)))fail('invalid-producer-inventory',scope.context.actionId,'Duplicate or malformed option inventory');
+ for(const p of producerInventory){
+   const actual=options.filter(o=>o.option===p.option).map(o=>sourceOccurrenceId(o.occurrence,o.acquisition)).sort();
+   if(!unique(p.producerIds)||JSON.stringify([...p.producerIds].sort())!==JSON.stringify(actual)||
+     (p.nativeCoverage==='known'?!scope.knownOptions.includes(p.option):
+       p.nativeCoverage!=='no-native-producer'||scope.context.options.includes(p.option))){
+     fail('incomplete-producer-inventory',p.option,'Producer occurrence census or native option coverage differs');
+   }
+ }
+ if(options.some(o=>!producerInventory.some(p=>p.option===o.option)))fail('unreviewed-option-output',scope.context.actionId,'Option producer missing from reviewed census');
+ if(issues.length)return result();
+ const projected=projectOwnedRollOptions(scope,options,producerInventory.map(p=>p.option),toggles);
+ if(projected.issues.length){issues.push(...projected.issues);return result();}
+ const projection=projectOwnedModifiers(projected.scope,modifiers);
+ if(projection.issues.length){issues.push(...projection.issues);return result();}
+ return {scope:projected.scope,projection,nativeOwnedOccurrenceIds:nativeOwnedOccurrenceIds.sort()};
+}
+/** Compare against the unchanged native resolution; never commit this total.
+ * Native candidates must be the complete current trace (not winners only). */
+export function shadowReviewedStatistic(baseline:StatisticBaseline,currentNative:readonly NumericModifier[],
+ observedNativeTotal:number,reviewed:ReviewedRollProjection):
+ {readonly native:StatisticReconciliation;readonly shadow:StatisticReconciliation;readonly matchesNative:boolean}{
+ const native=reconcileOwnedStatistic(baseline,currentNative,{candidates:[],issues:[]});
+ const matchesNative=native.ok&&native.total===observedNativeTotal;
+ const shadow=matchesNative?reconcileOwnedStatistic(baseline,currentNative,reviewed.projection):{ok:false as const,reason:'native-baseline-parity-failed'};
+ return {native,shadow,matchesNative};
+}
