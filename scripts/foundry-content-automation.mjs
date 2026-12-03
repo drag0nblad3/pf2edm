@@ -40,7 +40,7 @@ function readFile(root,f){
 export function loadArchive(root){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  if(manifest.upstream!=='foundryvtt/pf2e'||manifest.schemaVersion!==1||! /^[0-9a-f]{40}$/.test(manifest.revision)||!Array.isArray(manifest.packs))throw Error('Invalid pinned archive');
- const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map();
+ const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map(),spellSources=[],spellEffectSources=[];
  const visit=(r,p,parent=null,inheritedLevel=null)=>{
   if(!object(r)||!literal(r.id)||!literal(r.sourceId)||typeof r.name!=='string'||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
   if(r.id!==(parent?parent+'/item:'+r.sourceId:p.pack+':'+r.sourceId))throw Error('Source identity mismatch: '+r.id);
@@ -48,6 +48,8 @@ export function loadArchive(root){
   const meta={id:r.id,sourceId:r.sourceId,name:r.name,pack:r.pack,type:r.type,publication:r.publication,parentId:parent,level,priorityLevel,file:r.file};
   docs.set(r.id,meta);
   if(!parent){roots.push(meta);const key=json([p.pack,r.name]);const matches=nameIndex.get(key)??[];matches.push(meta);nameIndex.set(key,matches);}
+  if(!parent&&p.pack==='spells'&&r.type==='spell')spellSources.push(r);
+  if(!parent&&p.pack==='spell-effects'&&r.type==='effect')spellEffectSources.push(r);
   if(r.system.rules!==undefined&&!Array.isArray(r.system.rules))throw Error('Malformed rule list '+r.id);
   if(r.system.rules?.length||!parent&&object(r.system.items)&&['class','ancestry','heritage','background'].includes(r.type))rules.push({record:r,meta});
   for(const child of r.items??[])visit(child,p,r.id,priorityLevel);
@@ -63,7 +65,7 @@ export function loadArchive(root){
  }
  const ruleCount=rules.reduce((n,x)=>n+(x.record.system.rules?.length??0),0);
  if(rootCount!==manifest.totals.rootDocuments||docs.size!==manifest.totals.documents||ruleCount!==manifest.totals.ruleElements||collections.size!==manifest.totals.packs)throw Error('Archive census mismatch');
- return {manifest,docs,collections,roots,rules,nameIndex};
+ return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources};
 }
 
 /** Exact UUIDs resolve by collection + source ID. Name references are only
