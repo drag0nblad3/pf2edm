@@ -4,6 +4,11 @@
 import {compileDerived} from './derived-state.mjs';
 export const selectedSkillPath='system.skills.{item|flags.system.rulesSelections.skill}.rank';
 export const standardSkills=Object.freeze(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+/** @param {Record<string, any>} rule
+ * @param {Map<string,any>} bindings
+ * @param {Map<string,string>} options
+ * @param {{ownerId?:string,sourceInstanceId?:string,choice?:{ownerId:string,sourceInstanceId:string,flag:string,value:string,confirmed:boolean},allowedSkills?:Set<string>,flag?:string}} [context]
+ */
 export function compileSelectedSkill(rule,bindings,options,{ownerId,sourceInstanceId,choice,allowedSkills,flag='skill'}={}){
  const reject=code=>({status:'unsupported',code});
  if(!['skill','skillOne','skillTwo'].includes(flag)||rule?.key!=='ActiveEffectLike'||rule.path!==('system.skills.{item|flags.system.rulesSelections.'+flag+'}.rank'))return reject('unsupported-injection');
