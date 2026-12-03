@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {loadArchive} from '../scripts/foundry-content-automation.mjs';
+import {buildGeneralFeatSourceReview} from '../scripts/foundry-general-feat-source-review.mjs';
+import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
+import {BUILDER_ANCESTRIES,buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
+import {projectReviewedRoll} from '../src/lib/rules/core/reviewedRollProjection';
+import {reconcileOwnedStatistic} from '../src/lib/rules/core/runtimeOwnership';
+import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
+import catalog from '../src/data/compendium/runtime-feat-rules.json';
+
+const report=JSON.parse(readFileSync(process.argv[2],'utf8'));
+const rootDir=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
+const archive=loadArchive(rootDir);
+const compact=JSON.parse(readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
+const review=buildGeneralFeatSourceReview(rootDir,archive,report,compact);
+const id='feats:Ux73dmoF8KnavyUD';
+const record=review.records.find(r=>r.source.documentId===id);
+assert.ok(record);assert.equal(record.name,'Fleet');assert.equal(record.level,1);
+assert.equal(record.publication.title,'Pathfinder Player Core');assert.equal(record.publication.remaster,true);
+assert.equal(record.ordinaryGeneralShape,true);assert.equal(record.actionType,'passive');
+assert.equal(record.printing.ownMatch,true);assert.deepEqual(record.printing.matchingIds,[id]);
+assert.deepEqual(record.dependencyIds,[]);assert.deepEqual(record.occurrenceIds,[id+'/rule:0']);
+const doc=report.documents.find(x=>x.id===id),rows=report.occurrences.filter(x=>x.sourceId===id);
+assert.ok(doc);assert.equal(rows.length,1);
+assert.equal(doc.sourceFingerprint,record.source.fingerprint);assert.equal(doc.revision,review.revision);
+assert.equal(doc.archiveFingerprint,record.source.archiveFingerprint);
+const local=catalog.records.find(r=>r.id===id);
+assert.equal(local.publication.license,'ORC');assert.equal(local.file,doc.file);
+assert.deepEqual(rows[0].raw,{key:'FlatModifier',selector:'land-speed',value:5});
+assert.deepEqual(local.system.rules,[rows[0].raw]);
+const h=buildNativeHandoff(doc,rows[0],report.revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:rows[0].rawFingerprint,options:new Map(),selectors:new Map([['land-speed',['land-speed']]]),rollSelector:'land-speed'});
+assert.equal(h.status,'native-shape-review');assert.equal(h.modifier.type,'untyped');
+assert.equal(h.modifier.value,5);assert.equal(h.modifier.selector,'land-speed');
+const occurrence={id:rows[0].id,rawFingerprint:rows[0].rawFingerprint};
+const root={source:h.occurrence.source,revision:doc.revision,fingerprint:doc.sourceFingerprint,reviewId:'fixture:fleet-derived-speed',
+ inventory:[occurrence],rows:[{...occurrence,disposition:'disjoint',evidence:'Separate fixture shadow substitutes only builder-owned Fleet increment; no live replacement.',handoffs:[h]}]};
+const encounter={id:'fleet-speed',title:'Fleet speed',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
+let cases=0;
+for(const ancestry of BUILDER_ANCESTRIES)for(const level of [3,4,5]){
+ const draft={...createRecommendedDraft('Fighter',level),ancestryName:ancestry.name,heritageName:ancestry.heritages[0].name,selectedFeats:[]};
+ const base=buildCharacterSheetFromDraft(draft);
+ const native=buildCharacterSheetFromDraft({...draft,selectedFeats:['Fleet']});
+ const feat=native.feats.find(f=>f.name==='Fleet');assert.ok(feat);
+ assert.equal(feat.category,'General');assert.equal(feat.sourceLink,undefined);
+ assert.equal(base.speedFt,ancestry.speedFt);assert.equal(native.speedFt,base.speedFt+5);
+ // Fixture approval only; actual exact Fleet selection isn't exposed yet.
+ const approval={documentId:id,revision:doc.revision,fingerprint:doc.sourceFingerprint,ownerId:native.id,acquisitionId:'fixture:fleet:'+native.id,selectionKey:featSelectionKey(feat)};
+ const stamped=applyReviewedFeatAcquisitions(native,[approval]);assert.equal(stamped.ok,true);
+ const sources=collectStampedFeatSources(stamped.sheet,[approval]);assert.equal(sources.sources.length,1);
+ const scope={context:{actorId:native.id,targetIds:[],source:root.source,actionId:'derived:land-speed',traits:{},options:[],facts:{},roll:{id:'fixture:derived-speed',kind:'other',selector:'land-speed',subjectId:native.id}},selectors:['land-speed'],knownOptions:[],completeTraits:[]};
+ const projection=projectReviewedRoll(scope,sources.sources,[root],[],[]).projection;
+ assert.deepEqual(projection.issues,[]);assert.equal(projection.candidates.length,1);
+ const replacement=reconcileOwnedStatistic({kind:'unmodified',total:base.speedFt},[],projection);
+ assert.equal(replacement.ok,true);assert.equal(replacement.total,native.speedFt);
+ assert.equal(reconcileOwnedStatistic({kind:'unknown'},[],projection).ok,false);
+ assert.equal(collectStampedFeatSources(stamped.sheet,[]).sources.length,0);
+ const removed={...stamped.sheet,feats:stamped.sheet.feats.filter(f=>f.name!=='Fleet')};
+ assert.equal(collectStampedFeatSources(removed,[approval]).sources.length,0);
+ const actor=initializeEncounterWithExploration([native],encounter,[]).combatants.find(c=>c.sourceCharacterId===native.id);
+ assert.equal(actor.speedFt,native.speedFt);
+ const without=initializeEncounterWithExploration([base],encounter,[]).combatants.find(c=>c.sourceCharacterId===base.id);
+ assert.equal(without.speedFt,base.speedFt);
+ cases++;
+}
+console.log(JSON.stringify({source:record.source,printing:record.printing,occurrence,scope:'builder-derived land-speed shadow only',cases,runtimeActivation:false}));

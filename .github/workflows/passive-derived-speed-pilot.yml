@@ -1,0 +1,29 @@
+name: Passive derived speed pilot
+on:
+  pull_request:
+    paths:
+      - 'tests/automatic-integration-fleet-shadow.test.mjs'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/rules/**'
+      - 'scripts/foundry-*.mjs'
+      - '.github/workflows/passive-derived-speed-pilot.yml'
+  push:
+    branches: [main,integration/passive-derived-speed-pilot]
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+      - run: bun tests/automatic-integration-fleet-shadow.test.mjs "$RUNNER_TEMP/unified.json"
+      - run: bun run lint
