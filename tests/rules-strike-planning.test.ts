@@ -1,4 +1,4 @@
-import { getEffectiveAttackBonus } from '../src/lib/combatEngine';
+import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { validateStrike, rollStrikeCheck } from '../src/lib/rules/integration/strikeCheck';
@@ -48,3 +48,16 @@ assert.equal(getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:tr
 assert.equal(getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:true,extraModifiers:extra,attackAttributeOverride:'int'}).bonus,9);
 assert.equal(typed.modifierTrace.filter(t=>t.applied&&t.modifier.type==='status'&&t.modifier.value>0).length,1);
 console.log('Typed Strike modifiers, Guidance, Aid, Sweep and attribute override passed.');
+
+const defense={...actor,ac:18,saves:{fortitude:7,reflex:6,will:5},shieldHeld:true,shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},conditions:[
+ {name:'Shield Raised' as const},{name:'Taking Cover' as const},{name:'Grabbed' as const},{name:'Frightened' as const,value:2},{name:'Lay on Hands AC' as const,value:2},{name:'Reinforced' as const}
+]};
+const acInfo=getEffectiveAC(defense,null,[defense],tiles,{extraCircumstanceAC:3});
+assert.equal(acInfo.ac,19); // 18 -2 status +2 status -2 off guard +3 circumstance
+assert.equal(acInfo.circumstanceBonus,3);
+assert.equal(acInfo.modifierTrace.filter(t=>t.applied&&t.modifier.type==='circumstance'&&t.modifier.value>0).length,1);
+assert.equal(acInfo.modifierTrace.filter(t=>t.applied&&t.modifier.source==='Off-Guard').length,1);
+const saveInfo=resolveEffectiveSave(defense,'fortitude',[{source:'larger status',type:'status',value:3},{source:'cover',type:'circumstance',value:2}]);
+assert.equal(saveInfo.total,10);
+assert.ok(saveInfo.trace.some(t=>t.modifier.source==='Reinforced'&&!t.applied));
+console.log('Shared AC and save candidates, independent signs, and suppression attribution passed.');
