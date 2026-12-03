@@ -330,3 +330,58 @@ assert.equal(validateSpellPoint(geometryCaster,{x:2,y:2,zFt:40},30,geometryBoard
 assert.equal(validateSpellPoint(geometryCaster,{x:2.5,y:2},30,geometryBoard,openGeometry).ok,false);
 assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
 console.log('Shared spell targeting: range, blocked burst origin, directional aim, emanation, friendly fire, duplicate targets and elevation passed.');
+
+
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {SpellcasterProfile} from '../src/types/pf2e';
+const resourceSpell:SpellEntry={id:'synthetic-spell',name:'Synthetic Resource Spell',rank:1,actions:2,tradition:'arcane',targetType:'singleEnemy',rangeFt:30,description:'Test only',ruleStatus:'custom'};
+const repertoire:SpellcasterProfile={name:'Test caster',tradition:'arcane',castingType:'spontaneous',ability:'cha',attackBonus:7,spellDC:17,slotsMax:{1:1,2:1},slotsUsed:{},spells:[resourceSpell],signatureSpells:[resourceSpell.name]};
+const resourceActor={id:'caster',level:3,spellcasters:[repertoire]};
+const signature=buildCastOptions(resourceActor)[0];
+const selected={actorId:resourceActor.id,optionKey:signature.key,rank:2};
+const higher=planCastResources(resourceActor,selected);
+assert.ok(higher.ok);
+if(higher.ok){
+ assert.equal(higher.spell.rank,2);
+ assert.equal(higher.resources.spellcasters?.[0].slotsUsed[2],1);
+ assert.equal(higher.resources.spellcasters?.[0].slotsUsed[1],undefined);
+ assert.equal(planCastResources({...resourceActor,...higher.resources},selected).ok,false);
+ assert.equal(planCastResources({...resourceActor,...higher.resources},{...selected,rank:1}).ok,true);
+}
+assert.deepEqual(repertoire.slotsUsed,{});
+assert.equal(planCastResources(resourceActor,{...selected,actorId:'other'}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,rank:3}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,rank:1.5}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,optionKey:'unknown'}).ok,false);
+assert.equal(planCastResources({...resourceActor,spellcasters:[{...repertoire,signatureSpells:[]}]},selected).ok,false);
+const prepared:SpellcasterProfile={...repertoire,castingType:'prepared',slotsMax:{1:2},preparedSlots:{1:[{spellName:resourceSpell.name,expended:false},{spellName:resourceSpell.name,expended:true}]},preparedCantrips:[]};
+const preparedActor={...resourceActor,spellcasters:[prepared]};
+const preparedOption=buildCastOptions(preparedActor)[0];
+const preparedPlan=planCastResources(preparedActor,{actorId:'caster',optionKey:preparedOption.key,rank:1});
+assert.ok(preparedPlan.ok);
+if(preparedPlan.ok){
+ assert.equal(preparedPlan.resources.spellcasters?.[0].preparedSlots?.[1].every(s=>s.expended),true);
+ assert.equal(prepared.preparedSlots?.[1][0].expended,false);
+ assert.equal(planCastResources({...preparedActor,...preparedPlan.resources},{actorId:'caster',optionKey:preparedOption.key,rank:1}).ok,false);
+}
+const focusActor={id:'caster',level:3,focusPointsCurrent:1,focusSpells:[{...resourceSpell,isFocus:true,tradition:'focus' as const}]};
+const focusOption=buildCastOptions(focusActor)[0];
+const focusPlan=planCastResources(focusActor,{actorId:'caster',optionKey:focusOption.key,rank:focusOption.spell.rank});
+assert.ok(focusPlan.ok);
+if(focusPlan.ok)assert.equal(focusPlan.resources.focusPointsCurrent,0);
+assert.equal(planCastResources({...focusActor,focusPointsCurrent:0},{actorId:'caster',optionKey:focusOption.key,rank:focusOption.spell.rank}).ok,false);
+const innateActor={id:'caster',level:3,spellcasters:[{...repertoire,castingType:'innate' as const,spells:[{...resourceSpell,isInnate:true,innateUsesPerDay:1}]}]};
+const innateOption=buildCastOptions(innateActor)[0];
+const innatePlan=planCastResources(innateActor,{actorId:'caster',optionKey:innateOption.key,rank:1});
+assert.ok(innatePlan.ok);
+if(innatePlan.ok){
+ assert.equal(innatePlan.resources.daily?.innateUsed?.[innateOption.key],1);
+ assert.equal(planCastResources({...innateActor,...innatePlan.resources},{actorId:'caster',optionKey:innateOption.key,rank:1}).ok,false);
+}
+const atWillActor={...focusActor,focusPointsCurrent:0,focusSpells:[{...resourceSpell,rank:0,isCantrip:true,isFocus:true,tradition:'focus' as const}]};
+const atWillOption=buildCastOptions(atWillActor)[0];
+const atWillPlan=planCastResources(atWillActor,{actorId:'caster',optionKey:atWillOption.key,rank:0});
+assert.ok(atWillPlan.ok);
+if(atWillPlan.ok)assert.deepEqual(atWillPlan.resources,{});
+console.log('Cast resource planning: authoritative options, rank, signature, prepared copies, focus, innate use, at-will and stale selection passed.');

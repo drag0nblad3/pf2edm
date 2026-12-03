@@ -1,0 +1,49 @@
+import type {SpellEntry} from '../../../types/pf2e';
+import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
+import {spendStaffCharges} from '../../dailyResources';
+
+export interface CastSelection {actorId:string;optionKey:string;rank:number}
+type Actor=CasterLike&{id:string};
+type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'>;
+export type CastResourcePlan=
+ | {ok:false;reason:'wrong-actor'|'missing-option'|'ambiguous-option'|'unavailable'|'invalid-rank'|'resource-mismatch'}
+ | {ok:true;option:CastOption;spell:SpellEntry;resources:Resources};
+
+/** Rebuild the authoritative option from the current actor, rather than trusting
+ * the UI's cached remaining count, selected kind or supplied spell payload.
+ * Pure preflight/debit plan; the enclosing action owns atomic commitment. */
+export function planCastResources(actor:Actor,selection:CastSelection):CastResourcePlan{
+ if(actor.id!==selection.actorId)return {ok:false,reason:'wrong-actor'};
+ const matches=buildCastOptions(actor).filter(o=>o.key===selection.optionKey);
+ if(!matches.length)return {ok:false,reason:'missing-option'};
+ if(matches.length!==1)return {ok:false,reason:'ambiguous-option'};
+ const option=matches[0],rank=selection.rank;
+ if(!Number.isSafeInteger(rank)||rank<0||rank>10)return {ok:false,reason:'invalid-rank'};
+ if(!option.usable)return {ok:false,reason:'unavailable'};
+ const slotted=option.kind==='prepared'||option.kind==='spontaneous';
+ if(slotted){
+   if(!option.ranks.some(r=>r.rank===rank&&r.free>0))return {ok:false,reason:'unavailable'};
+ }else if(rank!==(option.defaultRank??option.spell.rank))return {ok:false,reason:'invalid-rank'};
+ const spell=slotted&&rank!==option.spell.rank?heightenSpell(option.spell,rank):option.spell;
+ const resources:Resources={};
+ if(slotted){
+   const casters=actor.spellcasters??[];
+   const next=expendSlot(casters,option,rank);
+   const oldCaster=casters[option.casterIndex],newCaster=next[option.casterIndex];
+   if(!oldCaster||!newCaster||oldCaster===newCaster)return {ok:false,reason:'resource-mismatch'};
+   resources.spellcasters=next;
+ }else if(option.kind==='focus'){
+   const points=actor.focusPointsCurrent??0;
+   if(!Number.isSafeInteger(points)||points<=0)return {ok:false,reason:'resource-mismatch'};
+   resources.focusPointsCurrent=points-1;
+ }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
+   const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
+   if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
+ }else if(option.kind==='staff'){
+   const charges=actor.daily?.staff?.charges,cost=option.staffCost;
+   if(typeof charges!=='number'||!Number.isSafeInteger(charges)||typeof cost!=='number'||!Number.isSafeInteger(cost)||cost<0||charges<cost)return {ok:false,reason:'resource-mismatch'};
+   if(cost>0)resources.daily=spendStaffCharges(actor.daily,cost);
+ }
+ return {ok:true,option,spell,resources};
+}

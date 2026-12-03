@@ -157,8 +157,9 @@ import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifier
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
-import { spendStaffCharges, spendVial } from '../lib/dailyResources';
+import { CastOption, buildCastOptions, slotSummary } from '../lib/spellcasting';
+import {planCastResources,type CastSelection} from '../lib/rules/integration/spellCastResources';
+import { spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
 import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
@@ -583,7 +584,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
-  const castChoiceRef = useRef<{ option: CastOption; rank: number } | null>(null);
+  const castChoiceRef = useRef<CastSelection | null>(null);
   const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
@@ -2267,14 +2268,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     slotRank?: number
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    const option: CastOption | null = 'kind' in spellOrOption && 'spell' in spellOrOption ? spellOrOption : null;
-    const rank = slotRank ?? option?.defaultRank ?? undefined;
-    const spell: SpellEntry = option
-      ? rank !== undefined && rank !== option.spell.rank
-        ? heightenSpell(option.spell, rank)
-        : option.spell
-      : (spellOrOption as SpellEntry);
-    if (option&&!option.usable)return;
+    const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
+    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank}:null;
+    const plan=selection?planCastResources(activeCombatant,selection):null;
+    if(plan&&!plan.ok)return;
+    const option=plan?.ok?plan.option:null;
+    const rank=selection?.rank;
+    const spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
@@ -2282,13 +2282,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const rankUsed=rank??spell.rank;
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
       if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:true,spellcasters:option.kind==='prepared'||option.kind==='spontaneous'?expendSlot(c.spellcasters??[],option,rankUsed):c.spellcasters,focusPointsCurrent:option.kind==='focus'?Math.max(0,(c.focusPointsCurrent??0)-1):c.focusPointsCurrent,daily:option.kind==='staff'?spendStaffCharges(c.daily,option.staffCost??0):c.daily}:c));
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
       setSpellstrikeTarget(null);return;
     }
     if(spell.manualOnly&&spell.actions==='variable'&&actionOverride!==undefined){
       if(!canPay(activeCombatant,actionOverride))return;
       // Numeric selection for a manual variable spell is an explicit player decision.
-      castChoiceRef.current=option?{option,rank:rank??spell.rank}:null;
+      castChoiceRef.current=selection;
       executeSpellCast(spell,actionOverride,null,null);return;
     }
     if (spell.manualOnly && typeof spell.actions !== 'number') {
@@ -2306,7 +2306,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
     }
-    castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
+    castChoiceRef.current = selection;
 
     const lower = spell.name.toLowerCase();
     const isImmediateNoTarget =
@@ -2372,6 +2372,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
+    const castChoice=castChoiceRef.current;
+    const castPlan=castChoice?planCastResources(activeCombatant,castChoice):null;
+    if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
+    if(castPlan?.ok){
+      if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
+      spell=castPlan.spell;
+    }
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
@@ -2387,10 +2394,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const castChoice = castChoiceRef.current;
     const sc =
-      (castChoice && castChoice.option.casterIndex >= 0
-        ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
+      (castPlan?.ok && castPlan.option.casterIndex >= 0
+        ? activeCombatant.spellcasters?.[castPlan.option.casterIndex]
         : undefined) ?? activeCombatant.spellcasters?.[0];
     const spellDC = resolveSpellDC(activeCombatant,sc?.spellDC ?? 10 + activeCombatant.level + 6,sc?.ability).total;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
@@ -2449,52 +2455,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setRunicTargetId(null);setMultiSpellTargetId(null);
 
-    // Spend Slot or Focus Point
-    if (spell.isFocus && !spell.isCantrip) {
-      if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, focusPointsCurrent: Math.max(0, (c.focusPointsCurrent ?? 1) - 1) }
-            : c
-        )
-      );
-    } else if (castChoice && (castChoice.option.kind === 'prepared' || castChoice.option.kind === 'spontaneous')) {
-      const choice = castChoice.option.ranks.find((r) => r.rank === castChoice.rank);
-      if (!choice || choice.free <= 0) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, spellcasters: expendSlot(c.spellcasters ?? [], castChoice.option, castChoice.rank) }
-            : c
-        )
-      );
-    } else if(castChoice?.option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
-      const key=castChoice.option.key,used=activeCombatant.daily?.innateUsed?.[key]??0;
-      if(used>=spell.innateUsesPerDay)return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,daily:{...c.daily,innateUsed:{...c.daily?.innateUsed,[key]:used+1}}}:c));
-    } else if (castChoice && castChoice.option.kind === 'staff') {
-      const cost = castChoice.option.staffCost ?? 0;
-      if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
-      setCombatants((prev) =>
-        prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendStaffCharges(c.daily, cost) } : c))
-      );
-    } else if (!castChoice && !spell.isCantrip && !spell.isInnate && sc) {
-      const used = sc.slotsUsed[spell.rank] ?? 0;
-      const max = sc.slotsMax[spell.rank] ?? 0;
-      if (used >= max) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                spellcasters: c.spellcasters?.map((s, i) =>
-                  i === 0 ? { ...s, slotsUsed: { ...s.slotsUsed, [spell.rank]: used + 1 } } : s
-                ),
-              }
-            : c
-        )
-      );
+    // Commit the current resource plan. Legacy direct spell entry points
+    // retain their compatibility behavior until all callers use option IDs.
+    if(castPlan?.ok){
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...castPlan.resources}:c));
+    }else if(spell.isFocus&&!spell.isCantrip){
+      if((activeCombatant.focusPointsCurrent??0)<=0)return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??1)-1)}:c));
+    }else if(!spell.isCantrip&&!spell.isInnate&&sc){
+      const used=sc.slotsUsed[spell.rank]??0,max=sc.slotsMax[spell.rank]??0;
+      if(used>=max)return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellcasters:c.spellcasters?.map((s,i)=>i===0?{...s,slotsUsed:{...s.slotsUsed,[spell.rank]:used+1}}:s)}:c));
     }
     castChoiceRef.current = null;
 
