@@ -1,3 +1,4 @@
+import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
@@ -1453,66 +1454,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
     const basic=options?.basicStrike??!options;
-    if(attacker.side==='pc'&&!canPay(attacker,actionCost,basic?'strike':'ordinary'))return false;
-    if(attacker.finisherUsed&&actionCost>0)return false;
-    if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending')){pushLog({actorName:attacker.name,side:'pc',action:'Stratagem',detail:'Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.'});return false;}
-
-    if (hasCondition(attacker, 'Restrained')) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: 'Restrained! Must Escape (1◆) before making Strikes.',
-      });
+    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
+    if(!legality.allowed){
+      if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
       return false;
     }
-
-    if(attacker.side==='pc'&&!weaponReady(attacker,weapon)){pushLog({actorName:attacker.name,side:'pc',action:weapon.name,detail:'Draw this weapon or free the required hands before attacking.'});return false;}
-    if (weapon.reload > 0 && weapon.loaded === false) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${weapon.name} must be Reloaded (1◆) before firing.`,
-      });
-      return false;
-    }
-
-    // Disarm critical success: the weapon is on the ground until picked up (Interact).
-    const isUnarmedWeapon = weapon.traits.some((t) => t.toLowerCase().includes('unarmed')) || weapon.group === 'brawling';
-    if (!isUnarmedWeapon && attacker.conditions.some((c) => c.name === 'Disarmed' && (c.value ?? 1) >= 2)) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${weapon.name} was knocked to the ground. Pick it up (Interact 1◆) first.`,
-      });
-      return false;
-    }
-    if (cannotAct(attacker)) return false;
-
-    const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const maxDist = weapon.isRanged ? (weapon.rangeIncrementFt ?? 60) * 6 : weapon.reachFt;
-    if (dist > maxDist) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${target.name} is out of reach/range (${dist} ft vs ${maxDist} ft).`,
-      });
-      return false;
-    }
-
-    const los = checkLineAndCover(attacker.x, attacker.y, target.x, target.y, tileMap);
-    if (los.blocked) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `Line of sight to ${target.name} is blocked by solid stone.`,
-      });
-      return false;
-    }
+    const dist=legality.distance;
 
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
@@ -1636,20 +1583,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
-    let nat = rollD20();
-    let rollNote = `d20=${nat}`;
-    const devised=devisedForTarget(attacker,target.id);
-    if (devised!==undefined) {
-      nat = devised;
-      rollNote = `Devised=${nat}`;
-    } else if (hasCondition(attacker, 'Sure Strike')) {
-      const r2 = rollD20(),first=nat;
-      nat = Math.max(nat, r2);
-      rollNote = `Sure Strike max(${first},${r2})`;
-    }
-
-    const total = nat + bonus;
-    const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
     setCombatants((prev) =>
