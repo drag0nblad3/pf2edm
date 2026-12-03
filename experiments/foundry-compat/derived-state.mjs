@@ -21,21 +21,27 @@ export function compileDerived(rule,bindings,options=new Map()){
  const binding=bindings.get(rule.path);
  if(!binding||typeof binding.slot!=='string'||!binding.slot||!binding.phases?.includes(phase)||!binding.modes?.includes(rule.mode))
    return reject('unbound-path');
+ const kind=binding.kind??'integer';
+ if(!['integer','boolean','rank'].includes(kind))return reject('unsupported-slot-kind');
+ if(kind==='boolean'&&(rule.mode!=='override'||typeof rule.value!=='boolean'))return reject('invalid-boolean-change');
+ if(kind==='rank'&&!['upgrade','downgrade','override'].includes(rule.mode))return reject('invalid-rank-mode');
  let value;
- try{value=compileValue(rule.value);}catch(e){if(!e.code)throw e;return reject('value:'+e.code);}
+ try{value=kind==='boolean'?{references:[],evaluate:()=>rule.value}:compileValue(rule.value);}catch(e){if(!e.code)throw e;return reject('value:'+e.code);}
  const pred=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],options);
  if(pred.status!=='candidate')return reject('predicate:'+pred.code);
- return {status:'candidate',slot:binding.slot,phase,priority,mode:rule.mode,value,predicate:pred.predicate};
+ return {status:'candidate',slot:binding.slot,kind,phase,priority,mode:rule.mode,value,predicate:pred.predicate};
 }
 export function resolveDerived(base,contributions,{phase,factsFor,matches}){
  if(!(base instanceof Map)||!phases.has(phase)||!Array.isArray(contributions)||typeof matches!=='function'||typeof factsFor!=='function')
    throw Error('Invalid derived state input');
  const result=new Map(base),seen=new Set(),trace=[];
- for(const [slot,value] of result)if(typeof slot!=='string'||!Number.isSafeInteger(value))throw Error('Invalid base slot');
+ for(const [slot,value] of result)if(typeof slot!=='string'||!(Number.isSafeInteger(value)||typeof value==='boolean'))throw Error('Invalid base slot');
  for(const c of contributions){
    if(c?.status!=='candidate'||typeof c.id!=='string'||!c.id||seen.has(c.id)||c.phase!==phase||
      !result.has(c.slot)||!Object.hasOwn(priorities,c.mode)||!Number.isSafeInteger(c.priority))
      throw Error('Unverified contribution');
+   const kind=c.kind??'integer',baseValue=result.get(c.slot);
+   if(kind==='boolean'?typeof baseValue!=='boolean'||c.mode!=='override':kind==='rank'? ![0,2,4,6,8].includes(baseValue)||!['upgrade','downgrade','override'].includes(c.mode):kind!=='integer'||!Number.isSafeInteger(baseValue))throw Error('Slot type mismatch');
    seen.add(c.id);
  }
  // Stable ties preserve caller's reviewed assembly order.
@@ -43,10 +49,14 @@ export function resolveDerived(base,contributions,{phase,factsFor,matches}){
    const applicable=matches(c.predicate,c.id);
    if(typeof applicable!=='boolean')throw Error('Unknown predicate state');
    if(!applicable)continue;
-   const old=result.get(c.slot),v=c.value.evaluate(factsFor(c.id));
+   const old=result.get(c.slot),raw=c.value.evaluate(factsFor(c.id));
+   const kind=c.kind??'integer';
+   if(kind==='boolean'?typeof raw!=='boolean':!Number.isSafeInteger(raw))throw Error('Invalid contribution value');
+   if(kind==='rank'&&(raw<0||raw>4))throw Error('Invalid Foundry rank');
+   const v=kind==='rank'?raw*2:raw;
    const next=c.mode==='multiply'?Math.trunc(old*v):c.mode==='add'?old+v:
      c.mode==='subtract'?old-v:c.mode==='upgrade'?Math.max(old,v):c.mode==='downgrade'?Math.min(old,v):v;
-   if(!Number.isSafeInteger(next))throw Error('Invalid derived result');
+   if(kind==='boolean'?typeof next!=='boolean':!Number.isSafeInteger(next))throw Error('Invalid derived result');
    result.set(c.slot,next);trace.push({id:c.id,slot:c.slot,old,value:next});
  }
  return {values:result,trace};
