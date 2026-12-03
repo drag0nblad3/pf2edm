@@ -1,3 +1,5 @@
+import { runningReloadRequest } from '../lib/rules/integration/basicCombatActions';
+import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runningReload';
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
 import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
@@ -489,7 +491,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
+  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step'>('none');
+  const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);
@@ -762,6 +765,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId===RUNNING_RELOAD){
+        const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
+        const reload=receipt.changes.find(c=>c.type==='equipment.change');
+        if(move&&typeof move.fromX==='number'&&typeof move.fromY==='number'){triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);playSfx('move');}
+        pushLog({actorName:actor.name,side:actor.side,action:'Running Reload (1◆)',detail:receipt.status==='disrupted'?'Interrupted; completed movement retained.':'Moved and reloaded '+String(reload?.data.name??'weapon')+'.'});
+      }
       else if(receipt.request.actionId===QUICK_DRAW){
         const drawn=receipt.changes.find(c=>c.type==='equipment.change');
         pushLog({actorName:actor.name,side:actor.side,action:'Quick Draw (1◆)',detail:receipt.status==='disrupted'?(drawn?'Weapon drawn; Strike interrupted.':'Draw disrupted; action spent.'):'Drew '+String(drawn?.data.name??'weapon')+' and made a Strike.'});
@@ -1258,7 +1267,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
     }
-    const mode = moveMode === 'sudden_charge' ? 'stride' : moveMode;
+    const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     const speed = moveMode === 'sudden_charge' ? activeCombatant.speedFt * 2 : undefined;
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode, speed);
   }, [activeCombatant, moveMode, encounter, tileMap, combatants]);
@@ -2078,6 +2087,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
 
+    if(moveMode==='running_reload_stride'||moveMode==='running_reload_step'){
+      if(!reloadMoveChoice||reloadMoveChoice.actorId!==activeCombatant.id){setMoveMode('none');return;}
+      const mode=moveMode==='running_reload_stride'?'stride':'step';
+      const geometry=boardStrikeGeometry();
+      const p=planRunningReload(storedCombatants,{...reloadMoveChoice,mode,x,y},geometry);
+      if(!p.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:'Running Reload unavailable',detail:p.reason});return;}
+      if(dispatchBoardTransaction(runningReloadRequest('board:running-reload:'+(++pilotSequence.current),activeCombatant.id,reloadMoveChoice.weaponId,mode,x,y),geometry))setMoveMode('none');
+      return;
+    }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
     if((moveMode==='step'||moveMode==='stride')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
@@ -6185,7 +6203,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 <div className="pointer-events-auto rounded-lg bg-[#0F1E18]/94 backdrop-blur-md border border-[#62C38E]/65 px-3 py-1.5 flex items-center gap-2.5 text-xs shadow-lg">
                   <Footprints className="w-3.5 h-3.5 text-[#62C38E] shrink-0" />
                   <span className="text-[#D1FAE5] font-medium">
-                    Tap a green square to <strong className="capitalize">{moveMode.replace('_', ' ')}</strong>
+                    Tap a green square to <strong className="capitalize">{moveMode.replace(/_/g, ' ')}</strong>
                   </span>
                   <button
                     type="button"
@@ -6867,6 +6885,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                       disabled={!selectedTarget||!canPay(activeCombatant,1)||quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry()).length>0}
                                       onClick={()=>selectedTarget&&dispatchBoardTransaction(quickDrawRequest('board:quick-draw:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Quick Draw (1◆)</button>
+                                  )}
+                                  {needsReload&&w.reload===1&&hasActionGrant(activeCombatant,RUNNING_RELOAD)&&(
+                                    <div className="flex flex-col gap-1">
+                                      {(['stride','step'] as const).map(mode=><button key={mode} type="button" className="px-2 py-1 border border-[#D4A24C]/60 rounded text-[10px] disabled:opacity-40"
+                                        disabled={!canPay(activeCombatant,1)||!canReloadWeapon(activeCombatant,w)||!boardStrikeGeometry().strike}
+                                        onClick={()=>{setReloadMoveChoice({actorId:activeCombatant.id,weaponId:w.id});setMoveMode(mode==='stride'?'running_reload_stride':'running_reload_step');}}>Reload + {mode}</button>)}
+                                    </div>
                                   )}
                                   {needsReload && (
                                     <button

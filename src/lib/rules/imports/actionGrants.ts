@@ -7,6 +7,7 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
  * command; it needs a verified target, lifecycle and handler binding. */
 const bindings=[
  {id:'activity:quick-draw',names:['Quick Draw']},
+ {id:'activity:running-reload',names:['Running Reload']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},
  {id:'activity:hunted-shot',names:['Hunted Shot']},
