@@ -15,3 +15,12 @@ test('census separates root and embedded occurrences and selected skill paths',(
  assert.equal(r.DamageDice.occurrences,2);assert.equal(r.DamageDice.candidates,2);assert.equal(r.DamageDice.lowRootDocuments,1);
  assert.equal(r.SelectedSkill.candidates,1);assert.equal(r.ItemAlteration.blockers['unsupported-property'],1);
 });
+
+test('only additive other-tags with supported target references enter diagnostic projection',()=>{
+ const r={key:'ItemAlteration',property:'other-tags',mode:'add',value:'reviewed-tag',itemType:'weapon'};
+ assert.equal(probeFamily(r).result.status,'candidate');
+ assert.equal(probeFamily({...r,mode:'remove'}).result.status,'unsupported');
+ const {itemType,...self}=r;
+ assert.equal(probeFamily({...self,itemId:'{item|id}'}).result.status,'candidate');
+ assert.equal(probeFamily({...self,itemId:'{actor|id}'}).result.status,'unsupported');
+});
