@@ -75,10 +75,19 @@ export function translateRule(record, rule, index, context = {}) {
   const reject = (code,message) => ({id,key,status:'unsupported',code,message});
   if (!key) return reject('malformed-rule','Rule element has no key');
   if (rule.ignored === true) return {id,key,status:'disabled',code:'source-ignored'};
+  if (key === 'RollOption') {
+    if(record.type!=='feat'||record.parentId) return reject('unverified-source-lifecycle','Only acquired standalone feat options supported');
+    const fields=new Set(['key','option','toggleable','label','ignored']);
+    if(Object.keys(rule).some(k=>!fields.has(k))||!literal(rule.option)||rule.toggleable!==true||rule.ignored!==undefined&&rule.ignored!==false||rule.label!==undefined&&typeof rule.label!=='string')
+      return reject('unsupported-roll-option','Only literal, explicitly scoped toggleable options supported');
+    const mapped=context.scopedOptions?.get(rule.option);
+    if(!literal(mapped))return reject('unmapped-option','No authoritative activation binding for '+rule.option);
+    return {id,key,status:'candidate',option:mapped,requirements:['Activation must come from the exact executing action or accepted reaction']};
+  }
   if (key !== 'FlatModifier') return reject('unhandled-key','No preflight translator for '+key);
   // Physical items, embedded NPC items, effects and active feats have additional
   // activation/lifecycle gates; do not infer those from a FlatModifier alone.
-  if (record.type !== 'feat' || record.parentId || record.system?.actionType?.value !== 'passive')
+  if (record.type !== 'feat' || record.parentId || (record.system?.actionType?.value !== 'passive' && !context.authorizedSourceIds?.has(record.id)))
     return reject('unverified-source-lifecycle','Only standalone passive feats are eligible in this slice');
   const extra = Object.keys(rule).filter(k=>!flatFields.has(k));
   if (extra.length) return reject('unhandled-field','Additional rule fields: '+extra.sort().join(', '));
