@@ -1,5 +1,6 @@
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
+import type {FoundryRiderMode} from '../imports/foundryPilotMode';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
@@ -15,6 +16,7 @@ import { checkedDie, type DieRoller } from '../resolution/checks';
 
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
+ foundryMode?:FoundryRiderMode;
  extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
@@ -106,7 +108,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
-    const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
+    const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap,foundryMode:options?.foundryMode});
     const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
@@ -182,5 +184,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:inheritedRiders.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
