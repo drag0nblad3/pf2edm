@@ -1,6 +1,6 @@
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus } from '../../combatEngine';
+import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus,isShieldBroken } from '../../combatEngine';
 import { canOfferReaction,consumeGuidance,guidanceBonus,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
@@ -63,6 +63,13 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    const debit=planCombatActionDebit(state,change.entityId,Number(d.cost),Number(d.map),d.kind==='strike'?'strike':'ordinary');
    if(!debit)throw Error('Strike debit unavailable');
    return applyCombatActionDebit(state,debit);
+ }
+ if(change.type==='strike.shield-block'){
+   const t=state.find(c=>c.id===change.entityId);
+   if(!t?.shield||!canOfferReaction(t)||t.shieldHeld===false||!hasCondition(t,'Shield Raised')||isShieldBroken(t.shield))throw Error('Shield Block unavailable');
+   const hp=Number(d.hp);
+   if(!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield damage');
+   return state.map(c=>c.id===t.id?{...c,reactionAvailable:false,shield:{...t.shield!,currentHp:hp}}:c);
  }
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
