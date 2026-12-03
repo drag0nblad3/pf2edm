@@ -47,6 +47,7 @@ export function crosscheckUnifiedReport(archive,report){
  const docs=idx(report.documents,'document'),rows=idx(report.occurrences,'occurrence'),edges=idx(report.dependencies,'dependency'),defs=idx(report.definitions,'definition');
  const expectedRows=new Map(),expectedEdges=new Map(),bySource=new Map(),byRule=new Map();
  const identityMode=report.dependencies.some(e=>e.identity!==undefined)||report.documents.some(d=>d.revision!==undefined);
+ const relationshipMode=report.summary?.relationshipCounts!==undefined||report.dependencies.some(e=>e.id?.includes('/relationship:'));
  const identityCounts={},identityRoots=new Map(),namePackCounts=new Map();
  const archiveFingerprints=archive.documentFingerprints;
  const packByCollection=new Map((archive.manifest.packs??[]).map(p=>[p.collection,p]));
@@ -80,6 +81,19 @@ export function crosscheckUnifiedReport(archive,report){
   }
   if(!r.parentId&&['class','ancestry','heritage','background'].includes(r.type)){
    for(const [key,item] of Object.entries(r.system.items??{}))addEdge(r.id+'/progression:'+key,r.id,'progression',['system','items',key],item?.uuid);
+  }
+ }
+ // New compiler relationship inventory is required when declared. Older
+ // pinned reports remain usable as a diagnostic baseline.
+ const expectedRelationships=new Map(),relationshipCounts={};
+ for(const raw of archive.additionalReferencePaths??[]){
+  const id=raw.sourceId+'/relationship:'+JSON.stringify(raw.path);
+  if(expectedRelationships.has(id))throw Error('Duplicate archived relationship path: '+id);
+  expectedRelationships.set(id,raw);
+  relationshipCounts[raw.kind]=(relationshipCounts[raw.kind]??0)+1;
+  if(relationshipMode){
+   addEdge(id,raw.sourceId,raw.kind,raw.path,raw.reference);
+   expectedEdges.get(id).upstreamNameField=true;
   }
  }
  const group=(m,k,v)=>{const a=m.get(k)??[];a.push(v);m.set(k,a);};
@@ -179,6 +193,7 @@ export function crosscheckUnifiedReport(archive,report){
  for(const [id,doc] of docs)if((doc.occurrenceIds??[]).some(x=>rows.get(x)?.translations?.length)&&!defs.has(id))issue('missing-definition',id,'Translated candidates absent from review index');
  const s=report.summary??{};
  for(const [k,actual] of Object.entries({documents:docs.size,occurrences:rows.size,dependencies:edges.size,reviewDefinitions:defs.size,runtimeBound:0,executable:0,verified:0}))if(s[k]!==actual)issue('summary-mismatch',k,String(actual));
+ if(relationshipMode&&!eq(s.relationshipCounts,relationshipCounts))issue('relationship-summary-mismatch','relationshipCounts','Independent source path counts differ');
  const additionalRows=[],additionalSummary=new Map();
  for(const edge of archive.additionalReferencePaths??[]){
   const meta=archive.docs.get(edge.sourceId);
@@ -197,7 +212,7 @@ export function crosscheckUnifiedReport(archive,report){
   item.statusCounts[status.status]=(item.statusCounts[status.status]??0)+1;additionalSummary.set(edge.kind,item);
  }
  return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'Independent review-only completeness and source fidelity check; not gameplay or RAW certification',
-  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
+  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [input,out]=process.argv.slice(2);
