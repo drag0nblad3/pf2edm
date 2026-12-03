@@ -880,3 +880,47 @@ assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],batchP
 assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],{id:'missing',coverBonus:0}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
 assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[{id:liveHero.id,coverBonus:1}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
 console.log('Shared save batch: one damage roll, pre-effect checks, sequential settlement, isolated packets, immune skips and preflight passed.');
+
+import {reviewedSaveAbilityIssue,reviewedSaveAbilityRequest,previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
+const nativeSaveAbility={name:'Synthetic Breath',actions:2 as const,type:'manual' as const,description:'Synthetic mechanics fixture',traits:['fire'],saveType:'reflex' as const,dc:17};
+const reviewedAbility:ReviewedSaveAbility={id:'fixture:monster:breath',source:{id:'fixture:monster:breath',kind:'creature',name:'Synthetic Breath',origin:'fixture archive'},revision:'fixture-rev',fingerprint:'fixture-fingerprint',creatureId:'fixture-monster',nativeAbility:nativeSaveAbility,review:'complete',frequency:'unlimited',actions:2,traits:['fire'],save:'reflex',dc:17,magical:false,target:{kind:'single-hostile',rangeFt:30},damage:[{formula:'1d6',type:'fire'}],outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:1}]},criticalFailure:{damageMultiplier:2,conditions:[{name:'Frightened',value:2}]}}};
+const abilityOrigin={...liveEnemy,sourceEnemyId:'fixture-monster',abilities:[nativeSaveAbility],actionsRemaining:3};
+const abilityRecipient={...compositionInitial[0],saves:{fortitude:3,reflex:3,will:3}};
+const abilitySnapshot=initialCombatantSnapshot([abilityOrigin,abilityRecipient]);
+const abilityGeometry={...spellGeometry,turnOwnerId:abilityOrigin.id};
+const abilityRequest=reviewedSaveAbilityRequest('monster-save-1',abilityOrigin.id,reviewedAbility.id,{kind:'direct',targetId:abilityRecipient.id});
+assert.equal(reviewedSaveAbilityIssue(reviewedAbility),undefined);
+assert.ok(previewReviewedSaveAbility(abilitySnapshot,reviewedAbility,abilityRequest,abilityGeometry).allowed);
+let abilityRolls=0;
+const abilityResult=executeReviewedSaveAbility(abilitySnapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{abilityRolls++;return .2;}});
+assert.equal(abilityResult.status,'completed',JSON.stringify(abilityResult));
+assert.equal(abilityRolls,2);
+assert.equal(abilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
+assert.ok(abilityResult.snapshot.state.find(a=>a.id===abilityRecipient.id)!.currentHp<20);
+assert.equal(abilitySnapshot.state[0].actionsRemaining,3);
+assert.equal(abilitySnapshot.state[1].currentHp,20);
+const abilityReplay=executeReviewedSaveAbility(abilityResult.snapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Replay must not roll');}});
+assert.equal(abilityReplay.status,'replayed');
+for(const [candidate,snapshot] of [
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,sourceEnemyId:'other'},abilityRecipient])],
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,abilities:[nativeSaveAbility,nativeSaveAbility]},abilityRecipient])],
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,actionsRemaining:1},abilityRecipient])],
+ [{...reviewedAbility,frequency:'once-per-round'} as unknown as ReviewedSaveAbility,abilitySnapshot],
+ [{...reviewedAbility,traits:['attack']},abilitySnapshot]
+] as const){
+ const rejectedAbility=executeReviewedSaveAbility(snapshot,candidate,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Rejected ability must not roll');}});
+ assert.equal(rejectedAbility.status,'rejected');
+ assert.equal(rejectedAbility.snapshot,snapshot);
+}
+const areaAbility:ReviewedSaveAbility={...reviewedAbility,target:{kind:'area',shape:'burst',rangeFt:30,sizeFt:10,includeOrigin:false}};
+const areaRecipient={...abilityRecipient,id:'second-area-recipient',x:2,y:0};
+const areaSnapshot=initialCombatantSnapshot([abilityOrigin,abilityRecipient,areaRecipient]);
+const areaRequest=reviewedSaveAbilityRequest('monster-area-1',abilityOrigin.id,areaAbility.id,{kind:'area',aim:{x:0,y:0}});
+let areaAbilityRolls=0;
+const areaAbilityResult=executeReviewedSaveAbility(areaSnapshot,areaAbility,areaRequest,0,abilityGeometry,{next:()=>{areaAbilityRolls++;return .2;}});
+assert.equal(areaAbilityResult.status,'completed',JSON.stringify(areaAbilityResult));
+assert.equal(areaAbilityRolls,3);
+assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.currentHp,20);
+assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
+assert.ok(areaAbilityResult.snapshot.state.find(a=>a.id===areaRecipient.id)!.currentHp<20);
+console.log('Reviewed nonspell ability: source binding, ordinary debit, native save, replay, fail-closed frequency and shared area damage passed.');
