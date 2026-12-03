@@ -242,7 +242,7 @@ for(const level of [1,2,3,4,5]){
  assert.equal(next.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
  if(level===5){
   assert.equal(curriculumProgressionValid(next,6),false);
-  assert.equal(buildCastOptions(leveled).length,0);
+  assert.equal(buildCastOptions({level:leveled.level,spellcasters:[next]}).length,0);
   continue;
  }
  assert.ok(curriculumProgressionValid(next,level+1));
@@ -260,5 +260,5 @@ for(const level of [1,2,3,4,5]){
  assert.equal(buildCastOptions(actor).find(o=>o.preparedPool==='curriculum'&&o.defaultRank===1)?.remaining,0);
  assert.equal(refreshSlots(next).preparedSlots?.[1].find(s=>s.curriculum)?.expended,false);
  const bad={...next,slotsMax:{...next.slotsMax,1:next.slotsMax[1]+1}};
- assert.equal(buildCastOptions({...leveled,spellcasters:[bad]}).length,0);
+ assert.equal(buildCastOptions({level:leveled.level,spellcasters:[bad]}).length,0);
 }
