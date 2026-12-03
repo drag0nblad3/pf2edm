@@ -2,8 +2,9 @@ import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
+import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
+import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions} from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -677,7 +678,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -1026,6 +1027,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
+  const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
@@ -1224,6 +1226,7 @@ export function initializeEncounterWithExploration(
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
+      wornSaveAcquisition:wornSaveAcquisitions.get(`comb-pc-${pc.id}`),
       wornSkillState:wornSkillStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
@@ -1371,6 +1374,7 @@ export function initializeEncounterWithExploration(
     });
   }
 
+  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
       const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
@@ -1393,6 +1397,7 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
       side: 'enemy',
       level: enemy.level,

@@ -32,13 +32,15 @@ for (const [index, file] of files.entries()) {
   });
 }
 
-test('length trial: no campaign sparring, new encounter routes and temporary maps', () => {
+test('length trial: no campaign sparring, new encounter routes and painted maps', () => {
  const sources=files.map(file=>readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8'));
  assert.doesNotMatch(sources[0], /'node-sparring-(conv|combat)':\s*\{/);
  assert.match(sources[0], /RAW_AZLANTI_SANCTUM_ENCOUNTER:[\s\S]*?xpReward: 100,/);
- for (const [s,id,map] of [[sources[2],'node-s3-bonded-yard','TEMP-act1-s3-bonded-yard.svg'],[sources[3],'node-s4-wolf-gully','TEMP-act1-s4-wolf-gully.svg']]) {
+ for (const [s,id,mapConst] of [[sources[2],'node-s3-bonded-yard','puddlesBondedYardMap'],[sources[3],'node-s4-wolf-gully','cairnlandsWolfGullyMap']]) {
    assert.ok(s.includes("'"+id+"': {"));
-   assert.ok(s.includes(map));
-   assert.match(readFileSync(new URL('../src/assets/images/'+map,import.meta.url),'utf8'), /TEMPORARY tactical schematic/);
+   assert.ok(s.includes(mapConst));
+   assert.doesNotMatch(s, /TEMP-act1-/);
  }
+ assert.doesNotMatch(sources[3], /s4-gully-.*guardMastiff/);
+ assert.match(sources[3], /s4-gully-dire-1[\s\S]*?FULLBODY_TOKEN_ASSETS\.direWolf/);
 });

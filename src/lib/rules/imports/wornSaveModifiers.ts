@@ -1,4 +1,4 @@
-import type {Combatant,SaveKey} from '../../../types/pf2e';
+import type {Combatant,SaveKey,WornSaveAcquisition} from '../../../types/pf2e';
 import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -11,12 +11,39 @@ import raw from '../../../data/compendium/runtime-worn-save-rules.json';
 const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion'];
 const byId=new Map(raw.records.map(r=>[r.id,r]));
 
+type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'wornSaveState'|'wornSaveAcquisition'>;
+function sourceSet(ids:unknown):string[]|undefined{
+ if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!byId.has(id)))return;
+ return [...new Set(ids as string[])].sort();
+}
+const same=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+/** Claims in a checkpoint are not authority; the expected map is derived
+ * from the actual character sheet. Runtime checks also reject projections
+ * whose source set or resilient tier differs from their acquisition stamp. */
+export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap<string,WornSaveAcquisition>):string|undefined{
+ const proof=actor.wornSaveAcquisition,state=actor.wornSaveState;
+ if(proof===undefined)return;
+ const ids=sourceSet(proof?.sourceIds),projected=sourceSet(state?.sourceIds);
+ if(!proof||actor.side!=='pc'||proof.actorId!==actor.id||!actor.sourceCharacterId||
+   proof.characterId!==actor.sourceCharacterId||proof.revision!==raw.revision||
+   explicitRuneTier(proof.resilient)===undefined||proof.resilient!==state?.resilient||
+   !ids||ids.length!==proof.sourceIds.length||!projected||!same(ids,projected))return 'Invalid or stale worn save acquisition';
+ if(expected){
+  const trusted=expected.get(actor.id),trustedIds=sourceSet(trusted?.sourceIds);
+  if(!trusted||trusted.actorId!==proof.actorId||trusted.characterId!==proof.characterId||
+    trusted.revision!==proof.revision||trusted.resilient!==proof.resilient||!trustedIds||!same(ids,trustedIds))
+   return 'Worn save acquisition differs from character sheet';
+ }
+}
 /** Reintroduce an explicitly included resilient bonus as a typed candidate,
  * so worn items and situational modifiers compete rather than double-count.
  * Old encounter saves without proven provenance retain their existing total. */
-export function wornSaveModifiers(actor:Pick<Combatant,'id'|'wornSaveState'>,save:SaveKey,traits?:readonly string[]){
+export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[]){
  const state=actor.wornSaveState;
  const candidates:NumericModifier[]=[],issues:RuleIssue[]=[];
+ if(!actor.wornSaveAcquisition)return {included:0,candidates,issues};
+ const ownershipIssue=wornSaveOwnershipIssue(actor);
+ if(ownershipIssue){issues.push({code:'worn-save-ownership',ruleId:actor.id,message:ownershipIssue});return {included:0,candidates,issues};}
  const included=explicitRuneTier(state?.resilient);
  if(included===undefined||!Array.isArray(state?.sourceIds))return {included:0,candidates,issues};
  if(included)candidates.push({source:'armor:resilient',type:'item',value:included});

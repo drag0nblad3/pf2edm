@@ -1,4 +1,4 @@
-import type { CompiledEffectState } from '../lib/rules/effects/compiledEffects';
+import type { CompiledEffectDefinition, CompiledEffectState } from '../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../lib/rules/effects/sourceScopedEffects';
 
 export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -144,6 +144,8 @@ export interface SpellTargetCount {
   pairwiseWithinFt?:number;
 }
 export interface SpellCastVariant {
+  /** Reviewed effect-only cast at this exact rank/mode. */
+  compiledEffect?: CompiledEffectDefinition;
   actions:1|2|3;
   targetType:SpellEntry['targetType'];
   targetCount?:SpellTargetCount;
@@ -169,6 +171,8 @@ export interface SpellRankProfile {
 }
 
 export interface SpellEntry {
+  /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
+  compiledEffect?: CompiledEffectDefinition;
   id: string;
   name: string;
   rank: number; // 0 = cantrip
@@ -666,6 +670,8 @@ export interface DarknessZone {
 
 export interface EnemyAbility {
   name: string;
+  /** Exact archived passive save-rule source, only on verified compendium abilities. */
+  publishedSaveSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
   traits?: string[];
   actions: 1 | 2 | 3 | 'reaction' | 'free';
@@ -777,10 +783,25 @@ export interface EnemyKnowledge {
 }
 
 export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
+/** Independent encounter-start acquisition projection, not a claim from a saved rule ID. */
+export interface WornSaveAcquisition {
+  actorId:string;
+  characterId:string;
+  revision:string;
+  resilient:0|1|2|3;
+  sourceIds:string[];
+}
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
 export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>> }
 
+/** Encounter placement-derived proof, distinct from embedded ability IDs. */
+export interface MonsterSaveRoot {
+  parentId: string;
+  revision: string;
+  placementId: string;
+  actorId: string;
+}
 export interface Combatant {
   id: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
@@ -789,6 +810,7 @@ export interface Combatant {
   compiledEffects?: CompiledEffectState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;
   side: 'pc' | 'enemy' | 'ally';
@@ -808,6 +830,7 @@ export interface Combatant {
   saves: Record<SaveKey, number>;
   /** Encounter-only verified worn item IDs and included resilient tier. */
   wornSaveState?: WornSaveState;
+  wornSaveAcquisition?: WornSaveAcquisition;
   wornSkillState?: WornSkillState;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number }>;
