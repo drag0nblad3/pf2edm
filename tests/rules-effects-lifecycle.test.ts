@@ -52,3 +52,79 @@ if(stance.ok){
  assert.deepEqual(leaveStance(stance.state,true).state,{});
 }
 console.log('Agent D lifecycle fixtures passed');
+
+
+import {startSustainedDuration,renewSustainedDuration,advanceDuration,advanceEffects,isValidEffectDuration,type TimedEffect} from '../src/lib/rules/effects/durations';
+import {settleEffectAction,type EffectActionRequest,type EffectActionBinding} from '../src/lib/rules/effects/effectActions';
+const end=(actorId:string)=>({kind:'turn' as const,actorId,boundary:'end' as const});
+const sustained=startSustainedDuration('caster',100,true);
+assert.deepEqual(sustained,{kind:'sustained',actorId:'caster',remaining:2,expiresAtSeconds:700});
+assert.equal(advanceDuration(sustained,end('other')),sustained);
+assert.equal(advanceDuration(sustained,{kind:'turn',actorId:'caster',boundary:'start'}),sustained);
+const nextTurn=advanceDuration(sustained,end('caster'))!;
+assert.equal(nextTurn.kind,'sustained');
+assert.equal(advanceDuration(nextTurn,end('caster')),null);
+assert.equal(advanceDuration(startSustainedDuration('caster',100,false),end('caster')),null);
+if(nextTurn.kind!=='sustained')throw Error('Expected sustained duration');
+const renewed=renewSustainedDuration(nextTurn,'caster',106,true)!;
+assert.equal(renewed.remaining,2);
+assert.equal(renewed.expiresAtSeconds,700);
+assert.equal(renewSustainedDuration(renewed,'caster',106,true),renewed);
+assert.equal(renewSustainedDuration(renewed,'other',106,true),null);
+assert.equal(renewSustainedDuration(renewed,'caster',106,false),null);
+assert.equal(renewSustainedDuration(renewed,'caster',700,true),null);
+assert.equal(advanceDuration(renewed,{kind:'time',nowSeconds:699}),renewed);
+assert.equal(advanceDuration(renewed,{kind:'time',nowSeconds:700}),null);
+assert.equal(startSustainedDuration('caster',100,true,60).expiresAtSeconds,160);
+assert.throws(()=>startSustainedDuration('caster',100,true,0));
+assert.equal(isValidEffectDuration({...sustained,remaining:3}),false);
+assert.equal(isValidEffectDuration({...sustained,expiresAtSeconds:Infinity}),false);
+assert.equal(isValidEffectDuration(JSON.parse(JSON.stringify(sustained))),true);
+const active:TimedEffect[]=[{id:'cast-1',duration:nextTurn},{id:'cast-2',duration:sustained},{id:'fixed',duration:{kind:'elapsed',expiresAtSeconds:900}}];
+const binding:EffectActionBinding={effectId:'cast-1',ownerId:'caster',dismissActors:['caster','target'],specialSustain:true};
+const request:EffectActionRequest={effectId:'cast-1',actorId:'caster',action:'sustain',outcome:'completed',nowSeconds:106,duringOwnerTurn:true};
+const success=settleEffectAction(active,request,binding);
+assert.ok(success.ok);
+if(success.ok){
+ assert.deepEqual(success.active[0].duration,renewed);
+ assert.equal(success.active[1],active[1]);
+ assert.equal(success.specialSustain,true);
+ assert.equal(success.removed.length,0);
+ const repeat=settleEffectAction(success.active,request,binding);
+ assert.ok(repeat.ok);
+ if(repeat.ok)assert.equal(repeat.active,success.active);
+}
+assert.equal(active[0].duration,nextTurn);
+const disruption=settleEffectAction(active,{...request,outcome:'disrupted'},binding);
+assert.ok(disruption.ok);
+if(disruption.ok){
+ assert.deepEqual(disruption.removed.map(e=>e.id),['cast-1']);
+ assert.deepEqual(disruption.active.map(e=>e.id),['cast-2','fixed']);
+ assert.equal(disruption.specialSustain,false);
+}
+for(const [req,bind] of [
+ [{...request,actorId:'other'},binding],
+ [{...request,duringOwnerTurn:false},binding],
+ [{...request,nowSeconds:700},binding],
+ [{...request,effectId:'cast-2'},binding],
+] as const){
+ const rejected=settleEffectAction(active,req,bind);
+ assert.equal(rejected.ok,false);
+ assert.equal(rejected.active,active);
+}
+assert.equal(settleEffectAction([...active,active[0]],request,binding).ok,false);
+assert.equal(settleEffectAction(active,{...request,action:'dismiss',actorId:'other'},binding).ok,false);
+const dismissed=settleEffectAction(active,{...request,action:'dismiss',actorId:'target'},binding);
+assert.ok(dismissed.ok);
+if(dismissed.ok)assert.deepEqual(dismissed.removed.map(e=>e.id),['cast-1']);
+const interruptedDismiss=settleEffectAction(active,{...request,action:'dismiss',outcome:'disrupted'},binding);
+assert.ok(interruptedDismiss.ok);
+if(interruptedDismiss.ok)assert.equal(interruptedDismiss.active,active);
+const special=settleEffectAction(active,{...request,effectId:'fixed'},{...binding,effectId:'fixed'});
+assert.ok(special.ok);
+if(special.ok){assert.equal(special.active,active);assert.equal(special.specialSustain,true);}
+assert.equal(settleEffectAction(active,{...request,effectId:'fixed'},{...binding,effectId:'fixed',specialSustain:false}).ok,false);
+const expired=advanceEffects(active,{kind:'time',nowSeconds:700});
+assert.deepEqual(expired.expired.map(e=>e.id),['cast-1','cast-2']);
+assert.deepEqual(expired.active.map(e=>e.id),['fixed']);
+console.log('Sustained durations and effect action settlement: independent clocks, exact occurrence, authorization, disruption, special benefits and dismiss passed.');
