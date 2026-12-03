@@ -78,3 +78,41 @@ assert.equal(resolveRolledEffectSave(pc,'will',10,16,['fire']).degree,'failure')
 assert.equal(resolveRolledEffectSave(pc,'will',10,16,[' EMOTION '],[{source:'cover',type:'circumstance',value:2}]).total,7);
 assert.equal(resolveRolledEffectSave({...pc,hasBravery:true},'will',11,16,['fear']).degree,'criticalSuccess');
 assert.equal(getEffectiveSave(pc,'will'),5);
+
+ // Wave 01: existing source-scoped check bindings, not full feat automation.
+for(const save of ['fortitude','reflex','will'] as const){
+ const cold=owner('Cold Minded');
+ assert.equal(bonus(cold,save,['emotion']),1);
+ assert.equal(bonus(cold,save,['fear']),0);
+ assert.equal(inheritedEffectSaveDegree(cold,save,'success',['emotion']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(cold,save,'failure',['emotion']).degree,'failure');
+ assert.equal(inheritedEffectSaveDegree(cold,save,'success').degree,'success');
+ const irrepressible=owner('Irrepressible (Nephilim)');
+ assert.equal(bonus(irrepressible,save,['emotion']),0);
+ assert.equal(inheritedEffectSaveDegree(irrepressible,save,'success',['emotion']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(irrepressible,save,'success',['fear']).degree,'success');
+ assert.equal(bonus(owner('Stone Face'),save,['fear']),1);
+ assert.equal(bonus(owner('Stone Face'),save,['emotion']),0);
+ assert.equal(bonus(owner('Plumekith'),save,['air']),2);
+ assert.equal(bonus(owner('Plumekith'),save,['electricity']),0);
+ assert.equal(inheritedEffectSaveDegree(owner('Grim Insight'),save,'success',['fear']).degree,'criticalSuccess');
+ assert.equal(inheritedEffectSaveDegree(owner('Grim Insight'),save,'failure',['fear']).degree,'failure');
+}
+for(const selector of ['athletics','acrobatics','attack'] as const){
+ const halfling=owner('Unfettered Halfling');
+ assert.equal(inheritedActionCheckDegree(halfling,'escape',selector,'success').degree,'criticalSuccess');
+ assert.equal(inheritedActionCheckDegree(halfling,'escape',selector,'failure').degree,'failure');
+ assert.equal(inheritedActionCheckDegree(halfling,'aid',selector,'success').degree,'success');
+ const mentor=owner('Proud Mentor');
+ assert.equal(inheritedActionCheckDegree(mentor,'aid',selector,'criticalFailure').degree,'failure');
+ assert.equal(inheritedActionCheckDegree(mentor,'escape',selector,'criticalFailure').degree,'criticalFailure');
+}
+const waveActor={...pc,feats:owner('Cold Minded','Stone Face','Plumekith','Grim Insight').feats};
+assert.equal(getEffectiveSave(waveActor,'will'),5);
+assert.equal(resolveEffectSave(waveActor,'will',['air','emotion']).total,7);
+assert.equal(resolveEffectSave(waveActor,'will',['air','emotion'],[{source:'cover',type:'circumstance',value:3}]).total,8);
+assert.equal(resolveEffectSave(waveActor,'will').total,5);
+assert.equal(applySaveFeatures(waveActor,'will','success',{traits:['emotion','fear']}),'criticalSuccess');
+const wrongCold={...owner('Cold Minded'),feats:owner('Cold Minded').feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+assert.equal(bonus(wrongCold,'will',['emotion']),0);
+assert.equal(inheritedEffectSaveDegree(wrongCold,'will','success',['emotion']).degree,'success');

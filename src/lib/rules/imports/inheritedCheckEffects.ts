@@ -15,6 +15,9 @@ const owns=(owner:FeatOwner,source:SourceRecord)=>source.type==='feat'&&!source.
 const acquired=(owner:FeatOwner,id:string)=>catalog.records.some(r=>r.id===id&&owns(owner,r));
 
 const saveModifierIds=new Set([
+ 'feats:Nn80wBZYJZxcuKsJ/rule:0', // Stone Face
+ 'feats:X7s1EtZBb6m4w9u1/rule:0', // Plumekith
+ 'feats:w1UrOqEYVuJDgRZZ/rule:0', // Cold Minded
  'feats:1RygexXEjCKuR3Ps/rule:0','feats:AogIo1gHLdz7DyHx/rule:0',
  'feats:CWt2iIVRra0K3vT7/rule:0','feats:arR15QoJH3xokw12/rule:0',
  'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
@@ -22,6 +25,13 @@ const saveModifierIds=new Set([
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
 ]);
 const reviewedDegreeIds=new Set([
+ 'feats:WYEjiUZQJP3uMk4Z/rule:0', // Irrepressible (Nephilim)
+ 'feats:uuD8Z9jUG61GmenX/rule:1', // Unfettered Halfling
+ 'feats:uuD8Z9jUG61GmenX/rule:2', // Unfettered Halfling
+ 'feats:vD3l0Xn4hb7xnQic/rule:0', // Proud Mentor
+ 'feats:vD3l0Xn4hb7xnQic/rule:1', // Proud Mentor
+ 'feats:w1UrOqEYVuJDgRZZ/rule:1', // Cold Minded
+ 'feats:zs2FFGI88zB7EaBT/rule:0', // Grim Insight
  'feats:1RygexXEjCKuR3Ps/rule:2','feats:AogIo1gHLdz7DyHx/rule:2',
  'feats:CWt2iIVRra0K3vT7/rule:1','feats:arR15QoJH3xokw12/rule:1',
  'feats:eEVZ19G2BAnHQZpa/rule:1','feats:g3oJlWGHc74qX2z5/rule:2',

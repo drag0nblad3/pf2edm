@@ -218,6 +218,103 @@
       }
     },
     {
+      "id": "feats:Nn80wBZYJZxcuKsJ",
+      "name": "Stone Face",
+      "type": "feat",
+      "file": "feats/ancestry/hobgoblin/level-1/stone-face.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "item:trait:fear"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "check:statistic:intimidation"
+            ],
+            "selector": "will-dc",
+            "slug": "stone-face-dc",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:WYEjiUZQJP3uMk4Z",
+      "name": "Irrepressible (Nephilim)",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/irrepressible-nephilim.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder War of Immortals"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:X7s1EtZBb6m4w9u1",
+      "name": "Plumekith",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/plumekith.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "label": "Plumekith (vs. air effects)",
+            "predicate": [
+              "air"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
       "id": "feats:aJUXbe9HJVvv0Mxa",
       "name": "Breath Control",
       "type": "feat",
@@ -656,6 +753,177 @@
             ],
             "selector": "saving-throw",
             "type": "saves"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:uuD8Z9jUG61GmenX",
+      "name": "Unfettered Halfling",
+      "type": "feat",
+      "file": "feats/ancestry/halfling/level-1/unfettered-halfling.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              {
+                "or": [
+                  "inflicts:grabbed",
+                  "inflicts:immobilized",
+                  "inflicts:restrained"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "skill-check"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "attack-roll"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:vD3l0Xn4hb7xnQic",
+      "name": "Proud Mentor",
+      "type": "feat",
+      "file": "feats/ancestry/centaur/level-5/proud-mentor.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Howl of the Wild"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "attack"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "skill-check"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:w1UrOqEYVuJDgRZZ",
+      "name": "Cold Minded",
+      "type": "feat",
+      "file": "feats/ancestry/nagaji/level-1/cold-minded.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Impossible Lands"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "saves"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:zs2FFGI88zB7EaBT",
+      "name": "Grim Insight",
+      "type": "feat",
+      "file": "feats/ancestry/gnome/level-1/grim-insight.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "fear"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "fear"
+            ],
+            "selector": "saving-throw",
+            "text": "{item|name} @Localize[PF2E.SpecificRule.Gnome.GrimInsight.SaveNote]"
           }
         ]
       }
