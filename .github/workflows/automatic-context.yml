@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - 'src/lib/rules/core/runtimeOwnership.ts'
+      - 'src/lib/rules/core/reviewedRollProjection.ts'
+      - 'tests/rules-reviewed-roll-projection.test.ts'
       - 'src/lib/rules/core/contracts.ts'
       - 'src/lib/rules/core/predicates.ts'
       - 'src/lib/rules/core/contextualNumbers.ts'
@@ -34,3 +36,15 @@ jobs:
       - run: bun tests/rules-contextual-source-binding.test.ts
       - run: bun tests/rules-core.test.ts
       - run: node --test tests/foundry-content-automation.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7bafbae449041829f3b50dcc466fe9cea4027089
+          path: compiler-handoff-reference
+          sparse-checkout: |
+            scripts/foundry-native-handoff.mjs
+            src/lib/rules/imports/foundryTranslation.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: bun tests/rules-reviewed-roll-projection.test.ts
+        env:
+          PF2EDM_COMPILER_HANDOFF: ${{ github.workspace }}/compiler-handoff-reference/scripts/foundry-native-handoff.mjs
