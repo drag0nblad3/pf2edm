@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "heritages:a6F2WjYU8D0suT8T",
+      "name": "Razortooth Goblin",
+      "type": "heritage",
+      "file": "heritages/goblin/razortooth-goblin.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Goblin",
+          "slug": "goblin",
+          "uuid": "Compendium.pf2e.ancestries.Item.sQfjTMDaZbT9DThq"
+        },
+        "rules": [
+          {
+            "baseType": "jaws",
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "piercing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "key": "Strike",
+            "label": "PF2E.Weapon.Base.jaws",
+            "slug": "razortooth-jaws",
+            "traits": [
+              "finesse"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:bLhIBwqdjTiVJ5qm",
+      "name": "Clawed Catfolk",
+      "type": "heritage",
+      "file": "heritages/catfolk/clawed-catfolk.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Catfolk",
+          "slug": "catfolk",
+          "uuid": "Compendium.pf2e.ancestries.Item.972EkpJOPv9KkQIW"
+        },
+        "rules": [
+          {
+            "baseType": "claw",
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "slashing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "key": "Strike",
+            "label": "PF2E.Weapon.Base.claw",
+            "range": null,
+            "traits": [
+              "finesse",
+              "unarmed",
+              "agile"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:2cii5ZkBsJ4DYdd2",
+      "name": "Cactus Leshy",
+      "type": "heritage",
+      "file": "heritages/leshy/cactus-leshy.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Leshy",
+          "slug": "leshy",
+          "uuid": "Compendium.pf2e.ancestries.Item.cdhgByGG1WtuaK73"
+        },
+        "rules": [
+          {
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "piercing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "img": "systems/pf2e/icons/unarmed-attacks/spine.webp",
+            "key": "Strike",
+            "label": "PF2E.BattleForm.Attack.Spine",
+            "range": null,
+            "traits": [
+              "finesse",
+              "unarmed"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:M5195FvfCN3X7gi9",
+      "name": "Tusks (Orc)",
+      "type": "feat",
+      "file": "feats/ancestry/orc/level-1/tusks-orc.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "piercing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "img": "systems/pf2e/icons/unarmed-attacks/tusk.webp",
+            "key": "Strike",
+            "label": "PF2E.BattleForm.Attack.Tusk",
+            "range": null,
+            "traits": [
+              "unarmed",
+              "finesse"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AL2KD88ddEl5AetZ",
+      "name": "Saber Teeth",
+      "type": "feat",
+      "file": "feats/ancestry/catfolk/level-1/saber-teeth.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "baseType": "jaws",
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "piercing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "img": "icons/creatures/abilities/mouth-teeth-long-red.webp",
+            "key": "Strike",
+            "label": "PF2E.Weapon.Base.jaws",
+            "range": null,
+            "traits": [
+              "unarmed"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
