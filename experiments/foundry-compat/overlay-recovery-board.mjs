@@ -9,11 +9,12 @@ const edits=[
  ["import { resolveContextualFeatCheck }","import {resolveDyingProfile} from '../lib/rules/imports/foundryDyingProfile';\nimport { resolveContextualFeatCheck }"],
  [",playerRecoveryDC,stylishBonus",",stylishBonus"],
  ["    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);","    const dyingProfile=resolveDyingProfile(activeCombatant,dyingVal,getConditionValue(activeCombatant,'Doomed'));\n    const dc = dyingProfile.recoveryDC;"],
- ["Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'))","dyingProfile.deathAt"]
+ ["Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'))","dyingProfile.deathAt"],
+ ["effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1)))","effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1)),undefined,{ownerId:c.id,weaponId:w.id})"]
 ];
 for(const [before,after] of edits){
- if(text.split(before).length!==2)throw Error('Main recovery call site changed: '+before);
+ if(text.split(before).length!==2)throw Error('Main reviewed call site changed: '+before);
  text=text.replace(before,after);
 }
 fs.writeFileSync(file,text);
-console.log('Applied only the four reviewed recovery call-site edits');
+console.log('Applied only the five reviewed board call-site edits');
