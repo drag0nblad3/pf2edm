@@ -1,3 +1,5 @@
+import { hasActionGrant } from '../imports/actionGrants';
+import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
@@ -30,7 +32,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry):string[]{
  const a=find(state,actorId),t=find(state,targetId);
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
- if(!(a.feats??[]).some(f=>f.name.trim().toLowerCase()===title(id).toLowerCase()))return ['Required feat or class feature unavailable'];
+ if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
  if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Actor cannot use this attack activity'];
  if(pairedActivityFlourish(id)&&a.flourishUsed)return ['Flourish already used'];
  if(weaponIds.length!==2)return ['Two Strike weapon selections required'];
@@ -104,7 +106,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1&&!weapon.traits.some(t=>t.toLowerCase()==='agile')?-2:0,collectDamage:true}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:true}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }
