@@ -6,6 +6,10 @@ on:
     paths:
       - 'src/lib/rules/core/runtimeOwnership.ts'
       - 'src/lib/rules/core/reviewedRollProjection.ts'
+      - 'src/lib/rules/core/reviewedGrantInventory.ts'
+      - 'src/lib/rules/integration/reviewedChoiceSelections.ts'
+      - 'src/lib/rules/integration/reviewedFeatGrants.ts'
+      - 'tests/rules-reviewed-grants.test.ts'
       - 'src/lib/rules/integration/shadowReviewedCombatCheck.ts'
       - 'src/lib/characterSync.ts'
       - 'tests/rules-reviewed-roll-projection.test.ts'
@@ -39,6 +43,7 @@ jobs:
       - run: bun tests/rules-automatic-context-adapters.test.ts
       - run: bun tests/rules-contextual-source-binding.test.ts
       - run: bun tests/rules-core.test.ts
+      - run: bun tests/rules-reviewed-grants.test.ts
       - run: node --test tests/foundry-content-automation.test.mjs
       - uses: actions/checkout@v4
         with:
