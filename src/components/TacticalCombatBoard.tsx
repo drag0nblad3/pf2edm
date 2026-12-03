@@ -1,3 +1,6 @@
+import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
+import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
+import { hasActionGrant } from '../lib/rules/imports/actionGrants';
 import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
@@ -759,6 +762,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId===QUICK_DRAW){
+        pushLog({actorName:actor.name,side:actor.side,action:'Quick Draw',detail:receipt.status==='disrupted'?'Activity interrupted; action spent.':'Drew weapon and attempted Strike.'});
+      }
       else if(['basic:draw','basic:stow','basic:reload'].includes(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type==='equipment.change');
         const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':'Reload';
@@ -6831,6 +6837,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget);
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
+                              const quickDraw=!held&&hasActionGrant(activeCombatant,QUICK_DRAW);
+                              const quickDrawGeometry=quickDraw?boardStrikeGeometry():undefined;
+                              const canQuickDraw=!!quickDrawGeometry&&!!selectedTarget&&canPay(activeCombatant,1)&&!quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,quickDrawGeometry).length;
                               const wLp = longPressProps(() =>
                                 buildWeaponInspect(w, atkInfo.bonus, atkInfo.breakdown)
                               );
@@ -6856,6 +6865,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     </span>
                                   </button>
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
+                                  {quickDraw&&<button type="button" disabled={!canQuickDraw} onClick={()=>{if(canQuickDraw&&selectedTarget&&quickDrawGeometry)dispatchBoardTransaction(quickDrawRequest('board:quick-draw:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),quickDrawGeometry);}} className="px-2 min-h-[44px] rounded border border-[#D4A24C]/70 text-xs disabled:opacity-40">Quick Draw (1◆)</button>}
                                   {needsReload && (
                                     <button
                                       type="button"
