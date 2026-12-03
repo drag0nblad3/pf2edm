@@ -1,5 +1,5 @@
 import type { Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
-import { isPredicate, matchesPredicate, isJson } from './predicates';
+import { isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 
 /** Stable compiler provenance, independent of the runtime acquisition/application. */
@@ -44,6 +44,7 @@ export function predicateContextComplete(predicate: Predicate | undefined, scope
     if ('any' in p) return p.any.every(inspect);
     if ('not' in p) return inspect(p.not);
     if ('option' in p) return scope.knownOptions.includes(p.option);
+    if ('numeric' in p) return numericComparisonComplete(p.numeric,scope.context);
     if ('trait' in p) return scope.completeTraits.includes(p.trait.domain);
     return Object.hasOwn(scope.context.facts, p.fact) && isJson(scope.context.facts[p.fact]);
   };
