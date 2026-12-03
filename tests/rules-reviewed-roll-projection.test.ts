@@ -45,7 +45,7 @@ const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Skill',lev
 const approved={documentId:docId,revision,fingerprint,ownerId:'sheet',acquisitionId:'acquisition:1',selectionKey:featSelectionKey(feat)};
 const linked=attachReviewedFeatSource(feat,approved.acquisitionId,approved);
 const actor={id:'hero',sourceCharacterId:'sheet',side:'pc',level:1,x:0,y:0,zFt:0,currentHp:20,maxHp:20,conditions:[],
- weapons:[],feats:[linked],skills:{stealth:8},perception:5,wornSkillState:{sourceIds:['equipment:0HvjITehMdaFYUkb'],included:{stealth:1}}} as Combatant;
+ weapons:[],feats:[linked],skills:{stealth:8},perception:5,wornSkillState:{sourceIds:['equipment:0HvjITehMdaFYUkb'],included:{stealth:1}}} as unknown as Combatant;
 const other={...actor,id:'foe',sourceCharacterId:undefined,feats:[],x:1,side:'enemy'} as Combatant;
 const action={actorId:actor.id,targetIds:[other.id],source,actionId:'skill:stealth'};
 const context=bindCombatRuntimeContext([actor,other],{action,roll:{id:'roll:1',kind:'skill',selector:'stealth',subjectId:actor.id,opposingId:other.id}});
