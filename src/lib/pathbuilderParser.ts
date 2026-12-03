@@ -1269,6 +1269,15 @@ export function computePathbuilderUpdateMerge(
   if (existing.level !== incoming.level) {
     diffs.push({ field: 'Level', before: `Level ${existing.level}`, after: `Level ${incoming.level}` });
   }
+  if (existing.pathbuilderBlueprint?.clericDoctrine !== incoming.pathbuilderBlueprint?.clericDoctrine) {
+    diffs.push({ field: 'Confirmed Cleric doctrine', before: existing.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed', after: incoming.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed' });
+  }
+  if (existing.saves.fortitude !== incoming.saves.fortitude) {
+    diffs.push({ field: 'Fortitude', before: String(existing.saves.fortitude), after: String(incoming.saves.fortitude) });
+  }
+  if (existing.hasShieldBlock !== incoming.hasShieldBlock) {
+    diffs.push({ field: 'Shield Block', before: existing.hasShieldBlock ? 'Available' : 'Not acquired', after: incoming.hasShieldBlock ? 'Available' : 'Not acquired' });
+  }
   if (existing.maxHp !== incoming.maxHp) {
     diffs.push({ field: 'Max HP', before: `${existing.maxHp} HP`, after: `${incoming.maxHp} HP` });
   }
