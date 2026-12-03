@@ -1,3 +1,4 @@
+import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
@@ -153,3 +154,28 @@ assert.equal(pendingCombatPrompt(blocked.snapshot),null);
 assert.equal(blocked.snapshot.receipts[0].events.filter(e=>e.type==='damage.before').length,1);
 assert.equal(resumed.snapshot.receipts[0].events.filter(e=>e.type==='damage.before').length,1);
 console.log('Pending combat prompt command identity and event deduplication passed.');
+
+const scope='campaign-a:session-b:node-c';
+const identity=encounterCheckpointIdentity(scope,'test','none',[{id:'hero',level:1}],['b','a']);
+assert.equal(identity,encounterCheckpointIdentity(scope,'test','none',[{id:'hero',level:1}],['a','b']));
+const checkpoint:EncounterCheckpoint={version:1,identity,snapshot:child.snapshot,ownerId:'hero',round:1,sequence:12,presentedReceipts:0,
+ lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{hero:['potion']},adjudicationNotes:['test note'],outcome:'active'};
+const store=new Map<string,string>();
+const storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v)},removeItem:(k:string)=>{store.delete(k)}};
+assert.equal(loadEncounterCheckpoint(storage,scope,identity).status,'empty');
+saveEncounterCheckpoint(storage,scope,checkpoint);
+const loaded=loadEncounterCheckpoint(storage,scope,identity);
+assert.equal(loaded.status,'loaded');
+if(loaded.status!=='loaded')throw Error('Checkpoint not restored');
+assert.equal(loaded.value.snapshot.pending!.windowId,child.snapshot.pending!.windowId);
+assert.equal(loaded.value.sequence,12);
+const restoredCombat=resumeCombatAction(loaded.value.snapshot,childDecision,loaded.value.snapshot.revision,nestedGeometry,new SeededRandom(123));
+assert.deepEqual(JSON.parse(JSON.stringify(restoredCombat.snapshot)),JSON.parse(JSON.stringify(resumed.snapshot)));
+assert.equal(loadEncounterCheckpoint(storage,scope,'wrong identity').status,'invalid');
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify({...checkpoint,ownerId:'missing'}),identity));
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:{...child.snapshot,pending:{...child.snapshot.pending,rulesetVersion:'unknown'}}}),identity));
+const original=store.get(scope);
+assert.throws(()=>saveEncounterCheckpoint(storage,scope,{...checkpoint,ownerId:'missing'}));
+assert.equal(store.get(scope),original);
+assert.equal(loadEncounterCheckpoint({...storage,getItem:()=>{throw Error('storage unavailable')}},scope,identity).status,'invalid');
+console.log('Versioned encounter checkpoint validation and nested reaction restore passed.');
