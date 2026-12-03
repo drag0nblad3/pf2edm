@@ -125,7 +125,7 @@ const cycle=[node('a',[{id:'ab',targetId:'b',minLevel:1}]),node('b',[{id:'ba',ta
 assert.deepEqual(expandGrantGraph('hero',[{sourceId:'a',level:1}],cycle).issues.map(i=>i.code),['grant-cycle','grant-target-missing']);
 console.log('Level-gated transitive class grants, lifecycle, deduplication and cycle checks passed.');
 
-import {projectWornSaveState} from '../src/lib/rules/imports/wornItemModifiers';
+import {projectWornSaveState,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {wornSaveModifiers} from '../src/lib/rules/imports/wornSaveModifiers';
 import {resolveEffectiveSave,resolveEffectSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
 const savePc={...wornPc,equipment:['Bands of Force (Greater)','Amulet of Kinship\'s Strength','Fearless Sash','Quicksilver Cloak','Mantle of the Tikbalang','Mirror Goggles (Greater)','Orm Choker'],passiveSaveBase:'pathbuilder-resilient-v1' as const,armorResilient:1 as const,saves:{fortitude:10,reflex:11,will:12}};
@@ -135,7 +135,11 @@ const activateSaveGear=(pc:CharacterSheet,name:string)=>{
  return setWornItemRule(pc,source.id,true);
 };
 const gear=['Bands of Force (Greater)',"Amulet of Kinship's Strength",'Fearless Sash','Quicksilver Cloak'].reduce(activateSaveGear,savePc as CharacterSheet);
-const saveActor={id:'worn-save-hero',side:'pc',conditions:[],saves:savePc.saves,wornSaveState:projectWornSaveState(gear)} as unknown as Combatant;
+const saveProjection=(pc:CharacterSheet)=>{
+ const sheet={...pc,id:'worn-save-hero'};
+ return {wornSaveState:projectWornSaveState(sheet),wornSaveAcquisition:expectedWornSaveAcquisitions([sheet]).get('comb-pc-worn-save-hero')};
+};
+const saveActor={id:'comb-pc-worn-save-hero',sourceCharacterId:'worn-save-hero',side:'pc',conditions:[],saves:savePc.saves,...saveProjection(gear)} as unknown as Combatant;
 assert.equal(saveActor.wornSaveState?.sourceIds.length,4);
 assert.equal(resolveEffectiveSave(saveActor,'fortitude').total,11);
 assert.equal(resolveEffectiveSave(saveActor,'will').total,13);
@@ -147,16 +151,16 @@ assert.equal(resolveEffectSave(saveActor,'will',['mental']).total,13);
 assert.equal(resolveRolledEffectSave(saveActor,'will',10,25,['fear']).rawDegree,'success');
 assert.equal(resolveRolledEffectSave(saveActor,'will',10,25,[]).rawDegree,'failure');
 const mantleGear=activateSaveGear(gear,'Mantle of the Tikbalang');
-const mantleActor={...saveActor,wornSaveState:projectWornSaveState(mantleGear)};
+const mantleActor={...saveActor,...saveProjection(mantleGear)};
 assert.equal(resolveEffectSave(mantleActor,'will',['illusion']).total,11);
 assert.equal(resolveEffectSave(mantleActor,'will',['light']).total,13);
 assert.equal(resolveEffectiveSave(mantleActor,'will').total,13);
 const visualGear=activateSaveGear(mantleGear,'Mirror Goggles (Greater)');
-assert.equal(resolveEffectSave({...saveActor,wornSaveState:projectWornSaveState(visualGear)},'reflex',['visual']).total,13);
+assert.equal(resolveEffectSave({...saveActor,...saveProjection(visualGear)},'reflex',['visual']).total,13);
 const chokerGear=activateSaveGear(savePc,'Orm Choker');
-assert.equal(resolveEffectSave({...saveActor,wornSaveState:projectWornSaveState(chokerGear)},'reflex',['scrying']).total,11);
-assert.equal(wornSaveModifiers({...saveActor,wornSaveState:projectWornSaveState(chokerGear)},'reflex',['revelation']).candidates.length,2);
-assert.equal(wornSaveModifiers({...saveActor,wornSaveState:projectWornSaveState(chokerGear)},'reflex',['mental']).candidates.length,1);
+assert.equal(resolveEffectSave({...saveActor,...saveProjection(chokerGear)},'reflex',['scrying']).total,11);
+assert.equal(wornSaveModifiers({...saveActor,...saveProjection(chokerGear)},'reflex',['revelation']).candidates.length,2);
+assert.equal(wornSaveModifiers({...saveActor,...saveProjection(chokerGear)},'reflex',['mental']).candidates.length,1);
 assert.equal(projectWornSaveState({...gear,passiveSaveBase:undefined}),undefined);
 assert.equal(projectWornSaveState({...gear,armorResilient:undefined}),undefined);
 assert.equal(projectWornSaveState({...gear,equipment:[]})?.sourceIds.length,0);
