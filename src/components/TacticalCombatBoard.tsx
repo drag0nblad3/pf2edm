@@ -8,6 +8,7 @@ import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runn
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
 import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
+import { resolveScopedModifier } from '../lib/rules/imports/scopedModifiers';
 import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
@@ -1707,12 +1708,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
       ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
-      extraModifiers:[{source:'Prepared Aid',type:'circumstance',value:aidRes.value}],
+      extraModifiers:[{source:'Prepared Aid',type:'circumstance',value:aidRes.value},{source:'Activity attack modifier',type:'untyped',value:options?.attackBonusMod??0}],
     });
-    let bonus=atkRes.bonus+(options?.attackBonusMod??0);
+    let bonus=atkRes.bonus;
     if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
     for(const t of atkRes.modifierTrace){
-      if(t.applied&&['Sweep','Backswing','Prepared Aid','Volley','Guidance'].includes(t.modifier.source))
+      if(t.applied&&['Sweep','Backswing','Prepared Aid','Volley','Guidance','Activity attack modifier'].includes(t.modifier.source))
         extraAtkNotes.push(`${t.modifier.value>0?'+':''}${t.modifier.value} ${t.modifier.source}`);
     }
 
@@ -3420,13 +3421,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       const dist=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return false;
+      const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
+      if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;};
       let firstAttempt:TurnWeaponAttempt|undefined;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
       if(!first)return false;
       const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       if(label!=='Double Slice')markFlourish();
       return true;
