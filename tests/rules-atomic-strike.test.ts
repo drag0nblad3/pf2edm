@@ -1053,3 +1053,71 @@ const resolvedUnknownRequest=directSaveSpellRequest('resolved-unknown',{...spell
 assert.equal(canRouteDirectSaveSpell(resolvedUnknownState,resolvedUnknownRequest,spellGeometry,resolvedUnknown),false);
 assert.equal(executeDirectSaveSpell(resolvedUnknownState,resolvedUnknownRequest,0,spellGeometry,{next:()=>{throw Error('Rejected spell must not roll');}}).status,'rejected');
 console.log('Published Agonizing Despair direct route: exact source, heightening, four outcomes, slot debit, checkpoint replay, disruption and fallback rejection passed.');
+
+for(const [name,rank,archiveId,condition,tradition] of [
+ ['Enfeeble',1,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Enfeeble',2,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Enfeeble',3,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Stupefy',2,'spells:CQb8HtQ1BPeZmu9h','Stupefied','occult'],
+ ['Stupefy',3,'spells:CQb8HtQ1BPeZmu9h','Stupefied','occult']
+] as const){
+ const spell=resolveSpellEntry(name,rank,tradition,5);
+ assert.equal(reviewedAtomicDirectSaveSource(spell),archiveId,name+' '+rank);
+ assert.equal(reviewedAtomicDirectSaveSource({...spell,saveOutcomes:{...spell.saveOutcomes!,success:{damageMultiplier:0,conditions:[]}}}),undefined);
+ const caster={...spellHero,level:5,spellcasters:[{...directCaster,tradition,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const target={...publishedTarget};
+ const initial=initialCombatantSnapshot([caster,target]);
+ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank,actionCost:2 as const};
+ const request=directSaveSpellRequest('published:'+name+':'+rank,selection,target.id);
+ assert.ok(canRouteDirectSaveSpell(initial,request,spellGeometry,buildCastOptions(caster)[0].spell),JSON.stringify(previewDirectSaveSpell(initial,request,spellGeometry)));
+ for(const [natural,value,rounds] of [[1,3,10],[10,2,10],[17,1,1],[20,0,0]] as const){
+   let count=0;
+   const result=executeDirectSaveSpell(initial,request,0,spellGeometry,{next:()=>{count++;return (natural-.5)/20;}});
+   assert.equal(result.status,'completed',JSON.stringify(result));
+   assert.equal(count,1);
+   const victim=result.snapshot.state.find(a=>a.id===target.id)!;
+   const status=victim.conditions.find(c=>c.name===condition);
+   assert.equal(status?.value??0,value);
+   assert.equal(status?.durationRounds??0,rounds);
+   if(value){assert.equal(status?.expiresOnId,caster.id);assert.equal(status?.expiresAt,'start');}
+   assert.equal(victim.currentHp,100);
+   assert.equal(result.snapshot.state[0].actionsRemaining,1);
+   assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+   const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:result.snapshot,presentedReceipts:0,ownerId:caster.id}),identity).snapshot;
+   assert.equal(executeDirectSaveSpell(restored,request,0,spellGeometry,{next:()=>{throw Error('Replay must not roll');}}).status,'replayed');
+ }
+ assert.equal(reviewedAtomicDirectSaveSource(heightenSpell(spell,4)),undefined);
+}
+console.log('Published Enfeeble 1–3 and Stupefy 2–3: exact admission, all degrees, durations, debit and checkpoint replay passed.');
+
+import {activateCompiledEffect,emptyCompiledEffects,settleCompiledEffectAction,advanceCompiledEffects} from '../src/lib/rules/effects/compiledEffects';
+import {previewEffectLifecycleAction,executeEffectLifecycleAction,effectLifecycleRequest} from '../src/lib/rules/integration/atomicEffectAction';
+import {validateCompiledActionState} from '../src/lib/rules/integration/liveCompiledEffects';
+const sustainedDef:CompiledEffectDefinition={...sequenceEffect,duration:{kind:'sustained',maximumSeconds:60}};
+const sustainActivation={id:'sustain-application',originId:liveHero.id,recipientId:liveHero.id,clock:{kind:'combat' as const,encounterId:'fixture',turnOwnerId:liveHero.id,phase:'during-turn' as const,nowSeconds:100}};
+const sustainActive=activateCompiledEffect(emptyCompiledEffects(),sustainedDef,sustainActivation);
+assert.throws(()=>activateCompiledEffect(emptyCompiledEffects(),sustainedDef,{...sustainActivation,clock:{...sustainActivation.clock,nowSeconds:undefined}}));
+const sustainNext=advanceCompiledEffects(sustainActive,{kind:'turn',actorId:liveHero.id,boundary:'end'}).state;
+const sustainActors=initialCombatantSnapshot([{...liveHero,compiledEffects:sustainNext,actionsRemaining:3},liveEnemy]);
+assert.equal(validateCompiledActionState(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
+assert.ok(validateLiveCompiledEffects(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])));
+const sustainBinding={effectId:sustainActivation.id,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:sustainedDef.source.id,dismissActors:[liveHero.id]};
+const sustainRequest=effectLifecycleRequest('sustain-action',liveHero.id,'sustain',liveHero.id,sustainActivation.id);
+const sustainClock={turnOwnerId:liveHero.id,nowSeconds:106};
+assert.ok(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock).allowed);
+const sustainResult=executeEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
+assert.equal(sustainResult.status,'completed');
+assert.equal(sustainResult.snapshot.state[0].actionsRemaining,2);
+assert.deepEqual(sustainResult.snapshot.state[0].compiledEffects?.groups[0].duration,{kind:'sustained',actorId:liveHero.id,remaining:2,expiresAtSeconds:160});
+assert.equal(executeEffectLifecycleAction(sustainResult.snapshot,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Replay');}}).status,'replayed');
+assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,{...sustainBinding,sourceId:'foreign'},sustainClock).allowed,false);
+assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,{...sustainClock,nowSeconds:160}).allowed,false);
+const dismissRequest=effectLifecycleRequest('dismiss-action',liveHero.id,'dismiss',liveHero.id,sustainActivation.id);
+const dismissResult=executeEffectLifecycleAction(sustainResult.snapshot,dismissRequest,sustainBinding,sustainClock,1,{next:()=>{throw Error('Dismiss must not roll');}});
+assert.equal(dismissResult.status,'completed');
+assert.equal(dismissResult.snapshot.state[0].actionsRemaining,1);
+assert.equal(dismissResult.snapshot.state[0].compiledEffects,undefined);
+const disruptedSustain=settleCompiledEffectAction(sustainNext,{effectId:sustainActivation.id,actorId:liveHero.id,action:'sustain',outcome:'disrupted',nowSeconds:106,duringOwnerTurn:true},sustainBinding);
+assert.ok(disruptedSustain.ok);
+if(disruptedSustain.ok){assert.equal(disruptedSustain.state.groups.length,0);assert.equal(disruptedSustain.state.modifiers.length,0);}
+console.log('Headless compiled Sustain/Dismiss: explicit clock, native debit, exact source, replay, expiry and cleanup passed.');
