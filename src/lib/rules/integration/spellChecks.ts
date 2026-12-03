@@ -47,13 +47,14 @@ export interface SpellAttackContext {
 }
 export function resolveSpellAttackModifier(caster:Combatant,base:number,context:SpellAttackContext){
  const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false});
- const modifiers:NumericModifier[]=[
+ const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
    ...combatStatusCandidates(caster,'attack'),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),
- ].map(m=>context.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0
+ ];
+ const modifiers=candidates.map(m=>context.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0
     ? {...m,applicable:false,exclusionReason:'Sure Strike ignores circumstance penalties'}:m);
  const result=stackModifiers(modifiers);
  return {base,total:base+result.total,mapPenalty,trace:result.trace};
