@@ -1,3 +1,4 @@
+import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
 import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
@@ -134,7 +135,7 @@ export function activeSkillStratagem(actor:Pick<Combatant,'stratagemMode'|'devis
 
 /** Circumstance bonuses do not stack. */
 export function additionalCircumstanceBonus(existing:number,offered:number){return Math.max(0,offered-existing);}
-export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!c.defeated&&!c.conditions.some(k=>['Unconscious','Dying','Paralyzed','Stunned'].includes(k.name));}
+export function canOfferReaction(c:Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>){return c.reactionAvailable&&!combatActionRestrictions(c,{id:'reaction',traits:[]}).length;}
 export function championReactionInRange(allyDistance:number,foeDistance:number,allyBlocked:boolean,foeBlocked:boolean){return allyDistance<=15&&foeDistance<=15&&!allyBlocked&&!foeBlocked;}
 
 export function weaponHands(w:WeaponAttack):0|1|2{
