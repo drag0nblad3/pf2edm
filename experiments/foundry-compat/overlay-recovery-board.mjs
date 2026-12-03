@@ -14,10 +14,13 @@ const edits=[
  ["const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;","const weapons=projectRunicWeapons(c);"],
  ["import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';","import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';\nimport {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';"],
  ["const nat = sure?Math.max(rollD20(),rollD20()):rollD20();","const nat = rollObservedAttackNatural(activeCombatant.id,sure,()=>rollD20()).natural;"]
+, ["import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';","import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';\nimport {foundryRiderMode} from '../lib/rules/imports/foundryPilotMode';"]
+, ["if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;","const runicWeapons=foundryRiderMode()==='translated';\n    if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura'].includes(k.name)||(!runicWeapons&&k.name==='Runic Weapon'))))return base;"]
+, ["defensiveWindows:true,outcomeWindows:true}};\n  };\n  const dispatchBoardTransaction","defensiveWindows:true,outcomeWindows:true,...(runicWeapons?{runicWeapons:true as const}:{})}};\n  };\n  const dispatchBoardTransaction"]
 ];
 for(const [before,after] of edits){
  if(text.split(before).length!==2)throw Error('Main reviewed call site changed: '+before);
  text=text.replace(before,after);
 }
 fs.writeFileSync(file,text);
-console.log('Applied only the eight reviewed board call-site edits');
+console.log('Applied only the eleven reviewed board call-site edits');
