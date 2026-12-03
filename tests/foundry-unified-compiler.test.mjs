@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {buildItemHandoff,buildRunicHandoff} from '../scripts/foundry-item-handoff.mjs';
+import {buildSuppressionHandoff,buildSuppressionReviewIndex} from '../scripts/foundry-suppression-handoff.mjs';
 import {collectProgressionSource,buildProgressionReviewIndex} from '../scripts/foundry-progression-review.mjs';
 import {buildDerivedHandoff,derivedSlotEntries} from '../scripts/foundry-derived-handoff.mjs';
 import {buildGrantHandoff,buildGrantReviewIndex,buildGrantClosureIndex} from '../scripts/foundry-grant-handoff.mjs';
@@ -588,4 +590,80 @@ test('unresolved or malformed progression does not produce native grant authorit
  assert.equal(entry.inventoryComplete,false);
  assert.equal(r.summary.runtimeBound,0);
  assert.deepEqual(compilerDelta(r,compileArchive(fixture([]))).removedProgressionReview,[doc.id]);
+});
+
+test('typed item handoff requires explicit physical target and mapping without ownership',()=>{
+ const report=compileArchive(fixture([
+  {key:'ItemAlteration',itemType:'armor',property:'check-penalty',mode:'add',value:1,priority:20},
+  {key:'ItemAlteration',itemType:'weapon',property:'runes-potency',mode:'upgrade',value:4},
+  {key:'ItemAlteration',itemType:'shield',property:'dex-cap',mode:'upgrade',value:2},
+  {key:'ItemAlteration',itemType:'weapon',property:'runes-striking',mode:'upgrade',value:1},
+  {key:'ItemAlteration',itemType:'armor',property:'speed-penalty',mode:'add',value:5,itemId:'unknown'},
+  flat
+ ]));
+ const doc=report.documents[0],row=report.occurrences[0],entry=report.itemReview[0];
+ assert.equal(entry.status,'partial-item-review');
+ assert.equal(entry.candidates.length,1);
+ assert.equal(entry.inventoryComplete,false);
+ const b={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,sourceProperty:'check-penalty',
+  nativeProperty:'check-penalty',target:{ownerId:'owner',itemId:'armor-1',type:'armor'},priority:20,order:0,options:new Map()};
+ const draft=buildItemHandoff(doc,row,entry,b);
+ assert.equal(draft.status,'native-item-shape-review');
+ assert.deepEqual(draft.target,b.target);
+ assert.equal(draft.value,1);
+ assert.equal(Object.hasOwn(draft,'ownership'),false);
+ assert.equal(Object.hasOwn(draft,'stamp'),false);
+ assert.equal(buildItemHandoff(doc,row,entry,{...b,target:{...b.target,type:'weapon'}}).code,'explicit-item-property-and-instance-required');
+ assert.equal(buildItemHandoff(doc,row,entry,{...b,priority:10}).code,'explicit-reviewed-item-order-required');
+ assert.equal(buildItemHandoff(doc,row,entry,{...b,nativeProperty:'speed-penalty'}).code,'explicit-item-property-and-instance-required');
+ assert.equal(buildItemHandoff(doc,row,entry,{...b,rawFingerprint:'stale'}).code,'stale-item-binding');
+ assert.equal(report.summary.executable,0);
+ assert.deepEqual(compilerDelta(report,compileArchive(fixture([flat]))).removedItemReview,[doc.id]);
+});
+test('exact published Runic Weapon shape requires separate rank and application review',()=>{
+ const value='ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))';
+ const rules=[{choices:{ownedItems:true,types:['weapon']},flag:'weapon',key:'ChoiceSet',prompt:'PF2E.SpecificRule.Prompt.Weapon'},
+  ...['runes-potency','runes-striking'].map(property=>({fromEquipment:false,itemId:'{item|flags.system.rulesSelections.weapon}',key:'ItemAlteration',mode:'upgrade',property,value}))];
+ const a=fixture(rules),{meta,record}=a.rules[0],id='spell-effects:GnWkI3T3LYRlm3X8';
+ a.docs.delete(meta.id);
+ Object.assign(meta,{id,sourceId:'GnWkI3T3LYRlm3X8',pack:'spell-effects',type:'effect',name:'Spell Effect: Runic Weapon'});
+ Object.assign(record,meta);
+ a.docs.set(id,meta);a.manifest.revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+ a.documentFingerprints=new Map([[id,'a'.repeat(64)]]);
+ const r=compileArchive(a),doc=r.documents.find(d=>d.id===id),entry=r.itemReview[0],rows=r.occurrences;
+ assert.equal(entry.status,'runic-root-shape-review');
+ const b={sourceFingerprint:doc.sourceFingerprint,choiceRawFingerprint:rows[0].rawFingerprint,
+  contextualFacts:new Map([['@item.level','effect:rank']]),orders:new Map(rows.slice(1).map((r,i)=>[r.id,{rawFingerprint:r.rawFingerprint,priority:40,order:i}]))};
+ const handoff=buildRunicHandoff(doc,rows,entry,b);
+ assert.equal(handoff.status,'native-runic-root-shape-review');
+ assert.equal(handoff.draft.rows[1].property,'runes-striking');
+ assert.deepEqual(handoff.draft.rows[0].value.test.args,[{fact:'effect:rank'},{constant:9}]);
+ assert.equal(Object.hasOwn(handoff.draft,'reviewId'),false);
+ assert.equal(handoff.inventoryComplete,false);
+ assert.equal(buildRunicHandoff(doc,rows,entry,{...b,contextualFacts:new Map([['@item.level','actor-level']])}).code,'explicit-runic-rank-and-order-required');
+ assert.equal(buildRunicHandoff(doc,rows,entry,{...b,choiceRawFingerprint:'stale'}).code,'stale-runic-choice');
+ assert.equal(r.summary.runtimeBound,0);
+ const changed=structuredClone(rows);changed[1].raw.value=2;
+ assert.equal(buildRunicHandoff(doc,changed,entry,b).code,'stale-or-unsupported-runic-root');
+});
+test('suppression handoff preserves exact non-rule paths and terminal inventory, rejects unmatched references',()=>{
+ const a=fixture([flat]);
+ const record=a.rules[0].record;record.system.subfeatures={suppressedFeatures:[grant.uuid]};
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),doc=r.documents[0],entry=r.suppressionReview[0];
+ assert.equal(entry.status,'suppression-shape-review');
+ assert.equal(entry.relationships.length,1);
+ assert.equal(entry.relationships[0].relationshipId,'feats:owner/relationship:["system","subfeatures","suppressedFeatures",0]');
+ assert.equal(entry.relationships[0].target.referenceId,entry.relationships[0].relationshipId);
+ assert.equal(entry.relationships[0].target.fingerprint,r.documents[1].sourceFingerprint);
+ assert.deepEqual(r.suppressionReview[1].relationships,[]);
+ const out=buildSuppressionHandoff(doc,entry,{sourceFingerprint:doc.sourceFingerprint});
+ assert.equal(out.status,'native-suppression-shape-review');
+ assert.equal(Object.hasOwn(out.draft,'reviewId'),false);
+ assert.equal(out.inventoryComplete,false);
+ const bad=buildSuppressionReviewIndex(r.documents,r.dependencies,new Map([[doc.id,{value:[grant.uuid,grant.uuid]}]]));
+ assert.equal(bad[0].status,'blocked');
+ assert.ok(bad[0].issues.some(x=>x.code==='unresolved-suppression-target'));
+ assert.equal(buildSuppressionHandoff(doc,bad[0],{sourceFingerprint:doc.sourceFingerprint}).status,'blocked');
+ assert.equal(r.summary.executable,0);
 });
