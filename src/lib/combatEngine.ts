@@ -25,7 +25,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../types/pf2e';
-import { applySubtierTemplate, computeMAP, rollD20 } from './pf2eRules';
+import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess } from './pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../types/pf2e';
 import {
   createInitialEnemyKnowledge,
@@ -614,6 +614,22 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
 }
 
 
+/** Resolve an actual effect save, preserving the unmodified roll degree for
+ * deductions and applying inherited degree features only once. No trait
+ * inference from a creature, damage type, condition name or effect prose. */
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[]){
+ const normalized=traits?.map(t=>t.trim().toLowerCase());
+ const fear=normalized?.includes('fear')??false;
+ const mental=normalized?.includes('mental')??false;
+ const result=resolveEffectSave(c,save,normalized,[...extra,
+   {source:'effect:save-fear',type:'status',value:fear?statusBonus(c,'save-fear'):0},
+   {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
+ ]);
+ const rollTotal=natural+result.total;
+ const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
+ return {...result,natural,rollTotal,dc,rawDegree,degree};
+}
 
 /**
  * Dijkstra reachability supporting:
