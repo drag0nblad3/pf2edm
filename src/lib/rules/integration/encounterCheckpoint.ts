@@ -4,6 +4,7 @@ import { validateEvents, validateRevision } from '../core/transactions';
 import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {validateAbilityResourceState} from './abilityResources';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
@@ -38,6 +39,7 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      if(!expectedWornAcquisitions)throw Error('Worn save acquisition requires authoritative character sheet');
      const issue=wornSaveOwnershipIssue(c,expectedWornAcquisitions);if(issue)throw Error(issue);
    }
+   if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }
