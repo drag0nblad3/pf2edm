@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:JP5pptkl1Fx1JK4m",
+      "name": "Iron Fists",
+      "type": "feat",
+      "file": "feats/ancestry/orc/level-1/iron-fists.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "fist": true,
+            "img": "systems/pf2e/icons/features/classes/powerful-fist.webp",
+            "key": "Strike"
+          },
+          {
+            "itemId": "xxxxxxFISTxxxxxx",
+            "key": "ItemAlteration",
+            "mode": "add",
+            "property": "traits",
+            "value": "shove"
+          },
+          {
+            "itemId": "xxxxxxFISTxxxxxx",
+            "key": "ItemAlteration",
+            "mode": "remove",
+            "property": "traits",
+            "value": "nonlethal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "spell-effects:GnWkI3T3LYRlm3X8",
+      "name": "Spell Effect: Runic Weapon",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-runic-weapon.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "choices": {
+              "ownedItems": true,
+              "types": [
+                "weapon"
+              ]
+            },
+            "flag": "weapon",
+            "key": "ChoiceSet",
+            "prompt": "PF2E.SpecificRule.Prompt.Weapon"
+          },
+          {
+            "fromEquipment": false,
+            "itemId": "{item|flags.system.rulesSelections.weapon}",
+            "key": "ItemAlteration",
+            "mode": "upgrade",
+            "property": "runes-potency",
+            "value": "ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))"
+          },
+          {
+            "fromEquipment": false,
+            "itemId": "{item|flags.system.rulesSelections.weapon}",
+            "key": "ItemAlteration",
+            "mode": "upgrade",
+            "property": "runes-striking",
+            "value": "ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))"
+          }
+        ]
+      }
+    }
+  ]
+}
