@@ -1,9 +1,9 @@
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {RuleSource,RuleIssue} from '../core/contracts';
-import {explicitRuneTier} from '../imports/equipmentProvenance';
+import {explicitRuneTier,replaceIncludedItemBonus} from '../imports/equipmentProvenance';
 import {runicWeaponEligible} from '../../playerRules';
 import {projectOwnedItemAlterations,type FreshItemBase,type OwnedItemAlteration,type ItemProjection} from '../core/ownedItemAlterations';
-import type {ContextualNumber} from '../core/contextualNumbers';
+import {resolveContextualNumber,type ContextualNumber} from '../core/contextualNumbers';
 
 /** Independent review evidence for the actual native effect application.
  * Legacy condition records do not establish archive identity by themselves.
@@ -38,7 +38,8 @@ export function collectNativeWeaponBases(actor:Pick<Combatant,'id'|'weapons'>):F
     values:potency===undefined||!Number.isSafeInteger(w.damageDice)||w.damageDice<1||w.damageDice>64?{}:{'runes-potency':potency,'damage-dice':w.damageDice}};
  });
 }
-const match=(a:ReviewedRunicApplication,c:ConditionInstance)=>a.originId===c.sourceId&&a.weaponId===c.weaponId&&a.rank===c.value;
+// The current native casting path records its caster in expiresOnId, not sourceId.
+const match=(a:ReviewedRunicApplication,c:ConditionInstance)=>a.originId===c.expiresOnId&&a.weaponId===c.weaponId&&a.rank===c.value;
 /** Compare the exact published effect's upgrade floors with the native
  * condition-based resolver. The original attack bonus already contains
  * the explicit potency tier; replace that tier's delta, never add twice. */
@@ -61,18 +62,21 @@ export function shadowReviewedRunicWeapons(actor:Pick<Combatant,'id'|'weapons'|'
  const seen=new Set<string>();
  for(const c of active){
   const candidates=approvals.filter(a=>match(a,c));
-  if(candidates.length!==1||!rank(c.value)||!text(c.sourceId)||!text(c.weaponId)||
-    (c.durationRounds!==undefined&&(!Number.isSafeInteger(c.durationRounds)||c.durationRounds<1)))
+  if(candidates.length!==1||!rank(c.value)||!text(c.expiresOnId)||!text(c.weaponId)||c.expiresAt!=='start'||
+    (c.sourceId!==undefined&&c.sourceId!==c.expiresOnId)||!Number.isSafeInteger(c.durationRounds)||c.durationRounds!<1||c.durationRounds!>10)
    return fail('unresolved-runic-application','Exact independently reviewed active application required');
   const a=candidates[0],weapon=actor.weapons.find(w=>w.id===c.weaponId);
   if(!text(a.applicationId)||seen.has(a.applicationId)||a.documentId!==source.id||a.revision!==root.revision||a.fingerprint!==root.fingerprint||
-    !weapon||!runicWeaponEligible(weapon)||explicitRuneTier(weapon.potency)===undefined)
+    !weapon||!runicWeaponEligible(weapon)||explicitRuneTier(weapon.potency)===undefined||!Number.isSafeInteger(weapon.attackBonus)||Math.abs(weapon.attackBonus)>Number.MAX_SAFE_INTEGER-3)
    return fail('invalid-runic-application','Stale application, duplicate identity or unknown physical weapon base');
   seen.add(a.applicationId);ranks.set(a.applicationId,a.rank);
   for(const row of root.rows){
    // The reviewed Foundry striking tier maps to the native total weapon
    // damage-dice floor (the native resolver owns the inherited base die).
-   const value:ContextualNumber=row.property==='runes-striking'?{op:'add',args:[{constant:1},row.value]}:row.value;
+   const scope={context:{actorId:actor.id,targetIds:[],source,actionId:'stat:item',traits:{},options:[],facts:{'effect:rank':a.rank}},selectors:[],knownOptions:[],completeTraits:[],itemInstanceId:a.weaponId};
+   const tier=resolveContextualNumber(row.value,scope);
+   if(!tier.ok||tier.value<1||tier.value>3)return fail('invalid-runic-tier','Reviewed expression must resolve to a valid upgrade tier');
+   const value=row.property==='runes-striking'?tier.value+1:tier.value;
    rows.push({occurrence:{source,revision:root.revision,path:'system.rules.'+row.id.slice(expectedId.length+6)},
     stamp:{revision:root.revision,fingerprint:root.fingerprint,acquisition:{ownerId:actor.id,documentId:source.id,instanceId:a.applicationId,kind:'effect',activation:'active'}},
     target:{ownerId:actor.id,itemId:a.weaponId,type:'weapon'},property:row.property==='runes-striking'?'damage-dice':'runes-potency',
@@ -92,6 +96,6 @@ export function shadowReviewedRunicWeapons(actor:Pick<Combatant,'id'|'weapons'|'
  return {projection,weapons:actor.weapons.map(w=>{
   if(!projection.trace.some(t=>t.itemId===w.id))return w;
   const item=projection.items.find(i=>i.itemId===w.id)!,potency=item.values['runes-potency']!,damageDice=item.values['damage-dice']!;
-  return {...w,potency,attackBonus:w.attackBonus+potency-w.potency!,damageDice};
+  return {...w,potency,attackBonus:replaceIncludedItemBonus(w.attackBonus,explicitRuneTier(w.potency)!,explicitRuneTier(potency)!),damageDice};
  })};
 }
