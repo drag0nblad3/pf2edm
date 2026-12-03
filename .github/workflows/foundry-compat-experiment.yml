@@ -7,6 +7,9 @@ on:
       - 'src/lib/rules/imports/foundryPilotMode.ts'
       - 'src/lib/rules/imports/foundryDyingProfile.ts'
       - 'src/lib/rules/imports/foundryBuilderDerived.ts'
+      - 'src/lib/rules/imports/foundryBuilderSkills.ts'
+      - 'src/data/compendium/runtime-builder-skill-rules.json'
+      - 'src/types/pf2e.ts'
       - 'src/data/compendium/runtime-builder-derived-rules.json'
       - 'src/lib/rules/integration/atomicStrike.ts'
       - 'src/lib/pf2eBuilderData.ts'
@@ -48,6 +51,7 @@ jobs:
           bun experiments/foundry-compat/integrated-strategic-strike.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strategic.txt"
           bun experiments/foundry-compat/integrated-dying-profile.test.ts
           bun experiments/foundry-compat/integrated-builder-derived.test.ts
+          bun experiments/foundry-compat/integrated-builder-skills.test.ts
           bun tests/rules-combat-damage.test.ts
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
@@ -119,6 +123,7 @@ jobs:
           set -euo pipefail
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-dying-derived-rules.json
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-builder-derived-rules.json
+          node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-builder-skill-rules.json
       - name: Find low-level rider review candidates
         run: |
           set -euo pipefail
@@ -188,7 +193,7 @@ jobs:
       - name: Apply reviewed integration diff to disposable main checkout
         run: |
           set -euo pipefail
-          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts src/lib/rules/integration/atomicStrike.ts src/lib/rules/imports/foundryBuilderDerived.ts src/data/compendium/runtime-builder-derived-rules.json src/lib/pf2eBuilderData.ts src/components/CharacterBuilder.tsx > "$RUNNER_TEMP/foundry-integration.patch"
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts src/lib/rules/integration/atomicStrike.ts src/lib/rules/imports/foundryBuilderDerived.ts src/data/compendium/runtime-builder-derived-rules.json src/lib/pf2eBuilderData.ts src/components/CharacterBuilder.tsx src/lib/rules/imports/foundryBuilderSkills.ts src/data/compendium/runtime-builder-skill-rules.json src/types/pf2e.ts > "$RUNNER_TEMP/foundry-integration.patch"
           test -s "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
@@ -203,6 +208,7 @@ jobs:
           bun experiments/foundry-compat/integrated-strategic-strike.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strategic.txt"
           bun experiments/foundry-compat/integrated-dying-profile.test.ts
           bun experiments/foundry-compat/integrated-builder-derived.test.ts
+          bun experiments/foundry-compat/integrated-builder-skills.test.ts
           bun tests/rules-combat-damage.test.ts
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
