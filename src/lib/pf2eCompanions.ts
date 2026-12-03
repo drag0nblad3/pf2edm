@@ -258,6 +258,32 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
 ];
 
+/** Exact native preset-to-source mapping. These five choices are supported
+ * by the existing native factory; other archive eidolons are not equivalent. */
+export const NATIVE_EIDOLON_SOURCE_IDS: Readonly<Record<string,string>> = {
+  'Dragon Eidolon':'class-features:JttI3raKFGG4C8up',
+  'Beast Eidolon':'class-features:xeD5nNnQAlaowGwR',
+  'Angel Eidolon':'class-features:hippAZGFRtFd26dd',
+  'Devotion Phantom':'class-features:XEaO0VrYNaQepXow',
+  'Construct Eidolon':'class-features:rwPx9D4PjZhinmmH',
+};
+export function resolveNativeEidolonSubtype(value:string):string|undefined {
+  const key=value.trim().toLowerCase();
+  return EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===key ||
+    (p.subtype==='Devotion Phantom' && key==='devotion phantom eidolon'))?.subtype;
+}
+/** Acquisition gate for the full Summoner progression only. Archetype
+ * eligibility and existing legacy companions are not inferred or migrated. */
+export function canAcquireNativeEidolon(className:string, companions:readonly Pick<CompanionProfile,'kind'>[] = []):boolean {
+  return className.trim().toLowerCase()==='summoner' && !companions.some(c=>c.kind==='eidolon');
+}
+export function acquireNativeEidolon(className:string,subtype:string,level:number,maxHp:number,
+  companions:readonly Pick<CompanionProfile,'kind'>[] = [],name?:string):CompanionProfile|undefined {
+  const resolved=resolveNativeEidolonSubtype(subtype);
+  if(!resolved || !canAcquireNativeEidolon(className,companions) || !Number.isSafeInteger(level) || level<1 || level>20) return undefined;
+  return createEidolon(resolved,level,maxHp,name);
+}
+
 /**
  * Exact PF2e Remastered Level-Scaled Animal Companion Builder
  */
