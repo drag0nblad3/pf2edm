@@ -1,6 +1,8 @@
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import {resolveObservedStatusModifier} from '../imports/foundryActiveModifiers';
+import type {FoundryRiderMode} from '../imports/foundryPilotMode';
 import { projectCombatConditions } from './combatConditionProjection';
 
 /** Legacy selectors are explicit adapters, not extra condition rule tables.
@@ -24,26 +26,26 @@ const profiles = {
  skill:{kind:'check',selector:'skill'},
 } as const satisfies Record<string,ConditionCheck>;
 export type CombatPenaltyTag=keyof typeof profiles;
-type Owner=Pick<Combatant,'conditions'>;
-export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string):NumericModifier[]{
+type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'>>;
+export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,foundryMode?:FoundryRiderMode):NumericModifier[]{
  const effects=projectCombatConditions(actor);
  const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId};
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){
    const bane=conditionValue(effects,'baned',againstActorId);
-   if(bane)candidates.push({source:'baned',type:'status',value:-bane});
+   if(bane)candidates.push({source:'baned',type:'status',value:resolveObservedStatusModifier('bane','attack',-bane,actor.id??'',foundryMode).value});
  }
  return candidates;
 }
 export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute']):number{
  return Math.max(0,-stackModifiers(combatConditionCandidates(actor,tag,attribute).filter(m=>m.type==='status'&&m.value<0)).total);
 }
-export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
+export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear',foundryMode?:FoundryRiderMode):NumericModifier[]{
  const names=effectiveConditions(projectCombatConditions(actor));
  const result:NumericModifier[]=[];
- if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
- if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
+ if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:resolveObservedStatusModifier('bless',tag,1,actor.id??'',foundryMode).value});
+ if(names.has('courageous'))result.push({source:'courageous',type:'status',value:resolveObservedStatusModifier(tag==='save-fear'?'courageousFear':'courageous',tag,1,actor.id??'',foundryMode).value});
  return result;
 }
 export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear'):number{
