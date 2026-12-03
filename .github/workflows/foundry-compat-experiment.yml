@@ -113,3 +113,41 @@ jobs:
             ${{ runner.temp }}/foundry-roll-options-summary.txt
           if-no-files-found: error
           retention-days: 7
+
+  current-main-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: current-main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Overlay only experiment files in disposable main checkout
+        run: |
+          set -euo pipefail
+          git -C current-main rev-parse HEAD | tee "$RUNNER_TEMP/foundry-main-revision.txt"
+          test ! -e current-main/experiments/foundry-compat
+          mkdir -p current-main/experiments
+          cp -a experiment/experiments/foundry-compat current-main/experiments/
+      - name: Verify current main native contracts and strike parity
+        working-directory: current-main
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types --test experiments/foundry-compat/*.test.mjs tests/foundry-rule-preflight.test.mjs
+          bun experiments/foundry-compat/shadow-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-strike-shadow.txt"
+          bun tests/rules-strike-riders.test.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foundry-current-main-parity
+          path: |
+            ${{ runner.temp }}/foundry-main-revision.txt
+            ${{ runner.temp }}/foundry-main-strike-shadow.txt
+          if-no-files-found: error
+          retention-days: 7
