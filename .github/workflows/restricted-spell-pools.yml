@@ -6,6 +6,9 @@ on:
       - 'src/lib/spellcasting.ts'
       - 'src/lib/rules/integration/spellCast*.ts'
       - 'src/components/DailyPreparationsPanel.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/compendium/reviewed-restricted-spell-sources.json'
+      - 'tests/rules-restricted-spell-sources.test.mjs'
       - 'src/types/pf2e.ts'
       - 'tests/rules-restricted-spell-pools.test.ts'
       - '.github/workflows/restricted-spell-pools.yml'
@@ -16,6 +19,9 @@ on:
       - 'src/lib/spellcasting.ts'
       - 'src/lib/rules/integration/spellCast*.ts'
       - 'src/components/DailyPreparationsPanel.tsx'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/data/compendium/reviewed-restricted-spell-sources.json'
+      - 'tests/rules-restricted-spell-sources.test.mjs'
       - 'src/types/pf2e.ts'
       - 'tests/rules-restricted-spell-pools.test.ts'
       - '.github/workflows/restricted-spell-pools.yml'
@@ -33,4 +39,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun tests/rules-restricted-spell-pools.test.ts
+      - run: node tests/rules-restricted-spell-sources.test.mjs
       - run: bun run lint
