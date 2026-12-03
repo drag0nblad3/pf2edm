@@ -110,6 +110,17 @@ assert.ok(inheritedClassGrants(fighter).grants.some(g=>g.paths.some(p=>p.join('/
 assert.equal(collectActionGrants({...fighter,hasReactiveStrike:true,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,2);
 assert.deepEqual(collectActionGrants({...empty,className:'Monk'}).map(g=>g.actionId),['activity:flurry-of-blows']);
 assert.deepEqual(collectActionGrants({...empty,className:'Champion'}).map(g=>g.actionId),['reaction:shield-block']);
+for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Runesmith']){
+ const actor={...empty,className,level:1};
+ const grants=collectActionGrants(actor);
+ assert.deepEqual(grants.map(g=>g.actionId),['reaction:shield-block'],className);
+ assert.equal(grants[0].provenance,'class-progression');
+ assert.equal(grants[0].source.id,'feats:jM72TjJ965jocBV8');
+ assert.equal(collectActionGrants({...actor,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,1);
+ assert.equal(collectActionGrants({...actor,level:0}).length,0);
+ assert.equal(collectActionGrants({...actor,side:'enemy'}).length,0);
+ assert.equal(collectActionGrants({...actor,className:className+' Dedication'}).length,0);
+}
 assert.equal(collectActionGrants({...fighter,side:'enemy' as const}).length,0);
 assert.equal(collectActionGrants({...fighter,className:'Fighter Dedication'}).length,0);
 assert.equal(collectActionGrants({...fighter,className:'Wizard'}).length,0);

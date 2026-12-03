@@ -15,6 +15,8 @@ const owns=(owner:FeatOwner,source:SourceRecord)=>source.type==='feat'&&!source.
 const acquired=(owner:FeatOwner,id:string)=>catalog.records.some(r=>r.id===id&&owns(owner,r));
 
 const saveModifierIds=new Set([
+ // Reviewed class feat save clauses; sibling mechanics remain manual.
+ 'feats:0lieFKdwgNVXep7u/rule:0','feats:GNMy7NYfF3AQwHpN/rule:0','feats:qbH9ns3HMYBxIvEQ/rule:0',
  'feats:1RygexXEjCKuR3Ps/rule:0','feats:AogIo1gHLdz7DyHx/rule:0',
  'feats:CWt2iIVRra0K3vT7/rule:0','feats:arR15QoJH3xokw12/rule:0',
  'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
@@ -22,6 +24,7 @@ const saveModifierIds=new Set([
  'feats:aJUXbe9HJVvv0Mxa/rule:0',
 ]);
 const reviewedDegreeIds=new Set([
+ 'feats:GNMy7NYfF3AQwHpN/rule:1', // Divine Health: self only; Sacred Body exception not bound
  'feats:1RygexXEjCKuR3Ps/rule:2','feats:AogIo1gHLdz7DyHx/rule:2',
  'feats:CWt2iIVRra0K3vT7/rule:1','feats:arR15QoJH3xokw12/rule:1',
  'feats:eEVZ19G2BAnHQZpa/rule:1','feats:g3oJlWGHc74qX2z5/rule:2',
@@ -33,7 +36,7 @@ const reviewedDegreeIds=new Set([
 
 type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
 function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
- return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled'])};
+ return {kind:'save',selectors:['saving-throw',save],...effectTraitScope(traits,['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire'])};
 }
 
 /** Save bonuses are tied to the effect being resisted, never to the

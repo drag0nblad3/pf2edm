@@ -78,3 +78,29 @@ assert.equal(resolveRolledEffectSave(pc,'will',10,16,['fire']).degree,'failure')
 assert.equal(resolveRolledEffectSave(pc,'will',10,16,[' EMOTION '],[{source:'cover',type:'circumstance',value:2}]).total,7);
 assert.equal(resolveRolledEffectSave({...pc,hasBravery:true},'will',11,16,['fear']).degree,'criticalSuccess');
 assert.equal(getEffectiveSave(pc,'will'),5);
+
+ // Class feat rollout: only explicit effect traits activate the reviewed
+ // save clauses. Resistance, aura and Sacred Body are not claimed here.
+ for(const save of ['fortitude','reflex','will'] as const){
+  for(const [name,trait,value] of [['Poison Resistance','poison',1],['Fire Resistance','fire',1],['Divine Health','poison',2],['Divine Health','disease',2]] as const){
+   const actor=owner(name);
+   assert.equal(bonus(actor,save,[trait]),value,name);
+   assert.equal(bonus(actor,save,[]),0,name);
+   assert.equal(bonus(actor,save),0,name);
+   assert.equal(bonus(actor,save,['mental']),0,name);
+   assert.equal(inheritedEffectSaveModifiers(actor,save,[trait]).issues.length,0,name);
+   const defender={...pc,feats:actor.feats} as unknown as Combatant;
+   assert.equal(getEffectiveSave(defender,save),pc.saves[save]);
+   assert.equal(resolveEffectSave(defender,save,[trait]).total,pc.saves[save]+value);
+   assert.equal(resolveRolledEffectSave(defender,save,10,pc.saves[save]+10+value,[trait]).degree,name==='Divine Health'?'criticalSuccess':'success');
+  }
+ }
+ const divine=owner('Divine Health','Poison Resistance','Divine Health');
+ assert.equal(bonus(divine,'fortitude',['disease','poison']),2);
+ assert.equal(inheritedEffectSaveDegree(divine,'will','success',['disease','poison']).matchingSources.length,1);
+ assert.equal(inheritedEffectSaveDegree(divine,'will','criticalFailure',['disease']).degree,'criticalFailure');
+ const poisoned={...pc,feats:divine.feats} as unknown as Combatant;
+ assert.equal(resolveEffectSave(poisoned,'will',['poison'],[{source:'other-status',type:'status',value:3},{source:'other-circumstance',type:'circumstance',value:1}]).total,9);
+ const wrongDivine={...divine,feats:divine.feats?.map(f=>({...f,sourceBook:'Homebrew'}))};
+ assert.equal(bonus(wrongDivine,'will',['poison']),0);
+ assert.equal(inheritedEffectSaveDegree(wrongDivine,'will','success',['poison']).degree,'success');
