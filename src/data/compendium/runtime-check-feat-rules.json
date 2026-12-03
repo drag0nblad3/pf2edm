@@ -1,0 +1,664 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:1RygexXEjCKuR3Ps",
+      "name": "Undaunted",
+      "type": "feat",
+      "file": "feats/ancestry/leshy/level-1/undaunted.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "text": "PF2E.SpecificRule.Emotion.Note",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:ARBIhYAREcytOIaL",
+      "name": "Helpful Poppet",
+      "type": "feat",
+      "file": "feats/ancestry/poppet/level-1/helpful-poppet.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens The Grand Bazaar"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": [
+              "attack",
+              "skill-check"
+            ],
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AjdmoGFoSIyx1mxd",
+      "name": "Intuitive Cooperation",
+      "type": "feat",
+      "file": "feats/ancestry/halfling/level-1/intuitive-cooperation.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": [
+              "attack",
+              "skill-check"
+            ],
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:AogIo1gHLdz7DyHx",
+      "name": "Forlorn",
+      "type": "feat",
+      "file": "feats/ancestry/elf/level-1/forlorn.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "label": "Against emotion effects",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "text": "PF2E.SpecificRule.Emotion.Note",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:CWt2iIVRra0K3vT7",
+      "name": "Grove-Harbored",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/ardande/grove-harbored.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": true,
+        "title": "Pathfinder Rage of Elements"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "plant",
+                  "poison",
+                  "wood"
+                ]
+              }
+            ],
+            "selector": [
+              "fortitude",
+              "reflex",
+              "will"
+            ],
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:aJUXbe9HJVvv0Mxa",
+      "name": "Breath Control",
+      "type": "feat",
+      "file": "feats/general/level-1/breath-control.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "item:trait:inhaled"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "item:trait:inhaled"
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "flags.system.remainingAir.rounds",
+            "value": "25 * (5 + @actor.abilities.con.mod)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:arR15QoJH3xokw12",
+      "name": "Wind Tempered",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/sylph/wind-tempered.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "air",
+                  "electricity"
+                ]
+              }
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "air"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "air"
+            ],
+            "selector": "saving-throw",
+            "text": "When you roll a success on a save against an air effect, you get a critical success instead.",
+            "title": "{item|name}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:cT18roxM5P5MWDRT",
+      "name": "Reliable Squire",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-2/reliable-squire.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Knights of Lastwall"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": [
+              "attack",
+              "skill-check"
+            ],
+            "type": "circumstance",
+            "value": 2
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "attack"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:aid"
+            ],
+            "selector": "skill-check"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:eEVZ19G2BAnHQZpa",
+      "name": "Emotionless",
+      "type": "feat",
+      "file": "feats/ancestry/android/level-1/emotionless.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:emotion",
+                  "item:trait:fear"
+                ]
+              }
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:emotion",
+                  "item:trait:fear"
+                ]
+              }
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:eSP2938INGUG9b3w",
+      "name": "Musetouched",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/musetouched.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "label": "Musetouched (to Escape)",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": [
+              "attack",
+              "acrobatics",
+              "athletics"
+            ],
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better",
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "attack-roll"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "attack",
+            "text": "When you roll a critical failure on a check to Escape, you get a failure instead, and when you roll a success, you get a critical success instead.",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better",
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "athletics"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "athletics",
+            "text": "When you roll a critical failure on a check to Escape, you get a failure instead, and when you roll a success, you get a critical success instead.",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better",
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "acrobatics"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "action:escape"
+            ],
+            "selector": "acrobatics",
+            "text": "When you roll a critical failure on a check to Escape, you get a failure instead, and when you roll a success, you get a critical success instead.",
+            "title": "{item|name}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:g3oJlWGHc74qX2z5",
+      "name": "Lawbringer",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/nephilim/lawbringer.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "text": "When you roll a success on a save against an emotion effect, you get a critical success instead.",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:gJDTS7eeIxZws5Lr",
+      "name": "Adhyabhau",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/dhampir/adhyabhau.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "will",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "will",
+            "text": "<em>@Localize[PF2E.SpecificRule.Dhampir.Emotion]</em>",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "will",
+            "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:ojykhaQkT8IU7ouc",
+      "name": "Emotional Partitions",
+      "type": "feat",
+      "file": "feats/ancestry/kashrishi/level-1/emotional-partitions.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Impossible Lands"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Note",
+            "outcome": [
+              "success"
+            ],
+            "predicate": [
+              "item:trait:emotion"
+            ],
+            "selector": "saving-throw",
+            "text": "PF2E.SpecificRule.Emotion.Note",
+            "title": "{item|name}"
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "emotion"
+            ],
+            "selector": "saving-throw",
+            "type": "saves"
+          }
+        ]
+      }
+    }
+  ]
+}
