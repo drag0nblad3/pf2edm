@@ -5,6 +5,8 @@ on:
     paths:
       - 'experiments/foundry-compat/**'
       - 'src/lib/rules/imports/foundryPilotMode.ts'
+      - 'src/lib/rules/imports/foundryStrategicStrike.ts'
+      - 'src/data/compendium/runtime-strategic-strike-rule.json'
       - 'src/lib/rules/imports/strikeDamageRiders.ts'
       - 'src/lib/rules/imports/strikeFeatModifiers.ts'
       - 'src/lib/rules/integration/strikeDamage.ts'
@@ -34,6 +36,7 @@ jobs:
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strike.txt"
           bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-integrated-modifiers.txt"
           bun experiments/foundry-compat/integrated-strike-transaction.test.ts | tee "$RUNNER_TEMP/foundry-integrated-transactions.txt"
+          bun experiments/foundry-compat/integrated-strategic-strike.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strategic.txt"
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
       - name: Profile full committed source archive
@@ -102,7 +105,7 @@ jobs:
       - name: Find low-level rider review candidates
         run: |
           set -euo pipefail
-          node experiments/foundry-compat/rider-review.mjs data/pf2e-source src/data/compendium/runtime-strike-rider-rules.json "$RUNNER_TEMP/foundry-rider-review.json"
+          node experiments/foundry-compat/rider-review.mjs data/pf2e-source src/data/compendium/runtime-strike-rider-rules.json "$RUNNER_TEMP/foundry-rider-review.json" src/data/compendium/runtime-strategic-strike-rule.json
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -128,6 +131,7 @@ jobs:
             ${{ runner.temp }}/foundry-integrated-strike.txt
             ${{ runner.temp }}/foundry-integrated-modifiers.txt
             ${{ runner.temp }}/foundry-integrated-transactions.txt
+            ${{ runner.temp }}/foundry-integrated-strategic.txt
             ${{ runner.temp }}/foundry-roll-options.json
             ${{ runner.temp }}/foundry-roll-options-summary.txt
             ${{ runner.temp }}/foundry-rider-review.json
@@ -167,7 +171,7 @@ jobs:
       - name: Apply reviewed integration diff to disposable main checkout
         run: |
           set -euo pipefail
-          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
           test -s "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
@@ -178,6 +182,7 @@ jobs:
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strike.txt"
           bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-modifiers.txt"
           bun experiments/foundry-compat/integrated-strike-transaction.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-transactions.txt"
+          bun experiments/foundry-compat/integrated-strategic-strike.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strategic.txt"
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
       - uses: actions/upload-artifact@v4
@@ -189,6 +194,7 @@ jobs:
             ${{ runner.temp }}/foundry-main-integrated-strike.txt
             ${{ runner.temp }}/foundry-main-integrated-modifiers.txt
             ${{ runner.temp }}/foundry-main-integrated-transactions.txt
+            ${{ runner.temp }}/foundry-main-integrated-strategic.txt
           if-no-files-found: error
           retention-days: 7
 
