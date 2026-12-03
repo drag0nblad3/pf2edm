@@ -129,6 +129,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: experiment
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           ref: main
@@ -151,12 +152,25 @@ jobs:
           node --experimental-strip-types --test experiments/foundry-compat/*.test.mjs tests/foundry-rule-preflight.test.mjs
           bun experiments/foundry-compat/shadow-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-strike-shadow.txt"
           bun tests/rules-strike-riders.test.ts
+      - name: Apply reviewed integration diff to disposable main checkout
+        run: |
+          set -euo pipefail
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/integration/strikeDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
+          test -s "$RUNNER_TEMP/foundry-integration.patch"
+          git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
+          git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
+      - name: Verify integrated damage plans on disposable main
+        working-directory: current-main
+        run: |
+          set -euo pipefail
+          bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strike.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: foundry-current-main-parity
           path: |
             ${{ runner.temp }}/foundry-main-revision.txt
             ${{ runner.temp }}/foundry-main-strike-shadow.txt
+            ${{ runner.temp }}/foundry-main-integrated-strike.txt
           if-no-files-found: error
           retention-days: 7
 
