@@ -50,16 +50,17 @@ function sameSource(a:RuleSource,b:RuleSource){
  return a.id===b.id&&a.origin===b.origin&&a.kind===b.kind&&a.name===b.name&&a.edition===b.edition;
 }
 function validRoot(root:ReviewedStandaloneRoot):string|undefined{
- if(!nonempty(root.source?.id)||!nonempty(root.source.origin)||!nonempty(root.revision)||!hash(root.fingerprint)||
+ if(!root||!nonempty(root.source?.id)||!nonempty(root.source.origin)||!nonempty(root.source.name)||!nonempty(root.revision)||!hash(root.fingerprint)||
    !nonempty(root.reviewId)||root.source.kind!=='feat'||!root.source.id.startsWith('feats:')||
-   !root.inventory.length||!unique(root.inventory.map(r=>r.id))||!unique(root.rows.map(r=>r.id))||
+   !Array.isArray(root.inventory)||!Array.isArray(root.rows)||!root.inventory.length||
+   root.inventory.some(r=>!r)||root.rows.some(r=>!r)||!unique(root.inventory.map(r=>r.id))||!unique(root.rows.map(r=>r.id))||
    root.inventory.length!==root.rows.length)return 'Invalid or incomplete standalone feat root inventory';
  for(const row of root.rows){
    const index=root.inventory.find(r=>r.id===row.id);
    const suffix=row.id.slice(root.source.id.length);
    if(!row.id.startsWith(root.source.id+'/rule:')||!/^\/rule:(0|[1-9][0-9]*)$/.test(suffix)||
      !index||!hash(row.rawFingerprint)||index.rawFingerprint!==row.rawFingerprint||!nonempty(row.evidence)||
-     !['disabled','native-owned','disjoint'].includes(row.disposition))return 'Stale or incomplete occurrence review';
+     !['disabled','native-owned','disjoint'].includes(row.disposition)||!Array.isArray(row.handoffs))return 'Stale or incomplete occurrence review';
    if(row.disposition!=='disjoint'){
      if(row.handoffs.length)return 'Native-owned or disabled occurrence cannot contribute a translated handoff';
      continue;
@@ -67,16 +68,16 @@ function validRoot(root:ReviewedStandaloneRoot):string|undefined{
    if(!row.handoffs.length)return 'Disjoint occurrence missing handoff';
    const selectors:string[]=[];
    for(const h of row.handoffs){
-     if(h.status!=='native-shape-review'||!h.occurrence||!sameSource(h.occurrence.source,root.source)||
+     if(!h||h.status!=='native-shape-review'||!h.occurrence||!h.occurrence.source||!sameSource(h.occurrence.source,root.source)||
        h.occurrence.revision!==root.revision||h.occurrence.path!=='system.rules.'+suffix.slice(6)||
        !Array.isArray(h.reviewRequired)||!h.reviewRequired.length||!h.reviewRequired.every(nonempty))return 'Handoff provenance mismatch';
      if('modifier'in h){
-       if(h.modifier.id!==row.id||!sameSource(h.modifier.source,root.source)||!nonempty(h.modifier.selector)||
+       if(!h.modifier||!h.modifier.source||h.modifier.id!==row.id||!sameSource(h.modifier.source,root.source)||!nonempty(h.modifier.selector)||
          !['item','status','circumstance','untyped'].includes(h.modifier.type)||
          (h.modifier.predicate!==undefined&&!isPredicate(h.modifier.predicate)))return 'Invalid modifier handoff';
        selectors.push(h.modifier.selector);
      }else{
-       if(row.handoffs.length!==1||!nonempty(h.option)||!h.selectors.length||!unique(h.selectors)||
+       if(row.handoffs.length!==1||!nonempty(h.option)||!Array.isArray(h.selectors)||!h.selectors.length||!unique(h.selectors)||
          !['constant','explicit'].includes(h.toggle)||(h.predicate!==undefined&&!isPredicate(h.predicate)))return 'Invalid roll option handoff';
      }
    }
