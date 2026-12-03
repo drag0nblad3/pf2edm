@@ -110,6 +110,17 @@ assert.ok(inheritedClassGrants(fighter).grants.some(g=>g.paths.some(p=>p.join('/
 assert.equal(collectActionGrants({...fighter,hasReactiveStrike:true,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,2);
 assert.deepEqual(collectActionGrants({...empty,className:'Monk'}).map(g=>g.actionId),['activity:flurry-of-blows']);
 assert.deepEqual(collectActionGrants({...empty,className:'Champion'}).map(g=>g.actionId),['reaction:shield-block']);
+for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Runesmith']){
+ const actor={...empty,className,level:1};
+ const grants=collectActionGrants(actor);
+ assert.deepEqual(grants.map(g=>g.actionId),['reaction:shield-block'],className);
+ assert.equal(grants[0].provenance,'class-progression');
+ assert.equal(grants[0].source.id,'feats:jM72TjJ965jocBV8');
+ assert.equal(collectActionGrants({...actor,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,1);
+ assert.equal(collectActionGrants({...actor,level:0}).length,0);
+ assert.equal(collectActionGrants({...actor,side:'enemy'}).length,0);
+ assert.equal(collectActionGrants({...actor,className:className+' Dedication'}).length,0);
+}
 assert.equal(collectActionGrants({...fighter,side:'enemy' as const}).length,0);
 assert.equal(collectActionGrants({...fighter,className:'Fighter Dedication'}).length,0);
 assert.equal(collectActionGrants({...fighter,className:'Wizard'}).length,0);
@@ -204,3 +215,31 @@ const noWorn={...athleticActor,skills:{athletics:7},wornSkillState:projectWornSk
 assert.equal(resolveCombatSkillCheck(noWorn,'athletics',[tripBonus]).total,9);
 assert.equal(athleticActor.skills.athletics,8);
 console.log('Verified skill item subtotal: weapon potency competition, exact trait, missing provenance, and stale checkpoint safety passed.');
+
+ // Content wave 02: source selector arrays and exact reviewed slug metadata
+ // project through the existing skill check stack, not a new runtime branch.
+const waveGearBase={...wornPc,equipment:['Shacklebreaker',"Secretmonger's Mask",'Cultist Cowl','Sash of Prowess','Lifting Belt'],skills:{athletics:{modifier:7,profRank:2},acrobatics:{modifier:6,profRank:2},thievery:{modifier:5,profRank:2},religion:{modifier:4,profRank:2},deception:{modifier:5,profRank:2}}} as unknown as CharacterSheet;
+const waveGear=['Shacklebreaker',"Secretmonger's Mask",'Cultist Cowl','Sash of Prowess','Lifting Belt'].reduce(activateSaveGear,waveGearBase);
+assert.equal(resolveWornItemModifier(waveGear,'thievery',5).total,6);
+assert.equal(resolveWornItemModifier(waveGear,'deception',5).total,6);
+assert.equal(resolveWornItemModifier(waveGear,'religion',4).total,5);
+assert.equal(resolveWornItemModifier(waveGear,'athletics',7).total,9);
+assert.equal(resolveWornItemModifier(waveGear,'acrobatics',6).total,8);
+assert.equal(resolveWornItemModifier(waveGear,'medicine',5).total,5);
+const waveSkillState=projectWornSkillState(waveGear)!;
+assert.equal(waveSkillState.included.athletics,2);
+assert.equal(waveSkillState.included.acrobatics,2);
+const waveSkillActor={...athleticActor,skills:{athletics:9,acrobatics:8},wornSkillState:waveSkillState};
+assert.equal(resolveCombatSkillCheck(waveSkillActor,'athletics',[tripBonus]).total,9);
+assert.equal(resolveCombatSkillCheck(waveSkillActor,'athletics',[{...tripBonus,value:3}]).total,10);
+assert.equal(resolveCombatSkillCheck(waveSkillActor,'acrobatics').total,8);
+assert.equal(resolveWornItemModifier({...waveGear,equipment:[]},'acrobatics',6).total,6);
+assert.equal(resolveWornItemModifier({...waveGear,passiveItemBase:undefined},'acrobatics',6).total,6);
+const sash=ownedWornItemSources(waveGear).find(i=>i.name==='Sash of Prowess')!;
+assert.equal(resolveWornItemModifier(setWornItemRule(waveGear,sash.id,false),'acrobatics',6).total,6);
+const waveCloaks={...wornPc,equipment:['Cloak of Social Graces','Cloak of Social Graces (Greater)','Cloak of Social Graces (Major)','Cultist Cowl']};
+const cloak=activateSaveGear(activateSaveGear(waveCloaks,'Cultist Cowl'),'Cloak of Social Graces (Greater)');
+assert.equal(resolveWornItemModifier(cloak,'religion',4).total,4);
+assert.equal(resolveWornItemModifier(cloak,'diplomacy',5).total,7);
+assert.equal(resolveWornItemModifier(activateSaveGear(cloak,'Cloak of Social Graces (Major)'),'diplomacy',5).total,8);
+assert.equal(ownedWornItemSources({...wornPc,equipment:['Aeon Stone (Western Star)','Gaze of the Mantis']}).length,0);

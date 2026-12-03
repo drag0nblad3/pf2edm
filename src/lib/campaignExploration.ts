@@ -1,0 +1,27 @@
+import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
+export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
+export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number };
+export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
+  const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
+  const checks: ExplorationCheck[] = [];
+  for (const actor of actors) {
+    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: actor.skills?.[hotspot.skill]?.modifier ?? 0, dc: hotspot.dc });
+    if (hotspot.alternateLore) for (const lore of actor.lores ?? []) {
+      if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
+    }
+  }
+  return checks.sort((a,b) => (b.modifier-b.dc)-(a.modifier-a.dc))[0];
+}
+export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
+export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
+export function explorationLock(scene: ExplorationScene, results: Record<string,string>) {
+  const resolved = scene.hotspots.filter(h => hotspotAttempted(results,h.id)).length;
+  const missingGroups = (scene.requiredAttemptGroups ?? []).filter(group => !scene.hotspots.some(h => h.exclusiveGroup === group && hotspotAttempted(results,h.id)));
+  if (missingGroups.length || resolved < (scene.minHotspotsRequired ?? 0)) return scene.minHotspotsHint ?? 'Complete the required investigations before continuing.';
+  return null;
+}
+export function commitHotspotResult(scene: ExplorationScene, results: Record<string,string>, hotspot: ExplorationHotspot, result: string) {
+  const next = {...results,[hotspot.id]:result};
+  if (hotspot.exclusiveGroup) for (const other of scene.hotspots) if (other.id !== hotspot.id && other.exclusiveGroup === hotspot.exclusiveGroup && !next[other.id]) next[other.id] = APPROACH_UNAVAILABLE;
+  return next;
+}

@@ -1,0 +1,3072 @@
+{
+  "schemaVersion": 1,
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "spells:3GXU3ugrwLv0P7AH",
+      "name": "Ignite Fireworks",
+      "file": "spells/spells/rank-2/ignite-fireworks.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Impossible Magic"
+      },
+      "baseRank": 2,
+      "saveType": "reflex",
+      "rangeFt": 60,
+      "area": {
+        "t": "burst",
+        "v": 10
+      },
+      "focus": false,
+      "ranks": {
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "fire"
+            },
+            {
+              "formula": "1d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "1d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "1d8",
+          "damageType": "fire"
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "1d8",
+              "type": "fire"
+            },
+            {
+              "formula": "1d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "1d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "1d8",
+          "damageType": "fire"
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "fire"
+            },
+            {
+              "formula": "2d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "2d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "2d8",
+          "damageType": "fire"
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "2d8",
+              "type": "fire"
+            },
+            {
+              "formula": "2d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "2d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "2d8",
+          "damageType": "fire"
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "fire"
+            },
+            {
+              "formula": "3d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "3d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "3d8",
+          "damageType": "fire"
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "3d8",
+              "type": "fire"
+            },
+            {
+              "formula": "3d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "3d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "3d8",
+          "damageType": "fire"
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "fire"
+            },
+            {
+              "formula": "4d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "4d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "4d8",
+          "damageType": "fire"
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "4d8",
+              "type": "fire"
+            },
+            {
+              "formula": "4d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "4d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "4d8",
+          "damageType": "fire"
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "5d8",
+              "type": "fire"
+            },
+            {
+              "formula": "5d8",
+              "type": "sonic"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ],
+              "persistent": [
+                {
+                  "formula": "5d4",
+                  "type": "fire"
+                }
+              ]
+            }
+          },
+          "damageFormula": "5d8",
+          "damageType": "fire"
+        }
+      }
+    },
+    {
+      "id": "spells:mlNYROcFrUF8nFgk",
+      "name": "Spray of Stars",
+      "file": "spells/focus/spray-of-stars.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "baseRank": 1,
+      "saveType": "reflex",
+      "rangeFt": 15,
+      "area": {
+        "t": "cone",
+        "v": 15
+      },
+      "focus": true,
+      "ranks": {
+        "1": {
+          "damageComponents": [
+            {
+              "formula": "2d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "2d4",
+          "damageType": "fire"
+        },
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "3d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "3d4",
+          "damageType": "fire"
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "4d4",
+          "damageType": "fire"
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "5d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "5d4",
+          "damageType": "fire"
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "6d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "6d4",
+          "damageType": "fire"
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "7d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "7d4",
+          "damageType": "fire"
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "8d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "8d4",
+          "damageType": "fire"
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "9d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "9d4",
+          "damageType": "fire"
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "10d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "10d4",
+          "damageType": "fire"
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "11d4",
+              "type": "fire"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 3,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Dazzled",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          },
+          "damageFormula": "11d4",
+          "damageType": "fire"
+        }
+      }
+    },
+    {
+      "id": "spells:dgMauNKWeRIu8pMN",
+      "name": "Glass Sand",
+      "file": "spells/spells/rank-3/glass-sand.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Adventure: The Enmity Cycle"
+      },
+      "baseRank": 3,
+      "saveType": "reflex",
+      "rangeFt": 60,
+      "area": {
+        "t": "cone",
+        "v": 60
+      },
+      "focus": false,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "4d6",
+          "damageType": "slashing"
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "6d6",
+          "damageType": "slashing"
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "8d6",
+          "damageType": "slashing"
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "10d6",
+          "damageType": "slashing"
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "12d6",
+          "damageType": "slashing"
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "14d6",
+          "damageType": "slashing"
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "16d6",
+          "damageType": "slashing"
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "slashing"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "1",
+                  "type": "bleed"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [],
+              "persistent": [
+                {
+                  "formula": "2",
+                  "type": "bleed"
+                }
+              ]
+            }
+          },
+          "damageFormula": "18d6",
+          "damageType": "slashing"
+        }
+      }
+    },
+    {
+      "id": "spells:nplNt08TvokZUxtR",
+      "name": "Agonizing Despair",
+      "file": "spells/spells/rank-3/agonizing-despair.json",
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Advanced Player's Guide"
+      },
+      "baseRank": 3,
+      "saveType": "will",
+      "rangeFt": 60,
+      "area": null,
+      "focus": false,
+      "ranks": {
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "4d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "4d6",
+          "damageType": "mental"
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "6d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "6d6",
+          "damageType": "mental"
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "8d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "8d6",
+          "damageType": "mental"
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "10d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "10d6",
+          "damageType": "mental"
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "12d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "12d6",
+          "damageType": "mental"
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "14d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "14d6",
+          "damageType": "mental"
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "16d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "16d6",
+          "damageType": "mental"
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "18d6",
+              "type": "mental"
+            }
+          ],
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 2
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Frightened",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          "damageFormula": "18d6",
+          "damageType": "mental"
+        }
+      }
+    },
+    {
+      "id": "spells:J7Y7tl0bbdz7TcCc",
+      "name": "Enfeeble",
+      "file": "spells/spells/rank-1/enfeeble.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 1,
+      "saveType": "fortitude",
+      "rangeFt": 30,
+      "area": null,
+      "focus": false,
+      "ranks": {
+        "1": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "2": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Enfeebled",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:CQb8HtQ1BPeZmu9h",
+      "name": "Stupefy",
+      "file": "spells/spells/rank-2/stupefy.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 2,
+      "saveType": "will",
+      "rangeFt": 30,
+      "area": null,
+      "focus": false,
+      "ranks": {
+        "2": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 1,
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "failure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 2,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 0,
+              "conditions": [
+                {
+                  "name": "Stupefied",
+                  "value": 3,
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "spells:wzLkNU3AAqOSKFPR",
+      "name": "Noise Blast",
+      "file": "spells/spells/rank-2/noise-blast.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "baseRank": 2,
+      "saveType": "fortitude",
+      "rangeFt": 30,
+      "area": {
+        "t": "burst",
+        "v": 10
+      },
+      "focus": false,
+      "ranks": {
+        "2": {
+          "damageComponents": [
+            {
+              "formula": "2d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "2d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "damageComponents": [
+            {
+              "formula": "3d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "3d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "damageComponents": [
+            {
+              "formula": "4d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "4d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "damageComponents": [
+            {
+              "formula": "5d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "5d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "damageComponents": [
+            {
+              "formula": "6d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "6d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "7": {
+          "damageComponents": [
+            {
+              "formula": "7d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "7d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "8": {
+          "damageComponents": [
+            {
+              "formula": "8d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "8d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "9": {
+          "damageComponents": [
+            {
+              "formula": "9d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "9d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        },
+        "10": {
+          "damageComponents": [
+            {
+              "formula": "10d10",
+              "type": "sonic"
+            }
+          ],
+          "damageFormula": "10d10",
+          "damageType": "sonic",
+          "saveOutcomes": {
+            "criticalSuccess": {
+              "damageMultiplier": 0,
+              "conditions": []
+            },
+            "success": {
+              "damageMultiplier": 0.5,
+              "conditions": []
+            },
+            "failure": {
+              "damageMultiplier": 1,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 1,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                }
+              ]
+            },
+            "criticalFailure": {
+              "damageMultiplier": 2,
+              "conditions": [
+                {
+                  "name": "Deafened",
+                  "durationRounds": 10,
+                  "expiresOn": "caster",
+                  "expiresAt": "start"
+                },
+                {
+                  "name": "Stunned",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
