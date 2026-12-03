@@ -31,7 +31,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
           'Determines how the Resonance Core is handled (Grand Archive, Vigilant Seal, or Horizon Hunters).',
           'Establishes standing with Venture-Captain Valsin, the Three Deans, and Archivist Tessa Vane.',
         ],
-        linkedSessionId: 'session-01-siege-tower-calibration',
+        linkedSessionId: 'session-01-confirmation-absalom',
       },
       {
         chapterNumber: 2,

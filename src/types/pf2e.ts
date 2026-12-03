@@ -500,6 +500,7 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
+  downtimeUsage?: { sessionNumber: number; days: number };
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
@@ -1288,6 +1289,11 @@ export interface ConversationScene {
 }
 
 export interface ExplorationHotspot {
+  /** Mutually exclusive alternative approaches to one obstacle. */
+  exclusiveGroup?: string;
+  alternateLore?: { names: string[]; dc: number };
+  /** Authored scene-specific uses of spells, with ordinary resource accounting. */
+  utilitySpell?: { names: string[]; minRank: number; maxTargets?: number; minutes?: number };
   id: string;
   label: string;
   description: string;
@@ -1306,6 +1312,10 @@ export interface ExplorationHotspot {
 }
 
 export interface ExplorationScene {
+  /** Elapsed travel time on entry, without automatic recovery. */
+  travelMinutes?: number;
+  requiredAttemptGroups?: string[];
+  derivedFlags?: { requiresAll: string[]; setsFlag: string }[];
   id: string;
   type: 'exploration';
   title: string;
@@ -1425,7 +1435,18 @@ export type SessionNode =
   | DowntimeScene
   | DebriefScene;
 
+export interface SessionAlternateRoute {
+  fromNodeId: string;
+  defaultTargetId: string;
+  targetNodeId: string;
+  requiresFlag: string;
+  label: string;
+}
+
 export interface SessionModule {
+  advancementXp?: number;
+  downtimeDays?: number;
+  alternateRoutes?: SessionAlternateRoute[];
   id: string;
   schemaVersion?: number;
   sessionNumber: number;
@@ -1473,6 +1494,8 @@ export interface KnownNpcRecord {
 }
 
 export interface CompletedSessionRecord {
+  /** Local playtest data; optional for older completed chronicles. */
+  trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;
   sessionNumber: number;
   title: string;
@@ -1531,7 +1554,8 @@ export interface DowntimeActivityRecord {
   afterSessionNumber: number;
   characterId: string;
   characterName: string;
-  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer';
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
+  daysSpent?: number;
   summary: string;
   goldDeltaGp?: number;
 }
