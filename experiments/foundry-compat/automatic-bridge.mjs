@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {loadArchive} from '../../scripts/foundry-content-automation.mjs';
 import {buildNativeHandoff} from '../../scripts/foundry-native-handoff.mjs';
+import {bindReviewedEffectTraits,reviewedSaveTraits,summarizeBridgeGaps} from './automatic-bridge-domains.mjs';
 import {pinnedTarget} from '../../scripts/foundry-reference-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -53,7 +54,7 @@ const conditions=['blinded','clumsy','confused','dazzled','deafened','doomed','d
 const conditionOptions=conditions.map(c=>'self:condition:'+c);
 const weaponOptions=['item:melee','item:ranged','item:trait:agile'];
 // Same exact aliases/domain already reviewed by native inheritedCheckEffects.
-const saveTraits=['emotion','fear','plant','poison','wood','air','electricity','inhaled'];
+const saveTraits=reviewedSaveTraits;
 export function nativeBindingFor(doc,row,selector){
  const raw=row.raw;
  const selectors=Array.isArray(raw.selector)?raw.selector:[raw.selector];
@@ -66,7 +67,7 @@ export function nativeBindingFor(doc,row,selector){
 }
 export function compileNativeReviewBatch(archive,report){
  assert.equal(archive.manifest.revision,report.revision);
- const docs=unique(report.documents,'document'),rows=unique(report.occurrences,'occurrence'),output=[],blockers=new Map();
+ const docs=unique(report.documents,'document'),rows=unique(report.occurrences,'occurrence'),output=[],blockers=new Map(),gapRows=[];
  const inc=k=>blockers.set(k,(blockers.get(k)??0)+1);
  let inspected=0;
  for(const {meta,record} of archive.rules){
@@ -78,20 +79,32 @@ export function compileNativeReviewBatch(archive,report){
    const row=rows.get(meta.id+'/rule:'+index);
    assert.ok(row&&row.rawFingerprint===hash(raw));
    const selectors=Array.isArray(raw.selector)?raw.selector:[raw.selector];
-   if(!selectors.every(s=>domains.has(s))){inc('selector-not-in-provider');continue;}
+   const requirements=new Set();
+   for(const s of selectors)if(!domains.has(s))requirements.add('selector:'+String(s));
+   const known=selectors.filter(s=>domains.has(s)).flatMap(s=>domains.get(s));
+   const possible=[...new Set(known)];
+   const optionMaps=possible.map(selector=>nativeBindingFor({...doc}, {...row,raw:{...raw,selector:selectors.filter(s=>domains.has(s))}},selector)?.options).filter(Boolean);
+   for(const option of row.syntax?.predicate?.requiredOptions??[])if(!optionMaps.some(m=>m.has(option)))requirements.add('option:'+option);
+   for(const domain of row.syntax?.predicate?.requiredNumericDomains??[])requirements.add('numeric:'+domain);
+   for(const ref of row.reviewOperation?.operation?.contextualNumbers?.value?.requiredReferences??[])if(ref!=='@actor.level')requirements.add('fact:'+ref);
+   for(const issue of row.reviewOperation?.issues??[])requirements.add('compiler:'+issue);
+   if(!selectors.every(s=>domains.has(s))){inc('selector-not-in-provider');gapRows.push({id:row.id,sourceId:meta.id,requirements:[...requirements]});continue;}
    let accepted=0;const issues=new Set();
    for(const selector of [...new Set(selectors.flatMap(s=>domains.get(s)))].sort(cmp)){
     const binding=nativeBindingFor(doc,row,selector);
     const native=buildNativeHandoff(doc,row,report.revision,binding);
     if(native.status!=='native-shape-review'){issues.add(native.code);continue;}
-    output.push({id:row.id+'@'+selector,occurrenceId:row.id,sourceId:meta.id,sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,level:meta.level,selector,handoff:native,sourceBlockers:doc.blockers,sourceOccurrenceIds:doc.occurrenceIds,fixtureEffectTraits:[...new Set([...binding.options.values()].filter(v=>v.startsWith('effect:trait:')&&JSON.stringify(native.modifier.predicate).includes(JSON.stringify(v))).map(v=>v.slice('effect:trait:'.length)))].sort(cmp),activation:'none',acquisitionReviewRequired:true,baselineReviewRequired:true});accepted++;
+    const traitBinding=bindReviewedEffectTraits(native.modifier.predicate,selector);
+    const reviewHandoff={...native,modifier:{...native.modifier,predicate:traitBinding.predicate}};
+    output.push({id:row.id+'@'+selector,occurrenceId:row.id,sourceId:meta.id,sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,level:meta.level,selector,handoff:reviewHandoff,originalPredicate:native.modifier.predicate,traitBindingReview:traitBinding.traits,sourceBlockers:doc.blockers,sourceOccurrenceIds:doc.occurrenceIds,fixtureEffectTraits:[...new Set([...binding.options.values()].filter(v=>v.startsWith('effect:trait:')&&JSON.stringify(native.modifier.predicate).includes(JSON.stringify(v))).map(v=>v.slice('effect:trait:'.length)))].sort(cmp),activation:'none',acquisitionReviewRequired:true,baselineReviewRequired:true});accepted++;
    }
-   if(!accepted)for(const issue of issues)inc(issue);
+   if(!accepted){for(const issue of issues){inc(issue);requirements.add('handoff:'+issue);}gapRows.push({id:row.id,sourceId:meta.id,requirements:[...requirements]});}
+   else if(issues.size){for(const issue of issues)requirements.add('handoff:'+issue);gapRows.push({id:row.id,sourceId:meta.id,requirements:[...requirements]});}
   }
  }
  output.sort((a,b)=>cmp(a.id,b.id));
  unique(output,'review binding');
- return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'low-level passive feat modifier native review shapes; no acquired sources or live activation',summary:{inspected,reviewOccurrences:new Set(output.map(x=>x.occurrenceId)).size,reviewSources:new Set(output.map(x=>x.sourceId)).size,selectorBindings:output.length,blockers:canonical(Object.fromEntries(blockers))},bindings:output};
+ return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'low-level passive feat modifier native review shapes; no acquired sources or live activation',summary:{inspected,reviewOccurrences:new Set(output.map(x=>x.occurrenceId)).size,reviewSources:new Set(output.map(x=>x.sourceId)).size,selectorBindings:output.length,blockers:canonical(Object.fromEntries(blockers))},bindings:output,gaps:summarizeBridgeGaps(gapRows),gapRows};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [pilotFile,reportFile,archiveDir,output]=process.argv.slice(2);
@@ -100,5 +113,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const report=read(reportFile);
  const result={pilot:reconcilePilotHandoff(read(pilotFile),report),batch:compileNativeReviewBatch(loadArchive(archiveDir),report)};
  fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
- console.log(JSON.stringify({pilot:result.pilot.summary,batch:result.batch.summary}));
+ console.log(JSON.stringify({pilot:result.pilot.summary,batch:result.batch.summary,topGapGroups:result.batch.gaps.groups.slice(0,12),topExactGaps:result.batch.gaps.exact.slice(0,12)}));
 }
