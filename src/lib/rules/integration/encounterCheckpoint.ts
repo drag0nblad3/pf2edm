@@ -2,6 +2,7 @@ import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone } from '..
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {validateAbilityResourceState} from './abilityResources';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
@@ -28,6 +29,7 @@ function checkState(value:unknown):asserts value is Combatant[]{
    ids.add(c.id);
  }
  for(const c of value){
+   if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }

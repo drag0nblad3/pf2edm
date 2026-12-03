@@ -17,6 +17,10 @@ import {checkLineAndCover,getAreaCoverBonus,getTargetVisibilityState,hasConditio
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
+import {abilityResourceIssue,validAbilityFrequency,rollAbilityRecharge,spendAbilityResource,type AbilityFrequency,type AbilityClock} from './abilityResources';
+/** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
+export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
+const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex});
 
 type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
 /** Trusted, reviewed catalog input. Never deserialize a definition from an
@@ -30,7 +34,7 @@ export interface ReviewedSaveAbility {
  creatureId:string;
  nativeAbility:EnemyAbility;
  review:'complete';
- frequency:'unlimited';
+ frequency:AbilityFrequency;
  actions:1|2|3;
  traits:string[];
  save:SaveKey;
@@ -51,7 +55,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:ReviewedSaveAbility):string|undefined{
  if(!record(d)||!exact(d,['id','source','revision','fingerprint','creatureId','nativeAbility','review','frequency','actions','traits','save','dc','magical','target','damage','outcomes']))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||!d.source||d.source.kind!=='creature'||!str(d.source.id)||!str(d.source.origin)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if(d.review!=='complete'||d.frequency!=='unlimited'||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
+ if(d.review!=='complete'||!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
  if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t))||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
  if(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc)return 'Native ability binding mismatch';
  if(d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
@@ -68,7 +72,7 @@ export function reviewedSaveAbilityIssue(d:ReviewedSaveAbility):string|undefined
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:{})};
 }
-function planTargets(state:readonly Combatant[],actor:Combatant,d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry):SaveBatchRecipient[]|undefined{
+function planTargets(state:readonly Combatant[],actor:Combatant,d:ReviewedSaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length)return;
    const target=state.find(a=>a.id===r.targetIds[0]);
@@ -84,7 +88,7 @@ function planTargets(state:readonly Combatant[],actor:Combatant,d:ReviewedSaveAb
  return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
-function capabilityIssue(state:readonly Combatant[],d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry):string|undefined{
+function capabilityIssue(state:readonly Combatant[],d:ReviewedSaveAbility,r:ActionRequest,g:SaveAbilityGeometry):string|undefined{
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return issue;
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
@@ -92,6 +96,8 @@ function capabilityIssue(state:readonly Combatant[],d:ReviewedSaveAbility,r:Acti
  if(!actor||actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  if(g.turnOwnerId!==actor.id||linked(state,actor)||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
+ const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
+ if(resourceIssue)return resourceIssue;
  if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
  if(d.traits.includes('manipulate')&&reactiveStrikeCandidates(actor,actor,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Unresolved reaction window';
  const targets=planTargets(state,actor,d,r,g);
@@ -103,14 +109,14 @@ function capabilityIssue(state:readonly Combatant[],d:ReviewedSaveAbility,r:Acti
    if(d.target.kind==='single-hostile'&&getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden targeting not migrated';
  }
 }
-function settle(state:readonly Combatant[],d:ReviewedSaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
+function settle(state:readonly Combatant[],d:ReviewedSaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller){
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const transition=settleSaveOutcome(state,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',magical:d.magical},roll);
  return {...transition,outcome};
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */
-function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry){
+function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest,g:SaveAbilityGeometry){
  d=structuredClone(d);
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
@@ -132,6 +138,11 @@ function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
+    if(change.type==='ability.frequency'){
+      const actor=state.find(a=>a.id===r.actorId)!;
+      const ledger=spendAbilityResource(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g),change.data.delay as number|undefined);
+      return state.map(a=>a.id===actor.id?{...a,abilityResources:ledger}:a);
+    }
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     const tape=[...(change.data.recoveryDice as readonly number[])];
     const result=settle(state,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
@@ -142,10 +153,15 @@ function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest
   },
   onStart:(state,_prepared,_event,random)=>{
     const actor=state.find(a=>a.id===r.actorId)!;
+    const roll=dieRollerFromRandom(random),changes:StateChange[]=[];
+    if(d.frequency!=='unlimited'){
+      const delay=rollAbilityRecharge(d.frequency,roll);
+      changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});
+    }
     const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:false});
-    if(!requirement)return {status:'continue',changes:[],events:[],trace:[]};
-    const flat=resolveFlatCheck(requirement.dc,dieRollerFromRandom(random));
-    return {status:flat.success?'continue':'disrupted',changes:[],events:[event('disruption','check.after',{success:flat.success})],trace:[]};
+    if(!requirement)return {status:'continue',changes,events:[],trace:[]};
+    const flat=resolveFlatCheck(requirement.dc,roll);
+    return {status:flat.success?'continue':'disrupted',changes,events:[event('disruption','check.after',{success:flat.success})],trace:[]};
   },
   resolve:(state,_prepared,random)=>{
     const actor=state.find(a=>a.id===r.actorId)!;
@@ -180,12 +196,12 @@ function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest
  };
  return new ActionResolver(registry,ports);
 }
-export function previewReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry){
+export function previewReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:ReviewedSaveAbility,r:ActionRequest,g:SaveAbilityGeometry){
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return {allowed:false,issues:[{code:'invalid-ability',ruleId:d?.id??'unknown',message:issue}],trace:[]};
  return createReviewedSaveAbilityResolver(d,r,g).availability(snapshot,r);
 }
-export function executeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:ReviewedSaveAbility,r:ActionRequest,revision:number,g:StrikeGeometry,random:RandomSource){
+export function executeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:ReviewedSaveAbility,r:ActionRequest,revision:number,g:SaveAbilityGeometry,random:RandomSource){
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return {status:'rejected' as const,snapshot,issues:[{code:'invalid-ability',ruleId:d?.id??'unknown',message:issue}],trace:[]};
  return createReviewedSaveAbilityResolver(d,r,g).execute(snapshot,r,revision,random);
