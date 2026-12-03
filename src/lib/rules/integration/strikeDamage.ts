@@ -72,7 +72,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       precisionDmg += formula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
     const strategic=resolveStrategicStrikeDice(attacker,target,weapon,useInt,options?.foundryMode);
-    if(strategic.count>0)precisionDmg+=formula(`${strategic.count}d6`).total;
+    if(useInt)precisionDmg+=formula(`${strategic.count}d6`).total;
     if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
     if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
