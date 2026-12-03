@@ -48,7 +48,7 @@ export function resolveFreshBuilderSkills(base:Ranks,owner:Owner,explicit?:Found
        if(choiceRule.key!=='ChoiceSet'||choiceRule.flag!==flag||!config||config.config!=='skills'||JSON.stringify(config.predicate??[])!==JSON.stringify(spec.requiresUntrained?['skill:{choice|value}:rank:0']:[])||Object.keys(config).some(k=>!['config','predicate'].includes(k)))throw Error('Unverified choice configuration');
        const c=compileSelectedSkill(rule,bindings,new Map(),{ownerId:'builder-draft',sourceInstanceId:instance,flag,choice:{ownerId:'builder-draft',sourceInstanceId:instance,flag,value:skill,confirmed:true},allowedSkills:new Set(allowed)});
        if(c.status!=='candidate'||!('predicate' in c)||!isPredicate(c.predicate))throw Error('Unsupported selected skill rule');
-       const ctx:RuleContext={actorId:'builder-draft',targetIds:[],source:{id:record.id,name:record.name,kind:key==='skilledHuman'?'heritage':'feat',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':'+record.file},actionId:'builder:skills',traits:{},options:[],facts:{}};
+       const ctx:RuleContext={actorId:'builder-draft',targetIds:[],source:{id:record.id,name:record.name,kind:key==='skilledHuman'?'ancestry':'feat',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':'+record.file},actionId:'builder:skills',traits:{},options:[],facts:{}};
        const result=resolveDerived(new Map(Object.entries(pending)),[{...c,id:JSON.stringify([instance,flag])}],{phase:'applyAEs',factsFor:()=>new Map([['@actor.level',owner.level]]),matches:(p:unknown)=>isPredicate(p)&&matchesPredicate(p,ctx)});
        const rank=result.values.get(skill);
        if(![0,2,4,6,8].includes(rank))throw Error('Invalid resulting rank');
