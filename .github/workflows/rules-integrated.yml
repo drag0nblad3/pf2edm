@@ -57,6 +57,7 @@ jobs:
           bun tests/rules-runtime-adapter.test.ts
           bun tests/rules-basic-combat-actions.test.ts
           bun tests/rules-combat-damage.test.ts
+          bun tests/rules-strike-planning.test.ts
           bun tests/rules-movement-windows.test.ts
       - name: Actual merged checkout cross-agent fixtures (no pinned overlays)
         if: ${{ !cancelled() }}
