@@ -115,6 +115,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')?['conditional-value-source-parity','eager-conditional-fact-completeness']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }

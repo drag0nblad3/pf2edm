@@ -176,6 +176,9 @@ export function crosscheckUnifiedReport(archive,report){
   if(!doc){issue('missing-document',id,'Archived document absent');continue;}
   for(const k of ['sourceId','parentId','pack','type','file','name','level'])if(!eq(meta[k],doc[k]))issue('document-mismatch',id,k);
   if(!hex(doc.sourceFingerprint))issue('invalid-document-fingerprint',id,'Expected SHA-256');
+  if(doc.revision!==undefined||doc.archiveFingerprint!==undefined){
+   if(doc.revision!==report.revision||!archiveFingerprints?.has(id)||doc.archiveFingerprint!==archiveFingerprints.get(id))issue('document-archive-stamp-mismatch',id,'Document revision or independently hashed archive bytes differ');
+  }
   readiness(doc,id);
   exactList(doc.occurrenceIds,expectedByDoc.get(id)??[],id,'document-occurrence-mismatch');
   exactList(doc.dependencyIds,bySource.get(id)??[],id,'document-dependency-mismatch');
@@ -194,6 +197,123 @@ export function crosscheckUnifiedReport(archive,report){
  const s=report.summary??{};
  for(const [k,actual] of Object.entries({documents:docs.size,occurrences:rows.size,dependencies:edges.size,reviewDefinitions:defs.size,runtimeBound:0,executable:0,verified:0}))if(s[k]!==actual)issue('summary-mismatch',k,String(actual));
  if(relationshipMode&&!eq(s.relationshipCounts,relationshipCounts))issue('relationship-summary-mismatch','relationshipCounts','Independent source path counts differ');
+
+ // Audit the new progression review surface independently from B's collector.
+ const progressionCoverage={documents:0,classes:0,edges:0,lowClassEdges:0,lowClassTargetsWithoutActiveRules:0};
+ if(report.progressionReview!==undefined||s.progressionReviewCounts!==undefined){
+  const entries=idx(report.progressionReview??[],'progression-review'),rawSources=archive.progressionSources;
+  if(!(rawSources instanceof Map))throw Error('Independent progression source census required');
+  const expectedKinds={};
+  const grantStatus=new Map((report.grantReview??[]).map(x=>[x.id,x.status]));
+  const derivedStatus=new Map((report.derivedReview??[]).map(x=>[x.id,x.status]));
+  const fields=(raw,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(raw,k)).map(k=>[k,raw[k]]));
+  const scheduleKeys=['ancestryFeatLevels','classFeatLevels','generalFeatLevels','skillFeatLevels','skillIncreaseLevels'];
+  const rankKeys=['fortitude','reflex','will'],weaponKeys=['unarmed','simple','martial','advanced'],armorKeys=['unarmored','light','medium','heavy'];
+  for(const [id,raw] of rawSources){
+   const entry=entries.get(id),doc=docs.get(id);
+   progressionCoverage.documents++;if(raw.type==='class')progressionCoverage.classes++;
+   if(!entry){issue('missing-progression-review',id,'Archived root missing');continue;}
+   const base=raw.type==='class'?fields(raw.system,['hp','perception','savingThrows','attacks','defenses','spellcasting','trainedSkills','keyAbility',...scheduleKeys]):raw.type==='ancestry'?fields(raw.system,['hp','speed','size','reach','vision','boosts','flaws','languages','additionalLanguages']):{};
+   if(entry.kind!==raw.type||entry.revision!==report.revision||entry.fingerprint!==doc?.sourceFingerprint||entry.inventoryComplete!==false||!eq(entry.baseSource,base)||entry.baseFingerprint!==digest(base))issue('progression-base-mismatch',id,'Root base/identity differs or self-certified');
+   exactList(entry.occurrenceIds,doc?.occurrenceIds??[],id,'progression-occurrence-inventory');
+   if(raw.type==='class'){
+    const expected={status:'structured-base-review',hpPerLevel:base.hp,rankEncoding:'foundry-0-to-4',ranks:{perception:base.perception,...fields(base.savingThrows,rankKeys)},weaponRanks:fields(base.attacks,weaponKeys),armorRanks:fields(base.defenses,armorKeys),...(base.attacks.other!==undefined?{otherAttack:base.attacks.other}:{}),schedules:Object.fromEntries(scheduleKeys.filter(k=>base[k]!==undefined).map(k=>[k,base[k].value])),issues:[]};
+    if(!eq(entry.classBase,expected))issue('progression-class-rank-mismatch',id,'Structured class statistics differ');
+   }else if(entry.classBase!==null)issue('unexpected-class-base',id,'Non-class root');
+   const rawItems=object(raw.system.items)?Object.entries(raw.system.items):[],actual=idx((entry.progression??[]).map(x=>({...x,id:x.referenceId})),'progression-edge');
+   exactList([...actual.keys()],rawItems.map(([key])=>id+'/progression:'+key),id,'progression-edge-inventory');
+   exactList(entry.otherDependencyIds,(doc?.dependencyIds??[]).filter(x=>!rawItems.some(([key])=>x===id+'/progression:'+key)),id,'progression-other-dependencies');
+   for(const [key,item] of rawItems){
+    const ref=id+'/progression:'+key,row=actual.get(ref),edge=edges.get(ref),target=docs.get(edge?.targetId);
+    progressionCoverage.edges++;if(raw.type==='class'&&Number.isInteger(item?.level)&&item.level<=5)progressionCoverage.lowClassEdges++;
+    if(!row)continue;
+    if(!eq(row.sourcePath,['system','items',key])||!eq(row.raw,item)||row.rawFingerprint!==digest(item)||row.level!==item?.level||edge?.level!==item?.level)issue('progression-path-mismatch',ref,'Raw level/path/entry fingerprint mismatch');
+    const identity=edge?.identity?.disposition,eligible=target&&['exact-id','upstream-compiled-name','reviewed-name'].includes(identity);
+    const expectedTarget=eligible?{documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:ref,identity}:null;
+    if(!eq(row.target,expectedTarget))issue('progression-target-mismatch',ref,'Reviewed target does not match independently audited dependency');
+    const active=(expectedByDoc.get(target?.id)??[]).map(x=>expectedRows.get(x)).filter(x=>x.raw?.ignored!==true);
+    const targetReview=target?{occurrenceIds:target.occurrenceIds,dependencyIds:target.dependencyIds,activeRuleFamilies:unique(active.map(x=>x.key)),evidence:active.length?'declarative-rules-present':'no-active-rule-elements',grantDraftStatus:grantStatus.get(target.id)??null,derivedDraftStatus:derivedStatus.get(target.id)??null}:null;
+    if(!eq(row.targetReview,targetReview))issue('progression-target-inventory-mismatch',ref,'Target rule/dependency inventory differs');
+    if(raw.type==='class'&&Number.isInteger(item?.level)&&item.level<=5&&target&&!active.length)progressionCoverage.lowClassTargetsWithoutActiveRules++;
+    if(row.status==='progression-shape-review'&&(!eligible||target.type!=='feat'||!Number.isSafeInteger(item?.level)||item.level<0||item.level>20||!object(item)||Object.keys(item).some(k=>!['img','name','level','uuid'].includes(k))||row.issues?.length))issue('unearned-progression-shape',ref,'Blocked progression promoted');
+   }
+  }
+  for(const id of entries.keys())if(!rawSources.has(id))issue('unexpected-progression-review',id,'Not an archived root');
+ }
+ // Check review inventories without importing the compiler's handoff builders.
+ const handoffCoverage={itemRoots:0,itemCandidates:0,runicRoots:0,suppressionRoots:0,suppressionEdges:0};
+ if(report.itemReview!==undefined||s.itemReviewCounts!==undefined){
+  const entries=idx(report.itemReview??[],'item-review'),counts={},properties={};
+  for(const [id,meta] of archive.docs){
+   const active=(expectedByDoc.get(id)??[]).map(k=>expectedRows.get(k)).filter(r=>r.raw?.ignored!==true);
+   const alterations=active.filter(r=>r.key==='ItemAlteration');
+   if(!alterations.length){if(entries.has(id))issue('unexpected-item-review',id,'No active item alterations');continue;}
+   handoffCoverage.itemRoots++;
+   const e=entries.get(id),doc=docs.get(id);
+   if(!e){issue('missing-item-review',id,'Active alteration source missing');continue;}
+   if(e.revision!==report.revision||e.fingerprint!==doc?.sourceFingerprint||e.inventoryComplete!==false)issue('item-review-identity',id,'Invalid source identity or unearned certification');
+   exactList(e.dependencyIds,doc?.dependencyIds??[],id,'item-review-dependencies');
+   const inventory=idx(e.inventory??[],'item-inventory');
+   exactList([...inventory.keys()],expectedByDoc.get(id)??[],id,'item-review-inventory');
+   for(const [key,row] of inventory)if(row.rawFingerprint!==digest(expectedRows.get(key)?.raw??null))issue('item-review-raw-fingerprint',key,'Source occurrence hash differs');
+   const represented=new Set(),candidates=idx(e.candidates??[],'item-candidate');
+   for(const [key,c] of candidates){
+    const row=expectedRows.get(key),raw=row?.raw;
+    if(row?.sourceId!==id||row.key!=='ItemAlteration'||raw?.ignored===true||c.rawFingerprint!==digest(raw??null)||c.sourceProperty!==raw?.property||c.nativeProperty!==raw?.property||c.itemType!==raw?.itemType||c.mode!==raw?.mode||!eq(c.value,raw?.value)||c.sourcePriority!==(raw?.priority??null)||c.selection!=='reviewed-physical-instance-required')issue('item-candidate-fidelity',key,'Candidate changes archived property, selector, operand or order');
+    const allowed={ 'check-penalty':[['armor'],['add','subtract','upgrade','downgrade','override']], 'speed-penalty':[['armor','shield'],['add','subtract','upgrade','downgrade','override']], 'dex-cap':[['armor'],['add','subtract','upgrade','downgrade','override']], 'runes-potency':[['weapon'],['upgrade']], 'damage-dice':[['weapon'],['upgrade']] }[c.nativeProperty];
+    if(!allowed||!allowed[0].includes(c.itemType)||!allowed[1].includes(c.mode)||meta.parentId||!['feat','equipment','weapon','armor','shield','consumable','effect'].includes(meta.type)||meta.type==='effect'&&meta.pack!=='spell-effects'||!object(raw)||Object.keys(raw).some(k=>!['key','itemType','property','mode','value','predicate','priority','ignored','label'].includes(k)))issue('item-candidate-outside-contract',key,'Unsupported source/property/target shape');
+    represented.add(key);handoffCoverage.itemCandidates++;properties[c.nativeProperty]=(properties[c.nativeProperty]??0)+1;
+   }
+   if(e.runic){
+    handoffCoverage.runicRoots++;
+    const runic=e.runic,choice=runic.choice,source=expectedRows.get(choice?.id);
+    if(id!=='spell-effects:GnWkI3T3LYRlm3X8'||active.length!==3||choice?.id!==id+'/rule:0'||choice?.rawFingerprint!==digest(source?.raw??null)||choice?.flag!=='weapon'||choice?.selection!=='owned-weapon-instance'||!eq(source?.raw?.choices,{ownedItems:true,types:['weapon']})||candidates.size)issue('runic-choice-fidelity',id,'Runic special shape must match exact owned-weapon source');
+    if(choice)represented.add(choice.id);
+    exactList((runic.rows??[]).map(x=>x.id),[id+'/rule:1',id+'/rule:2'],id,'runic-occurrence-inventory');
+    for(const row of runic.rows??[]){const raw=expectedRows.get(row.id)?.raw;if(row.rawFingerprint!==digest(raw??null)||row.property!==raw?.property||!eq(row.value,raw?.value)||!['runes-potency','runes-striking'].includes(row.property))issue('runic-row-fidelity',row.id,'Changed exact Runic Weapon source');represented.add(row.id);}
+   }
+   const unresolved=alterations.filter(r=>!represented.has(r.id));
+   exactList((e.issues??[]).map(x=>x.occurrenceId),unresolved.map(x=>x.id),id,'item-review-unresolved-inventory');
+   exactList(e.siblingIds,active.filter(r=>!represented.has(r.id)).map(r=>r.id),id,'item-review-sibling-inventory');
+   const status=e.runic?'runic-root-shape-review':candidates.size&&!unresolved.length?'item-shape-review':candidates.size?'partial-item-review':'blocked';
+   if(e.status!==status)issue('item-review-status',id,'Status does not match complete inventory');
+   counts[e.status]=(counts[e.status]??0)+1;
+  }
+  for(const id of entries.keys())if(!archive.docs.has(id))issue('unexpected-item-review',id,'Unknown source');
+  if(!eq(s.itemReviewCounts,counts)||!eq(s.itemPropertyCounts,properties))issue('item-review-summary','itemReview','Independent counts differ');
+ }
+ if(report.suppressionReview!==undefined||s.suppressionReviewCounts!==undefined){
+  if(!(archive.suppressionSources instanceof Map))throw Error('Independent suppression source census required');
+  const entries=idx(report.suppressionReview??[],'suppression-review'),expectedIds=new Set(archive.suppressionSources.keys()),counts={},issueCounts={};
+  const feat=d=>d&&!d.parentId&&d.type==='feat'&&d.id.startsWith('feats:');
+  for(const edge of expectedEdges.values())if(edge.kind==='suppressed-feature'){expectedIds.add(edge.sourceId);if(feat(archive.docs.get(edge.targetId)))expectedIds.add(edge.targetId);}
+  exactList([...entries.keys()],[...expectedIds],'suppressionReview','suppression-root-inventory');
+  for(const id of expectedIds){
+   handoffCoverage.suppressionRoots++;
+   const e=entries.get(id),doc=docs.get(id);if(!e)continue;
+   const raw=archive.suppressionSources.get(id)??[];
+   if(e.revision!==report.revision||e.fingerprint!==doc?.sourceFingerprint||e.inventoryComplete!==false||!eq(e.rawInventory,raw))issue('suppression-review-identity',id,'Source inventory, revision or review status changed');
+   const expected=[],blocked=[];
+   if(!feat(archive.docs.get(id)))blocked.push('unsupported-suppression-root');
+   if(!Array.isArray(raw))blocked.push('malformed-suppression-inventory');
+   const seen=new Set(),consumed=new Set();
+   if(Array.isArray(raw))for(const [i,reference] of raw.entries()){
+    const ref=id+'/relationship:'+JSON.stringify(['system','subfeatures','suppressedFeatures',i]),edge=edges.get(ref),target=docs.get(edge?.targetId),identity=edge?.identity?.disposition;
+    if(!feat(archive.docs.get(id))||!feat(target)||edge?.reference!==reference||!['exact-id','upstream-compiled-name'].includes(identity)){
+     blocked.push(!feat(archive.docs.get(id))||edge?.targetId&&!feat(target)?'unsupported-suppression-source-scope':'unresolved-suppression-target');continue;
+    }
+    if(target.id===id||seen.has(target.id))blocked.push('self-or-duplicate-suppression-target');
+    seen.add(target.id);consumed.add(ref);
+    expected.push({relationshipId:ref,target:{documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:ref,identity}});
+   }
+   for(const edgeId of doc?.dependencyIds??[])if(edges.get(edgeId)?.kind==='suppressed-feature'&&!consumed.has(edgeId))blocked.push('unmatched-suppression-reference');
+   if(!eq(e.relationships,expected))issue('suppression-target-inventory',id,'Missing, duplicate or altered suppression target');
+   if(!eq((e.issues??[]).map(x=>x.code).sort(cmp),blocked.sort(cmp))||e.status!==(blocked.length?'blocked':'suppression-shape-review'))issue('suppression-blocker-inventory',id,'Unresolved suppression relationship not retained');
+   handoffCoverage.suppressionEdges+=expected.length;
+   counts[e.status]=(counts[e.status]??0)+1;for(const x of e.issues??[])issueCounts[x.code]=(issueCounts[x.code]??0)+1;
+  }
+  if(!eq(s.suppressionReviewCounts,counts)||!eq(s.suppressionIssues,issueCounts)||s.suppressionReviewEdges!==handoffCoverage.suppressionEdges)issue('suppression-review-summary','suppressionReview','Independent counts differ');
+ }
  const additionalRows=[],additionalSummary=new Map();
  for(const edge of archive.additionalReferencePaths??[]){
   const meta=archive.docs.get(edge.sourceId);
@@ -212,7 +332,7 @@ export function crosscheckUnifiedReport(archive,report){
   item.statusCounts[status.status]=(item.statusCounts[status.status]??0)+1;additionalSummary.set(edge.kind,item);
  }
  return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'Independent review-only completeness and source fidelity check; not gameplay or RAW certification',
-  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
+  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},progressionCoverage,handoffCoverage,issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [input,out]=process.argv.slice(2);
@@ -222,15 +342,15 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const archiveRoot=path.join(root,'data/pf2e-source'),archive=loadArchive(archiveRoot);
  // Re-read and hash the full archived records independently of compiler
  // metadata. No raw source leaves the job. This also works on pre-B main.
- const fingerprints=new Map(),extraPaths=[];
- const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));extraPaths.push(...additionalReferencePaths(r));for(const child of r.items??[])visit(child);};
+ const fingerprints=new Map(),extraPaths=[],progressionSources=new Map(),suppressionSources=new Map();
+ const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));if(!r.parentId&&['class','ancestry','heritage','background'].includes(r.type))progressionSources.set(r.id,r);if(r.type==='feat'&&Object.hasOwn(r.system?.subfeatures??{},'suppressedFeatures'))suppressionSources.set(r.id,r.system.subfeatures.suppressedFeatures);extraPaths.push(...additionalReferencePaths(r));for(const child of r.items??[])visit(child);};
  for(const p of archive.manifest.packs)for(const f of p.source.files){
   const bytes=fs.readFileSync(path.join(archiveRoot,f.file));
   if(createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Archive checksum differs: '+f.file);
   for(const line of bytes.toString('utf8').trim().split('\n'))if(line)visit(JSON.parse(line));
  }
  if(fingerprints.size!==archive.docs.size)throw Error('Independent fingerprint census mismatch');
- archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;
+ archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;archive.progressionSources=progressionSources;archive.suppressionSources=suppressionSources;
  const result=crosscheckUnifiedReport(archive,JSON.parse(fs.readFileSync(input,'utf8')));
  fs.writeFileSync(dest,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({...result,additionalReferenceCoverage:{summary:result.additionalReferenceCoverage.summary,unrepresentedPaths:result.additionalReferenceCoverage.unrepresentedPaths.length},issues:result.issues.slice(0,20)},null,2));
