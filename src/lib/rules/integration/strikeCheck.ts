@@ -1,5 +1,6 @@
+import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
-import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { playerActionPayment, weaponReady, devisedForTarget } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
@@ -10,8 +11,9 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(!owner||!playerActionPayment(owner.actionsRemaining,attacker.side==='pc'&&!!attacker.quickenedAction,attacker.side==='pc'&&!!attacker.tandemBonusAction,actionCost,basic?'strike':'ordinary'))return reject('no-actions');
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
- if(cannotAct(attacker)||hasCondition(attacker,'Stunned'))return reject('cannot-act');
- if(hasCondition(attacker,'Restrained'))return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');
+ const restrictions=combatActionRestrictions(attacker,{id:'strike',traits:['attack']});
+ if(restrictions.some(r=>r.condition!=='restrained'))return reject('cannot-act');
+ if(restrictions.length)return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');
  if(attacker.side==='pc'&&!weaponReady(attacker,weapon))return reject('weapon-not-ready','Draw this weapon or free the required hands before attacking.');
  if(weapon.reload>0&&weapon.loaded===false)return reject('unloaded',weapon.name+' must be Reloaded (1◆) before firing.');
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';

@@ -1,3 +1,4 @@
+import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
@@ -12,6 +13,8 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
 export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:GroundMoveMode,x:number,y:number,geometry:GroundGeometry):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
+  const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
+  if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   const cell=computeReachableCells(actor,encounter,tileMap,[...state],mode).get(tileKey(x,y));
