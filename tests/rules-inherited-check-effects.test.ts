@@ -244,7 +244,8 @@ assert.equal(applySpellSaveImmunity(immuneTarget,immuneSpell,'failure','caster',
 const immune=applySpellSaveImmunity(immuneTarget,immuneSpell,'success','caster','enc');
 assert.equal(isImmuneToSpell(immune,immuneSpell,'caster','enc'),true);
 assert.equal(isImmuneToSpell(immune,immuneSpell,'other-caster','enc'),false);
-assert.equal(isImmuneToSpell(immune,{...immuneSpell,rank:5,id:'heightened'},'caster','enc'),true);
+const heightenedImmuneSpell:SpellEntry={...immuneSpell,rank:5,id:'heightened'};
+assert.equal(isImmuneToSpell(immune,heightenedImmuneSpell,'caster','enc'),true);
 assert.equal(isImmuneToSpell(immune,{...immuneSpell,saveImmunity:{...immunityRule,sourceId:'other-family'}},'caster','enc'),false);
 assert.equal(applySpellSaveImmunity(immune,immuneSpell,'criticalSuccess','caster','enc'),immune);
 assert.equal(isImmuneToSpell({...immune,id:'other-target'},immuneSpell,'caster','enc'),false);
