@@ -229,6 +229,8 @@ function buildScaledEnemy(params: {
 
 interface ChapterTheme {
   mapHint: string;
+  skirmishMapHint?: string;
+  climaxMapHint?: string;
   ambientLight: CombatEncounterData['ambientLight'];
   faction: PfsFaction;
   scoutName: string;
@@ -304,15 +306,26 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
     };
   }
 
-  if (region.includes('alkenstar') || region.includes('mana wastes') || title.includes('smogstack') || title.includes('gunworks') || title.includes('silent sun')) {
+  if (
+    region.includes('alkenstar') ||
+    region.includes('mana wastes') ||
+    title.includes('smogstack') ||
+    title.includes('gunworks') ||
+    title.includes('silent sun') ||
+    title.includes('quantium') ||
+    title.includes('auction')
+  ) {
     const isBadlands = titleAndRegion.includes('canyon') || title.includes('silent sun') || region.includes('badlands');
+    const isGala = title.includes('auction') || title.includes('quantium') || region.includes('bazaar') || region.includes('embassy');
+    const isGunworks = title.includes('gunworks');
     return {
-      mapHint:
-        title.includes('auction') || region.includes('bazaar') || region.includes('embassy')
-          ? 'alkenstar_gala'
-          : isBadlands
-          ? 'mana_wastes_canyon'
-          : 'alkenstar_rail',
+      mapHint: isGala
+        ? 'alkenstar_gala'
+        : isBadlands
+        ? 'mana_wastes_canyon'
+        : isGunworks
+        ? 'alkenstar_gunworks'
+        : 'alkenstar_rail',
       ambientLight: 'dim',
       faction: 'Grand Archive',
       scoutName: 'Alkenstar Saboteur',
@@ -324,22 +337,36 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
       casterName: 'Smog-Ward Alchemist',
       casterTraits: ['Human', 'Humanoid'],
       casterWeapon: 'Alchemical Fire Bomb',
-      bossName: 'Split-Astrolabe Overseer',
+      bossName: isGala ? 'Quantium Nexian Envoy' : 'Split-Astrolabe Overseer',
       bossTraits: ['Human', 'Humanoid'],
-      bossWeapon: 'Runed Repeating Musket',
-      bossSpecialName: 'Shrapnel Resonance Burst',
-      bossSpecialDesc: 'Detonates a pyrite-sealed black-powder charge tuned to disrupt enemy footing.',
+      bossWeapon: isGala ? 'Arcane Duelist Rod' : 'Runed Repeating Musket',
+      bossSpecialName: isGala ? 'Quantium Counter-Harmonic Pulse' : 'Shrapnel Resonance Burst',
+      bossSpecialDesc: isGala
+        ? 'Unleashes a tightly focused Nexian arcane wave from a stolen Scrolls-School folio.'
+        : 'Detonates a pyrite-sealed black-powder charge tuned to disrupt enemy footing.',
     };
   }
 
-  if (region.includes('osirion') || region.includes('sothis') || region.includes('wati') || title.includes('scarab') || titleAndRegion.includes('pillars of the sun')) {
+  if (
+    region.includes('osirion') ||
+    region.includes('sothis') ||
+    region.includes('wati') ||
+    title.includes('scarab') ||
+    title.includes('pharaoh') ||
+    titleAndRegion.includes('pillars of the sun')
+  ) {
+    const isTomb = region.includes('wati') || title.includes('tomb');
+    const isObservatory = title.includes('pharaoh') || title.includes('mirror') || region.includes('parched dunes');
+    const isPillars = titleAndRegion.includes('pillars');
     return {
-      mapHint: region.includes('wati') || title.includes('tomb')
+      mapHint: isTomb
         ? 'wati_tomb'
-        : titleAndRegion.includes('pillars')
-        ? 'mana_wastes_canyon'
+        : isPillars
+        ? 'pillars_sun'
+        : isObservatory
+        ? 'pharaoh_observatory'
         : 'sothis_spire',
-      ambientLight: 'dim',
+      ambientLight: isTomb ? 'dim' : 'bright',
       faction: 'Grand Archive',
       scoutName: 'Skeletal Tomb Sentinel',
       scoutTraits: ['Undead', 'Skeleton'],
@@ -350,11 +377,17 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
       casterName: 'Necropolis Cult Arcanist',
       casterTraits: ['Human', 'Humanoid'],
       casterWeapon: 'Sun-Staff Bolt',
-      bossName: 'Resonant Tomb Lord',
-      bossTraits: ['Undead', 'Mummy'],
-      bossWeapon: 'Gilded Star-Khopesh',
-      bossSpecialName: 'Harmonic Sandstorm Wave',
-      bossSpecialDesc: 'Unleashes a roaring golden harmonic pulse that batters and shakes nearby foes.',
+      bossName: isPillars
+        ? 'Chief Harmonic Architect'
+        : isObservatory
+        ? 'Split-Astrolabe Cabal Architect'
+        : 'Resonant Tomb Lord',
+      bossTraits: isPillars || isObservatory ? ['Human', 'Humanoid'] : ['Undead', 'Mummy'],
+      bossWeapon: isPillars || isObservatory ? 'First Age Harmonic Tuning Staff' : 'Gilded Star-Khopesh',
+      bossSpecialName: isPillars ? 'Solar Prism Harmonic Cascade' : 'Harmonic Sandstorm Wave',
+      bossSpecialDesc: isPillars
+        ? 'Focuses the sun-peak monoliths into a blazing Starstone acoustic beam across the obsidian dais.'
+        : 'Unleashes a roaring golden harmonic pulse that batters and shakes nearby foes.',
     };
   }
 
@@ -387,29 +420,75 @@ function selectChapterTheme(chapter: CampaignChapterSlot): ChapterTheme {
 
   if (region.includes('diobel') || region.includes('otari') || region.includes('aroden') || region.includes('escadar') || region.includes('inner sea')) {
     const isReef = title.includes('reef') || region.includes('otari');
+    const isBeacon = titleAndRegion.includes('aroden') || title.includes('beacon');
+    const isEscadar = region.includes('escadar') || title.includes('escadar');
     return {
-      mapHint: titleAndRegion.includes('aroden') || title.includes('beacon')
-        ? 'aroden_beacon'
-        : region.includes('escadar') || isReef
-        ? 'escadar_fortress'
+      mapHint: isBeacon
+        ? 'aroden_vault'
+        : isEscadar
+        ? 'escadar_semaphore'
+        : isReef
+        ? 'otari_reef'
         : 'diobel_cove',
+      skirmishMapHint: isEscadar
+        ? 'escadar_fortress'
+        : isBeacon
+        ? 'aroden_beacon'
+        : isReef
+        ? 'fogfen_marsh'
+        : 'diobel_docks',
+      climaxMapHint: !isEscadar && !isBeacon && !isReef ? 'salvage_brig_deck' : undefined,
       ambientLight: 'dim',
       faction: 'Horizon Hunters',
-      scoutName: 'Sea Devil Raider',
-      scoutTraits: ['Humanoid', 'Aquatic'],
-      scoutWeapon: 'Barbed Trident',
-      bruiserName: isReef ? 'Brine Reef Predator' : 'Aspis Dock Bruiser',
-      bruiserTraits: isReef ? ['Beast', 'Aquatic'] : ['Human', 'Humanoid'],
-      bruiserWeapon: isReef ? 'Venomous Fangs & Reef Claws' : 'Boarding Cutlass',
+      scoutName: isEscadar ? 'Consortium Harbor Infiltrator' : 'Sea Devil Raider',
+      scoutTraits: isEscadar ? ['Human', 'Humanoid'] : ['Humanoid', 'Aquatic'],
+      scoutWeapon: isEscadar ? 'Twin Kukri' : 'Barbed Trident',
+      bruiserName: isReef
+        ? 'Brine Reef Predator'
+        : isBeacon
+        ? 'Sunken Coral Clockwork Guardian'
+        : 'Aspis Dock Bruiser',
+      bruiserTraits: isReef
+        ? ['Beast', 'Aquatic']
+        : isBeacon
+        ? ['Construct', 'Clockwork']
+        : ['Human', 'Humanoid'],
+      bruiserWeapon: isReef
+        ? 'Venomous Fangs & Reef Claws'
+        : isBeacon
+        ? 'Resonance Trident-Halberd'
+        : 'Boarding Cutlass',
       casterName: 'Consortium Tide Arcanist',
       casterTraits: ['Human', 'Humanoid'],
       casterWeapon: 'Brine Bolt',
-      bossName: isReef ? 'Alpha Brine Reef Predator' : 'Aspis Salvage Captain',
-      bossTraits: isReef ? ['Beast', 'Aquatic'] : ['Human', 'Humanoid'],
-      bossWeapon: isReef ? 'Crushing Salt-Drake Jaws' : 'Masterwork Boarding Saber',
-      bossSpecialName: isReef ? 'Tidal Brine Spray' : 'Tuning-Prism Shockwave',
+      bossName: isReef
+        ? 'Alpha Brine Reef Predator'
+        : isBeacon
+        ? 'Sunken Coral Clockwork Sovereign'
+        : isEscadar
+        ? 'Escadar Double-Agent Signal Commander'
+        : 'Aspis Salvage Captain',
+      bossTraits: isReef
+        ? ['Beast', 'Aquatic']
+        : isBeacon
+        ? ['Construct', 'Clockwork']
+        : ['Human', 'Humanoid'],
+      bossWeapon: isReef
+        ? 'Crushing Salt-Drake Jaws'
+        : isBeacon
+        ? 'Azlanti Resonance Trident-Halberd'
+        : isEscadar
+        ? 'Masterwork Naval Rapier'
+        : 'Masterwork Boarding Saber',
+      bossSpecialName: isReef
+        ? 'Tidal Brine Spray'
+        : isEscadar
+        ? 'Heliograph Harmonic Flare'
+        : 'Tuning-Prism Shockwave',
       bossSpecialDesc: isReef
         ? 'Unleashes a pressurized jet of scalding salt spray across the tide-locked cavern.'
+        : isEscadar
+        ? 'Redirects the semaphore tower’s Starstone relay mirrors in a blinding harmonic pulse.'
         : 'Strikes a salvaged Azlanti tuning prism to unleash a concussive acoustic wave.',
     };
   }
@@ -617,6 +696,12 @@ export function buildRoadmapSessionModule(
   const dc = levelDc(lvl);
   const theme = selectChapterTheme(chapter);
   const mapUrl = resolveBattlemapAsset(theme.mapHint, num) ?? resolveBattlemapAsset('puddles_transfer');
+  const skirmishMapUrl = theme.skirmishMapHint
+    ? resolveBattlemapAsset(theme.skirmishMapHint, num) ?? mapUrl
+    : mapUrl;
+  const climaxMapUrl = theme.climaxMapHint
+    ? resolveBattlemapAsset(theme.climaxMapHint, num) ?? mapUrl
+    : mapUrl;
   const nextChapter = findRoadmapChapterByNumber(campaign, num + 1);
   const recentChronicle = campaign.completedSessions[campaign.completedSessions.length - 1];
   const continuitySummary = recentChronicle
@@ -810,7 +895,7 @@ export function buildRoadmapSessionModule(
         gridWidth: 24,
         gridHeight: 30,
         ambientLight: theme.ambientLight,
-        backgroundMapUrl: mapUrl,
+        backgroundMapUrl: skirmishMapUrl,
         terrainTiles: buildFlipMatTerrain(num),
         pcSpawns: [
           { x: 9, y: 24 },
@@ -958,7 +1043,7 @@ export function buildRoadmapSessionModule(
         gridWidth: 24,
         gridHeight: 30,
         ambientLight: theme.ambientLight,
-        backgroundMapUrl: mapUrl,
+        backgroundMapUrl: climaxMapUrl,
         terrainTiles: buildFlipMatTerrain(num + 2),
         pcSpawns: [
           { x: 9, y: 24 },
