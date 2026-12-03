@@ -10,6 +10,7 @@ const weapon={id:'knife',name:'Knife',group:'knife',attackBonus:10,damageDice:1,
 const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:6,actionsRemaining:3,currentHp:40,maxHp:40,tempHp:0,conditions:[],weapons:[weapon],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false} as unknown as Combatant;
 const target={...hero,id:'target',side:'enemy' as const,x:1},ally1={...hero,id:'ally1',x:1,y:1},ally2={...hero,id:'ally2',side:'ally' as const,x:2};
 const tiles=new Map<string,GridTile>();
+const skipCode=(r:ReturnType<typeof shadowStrikeRider>)=>'code' in r?r.code:undefined;
 let cases=0,active=0,inactive=0;
 for(const record of catalog.records){
  const feat={id:record.id,name:record.name,level:1,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:record.publication.title} as ImportedFeat;
@@ -34,16 +35,16 @@ for(const record of catalog.records){
    const scope={ownerId:owner.id,targetId:target.id,acquisition:{ownerId:owner.id,sourceId:record.id,instanceId:feat.id,active:true},
     baseIncludesRiders:false,critical,options,activeOptions,facts,selectors:['strike-damage',...(unarmed?['unarmed-damage']:[])],base:{type:w.damageType,dieSize:'d'+w.damageDie}};
    const shadow=shadowStrikeRider(record,index,catalog.revision,scope);
-   const shadowRiders=shadow.status==='candidate'?[shadow.rider]:[];
+   const shadowRiders=shadow.status==='candidate'&&'rider' in shadow?[shadow.rider]:[];
    const canonical=(r:any)=>({source:r.source.id,count:r.count,sides:r.sides,type:r.type,category:r.category,criticalOnly:r.criticalOnly});
    assert.deepEqual(shadowRiders.map(canonical),native.riders.map(canonical),JSON.stringify({record:record.name,level,sneakAttackDice,rank,critical,offGuard,weaponTraits,damageType,withAllies,devised,shadow}));
    // Exercise the existing native settlement, not a duplicated damage engine.
    assert.deepEqual(settleStrikeDamageRiders(shadowRiders as any,critical,s=>Math.min(s,4)),settleStrikeDamageRiders(native.riders,critical,s=>Math.min(s,4)));
    cases++;if(shadowRiders.length)active++;else inactive++;
    if(cases===1){
-     assert.equal(shadowStrikeRider(record,index,catalog.revision,{...scope,baseIncludesRiders:true}).code,'unverified-scope');
-     assert.equal(shadowStrikeRider(record,index,catalog.revision,{...scope,acquisition:{...scope.acquisition,ownerId:'other'}}).code,'unverified-scope');
-     assert.equal(shadowStrikeRider(record,index,'a'.repeat(40),scope).code,'unreviewed-source');
+     assert.equal(skipCode(shadowStrikeRider(record,index,catalog.revision,{...scope,baseIncludesRiders:true})),'unverified-scope');
+     assert.equal(skipCode(shadowStrikeRider(record,index,catalog.revision,{...scope,acquisition:{...scope.acquisition,ownerId:'other'}})),'unverified-scope');
+     assert.equal(skipCode(shadowStrikeRider(record,index,'a'.repeat(40),scope)),'unreviewed-source');
    }
  }
 }
