@@ -36,3 +36,32 @@ test('different source instances resolve distinct facts rather than sharing item
  factsFor:id=>new Map([['@item.level',id==='a'?2:5]])});
  assert.equal(r.values.get('test'),11);
 });
+
+test('typed boolean overrides are reversible and never coerced to integers',()=>{
+ const p='system.attributes.hp.negativeHealing';
+ const b=new Map([[p,{slot:'healing',kind:'boolean',phases:['applyAEs'],modes:['override']}]]);
+ const r={key:'ActiveEffectLike',path:p,mode:'override',value:true};
+ const c={...compileDerived(r,b),id:'healing'};
+ const ctx={phase:'applyAEs',factsFor:()=>new Map(),matches:()=>true};
+ const base=new Map([['healing',false]]);
+ assert.equal(resolveDerived(base,[c],ctx).values.get('healing'),true);
+ assert.equal(resolveDerived(base,[],ctx).values.get('healing'),false);
+ assert.equal(compileDerived({...r,value:1},b).status,'unsupported');
+ assert.equal(compileDerived({...r,mode:'add'},b).status,'unsupported');
+ assert.throws(()=>resolveDerived(new Map([['healing',0]]),[c],ctx),/Slot type/);
+});
+test('rank changes convert Foundry 0–4 to native 0/2/4/6/8 exactly once',()=>{
+ const p='system.skills.nature.rank';
+ const b=new Map([[p,{slot:'nature',kind:'rank',phases:['applyAEs'],modes:['upgrade','downgrade','override','add']}]]);
+ const r={key:'ActiveEffectLike',path:p,mode:'upgrade',value:3};
+ const c={...compileDerived(r,b),id:'rank'};
+ const ctx={phase:'applyAEs',factsFor:()=>new Map(),matches:()=>true};
+ const base=new Map([['nature',2]]);
+ assert.equal(resolveDerived(base,[c],ctx).values.get('nature'),6);
+ assert.equal(resolveDerived(new Map([['nature',8]]),[c],ctx).values.get('nature'),8);
+ assert.equal(compileDerived({...r,value:6},b).status,'unsupported');
+ assert.equal(compileDerived({...r,mode:'add'},b).status,'unsupported');
+ const dynamic={...compileDerived({...r,value:'@item.rank'},b),id:'d'};
+ assert.throws(()=>resolveDerived(base,[dynamic],{...ctx,factsFor:()=>new Map([['@item.rank',5]])}),/Invalid Foundry rank/);
+ assert.throws(()=>resolveDerived(base,[c,{...c,id:'i',kind:'integer'}],ctx),/Conflicting slot kinds/);
+});
