@@ -79,3 +79,24 @@ A push-only GitHub Actions workflow is restricted to this exact branch and exper
 - Compare numeric predicates against upstream multi-valued option semantics and native context completeness, not simple scalar comparisons.
 - Review source-specific owner lifecycle and existing approved bindings before expanding them. Preserve existing audited gameplay, no automatic bonus progression, no runtime changes during this experiment.
 - Only pursue direct extraction of upstream code if it demonstrates a meaningful incremental advantage over the existing native implementation.
+
+### Verified full-archive results (batch 2)
+
+Evidence: [GitHub Actions run 47097388278](https://github.com/drag0nblad3/pf2edm/actions/runs/47097388278), code commit 41d65c7c96e1aab79b660796dcedf489dfd2de4a. All 15 regression tests passed; archive hash/count verification and profiling succeeded. 12,835 roots meet the profiler's low-level type-specific cutoffs.
+
+| FlatModifier classification | Occurrences |
+| --- | ---: |
+| Mapping review (existing standalone passive source gate) | 372 |
+| Lifecycle and mapping review | 5,808 |
+| Shape blocked | 1,866 |
+| Total | 8,046 |
+
+6,180 (76.8%) pass the current translator's shape checks under hypothetical mappings and, where necessary, hypothetical passive-feat lifecycle. Do not treat the latter substitution as authorization or an actual implementation.
+
+First reported shape blockers: extra/unhandled fields 1,219; dynamic values 373; unsupported numeric comparison 162; invalid/unsupported selectors 79; dynamic options 33. These are first-failure categories, not mutually independent requirements.
+
+Most common candidate selector occurrences: saving-throw 1,778; AC 722; perception 458; land-speed 246; athletics 235; skill-check 233; attack 214. Most frequent candidate option: item:magical 573. Counts include embedded copies and multi-selector occurrences.
+
+Low-level roots with only one *observed* gap (including embedded elements): ActiveEffectLike 321, GrantItem 240, ItemAlteration 147, FlatModifier unhandled field 132, authoritative mappings 110, Aura 93, TempHP 93, DamageDice 77, Resistance 77. These are opportunities, not estimates of newly automated content; existing partial native implementations are deliberately not credited, and external references/prose/edition identity can introduce more gaps.
+
+Decision: do not replace the native engine. Test narrow typed lifecycle/context adapters and audit extra FlatModifier fields before general numeric predicates or direct upstream code extraction. The low-level gap counts also favor typed ActiveEffectLike and GrantItem adapters; coordinate with other agents rather than duplicate those subsystems.
