@@ -34,3 +34,8 @@ Expiration or explicit authorized removal cleans up exact members of the group; 
 Full archive tests and production runtime tests validate every complete draft, apply/remove it, and exercise source isolation, competing modifiers, known/unknown predicates, exact origin-start and elapsed expiry, ownership, and early member removal. CI publishes the review artifact alongside the spell report.
 
 Next: effect activation binding from reviewed spell outcomes, typed live check projections and persistent checkpoint state, then bounded aura membership/counters, richer predicate contexts, sustained durations and damage defenses.
+
+
+## Rank-dependent values
+
+The bounded parser accepts only nonzero bounded integers or a nested ternary over gte/gt/lte/lt comparisons of the effect's @item.level to an integer rank threshold. It enumerates ranks 1–10 into literal complete effect definitions; no upstream expression is executed or shipped to gameplay. Unsupported arithmetic, actor data, arbitrary identifiers, zero-valued branches, malformed syntax, or deeper expressions remain blocked. Heroism's exact pinned rule compiles into +1 at effect ranks 1–5, +2 at 6–8, and +3 at 9–10. Its linked spell begins at rank 3; the effect rows below 3 do not authorize casts. The approval must explicitly name rankBinding: "effect-item-level". A separate reviewed spell binding must determine whether the item's level corresponds to cast rank, source fixed level, or some other context. Every complete generated rank definition is validated and materialized by the runtime tests. No published content or automatic activation.
