@@ -9,6 +9,11 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
 import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant} from '../src/types/pf2e';
+import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
+import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
+import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
+import {inheritedEffectSaveDegree,inheritedActionCheckDegree} from '../src/lib/rules/imports/inheritedCheckEffects';
+import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
 import monsterSaves from '../src/data/compendium/runtime-monster-save-rules.json';
@@ -19,6 +24,7 @@ const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.me
 assert.equal(catalog.revision,archive.manifest.revision);
 assert.equal(spells.revision,archive.manifest.revision);
 assert.equal(monsterSaves.revision,archive.manifest.revision);
+for(const c of [wornSaves,checkFeats,contextualFeats])assert.equal(c.revision,archive.manifest.revision);
 const sources=new Map(archive.rules.map(({record})=>[record.id,record]));
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Agent D source evidence'});
 const encounter={id:'source-evidence',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
@@ -169,6 +175,169 @@ assert.ok(monsterIds.size>0);
 console.log('Native monster save evidence: '+monsterIds.size+' exact embedded rules, '+savesTested+' rolled save contexts.');
 console.log('Cross-parent copied source ID diagnostic: '+ownershipGaps.length+' affected rules (not full source ownership verification).');
 
+// Exhaustive truth tables over each reviewed rule's small positive predicate domain.
+// The oracle is independent of the native predicate translator.
+type Positive=string|{or:Positive[]}|{and:Positive[]};
+const tokensOf=(p:Positive):string[]=>typeof p==='string'?[tag(p)]:('or' in p?p.or:p.and).flatMap(tokensOf);
+const predicateMatches=(p:Positive,options:readonly string[]):boolean=>typeof p==='string'?options.includes(tag(p)):'or' in p?p.or.some(x=>predicateMatches(x,options)):p.and.every(x=>predicateMatches(x,options));
+const matchesAll=(p:Positive[],options:readonly string[])=>p.every(x=>predicateMatches(x,options));
+function truthTable(predicates:Positive[][]){
+ const options=[...new Set(predicates.flatMap(p=>p.flatMap(tokensOf)))].sort();
+ assert.ok(options.length<=10,'Fixture domain too large');
+ return [...Array.from({length:2**options.length},(_,i)=>options.filter((_,j)=>i&(1<<j))),['fixture-unrelated']];
+}
+const saveKeys=['fortitude','reflex','will'] as const;
+const addEvidence=(id:string,compiled:string,bound:string,executed:string)=>{
+ const e=evidence.get(id)??{id,compiled:[],runtimeBound:[],executable:[]};
+ for(const [list,value] of [[e.compiled,compiled],[e.runtimeBound,bound],[e.executable,executed]] as const)if(!list.includes(value))list.push(value);
+ evidence.set(id,e);
+};
+const selectedFor=(rule:{selector?:unknown},save:string)=>[rule.selector].flat().some(s=>s==='saving-throw'||s===save);
+const typedSubtotal=(mods:readonly {type:string;value:number}[])=>[...new Set(mods.map(m=>m.type))].reduce((total,type)=>{
+ const values=mods.filter(m=>m.type===type).map(m=>m.value);
+ return total+Math.max(0,...values)+Math.min(0,...values);
+},0);
+let wornSaveContexts=0;
+const wornSaveOwnershipGaps=new Set<string>();
+for(const item of wornSaves.records){
+ const raw=sources.get(item.id);
+ assert.ok(raw,item.id);
+ assert.equal(raw.file,item.file);assert.equal(raw.name,item.name);assert.equal(raw.publication.title,item.publication);
+ assert.equal(raw.system.usage.value,item.usage);assert.equal(raw.system.traits.value.includes('invested'),item.invested);
+ const ids=new Set<string>();
+ for(const m of item.saveModifiers){
+  const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
+  assert.equal(rule.key,'FlatModifier',id);assert.equal(rule.type,m.type,id);assert.notEqual(rule.ignored,true,id);
+  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys].includes(s)),id);
+  if('variant' in m&&m.variant){
+   assert.equal(item.id,'equipment:P9v4lpVpLlL7AGnw');
+   assert.equal(m.variant,'fear');assert.equal(m.value,3);assert.deepEqual(m.predicate,['item:trait:fear']);
+   assert.match(raw.system.description.value,/bonus increases to \+3 if the effect has the fear trait/i);
+  }else{assert.equal(rule.value,m.value,id);assert.deepEqual(rule.predicate??[],m.predicate,id);}
+  ids.add(id);
+ }
+ const traitSets=truthTable(item.saveModifiers.map(m=>m.predicate as Positive[]));
+ for(const tier of [0,1,2,3] as const){
+  const sheet={...base,equipment:[item.name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:tier,saves:Object.fromEntries(saveKeys.map(k=>[k,base.saves[k]+tier])),wornItemRules:[]} as CharacterSheet;
+  const equipped=setWornItemRule(sheet,item.id,true),actor=spawn(equipped);
+  assert.deepEqual(actor.wornSaveState?.sourceIds,[item.id],item.id);
+  const rejected=[spawn({...equipped,equipment:[]}),spawn(setWornItemRule(equipped,item.id,false)),spawn({...equipped,passiveSaveBase:undefined}),spawn({...equipped,armorResilient:undefined}),spawn({...equipped,passiveItemBase:undefined}),...(item.invested?[spawn({...equipped,wornItemRules:[{sourceId:item.id,invested:false}]})]:[])];
+  for(const save of saveKeys){
+   const baseStat=base.saves[save],rune={type:'item',value:tier};
+   const staticMods=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw'))&&!m.predicate.length);
+   assert.equal(getEffectiveSave(actor,save),baseStat+typedSubtotal([rune,...staticMods]),item.id+' static save');
+   for(const traits of traitSets){
+    wornSaveContexts++;
+    const expected=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw'))&&matchesAll(m.predicate as Positive[],traits));
+    const roll=resolveRolledEffectSave(actor,save,10,baseStat+10,traits);
+    assert.equal(roll.total,baseStat+typedSubtotal([rune,...expected]),item.id+' '+save+' '+tier+' '+traits);
+    for(const m of item.saveModifiers){
+     const id=item.id+'/rule:'+m.index+('variant' in m&&m.variant?'/'+m.variant:'');
+     const found=roll.trace.filter(t=>t.modifier.source===id);
+     assert.equal(found.length,expected.includes(m)?1:0,id);
+     if(found.length)assert.equal(found[0].modifier.value,m.value,id);
+    }
+    const extra={source:'fixture:competitor',type:'item' as const,value:4};
+    assert.equal(resolveRolledEffectSave(actor,save,10,baseStat+10,traits,[extra]).total,baseStat+typedSubtotal([rune,...expected,extra]),item.id+' stacking');
+    for(const bad of rejected){
+     const result=resolveRolledEffectSave(bad,save,10,baseStat+10,traits);
+     assert.equal(result.total,sheet.saves[save],item.id+' invalid ownership/provenance');
+     assert.ok(!result.trace.some(t=>t.modifier.source.startsWith(item.id+'/rule:')));
+    }
+    const duplicate={...actor,wornSaveState:{resilient:tier,sourceIds:[item.id,item.id]}};
+    assert.equal(resolveRolledEffectSave(duplicate,save,10,baseStat+10,traits).total,roll.total,item.id+' duplicate source');
+    // An unowned source inserted into the persisted combat projection must not
+    // be mistaken for an acquired item. Record current adapter boundary.
+    const forged={...rejected[0],wornSaveState:{resilient:tier,sourceIds:[item.id]}};
+    for(const t of resolveRolledEffectSave(forged,save,10,baseStat+10,traits).trace){
+     if(t.modifier.source.startsWith(item.id+'/rule:'))wornSaveOwnershipGaps.add(item.id+'/rule:'+item.saveModifiers.find(m=>t.modifier.source.startsWith(item.id+'/rule:'+m.index))!.index);
+    }
+   }
+  }
+ }
+ for(const id of ids)addEvidence(id,'src/data/compendium/runtime-worn-save-rules.json#'+id,'native worn save state / resilient baseline projection','native rolled saves: selector, trait truth table, rune tiers, stack, source rejection');
+ scopedChecks.push({id:item.id,scope:'worn-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:item.file,ruleIds:[...ids].sort()});
+}
+console.log('Native worn save evidence: '+wornSaves.records.length+' sources, '+wornSaveContexts+' trait/save/rune contexts; copied state ownership gaps: '+wornSaveOwnershipGaps.size);
+const degreeOrder=['criticalFailure','failure','success','criticalSuccess'] as const;
+const featIdentityGaps=new Set<string>();
+let featSaveContexts=0,actionContexts=0;
+for(const record of [...checkFeats.records,...contextualFeats.records]){
+ const raw=sources.get(record.id);
+ assert.ok(raw,record.id);
+ assert.equal(raw.name,record.name);assert.equal(raw.file,record.file);assert.deepEqual(raw.publication,record.publication);
+ assert.deepEqual(raw.system.rules,record.system.rules);
+ const feat={id:'fixture:'+record.id,name:record.name,sourceBook:record.publication.title,actions:'passive' as const,level:1,category:'Ancestry' as const,summary:''};
+ // This tests acquisition projection with explicitly supplied imported feat
+ // metadata, not legal character-builder ancestry/class prerequisites.
+ const actor=spawn({...base,feats:[feat],hasBravery:false}),without=spawn({...base,feats:[],hasBravery:false}),wrongBook=spawn({...base,feats:[{...feat,sourceBook:'fixture homebrew'}],hasBravery:false}),active=spawn({...base,feats:[{...feat,actions:2}],hasBravery:false}),noBook=spawn({...base,feats:[{...feat,sourceBook:undefined}],hasBravery:false});
+ const rows=record.system.rules.map((rule,index)=>({rule:rule as {key:string;selector?:string|string[];predicate?:Positive[];type?:string;value?:number;adjustment?:Record<string,string>},index}));
+ const saves=rows.filter(({rule})=>['FlatModifier','AdjustDegreeOfSuccess'].includes(rule.key)&&[rule.selector].flat().some(s=>['saving-throw',...saveKeys].includes(s as string)));
+ if(saves.length){
+  const ids=saves.map(({index})=>record.id+'/rule:'+index);
+  for(const save of saveKeys){
+   assert.equal(getEffectiveSave(actor,save),getEffectiveSave(without,save),record.id+' static');
+   for(const traits of truthTable(saves.map(({rule})=>rule.predicate??[]))){
+    const matching=saves.filter(({rule})=>selectedFor(rule,save)&&matchesAll(rule.predicate??[],traits));
+    const modifiers=matching.filter(({rule})=>rule.key==='FlatModifier');
+    const bonus=typedSubtotal(modifiers.map(({rule})=>({type:rule.type!,value:rule.value!})));
+    for(const [i,degree] of degreeOrder.entries()){
+     featSaveContexts++;
+     const baseSave=without.saves[save],natural=10,offset=[-10,-1,0,10][i];
+     const dc=natural+baseSave+bonus-offset;
+     const result=resolveRolledEffectSave(actor,save,natural,dc,traits);
+     assert.equal(result.total,baseSave+bonus,record.id+' '+save+' '+traits);
+     assert.equal(result.rawDegree,degree,record.id);
+     const upgrades=matching.filter(({rule})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better');
+     const expected=degreeOrder[Math.min(3,i+(upgrades.length?1:0))];
+     assert.equal(result.degree,expected,record.id+' '+degree);
+     const adjustment=inheritedEffectSaveDegree(actor,save,degree,traits);
+     assert.deepEqual(adjustment.matchingSources.sort(),upgrades.map(({index})=>JSON.stringify([actor.id,record.id+'/rule:'+index])).sort(),record.id);
+     for(const {index} of modifiers)assert.equal(result.trace.filter(t=>t.modifier.source===JSON.stringify([actor.id,record.id,index])&&t.applied).length,1,record.id);
+     for(const bad of [without,wrongBook,active]){
+      assert.equal(resolveRolledEffectSave(bad,save,natural,dc,traits).total,baseSave,record.id+' missing or incompatible acquisition');
+      assert.equal(inheritedEffectSaveDegree(bad,save,degree,traits).matchingSources.length,0,record.id);
+     }
+     const ambiguous=resolveRolledEffectSave(noBook,save,natural,dc,traits);
+     if(ambiguous.total!==baseSave)for(const {index} of modifiers)featIdentityGaps.add(record.id+'/rule:'+index);
+     if(inheritedEffectSaveDegree(noBook,save,degree,traits).matchingSources.length)for(const {index} of upgrades)featIdentityGaps.add(record.id+'/rule:'+index);
+    }
+   }
+  }
+  for(const id of ids)addEvidence(id,'src/data/compendium/runtime-check-feat-rules.json#'+id,'imported feat projection / inherited effect saves','native rolled save modifiers and exact degree trace, trait truth tables and four degrees');
+  scopedChecks.push({id:record.id,scope:'inherited-feat-effect-save',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,ruleIds:ids});
+ }
+ // Only the exact reviewed Aid/Escape/climb/Tumble Through subset. Exclude
+ // unsupported unarmed Escape or Squeeze and other sibling mechanics.
+ const actions=['aid','escape','climb','tumble-through'] as const;
+ const reviewed=rows.filter(({rule})=>['FlatModifier','AdjustDegreeOfSuccess'].includes(rule.key)&&rule.predicate?.length===1&&typeof rule.predicate[0]==='string'&&actions.some(a=>rule.predicate![0]==='action:'+a));
+ if(!reviewed.length)continue;
+ const ids=reviewed.map(({index})=>record.id+'/rule:'+index);
+ for(const action of actions)for(const selector of ['attack','athletics','acrobatics','medicine'] as const){
+  const aliases=selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector];
+  const relevant=reviewed.filter(({rule})=>[rule.selector].flat().some(s=>aliases.includes(s!))&&matchesAll(rule.predicate??[],['action:'+action]));
+  const mods=relevant.filter(({rule})=>rule.key==='FlatModifier');
+  const expected=typedSubtotal(mods.map(({rule})=>({type:rule.type!,value:rule.value!})));
+  const result=resolveContextualFeatCheck(actor,action,selector,7);
+  assert.equal(result.total,7+expected,record.id+' '+action+' '+selector);
+  for(const {index} of mods)assert.equal(result.trace.filter(t=>t.modifier.source===JSON.stringify([actor.id,record.id,index])&&t.applied).length,1,record.id);
+  for(const bad of [without,wrongBook,active])assert.equal(resolveContextualFeatCheck(bad,action,selector,7).total,7,record.id);
+  if(resolveContextualFeatCheck(noBook,action,selector,7).total!==7)for(const {index} of mods)featIdentityGaps.add(record.id+'/rule:'+index);
+  if(action==='aid'||action==='escape')for(const [i,degree] of degreeOrder.entries()){
+   actionContexts++;
+   const upgrades=relevant.filter(({rule})=>rule.key==='AdjustDegreeOfSuccess'&&rule.adjustment?.[degree]==='one-degree-better');
+   const adjustment=inheritedActionCheckDegree(actor,action,selector,degree);
+   assert.equal(adjustment.degree,degreeOrder[Math.min(3,i+(upgrades.length?1:0))],record.id+' '+action+' '+selector+' '+degree);
+   assert.deepEqual(adjustment.matchingSources.sort(),upgrades.map(({index})=>JSON.stringify([actor.id,record.id+'/rule:'+index])).sort());
+   for(const bad of [without,wrongBook,active])assert.equal(inheritedActionCheckDegree(bad,action,selector,degree).matchingSources.length,0);
+   if(inheritedActionCheckDegree(noBook,action,selector,degree).matchingSources.length)for(const {index} of upgrades)featIdentityGaps.add(record.id+'/rule:'+index);
+  }
+ }
+ for(const id of ids)addEvidence(id,'reviewed contextual/check feat catalog#'+id,'native contextual check/degree provider','native action selector, predicate and degree fixture');
+ scopedChecks.push({id:record.id,scope:'inherited-feat-action-check',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,ruleIds:ids});
+}
+console.log('Native inherited feat evidence: '+featSaveContexts+' rolled-save contexts, '+actionContexts+' action-degree contexts; name-only fallback observations: '+featIdentityGaps.size);
+
 // Reuse the existing independently maintained spell outcome regression.
 // It tests the published catalog and real outcome resolution, not full casts.
 await import('./rules-published-spell-outcomes.test');
@@ -181,7 +350,7 @@ for(const s of spells.records){
 }
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
-const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],observations:ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
+const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
 const out=process.argv[2];
 if(out)writeFileSync(out,JSON.stringify(artifact,null,2)+'\n',{flag:'wx'});
 console.log('Source evidence emitted only after all scoped native assertions passed; no whole-entry or RAW certification.');
