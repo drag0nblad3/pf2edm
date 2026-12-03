@@ -21,6 +21,7 @@ import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -908,11 +909,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     seen.add(key);
     feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
   };
+  const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
   for (const name of cls.autoFeats) {
+    if (name === 'Shield Block' && cls.name !== 'Cleric') continue;
     if (cls.name === 'Cleric' && name === 'Shield Block' && !draft.subclassName.toLowerCase().includes('warpriest')) continue;
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if (directShieldGrant) addFeat('Shield Block','Feature',1);
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
@@ -1211,7 +1215,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     consumables,
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
-    hasShieldBlock: Boolean(shield) && (cls.name === 'Fighter' || cls.name === 'Champion' || featLower.has('shield block')),
+    hasShieldBlock: directShieldGrant || featLower.has('shield block'),
     hasNimbleDodge: featLower.has('nimble dodge'),
     hasChampionsReaction: cls.name === 'Champion',
     hasBattleMedicine: featLower.has('battle medicine'),
