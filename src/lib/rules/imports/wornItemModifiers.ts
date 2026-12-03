@@ -1,9 +1,10 @@
-import type { CharacterSheet,SkillKey,WornSaveState } from '../../../types/pf2e';
+import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
 import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
 import { explicitRuneTier } from './equipmentProvenance';
-type Selector=SkillKey|'perception';
+export type WornSkillSelector=SkillKey|'perception';
+type Selector=WornSkillSelector;
 type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'>;
 export interface WornSaveModifier {index:number;variant?:string;selectors:string[];type:'item'|'status'|'circumstance';value:number;predicate:unknown[]}
 interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:{index:number;selector:string;value:number}[];saveModifiers?:WornSaveModifier[];unhandled:number}
@@ -40,10 +41,13 @@ export function activeWornItems(pc:WornOwner){
  }
  return {active,issues};
 }
+function wornCandidates(items:readonly WornCatalogItem[],selector:Selector):NumericModifier[]{
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
+}
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[]){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
  const {active,issues}=activeWornItems(pc);
- const candidates:NumericModifier[]=active.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
+ const candidates=wornCandidates(active,selector);
  const stacked=stackModifiers([...existing,...candidates]);
  return {total:base+stacked.total,trace:stacked.trace,issues};
 }
@@ -71,4 +75,45 @@ export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
  const resilient=explicitRuneTier(pc.armorResilient);
  if(pc.passiveSaveBase!=='pathbuilder-resilient-v1'||resilient===undefined||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return;
  return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers?.length).map(i=>i.id)};
+}
+
+
+/** Record the exact item subtotal included in the projected encounter stats.
+ * Old or unknown imported bases must not declare this provenance. */
+export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefined{
+ if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return;
+ const active=activeWornItems(pc).active.filter(i=>i.modifiers.length);
+ const included:WornSkillState['included']={};
+ for(const selector of [...Object.keys(pc.skills),'perception'] as Selector[]){
+  included[selector]=stackModifiers(wornCandidates(active,selector)).total;
+ }
+ return {sourceIds:active.map(i=>i.id),included};
+}
+
+/** Rebuild the typed contributions only when the saved subtotal matches the
+ * verified catalog. A stale or malformed checkpoint keeps its baked total. */
+export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>,selector:Selector){
+ const state=actor.wornSkillState;
+ if(!state||!Array.isArray(state.sourceIds)||!state.included)return;
+ const included=state.included[selector];
+ if(!Number.isSafeInteger(included))return;
+ const items:WornCatalogItem[]=[];
+ for(const id of new Set(state.sourceIds)){
+  const item=catalogById.get(id);
+  if(!item?.modifiers.length)return;
+  items.push(item);
+ }
+ const candidates=wornCandidates(items,selector);
+ if(stackModifiers(candidates).total!==included)return;
+ return {included:included!,candidates};
+}
+
+/** Only exact, explicitly imported potency on a qualifying melee weapon.
+ * The caller owns weapon readiness and the chosen attack mode. */
+export function maneuverWeaponItemModifier(weapon:WeaponAttack|undefined,action:string):NumericModifier|undefined{
+ if(!weapon||weapon.isRanged||!['trip','shove','grapple','disarm'].includes(action)||
+   !weapon.traits.some(t=>t.trim().toLowerCase()===action))return;
+ const potency=explicitRuneTier(weapon.potency);
+ if(!potency)return;
+ return {source:'weapon:'+weapon.id+':potency',type:'item',value:potency};
 }
