@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
 import {buildDerivedHandoff,derivedSlotEntries} from '../scripts/foundry-derived-handoff.mjs';
-import {buildGrantHandoff,buildGrantReviewIndex} from '../scripts/foundry-grant-handoff.mjs';
+import {buildGrantHandoff,buildGrantReviewIndex,buildGrantClosureIndex} from '../scripts/foundry-grant-handoff.mjs';
 import {collectAdditionalSourceReferences} from '../scripts/foundry-source-relationships.mjs';
 import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-contextual-number.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
@@ -497,4 +497,34 @@ test('derived candidates reject invalid rank, wrong phase, unsupported paths, an
  assert.equal(r.summary.executable,0);
  const empty=compileArchive(fixture([flat]));
  assert.deepEqual(compilerDelta(r,empty).removedDerivedReview,['feats:owner']);
+});
+
+test('grant closure enumerates all possible target branches and fails closed for cycles and nested choices',()=>{
+ const fp='a'.repeat(64),rev='r';
+ const entry=(id,edges=[],choices=[],siblings=[])=>({id,revision:rev,fingerprint:fp,status:'grant-shape-review',edges,choices,siblingIds:siblings,otherDependencyIds:[]});
+ const target=id=>({documentId:id,fingerprint:fp,referenceId:'ref:'+id,identity:'exact-id'});
+ const a=entry('a',[{occurrenceId:'a/rule:1',target:{choiceOccurrenceId:'a/rule:0'}}],[{occurrenceId:'a/rule:0',alternatives:[{target:target('b')},{target:target('c')}]}]);
+ const b=entry('b',[{occurrenceId:'b/rule:0',target:target('d')}]);
+ const c=entry('c',[{occurrenceId:'c/rule:0',target:target('d')}]);
+ const d=entry('d',[],[],['d/rule:0']);
+ const p=buildGrantClosureIndex([a,b,c,d]).find(x=>x.id==='a');
+ assert.equal(p.status,'closed-grant-shape-review');
+ assert.deepEqual(p.documentIds,['a','b','c','d']);
+ assert.deepEqual(p.siblingIds,['d/rule:0']);
+ assert.equal(p.inventoryComplete,false);
+ assert.equal(p.levelPoliciesRequired,true);
+ assert.equal(p.choiceDecisionsRequired,true);
+ const nested=buildGrantClosureIndex([a,b,{...c,choices:[{occurrenceId:'c/rule:1',alternatives:[{value:1}]}]},d]).find(x=>x.id==='a');
+ assert.ok(nested.issues.some(i=>i.code==='nested-choice-unsupported'));
+ const cycle=buildGrantClosureIndex([a,b,c,{...d,edges:[{occurrenceId:'d/rule:1',target:target('a')}]}]).find(x=>x.id==='a');
+ assert.ok(cycle.issues.some(i=>i.code==='potential-grant-cycle'));
+ const stale=buildGrantClosureIndex([a,b,c,{...d,fingerprint:'b'.repeat(64)}]).find(x=>x.id==='a');
+ assert.ok(stale.issues.some(i=>i.code==='stale-or-missing-grant-target'));
+ const missing=buildGrantClosureIndex([a,b,c]).find(x=>x.id==='a');
+ assert.equal(missing.status,'blocked');
+ assert.ok(missing.issues.some(i=>i.code==='missing-grant-review-target'));
+});
+test('contextual reference lexical ambiguity is fail-closed',()=>{
+ assert.equal(parseContextualNumber('@actor.level-1').code,'ambiguous-reference-hyphen');
+ assert.deepEqual(bindContextualNumber('@actor.level - 1',new Map([['@actor.level','level']])).expression,{op:'subtract',args:[{fact:'level'},{constant:1}]});
 });
