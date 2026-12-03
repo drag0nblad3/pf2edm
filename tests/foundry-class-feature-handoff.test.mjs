@@ -8,6 +8,7 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
 import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape,classSuppressionReview} from '../scripts/foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from '../scripts/foundry-subclass-resource-review.mjs';
+import {buildClassGrantGraph,literalClassGrantShape} from '../scripts/foundry-class-grant-graph.mjs';
 import {buildClassFeatureHandoff} from '../scripts/foundry-class-feature-handoff.mjs';
 test('pinned class feature handoff on actual licensed archive',()=>{
  const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
@@ -51,6 +52,14 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.deepEqual([structured.suppression.summary.runtimeBound,structured.suppression.summary.executable,structured.suppression.summary.verified],[0,0,0]);
  const expectedSuppression=r.dependencies.filter(e=>e.kind==='suppressed-feature').map(e=>e.id).sort();
  assert.deepEqual(structured.suppression.records.flatMap(x=>x.relationships.map(y=>y.id)).sort(),expectedSuppression);
+ assert.ok(structured.grantGraph.summary.seeds>0);
+ assert.ok(structured.grantGraph.closures.every(c=>!c.inventoryComplete));
+ assert.ok(structured.grantGraph.seeds.every(s=>structured.grantGraph.closures.some(c=>c.rootId===s.targetId)));
+ assert.deepEqual([structured.grantGraph.summary.runtimeBound,structured.grantGraph.summary.executable,structured.grantGraph.summary.verified],[0,0,0]);
+ for(const n of structured.grantGraph.nodes)for(const e of n.edges){
+  const actual=r.dependencies.find(d=>d.id===e.id);
+  assert.equal(actual.kind,'grant');assert.equal(actual.sourceId,n.source.id);assert.equal(actual.targetId,e.target.id);
+ }
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
  const priorHash=structuredRow.rawFingerprint;
@@ -141,4 +150,22 @@ test('class suppression census retains malformed, unresolved and duplicate refer
  assert.deepEqual(review.records[0].issues.map(x=>x.code),['self-or-duplicate-class-suppression-target','unresolved-class-suppression-target','unmatched-class-suppression-edge']);
  assert.equal(review.records[1].issues[0].code,'malformed-suppression-inventory');
  assert.equal(review.inventoryComplete,false);
+});
+
+test('nested literal grant closure keeps alternatives separate and diagnoses cycles, shared children and external boundaries',()=>{
+ const a='class-features:a',b='class-features:b',c='class-features:c',d='class-features:d',x='feats:x';
+ const grant=id=>({key:'GrantItem',uuid:'Compendium.test.Item.'+id});
+ const records=[[a,[grant(b),grant(c)]],[b,[grant(d)]],[c,[grant(d)]],[d,[grant(a),grant(x),{...grant(b),predicate:['self:level:3']}]]].map(([id,rules])=>({id,system:{rules}}));
+ const stamp=id=>({id}),occurrence=(id,index)=>({id:id+'/rule:'+index,rawFingerprint:'fixture'});
+ const dependencies=records.flatMap(r=>r.system.rules.map((g,i)=>({id:occurrence(r.id,i).id+'/ref:'+JSON.stringify(['uuid']),sourceId:r.id,targetId:g.uuid.slice('Compendium.test.Item.'.length),kind:'grant'})));
+ const pinEdge=(id,source,target,path)=>({id,source:stamp(source),target:stamp(target),path});
+ const progression=[{id:'scheduled',source:stamp('classes:z'),target:stamp(a),minLevel:1}];
+ const choiceRoutes=[{shape:{status:'tag-grant-shape-review'},progression:progression[0],choice:{id:'choice'},candidates:[{target:stamp(b)},{target:stamp(c)}]}];
+ const graph=buildClassGrantGraph(records,{stamp,occurrence,pinEdge,dependencies,progression,choiceRoutes,flagRoutes:[]});
+ assert.equal(graph.summary.seeds,3);assert.equal(graph.summary.closures,3);
+ const root=graph.closures.find(r=>r.rootId===a);
+ assert.deepEqual(root.documentIds,[a,b,c,d]);assert.equal(root.edgeIds.length,5);
+ for(const code of ['potential-grant-cycle','potential-multiple-parent-grant','external-grant-boundary','conditional-dynamic-or-lifecycle-grant'])assert.ok(root.issues.some(i=>i.code===code));
+ assert.ok(!literalClassGrantShape({...grant(b),reevaluateOnUpdate:true}));
+ assert.equal(root.inventoryComplete,false);
 });
