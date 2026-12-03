@@ -1,0 +1,7 @@
+# Explicit spell casting variants
+
+A reviewed variable-action spell may define a complete castVariants table for its actual effective rank. Each variant specifies its action count, target geometry, range, and all applicable damage, healing, saving throw, and immunity data. A variant replaces the base spell's corresponding fields, rather than merging absent fields from another mode. Spell identity, source metadata and traits remain inherited. Tables with duplicate or unsupported action counts, stale ranks, unsupported fields, invalid formulas, or incomplete save outcomes are rejected. The resolver does not infer heightening or variant behavior from prose.
+
+The adapter accepts reviewed generic offensive saving throw modes with explicit outcomes, single-target attack modes, and simple healing modes. Legacy single-condition fields, summoning, lighting, and more complex mixed heal/damage modes are outside this contract. Materialization does not certify a spell as automated or clear manualOnly. A spell-specific heightening/source adapter must supply the correct rank's complete table before calling this resolver.
+
+No live caller or published spell is switched to this resolver in this branch. Next integrate it with the current cast resource plan, ensure preview and execution select the same rank and action cost, and verify all affected existing handlers. The legacy variable cost policy remains unchanged. No Counteract work is included.
