@@ -343,3 +343,10 @@ const combinedPackets=sneakDouble.snapshot.receipts[0].changes.find(c=>c.type===
 assert.ok(combinedPackets.reduce((n,p)=>n+(p.precision??0),0)<=12);
 assert.equal(sneakDouble.snapshot.receipts[0].changes.filter(c=>c.type==='strike.damage').length,1);
 console.log('Activity grants, held-weapon requirements, Haste and precision grouping verified.');
+
+const inheritedMonk={...monk,className:'Monk',feats:[]};
+const inheritedFlurry=dispatchCombatAction(initialCombatantSnapshot([inheritedMonk,armoredEnemy]),pairedActivityRequest('inherited-flurry','flurry-of-blows','hero','enemy',['fist','fist']),0,outcomeGeometry,new SeededRandom(42));
+assert.ok(inheritedFlurry.route.route==='resolver'&&inheritedFlurry.route.result.status==='completed',JSON.stringify(inheritedFlurry.route));
+assert.equal(inheritedFlurry.snapshot.state[0].actionsRemaining,2);
+assert.equal(inheritedFlurry.snapshot.state[0].attacksThisTurn,2);
+console.log('Class-granted Flurry executes without a duplicate imported feat.');
