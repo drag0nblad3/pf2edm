@@ -100,3 +100,36 @@ assert.equal(projectOwnedRollOptions(attack,[{...first,acquisition:{...first.acq
 assert.equal(projectOwnedRollOptions(attack,[first,first],['fixture:first'],[]).issues[0].code,'duplicate-option-source');
 assert.equal(projectOwnedRollOptions(attack,[first],[],[]).issues[0].code,'invalid-option-producer');
 console.log('Automatic context: native combat snapshots, reviewed acquisitions, class grants, worn state, conditional and toggled roll options passed.');
+
+import { wornSkillBaseline, wornSaveBaseline } from '../src/lib/rules/integration/nativeStatisticBaseline';
+import { reconcileOwnedStatistic } from '../src/lib/rules/core/runtimeOwnership';
+import { collectLiveEffectOccurrences } from '../src/lib/rules/integration/liveEffectInventory';
+import { applyLiveCompiledEffect, tickLiveCompiledEffects, liveCompiledModifiers } from '../src/lib/rules/integration/liveCompiledEffects';
+import type { CompiledEffectDefinition } from '../src/lib/rules/effects/compiledEffects';
+const skillActor={...hero,skills:{stealth:8},perception:5,wornSkillState:{sourceIds:[cloakId],included:{stealth:1,perception:0}}};
+const skillBaseline=wornSkillBaseline(skillActor,'stealth');
+assert.equal(skillBaseline.kind,'baked');
+if(skillBaseline.kind!=='baked')throw Error('Expected verified native baseline');
+assert.equal(skillBaseline.candidates[0].source,cloakId+'/rule:0');
+const recalculated=reconcileOwnedStatistic(skillBaseline,skillBaseline.candidates,{candidates:[{source:'disjoint:status',type:'status',value:1}],issues:[]});
+assert.ok(recalculated.ok);assert.equal(recalculated.total,9);
+assert.equal(wornSkillBaseline({...skillActor,wornSkillState:{sourceIds:[cloakId],included:{stealth:2}}},'stealth').kind,'unknown');
+assert.equal(wornSkillBaseline({...skillActor,wornSkillState:undefined},'stealth').kind,'unknown');
+const saveActor={...hero,saves:{fortitude:8,reflex:7,will:6},wornSaveState:{resilient:1 as const,sourceIds:[]}};
+assert.deepEqual(wornSaveBaseline(saveActor,'will'),{kind:'baked',total:6,candidates:[{source:'armor:resilient',type:'item',value:1}]});
+assert.equal(wornSaveBaseline({...saveActor,wornSaveState:{resilient:1,sourceIds:['unknown']}},'will').kind,'unknown');
+const effectSource:RuleSource={id:'spell-effects:fixture',kind:'spell',name:'Fixture effect',origin:'archive@pinned:fixture'};
+const definition:CompiledEffectDefinition={source:effectSource,duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},
+ members:[{id:effectSource.id+'/rule:0',kind:'modifier',selectors:['will'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+const affected=applyLiveCompiledEffect([hero,foe],definition,{id:'cast:1',originId:'hero',recipientId:'foe',encounterId:'encounter',turnOwnerId:'hero'});
+const observed=collectLiveEffectOccurrences(affected,'foe');
+assert.equal(observed.issues.length,0);assert.equal(observed.occurrences.length,1);
+assert.equal(observed.occurrences[0].ownership,'native-owned');assert.equal(observed.occurrences[0].acquisition.ownerId,'foe');
+assert.equal(observed.occurrences[0].acquisition.activation,'active');
+assert.equal(observed.occurrences[0].nativeOccurrenceId,liveCompiledModifiers(affected[1],'will')[0].source);
+assert.deepEqual(collectLiveEffectOccurrences(JSON.parse(JSON.stringify(affected)),'foe'),observed);
+assert.equal(collectLiveEffectOccurrences([affected[1]],'foe').issues[0].code,'invalid-live-effect-inventory');
+const expired=affected.map(a=>tickLiveCompiledEffects(a,['hero'],'start'));
+assert.equal(collectLiveEffectOccurrences(expired,'foe').occurrences.length,0);
+assert.equal(liveCompiledModifiers(expired[1],'will').length,0);
+console.log('Automatic context: native worn baseline reconstruction and live effect observation, checkpoint round trip and expiry passed.');
