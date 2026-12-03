@@ -79,7 +79,7 @@ jobs:
       - name: Isolated Agent B compiler snapshot (no source overlay)
         uses: actions/checkout@v4
         with:
-          ref: 7b55ee54f7afec600ad9245fb17fe040205d7728
+          ref: 669413b39953ce11dd86ef80e23eb77bf4903b4a
           path: compiler-snapshot
           persist-credentials: false
       - name: Generate pinned compiler report
@@ -93,3 +93,28 @@ jobs:
           name: compiler-crosscheck
           path: compiler-crosscheck.json
           if-no-files-found: error
+
+  monster-ownership-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Disposable merge of Agent A ownership fix
+        run: |
+          git config user.name 'Integration verification CI'
+          git config user.email 'integration-ci@users.noreply.github.com'
+          git merge --no-edit f5a6d2e9a7f6627deeb7e9c23886ae6953303262
+      - name: Independent negative census against ownership candidate
+        run: bun tests/integration-monster-ownership-review.test.ts
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
