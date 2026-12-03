@@ -157,8 +157,9 @@ import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifier
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, slotSummary } from '../lib/spellcasting';
-import {planCastResources,type CastSelection} from '../lib/rules/integration/spellCastResources';
+import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
+import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
+import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
 import { spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
@@ -2274,7 +2275,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(plan&&!plan.ok)return;
     const option=plan?.ok?plan.option:null;
     const rank=selection?.rank;
-    const spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
+    let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
@@ -2284,6 +2285,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
       setSpellstrikeTarget(null);return;
+    }
+    // Choose a reviewed variant at the actual cast rank, never a default
+    // action count for a missing/invalid explicit table.
+    if(spell.castVariants!==undefined){
+      if(actionOverride===undefined)return;
+      const variant=resolveCastVariant(spell,actionOverride,activeCombatant.level);
+      if(!variant.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:variant.reason});return;}
+      spell=variant.spell;
     }
     if(spell.manualOnly&&spell.actions==='variable'&&actionOverride!==undefined){
       if(!canPay(activeCombatant,actionOverride))return;
@@ -2299,7 +2308,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (!canPay(activeCombatant,cost)) return;
-    if(spell.name.toLowerCase()==='heal animal'&&cost===3)return;
+    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
 
     if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
@@ -2373,12 +2382,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
     const castChoice=castChoiceRef.current;
-    const castPlan=castChoice?planCastResources(activeCombatant,castChoice):null;
+    const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
     if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
     if(castPlan?.ok){
       if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
       spell=castPlan.spell;
     }
+    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
@@ -7029,10 +7039,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
                               visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
-                                const sp = opt.spell;
-                                const isVar = sp.actions === 'variable';
-                                const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
+                                const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
+                                const isVar=sp.actions==='variable';
+                                const castCosts=availableCastCosts(sp,activeCombatant.level);
+                                const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
@@ -7083,7 +7094,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     )}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
-                                        {([1, 2, 3] as const).filter(a=>sp.name.toLowerCase()!=='heal animal'||a<=2).map((a) => (
+                                        {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
+                                        {castCosts.map((a) => (
                                           <button
                                             key={a}
                                             type="button"
