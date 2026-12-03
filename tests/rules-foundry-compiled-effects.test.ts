@@ -52,3 +52,17 @@ assert.equal(recovered.groups.find(g=>g.id==='mixed')?.members.length,1);
 assert.equal(resolveCompiledEffectModifier(recovered,'target','will',[],['fear']).total,2);
 assert.equal(removeCompiledEffect(recovered,'mixed','caster').state.modifiers.length,1);
 console.log('Foundry compiled effects: '+validated+' complete generated effect drafts applied, validated and removed; source-scoped modifiers and exact clocks passed.');
+
+let rankCount=0;
+for(const entry of report.effects){
+ for(const row of entry.rankDrafts??[]){
+  const definition=row.definition as CompiledEffectDefinition;
+  assert.equal(validateCompiledEffect(definition),undefined,entry.id+' rank '+row.rank);
+  const state=activateCompiledEffect(emptyCompiledEffects(),definition,activation);
+  assert.equal(state.groups[0].members.length,definition.members.length);
+  assert.deepEqual(removeCompiledEffect(state,activation.id,'caster').state,emptyCompiledEffects());
+  rankCount++;
+ }
+}
+assert.ok(rankCount>0);
+console.log('Foundry ranked effect runtime materialization: '+rankCount+' literal rank definitions validated.');

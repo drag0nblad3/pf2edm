@@ -30,3 +30,24 @@ test('full pinned effects, source occurrence links and exact approvals',()=>{
  console.log('Foundry effect compiler census '+JSON.stringify(report.summary));
  console.log('Low priority effect blockers '+JSON.stringify(report.lowPriorityBlockers.slice(0,15)));
 });
+
+import {compileRankValue} from '../scripts/foundry-effect-rank-values.mjs';
+test('rank-only expressions compile without executing Foundry expressions',()=>{
+ const raw='ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))';
+ assert.deepEqual(compileRankValue(raw).rankValues.map(r=>r.value),[1,1,1,1,1,2,2,2,3,3]);
+ assert.deepEqual(compileRankValue(-2),{value:-2});
+ for(const bad of ['@actor.level','@item.level','ternary(gte(@item.level,3),1,0)','ternary(gte(@item.level,3),@actor.level,1)','ternary(gte(@item.level,3),2,1)+1','ternary(gte(@item.level,11),2,1)','ternary(gte(@item.level,3),2,1);foo()'])assert.equal(compileRankValue(bad),undefined);
+});
+test('pinned Heroism source produces complete literal definitions, not a live expression',()=>{
+ const report=buildEffectReport(loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url))));
+ const heroism=report.effects.find(e=>e.id==='spell-effects:l9HRQggofFGIxEse');
+ assert.equal(heroism.draft,undefined);
+ assert.equal(heroism.rankDrafts.length,10);
+ assert.deepEqual(heroism.rankDrafts.map(r=>r.definition.members[0].value),[1,1,1,1,1,2,2,2,3,3]);
+ assert.ok(heroism.rankDrafts[0].definition.members[0].selectors.includes('attack'));
+ assert.ok(heroism.rankDrafts[0].definition.members[0].selectors.includes('will'));
+ const approval={revision:report.revision,effects:[{id:heroism.id,fingerprint:heroism.sourceFingerprint,reviewed:true}]};
+ assert.throws(()=>emitEffectDraft(report,approval),/rank binding/);
+ approval.effects[0].rankBinding='effect-item-level';
+ assert.equal(emitEffectDraft(report,approval).records[0].rankDrafts.length,10);
+});
