@@ -4677,7 +4677,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie)) {
+      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,unit)) {
         const pdmg = tick.rawDamage;
         const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
@@ -4709,14 +4709,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actionName: `Persistent ${pType}`,
           headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
           highlightValue: `${pdmg} ${pType}`,
-          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
           tone: 'hit',
         });
         pushLog({
           actorName: unit.name,
           side: unit.side,
           action: 'Persistent Damage',
-          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
     }
