@@ -84,7 +84,7 @@ import {
   cannotAct,
   checkLineAndCover,
   getAreaCoverBonus,
-  getEffectivePerception,
+  resolveCombatPerceptionDC,
   getEffectiveSkill,
   resolveCombatSkillCheck,
   isOffGuardAgainst,
@@ -3937,7 +3937,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
       grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
+      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
