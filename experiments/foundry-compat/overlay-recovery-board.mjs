@@ -17,10 +17,13 @@ const edits=[
 , ["import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';","import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';\nimport {foundryRiderMode} from '../lib/rules/imports/foundryPilotMode';"]
 , ["if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;","const runicWeapons=foundryRiderMode()==='translated';\n    if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura'].includes(k.name)||(!runicWeapons&&k.name==='Runic Weapon'))))return base;"]
 , ["defensiveWindows:true,outcomeWindows:true}};\n  };\n  const dispatchBoardTransaction","defensiveWindows:true,outcomeWindows:true,...(runicWeapons?{runicWeapons:true as const}:{})}};\n  };\n  const dispatchBoardTransaction"]
+, ["planPersistentDamageTicks(unit.conditions,rollDie)","planPersistentDamageTicks(unit.conditions,rollDie,unit)"]
+, ["Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}","Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}"]
 ];
 for(const [before,after] of edits){
- if(text.split(before).length!==2)throw Error('Main reviewed call site changed: '+before);
- text=text.replace(before,after);
+ const expected=before.startsWith('Recovery flat check')?3:2;
+ if(text.split(before).length!==expected)throw Error('Main reviewed call site changed: '+before);
+ text=text.replaceAll(before,after);
 }
 fs.writeFileSync(file,text);
-console.log('Applied only the eleven reviewed board call-site edits');
+console.log('Applied only the reviewed board call-site edits');
