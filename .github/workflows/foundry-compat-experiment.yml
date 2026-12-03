@@ -46,6 +46,13 @@ jobs:
           printf '\n### Dynamic values and damage metadata (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-values-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Measure derived-state and grant opportunities
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/family-audit.mjs data/pf2e-source "$RUNNER_TEMP/foundry-families.json" | tee "$RUNNER_TEMP/foundry-families-summary.txt"
+          printf '\n### Derived-state and grant opportunities (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-families-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -59,5 +66,7 @@ jobs:
             ${{ runner.temp }}/foundry-extensions-summary.txt
             ${{ runner.temp }}/foundry-values.json
             ${{ runner.temp }}/foundry-values-summary.txt
+            ${{ runner.temp }}/foundry-families.json
+            ${{ runner.temp }}/foundry-families-summary.txt
           if-no-files-found: error
           retention-days: 7
