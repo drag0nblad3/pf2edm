@@ -7,7 +7,8 @@ export type ContextualNumber =
   | {readonly constant:number}
   | {readonly fact:string}
   | {readonly op:'negate'|'floor'|'ceil'|'abs';readonly args:readonly [ContextualNumber]}
-  | {readonly op:'add'|'subtract'|'multiply'|'divide'|'min'|'max';readonly args:readonly [ContextualNumber,ContextualNumber]};
+  | {readonly op:'add'|'subtract'|'multiply'|'divide'|'min'|'max';readonly args:readonly [ContextualNumber,ContextualNumber]}
+  | {readonly op:'ternary';readonly test:{readonly operator:'gt'|'gte'|'lt'|'lte'|'eq';readonly args:readonly [ContextualNumber,ContextualNumber]};readonly args:readonly [ContextualNumber,ContextualNumber]};
 export type ContextualNumberResult={readonly ok:true;readonly value:number}|{readonly ok:false;readonly reason:string};
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=Number.MAX_SAFE_INTEGER;
 const unary=['negate','floor','ceil','abs'],binary=['add','subtract','multiply','divide','min','max'];
@@ -31,6 +32,20 @@ export function resolveContextualNumber(expression:unknown,scope:RuntimeContext)
       return fact;
     }
     const op=node.op;
+    // The pinned experimental evaluator checks all referenced facts and
+    // evaluates all arguments, including the unselected branch.
+    if(op==='ternary'){
+      const test=node.test as Record<string,unknown>|undefined;
+      if(keys.length!==3||!test||typeof test!=='object'||Array.isArray(test)||
+        Object.keys(test).length!==2||!['gt','gte','lt','lte','eq'].includes(String(test.operator))||
+        !Array.isArray(test.args)||test.args.length!==2||!Array.isArray(node.args)||node.args.length!==2)
+        throw Error('invalid-conditional');
+      const [a,b]=Array.from(test.args,x=>evaluate(x,depth+1));
+      const [yes,no]=Array.from(node.args,x=>evaluate(x,depth+1));
+      const condition=test.operator==='gt'?a>b:test.operator==='gte'?a>=b:
+        test.operator==='lt'?a<b:test.operator==='lte'?a<=b:a===b;
+      return condition?yes:no;
+    }
     if(keys.length!==2||typeof op!=='string'||!Array.isArray(node.args)||
       !(unary.includes(op)&&node.args.length===1||binary.includes(op)&&node.args.length===2))throw Error('unsupported-operation');
     const args=Array.from(node.args,x=>evaluate(x,depth+1));
