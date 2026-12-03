@@ -39,3 +39,24 @@ for(let level=1;level<=20;level++)for(const raging of [false,true])for(const agi
  assert.equal(a.conditions.length,Number(raging));cases++;
 }
 console.log(JSON.stringify({scope:'observed Rage roll option, all levels, agility, range, critical damage and NPC fallback',cases}));
+
+import {rollObservedAttackNatural,resolveSureStrikeFortune} from '../../src/lib/rules/imports/foundryAttackFortune';
+import {rollStrikeCheck} from '../../src/lib/rules/integration/strikeCheck';
+let fortuneCases=0;
+for(let first=1;first<=20;first++)for(let second=1;second<=20;second++)for(const active of [false,true])for(const devised of [false,true]){
+ const a={...owner,conditions:active?[{name:'Sure Strike' as const}]:[],...(devised?{devisedTargetId:target.id,devisedRoll:7}:{})};
+ const rollFor=()=>{let draws=0;return {roll:(sides:number)=>{assert.equal(sides,20);return [first,second][draws++];},count:()=>draws};};
+ const native=rollFor(),pilot=rollFor();
+ const legacy=rollStrikeCheck(a,target.id,8,19,native.roll,'native');
+ const result=rollStrikeCheck(a,target.id,8,19,pilot.roll,'translated');
+ assert.deepEqual(result,legacy);
+ assert.equal(pilot.count(),devised?0:active?2:1);
+ assert.equal(pilot.count(),native.count());
+ assert.equal(result.nat,devised?7:active?Math.max(first,second):first);
+ fortuneCases++;
+}
+assert.equal(resolveSureStrikeFortune(owner.id,true,'translated').mode,'translated');
+const dice=[1,20];const fortune=rollObservedAttackNatural(owner.id,true,()=>dice.shift()!,'translated');
+assert.equal(fortune.natural,20);assert.deepEqual(fortune.dice,[1,20]);assert.equal(dice.length,0);
+assert.equal(resolveSureStrikeFortune(owner.id,false,'translated').mode,'inactive');
+console.log(JSON.stringify({scope:'Sure Strike source-backed fortune, RNG consumption and substitution precedence',fortuneCases}));
