@@ -1,3 +1,6 @@
+import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -117,7 +120,7 @@ import {
   formatSecretRollText,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { groupDamage, physicalDamage, reduceDamagePackets, resolveDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
+import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
@@ -1249,194 +1252,32 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
       setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true});return 0;
     }
-    let finalApplied = 0;
-    setCombatants((prev) => {
-      const target = prev.find((c) => c.id === targetId);
-      if (!target) return prev;
-
-      // Identify Summoner <-> Eidolon Shared HP Pool partner
-      const sharedPartnerId =
-        target.companionKind === 'eidolon'
-          ? target.masterCombatantId
-          : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
-
-      const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
-      const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-      const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
-      const dmg = result.total;
-      const triggeredWeaknesses = result.weaknesses;
-      const triggeredResistances = result.resistances;
-      const triggeredImmunities = result.immunities;
-
-      finalApplied = dmg;
-      let remDmg = dmg;
-      let newTemp = target.tempHp;
-      if (newTemp > 0) {
-        const absorbed = Math.min(newTemp, remDmg);
-        newTemp -= absorbed;
-        remDmg -= absorbed;
+    let finalApplied=0;
+    // The existing React caller remains the state owner for legacy damage.
+    // Cache the optional recovery roll across updater re-execution.
+    let recoveryRoll:number|undefined;
+    setCombatants(prev=>{
+      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra},prev[turnIndexRef.current]?.id,
+        sides=>recoveryRoll??=(rollDie(sides)));
+      const {target,mitigation,damage,initiativeShift}=result;
+      finalApplied=damage;
+      if(!target||!mitigation)return prev;
+      if(mitigation.immunities.length&&damage===0)spawnFloat(target.x,target.y,'IMMUNE!','miss');
+      else{
+        const tag=mitigation.weaknesses.length?' (WEAK +'+mitigation.weaknesses.reduce((n,w)=>n+w.value,0)+')':
+          mitigation.resistances.length?' (RESIST)':'';
+        spawnFloat(target.x,target.y,'-'+damage+tag,isCrit?'crit':'hit');
       }
-      const wouldDrop=Math.max(0,target.currentHp-remDmg);
-      const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&target.hasFerocity&&target.reactionAvailable&&!cannotAct(target)&&getConditionValue(target,'Wounded')<3;
-      const newHp=ferocity?1:wouldDrop;
-
-      if (triggeredImmunities.length > 0 && dmg === 0) {
-        spawnFloat(target.x, target.y, 'IMMUNE!', 'miss');
-      } else {
-        const tag =
-          triggeredWeaknesses.length > 0
-            ? ` (WEAK +${triggeredWeaknesses.reduce((s, w) => s + w.value, 0)})`
-            : triggeredResistances.length > 0
-            ? ` (RESIST)`
-            : '';
-        spawnFloat(target.x, target.y, `-${dmg}${tag}`, isCrit ? 'crit' : 'hit');
+      if(initiativeShift){
+        turnIndexRef.current=initiativeShift.ownerIndex;
+        setTurnIndex(initiativeShift.ownerIndex);
+        const dying=result.state.find(c=>c.id===initiativeShift.actorId);
+        if(dying)spawnFloat(dying.x,dying.y,'INIT SHIFT','condition');
+        setLogs(prevLogs=>[...prevLogs,{id:'log-dying-init-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,
+          actorName:initiativeShift.actorName,side:'system',action:'Initiative Shift (Dying)',detail:initiativeShift.detail}]);
       }
-
-      // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
-      let newlyDyingPcId: string | null = null;
-      let newlyDyingPcName = '';
-
-      let updatedList = prev.map((c) => {
-        if (c.id !== targetId && c.id !== sharedPartnerId) return c;
-        let nextConditions = [...c.conditions];
-        if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
-        if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-          if (!(target.immunities??[]).includes(p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
-        }
-        let defeated = c.defeated;
-        let nextActions = c.actionsRemaining;
-
-        // Damage can snap a creature out of confusion (DC 11 flat check).
-        if (remDmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
-          if (rollD20() >= 11) nextConditions = removeCondition(nextConditions, 'Confused');
-        }
-
-        if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
-          if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
-            defeated = true;
-          } else if (c.companionKind === 'eidolon') {
-            // Eidolon unmanifests when shared HP hits 0
-            defeated = true;
-          } else {
-            const wasDying = hasCondition(c, 'Dying');
-            const wounded = getConditionValue(c, 'Wounded');
-            const currentDying = getConditionValue(c, 'Dying');
-            // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
-            const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-            const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
-            nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
-            nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
-            nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
-            nextActions = 0;
-            if (newDying >= deathAt) {
-              defeated = true;
-            } else if (!wasDying && !c.masterCombatantId) {
-              newlyDyingPcId = c.id;
-              newlyDyingPcName = c.name;
-            }
-          }
-        }
-
-        return {
-          ...c,
-          tempHp: newHp===0&&c.rageTempHp?0:newTemp,
-          rageTempHp:newHp>0&&c.rageTempHp,
-          rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
-          kineticAuraActive:newHp===0?false:c.kineticAuraActive,
-          currentHp: newHp,
-          reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
-          actionsRemaining: nextActions,
-          conditions: nextConditions,
-          defeated,
-        };
-      });
-
-      // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
-      let initShiftLogDetail: string | null = null;
-      if (newlyDyingPcId) {
-        const curIdx = turnIndexRef.current;
-        const currentOwner = updatedList[curIdx];
-        if (currentOwner && currentOwner.id !== newlyDyingPcId) {
-          const dyingPcObj = updatedList.find((x) => x.id === newlyDyingPcId);
-          if (dyingPcObj) {
-            const withoutDying = updatedList.filter((x) => x.id !== newlyDyingPcId);
-            const ownerNewIdx = withoutDying.findIndex((x) => x.id === currentOwner.id);
-            if (ownerNewIdx >= 0) {
-              const shiftedDying = { ...dyingPcObj, initiative: currentOwner.initiative };
-              withoutDying.splice(ownerNewIdx, 0, shiftedDying);
-              updatedList = withoutDying;
-              const nextOwnerIdx = ownerNewIdx + 1;
-              turnIndexRef.current = nextOwnerIdx;
-              setTurnIndex(nextOwnerIdx);
-              spawnFloat(dyingPcObj.x, dyingPcObj.y, 'INIT SHIFT', 'condition');
-              initShiftLogDetail = `${newlyDyingPcName} fell Dying and moves in Initiative directly before ${currentOwner.name} (PF2e RAW).`;
-            }
-          }
-        }
-      }
-
-      if (initShiftLogDetail) {
-        setLogs((prevLogs) => [
-          ...prevLogs,
-          {
-            id: `log-dying-init-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-            round,
-            actorName: newlyDyingPcName,
-            side: 'system',
-            action: 'Initiative Shift (Dying)',
-            detail: initShiftLogDetail!,
-          },
-        ]);
-      }
-
-      // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
-      if (target.side === 'enemy') {
-        const becameDefeated = newHp === 0;
-        updatedList = updateCombatantsWithEnemyIntel(
-          updatedList,
-          target.id,
-          (intel) => {
-            const knownWeaknesses = [...intel.knownWeaknesses];
-            for (const w of triggeredWeaknesses) {
-              const idx = knownWeaknesses.findIndex((kw) => kw.type.toLowerCase() === w.type.toLowerCase());
-              if (idx >= 0) knownWeaknesses[idx] = { type: w.type, value: w.value, exact: true };
-              else knownWeaknesses.push({ type: w.type, value: w.value, exact: true });
-            }
-            const knownResistances = [...intel.knownResistances];
-            for (const r of triggeredResistances) {
-              const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
-              if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
-              else knownResistances.push({ type: r.type, value: r.value, exact: true });
-            }
-            const knownImmunities = Array.from(new Set([...intel.knownImmunities, ...triggeredImmunities]));
-            return {
-              ...intel,
-              knownWeaknesses,
-              knownResistances,
-              knownImmunities,
-            };
-          },
-          (intel) => {
-            const nextDamageTaken = intel.damageTaken + remDmg;
-            const nextMaxHp = becameDefeated
-              ? mergeBound(intel.maxHp, { max: Math.max(1, nextDamageTaken) })
-              : nextDamageTaken > 0
-              ? mergeBound(intel.maxHp, { min: nextDamageTaken + 1 })
-              : intel.maxHp;
-            return {
-              ...intel,
-              damageTaken: nextDamageTaken,
-              maxHp: nextMaxHp,
-            };
-          }
-        );
-      }
-
-      return updatedList;
+      return result.state;
     });
-    if (sourceName && finalApplied >= 0) {
-      // logged by caller
-    }
     return finalApplied;
   };
 
@@ -1613,66 +1454,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
     const basic=options?.basicStrike??!options;
-    if(attacker.side==='pc'&&!canPay(attacker,actionCost,basic?'strike':'ordinary'))return false;
-    if(attacker.finisherUsed&&actionCost>0)return false;
-    if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending')){pushLog({actorName:attacker.name,side:'pc',action:'Stratagem',detail:'Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.'});return false;}
-
-    if (hasCondition(attacker, 'Restrained')) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: 'Restrained! Must Escape (1◆) before making Strikes.',
-      });
+    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
+    if(!legality.allowed){
+      if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
       return false;
     }
-
-    if(attacker.side==='pc'&&!weaponReady(attacker,weapon)){pushLog({actorName:attacker.name,side:'pc',action:weapon.name,detail:'Draw this weapon or free the required hands before attacking.'});return false;}
-    if (weapon.reload > 0 && weapon.loaded === false) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${weapon.name} must be Reloaded (1◆) before firing.`,
-      });
-      return false;
-    }
-
-    // Disarm critical success: the weapon is on the ground until picked up (Interact).
-    const isUnarmedWeapon = weapon.traits.some((t) => t.toLowerCase().includes('unarmed')) || weapon.group === 'brawling';
-    if (!isUnarmedWeapon && attacker.conditions.some((c) => c.name === 'Disarmed' && (c.value ?? 1) >= 2)) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${weapon.name} was knocked to the ground. Pick it up (Interact 1◆) first.`,
-      });
-      return false;
-    }
-    if (cannotAct(attacker)) return false;
-
-    const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const maxDist = weapon.isRanged ? (weapon.rangeIncrementFt ?? 60) * 6 : weapon.reachFt;
-    if (dist > maxDist) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `${target.name} is out of reach/range (${dist} ft vs ${maxDist} ft).`,
-      });
-      return false;
-    }
-
-    const los = checkLineAndCover(attacker.x, attacker.y, target.x, target.y, tileMap);
-    if (los.blocked) {
-      pushLog({
-        actorName: attacker.name,
-        side: attacker.side,
-        action: weapon.name,
-        detail: `Line of sight to ${target.name} is blocked by solid stone.`,
-      });
-      return false;
-    }
+    const dist=legality.distance;
 
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
@@ -1796,20 +1583,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
-    let nat = rollD20();
-    let rollNote = `d20=${nat}`;
     const devised=devisedForTarget(attacker,target.id);
-    if (devised!==undefined) {
-      nat = devised;
-      rollNote = `Devised=${nat}`;
-    } else if (hasCondition(attacker, 'Sure Strike')) {
-      const r2 = rollD20(),first=nat;
-      nat = Math.max(nat, r2);
-      rollNote = `Sure Strike max(${first},${r2})`;
-    }
-
-    const total = nat + bonus;
-    const degree = evaluateDegreeOfSuccess(nat, total, ac);
+    const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
     setCombatants((prev) =>
@@ -1942,138 +1717,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
-    const fatalDie = isCrit ? extractCritTraitDie(weapon.traits, 'fatal') : null;
-    const deadlyDie = isCrit ? extractCritTraitDie(weapon.traits, 'deadly') : null;
-    // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
-    const twoHandDie = extractCritTraitDie(weapon.traits, 'two-hand');
-    const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
-    const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
-    const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
-    const isAgile = traitsLower.some((t) => t.includes('agile'));
-    const isFinesse = traitsLower.some((t) => t.includes('finesse'));
-    const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
-    const attacksBefore = options?.mapOverride ?? attacker.attacksThisTurn;
-
-    let diceRolled = 0;
-    for (let i = 0; i < weapon.damageDice; i++) diceRolled += rollDie(dieSides);
-    let baseDmg = weapon.damageBonus + diceRolled;
-    for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += rollDie(dieSides);
-
-    // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
-    const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
-    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
-    const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
-    baseDmg += dmgStatusBonus - dmgStatusPen;
-    // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
-    if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
-    else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
-    // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
-    if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
-
-    // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged || isAgile || isFinesse;
-    if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
-      precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
-    }
-    if(useInt)precisionDmg+=rollFormula(`${strategicDice(attacker.level)}d6`).total;
-    if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
-    if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
-      const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
-      if(dice)precisionDmg+=rollFormula(`${dice}d8`).total;
-      setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,hunterHitRound:round,hunterHits:hits+1}:c));
-    }
-    if (options?.bonusPrecisionDice) {
-      precisionDmg += rollFormula(`${options.bonusPrecisionDice}d6`).total;
-    }
-    // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
-    if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
-    if(attacker.monsterSneakFormula&&isOffGuard)precisionDmg+=rollFormula(attacker.monsterSneakFormula).total;
-    if(attacker.packAttackFormula&&combatants.filter(c=>c.id!==attacker.id&&c.side===attacker.side&&!c.defeated&&!cannotAct(c)&&c.weapons.some(w=>!w.isRanged&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt)<=w.reachFt)).length>=2)baseDmg+=rollFormula(attacker.packAttackFormula).total;
-    baseDmg += precisionDmg;
-    if (isCrit) {
-      baseDmg *= 2;
-      precisionDmg *= 2;
-      if (fatalDie) baseDmg += rollDie(fatalDie);
-      // Deadly: 1 die, 2 with greater striking, 3 with major striking.
-      if (deadlyDie) {
-        const deadlyCount = weapon.damageDice >= 4 ? 3 : weapon.damageDice >= 3 ? 2 : 1;
-        for (let i = 0; i < deadlyCount; i++) baseDmg += rollDie(deadlyDie);
-      }
-    }
-    // Thaumaturge personal antithesis: weakness to this thaumaturge's Strikes.
-    // Exploited weaknesses are resolved after the attack, not multiplied by critical hits.
-
-    // Property Runes + Boost Eidolon + Animal Companion Support Benefits
-    let runeBonus = 0;
-    const extraPackets: DamagePacket[] = [];
-    const persistentOnHit: DamageComponent[] = [];
-    if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
-    const runeNotes: string[] = [];
-    for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
-      if(d.category==='persistent') { persistentOnHit.push(d); continue; }
-      const amount=rollFormula(d.formula).total*(isCrit?2:1);
-      extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
-      runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
-    }
-    if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
-    for (const rune of weapon.propertyRunes) {
-      if (rune.damageFormula) {
-        const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
-        runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
-      }
-    }
-
-    // Active Animal Companion Support Benefit triggers on Master's Strike!
-    const activeSupporters =
-      attacker.side === 'pc' && !attacker.masterCombatantId
-        ? combatants.filter(
-            (c) =>
-              c.masterCombatantId === attacker.id &&
-              c.companionKind === 'animal_companion' &&
-              !c.defeated &&
-              c.supportBenefitActive
-          )
-        : [];
-    const supportConditionsToApply: Array<{ name: ConditionName; durationRounds?: number; damageFormula?: string; damageType?: string; label: string }> = [];
-    for (const sup of activeSupporters) {
-      const key = sup.supportEffectKey;
-      if (key === 'bear_bonus_damage') {
-        const isDrake = sup.subtitle.toLowerCase().includes('drake');
-        const supDmg = rollFormula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:supDmg,type:isDrake?'fire':'slashing'});
-        runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
-      } else if (key === 'badger_rage_damage') {
-        const supDmg = rollFormula('1d4').total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:supDmg,type:'piercing'});
-        runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
-      } else if (key === 'horse_charge_bonus') {
-        const supDmg = 2 * totalDice * (isCrit ? 2 : 1);
-        runeBonus += supDmg;
-        runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);
-      } else if (key === 'wolf_offguard' || key === 'cat_offguard') {
-        supportConditionsToApply.push({ name: 'Off-Guard', durationRounds: 1, label: `${sup.name} Support → Off-Guard` });
-      } else if (key === 'bird_dazzle_bleed') {
-        supportConditionsToApply.push({ name: 'Dazzled', durationRounds: 1, label: `${sup.name} Support → Dazzled` });
-        supportConditionsToApply.push({
-          name: 'Persistent Damage',
-          damageFormula: '1d4',
-          damageType: 'bleed',
-          label: '1d4 bleed',
-        });
-      }
-    }
-
-    // Spellstrike bonus spell damage
-    let spellExtra = 0;
-    if (options?.extraSpellDamage) {
-      spellExtra = rollFormula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
-      extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
-      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
-      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
-    }
+    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,options,rollDie);
+    let {baseDmg}=damagePlan;
+    const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
+    if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
