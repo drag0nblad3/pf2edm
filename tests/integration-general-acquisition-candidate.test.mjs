@@ -10,7 +10,10 @@ import {buildReviewedGeneralCharacter} from '../src/lib/rules/integration/review
 import {collectStampedFeatSources} from '../src/lib/rules/integration/persistedFeatSources';
 import {generalFeatSlots} from '../src/lib/generalFeatSlots';
 import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,shieldRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {isShieldBroken} from '../src/lib/combatEngine';
 import {encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
 import {saveFixtureCheckpoint,loadFixtureCheckpoint} from './integration-checkpoint-authority';
 import {readFileSync} from 'node:fs';
@@ -170,3 +173,60 @@ for(const shieldId of ['none','steel_shield','wooden_shield']){
  shieldCases++;
 }
 console.log(JSON.stringify({scope:'Shield Block exact acquisition and equipment-dependent native encounter flag only; no damage reaction execution',shieldCases}));
+
+// Exact acquired feat -> actual Raise Shield action -> native Strike damage
+// reaction. Controlled attack statistics/HP isolate the damage oracle.
+let damageCases=0,negativeDamageCases=0;
+const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
+for(const shieldId of ['steel_shield','wooden_shield']){
+ const selected=buildReviewedGeneralCharacter({...draft,primaryWeaponId:'dagger',secondaryWeaponId:'none',shieldId,reviewedGeneralChoices:[{slotLabel:'General Feat 3',documentId:ids[1]}]},[reviews[1]]);
+ assert.ok(selected.ok);
+ const party=[selected.sheet];
+ const fight={...encounter,id:'d-shield-damage-'+shieldId,enemies:[instantiateCreature({compendiumId:wolf.id,id:'d-shield-wolf',spawnX:2,spawnY:1})]};
+ const initialized=initializeEncounterWithExploration(party,fight,[]).combatants;
+ const pc=initialized.find(a=>a.side==='pc'),enemy=initialized.find(a=>a.side==='enemy');assert.ok(pc&&enemy&&pc.shield);
+ assert.equal(collectStampedFeatSources(pc,selected.approvals).sources.length,1);
+ const defender={...pc,currentHp:100,maxHp:100,tempHp:0,shieldHeld:true,reactionAvailable:true,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const weapon={...enemy.weapons[0],attackBonus:100,damageDice:1,damageDie:4,damageBonus:12,damageType:'slashing',traits:[],propertyRunes:[],isRanged:false,reachFt:5,reload:0,attackEffects:[],additionalDamage:[]};
+ const attacker={...enemy,weapons:[weapon],x:2,y:1,actionsRemaining:3,attacksThisTurn:0,hasCritSpecialization:false};
+ const tileMap=new Map();
+ const geom={encounter:fight,tileMap,strike:{encounter:fight,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:defender.id,defensiveWindows:true}};
+ const start=initialCombatantSnapshot([defender,attacker]);
+ const raised=dispatchCombatAction(start,shieldRequest('raise-'+shieldId,defender.id),0,geom,new SeededRandom(42)).snapshot;
+ const ready=raised.state.find(a=>a.id===defender.id);assert.ok(ready);
+ assert.ok(ready.conditions.some(c=>c.name==='Shield Raised'));
+ assert.equal(ready.actionsRemaining,defender.actionsRemaining-1);
+ const strikeGeom={...geom,strike:{...geom.strike,turnOwnerId:attacker.id}};
+ const req=strikeRequest('strike-'+shieldId,attacker.id,defender.id,weapon.id);
+ const pending=dispatchCombatAction(raised,req,raised.revision,strikeGeom,new SeededRandom(42)).snapshot;
+ assert.ok(pending.pending,'Expected physical damage reaction');
+ const choice=pending.pending.choices.find(c=>c.actionId==='reaction:shield-block');assert.ok(choice);
+ const identity=encounterCheckpointIdentity('d-shield',fight.id,'none',party,[]);
+ const cp={version:1,identity,snapshot:pending,ownerId:attacker.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ saveFixtureCheckpoint(storage,shieldId,cp,party,fight,[]);
+ const saved=loadFixtureCheckpoint(storage,shieldId,identity,party,fight,[]);assert.equal(saved.status,'loaded');
+ const restored=saved.value.snapshot;
+ const decision={id:'block-'+shieldId,transactionId:req.id,windowId:restored.pending.windowId,choiceId:choice.id};
+ const blocked=resumeCombatAction(restored,decision,restored.revision,strikeGeom,new SeededRandom(1)).snapshot;
+ const declined=resumeCombatAction(restored,{...decision,id:'decline-'+shieldId,choiceId:null},restored.revision,strikeGeom,new SeededRandom(999)).snapshot;
+ const a=blocked.state.find(c=>c.id===defender.id),b=declined.state.find(c=>c.id===defender.id);
+ assert.equal(blocked.pending,undefined);assert.equal(declined.pending,undefined);
+ const raw=defender.currentHp-b.currentHp;
+ assert.ok(raw>defender.shield.hardness);
+ const remaining=raw-defender.shield.hardness;
+ assert.equal(a.currentHp,defender.currentHp-remaining);
+ assert.equal(a.shield.currentHp,Math.max(0,defender.shield.currentHp-remaining));
+ assert.equal(a.reactionAvailable,false);assert.equal(b.reactionAvailable,true);
+ assert.equal(b.shield.currentHp,defender.shield.currentHp);
+ assert.equal(isShieldBroken(a.shield),true);
+ assert.deepEqual(resumeCombatAction(blocked,decision,restored.revision,strikeGeom,new SeededRandom(1)).snapshot,blocked);
+ damageCases++;
+ // Re-run the same fixed attack with each missing prerequisite in isolation.
+ for(const unavailable of [{...ready,reactionAvailable:false},{...ready,shieldHeld:false},{...ready,conditions:ready.conditions.filter(c=>c.name!=='Shield Raised')},{...ready,shield:{...ready.shield,currentHp:0}}]){
+  const invalid=initialCombatantSnapshot([attacker,unavailable]);
+  const result=dispatchCombatAction(invalid,req,invalid.revision,strikeGeom,new SeededRandom(42)).snapshot;
+  assert.ok(!result.pending?.choices.some(c=>c.actionId==='reaction:shield-block'));
+  negativeDamageCases++;
+ }
+}
+console.log(JSON.stringify({scope:'candidate exact general Shield Block acquisition to native Raise Shield and Strike reaction, checkpoint, decline and replay; controlled attack fixture',damageCases,negativeDamageCases}));
