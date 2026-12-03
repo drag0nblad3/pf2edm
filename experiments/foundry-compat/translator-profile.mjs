@@ -57,7 +57,7 @@ export function probeFlat(record,rule,index,translate=translateRule){
    selectors:[...map.keys()].sort(cmp),options:[...context.options.keys()].sort(cmp)};
 }
 
-export function profile(records,revision,translate=translateRule){
+export function profile(records,revision,translate=translateRule,observeRoot=()=>{}){
  if(!/^[0-9a-f]{40}$/.test(revision))throw Error('Unpinned archive');
  const totals={roots:0,documents:0,occurrences:0,flat:0,lowRoots:0};
  const statuses=new Map(),blockers=new Map(),selectors=new Map(),options=new Map(),families=new Map(),groups=new Map(),seen=new Set();
@@ -112,14 +112,14 @@ export function profile(records,revision,translate=translateRule){
    }
    return {gap,subtreeOccurrences};
  }
- for(const {pack,record} of records)visit(record,pack);
+ for(const {pack,record} of records){visit(record,pack);observeRoot(record,pack);}
  return {schemaVersion:1,revision,scope:'hypothetical translator-shape profile; not runtime or RAW coverage',totals,
   statuses:obj(statuses),flatBlockers:obj(blockers),candidateSelectorOccurrences:obj(selectors),
   candidateOptionOccurrences:obj(options),singleObservedGapLowRoots:obj(singleGaps),familyOccurrences:obj(families),
   groups:[...groups.values()].sort((a,b)=>cmp(JSON.stringify([a.pack,a.type,a.band]),JSON.stringify([b.pack,b.type,b.band])))};
 }
 
-export function readProfile(directory,translate=translateRule){
+export function readProfile(directory,translate=translateRule,observeRoot=()=>{}){
  const m=JSON.parse(fs.readFileSync(path.join(directory,'manifest.json'),'utf8'));
  if(m.schemaVersion!==1||m.upstream!=='foundryvtt/pf2e'||!Array.isArray(m.packs))throw Error('Invalid archive manifest');
  const seenPacks=new Set(),seenShards=new Set();
@@ -138,7 +138,7 @@ export function readProfile(directory,translate=translateRule){
      if(count!==p.rootDocuments)throw Error('Pack count mismatch '+p.pack);
    }
  }
- const result=profile(records(),m.revision,translate);
+ const result=profile(records(),m.revision,translate,observeRoot);
  if(seenPacks.size!==m.totals.packs||result.totals.roots!==m.totals.rootDocuments||
  result.totals.documents!==m.totals.documents||result.totals.occurrences!==m.totals.ruleElements||
  Object.keys(result.familyOccurrences).length!==Object.keys(m.ruleKeys).length||
