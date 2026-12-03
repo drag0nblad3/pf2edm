@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {collectProgressionSource,buildProgressionReviewIndex} from '../scripts/foundry-progression-review.mjs';
 import {buildDerivedHandoff,derivedSlotEntries} from '../scripts/foundry-derived-handoff.mjs';
 import {buildGrantHandoff,buildGrantReviewIndex,buildGrantClosureIndex} from '../scripts/foundry-grant-handoff.mjs';
 import {collectAdditionalSourceReferences} from '../scripts/foundry-source-relationships.mjs';
@@ -527,4 +528,61 @@ test('grant closure enumerates all possible target branches and fails closed for
 test('contextual reference lexical ambiguity is fail-closed',()=>{
  assert.equal(parseContextualNumber('@actor.level-1').code,'ambiguous-reference-hyphen');
  assert.deepEqual(bindContextualNumber('@actor.level - 1',new Map([['@actor.level','level']])).expression,{op:'subtract',args:[{fact:'level'},{constant:1}]});
+});
+
+test('class source review retains starting ranks, exact progression paths, and unverified feature evidence',()=>{
+ const a=fixture([]);
+ const doc=a.docs.get('feats:owner'),record=a.rules[0].record;
+ doc.type='class';record.type='class';
+ Object.assign(record.system,{
+  hp:8,perception:1,savingThrows:{fortitude:1,reflex:2,will:1},
+  attacks:{unarmed:1,simple:1,martial:1,advanced:0,other:{name:'',rank:0}},
+  defenses:{unarmored:1,light:1,medium:0,heavy:0},
+  ancestryFeatLevels:[1,5,9,13,17],classFeatLevels:[1,2,4,6],
+  items:{feature:{uuid:grant.uuid,level:3,name:'Feature'},later:{uuid:grant.uuid,level:9,name:'Feature'}}
+ });
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const p=collectProgressionSource(record);
+ a.progressionSources=new Map([[doc.id,p]]);
+ const r=compileArchive(a),entry=r.progressionReview[0];
+ assert.equal(entry.status,'progression-shape-review');
+ assert.equal(entry.classBase.status,'structured-base-review');
+ assert.equal(entry.classBase.hpPerLevel,8);
+ assert.deepEqual(entry.classBase.ranks,{perception:1,fortitude:1,reflex:2,will:1});
+ assert.equal(entry.classBase.rankEncoding,'foundry-0-to-4');
+ assert.deepEqual(entry.classBase.schedules.classFeatLevels,[1,2,4,6]);
+ assert.equal(entry.progression[0].referenceId,doc.id+'/progression:feature');
+ assert.deepEqual(entry.progression[0].sourcePath,['system','items','feature']);
+ assert.equal(entry.progression[0].level,3);
+ assert.equal(entry.progression[0].target.fingerprint,r.documents[1].sourceFingerprint);
+ assert.equal(entry.progression[0].targetReview.evidence,'no-active-rule-elements');
+ assert.equal(entry.inventoryComplete,false);
+ assert.deepEqual(r.summary.progressionReviewCounts.class,{documents:1,shapeCompatible:1,baseShapeCompatible:1,edges:2,edgeShapeCompatible:2,lowEdges:1,lowEdgeShapeCompatible:1,lowTargetsWithoutActiveRules:1});
+ assert.equal(r.summary.executable,0);
+ const altered=structuredClone(r.dependencies);altered[0].identity.evidence.targetFingerprint='c'.repeat(64);
+ const bad=buildProgressionReviewIndex(r.documents,r.occurrences,altered,a.progressionSources,r.grantReview,r.derivedReview)[0];
+ assert.equal(bad.status,'blocked');
+ assert.ok(bad.progression[0].issues.includes('unresolved-progression-target'));
+ record.system.savingThrows.reflex=6;
+ record.system.items.feature.level=4;
+ a.progressionSources.set(doc.id,collectProgressionSource(record));
+ const after=compileArchive(a);
+ assert.equal(after.progressionReview[0].classBase.status,'blocked');
+ assert.deepEqual(compilerDelta(r,after).progressionReview.map(x=>x.id),[doc.id]);
+});
+test('unresolved or malformed progression does not produce native grant authority',()=>{
+ const a=fixture([]);
+ const doc=a.docs.get('feats:owner'),record=a.rules[0].record;
+ doc.type='ancestry';record.type='ancestry';
+ record.system.items={bad:{uuid:'Compendium.pf2e.feats-srd.Item.Target',level:'3',unknown:true}};
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),entry=r.progressionReview[0];
+ assert.equal(entry.status,'blocked');
+ assert.equal(entry.progression[0].target,null);
+ assert.equal(entry.progression[0].level,null);
+ assert.ok(entry.progression[0].issues.includes('invalid-progression-entry'));
+ assert.ok(entry.progression[0].issues.includes('unhandled-progression-fields'));
+ assert.equal(entry.inventoryComplete,false);
+ assert.equal(r.summary.runtimeBound,0);
+ assert.deepEqual(compilerDelta(r,compileArchive(fixture([]))).removedProgressionReview,[doc.id]);
 });
