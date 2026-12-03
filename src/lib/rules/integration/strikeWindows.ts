@@ -17,7 +17,7 @@ type PhaseResult={status:'finished';changes:readonly StateChange[];events:readon
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
- id:input.instance.id+':window:'+type,type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
+ id:input.instance.id+':window:'+type+':'+String(data.window),type,transactionId:input.instance.rootId,actorId:input.instance.actorId,actionId:STRIKE,targetIds:[input.targetId],instance:input.instance,
  ...(input.parentEventId?{parentEventId:input.parentEventId}:{}),data,
 });
 const apply=(state:readonly Combatant[],changes:readonly StateChange[])=>applyChanges([...state],changes,applyStrikeChange,new Set());
@@ -75,7 +75,7 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
 function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,allowHero:boolean):PhaseResult{
  const degree=evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,plan.ac);
  if(allowHero&&!plan.fortune&&(degree==='failure'||degree==='criticalFailure')){
-   const trigger=event(input,'check.after',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree});
+   const trigger=event(input,'check.degree',{window:'hero',natural:plan.natural,total:plan.natural+plan.bonus,fortune:plan.fortune,degree});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'hero',input,plan}),changes:[],events:[],trace:[]};
  }
  if(degree==='success'||degree==='criticalSuccess'){
@@ -129,11 +129,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
-   const attacker=target(state,phase.input.instance.actorId)!;
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
    const options={ranged:weapon.isRanged,extraCircumstanceAC:plan.dodge?2:0};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
-   const after=getEffectiveAC(t,attacker,[...state],geometry.tileMap,options).ac;
+   const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
  }
  if(phase.kind==='targeting'&&trigger.data.window==='targeting')return rollPhase(state,phase.input,geometry,random,accepted,phase.reactionPaid);
