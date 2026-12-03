@@ -159,3 +159,18 @@ jobs:
             ${{ runner.temp }}/foundry-main-strike-shadow.txt
           if-no-files-found: error
           retention-days: 7
+
+  integrated-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Verify production typecheck
+        run: bun run lint
+      - name: Build experimental branch without deployment
+        run: bun run build
