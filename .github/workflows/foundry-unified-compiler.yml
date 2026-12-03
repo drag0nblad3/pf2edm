@@ -1,0 +1,27 @@
+name: Foundry unified compiler
+on:
+  push:
+    branches:
+      - integration/agent-b-automatic-compiler
+  pull_request:
+    paths:
+      - 'scripts/foundry-*.mjs'
+      - 'src/lib/rules/imports/foundryTranslation.mjs'
+      - 'tests/foundry-unified-compiler.test.mjs'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/foundry-unified-compiler.yml'
+permissions:
+  contents: read
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/foundry-unified-compiler.test.mjs
+      - run: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
