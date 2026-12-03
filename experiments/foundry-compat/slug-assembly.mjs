@@ -3,7 +3,7 @@
 // Caller must supply the complete ordered pre-adjustment candidate collection
 // for exactly one owner/check; never deduplicate across separate rolls.
 const slugPattern=/^[a-z0-9][a-z0-9-]*$/;
-export function isLiteralSlug(s){return typeof s==='string'&&slugPattern.test(s);}
+export function isLiteralSlug(s){return typeof s==='string'&&slugPattern.test(s)&&!/^\d+$/.test(s)&&!(s in Object.prototype);}
 export function assembleBySlug(candidates){
  if(!Array.isArray(candidates))throw Error('Expected ordered candidate array');
  const seen=new Map(),ids=new Set();
