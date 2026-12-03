@@ -10,7 +10,7 @@ export function translatePredicate(raw, options = new Map(), numericFacts = new 
   try {
     if (!Array.isArray(raw)) fail('malformed-predicate','Expected a predicate array');
     if (!(options instanceof Map) || !(numericFacts instanceof Map)) fail('malformed-context','Expected explicit option and numeric fact maps');
-    const decimal = /^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$/;
+    const decimal = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/;
     const numericOperand = value => {
       if (typeof value === 'number' && Number.isFinite(value)) return {constant:value};
       if (typeof value === 'string' && decimal.test(value) && Number.isFinite(Number(value))) return {constant:Number(value)};
