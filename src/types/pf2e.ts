@@ -356,6 +356,8 @@ export interface ExternalRuleRequest {
   requestedAt: string;
 }
 export interface CharacterSheet {
+  /** Confirmed Skilled Human choice on freshly built sheets. */
+  heritageSkillChoice?: SkillKey;
   id: string;
   source: 'pathbuilder' | 'iconic' | 'builder';
   pathbuilderId?: string;
