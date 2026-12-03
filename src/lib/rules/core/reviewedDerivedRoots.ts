@@ -1,5 +1,6 @@
 import type { RuleIssue,RuleSource } from './contracts';
 import type { AcquiredChoice } from '../integration/reviewedChoiceSelections';
+import { sourceOccurrenceId } from './runtimeOwnership';
 import type { StampedRuntimeSource } from './reviewedRollProjection';
 import { reviewedDerivedSlot, type ReviewedDerivedBinding, type OwnedDerivedAlteration } from './ownedDerivedAlterations';
 
@@ -19,7 +20,8 @@ type DerivedBindingInput=Omit<ReviewedDerivedBinding,'sourcePath'|'slot'>&{
  readonly path:{readonly literal:string}|{readonly choiceOccurrenceId:string;readonly injectedPath:string};
 };
 export type ReviewedDerivedRow=RowIdentity&(
- | {readonly disposition:'disabled'|'native-owned'}
+ | {readonly disposition:'disabled'}
+ | {readonly disposition:'native-owned';readonly nativeScope:'outside-derived-slots'}
  | {readonly disposition:'choice';readonly flag:string;readonly alternatives:readonly string[]}
  | {readonly disposition:'disjoint'|'replacement-reviewed';readonly binding:DerivedBindingInput});
 const hash=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -32,20 +34,22 @@ const ruleIndex=(id:string,doc:string):string|undefined=>{
 /** Strict review-to-runtime adapter for literal paths and explicit same-item
  * ChoiceSet paths. Never resolve arbitrary injected strings or default flags. */
 export function bindReviewedDerivedRoots(ownerId:string,stamps:readonly StampedRuntimeSource[],choices:readonly AcquiredChoice[],
- roots:readonly ReviewedDerivedRoot[]):{rows:readonly OwnedDerivedAlteration[];issues:readonly RuleIssue[]}{
- const issues:RuleIssue[]=[],rows:OwnedDerivedAlteration[]=[];
+ roots:readonly ReviewedDerivedRoot[]):{rows:readonly OwnedDerivedAlteration[];nativeOwnedOccurrenceIds:readonly string[];issues:readonly RuleIssue[]}{
+ const issues:RuleIssue[]=[],rows:OwnedDerivedAlteration[]=[],nativeOwnedOccurrenceIds:string[]=[];
  const fail=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  if(!text(ownerId)||!unique(roots.map(r=>r.source.id))){
-  fail('invalid-derived-root',ownerId,'Exact owner and unique reviewed roots required');return {rows:[],issues};
+  fail('invalid-derived-root',ownerId,'Exact owner and unique reviewed roots required');return {rows:[],nativeOwnedOccurrenceIds:[],issues};
  }
  const byId=new Map(roots.map(r=>[r.source.id,r]));
- const instances=new Set<string>();
+ const instances=new Set<string>(),documents=new Set<string>();
  for(const stamp of stamps){
   const a=stamp.acquisition;
   if(a.ownerId!==ownerId)continue;
   if(instances.has(a.instanceId)){fail('duplicate-derived-root',a.documentId,'Duplicate acquisition');continue;}
   instances.add(a.instanceId);
   if(a.activation==='inactive')continue;
+  if(documents.has(a.documentId)){fail('duplicate-derived-document',a.documentId,'Repeated acquired document requires separate ownership semantics');continue;}
+  documents.add(a.documentId);
   const root=byId.get(a.documentId);
   if(a.activation!=='active'||!root||root.source.kind!=='feat'||!root.source.id.startsWith('feats:')||
     !text(root.source.origin)||!text(root.reviewId)||root.revision!==stamp.revision||root.fingerprint!==stamp.fingerprint||!hash(root.fingerprint)||
@@ -64,6 +68,12 @@ export function bindReviewedDerivedRoots(ownerId:string,stamps:readonly StampedR
    if(index===undefined||!inventory||!hash(row.rawFingerprint)||inventory.rawFingerprint!==row.rawFingerprint||!text(row.evidence)){
     fail('stale-derived-occurrence',row.id,'Exact source occurrence review required');continue;
    }
+   if(row.disposition==='native-owned'){
+    if(row.nativeScope!=='outside-derived-slots'||'binding'in row){fail('unresolved-native-derived-overlap',row.id,'Native-owned sibling must be reviewed outside projected slots');continue;}
+    try{nativeOwnedOccurrenceIds.push(sourceOccurrenceId({source:root.source,revision:root.revision,path:'system.rules.'+index},a));}
+    catch{fail('invalid-derived-source',row.id,'Invalid native-owned occurrence provenance');}
+   }
+   if(row.disposition==='disabled'&&'binding'in row)fail('invalid-disabled-derived-row',row.id,'Disabled occurrence cannot carry an active binding');
    if(row.disposition==='choice'){
     const s=selected.find(c=>c.occurrenceId===row.id);
     if(!/^[A-Za-z0-9_-]+$/.test(row.flag)||!row.alternatives.length||!unique(row.alternatives)||
@@ -95,5 +105,5 @@ export function bindReviewedDerivedRoots(ownerId:string,stamps:readonly StampedR
  if(choices.some(c=>c.ownerId===ownerId&&!stamps.some(s=>s.acquisition.ownerId===ownerId&&s.acquisition.activation==='active'&&
    s.acquisition.instanceId===c.acquisitionId&&s.acquisition.documentId===c.documentId)))
   fail('orphan-derived-choice',ownerId,'Unowned choice decision');
- return {rows:issues.length?[]:rows,issues};
+ return {rows:issues.length?[]:rows,nativeOwnedOccurrenceIds:issues.length?[]:nativeOwnedOccurrenceIds.sort(),issues};
 }
