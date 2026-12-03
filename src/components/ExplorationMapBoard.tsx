@@ -28,6 +28,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
+import { resolveExplorationCheck } from '../lib/campaignExploration';
 import { isChoiceDecided, meetsFlagGate } from '../lib/storyChoices';
 import {
   degreeLabel,
@@ -985,7 +986,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
 
             {/* Case 1: Linked Exploration Hotspot (Skill Check / Loot) */}
             {activeHotspot && (() => {
-              const hsActor = resolveSkillActor(activeHotspot.skill);
+              const hsCheck = resolveExplorationCheck(activeHotspot, party, selectedPcId);
+              const hsActor = hsCheck?.actor ?? resolveSkillActor(activeHotspot.skill);
               return (
                 <div className="space-y-2 pt-0.5">
                   <p className="text-xs md:text-sm text-[#B4BAC6] leading-relaxed">
@@ -1006,10 +1008,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       {...longPressProps(() => ({
                         title: activeHotspot.label,
                         subtitle: activeHotspot.skill
-                          ? `${activeHotspot.skill.toUpperCase()} Check${activeHotspot.isSecret ? ' (Secret)' : ''}`
+                          ? `${(hsCheck?.label ?? activeHotspot.skill).toUpperCase()} Check${activeHotspot.isSecret ? ' (Secret)' : ''}`
                           : 'Exploration Inspection',
                         badge: activeHotspot.skill
-                          ? formatMod(hsActor.skills?.[activeHotspot.skill]?.modifier ?? 0)
+                          ? formatMod(hsCheck?.modifier ?? 0)
                           : undefined,
                         accent: 'gold',
                         stats: [
@@ -1018,14 +1020,14 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             ? [
                                 {
                                   label: 'Skill Bonus',
-                                  value: formatMod(hsActor.skills?.[activeHotspot.skill]?.modifier ?? 0),
+                                  value: formatMod(hsCheck?.modifier ?? 0),
                                 },
                                 {
                                   label: 'Difficulty',
-                                  value: activeHotspot.isSecret ? 'Secret DC' : `DC ${activeHotspot.dc ?? '—'}`,
+                                  value: activeHotspot.isSecret ? 'Secret DC' : `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`,
                                 },
                                 ...(activeHotspot.isSecret
-                                  ? [{ label: 'True DC', value: `DC ${activeHotspot.dc ?? '—'}`, dmOnly: true }]
+                                  ? [{ label: 'True DC', value: `DC ${(hsCheck?.dc ?? activeHotspot.dc) ?? '—'}`, dmOnly: true }]
                                   : []),
                               ]
                             : []),
@@ -1048,12 +1050,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       <Search className="w-3.5 h-3.5 shrink-0" />
                       <span>
                         {activeHotspot.skill
-                          ? `${hsActor.name}: ${activeHotspot.skill} (${formatMod(
-                              hsActor.skills?.[activeHotspot.skill]?.modifier ?? 0
-                            )}${activeHotspot.isSecret ? '' : ` vs DC ${activeHotspot.dc}`})`
+                          ? `${hsActor.name}: ${hsCheck?.label ?? activeHotspot.skill} (${formatMod(
+                              hsCheck?.modifier ?? 0
+                            )}${activeHotspot.isSecret ? '' : ` vs DC ${(hsCheck?.dc ?? activeHotspot.dc)}`})`
                           : `Inspect with ${hsActor.name}`}
                         {dmMode && activeHotspot.isSecret && (
-                          <span className="ml-1 opacity-60 italic">[DM: DC {activeHotspot.dc}]</span>
+                          <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
                       </span>
                     </button>

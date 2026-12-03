@@ -1,13 +1,17 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
+import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
+import { monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import { projectWornItemStatistics,projectWornSaveState } from './rules/imports/wornItemModifiers';
+import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
-import { effectiveConditions } from './rules/effects/conditions';
-import { resolveInitiativeModifier,hasImprovedScout,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
+import { effectiveConditions,conditionModifiers } from './rules/effects/conditions';
+import { sensoryConsequences } from './rules/effects/conditionChecks';
+import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
@@ -177,7 +181,8 @@ export function tickConditionDurations(
       for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
       changed=true;
     }
-    return changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
   });
   return { combatants: next, expired };
 }
@@ -209,13 +214,75 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
   return 'skill';
 }
 
-/** A skill check modifier with status penalties applied. */
-export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
-  return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
+/** Recover verified projected item contributions before adding contextual
+ * item bonuses. For unknown legacy bases keep baked totals and suppress new
+ * item candidates rather than risk double counting. */
+export function resolveCombatSkillCheck(
+  c: Combatant, skill: SkillKey,
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
+) {
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill)]);
+  if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
+  const result = stackModifiers(candidates);
+  return { base, total: base + result.total, trace: result.trace, issues: [] };
 }
 
+/** Compatibility numeric accessor; the same conditions feed actual checks. */
+export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
+  return resolveCombatSkillCheck(c, skill).total;
+}
+
+/** Shared statistic decomposition for actual checks and passive DCs. */
+function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',conditions:readonly NumericModifier[],extra:readonly NumericModifier[]){
+ const worn=wornSkillModifiers(c,selector);
+ const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
+ const candidates=[
+   ...conditions,...(worn?.candidates??[]),
+   ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
+     ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
+     : m),
+ ];
+ return {base,candidates};
+}
+
+/** Sensory facts must come from the executing action. Do not infer the
+ * observer's senses from darkvision, damage type or the target's traits. */
+export interface PerceptionCheckContext {
+ initiative?:boolean;
+ hearingBased?:boolean; // mixed-sense check, not a check requiring hearing
+ requiresHearing?:boolean;
+ requiresVision?:boolean;
+ visionOnlyPrecise?:boolean;
+ againstActorId?:string;
+}
+export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
+ const effects=projectCombatConditions(c);
+ const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
+   initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception')]);
+ const result=stackModifiers(candidates);
+ const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
+   visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
+ return {base,total:base+result.total,trace:result.trace,automaticCriticalFailure:sensory.automaticCriticalFailure};
+}
+export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:number,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
+ const result=resolveCombatPerceptionCheck(c,context,extra);
+ const rollTotal=natural+result.total;
+ const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ return {...result,natural,rollTotal,dc,degree};
+}
+/** Passive Perception DC is not a sensory check. Check-only conditions
+ * (deafened, blinded, fascinated) do not reduce it. */
+export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
+ const conditions=conditionModifiers(projectCombatConditions(c),{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
+ const result=stackModifiers(candidates);
+ return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
+}
+/** Historical numeric accessor retains mixed-sense check semantics for
+ * unmigrated callers. DC consumers must use resolveCombatPerceptionDC. */
 export function getEffectivePerception(c: Combatant): number {
-  return c.perception - statusPenalty(c, 'perception');
+  return resolveCombatPerceptionCheck(c,{hearingBased:true}).total;
 }
 
 /**
@@ -497,6 +564,7 @@ export function getEffectiveAC(
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
+    ...liveCompiledModifiers(target,'ac'),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
@@ -560,6 +628,7 @@ export function getEffectiveAttackBonus(
     {source:'MAP',type:'untyped',value:mapPenalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
+    ...liveCompiledModifiers(attacker,'attack'),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){
@@ -609,7 +678,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -958,6 +1027,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
+  const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1155,6 +1225,7 @@ export function initializeEncounterWithExploration(
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
+      wornSkillState:wornSkillStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
@@ -1623,8 +1694,8 @@ export function decideEnemyAction(
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
-          const victim=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=ab.spell!.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!pc.immunities?.includes(ab.spell!.damageType??'')&&!(pc.voidHealing&&ab.spell!.damageType==='void'));
-          if(victim)return {type:'ability',abilityIndex:i,targetId:victim.id};
+          const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
+          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
         if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
