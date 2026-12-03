@@ -508,3 +508,44 @@ assert.ok(emanationPlan);
 assert.deepEqual(emanationPlan.targets.map(t=>t.id),['a']);
 assert.equal(planMonsterSpellTargets(monsterCaster,areaMonsterSpell,coneActors,geometryBoard,walls),undefined);
 console.log('Monster spell targeting: explicit counts, geometry, friendly fire, actual area extent, blocked paths and immune targets passed.');
+
+
+import {planAtomicSaveTargets} from '../src/lib/rules/integration/atomicSpellTargetPlan';
+const transactionTargets=(spell:SpellEntry,choice:Parameters<typeof planAtomicSaveTargets>[3],actors:Combatant[]=monsterBoardActors,map=openGeometry)=>planAtomicSaveTargets(actors,monsterCaster.id,spell,choice,geometryBoard,map);
+const explicitMulti=transactionTargets(monsterSpell,{kind:'direct',targetIds:['c','a','b']});
+assert.ok(explicitMulti.ok);
+if(explicitMulti.ok)assert.deepEqual(explicitMulti.plan.targets,[{id:'c',coverBonus:0},{id:'a',coverBonus:0},{id:'b',coverBonus:0}]);
+assert.equal(transactionTargets(monsterSpell,{kind:'direct',targetIds:['a']}).ok,false);
+assert.equal(transactionTargets(monsterSpell,{kind:'direct',targetIds:['a','a']}).ok,false);
+assert.equal(transactionTargets({...monsterSpell,targetCount:undefined},{kind:'direct',targetIds:['a','b']}).ok,false);
+assert.equal(transactionTargets(monsterSpell,{kind:'area',aim:{x:4,y:2}}).ok,false);
+const directTransactionSpell:SpellEntry={...monsterSpell,targetType:'singleEnemy',targetCount:undefined};
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']}).ok,true);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['friend']}).ok,false);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']},[...monsterBoardActors,monsterBoardActors[1]]).ok,false);
+assert.equal(transactionTargets(directTransactionSpell,{kind:'direct',targetIds:['a']},monsterBoardActors,walls).ok,false);
+const burstTransactionSpell:SpellEntry={...monsterSpell,targetType:'aoeBurst',targetCount:undefined,areaRadiusFt:10};
+const coverActors=monsterBoardActors.map(a=>a.id==='b'?{...a,conditions:[{name:'Taking Cover' as const}]}:a);
+const burstTransaction=transactionTargets(burstTransactionSpell,{kind:'area',aim:{x:4,y:2}},coverActors);
+assert.ok(burstTransaction.ok);
+if(burstTransaction.ok){
+ assert.ok(burstTransaction.plan.targets.some(t=>t.id===monsterCaster.id));
+ assert.ok(burstTransaction.plan.targets.some(t=>t.id==='friend'));
+ assert.ok(!burstTransaction.plan.targets.some(t=>t.id==='dead'||t.id==='d'));
+ assert.equal(burstTransaction.plan.targets.find(t=>t.id==='b')?.coverBonus,2);
+ assert.deepEqual(burstTransaction.plan.area?.origin,{x:4,y:2});
+}
+assert.equal(transactionTargets({...burstTransactionSpell,areaRadiusFt:undefined},{kind:'area',aim:{x:4,y:2}}).ok,false);
+assert.equal(transactionTargets(burstTransactionSpell,{kind:'area',aim:{x:4,y:2}},monsterBoardActors,walls).ok,false);
+assert.equal(transactionTargets(burstTransactionSpell,{kind:'direct',targetIds:['a']}).ok,false);
+const emptyBurst=transactionTargets({...burstTransactionSpell,rangeFt:120,areaRadiusFt:5},{kind:'area',aim:{x:10,y:10}});
+assert.ok(emptyBurst.ok);
+if(emptyBurst.ok)assert.equal(emptyBurst.plan.targets.length,0);
+const directionalTransaction=transactionTargets(areaMonsterSpell,{kind:'area',aim:{x:11,y:2}},coneActors);
+assert.ok(directionalTransaction.ok);
+if(directionalTransaction.ok)assert.deepEqual(directionalTransaction.plan.targets.map(t=>t.id),['a','b','c']);
+const emanationTransaction=transactionTargets(areaMonsterEmanation,{kind:'area'},coneActors);
+assert.ok(emanationTransaction.ok);
+if(emanationTransaction.ok)assert.deepEqual(emanationTransaction.plan.targets.map(t=>t.id),['a']);
+assert.equal(transactionTargets(areaMonsterEmanation,{kind:'area',aim:{x:3,y:2}},coneActors).ok,false);
+console.log('Atomic save target planning: exact choices, authoritative area recipients, caster/friendly fire, cover, empty area, malformed inputs passed.');
