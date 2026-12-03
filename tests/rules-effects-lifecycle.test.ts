@@ -128,3 +128,56 @@ const expired=advanceEffects(active,{kind:'time',nowSeconds:700});
 assert.deepEqual(expired.expired.map(e=>e.id),['cast-1','cast-2']);
 assert.deepEqual(expired.active.map(e=>e.id),['fixed']);
 console.log('Sustained durations and effect action settlement: independent clocks, exact occurrence, authorization, disruption, special benefits and dismiss passed.');
+
+
+import {registerEffectGroup,appendEffectMembers,detachEffectMember,advanceEffectGroups,removeEffectGroup,settleGroupedEffectAction,validateEffectGroups,type EffectGroup,type EffectMember} from '../src/lib/rules/effects/effectGroups';
+const member:EffectMember={kind:'condition',entityId:'target',occurrenceId:'condition-1'};
+const modifier:EffectMember={kind:'modifier',entityId:'target',occurrenceId:'modifier-1'};
+const summon:EffectMember={kind:'summon',entityId:'summoned-actor',occurrenceId:'summon-1'};
+const firstGroup:EffectGroup={id:'cast-1',ownerId:'caster',sourceId:'spell-family',duration:nextTurn,members:[member,modifier]};
+const secondGroup:EffectGroup={id:'cast-2',ownerId:'caster',sourceId:'spell-family',duration:sustained,members:[{...member,occurrenceId:'condition-2'}]};
+const groups=registerEffectGroup(registerEffectGroup([],firstGroup),secondGroup);
+assert.equal(validateEffectGroups(groups),undefined);
+assert.throws(()=>registerEffectGroup(groups,firstGroup));
+assert.throws(()=>registerEffectGroup(groups,{...firstGroup,id:'cast-3'}));
+assert.throws(()=>registerEffectGroup(groups,{...firstGroup,id:'cast-3',members:[{...member,occurrenceId:''}]}));
+const expanded=appendEffectMembers(groups,'cast-1',[summon]);
+assert.equal(expanded[0].members.length,3);
+assert.equal(expanded[0].duration,groups[0].duration);
+assert.equal(groups[0].members.length,2);
+assert.throws(()=>appendEffectMembers(groups,'cast-1',[secondGroup.members[0]]));
+assert.throws(()=>appendEffectMembers(groups,'unknown',[summon]));
+const detached=detachEffectMember(expanded,'cast-1',modifier);
+assert.deepEqual(detached[0].members,[member,summon]);
+assert.equal(detached[1],expanded[1]);
+const advancedGroups=advanceEffectGroups(expanded,end('caster'));
+assert.deepEqual(advancedGroups.active.map(g=>g.id),['cast-2']);
+assert.deepEqual(advancedGroups.cleanup,[{groupId:'cast-1',ownerId:'caster',sourceId:'spell-family',reason:'expired',members:[member,modifier,summon]}]);
+assert.equal(advanceEffectGroups(advancedGroups.active,end('other')).cleanup.length,0);
+assert.equal(removeEffectGroup(groups,'cast-1','other').active,groups);
+assert.equal(removeEffectGroup(groups,'cast-1','caster').cleanup[0].reason,'removed');
+assert.equal(removeEffectGroup(groups,'spell-family','caster').cleanup.length,0);
+const sustainedGroup=settleGroupedEffectAction(expanded,request,binding);
+assert.ok(sustainedGroup.ok);
+if(sustainedGroup.ok){
+ assert.equal(sustainedGroup.cleanup.length,0);
+ assert.deepEqual(sustainedGroup.active[0].duration,renewed);
+ assert.deepEqual(sustainedGroup.active[0].members,[member,modifier,summon]);
+}
+const disruptedGroup=settleGroupedEffectAction(expanded,{...request,outcome:'disrupted'},binding);
+assert.ok(disruptedGroup.ok);
+if(disruptedGroup.ok){
+ assert.equal(disruptedGroup.cleanup[0].reason,'disrupted');
+ assert.deepEqual(disruptedGroup.active.map(g=>g.id),['cast-2']);
+ assert.deepEqual(disruptedGroup.cleanup[0].members,[member,modifier,summon]);
+}
+const dismissedGroup=settleGroupedEffectAction(expanded,{...request,action:'dismiss',actorId:'target'},binding);
+assert.ok(dismissedGroup.ok);
+if(dismissedGroup.ok)assert.equal(dismissedGroup.cleanup[0].reason,'dismissed');
+assert.equal(settleGroupedEffectAction(groups,request,{...binding,ownerId:'other'}).ok,false);
+assert.equal(settleGroupedEffectAction(groups,{...request,action:'dismiss',actorId:'other'},binding).ok,false);
+assert.equal(validateEffectGroups(JSON.parse(JSON.stringify(expanded))),undefined);
+const elapsedGroup=registerEffectGroup([],{...firstGroup,duration:{kind:'elapsed',expiresAtSeconds:60}});
+assert.equal(advanceEffectGroups(elapsedGroup,{kind:'time',nowSeconds:59}).cleanup.length,0);
+assert.equal(advanceEffectGroups(elapsedGroup,{kind:'time',nowSeconds:60}).cleanup.length,1);
+console.log('Effect groups: occurrence ownership, independent membership, expiry, exact cleanup, Sustain/Dismiss and checkpoint round-trip passed.');
