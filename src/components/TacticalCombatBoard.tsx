@@ -1,3 +1,4 @@
+import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
 import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { pendingCombatPrompt, combatPromptDecision } from '../lib/rules/integration/combatPrompt';
@@ -422,6 +423,8 @@ interface TacticalCombatBoardProps {
   worldFlags: string[];
   subtierTemplate?: 'none' | 'weak' | 'elite';
   onComplete: (payload: CombatCompletionPayload) => void;
+  /** Scoped session checkpoint key; omitted for transient boards. */
+  checkpointKey?: string;
 }
 
 const MIN_TILE_PX = 12;
@@ -434,6 +437,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   party,
   worldFlags,
   subtierTemplate = 'none',
+  checkpointKey,
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
@@ -441,18 +445,22 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
+  const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
+  const [restoration]=useState(()=>checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity):{status:'empty' as const});
+  const restored=restoration.status==='loaded'?restoration.value:undefined;
+  const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   const [initBundle] = useState(() =>
     initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
   );
-  const [combatantSnapshot, setCombatantSnapshot] = useState(() => initialCombatantSnapshot(initBundle.combatants));
+  const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
   }, []);
-  const pilotSequence = useRef(0);
-  const presentedPilotReceipts = useRef(0);
+  const pilotSequence = useRef(restored?.sequence??0);
+  const presentedPilotReceipts = useRef(restored?.presentedReceipts??0);
   const pilotBusyRef=useRef(false);
-  const pilotOwnerRef=useRef<string|undefined>(undefined);
+  const pilotOwnerRef=useRef<string|undefined>(restored?.snapshot.pending?restored.ownerId:undefined);
   const [pilotError,setPilotError]=useState('');
   const resolverPending=useMemo(()=>pendingCombatPrompt(combatantSnapshot),[combatantSnapshot]);
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
@@ -466,10 +474,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
     return aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c;
   }),[storedCombatants,tileMap]);
-  const [turnIndex, setTurnIndex] = useState(0);
+  const [turnIndex, setTurnIndex] = useState(()=>restored?restored.snapshot.state.findIndex(c=>c.id===restored.ownerId):0);
   const turnIndexRef = useRef<number>(turnIndex);
   turnIndexRef.current = turnIndex;
-  const [round, setRound] = useState(1);
+  const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge'>('none');
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
@@ -483,11 +491,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
-  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => [
+  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
     ...(encounter.lightSources ?? []),
     ...initBundle.extraLightSources,
   ]);
-  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => encounter.darknessZones ?? []);
+  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -521,7 +529,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [showCompanionsBar, setShowCompanionsBar] = useState<boolean>(true);
 
   // Combat UX state (seeded with Exploration Activity Round-0 triggers!)
-  const [logs, setLogs] = useState<CombatLogEntry[]>(() => [
+  const [logs, setLogs] = useState<CombatLogEntry[]>(() => restored?.logs??[
     {
       id: 'init-log',
       round: 1,
@@ -561,17 +569,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const pendingReaction=reactionQueue[0]??null;
   const setPendingReaction=(reaction:PendingReaction|null)=>setReactionQueue(prev=>reaction?[...prev,reaction]:prev.slice(1));
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
-  const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>({});
-  const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>([]);
+  const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>(restored?.consumablesUsedByPc??{});
+  const [adjudicationNotes, setAdjudicationNotes] = useState<string[]>(restored?.adjudicationNotes??[]);
   const [showAdjudicate, setShowAdjudicate] = useState(false);
   const [adjNote, setAdjNote] = useState('');
   const [adjHpDelta, setAdjHpDelta] = useState<number>(0);
   const [adjCondition, setAdjCondition] = useState<'' | ConditionName>('');
   const [controlledUnitId, setControlledUnitId] = useState<string | null>(null);
   const [recallModalTargetId, setRecallModalTargetId] = useState<string | null>(null);
-  const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>('active');
+  const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>(restored?.outcome??'active');
 
   const turnOwner = (pilotOwnerRef.current?combatants.find(c=>c.id===pilotOwnerRef.current):undefined)??combatants[turnIndex];
+  const checkpointBlocked=restoration.status==='invalid';
   const linkedCompanions = useMemo(
     () =>
       turnOwner && turnOwner.side === 'pc' && !turnOwner.masterCombatantId
@@ -640,7 +649,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true}};
   };
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
-    if(pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
+    if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
     const expected=combatantSnapshot.revision;
     const result=dispatchCombatAction(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(result.route.route!=='resolver'||!['completed','pending','disrupted'].includes(result.route.result.status)){
@@ -760,6 +769,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
   }, [combatantSnapshot]);
+
+  // Checkpoint after committed state and receipt presentation. Callback-based
+  // legacy decisions cannot be serialized; keep the last stable checkpoint.
+  useEffect(()=>{
+    if(!checkpointKey||checkpointBlocked||!turnOwner||pendingReaction||pendingHeroReroll)return;
+    const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
+      ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
+      presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value);setCheckpointWarning('');}
+    catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
+  },[checkpointKey,checkpointIdentity,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -4547,7 +4567,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const handleEndTurn = () => {
-    if (!turnOwner || battleOutcome !== 'active'||pendingReaction||resolverPending||pilotBusyRef.current) return;
+    if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -4973,7 +4993,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Safety auto-advance if the current turn owner becomes defeated mid-turn
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
+    if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
     if (!turnOwner || !turnOwner.defeated) return;
     const timer = setTimeout(() => {
       handleEndTurn();
@@ -4986,7 +5006,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Automated Enemy AI Turn Step
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
+    if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
     const delayMs = enemyStepDelayRef.current;
@@ -5423,7 +5443,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleFinishEncounter = () => {
-    if(pendingReaction||resolverPending||pilotBusyRef.current)return;
+    if(checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
     const survivingHp: Record<string, number> = {};
     const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
     const focusByPc: Record<string, number> = {};
@@ -5773,7 +5793,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   return (
     <>
-    <div inert={!!resolverPending} className="combat-workspace gap-1.5 select-none">
+    <div inert={!!resolverPending||checkpointBlocked} className="combat-workspace gap-1.5 select-none">
+      {checkpointKey&&checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
+      {checkpointKey&&(pendingReaction||pendingHeroReroll)&&<div className="text-xs text-amber-300 p-1">Legacy decision: reloading restores the last stable encounter checkpoint.</div>}
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
       <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
         <span className="text-[11px] font-mono font-bold text-[#E5B85C] shrink-0 mr-1 tabular-nums">
@@ -7387,7 +7409,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
       })()}
     </div>
-    {resolverPending&&(
+    {checkpointBlocked&&<div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[210] bg-black/75 flex items-center justify-center p-4"><div className="w-full max-w-sm rounded-xl p-4 bg-[#1A1F2B] border border-amber-500/60 space-y-3"><h2 className="font-semibold text-white">Encounter checkpoint cannot be restored</h2><p className="text-sm text-amber-200">{checkpointWarning}. Your saved encounter was not overwritten. Return to the Lodge or restart the session explicitly.</p></div></div>}
+    {resolverPending&&!checkpointBlocked&&(
       <div role="dialog" aria-modal="true" aria-label="Combat reaction" className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
         <div className="w-full max-w-sm rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 shadow-2xl space-y-3">
           <div className="text-xs uppercase tracking-wide text-[#E5B85C] font-bold">Reaction window</div>
