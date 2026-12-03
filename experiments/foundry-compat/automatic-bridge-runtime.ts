@@ -7,6 +7,7 @@ import type {Combatant,ImportedFeat,WeaponAttack} from '../../src/types/pf2e';
 import {attachReviewedFeatSource,collectPersistedFeatSources,featSelectionKey} from '../../src/lib/rules/integration/persistedFeatSources';
 import {bindCombatRuntimeContext} from '../../src/lib/rules/integration/combatRuntimeContext';
 import {projectOwnedModifiers,reconcileOwnedStatistic} from '../../src/lib/rules/core/runtimeOwnership';
+import {isPredicate,matchesPredicate} from '../../src/lib/rules/core/predicates';
 import {stackModifiers} from '../../src/lib/rules/resolution/modifiers';
 const [bridgeFile,outFile]=process.argv.slice(2);
 assert.ok(bridgeFile&&outFile);
@@ -16,6 +17,7 @@ const saves=new Set(['fortitude','reflex','will']);
 const weapon={id:'test-weapon',name:'Fixture Weapon',traits:['Agile'],isRanged:false,damageDice:1} as WeaponAttack;
 const issues=new Map<string,number>();
 const observed=new Set<string>(),successfulSources=new Set<string>(),blocked=new Set<string>();
+let completeTraitCases=0,unknownTraitCases=0,previouslyBlocked=0;
 let cases=0,projected=0,applicable=0,rejected=0,negativeChecks=0;
 for(const row of bridge.batch.bindings){
  const h=row.handoff,source=h.occurrence.source;
@@ -38,7 +40,22 @@ for(const row of bridge.batch.bindings){
    ...(['attack','damage'].includes(kind)?{weaponId:weapon.id}:{})
   });
   assert.ok(scope.ok);
+  assert.ok(isPredicate(h.modifier.predicate));
   const projection=projectOwnedModifiers(scope.scope,[owned]);
+  if(row.traitBindingReview.length){
+   assert.equal(kind,'save');
+   const original=projectOwnedModifiers(scope.scope,[{...owned,modifier:{...owned.modifier,predicate:row.originalPredicate}}]);
+   if(original.issues.length&&!projection.issues.length)previouslyBlocked++;
+   // A complete, explicitly supplied effect trait list can prove absence;
+   // missing trait context must never permit a negated predicate.
+   const unknown={...scope.scope,completeTraits:scope.scope.completeTraits.filter(d=>d!=='effect')};
+   const missing=projectOwnedModifiers(unknown,[owned]);
+   assert.ok(missing.issues.some(i=>i.code==='unknown-predicate'));assert.deepEqual(missing.candidates,[]);unknownTraitCases++;
+   if(!projection.issues.length){
+    const comparisonContext={...scope.scope.context,options:[...scope.scope.context.options,...(injured?row.fixtureEffectTraits.map((t:string)=>'effect:trait:'+t):[])]};
+    assert.equal(projection.candidates.length,Number(matchesPredicate(row.originalPredicate,comparisonContext)));completeTraitCases++;
+   }
+  }
   cases++;
   if(projection.issues.length){
    assert.deepEqual(projection.candidates,[]);
@@ -63,6 +80,6 @@ for(const row of bridge.batch.bindings){
  }
 }
 assert.ok(projected>0&&applicable>0);
-const result={revision:bridge.batch.revision,scope:'controlled runtime projection fixtures only; no live acquisition, replacement, or RAW verification',cases,projected,applicable,rejected,negativeChecks,observedOccurrences:observed.size,observedSources:successfulSources.size,blockedBindings:blocked.size,issues:Object.fromEntries([...issues].sort()),runtimeBound:false,executable:false,verified:false};
+const result={revision:bridge.batch.revision,scope:'controlled runtime projection fixtures only; no live acquisition, replacement, or RAW verification',cases,projected,applicable,rejected,negativeChecks,completeTraitCases,unknownTraitCases,previouslyBlocked,observedOccurrences:observed.size,observedSources:successfulSources.size,blockedBindings:blocked.size,issues:Object.fromEntries([...issues].sort()),runtimeBound:false,executable:false,verified:false};
 writeFileSync(outFile,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify(result));
