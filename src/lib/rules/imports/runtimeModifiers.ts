@@ -1,0 +1,68 @@
+import type { ImportedFeat } from '../../../types/pf2e';
+import type { RuleContext,RuleModifier,RuleIssue } from '../core/contracts';
+import { isPredicate,matchesPredicate } from '../core/predicates';
+import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
+import { translateRule } from './foundryTranslation.mjs';
+import catalog from '../../../data/compendium/runtime-feat-rules.json';
+
+export type RuntimeSelector='initiative'|'land-speed';
+export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
+export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
+export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
+const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title);
+const selectors=new Map([['initiative','initiative'],['land-speed','land-speed']]);
+/** A selector must declare that its base does NOT already include acquired
+ * feat modifiers. Do not apply modifiers to final imported sheet statistics. */
+export interface SelectorBinding {
+ selector:RuntimeSelector;
+ baseIncludesFeatModifiers:boolean;
+ /** Explicitly complete context options only; unknown options fail closed. */
+ options:ReadonlyMap<string,string>;
+ activeOptions:readonly string[];
+}
+export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[]}
+export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sourceCatalog:FeatRuleCatalog=catalog):RuntimeModifierCollection{
+ const modifiers:RuleModifier[]=[],issues:RuleIssue[]=[];
+ const issue=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
+ if(sourceCatalog.schemaVersion!==1||sourceCatalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(sourceCatalog.revision))throw Error('Unverified rule catalog');
+ const uniqueSources=new Set<string>(),seenGrants=new Set<string>();
+ for(const feat of owner.feats??[]){
+   const records=sourceCatalog.records.filter(r=>exactIdentity(feat,r));
+   if(!records.length)continue;
+   if(records.length!==1){issue('ambiguous-source',feat.id,'Ambiguous exact feat source: '+feat.name);continue;}
+   const r=records[0];
+   if(uniqueSources.has(r.id)||seenGrants.has(feat.id))continue;
+   uniqueSources.add(r.id);seenGrants.add(feat.id);
+   if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
+   if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
+   for(const [index,raw] of r.system.rules.entries()){
+     const rawSelector=raw.selector;
+     if(rawSelector!==binding.selector&&!(Array.isArray(rawSelector)&&rawSelector.includes(binding.selector)))continue;
+     const translated=translateRule(r,raw,index,{selectors,options:binding.options});
+     if(translated.status==='disabled')continue;
+     if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
+     const m=translated.modifier as RuleModifier;
+     if(binding.baseIncludesFeatModifiers){issue('base-already-modified',m.id,'Imported statistic may already contain this feat modifier');continue;}
+     if(!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
+     modifiers.push({...m,id:JSON.stringify([owner.id,r.id,index]),source:{...m.source,origin:'foundryvtt/pf2e@'+sourceCatalog.revision+':'+r.file}});
+   }
+ }
+ return {modifiers,issues};
+}
+export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[]=[],sourceCatalog?:FeatRuleCatalog){
+ if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
+ const {modifiers,issues}=collectFeatModifiers(owner,binding,sourceCatalog);
+ const numeric=modifiers.map(m=>{
+   const context:RuleContext={actorId:owner.id,targetIds:[],actionId:'stat:'+binding.selector,source:m.source,traits:{},options:binding.activeOptions,facts:{}};
+   return {source:m.id,type:m.type,value:m.value,applicable:matchesPredicate(m.predicate,context)};
+ });
+ const stacked=stackModifiers([...existing,...numeric]);
+ return {total:base+stacked.total,base,modifiers,issues,trace:stacked.trace};
+}
+/** Initiative is rolled afresh from Perception or another skill, so its own
+ * feat modifiers are not already included. All existing circumstance
+ * candidates participate in the same stacking calculation. */
+export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[]){
+ return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options:new Map(),activeOptions:[]},base,existing);
+}
