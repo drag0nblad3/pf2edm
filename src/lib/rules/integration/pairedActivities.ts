@@ -70,9 +70,9 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    let working=[...state];
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
-   const append=(r:{changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly RuleTrace[]})=>{
-     working=applyChanges(working,r.changes,applyStrikeChange,seen);
-     changes.push(...r.changes);events.push(...r.events);trace.push(...r.trace);
+   const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
+     working=applyChanges(working,r.changes??[],applyStrikeChange,seen);
+     changes.push(...(r.changes??[]));events.push(...(r.events??[]));trace.push(...(r.trace??[]));
    };
    const delta=(id:string,type:string,data:StateChange['data'])=>append({changes:[{id,type,entityId:saved.actorId,source:invocation.action.definition.source,data}],events:[],trace:[]});
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
