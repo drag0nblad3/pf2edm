@@ -4,7 +4,7 @@ import {applyClassSpellRules,buildCastOptions,ensurePreparedSlots,refreshSlots,s
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
-import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
+import {parsePathbuilderJson,sliceCharacterFromBlueprint,computePathbuilderUpdateMerge} from '../src/lib/pathbuilderParser';
 import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices,editPreparedSlot,clearUnspentPreparations,fillUnspentOrdinaryPreparations,curriculumProgressionValid} from '../src/lib/rules/integration/curriculumResources';
 import {bindReviewedFontChoice,editLegacyFontChoice} from '../src/lib/rules/integration/fontChoice';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -304,3 +304,37 @@ for(const className of ['Wizard','Cleric'] as const){
  const initiallySpent:RestrictedSpellAuthority=new Map([[initial.id,new Map([[0,cast.resources.spellcasters[0]]])]]);
  assert.throws(()=>decode(initial,initiallySpent),/Restricted spell acquisition/);
 }
+
+// Exact ordinary-only Wizard blueprint; the independent fixture port, not
+// the imported capacities or name, establishes the candidate school.
+const wizardRaw={name:'Wizard curriculum blueprint fixture',class:'Wizard',level:5,ancestry:'Human',
+ abilities:{str:10,dex:14,con:12,int:18,wis:12,cha:10},
+ spellCasters:[{name:'Wizard',magicTradition:'arcane',spellcastingType:'prepared',ability:'int',proficiency:2,
+ perDay:[0,3,3,2],spells:[{spellLevel:0,list:['Shield']},{spellLevel:1,list:['Force Barrage']},
+ {spellLevel:2,list:['Mist']},{spellLevel:3,list:['Fireball']}]}]};
+const wizardSource=parsePathbuilderJson({build:wizardRaw},undefined,undefined,{auditEquipmentWealth:false});
+assert.equal(wizardSource.spellcasters[0].curriculum,undefined);
+const wizardBase=sliceCharacterFromBlueprint(wizardSource,1);
+assert.equal(wizardBase.spellcasters[0].slotsMax[1],2);
+const wizardApproval={schoolId:'class-features:E4GZDMn4DYk6qSEV',revision,ownerId:wizardBase.id};
+const installedWizard=installReviewedCurriculum(ensurePreparedSlots(wizardBase.spellcasters[0]),1,wizardApproval,wizardBase.id,a=>a===wizardApproval);
+assert.ok(installedWizard);
+let wizardPrepared=prepareCurriculumSpell(prepareCurriculumSpell(installedWizard,0,'Shield'),1,'Force Barrage');
+wizardPrepared={...wizardPrepared,preparedSlots:{...wizardPrepared.preparedSlots,1:wizardPrepared.preparedSlots![1].map((s,i)=>i===0||s.curriculum?{...s,spellName:'Force Barrage',expended:true}:s)},slotsUsed:{1:2}};
+let wizardLive={...wizardBase,spellcasters:[wizardPrepared]};
+for(const target of [2,3,4,5,1,5]){
+ wizardLive=sliceCharacterFromBlueprint(JSON.parse(JSON.stringify(wizardLive)),target);
+ assert.equal(wizardLive.level,target);
+ const sc=wizardLive.spellcasters[0];
+ assert.ok(curriculumProgressionValid(sc,target));
+ assert.equal(sc.curriculum?.ownerId,wizardBase.id);
+ assert.equal(sc.curriculum?.cantripName,'Shield');
+ assert.equal(sc.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
+ assert.equal(sc.preparedSlots?.[1].filter(s=>!s.curriculum&&s.expended).length,1);
+ assert.equal(sc.slotsUsed[1],2);
+}
+const top=wizardLive.spellcasters[0];
+const blocked={...wizardLive,spellcasters:[{...top,preparedSlots:{...top.preparedSlots,3:top.preparedSlots![3].map(s=>s.curriculum?{...s,expended:true}:s)},slotsUsed:{...top.slotsUsed,3:1}}]};
+assert.equal(sliceCharacterFromBlueprint(blocked,1),blocked);
+const changed=parsePathbuilderJson({build:{...wizardRaw,name:'Different blueprint'}},undefined,undefined,{auditEquipmentWealth:false});
+assert.equal(computePathbuilderUpdateMerge(wizardLive,changed).merged,wizardLive);
