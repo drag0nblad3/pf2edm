@@ -5,6 +5,8 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
+import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices} from '../src/lib/rules/integration/curriculumResources';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
 const encounter:CombatEncounterData={id:'font-fixture',title:'Font resource fixture',subtitle:'Regression only',description:'Restricted pool regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
@@ -127,4 +129,56 @@ for(const level of [1,2,3,4,5]){
 }
 const wizard=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
 assert.equal(wizard.spellcasters[0].fontSlots,undefined,'font is not applied to unrelated casters');
-console.log('Restricted Divine Font native builder and resource regression passed (levels 1–5; existing legacy default, not deity-source verification).');
+// Candidate-only school acquisition from an independent test port. No
+// production school registration or school spellbook grants are implied.
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+for(const level of [1,2,3,4,5]){
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',level));
+ const ordinary=ensurePreparedSlots({...pc.spellcasters[0],spells:[
+  resolveSpellEntry('Shield',0,'arcane',level),
+  resolveSpellEntry('Force Barrage',1,'arcane',level),
+  resolveSpellEntry('Command',1,'arcane',level),
+  ...(level>=3?[resolveSpellEntry('Mist',2,'arcane',level)]:[]),
+  ...(level>=5?[resolveSpellEntry('Fireball',3,'arcane',level)]:[]),
+ ]});
+ const acquisition={schoolId:'class-features:E4GZDMn4DYk6qSEV',revision,ownerId:pc.id};
+ const approve=(a:typeof acquisition)=>a===acquisition;
+ assert.equal(installReviewedCurriculum(ordinary,level,acquisition,pc.id,()=>false),undefined);
+ assert.equal(installReviewedCurriculum(ordinary,level,acquisition,'foreign',approve),undefined);
+ assert.equal(installReviewedCurriculum(ordinary,level,{...acquisition,schoolId:'class-features:xYYhJtGhFSWNifcO'},pc.id,()=>true),undefined);
+ const installed=installReviewedCurriculum(ordinary,level,acquisition,pc.id,approve);
+ assert.ok(installed);
+ assert.equal(installReviewedCurriculum(installed,level,acquisition,pc.id,approve),undefined);
+ for(const rank of slotRanks(installed)){
+  assert.equal(installed.slotsMax[rank],ordinary.slotsMax[rank]+1);
+  assert.equal(installed.preparedSlots?.[rank].filter(s=>s.curriculum&&s.spellName===null).length,1);
+ }
+ assert.deepEqual(curriculumChoices(installed,1).map(([name])=>name),['Force Barrage']);
+ assert.equal(prepareCurriculumSpell(installed,1,'Command'),installed);
+ assert.equal(prepareCurriculumSpell(installed,2,'Force Barrage'),installed);
+ let prepared=prepareCurriculumSpell(installed,1,'Force Barrage');
+ prepared=prepareCurriculumSpell(prepared,0,'Shield');
+ // Keep an ordinary copy of the identical spell in slot 0.
+ prepared={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].map((s,i)=>i===0?{...s,spellName:'Force Barrage'}:s)}};
+ const actor={id:pc.id,level,spellcasters:[JSON.parse(JSON.stringify(prepared))]};
+ const options=buildCastOptions(actor);
+ const extra=options.find(o=>o.preparedPool==='curriculum'&&o.spell.name==='Force Barrage')!;
+ const normal=options.find(o=>o.preparedPool==='ordinary'&&o.spell.name==='Force Barrage')!;
+ assert.ok(extra&&normal);
+ assert.notEqual(extra.key,normal.key);
+ assert.equal(extra.remaining,1);
+ assert.equal(options.filter(o=>o.kind==='cantrip'&&o.spell.name==='Shield').length,1);
+ const cast=planCastResources(actor,{actorId:actor.id,optionKey:extra.key,rank:1});
+ assert.ok(cast.ok&&cast.resources.spellcasters);
+ const spent=cast.resources.spellcasters[0];
+ assert.equal(spent.preparedSlots?.[1][0].expended,false);
+ assert.equal(spent.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
+ assert.equal(prepareCurriculumSpell(spent,1,null),spent);
+ assert.equal(planCastResources({...actor,spellcasters:[spent]},{actorId:actor.id,optionKey:extra.key,rank:1}).ok,false);
+ assert.equal(refreshSlots(spent).preparedSlots?.[1].find(s=>s.curriculum)?.expended,false);
+ const missing={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].filter(s=>!s.curriculum)}};
+ assert.equal(buildCastOptions({...actor,spellcasters:[missing]}).length,0);
+ const forged={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].map(s=>s.curriculum?{...s,spellName:'Command'}:s)}};
+ assert.equal(buildCastOptions({...actor,spellcasters:[forged]}).some(o=>o.preparedPool==='curriculum'),false);
+}
+console.log('Restricted Font and candidate curriculum resource regression (levels 1–5; no new acquisition authority).');
