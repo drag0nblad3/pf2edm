@@ -1,3 +1,4 @@
+import { weaponHistoryProfile } from './weaponHistory';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty, cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
 import { extractCritTraitDie, rollFormula } from '../../pf2eRules';
@@ -6,7 +7,7 @@ import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisio
 import { checkedDie, type DieRoller } from '../resolution/checks';
 
 export interface StrikeDamageOptions {
- extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number;
+ extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
 /** Preserve the board's damage rules, returning a plan rather than mutating
@@ -28,7 +29,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const isAgile = traitsLower.includes('agile');
     const isFinesse = traitsLower.includes('finesse');
     const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
-    const attacksBefore = options?.mapOverride ?? attacker.attacksThisTurn;
+    const history=weaponHistoryProfile(attacker,weapon,target.id,options?.weaponHistoryTurnId);
 
     let diceRolled = 0;
     for (let i = 0; i < weapon.damageDice; i++) diceRolled += roll(dieSides);
@@ -44,8 +45,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
-    // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
-    if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
+    // Forceful is based on this weapon's attempts, not MAP or other weapons.
+    if(history.forceful)baseDmg+=Math.min(2,history.sameWeaponAttempts)*weapon.damageDice;
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;

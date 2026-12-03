@@ -544,3 +544,18 @@ assert.equal(departureStopped.receipts[0].changes.filter(c=>c.type==='actions.se
 assert.equal(departureStopped.receipts[0].changes.some(c=>c.type==='equipment.change'),false);
 assert.deepEqual(resumeCombatAction(departureStopped,departureDecision,departureReload.revision,equipmentGeometry,new SeededRandom(99)).snapshot,departureStopped);
 console.log('Shared sequential activity driver retains interrupted movement, cost and replay invariants.');
+
+const momentumWeapon={...sword,traits:['Forceful','Sweep','Backswing']};
+const momentumHero={...hero,weapons:[momentumWeapon],attacksThisTurn:1};
+const momentumTarget={...enemy,maxHp:100,currentHp:100};
+const momentumInit=initialCombatantSnapshot([momentumHero,momentumTarget]);
+const momentumFirst=dispatchCombatAction(momentumInit,strikeRequest('momentum-first','hero','enemy','sword'),0,geometry,new SeededRandom(42)).snapshot;
+assert.equal(momentumFirst.receipts[0].status,'completed');
+assert.equal(momentumFirst.state[0].weaponAttemptsThisTurn?.length,1);
+assert.equal(momentumFirst.state[0].attacksThisTurn,2);
+const momentumSecond=dispatchCombatAction(momentumFirst,strikeRequest('momentum-second','hero','enemy','sword'),momentumFirst.revision,geometry,new SeededRandom(42)).snapshot;
+assert.equal(momentumSecond.receipts[1].status,'completed');
+assert.equal(momentumSecond.state[0].weaponAttemptsThisTurn?.length,2);
+assert.equal(momentumSecond.state[0].attacksThisTurn,3);
+assert.deepEqual(dispatchCombatAction(momentumSecond,strikeRequest('momentum-second','hero','enemy','sword'),momentumFirst.revision,geometry,new SeededRandom(99)).snapshot,momentumSecond);
+console.log('Atomic Strike records weapon attempts exactly once.');

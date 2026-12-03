@@ -1,3 +1,5 @@
+import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
+import type { TurnWeaponAttempt } from '../types/pf2e';
 import { suddenChargeRequest } from '../lib/rules/integration/basicCombatActions';
 import { SUDDEN_CHARGE, planSuddenCharge, suddenChargeStrikeChoices } from '../lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../lib/rules/integration/basicCombatActions';
@@ -1575,6 +1577,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
       dodgeDecision?:boolean;
+      historyAttemptId?:string;
+      onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
     }
   ): boolean => {
     if(resolverPending||pilotBusyRef.current)return false;
@@ -1587,6 +1591,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return false;
     }
     const dist=legality.distance;
+    const historyTurn=weaponTurnId(attacker,pilotOwnerRef.current??turnOwner?.id,round);
     // Only a plain, supported Strike is resolver-owned; special activities and
     // unimplemented features remain wholly legacy-owned. No fallback on a
     // rejected/failed/pending transaction.
@@ -1606,6 +1611,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
+    const attemptId=options?.historyAttemptId??'legacy:strike:'+(++pilotSequence.current);
+    const recordAttempt=(outcome:TurnWeaponAttempt['outcome'])=>{
+      if(!historyTurn)return;
+      const entry={id:attemptId,turnId:historyTurn,weaponId:weapon.id,targetId:target.id,outcome};
+      options?.onWeaponAttempt?.(entry);
+      setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
+    };
     // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
     const attackedFromHidden = unseenStateFor(attacker, target) !== null;
 
@@ -1641,6 +1653,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (vis.flatCheckDC > 0 && !hasSureStrike) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
+        recordAttempt('failure');
         playSfx('miss');
         spawnVfx(
           {
@@ -1681,21 +1694,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const traitsLower = weapon.traits.map((t) => t.toLowerCase());
     const extraAtkNotes: string[] = [];
-    const sweep=traitsLower.includes('sweep')&&(attacker.targetsAttackedThisTurn??[]).some(id=>id!==target.id);
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
     if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack','ranged');
     }
     const aidRes=resolvePreparedAid(attacker);
     const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
-      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,
+      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,weaponHistoryTurnId:historyTurn,
       ...(useInt?{attackAttributeOverride:'int' as const}:{}),
-      extraModifiers:[{source:'Sweep',type:'circumstance',value:sweep?1:0},{source:'Prepared Aid',type:'circumstance',value:aidRes.value}],
+      extraModifiers:[{source:'Prepared Aid',type:'circumstance',value:aidRes.value}],
     });
     let bonus=atkRes.bonus+(options?.attackBonusMod??0);
     if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
     for(const t of atkRes.modifierTrace){
-      if(t.applied&&['Sweep','Prepared Aid','Volley','Guidance'].includes(t.modifier.source))
+      if(t.applied&&['Sweep','Backswing','Prepared Aid','Volley','Guidance'].includes(t.modifier.source))
         extraAtkNotes.push(`${t.modifier.value>0?'+':''}${t.modifier.value} ${t.modifier.source}`);
     }
 
@@ -1710,6 +1722,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const devised=devisedForTarget(attacker,target.id);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
+    recordAttempt(degree);
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
     setCombatants((prev) =>
@@ -1768,6 +1781,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             actionCost: 0,
             mapIncrement: 0,
             mapOverride: attacker.attacksThisTurn,
+            historyAttemptId:attemptId,
             skipHeroPrompt: true,
           });
         },
@@ -1842,7 +1856,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
-    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,options,rollDie);
+    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,{...options,weaponHistoryTurnId:historyTurn},rollDie);
     let {baseDmg}=damagePlan;
     const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
     if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
@@ -3403,9 +3417,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;};
-      const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,labelOverride:label+' (1st)'});
+      let firstAttempt:TurnWeaponAttempt|undefined;
+      const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...activeCombatant,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
+      const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
       executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:sameMAP&&!weapons[1].traits.some(t=>t.toLowerCase()==='agile')?-2:0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true});}
       if(label!=='Double Slice')markFlourish();
@@ -4778,6 +4793,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
+            weaponAttemptsThisTurn: [],
             flourishUsed:false,
             finisherUsed:false,
             devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
@@ -4798,6 +4814,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             ...updated,
             actionsRemaining: 0,
             attacksThisTurn: 0,
+            weaponAttemptsThisTurn: [],
             reactionAvailable: !cannotAct(updated),
             commandedThisTurn: false,
             matureFreeActionUsed: false,
@@ -6882,7 +6899,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             )}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
                             {activeCombatant.weapons.map((w) => {
-                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget);
+                              const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round)});
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const wLp = longPressProps(() =>
