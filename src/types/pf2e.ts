@@ -69,6 +69,14 @@ export type WeaponGroup =
 export interface DamageComponent { formula: string; type: string; category?: string }
 export interface DamagePacket { amount: number; type: string; precision?: number }
 
+/** Actual weapon attempts, not the shared multiple attack penalty counter. */
+export interface TurnWeaponAttempt {
+ id:string;
+ turnId:string;
+ weaponId:string;
+ targetId:string;
+ outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
+}
 export interface WeaponAttack {
   /** Published additional strike damage and on-hit effect names. */
   damageComponents?: DamageComponent[];
@@ -810,7 +818,9 @@ export interface Combatant {
   packAttackFormula?: string;
   hasFerocity?: boolean;
   voidHealing?: boolean;
-  /** Targets this creature has attacked this turn (sweep). */
+  /** Optional for older saves: no fabricated history from MAP. */
+  weaponAttemptsThisTurn?: TurnWeaponAttempt[];
+  /** Legacy target history; weapon traits use weaponAttemptsThisTurn. */
   targetsAttackedThisTurn?: string[];
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
   championCause?: string;

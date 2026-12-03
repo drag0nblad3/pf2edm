@@ -1,3 +1,4 @@
+import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
@@ -551,7 +552,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; extraModifiers?: readonly NumericModifier[] }
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[] }
 ) {
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
@@ -561,6 +562,11 @@ export function getEffectiveAttackBonus(
     ...combatStatusCandidates(attacker,'attack'),
     ...(opts?.extraModifiers??[]),
   ];
+  if(target&&opts?.weaponHistoryTurnId){
+    const history=weaponHistoryProfile(attacker,weapon,target.id,opts.weaponHistoryTurnId);
+    if(history.sweep)candidates.push({source:'Sweep',type:'circumstance',value:1});
+    if(history.backswing)candidates.push({source:'Backswing',type:'circumstance',value:1});
+  }
   const disarm=attacker.conditions.find(c=>c.name==='Disarmed');
   if(disarm&&(disarm.value??1)===1&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed'))
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
