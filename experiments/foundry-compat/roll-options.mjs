@@ -30,7 +30,7 @@ export function compileRollOption(rule,{domains=new Map(),options=new Map(),pred
 // established by the caller. Scope callbacks see the current recomputed
 // domain state, not a stale global snapshot.
 export function projectRollOptions(base,contributions,{ownerId,phase,matches,toggleFor}){
- if(typeof ownerId!=='string'||!ownerId||!phases.has(phase)||!(base instanceof Map)||!Array.isArray(contributions)||typeof matches!=='function'||typeof toggleFor!=='function')throw Error('Invalid option projection');
+ if(typeof ownerId!=='string'||!ownerId||!phases.has(phase)||phase==='beforeRoll'||!(base instanceof Map)||!Array.isArray(contributions)||typeof matches!=='function'||typeof toggleFor!=='function')throw Error('Invalid option projection');
  const result=new Map(),seen=new Set(),trace=[];
  for(const [d,opts] of base){if(!domain(d)||!(opts instanceof Set)||![...opts].every(literal))throw Error('Invalid base option domain');result.set(d,new Set(opts));}
  for(const c of contributions){
@@ -39,9 +39,7 @@ export function projectRollOptions(base,contributions,{ownerId,phase,matches,tog
    seen.add(c.id);
  }
  for(const c of [...contributions].sort((a,b)=>a.priority-b.priority)){
-   // All rule phases are revisited before a roll, but only exact check
-   // domains should be supplied to this projection by the trusted caller.
-   if(phase!=='beforeRoll'&&c.phase!==phase)continue;
+   if(c.phase!==phase)continue;
    if(!result.has(c.domain))continue;
    const opts=result.get(c.domain);
    const active=matches(c.predicate,c.id,c.domain,new Set(opts));
@@ -58,4 +56,34 @@ export function projectRollOptions(base,contributions,{ownerId,phase,matches,tog
    trace.push({id:c.id,domain:c.domain,option:c.option,value});
  }
  return {domains:result,trace};
+}
+
+// A check's combined option set has different deletion semantics from the
+// preparation domain maps: all matching rules operate on ONE set, including
+// false values deleting an option contributed by another check domain.
+export function projectCheckOptions(base,checkDomains,contributions,{ownerId,matches,toggleFor}){
+ if(typeof ownerId!=='string'||!ownerId||!(base instanceof Set)||![...base].every(literal)||
+    !(checkDomains instanceof Set)||![...checkDomains].every(domain)||!Array.isArray(contributions)||
+    typeof matches!=='function'||typeof toggleFor!=='function')throw Error('Invalid check option projection');
+ const options=new Set(base),seen=new Set(),trace=[];
+ for(const c of contributions){
+   if(c?.status!=='candidate'||typeof c.id!=='string'||!c.id||seen.has(c.id)||c.ownerId!==ownerId||!domain(c.domain)||!literal(c.option)||
+     !phases.has(c.phase)||!Number.isSafeInteger(c.priority)||typeof c.toggleable!=='boolean'||typeof c.value!=='boolean')throw Error('Unverified option contribution');
+   seen.add(c.id);
+ }
+ for(const c of [...contributions].sort((a,b)=>a.priority-b.priority)){
+   if(!checkDomains.has(c.domain))continue;
+   const active=matches(c.predicate,c.id,c.domain,new Set(options));
+   if(typeof active!=='boolean')throw Error('Unknown roll option predicate');
+   if(!active)continue;
+   let value=c.value;
+   if(c.toggleable){
+     const selection=toggleFor(c.id);
+     if(selection?.ownerId!==ownerId||selection?.ruleInstanceId!==c.id||selection?.confirmed!==true||typeof selection.value!=='boolean')throw Error('Unverified toggle state');
+     value=selection.value;
+   }
+   if(value)options.add(c.option);else options.delete(c.option);
+   trace.push({id:c.id,domain:c.domain,option:c.option,value});
+ }
+ return {options,trace};
 }
