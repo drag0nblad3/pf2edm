@@ -4,6 +4,8 @@ import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib
 import { rebaseSavedAssets } from './lib/assetPaths';
 import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
+import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
+import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
 import {
   CampaignState,
   CharacterSheet,
@@ -151,7 +153,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     }
   }
 
-  return migrateCampaignState({
+  const migrated = migrateCampaignState({
     ...parsed,
     partyName: deriveDefaultPartyName(parsed, index),
     lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
@@ -162,6 +164,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     sessions: upgradedSessions,
     activeSessionId,
   });
+  return {...migrated,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(migrated)};
 }
 
 function loadCampaignStore(): CampaignSlotStore {
@@ -277,6 +280,7 @@ export default function App() {
           const next = updater(slot);
           return {
             ...next,
+            reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),
             lastPlayedAt: new Date().toISOString(),
           };
         }),
@@ -433,7 +437,7 @@ export default function App() {
 
   // ---------- Roster & Party Handlers ----------
 
-  const handleAddCharacter = (char: CharacterSheet) => {
+  const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
     const stipendGp =
       typeof char.startingWealthStipendGp === 'number' && char.startingWealthStipendGp > 0
         ? char.startingWealthStipendGp
@@ -463,11 +467,14 @@ export default function App() {
             ].slice(0, 40)
           : prev.downtimeLog;
 
+      const nextRoster=[...prev.roster,applyClassSpellRules(persistedChar)];
+      const reviewedGeneralAcquisitions=recordGeneralCreation({...prev,roster:nextRoster},persistedChar,approvals);
       return {
         ...prev,
         treasuryGp: nextTreasury,
         downtimeLog: nextDowntimeLog,
-        roster: [...prev.roster, applyClassSpellRules(persistedChar)],
+        reviewedGeneralAcquisitions,
+        roster: nextRoster,
         activePartyIds:
           prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
