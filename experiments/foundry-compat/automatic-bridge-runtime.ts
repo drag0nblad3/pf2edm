@@ -34,6 +34,7 @@ for(const row of bridge.batch.bindings){
   const scope=bindCombatRuntimeContext([restored,foe],{
    action:{actorId:kind==='save'?'foe':restored.id,targetIds:[kind==='save'?restored.id:foe.id],source,actionId:'fixture:review-roll'},
    roll:{id:'fixture:'+row.id,kind,selector:row.selector,subjectId:restored.id,opposingId:'foe'},
+   ...(kind==='save'?{effectTraits:injured?row.fixtureEffectTraits.map((id:string)=>({id})):[]}:{}),
    ...(['attack','damage'].includes(kind)?{weaponId:weapon.id}:{})
   });
   assert.ok(scope.ok);
