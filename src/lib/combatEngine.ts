@@ -2,7 +2,7 @@ import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
-import { monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
+import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
 import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
@@ -1372,6 +1372,7 @@ export function initializeEncounterWithExploration(
     });
   }
 
+  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
     if (rawEnemy.conditionalFlag) {
       const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
@@ -1394,6 +1395,7 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
       side: 'enemy',
       level: enemy.level,
