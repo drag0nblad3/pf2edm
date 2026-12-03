@@ -99,11 +99,19 @@ jobs:
         run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
       - name: Check independent archive reconciliation
         run: node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" compiler-crosscheck.json
+      - name: Reconcile audited reference identities into D gap ledger
+        run: |
+          node scripts/foundry-content-automation.mjs --out "$RUNNER_TEMP/legacy-automation.json"
+          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/legacy-automation.json" --out "$RUNNER_TEMP/legacy-identity-ledger.json"
+          node scripts/integration-verification.mjs --automation-report "$RUNNER_TEMP/legacy-automation.json" --unified-report "$RUNNER_TEMP/unified.json" --out audited-identity-ledger.json
+          node -e 'const a=require(process.argv[1]),b=require(process.argv[2]);const gap=r=>r.capabilityGaps.find(x=>x.capability==="reference:name-review");console.log(JSON.stringify({legacyNameReview:gap(a),auditedNameReview:gap(b),identityReadiness:b.identityReadiness},null,2));if(JSON.stringify(a.categories)!==JSON.stringify(b.categories))throw Error("Identity-only reconciliation promoted entry coverage")' "$RUNNER_TEMP/legacy-identity-ledger.json" ./audited-identity-ledger.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: compiler-crosscheck
-          path: compiler-crosscheck.json
+          path: |
+            compiler-crosscheck.json
+            audited-identity-ledger.json
           if-no-files-found: error
 
   monster-ownership-reconciliation:
