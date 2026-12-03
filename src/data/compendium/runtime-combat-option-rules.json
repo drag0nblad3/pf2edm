@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feat-effects:z3uyCMBddrPK5umr",
+      "name": "Effect: Rage",
+      "type": "effect",
+      "file": "feat-effects/effect-rage.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "flags.system.rageTempHP",
+            "value": 1
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "flags.system.rageTempHP",
+            "phase": "beforeDerived",
+            "predicate": [
+              {
+                "nor": [
+                  "self:type:familiar",
+                  "self:type:hazard",
+                  "self:type:vehicle"
+                ]
+              }
+            ],
+            "value": "@actor.level + @actor.abilities.con.mod"
+          },
+          {
+            "key": "TempHP",
+            "value": "@actor.flags.system.rageTempHP"
+          },
+          {
+            "key": "RollOption",
+            "option": "rage"
+          }
+        ]
+      }
+    }
+  ]
+}
