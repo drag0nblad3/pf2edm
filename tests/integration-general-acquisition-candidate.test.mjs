@@ -1,0 +1,88 @@
+// Independent exact-archive acquisition-to-encounter candidate evidence.
+// No production authorization or legal-build certification.
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {loadArchive} from '../scripts/foundry-content-automation.mjs';
+import {createRecommendedDraft,buildCharacterSheetFromDraft,BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
+import {buildReviewedGeneralCharacter} from '../src/lib/rules/integration/reviewedGeneralAcquisition';
+import {collectStampedFeatSources} from '../src/lib/rules/integration/persistedFeatSources';
+import {generalFeatSlots} from '../src/lib/generalFeatSlots';
+import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
+import {saveFixtureCheckpoint,loadFixtureCheckpoint} from './integration-checkpoint-authority';
+import {readFileSync} from 'node:fs';
+const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
+const ids=['feats:2kwXTUjYYhoAGySr','feats:jM72TjJ965jocBV8'];
+const names=['Incredible Initiative','Shield Block'];
+const featsPack=archive.manifest.packs.find(p=>p.pack==='feats');assert.ok(featsPack);
+const records=featsPack.source.files.flatMap(f=>readFileSync(new URL('../data/pf2e-source/'+f.file,import.meta.url),'utf8').trim().split('\n').map(JSON.parse));
+const reviews=ids.map((id,i)=>{
+ const row=records.find(r=>r.id===id);assert.ok(row);
+ assert.equal(row.name,names[i]);assert.equal(row.publication.remaster,true);assert.equal(row.license,'ORC');
+ assert.equal(row.system.level.value,1);assert.ok(row.system.traits.value.includes('general'));
+ assert.equal(row.system.prerequisites.value.length,0);
+ const fingerprint=archive.documentFingerprints.get(id);assert.match(fingerprint,/^[a-f0-9]{64}$/);
+ return {documentId:id,revision:archive.manifest.revision,fingerprint};
+});
+let slotCases=0,accepted=0,rejected=0,checkpointCases=0;
+for(const cls of BUILDER_CLASSES)for(const level of [1,2,3,4,5])for(const heritage of ['Versatile Human','Skilled Human']){
+ const draft={...createRecommendedDraft(cls.name,level),ancestryName:'Human',heritageName:heritage,selectedFeats:[],freeArchetypeFeats:[],reviewedGeneralChoices:[]};
+ const expected=[...(heritage==='Versatile Human'?['Versatile Human']:[]),...(level>=3?['General Feat 3']:[])];
+ assert.deepEqual(generalFeatSlots(draft).map(x=>x.label),expected);slotCases++;
+ for(const slot of ['Versatile Human','General Feat 3']){
+  const pick={...draft,reviewedGeneralChoices:[{slotLabel:slot,documentId:ids[0]}]};
+  const result=buildReviewedGeneralCharacter(pick,[reviews[0]]);
+  assert.equal(result.ok,expected.includes(slot),cls.name+' '+level+' '+heritage+' '+slot);
+  if(!result.ok){rejected++;continue;}
+  accepted++;
+  const feat=result.sheet.feats.find(f=>f.name===names[0]);assert.ok(feat);
+  assert.equal(feat.slot,slot);assert.equal(feat.level,slot==='Versatile Human'?1:3);
+  assert.equal(feat.sourceLink.fingerprint,reviews[0].fingerprint);
+  assert.equal(collectStampedFeatSources(result.sheet,[]).sources.length,0);
+  assert.equal(collectStampedFeatSources(result.sheet,result.approvals).sources.length,1);
+ }
+}
+// Two distinct general acquisitions in actual slots; class-granted Shield
+// Block must not duplicate the native Fighter grant.
+const draft={...createRecommendedDraft('Wizard',3),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:[],freeArchetypeFeats:[],reviewedGeneralChoices:[{slotLabel:'Versatile Human',documentId:ids[0]},{slotLabel:'General Feat 3',documentId:ids[1]}]};
+const valid=buildReviewedGeneralCharacter(draft,reviews);assert.ok(valid.ok);
+assert.equal(valid.approvals.length,2);
+const plain=buildCharacterSheetFromDraft(draft);assert.equal(collectStampedFeatSources(plain,reviews).sources.length,0);
+for(const bad of [
+ {...draft,className:'Fighter'},
+ {...draft,reviewedGeneralChoices:[draft.reviewedGeneralChoices[0],{slotLabel:'Versatile Human',documentId:ids[1]}]},
+ {...draft,reviewedGeneralChoices:[draft.reviewedGeneralChoices[0],{slotLabel:'General Feat 3',documentId:ids[0]}]},
+ {...draft,reviewedGeneralChoices:[{slotLabel:'General Feat 3',documentId:'feats:unknown'}]},
+ {...draft,level:2}
+]){
+ assert.equal(buildReviewedGeneralCharacter(bad,reviews).ok,false);rejected++;
+}
+for(const bad of [[],[reviews[0]],[...reviews,reviews[0]],[{...reviews[0],revision:'stale'},reviews[1]]]){
+ assert.equal(buildReviewedGeneralCharacter(draft,bad).ok,false);rejected++;
+}
+const sheet=valid.sheet;
+const encounter={id:'d-general-feat',title:'General acquisition',subtitle:'Fixture',description:'Independent candidate test',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
+const memory=new Map();
+const storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+const init=initializeEncounterWithExploration([sheet],encounter,[]);
+const hero=init.combatants.find(a=>a.side==='pc');assert.ok(hero);
+assert.equal(init.initiativeSettlements[0].selection.provider,'native','No implicit compiled authorization');
+const stamp=collectStampedFeatSources(hero,valid.approvals);assert.equal(stamp.sources.length,2);assert.deepEqual(stamp.issues,[]);
+const identity=encounterCheckpointIdentity('d-general',encounter.id,'none',[sheet],[]);
+const checkpoint={version:1,identity,snapshot:initialCombatantSnapshot(init.combatants),ownerId:hero.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+saveFixtureCheckpoint(storage,'d-general',checkpoint,[sheet],encounter,[]);
+const loaded=loadFixtureCheckpoint(storage,'d-general',identity,[sheet],encounter,[]);assert.equal(loaded.status,'loaded');
+const actor=loaded.value.snapshot.state.find(a=>a.id===hero.id);assert.ok(actor);
+assert.equal(collectStampedFeatSources(actor,valid.approvals).sources.length,2);checkpointCases++;
+assert.equal(collectStampedFeatSources(actor,[]).sources.length,0);checkpointCases++;
+const first=actor.feats.find(f=>f.sourceLink);assert.ok(first);
+for(const forged of [
+ {...actor,sourceCharacterId:'foreign'},
+ {...actor,feats:[...actor.feats,first]},
+ {...actor,feats:actor.feats.map(f=>f===first?{...f,slot:'tampered'}:f)},
+ {...actor,feats:actor.feats.map(f=>f===first?{...f,sourceLink:{...f.sourceLink,fingerprint:'0'.repeat(64)}}:f)}
+]){
+ assert.equal(collectStampedFeatSources(forged,valid.approvals).sources.length,0);checkpointCases++;
+}
+console.log(JSON.stringify({scope:'independent archive-stamped general acquisition candidate only; no compiled execution approval',slotCases,accepted,rejected,checkpointCases,revision:archive.manifest.revision}));
