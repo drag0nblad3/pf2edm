@@ -77,7 +77,7 @@ import {projectScopedOptions,reconcileScopedSources,isValidScopedEffect,isValidS
 const bindings=[{sourceId:a.sourceId,option:a.option,sourceActive:true},{sourceId:c.sourceId,option:c.option,sourceActive:false}];
 const projected=projectScopedOptions(effects,a.ownerId,a.targetId,bindings);
 assert.deepEqual(projected.activeOptions,[a.option]);
-assert.deepEqual([...projected.options.keys()].sort(),[a.option,c.option].sort());
+assert.deepEqual([...projected.options.keys()].sort(),[a.option]); // both sources bind the same option
 assert.equal(projectScopedOptions(effects,a.ownerId,undefined,bindings).options.size,0);
 assert.deepEqual(projectScopedOptions(effects,'unknown',a.targetId,bindings).activeOptions,[]);
 assert.deepEqual(projectScopedOptions(effects,a.ownerId,'unknown',bindings).activeOptions,[]);
