@@ -171,6 +171,13 @@ jobs:
         run: |
           set -euo pipefail
           node experiments/foundry-compat/rider-review.mjs data/pf2e-source src/data/compendium/runtime-strike-rider-rules.json "$RUNNER_TEMP/foundry-rider-review.json" src/data/compendium/runtime-strategic-strike-rule.json
+      - name: Generate source-occurrence adapter handoff
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/adapter-handoff.mjs . "$RUNNER_TEMP/foundry-adapter-handoff.json" | tee "$RUNNER_TEMP/foundry-adapter-handoff-summary.txt"
+          printf '\n### Experimental adapter handoff (no activation)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-adapter-handoff-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -200,6 +207,8 @@ jobs:
             ${{ runner.temp }}/foundry-roll-options.json
             ${{ runner.temp }}/foundry-roll-options-summary.txt
             ${{ runner.temp }}/foundry-rider-review.json
+            ${{ runner.temp }}/foundry-adapter-handoff.json
+            ${{ runner.temp }}/foundry-adapter-handoff-summary.txt
           if-no-files-found: error
           retention-days: 7
 
