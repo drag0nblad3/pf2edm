@@ -15,7 +15,8 @@ const choice=records.get(route.choiceId)!;
 const provider=records.get(route.selectionId)!;
 const wrapper=records.get(route.wrapperId)!;
 const doctrine=records.get(route.doctrineId)!;
-const target=records.get(route.targetId)!;
+// Feats without rule elements are in the document census, not the rule-bearing subset.
+const target=archive.docs.get(route.targetId)!;
 assert.equal(cls.name,'Cleric');
 assert.equal(cls.system.items[route.choiceEdge].level,1);
 assert.equal(resolveReference(cls.system.items[route.choiceEdge].uuid,archive).targetId,route.choiceId);
