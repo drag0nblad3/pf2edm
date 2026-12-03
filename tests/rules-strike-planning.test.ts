@@ -1,3 +1,4 @@
+import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
@@ -61,3 +62,28 @@ const saveInfo=resolveEffectiveSave(defense,'fortitude',[{source:'larger status'
 assert.equal(saveInfo.total,10);
 assert.ok(saveInfo.trace.some(t=>t.modifier.source==='Reinforced'&&!t.applied));
 console.log('Shared AC and save candidates, independent signs, and suppression attribution passed.');
+
+const forceSweep={...weapon,traits:['Forceful','Sweep','Backswing']};
+const turnId=weaponTurnId(actor,actor.id,1)!;
+const otherTarget={...target,id:'other'};
+const historyActor={...actor,attacksThisTurn:2,weaponAttemptsThisTurn:[{id:'other-attack',turnId,weaponId:'other-weapon',targetId:target.id,outcome:'failure' as const}]};
+const traitOpts={weaponHistoryTurnId:turnId};
+assert.equal(getEffectiveAttackBonus(historyActor,forceSweep,otherTarget,0,traitOpts).bonus,9);
+assert.equal(planStrikeDamage(historyActor,otherTarget,forceSweep,state,1,false,false,false,traitOpts,die).baseDmg,7);
+const firstAttempt={id:'first-attempt',turnId,weaponId:weapon.id,targetId:target.id,outcome:'failure' as const};
+const firstHistory={...historyActor,weaponAttemptsThisTurn:recordWeaponAttempt(historyActor,firstAttempt)};
+const bonuses=getEffectiveAttackBonus(firstHistory,forceSweep,otherTarget,0,traitOpts);
+assert.equal(bonuses.bonus,10);
+assert.equal(bonuses.modifierTrace.filter(t=>t.applied&&t.modifier.type==='circumstance').length,1);
+assert.equal(getEffectiveAttackBonus(firstHistory,forceSweep,target,0,traitOpts).bonus,10);
+assert.equal(planStrikeDamage(firstHistory,otherTarget,forceSweep,state,1,false,false,false,traitOpts,die).baseDmg,8);
+const rerolled={...firstHistory,weaponAttemptsThisTurn:recordWeaponAttempt(firstHistory,{...firstAttempt,outcome:'success'})};
+assert.equal(rerolled.weaponAttemptsThisTurn.length,2);
+assert.equal(getEffectiveAttackBonus(rerolled,forceSweep,target,0,traitOpts).bonus,9);
+const third={...rerolled,weaponAttemptsThisTurn:recordWeaponAttempt(rerolled,{...firstAttempt,id:'second-attempt',outcome:'success'})};
+assert.equal(planStrikeDamage(third,otherTarget,forceSweep,state,1,false,false,false,traitOpts,die).baseDmg,9);
+assert.equal(planStrikeDamage(third,otherTarget,forceSweep,state,1,true,false,false,traitOpts,die).baseDmg,18);
+assert.equal(planStrikeDamage(third,otherTarget,forceSweep,state,1,false,false,false,{weaponHistoryTurnId:weaponTurnId(actor,actor.id,2)},die).baseDmg,7);
+assert.equal(getEffectiveAttackBonus(third,forceSweep,otherTarget,0,{weaponHistoryTurnId:weaponTurnId(actor,target.id,1)}).bonus,9);
+assert.equal(planStrikeDamage({...actor,attacksThisTurn:2},target,forceSweep,state,1,false,false,false,traitOpts,die).baseDmg,7);
+console.log('Weapon history: same instance, misses, rerolls, stacking, turn scope and old-save behavior passed.');
