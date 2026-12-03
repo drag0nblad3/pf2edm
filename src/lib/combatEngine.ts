@@ -1,4 +1,5 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
+import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
 import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
@@ -1688,8 +1689,8 @@ export function decideEnemyAction(
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
-          const victim=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=ab.spell!.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!pc.immunities?.includes(ab.spell!.damageType??'')&&!(pc.voidHealing&&ab.spell!.damageType==='void'));
-          if(victim)return {type:'ability',abilityIndex:i,targetId:victim.id};
+          const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
+          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
         if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
