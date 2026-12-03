@@ -79,3 +79,32 @@ export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:r
  const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
  return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
+
+export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
+const reviewedCheckRules=new Set([
+ 'feats:1XuytsxHDUMgyVH1/rule:1', // Climbing Tail
+ 'feats:AlhyF8LCW011w9kq/rule:0', // Bouncy Goblin
+ 'feats:aZIdjtIYlLtJJP3g/rule:1', // Amorphous Aspect: skill-based Escape
+ 'feats:Hf57bgbPJMkPqsfq/rule:0', // It Takes a Village
+ 'feats:lwLcUHQMOqfaNND4/rule:0', // Cooperative Nature
+]);
+/** These reviewed action-specific bonuses are not included in ordinary sheet
+ * skill modifiers. Bind only the executing check, not all its sibling domains. */
+export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
+ const actions:ContextualFeatAction[]=['climb','tumble-through','escape','aid'];
+ const options=new Map(actions.map(a=>['action:'+a,'action:'+a]));
+ return resolveInheritedStatistic(owner,{
+   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
+   sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
+   ruleIds:reviewedCheckRules,allowDisplayLabel:true
+ },base,existing,contextualCatalog);
+}
+/** Eye of Ozem is also a Scout improvement for other party members. */
+export function hasImprovedScout(owner:FeatOwner):boolean {
+ return collectFeatModifiers(owner,{
+   selector:'initiative',baseIncludesFeatModifiers:false,
+   options:new Map([['perception','initiative:perception'],['check:statistic:base:perception','initiative:perception']]),
+   activeOptions:['initiative:perception'],sourceSelectors:['initiative'],
+   ruleIds:new Set(['feats:FVDozRTuCQQzD97D/rule:0'])
+ },contextualCatalog).modifiers.length>0;
+}
