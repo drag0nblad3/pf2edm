@@ -21,7 +21,7 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
-import {encodeEncounterCheckpoint,decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -365,7 +365,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
  const testedRanks:number[]=[];
  for(let rank=record.baseRank;rank<=3;rank++){
   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
-  const initialActors=initializeCombatants([{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]}],{...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]},[]);
+  const initialActors=initializeCombatants([{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}],{...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]},[]);
   const hero=initialActors.find(c=>c.side==='pc')!;
   const wolfTarget=initialActors.find(c=>c.side==='enemy')!;
   const target={...wolfTarget,conditions:[],reactionAvailable:false,hasReactiveStrike:false,maxHp:200,currentHp:200,hasBravery:false,feats:[],immunities:[],resistances:[],weaknesses:[]};
@@ -409,7 +409,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
    assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
    assert.equal(receipt.changes.filter(c=>c.type==='spell.save-outcome').length,1);
    const checkpoint:EncounterCheckpoint={version:1,identity:castStorageIdentity,snapshot:result.snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
-   const restored=decodeEncounterCheckpoint(encodeEncounterCheckpoint(checkpoint),castStorageIdentity);
+   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),castStorageIdentity);
    assert.deepEqual(restored.snapshot,JSON.parse(JSON.stringify(result.snapshot)));
    const replay=executeDirectSaveSpell(restored.snapshot,request,0,geometry,{next:()=>{throw Error('Replayed cast must not roll');}});
    assert.equal(replay.status,'replayed');assert.deepEqual(replay.snapshot,restored.snapshot);
