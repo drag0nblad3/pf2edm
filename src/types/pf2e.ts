@@ -460,6 +460,8 @@ export interface CharacterSheet {
   subclass?: string;
   /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
   fighterWeaponGroup?: WeaponGroup;
+  /** Inert builder selection hints; never sufficient to authorize a compiled rule. */
+  generalFeatSourceChoices?: {slotLabel:string;documentId:string;revision:string}[];
   level: number;
   xp: number;
   faction: PfsFaction;
