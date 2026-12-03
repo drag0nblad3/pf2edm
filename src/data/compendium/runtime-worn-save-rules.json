@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "equipment:02q8s6sSicMkhs1l",
+      "name": "Bands of Force",
+      "usage": "wornarmbands",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/bands-of-force.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": []
+        }
+      ],
+      "unhandled": 3
+    },
+    {
+      "id": "equipment:3cV1kzaP1ofw3xtU",
+      "name": "Fearless Sash",
+      "usage": "wornbelt",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/fearless-sash.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "status",
+          "value": 1,
+          "predicate": [
+            "fear"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:7LsU8hLtDwiC6Fsy",
+      "name": "Mordant Mask",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/mordant-mask.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "will"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:trait:emotion"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:8mhSUxEvNuXDP8Ki",
+      "name": "Bands of Force (Greater)",
+      "usage": "wornarmbands",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/bands-of-force-greater.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": []
+        }
+      ],
+      "unhandled": 3
+    },
+    {
+      "id": "equipment:9pUwExXYzndCJFYj",
+      "name": "Assassin's Bracers (Type III)",
+      "usage": "wornbracers",
+      "invested": true,
+      "publication": "Pathfinder Adventure: Prey for Death",
+      "file": "equipment/assassins-bracers-type-iii.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 3,
+          "predicate": []
+        }
+      ],
+      "unhandled": 2
+    },
+    {
+      "id": "equipment:Bax4gtWcjgmqzr1M",
+      "name": "Crown of the Master",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/crown-of-the-master.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:trait:mental"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:Difes7udDkLfkzvb",
+      "name": "Bracers of Pain",
+      "usage": "wornbracers",
+      "invested": true,
+      "publication": "Pathfinder #209: Destroyer's Doom",
+      "file": "equipment/bracers-of-pain.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "will"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": []
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:KFWi1lxXJi46VDmz",
+      "name": "Mirror Goggles (Moderate)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-moderate.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": [
+            "visual"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:LWMlDUCdDGo1wJnF",
+      "name": "Assassin's Bracers (Type I)",
+      "usage": "wornbracers",
+      "invested": true,
+      "publication": "Pathfinder Adventure: Prey for Death",
+      "file": "equipment/assassins-bracers-type-i.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": []
+        }
+      ],
+      "unhandled": 2
+    },
+    {
+      "id": "equipment:P9v4lpVpLlL7AGnw",
+      "name": "Amulet of Kinship's Strength",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #209: Destroyer's Doom",
+      "file": "equipment/amulet-of-kinships-strength.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "will"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": []
+        },
+        {
+          "index": 0,
+          "variant": "fear",
+          "selectors": [
+            "will"
+          ],
+          "type": "item",
+          "value": 3,
+          "predicate": [
+            "item:trait:fear"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:StxHhiQ0FRWxJol6",
+      "name": "Crown of the Master (Greater)",
+      "usage": "wornheadwear",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/crown-of-the-master-greater.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": [
+            "item:trait:mental"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:TsE8sWkRX3Btvgd5",
+      "name": "Quicksilver Cloak",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Impossible Magic",
+      "file": "equipment/quicksilver-cloak.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "circumstance",
+          "value": 1,
+          "predicate": [
+            "item:trait:light"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:YafmTpwzMsKiAg5b",
+      "name": "Mirror Goggles (Lesser)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-lesser.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "visual"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:dtiYqfBG2BcLHX92",
+      "name": "Assassin's Bracers (Type II)",
+      "usage": "wornbracers",
+      "invested": true,
+      "publication": "Pathfinder Adventure: Prey for Death",
+      "file": "equipment/assassins-bracers-type-ii.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": []
+        }
+      ],
+      "unhandled": 2
+    },
+    {
+      "id": "equipment:glAmMnHZEmlK7PB0",
+      "name": "Orm Choker",
+      "usage": "worncollar",
+      "invested": true,
+      "publication": "Pathfinder Howl of the Wild",
+      "file": "equipment/orm-choker.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "item:trait:detection",
+                "item:trait:revelation",
+                "item:trait:scrying"
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:iljqRzp23l8BdqVv",
+      "name": "Mantle of the Tikbalang",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Howl of the Wild",
+      "file": "equipment/mantle-of-the-tikbalang.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": -2,
+          "predicate": [
+            "item:trait:illusion"
+          ]
+        }
+      ],
+      "unhandled": 3
+    },
+    {
+      "id": "equipment:rqJzQawe3CbXiWnG",
+      "name": "Bands of Force (Major)",
+      "usage": "wornarmbands",
+      "invested": true,
+      "publication": "Pathfinder GM Core",
+      "file": "equipment/bands-of-force-major.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 3,
+          "predicate": []
+        }
+      ],
+      "unhandled": 3
+    },
+    {
+      "id": "equipment:uT8HoQ3BKI5La8Fu",
+      "name": "Mirror Goggles (Greater)",
+      "usage": "worneyepiece",
+      "invested": true,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/mirror-goggles-greater.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 3,
+          "predicate": [
+            "visual"
+          ]
+        }
+      ],
+      "unhandled": 1
+    }
+  ]
+}
