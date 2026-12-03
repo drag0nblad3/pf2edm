@@ -42,7 +42,7 @@ assert.equal(collectActionGrants(combatant).find(g=>g.actionId==='reaction:shiel
 assert.equal(hasActionGrant(combatant,'reaction:reactive-strike'),false);
 assert.ok(inheritedActionOptions(combatant).includes('grant:activity:double-slice'));
 assert.ok(!inheritedActionOptions(combatant).includes('scope:double-slice-second'));
-const plain={traits:[]} as WeaponAttack,agile={traits:['agile']} as WeaponAttack,notAgile={traits:['not-agile']} as WeaponAttack;
+const plain={traits:[]} as unknown as WeaponAttack,agile={traits:['agile']} as unknown as WeaponAttack,notAgile={traits:['not-agile']} as unknown as WeaponAttack;
 const second=resolveScopedModifier(combatant,'double-slice-second',plain);
 assert.equal(second.provenance,'inherited');
 assert.equal(second.total,-2);
