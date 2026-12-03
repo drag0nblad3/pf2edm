@@ -43,7 +43,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - name: Character to encounter and checkpoint
-        run: bun tests/integration-verification-journey.test.ts
+        run: |
+          bun tests/integration-verification-journey.test.ts
+          bun tests/integration-class-grants.test.ts
       - name: Context, source identity, stacking and degree boundaries
         if: ${{ !cancelled() }}
         run: |
