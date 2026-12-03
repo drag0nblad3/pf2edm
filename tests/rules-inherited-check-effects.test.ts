@@ -511,7 +511,7 @@ console.log('Monster spell targeting: explicit counts, geometry, friendly fire, 
 
 
 import {planAtomicSaveTargets} from '../src/lib/rules/integration/atomicSpellTargetPlan';
-const transactionTargets=(spell:SpellEntry,choice:Parameters<typeof planAtomicSaveTargets>[3],actors=monsterBoardActors,map=openGeometry)=>planAtomicSaveTargets(actors,monsterCaster.id,spell,choice,geometryBoard,map);
+const transactionTargets=(spell:SpellEntry,choice:Parameters<typeof planAtomicSaveTargets>[3],actors:Combatant[]=monsterBoardActors,map=openGeometry)=>planAtomicSaveTargets(actors,monsterCaster.id,spell,choice,geometryBoard,map);
 const explicitMulti=transactionTargets(monsterSpell,{kind:'direct',targetIds:['c','a','b']});
 assert.ok(explicitMulti.ok);
 if(explicitMulti.ok)assert.deepEqual(explicitMulti.plan.targets,[{id:'c',coverBonus:0},{id:'a',coverBonus:0},{id:'b',coverBonus:0}]);
