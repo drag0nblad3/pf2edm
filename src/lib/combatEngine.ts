@@ -1,3 +1,4 @@
+import {resolveHeritageResistance} from './rules/imports/foundryDamageDefenses';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
@@ -1199,9 +1200,11 @@ export function initializeEncounterWithExploration(
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
+    const heritageResistance=resolveHeritageResistance(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      ...(heritageResistance.resistances.length?{resistances:heritageResistance.resistances}:{}),
       name: pc.name,
       side: 'pc',
       level: pc.level,
