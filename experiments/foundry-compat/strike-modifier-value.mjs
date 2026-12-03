@@ -9,6 +9,7 @@ const failure=code=>({ok:false,code});
 export function materializeStrikeModifier(rule,adjustment,scope){
  if(rule?.key!=='FlatModifier'||!(scope?.facts instanceof Map)||!(scope.options instanceof Map)||!(scope.domains instanceof Map)||!Array.isArray(scope.activeOptions)||!scope.context)return failure('unverified-modifier-scope');
  try{
+   if(adjustment===null&&Object.hasOwn(rule,'slug'))return failure('unreviewed-slug');
    let value=compileValue(rule.value).evaluate(scope.facts);
    if(adjustment!==null){
      if(!adjustment||Object.keys(adjustment).some(k=>!fields.has(k))||adjustment.key!=='AdjustModifier'||adjustment.mode!=='multiply'||
