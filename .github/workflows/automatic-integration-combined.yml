@@ -47,7 +47,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Shared interfaces and synthetic handoff
         run: |
-          bun tests/automatic-integration-gate.test.ts
+          bun test tests/automatic-integration-gate.test.ts
           bun tests/automatic-integration-handoff.test.mjs
           bun tests/rules-runtime-ownership.test.ts
           bun tests/rules-automatic-context-adapters.test.ts
