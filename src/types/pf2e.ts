@@ -1494,6 +1494,8 @@ export interface KnownNpcRecord {
 }
 
 export interface CompletedSessionRecord {
+  /** Local playtest data; optional for older completed chronicles. */
+  trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;
   sessionNumber: number;
   title: string;
