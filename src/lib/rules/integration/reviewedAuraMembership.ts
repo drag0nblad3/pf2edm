@@ -1,0 +1,119 @@
+import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import type {RuleIssue} from '../core/contracts';
+import type {SourceOccurrence} from '../core/runtimeOwnership';
+import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
+import type {ReviewedGrantTarget} from '../core/reviewedGrantInventory';
+import {validateEffectGroups,type EffectGroup,type EffectMember} from '../effects/effectGroups';
+import {validateSpellPoint} from './spellTargeting';
+
+/** Reviewed slice: literal radius, enter-only while-inside linked effects.
+ * This contract is a planning input, not a compiler activation decision.
+ * No turn-triggered, lingering, saving-throw or other complex aura semantics. */
+export interface ReviewedAuraDefinition{
+ readonly occurrence:SourceOccurrence;
+ readonly sourceFingerprint:string;
+ readonly rawFingerprint:string;
+ readonly reviewId:string;
+ readonly radiusFt:number;
+ readonly effects:readonly {
+  readonly target:ReviewedGrantTarget;
+  readonly affects:'all'|'allies'|'enemies';
+  readonly includesSelf:boolean;
+  readonly events:readonly ['enter'];
+  readonly removeOnExit:true;
+ }[];
+}
+export interface ReviewedAuraApplication{
+ readonly groupId:string;
+ readonly originId:string;
+ readonly source:StampedRuntimeSource;
+ readonly definition:ReviewedAuraDefinition;
+}
+export interface AuraMembershipIntent{
+ readonly groupId:string;
+ readonly originId:string;
+ readonly recipientId:string;
+ readonly target:ReviewedGrantTarget;
+ /** A native child application identity, not a new condition/modifier ID. */
+ readonly member:EffectMember;
+}
+export interface AuraMembershipPlan{
+ readonly enter:readonly AuraMembershipIntent[];
+ readonly exit:readonly AuraMembershipIntent[];
+ readonly retained:readonly AuraMembershipIntent[];
+ readonly issues:readonly RuleIssue[];
+}
+const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
+const hash=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const same=(a:EffectMember,b:EffectMember)=>a.kind===b.kind&&a.entityId===b.entityId&&a.occurrenceId===b.occurrenceId;
+export function auraAnchor(application:ReviewedAuraApplication):EffectMember{
+ const {groupId,originId,definition}=application;
+ return {kind:'aura',entityId:originId,occurrenceId:JSON.stringify([groupId,originId,definition.occurrence.path])};
+}
+function memberFor(app:ReviewedAuraApplication,e:ReviewedAuraDefinition['effects'][number],recipientId:string):AuraMembershipIntent{
+ return {groupId:app.groupId,originId:app.originId,recipientId,target:e.target,
+  member:{kind:'other',entityId:recipientId,occurrenceId:JSON.stringify([app.groupId,recipientId,e.target.referenceId])}};
+}
+/** Read authoritative current combat geometry and the native parent group's
+ * current links. Produce intents only. The owning action transaction must
+ * apply/remove the actual child effect before appending/detaching members
+ * with the existing native group APIs. No separate timers or remembered
+ * spatial membership; repeated calls on settled membership are idempotent. */
+export function planReviewedAuraMembership(actors:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
+ groups:readonly EffectGroup[],application:ReviewedAuraApplication):AuraMembershipPlan{
+ const issues:RuleIssue[]=[];
+ const reject=(code:string,message:string):AuraMembershipPlan=>({enter:[],exit:[],retained:[],issues:[{code,ruleId:application.groupId,message}]});
+ const {source,definition:d}=application;
+ const a=source.acquisition,o=d.occurrence;
+ const index=/^system\.rules\.(0|[1-9][0-9]*)$/.exec(o.path)?.[1];
+ if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
+  !index||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
+  source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
+  a.activation!=='active'||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
+  !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
+  d.effects.some((e,i)=>!e.target.documentId.startsWith('spell-effects:')&&!e.target.documentId.startsWith('feat-effects:')||
+   !hash(e.target.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(e.target.identity)||
+   !text(e.target.referenceId)||!e.target.referenceId.startsWith(o.source.id+'/rule:'+index+'/')||
+   !['all','allies','enemies'].includes(e.affects)||typeof e.includesSelf!=='boolean'||e.removeOnExit!==true||
+   e.events.length!==1||e.events[0]!=='enter')){
+  return reject('unsupported-aura-review','Exact reviewed source, literal radius and enter-only removable effect dependencies required');
+ }
+ if(validateEffectGroups(groups))return reject('invalid-aura-groups','Invalid native effect group inventory');
+ if(new Set(actors.map(c=>c.id)).size!==actors.length||
+  actors.some(c=>!text(c.id)||!['pc','ally','enemy'].includes(c.side)||![c.x,c.y,c.zFt].every(Number.isFinite)||
+   !Number.isSafeInteger(c.x)||!Number.isSafeInteger(c.y)||c.x<0||c.y<0||c.x>=encounter.gridWidth||c.y>=encounter.gridHeight))
+  return reject('invalid-aura-geometry','Complete actor identities, sides and in-bounds positions required');
+ const origin=actors.find(c=>c.id===application.originId);
+ const group=groups.find(g=>g.id===application.groupId);
+ if(!origin||!group||group.ownerId!==origin.id||group.sourceId!==o.source.id||
+  !group.members.some(m=>same(m,auraAnchor(application))))
+  return reject('unbound-aura-group','Existing exact native parent group and aura occurrence required');
+ if(group.duration.kind==='encounter'&&group.duration.encounterId!==encounter.id||
+   (group.duration.kind==='turns'||group.duration.kind==='sustained'||group.duration.kind==='daily-preparations')&&group.duration.actorId!==origin.id)
+  return reject('invalid-aura-clock','Native group clock must match the owning encounter/origin');
+ const all=new Map<string,AuraMembershipIntent>();
+ const desired=new Map<string,AuraMembershipIntent>();
+ // Enumerate exact reviewed child identities from authoritative actors.
+ // Missing recipients with still-attached members require native cleanup,
+ // never infer an effect application from arbitrary saved IDs.
+ for(const e of d.effects)for(const recipient of actors){
+  const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
+  if(origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
+  const allied=(origin.side==='enemy')===(recipient.side==='enemy');
+  if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
+  const point=validateSpellPoint(origin,recipient,d.radiusFt,encounter,tileMap);
+  if(point.ok)desired.set(intent.member.occurrenceId,intent);
+ }
+ const current=new Map<string,AuraMembershipIntent>();
+ const anchor=auraAnchor(application);
+ for(const link of group.members){
+  if(same(link,anchor))continue;
+  const intent=all.get(link.occurrenceId);
+  if(!intent||!same(link,intent.member))return reject('unknown-aura-member','Parent contains a member outside the complete reviewed aura inventory');
+  current.set(link.occurrenceId,intent);
+ }
+ const sorted=(list:AuraMembershipIntent[])=>list.sort((a,b)=>a.member.occurrenceId<b.member.occurrenceId?-1:a.member.occurrenceId>b.member.occurrenceId?1:0);
+ return {issues,enter:sorted([...desired].filter(([id])=>!current.has(id)).map(([,v])=>v)),
+  exit:sorted([...current].filter(([id])=>!desired.has(id)).map(([,v])=>v)),
+  retained:sorted([...desired].filter(([id])=>current.has(id)).map(([,v])=>v))};
+}
