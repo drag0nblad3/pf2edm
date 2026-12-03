@@ -1,5 +1,6 @@
 // Review IR, not a second runtime. Every accepted operation retains the
 // original source fields; no default, predicate or injected property executes.
+import {reviewTarget} from './foundry-reference-review.mjs';
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
 const int=x=>Number.isSafeInteger(x);
@@ -16,7 +17,7 @@ const schemas={
  ActiveEffectLike:['mode','path','value','priority'],
  ItemAlteration:['mode','property','itemType','value','priority'],
  DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
- GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate'],
+ GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat'],
  Aura:['radius','effects','traits','level','appearance','mergeExisting'],
  ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection']
 };
@@ -71,10 +72,10 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    need(raw.critical===undefined||typeof raw.critical==='boolean','critical-shape');break;
   case 'GrantItem':
    need(lit(raw.uuid),'literal-grant');
-   need(refs.length===1&&refs[0].status==='exact-source','exact-grant-reference');
-   for(const f of ['allowDuplicate','inMemoryOnly','reevaluateOnUpdate'])need(raw[f]===undefined||typeof raw[f]==='boolean','grant-flag:'+f);
+   need(refs.length===1&&reviewTarget(refs[0]),'unresolved-grant-reference');
+   for(const f of ['allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat'])need(raw[f]===undefined||typeof raw[f]==='boolean','grant-flag:'+f);
    if(own(raw,'flag'))need(lit(raw.flag),'literal-grant-flag');
-   if(own(raw,'onDeleteActions'))issues.add('grant-deletion-policy-review');
+   if(own(raw,'onDeleteActions'))need(obj(raw.onDeleteActions)&&Object.keys(raw.onDeleteActions).length>0&&Object.entries(raw.onDeleteActions).every(([k,v])=>['granter','grantee'].includes(k)&&['cascade','detach','restrict'].includes(v)),'grant-deletion-policy-shape');
    break;
   case 'Aura':
    need(int(raw.radius)&&raw.radius>0&&raw.radius%5===0,'literal-aura-radius');
@@ -87,7 +88,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
      for(const f of ['removeOnExit','includesSelf'])need(e[f]===undefined||typeof e[f]==='boolean','aura-flag:'+f);
     }
    }
-   need(refs.length===raw.effects?.length&&refs.every(x=>x.status==='exact-source'),'exact-aura-references');
+   need(refs.length===raw.effects?.length&&refs.every(reviewTarget),'unresolved-aura-references');
    for(const f of ['level','appearance','mergeExisting'])if(own(raw,f))issues.add('aura-context:'+f);
    need(raw.traits===undefined||stringList(raw.traits),'aura-traits');break;
   case 'ChoiceSet':
@@ -97,11 +98,11 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
     for(const c of raw.choices){
      const value=obj(c)?c.value:c;
      need(scalar(value)&&value!==null,'literal-choice-value');
-     if(obj(c))need(Object.keys(c).every(k=>['value','label','img'].includes(k))&&typeof c.label==='string','choice-entry-shape');
+     if(obj(c))need(Object.keys(c).every(k=>['value','label','img'].includes(k))&&(c.label===undefined||typeof c.label==='string'),'choice-entry-shape');
      const identity=JSON.stringify(value);need(!seen.has(identity),'duplicate-choice-value');seen.add(identity);
     }
    }
-   need(refs.every(x=>x.status==='exact-source'),'exact-choice-references');
+   need(refs.every(reviewTarget),'unresolved-choice-references');
    if(own(raw,'flag'))need(lit(raw.flag),'literal-choice-flag');
    if(own(raw,'rollOption'))need(lit(raw.rollOption),'literal-choice-roll-option');
    for(const f of ['adjustName','allowNoSelection'])need(raw[f]===undefined||typeof raw[f]==='boolean','choice-flag:'+f);
@@ -109,5 +110,5 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    break;
  }
  const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[])]);
- return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp)};
+ return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&x.identity?.disposition!=='reviewed-name').map(x=>x.id).sort(cmp)};
 }
