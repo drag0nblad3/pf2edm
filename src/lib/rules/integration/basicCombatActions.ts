@@ -300,10 +300,11 @@ const ports: ResolverPorts<Combatant[]> = {
   validate: (state, action) => {
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
-    if (actor && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && action.definition.id!=='basic:release-grip' && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
   },
   pay: (state, action: PreparedAction): readonly StateChange[] => {
+    if(action.definition.id==='basic:release-grip'&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
     if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')

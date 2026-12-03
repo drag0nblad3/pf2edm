@@ -10,39 +10,50 @@ import type { ActionDefinition, RuleIssue, StateChange } from '../core/contracts
 import type { EffectHandler } from '../core/effectRegistry';
 import { actionDisruption } from '../effects/conditionChecks';
 import { dieRollerFromRandom, resolveFlatCheck } from '../resolution/checks';
-import { canReloadWeapon, equipWeapon, equipShield } from '../../playerRules';
+import { canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits } from '../../playerRules';
 import { checkLineAndCover, hasCondition, removeCondition } from '../../combatEngine';
 import { combatActionRestrictions, projectCombatConditions } from './combatConditionProjection';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 import type { GroundGeometry } from './groundMovement';
 
-export const equipmentActionIds=['basic:draw','basic:stow','basic:reload'] as const;
+export const equipmentActionIds=['basic:draw','basic:stow','basic:reload','basic:grip-two','basic:grip-one','basic:release-grip'] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 export type EquipmentSelection={kind:'shield'}|{kind:'weapon';weaponId:string};
-const label=(id:EquipmentActionId)=>id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':'Reload';
+const label=(id:EquipmentActionId)=>id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':id==='basic:reload'?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+export const isGripAction=(id:EquipmentActionId)=>id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
+const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
+function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
+ if(!weapon)return null;
+ const fatal=weaponGripTraits(weapon).fatalAim;
+ if(id==='basic:grip-one'&&!fatal||id==='basic:release-grip'&&fatal)return null;
+ return changeWeaponGrip(actor,weapon,id==='basic:grip-two'?2:1);
+}
 const source=(id:EquipmentActionId)=>({id,kind:'basic' as const,name:label(id)});
 const definition=(id:EquipmentActionId):ActionDefinition=>({
  id,source:source(id),automation:'automated',traits:{action:[{id:'manipulate'}]},
- costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ costs:isRelease(id)?[]:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[{id:id+':effect',type:'equipment.interact',data:{}}]
 });
 export const equipmentActionDefinitions=equipmentActionIds.map(definition);
 type Plan={route:'rejected'|'legacy';reason:string}|{route:'resolver';selection:EquipmentSelection;name:string};
 export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,selection:EquipmentSelection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===actorId);
- if(!actor||!equipmentActionIds.includes(id)||!actor.heldWeaponHands)return {route:'rejected',reason:'Explicit held equipment state is required'};
+ if(!actor||!equipmentActionIds.includes(id))return {route:'rejected',reason:'Equipment owner unavailable'};
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
    return {route:'rejected',reason:'Actor cannot voluntarily Interact'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
- if(id==='basic:reload'){
+ if(!actor.heldWeaponHands)return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
+ if(isGripAction(id)){
+   if(!gripChange(actor,weapon,id))return {route:'rejected',reason:'Grip change unavailable'};
+ }else if(id==='basic:reload'){
    if(!weapon||!weapon.isRanged||weapon.loaded!==false||!canReloadWeapon(actor,weapon)||weapon.reload<1)
      return {route:'rejected',reason:'Requires a held unloaded weapon and available hands'};
    if(weapon.reload!==1)return {route:'legacy',reason:'Multi-action reload not migrated'};
  }else if(!(weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw')))
    return {route:'rejected',reason:'Equipment cannot be drawn or stowed with current hands'};
  if(!geometry)return {route:'rejected',reason:'Encounter geometry is required'};
- const threats=manipulateThreats(state,actor,geometry);
+ const threats=isRelease(id)?[]:manipulateThreats(state,actor,geometry);
  if(threats.length&&(!geometry.strike||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)))
    return {route:'legacy',reason:'Unsupported Manipulate reaction'};
  return {route:'resolver',selection,name:weapon?.name??actor.shield!.name};
@@ -60,7 +71,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    if(!weapon||!weapon.isRanged||weapon.reload!==1||weapon.loaded!==false||!canReloadWeapon(actor,weapon))throw Error('Reload unavailable');
    return state.map(c=>c.id===actor.id?{...c,weapons:c.weapons.map(w=>w.id===weapon.id?{...w,loaded:true}:w)}:c);
  }
- const next=weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
+ const next=isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
  if(!next)throw Error('Equipment change unavailable');
  return state.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c);
 }
@@ -131,6 +142,8 @@ export function createEquipmentHandler(geometry:GroundGeometry|undefined,mutate:
    const plan=read(state,invocation),context=invocation.action.context;
    if(plan.route!=='resolver'||!context.instance)throw Error('Equipment action unavailable');
    const trigger:RuleEvent={id:invocation.occurrenceId+':manipulate',type:'action.started',transactionId:context.instance.rootId,actorId:context.actorId,actionId:context.actionId,targetIds:[],instance:context.instance,data:{window:'equipment-manipulate'}};
+   // Release is still Manipulate (including Grabbed checks) but specifically does not provoke Manipulate reactions.
+   if(isRelease(context.actionId as EquipmentActionId))return settle(state,invocation,random,{status:'continue',changes:[],events:[],trace:[]});
    return settle(state,invocation,random,driver.open(state,invocation.action,trigger,random).resolution as EventResolution,trigger);
  },
  resume(state,invocation,value,decision:ReactionDecision,random){

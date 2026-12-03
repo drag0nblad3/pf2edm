@@ -1,3 +1,4 @@
+import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
 import type { ConditionEffect } from './rules/effects/conditions';
@@ -161,10 +162,26 @@ export function availableHands(actor:HandState):number{
  return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
+export function weaponGripTraits(w:WeaponAttack){
+ const set=normalizeTraits(w.traits,'weapon');
+ return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim')};
+}
+/** Optional grip changes only. Mandatory two-handed weapon dropping and
+ * regripping from a carry-only state are not represented by this action yet. */
+export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
+ const traits=weaponGripTraits(w),held=actor.heldWeaponHands?.[w.id];
+ if(!actor.heldWeaponHands||weaponHands(w)!==1||(!traits.twoHand&&!traits.fatalAim)||held!==3-hands)return null;
+ if(hands===2&&availableHands(actor)<1)return null;
+ const next={...actor.heldWeaponHands,[w.id]:hands};
+ return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:next,shieldHeld:actor.shieldHeld})};
+}
 export function weaponReady(actor:HandState,w:WeaponAttack){
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;
  const held=actor.heldWeaponHands[w.id]??0;
+ // A Fatal Aim weapon supported under one arm requires the other hand free
+ // when firing; adding the second hand to its grip is a distinct Interact.
+ if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
  return held+availableHands(actor)>=weaponAttackHands(w)&&held>=weaponHands(w);
 }
 export function canReloadWeapon(actor:HandState,w:WeaponAttack){return weaponReady(actor,w)&&(!actor.heldWeaponHands||weaponHands(w)===2||availableHands(actor)>0);}
