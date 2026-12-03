@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {readPack} from './foundry-subclass-resource-review.mjs';
 import {targetShape} from './foundry-grant-handoff.mjs';
+import {buildClassGrantGraph} from './foundry-class-grant-graph.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -200,9 +201,10 @@ export function buildStructuredClassReview(root,archive,report){
  }
  const order=(a,b)=>cmp(JSON.stringify([a.choiceRouteId,a.selection?.id,a.consumer?.id]),JSON.stringify([b.choiceRouteId,b.selection?.id,b.consumer?.id]));
  flagRoutes.sort(order);unresolvedFlagRoutes.sort(order);
+ const grantGraph=buildClassGrantGraph(features,{stamp,occurrence,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
  const suppression=classSuppressionReview(features,{stamp,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
  return {schemaVersion:1,revision:report.revision,scope:'Low-level class feature source review; tag query subset and conditional routes, never acquisition or runtime authorization.',
-  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,inventoryComplete:false,
+  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,grantGraph,inventoryComplete:false,
   summary:{classes:classes.length,structuredFeatures:structured.length,structuredFields:structured.reduce((n,x)=>n+x.fields.length,0),supportedFields:structured.reduce((n,x)=>n+x.fields.filter(f=>f.status==='structured-rank-review').length,0),
-   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,classSuppression:suppression.summary,runtimeBound:0,executable:0,verified:0}};
+   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,classSuppression:suppression.summary,classGrantGraph:grantGraph.summary,runtimeBound:0,executable:0,verified:0}};
 }
