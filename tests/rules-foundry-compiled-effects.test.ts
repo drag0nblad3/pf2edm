@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {loadArchive} from '../scripts/foundry-content-automation.mjs';
+import {buildEffectReport} from '../scripts/foundry-effect-compiler.mjs';
+import {emptyCompiledEffects,activateCompiledEffect,advanceCompiledEffects,removeCompiledEffect,recoverCompiledCondition,resolveCompiledEffectModifier,validateCompiledEffect,type CompiledEffectDefinition,type EffectActivation} from '../src/lib/rules/effects/compiledEffects';
+import {conditionValue} from '../src/lib/rules/effects/conditions';
+const report=buildEffectReport(loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url))));
+const activation:EffectActivation={id:'cast:1',originId:'caster',recipientId:'target',clock:{kind:'combat',encounterId:'encounter',turnOwnerId:'caster',phase:'during-turn'}};
+let validated=0;
+for(const entry of report.effects){
+ if(!entry.draft)continue;
+ const def=entry.draft as CompiledEffectDefinition;
+ assert.equal(validateCompiledEffect(def),undefined,entry.id);
+ const state=activateCompiledEffect(emptyCompiledEffects(),def,activation);
+ assert.equal(state.groups.length,1);
+ assert.equal(state.groups[0].members.length,def.members.length);
+ assert.equal(state.modifiers.length+state.conditions.length,def.members.length);
+ assert.throws(()=>activateCompiledEffect(state,def,{...activation,id:'duplicate'}));
+ assert.deepEqual(removeCompiledEffect(state,activation.id,'other').state,state);
+ assert.deepEqual(removeCompiledEffect(state,activation.id,'caster').state,emptyCompiledEffects());
+ validated++;
+}
+assert.ok(validated>0);
+const flames=report.effects.find(e=>e.id==='spell-effects:06zdFoxzuTpPPGyJ')!.draft as CompiledEffectDefinition;
+const initial=activateCompiledEffect(emptyCompiledEffects(),flames,activation);
+assert.equal(resolveCompiledEffectModifier(initial,'target','fortitude').total,1);
+assert.equal(resolveCompiledEffectModifier(initial,'caster','fortitude').total,0);
+assert.equal(resolveCompiledEffectModifier(initial,'target','reflex').total,0);
+assert.equal(resolveCompiledEffectModifier(initial,'target','fortitude',[{source:'other',type:'status',value:2}]).total,2);
+assert.equal(resolveCompiledEffectModifier(initial,'target','fortitude',[{source:'other',type:'status',value:-2}]).total,-1);
+assert.throws(()=>activateCompiledEffect(emptyCompiledEffects(),flames,{...activation,clock:{...activation.clock,turnOwnerId:'other'} as EffectActivation['clock']}));
+let state=initial;
+for(let i=0;i<9;i++)state=advanceCompiledEffects(state,{kind:'turn',actorId:'caster',boundary:'start'}).state;
+assert.equal(resolveCompiledEffectModifier(state,'target','fortitude').total,1);
+assert.deepEqual(advanceCompiledEffects(state,{kind:'turn',actorId:'target',boundary:'start'}).state,state);
+assert.deepEqual(advanceCompiledEffects(state,{kind:'turn',actorId:'caster',boundary:'start'}).state,emptyCompiledEffects());
+const elapsed=activateCompiledEffect(emptyCompiledEffects(),flames,{...activation,clock:{kind:'elapsed',nowSeconds:100}});
+assert.equal(advanceCompiledEffects(elapsed,{kind:'time',nowSeconds:159}).state.groups.length,1);
+assert.deepEqual(advanceCompiledEffects(elapsed,{kind:'time',nowSeconds:160}).state,emptyCompiledEffects());
+const mixed:CompiledEffectDefinition={...flames,source:{...flames.source,id:'spell-effects:fixture'},members:[
+ {kind:'modifier',id:'spell-effects:fixture/rule:0',selectors:['will'],type:'status',value:2,predicate:{all:[{option:'effect:trait:fear'}]},requiresEffectTraits:true},
+ {kind:'condition',id:'spell-effects:fixture/rule:1',name:'dazzled',conditionSourceId:'conditions:fixture',reference:'fixture',match:'exact-source'}
+]};
+const mixedState=activateCompiledEffect(initial,mixed,{...activation,id:'mixed'});
+assert.equal(resolveCompiledEffectModifier(mixedState,'target','will').total,0);
+assert.equal(resolveCompiledEffectModifier(mixedState,'target','will',[],['fear']).total,2);
+assert.equal(resolveCompiledEffectModifier(mixedState,'target','will',[],['fire']).total,0);
+assert.equal(conditionValue(mixedState.conditions.map(c=>c.condition),'dazzled'),1);
+const recovered=recoverCompiledCondition(mixedState,'target',mixedState.conditions[0].condition.id);
+assert.equal(recovered.conditions.length,0);
+assert.equal(recovered.groups.find(g=>g.id==='mixed')?.members.length,1);
+assert.equal(resolveCompiledEffectModifier(recovered,'target','will',[],['fear']).total,2);
+assert.equal(removeCompiledEffect(recovered,'mixed','caster').state.modifiers.length,1);
+console.log('Foundry compiled effects: '+validated+' complete generated effect drafts applied, validated and removed; source-scoped modifiers and exact clocks passed.');
