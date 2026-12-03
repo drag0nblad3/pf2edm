@@ -33,6 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun tests/rules-runtime-ownership.test.ts
       - run: bun tests/rules-automatic-context-adapters.test.ts
       - run: bun tests/rules-contextual-source-binding.test.ts
