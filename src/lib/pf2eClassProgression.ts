@@ -613,6 +613,20 @@ export function getFreeArchetypeSlotCount(level: number): number {
 // Exact starting category ranks from pinned remaster class records, plus
 // reviewed low-level feature gates. Conditional item/deity/feat grants are
 // not inferred from a weapon name or category.
+/** Pinned Cleric base ranks and first/second doctrine floors, levels 1–5.
+ * Accept only an actual native builder option. This is not imported-choice
+ * reconstruction and does not account for independent deity/feat grants.
+ * Native rank encoding is twice the Foundry 0–4 rank. */
+export function getReviewedEarlyClericRanks(className:string,level:number,subclass?:string) {
+  if(className !== 'Cleric' || !Number.isSafeInteger(level) || level < 1 || level > 5) return undefined;
+  const warpriest = subclass === 'Warpriest';
+  const cloistered = subclass === 'Cloistered Cleric';
+  return {
+    fortitude: (warpriest || (cloistered && level >= 3) ? 4 : 2) as ProficiencyRank,
+    armor: {unarmored:2,light:warpriest?2:0,medium:warpriest?2:0,heavy:0} as Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>,
+    martial: (warpriest && level >= 3 ? 2 : 0) as ProficiencyRank,
+  };
+}
 export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
 const simpleOnly = new Set(['cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist']);
 const martialClasses = new Set(['barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
@@ -633,6 +647,8 @@ export function getClassWeaponRank(
   }
   if (simpleOnly.has(name) || martialClasses.has(name)) {
     if (category === 'advanced') return 0;
+    const doctrine = getReviewedEarlyClericRanks(className,level,subclass);
+    if (category === 'martial' && doctrine) return doctrine.martial;
     if (name === 'cleric' && subclass === 'Warpriest' && level >= 7) return 4;
     if (category === 'martial' && simpleOnly.has(name)) return 0;
     // The summoner's level-five upgrade is eidolon-only. Kinetic Expertise
