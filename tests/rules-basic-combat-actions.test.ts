@@ -1,3 +1,6 @@
+import { combatConditionCandidates, combatStatusPenalty, combatStatusBonus } from '../src/lib/rules/integration/combatConditionModifiers';
+import { combatContextOptions } from '../src/lib/rules/integration/combatContextOptions';
+import { getEffectiveAttackBonus, isOffGuardAgainst } from '../src/lib/combatEngine';
 import { combatActionRestrictions, combatConditionOptions, projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
 import { canOfferReaction } from '../src/lib/playerRules';
 import { planGroundMovement } from '../src/lib/rules/integration/groundMovement';
@@ -159,3 +162,29 @@ for(const name of ['Grabbed','Restrained','Immobilized','Prone','Stunned','Petri
  assert.equal(executeBasicAction(blocked,step,0,geometry),blocked,name);
 }
 console.log('Shared inherited condition restrictions, scoped options and reaction eligibility passed.');
+
+const penalized={...base,conditions:[{name:'Frightened' as const,value:1},{name:'Sickened' as const,value:2},{name:'Clumsy' as const,value:3},{name:'Enfeebled' as const,value:4},{name:'Courageous' as const},{name:'Blessed' as const}]};
+assert.equal(combatStatusPenalty(penalized,'attack-melee'),4);
+assert.equal(combatStatusPenalty(penalized,'attack-melee','dex'),3);
+assert.equal(combatStatusPenalty(penalized,'damage-str'),4);
+assert.equal(combatStatusPenalty(penalized,'ac'),3);
+assert.equal(combatStatusBonus(penalized,'attack'),1);
+assert.equal(combatStatusPenalty({...base,conditions:[{name:'Frightened',value:1},{name:'Frightened',value:3}]},'will'),3);
+assert.ok(combatConditionCandidates(penalized,'attack-melee').some(m=>m.source==='enfeebled'&&m.value===-4));
+assert.equal(isOffGuardAgainst({...base,conditions:[{name:'Confused'}]},null,[]).offGuard,true);
+const ranged={id:'bow',name:'Bow',traits:['volley 30'],isRanged:true,rangeIncrementFt:60,attackBonus:10,attackAttribute:'dex',reload:0} as WeaponAttack;
+const bowActor={...base,x:0,y:0,zFt:0,weapons:[ranged],attacksThisTurn:0,heldWeaponHands:{bow:1},conditions:[{name:'Prone' as const}]};
+const near={...base,id:'target',x:2,y:0,zFt:0,conditions:[{name:'Off-Guard' as const,vsId:base.id}]};
+const far={...near,x:13};
+assert.equal(getEffectiveAttackBonus(bowActor,ranged,near,0).bonus,6);
+assert.equal(getEffectiveAttackBonus(bowActor,ranged,near,0,{ignoreCircumstancePenalties:true}).bonus,8);
+assert.equal(getEffectiveAttackBonus(bowActor,ranged,far,0,{ignoreCircumstancePenalties:true}).bonus,8);
+assert.equal(getEffectiveAttackBonus(bowActor,ranged,far,1,{ignoreCircumstancePenalties:true}).bonus,3);
+const projection=combatContextOptions(bowActor,near,'bow');
+assert.ok(projection.options.includes('weapon:trait:volley'));
+assert.ok(projection.options.includes('weapon:grip:1'));
+assert.ok(projection.options.includes('target:condition:off-guard'));
+assert.ok(projection.options.includes('self:condition:prone'));
+assert.ok(!combatContextOptions(bowActor,near,'unknown').options.some(o=>o.startsWith('weapon:')));
+assert.ok(!combatContextOptions({...bowActor,weapons:[{...ranged,traits:['volley 30','not-a-known-trait']}]},near,'bow').options.some(o=>o.startsWith('weapon:')));
+console.log('Shared numerical condition candidates, untyped attack penalties and trusted weapon/target context passed.');

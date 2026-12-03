@@ -1,3 +1,7 @@
+import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
+import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
+import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
+import { effectiveConditions } from './rules/effects/conditions';
 import { resolveInitiativeModifier } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
@@ -188,56 +192,13 @@ export function cannotAct(c: Combatant): boolean {
   );
 }
 
-type PenaltyTag =
-  | 'ac'
-  | 'fortitude'
-  | 'reflex'
-  | 'will'
-  | 'perception'
-  | 'attack-melee'
-  | 'attack-ranged'
-  | 'attack-spell'
-  | 'spell-dc'
-  | 'damage-str'
-  | 'skill-str'
-  | 'skill-dex'
-  | 'skill-mental'
-  | 'skill';
-
-/**
- * The single largest status penalty that applies to a check or DC (status penalties don't stack).
- * Frightened and Sickened hit everything; Clumsy hits Dex-based rolls and DCs (AC, Reflex,
- * ranged attacks, Acrobatics/Stealth/Thievery); Enfeebled hits Str-based rolls and damage;
- * Drained hits Fortitude; Stupefied hits Will, Perception, spell attacks and DCs and mental skills;
- * Unconscious is -4 to AC, Perception and Reflex; Fatigued is -1 to AC and saves; Encumbered
- * counts as Clumsy 1; Fascinated is -2 to Perception and skills; Deafened is -2 to Perception.
- */
-export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
-  const v = (n: ConditionName) => getConditionValue(c, n);
-  const candidates: number[] = [];
-  if (tag !== 'damage-str') {
-    candidates.push(v('Frightened'), v('Sickened'));
-  }
-  if(tag.startsWith('attack-'))candidates.push(v('Baned'));
-  if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
-    candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
-  }
-  if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
-  if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
-  if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
-  if (tag === 'fortitude') candidates.push(v('Drained'));
-  if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
-  if (hasCondition(c, 'Unconscious') && ['ac', 'perception', 'reflex'].includes(tag)) candidates.push(4);
-  if (hasCondition(c, 'Fatigued') && ['ac', 'fortitude', 'reflex', 'will'].includes(tag)) candidates.push(1);
-  return Math.max(0, ...candidates);
+type PenaltyTag=CombatPenaltyTag;
+/** Compatibility exports; condition semantics and stacking have a single owner. */
+export function statusPenalty(c:Combatant,tag:PenaltyTag):number {
+ return combatStatusPenalty(c,tag);
 }
-
-/** Largest status bonus to attack rolls / damage (Bless, Courageous Anthem). */
-export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
-  let b = 0;
-  if (tag === 'attack' && (hasCondition(c, 'Blessed')||hasCondition(c,'Bless Aura'))) b = Math.max(b, 1);
-  if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
-  return b;
+export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):number {
+ return combatStatusBonus(c,tag);
 }
 
 export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
@@ -518,18 +479,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   flanked: boolean;
 } {
   const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
-  const offGuardCond = target.conditions.some(
-    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
-  );
-  const offGuard =
-    flanked ||
-    offGuardCond ||
-    hasCondition(target, 'Prone') ||
-    hasCondition(target, 'Grabbed') ||
-    hasCondition(target, 'Restrained') ||
-    hasCondition(target, 'Unconscious') ||
-    hasCondition(target, 'Paralyzed') ||
-    hasCondition(target, 'Climbing');
+  const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
+  const offGuard=flanked||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
@@ -539,33 +490,24 @@ export function getEffectiveAC(
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
   opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
-): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
-  let ac = target.ac;
-  const breakdown: string[] = [`Base ${target.ac}`];
-
-  const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
-  if (statusPen > 0) {
-    ac -= statusPen;
-    breakdown.push(`-${statusPen} Status`);
-  }
-
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
-
-  if (isOffGuard) {
-    ac -= 2;
-    breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
-  }
-
-  let circBonus = opts?.extraCircumstanceAC??0;
-  const shield = target.shield;
-  if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
-    circBonus = Math.max(circBonus, shield.acBonus);
-  } else if (hasCondition(target, 'Shield Raised') && !shield) {
-    // Legacy spell effect.
-    circBonus = Math.max(circBonus, 1);
-  }
-  if(hasCondition(target,'Magic Shield'))circBonus=Math.max(circBonus,1);
+) {
+  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants);
+  // Geometry and legacy effect adapters contribute candidates; C owns the
+  // sign-specific typed stacking. Do not count inherited Off-Guard twice.
+  const candidates:NumericModifier[]=[
+    ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
+    {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
+    {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
+    {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
+    {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
+    {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
+  ];
+  const shield=target.shield;
+  if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
+    candidates.push({source:'Raised shield',type:'circumstance',value:shield.acBonus});
+  else if(hasCondition(target,'Shield Raised')&&!shield)
+    candidates.push({source:'Legacy shield spell',type:'circumstance',value:1});
+  if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
@@ -579,15 +521,12 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
-  if (coverBonus > 0) {
-    circBonus = Math.max(circBonus, coverBonus);
-  }
-  if (circBonus > 0) {
-    ac += circBonus;
-    breakdown.push(`+${circBonus} Circ`);
-  }
-
-  return { ac, isOffGuard, coverBonus, breakdown, circumstanceBonus:circBonus };
+  if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
+  const resolved=stackModifiers(candidates);
+  const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
+  const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
@@ -612,68 +551,52 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean }
-): { bonus: number; mapPenalty: number; breakdown: string[] } {
-  let bonus = weapon.attackBonus;
-  const breakdown: string[] = [`Base +${weapon.attackBonus}`];
-
-  const isFlurryTarget =
-    attacker.rangerEdge === 'flurry' && Boolean(target && attacker.huntedPreyId === target.id);
-  const atkCount = overrideAttacksThisTurn ?? attacker.attacksThisTurn;
-  const mapPenalty = computeMAP(atkCount, weapon.traits, isFlurryTarget);
-  if (mapPenalty !== 0) {
-    bonus += mapPenalty;
-    breakdown.push(`${mapPenalty} MAP${isFlurryTarget ? ' (Flurry)' : ''}`);
-  }
-
-  const statusPen = statusPenalty(attacker, weapon.isRanged ? 'attack-ranged' : 'attack-melee');
-  if (statusPen > 0) {
-    bonus -= statusPen;
-    breakdown.push(`-${statusPen} Status`);
-  }
-
-  if (!opts?.ignoreCircumstancePenalties) {
-    let circPen = 0;
-    if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
-    const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
-    if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
-      circPen = Math.max(circPen, 2);
+  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; extraModifiers?: readonly NumericModifier[] }
+) {
+  const isFlurryTarget=attacker.rangerEdge==='flurry'&&Boolean(target&&attacker.huntedPreyId===target.id);
+  const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget);
+  const candidates:NumericModifier[]=[
+    {source:'MAP',type:'untyped',value:mapPenalty},
+    ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
+    ...combatStatusCandidates(attacker,'attack'),
+    ...(opts?.extraModifiers??[]),
+  ];
+  const disarm=attacker.conditions.find(c=>c.name==='Disarmed');
+  if(disarm&&(disarm.value??1)===1&&!weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed'))
+    candidates.push({source:'Disarmed',type:'circumstance',value:-2});
+  if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
+    candidates.push({source:'Guidance',type:'status',value:1});
+  if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
+  if(weapon.isRanged&&target){
+    const dist=getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt);
+    if(weapon.rangeIncrementFt){
+      const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
+      if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
-    if (circPen > 0) {
-      bonus -= circPen;
-      breakdown.push(`-${circPen} Circ`);
-    }
+    const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
+    if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
-
-  const sBonus = statusBonus(attacker, 'attack');
-  if (sBonus > 0) {
-    bonus += sBonus;
-    breakdown.push(`+${sBonus} Status`);
-  }
-
-  if (hasCondition(attacker, 'Aided')) {
-    const aidVal = getConditionValue(attacker, 'Aided') || attacker.aidBonus || 1;
-    bonus += aidVal;
-    breakdown.push(`${aidVal >= 0 ? '+' : ''}${aidVal} Aided`);
-  }
-
-  // Range increment penalty for ranged weapons (max 6 increments)
-  if (weapon.isRanged && weapon.rangeIncrementFt && target) {
-    const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
-    const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0 && !opts?.ignoreCircumstancePenalties) {
-      const rangePen = increments * 2;
-      bonus -= rangePen;
-      breakdown.push(`-${rangePen} Range`);
-    }
-  }
-
-  return { bonus, mapPenalty, breakdown };
+  const resolved=stackModifiers(candidates.map(m=>opts?.ignoreCircumstancePenalties&&m.type==='circumstance'&&m.value<0?
+    {...m,applicable:false,exclusionReason:'Circumstance penalties ignored'}:m));
+  const breakdown=[`Base +${weapon.attackBonus}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {bonus:weapon.attackBonus+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace};
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
+  return resolveEffectiveSave(c,save).total;
 }
+
+/** The base save already includes sheet/item/proficiency statistics; add only
+ * current encounter effects and explicitly provided situational candidates. */
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[]){
+ const resolved=stackModifiers([
+   ...combatConditionCandidates(c,save),
+   {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
+   ...extra,
+ ]);
+ return {base:c.saves[save],total:c.saves[save]+resolved.total,trace:resolved.trace};
+}
+
 
 /**
  * Dijkstra reachability supporting:
@@ -694,22 +617,15 @@ export function computeReachableCells(
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
   customSpeedFt?: number
 ): Map<string, ReachableCell> {
-  // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
-  if (
-    hasCondition(actor, 'Immobilized') ||
-    hasCondition(actor, 'Grabbed') ||
-    hasCondition(actor, 'Restrained') ||
-    cannotAct(actor)
-  ) {
-    return new Map();
-  }
+  // Use the same inherited movement permission as the transactional planner.
+  if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, (actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0 || hasCondition(actor,'Prone') || hasCondition(actor,'Stunned'))return new Map();
+  if(speed===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
