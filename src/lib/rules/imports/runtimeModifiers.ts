@@ -7,7 +7,7 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
 
-export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack'|SaveKey;
+export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack'|'damage'|SaveKey;
 export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
