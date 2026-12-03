@@ -14,10 +14,13 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const first=pending.choices[0];
  if(!first)throw Error('Pending combat transaction has no reaction options');
  const reactor=pending.workingState.find(c=>c.id===first.reactorId);
+ const trigger=pending.events.find(e=>e.id===first.eventId);
+ const roll=trigger?.data.window==='hero'?{natural:Number(trigger.data.natural),total:Number(trigger.data.total)}:undefined;
  const rootActor=pending.workingState.find(c=>c.id===pending.request.actorId);
  return {transactionId:pending.request.id,windowId:pending.windowId,revision:snapshot.revision,
    reactorId:first.reactorId,reactorName:reactor?.name??'Creature',reactorSide:reactor?.side,
    rootActorName:rootActor?.name??'Creature',actionId:pending.request.actionId,
+   roll,
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
    choices:pending.choices.map(c=>({id:c.id,label:labels[c.actionId]??c.actionId,actionId:c.actionId}))};
 }
