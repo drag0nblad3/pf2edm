@@ -1,6 +1,7 @@
 // Independent exact-archive acquisition-to-encounter candidate evidence.
 // No production authorization or legal-build certification.
 import assert from 'node:assert/strict';
+import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft,BUILDER_CLASSES} from '../src/lib/pf2eBuilderData';
@@ -86,3 +87,59 @@ for(const forged of [
  assert.equal(collectStampedFeatSources(forged,valid.approvals).sources.length,0);checkpointCases++;
 }
 console.log(JSON.stringify({scope:'independent archive-stamped general acquisition candidate only; no compiled execution approval',slotCases,accepted,rejected,checkpointCases,revision:archive.manifest.revision}));
+
+// Real acquisition port -> actual exclusive initializer settlement.
+// Derive independent source fingerprints above; compiler rows are checked
+// against literal reviewed source before constructing a test-only authority.
+const report=JSON.parse(readFileSync(process.argv[2],'utf8'));
+const doc=report.documents.find(d=>d.id===ids[0]);assert.ok(doc);
+assert.equal(doc.revision,reviews[0].revision);assert.equal(doc.sourceFingerprint,reviews[0].fingerprint);
+const rows=report.occurrences.filter(o=>o.sourceId===ids[0]);assert.equal(rows.length,1);
+assert.deepEqual(doc.occurrenceIds,[ids[0]+'/rule:0']);assert.equal(doc.dependencyIds.length,0);
+const row=rows[0],archived=records.find(r=>r.id===ids[0]);
+assert.deepEqual(row.raw,archived.system.rules[0]);
+assert.deepEqual(row.raw,{key:'FlatModifier',selector:'initiative',type:'circumstance',value:2});
+const handoff=buildNativeHandoff(doc,row,archive.manifest.revision,{sourceFingerprint:reviews[0].fingerprint,rawFingerprint:row.rawFingerprint,options:new Map(),selectors:new Map([['initiative',['initiative']]]),rollSelector:'initiative'});
+assert.equal(handoff.status,'native-shape-review');
+const occurrence={id:row.id,rawFingerprint:row.rawFingerprint};
+const root={source:handoff.occurrence.source,revision:doc.revision,fingerprint:doc.sourceFingerprint,reviewId:'d:general-acquisition-exclusive-pilot',inventory:[occurrence],rows:[{...occurrence,disposition:'disjoint',evidence:'Independent exact archived initiative occurrence and real general slot approval',handoffs:[handoff]}]};
+const other=buildReviewedGeneralCharacter(draft,reviews);assert.ok(other.ok);
+const e={...encounter,pcSpawns:[{x:1,y:1},{x:2,y:1}],flagEffects:[{flag:'d-initiative',effectType:'pc_bonus_initiative'}]};
+let settlementCases=0,negativeAuthorityCases=0;
+const random=Math.random;
+try{
+ Math.random=()=>0.45;
+ for(const activity of ['Scout','Avoid Notice'])for(const flags of [[],['d-initiative']]){
+  const party=[{...sheet,explorationActivity:activity},{...other.sheet,explorationActivity:activity}];
+  const authority={characterId:sheet.id,approvals:valid.approvals,root};
+  const native=initializeEncounterWithExploration(party,e,flags,'none');
+  const activated=initializeEncounterWithExploration(party,e,flags,'none',[authority]);
+  const selected=activated.initiativeSettlements.find(x=>x.characterId===sheet.id).selection;
+  const untouched=activated.initiativeSettlements.find(x=>x.characterId===other.sheet.id).selection;
+  assert.equal(selected.provider,'reviewed-compiled');assert.equal(untouched.provider,'native');
+  const base=activity==='Avoid Notice'?party[0].skills.stealth.modifier:party[0].perception;
+  assert.equal(selected.total,10+base+2);
+  assert.equal(selected.trace.filter(t=>t.modifier.source===selected.replacedOccurrence).length,0);
+  assert.equal(selected.trace.filter(t=>t.modifier.source===selected.compiledOccurrence).length,1);
+  assert.deepEqual(activated.combatants.map(a=>[a.id,a.initiative]),native.combatants.map(a=>[a.id,a.initiative]));
+  settlementCases++;
+  // Same owned source on two characters does not imply shared approval.
+  // A masked one-point replacement must still be rejected when total parity
+  // happens to survive because the encounter grants +2 circumstance.
+  for(const auth of [
+   {...authority,approvals:other.approvals},
+   {...authority,approvals:[]},
+   {...authority,root:{...root,fingerprint:'0'.repeat(64)}},
+   {...authority,root:{...root,rows:[{...root.rows[0],handoffs:[{...handoff,modifier:{...handoff.modifier,value:1}}]}]}}
+  ]){
+   const fallback=initializeEncounterWithExploration(party,e,flags,'none',[auth]);
+   const s=fallback.initiativeSettlements.find(x=>x.characterId===sheet.id).selection;
+   assert.equal(s.provider,'native');assert.ok(s.rejected);
+   assert.deepEqual(fallback.combatants.map(a=>[a.id,a.initiative]),native.combatants.map(a=>[a.id,a.initiative]));
+   negativeAuthorityCases++;
+  }
+  const duplicate=initializeEncounterWithExploration(party,e,flags,'none',[authority,authority]);
+  assert.equal(duplicate.initiativeSettlements.find(x=>x.characterId===sheet.id).selection.rejected,'ambiguous-initiative-authority');negativeAuthorityCases++;
+ }
+}finally{Math.random=random;}
+console.log(JSON.stringify({scope:'candidate native acquisition to explicit exclusive initiative settlement, no production caller',settlementCases,negativeAuthorityCases}));
