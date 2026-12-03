@@ -14,9 +14,11 @@ for(const r of catalog.records){
 }
 /** Derive the acquired root from the authoritative encounter placement,
  * never from an ability or a saved combatant's asserted source. */
-export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[]):ReadonlyMap<string,MonsterSaveRoot>{
+export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],worldFlags:readonly string[]=[]):ReadonlyMap<string,MonsterSaveRoot>{
  const roots=new Map<string,MonsterSaveRoot>();
+ const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
+  if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
   if(!enemy.compendiumId||!byParent.has(enemy.compendiumId)||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId});
