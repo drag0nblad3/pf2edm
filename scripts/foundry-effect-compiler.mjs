@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
+import {compileRankValue} from './foundry-effect-rank-values.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -47,7 +48,8 @@ function compileRule(record,raw,index,archive){
  if(raw.key==='FlatModifier'){
   if(!fields(raw,['key','selector','type','value','predicate','ignored','label','slug'])||
    raw.label!==undefined&&typeof raw.label!=='string'||raw.slug!==undefined&&!literal(raw.slug))return reject('modifier-fields');
-  if(!['status','circumstance','item','untyped'].includes(raw.type??'untyped')||!int(raw.value,-100,100)||raw.value===0)return reject('modifier-value-or-type');
+  const value=compileRankValue(raw.value);
+  if(!['status','circumstance','item','untyped'].includes(raw.type??'untyped')||!value)return reject('modifier-value-or-type');
   const domains=Array.isArray(raw.selector)?raw.selector:[raw.selector];
   if(!domains.length||!domains.every(s=>selectors.has(s))||new Set(domains).size!==domains.length)return reject('unbound-selector');
   const concrete=[...new Set(domains.flatMap(s=>selectors.get(s)))].sort(cmp);
@@ -56,7 +58,7 @@ function compileRule(record,raw,index,archive){
   if(predicate.length&&(!concrete.every(s=>saveSelectors.has(s))||!predicate.every(positive)))return reject('unbound-predicate');
   const translated=translatePredicate(predicate,traitOptions);
   if(translated.status!=='candidate')return reject(translated.code??'unbound-predicate');
-  return accept({kind:'modifier',selectors:concrete,type:raw.type??'untyped',value:raw.value,predicate:translated.predicate,requiresEffectTraits:predicate.length>0});
+  return accept({kind:'modifier',selectors:concrete,type:raw.type??'untyped',...value,predicate:translated.predicate,requiresEffectTraits:predicate.length>0});
  }
  if(raw.key==='GrantItem'){
   if(!fields(raw,['key','uuid','inMemoryOnly','ignored'])||raw.inMemoryOnly!==true||!literal(raw.uuid))return reject('grant-lifecycle');
@@ -74,7 +76,7 @@ export function buildEffectReport(archive,spellReport=buildSpellReport(archive))
   const sources=linked.get(link.effectId)??new Set();sources.add(s.id);linked.set(link.effectId,sources);
  }
  const lowSpells=new Set(spellReport.spells.filter(s=>s.low).map(s=>s.id)),counts=new Map();
- const summary={effects:0,lowPriorityEffects:0,linkedEffects:0,ruleElements:0,candidateRules:0,completeDrafts:0,lowPriorityCompleteDrafts:0,linkedSpellsWithCompleteEffectDrafts:0};
+ const summary={effects:0,lowPriorityEffects:0,linkedEffects:0,ruleElements:0,candidateRules:0,completeDrafts:0,lowPriorityCompleteDrafts:0,linkedSpellsWithCompleteEffectDrafts:0,rankedCompleteDrafts:0,lowPriorityRankedDrafts:0};
  const readySpells=new Set(),effects=[];
  for(const r of archive.spellEffectSources){
   const s=r.system,spellIds=[...(linked.get(r.id)??[])].sort(cmp);
@@ -86,15 +88,21 @@ export function buildEffectReport(archive,spellReport=buildSpellReport(archive))
     ...(!members.length?['no-supported-members']:[]),...rows.filter(row=>row.status==='blocked').map(row=>row.reason)])].sort(cmp);
   // All source rules must be represented or explicitly disabled. Partial
   // candidates stay visible but never become a complete effect draft.
-  const complete=blockers.length===0;
+  const complete=blockers.length===0,ranked=members.some(m=>m.rankValues!==undefined);
   const source={id:r.id,kind:'spell',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+archive.manifest.revision+':'+r.file};
   const sourceFingerprint=hash([r,spellIds.map(id=>spellReport.spells.find(s=>s.id===id)?.sourceFingerprint)]);
+  const rankDrafts=complete&&ranked?Array.from({length:10},(_,i)=>({rank:i+1,definition:{source,duration:duration.template,members:members.map(m=>{
+    if(m.rankValues===undefined)return m;
+    const {rankValues,rankSource,...identity}=m;
+    return {...identity,value:rankValues[i].value};
+  })}})):undefined;
   effects.push({id:r.id,name:r.name,level:s.level?.value??null,low,sourceFile:r.file,publication:r.publication,sourceFingerprint,spellIds,duration,rawDuration:s.duration,badge:s.badge??null,rows,blockers,
-   ...(complete?{draft:{source,duration:duration.template,members}}:{}),
+   ...(complete&&!ranked?{draft:{source,duration:duration.template,members}}:{}),...(rankDrafts?{rankDrafts,rankBindingRequired:'effect-item-level'}:{}),
    reviewRequired:['Verify activation trigger, caster and recipient selection','Review source description and linked spell, including duplicate application behavior','Verify duration boundary and effect removal','Verify runtime selector provenance and condition recovery']});
   summary.effects++;if(low)summary.lowPriorityEffects++;if(spellIds.length)summary.linkedEffects++;
   summary.ruleElements+=rows.length;summary.candidateRules+=members.length;
-  if(complete){summary.completeDrafts++;if(low)summary.lowPriorityCompleteDrafts++;for(const id of spellIds)readySpells.add(id);}
+  if(complete&&!ranked){summary.completeDrafts++;if(low)summary.lowPriorityCompleteDrafts++;for(const id of spellIds)readySpells.add(id);}
+  if(rankDrafts){summary.rankedCompleteDrafts++;if(low)summary.lowPriorityRankedDrafts++;}
   if(low)for(const b of blockers)counts.set(b,(counts.get(b)??0)+1);
  }
  summary.linkedSpellsWithCompleteEffectDrafts=readySpells.size;
@@ -107,8 +115,10 @@ export function emitEffectDraft(report,approvals){
  const byId=new Map(report.effects.map(e=>[e.id,e])),seen=new Set(),records=[];
  for(const approval of approvals.effects){
   const entry=byId.get(approval?.id);
-  if(!entry?.draft||seen.has(approval.id)||entry.sourceFingerprint!==approval.fingerprint||approval.reviewed!==true)throw Error('Unknown, unsupported or stale effect approval '+approval?.id);
-  seen.add(approval.id);records.push({id:entry.id,sourceFingerprint:entry.sourceFingerprint,spellIds:entry.spellIds,...entry.draft});
+  if((!entry?.draft&&!entry?.rankDrafts)||seen.has(approval.id)||entry.sourceFingerprint!==approval.fingerprint||approval.reviewed!==true)throw Error('Unknown, unsupported or stale effect approval '+approval?.id);
+  if(entry.rankDrafts&&approval.rankBinding!=='effect-item-level')throw Error('Explicit effect rank binding required '+approval.id);
+  if(entry.draft&&approval.rankBinding!==undefined)throw Error('Unexpected rank binding '+approval.id);
+  seen.add(approval.id);records.push({id:entry.id,sourceFingerprint:entry.sourceFingerprint,spellIds:entry.spellIds,...(entry.draft??{rankBinding:approval.rankBinding,rankDrafts:entry.rankDrafts})});
  }
  return {schemaVersion:1,revision:report.revision,status:'reviewed-draft-not-runtime-enabled',records:records.sort((a,b)=>cmp(a.id,b.id))};
 }
