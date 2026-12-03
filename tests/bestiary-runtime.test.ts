@@ -46,18 +46,26 @@ for(const c of searchCreatures()) for(const a of c.abilities){
 assert.ok(packCount>=23&&sneakCount>=79&&ordinarySneakCount>=1);
 console.log('Bestiary runtime tests passed');
 
-import type { Combatant } from '../src/types/pf2e';
-import {monsterEffectSaveModifiers} from '../src/lib/rules/imports/monsterSaveModifiers';
-import {resolveEffectSave,getEffectiveSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
+import type { Combatant, CombatEncounterData } from '../src/types/pf2e';
+import {monsterEffectSaveModifiers,expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {initializeCombatants,resolveEffectSave,getEffectiveSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import monsterSaveCatalog from '../src/data/compendium/runtime-monster-save-rules.json';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+const party=[buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Ownership regression'})];
+const fight=(enemies:CombatEncounterData['enemies'])=>({id:'monster-source-ownership',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies}) as unknown as CombatEncounterData;
+const spawn=(stat:CombatEncounterData['enemies'][number])=>initializeCombatants(party,fight([stat]),[]).find(c=>c.side==='enemy')!;
+const foreign=spawn(enemy);
+let checked=0;
 // Every reviewed archived occurrence is reachable through actual compendium
 // instantiation. Use a single source to isolate its predicate and selector.
 for(const record of monsterSaveCatalog.records){
  const stat=instantiateCreature({compendiumId:record.parentId,id:'monster-save',spawnX:0,spawnY:0});
  const owned=stat.abilities.find(a=>a.publishedSaveSourceId===record.id);
  assert.ok(owned,record.id);
- const c={...stat,id:'enemy',side:'enemy',conditions:[],abilities:[owned]} as unknown as Combatant;
+ const c={...spawn(stat),conditions:[],abilities:[owned]};
+ assert.equal(c.monsterSaveRoot?.parentId,record.parentId);
+ checked++;
  const traitOf=(s:string)=>s.replace(/^item:trait:/,'');
  const traits=(record.rule.predicate as (string|{or:string[]})[]).map(p=>traitOf(typeof p==='string'?p:p.or[0]));
  for(const save of ['fortitude','reflex','will'] as const){
@@ -71,13 +79,54 @@ for(const record of monsterSaveCatalog.records){
   assert.equal(resolveEffectSave({...c,abilities:[{...owned,publishedSaveSourceId:undefined}]},save,traits).total,stat.saves[save]);
   assert.equal(resolveEffectSave({...c,abilities:[owned,owned]},save,traits).total,stat.saves[save]);
   assert.equal(resolveEffectSave({...c,abilities:[{...owned,name:'Unverified ability'}]},save,traits).total,stat.saves[save]);
+  assert.ok(!resolveRolledEffectSave({...foreign,abilities:[owned]},save,10,20,traits).trace.some(t=>t.modifier.source===record.id+'/rule:0'));
+  assert.equal(resolveEffectSave({...c,monsterSaveRoot:undefined},save,traits).total,stat.saves[save]);
+  assert.equal(resolveEffectSave({...c,monsterSaveRoot:{...c.monsterSaveRoot!,revision:'stale'}},save,traits).total,stat.saves[save]);
+  assert.equal(resolveEffectSave({...foreign,monsterSaveRoot:c.monsterSaveRoot,abilities:[owned]},save,traits).total,foreign.saves[save]);
  }
 }
 const serpent=searchCreatures({query:'Zyss Serpentfolk'}).find(c=>c.name==='Zyss Serpentfolk')!;
 const serpentStat=instantiateCreature({compendiumId:serpent.id,id:'serpent',spawnX:0,spawnY:0});
-const defender={...serpentStat,side:'enemy',conditions:[]} as unknown as Combatant;
+const defender={...spawn(serpentStat),conditions:[]};
 assert.equal(resolveEffectSave(defender,'will',['mental']).total,serpentStat.saves.will+4);
 assert.equal(resolveEffectSave(defender,'fortitude',['mental']).total,serpentStat.saves.fortitude);
 assert.equal(resolveEffectSave(defender,'will',['mental'],[{source:'other status',type:'status',value:2},{source:'cover',type:'circumstance',value:2}]).total,serpentStat.saves.will+6);
 assert.equal(resolveEffectSave(defender,'will',['magical']).total,serpentStat.saves.will);
 assert.equal(resolveRolledEffectSave(defender,'will',10,serpentStat.saves.will+13,['mental']).degree,'success');
+
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {decodeEncounterCheckpoint,loadEncounterCheckpoint,saveEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+assert.equal(checked,monsterSaveCatalog.records.length);
+const enemyPair=[serpentStat,enemy];
+const encounter=fight(enemyPair);
+const state=initializeCombatants(party,encounter,[]);
+const trusted=expectedMonsterSaveRoots(enemyPair);
+const real=state.find(c=>c.sourceEnemyId===serpentStat.id)!;
+const wolfActor=state.find(c=>c.sourceEnemyId===enemy.id)!;
+const ability=real.abilities!.find(a=>a.publishedSaveSourceId)!;
+assert.ok(ability&&real.monsterSaveRoot);
+const identity='monster-ownership';
+const checkpoint:EncounterCheckpoint={version:1,identity,snapshot:initialCombatantSnapshot(state),ownerId:real.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+const raw=JSON.stringify(checkpoint);
+const roundTrip=decodeEncounterCheckpoint(raw,identity,trusted);
+assert.deepEqual(roundTrip,JSON.parse(raw));
+assert.equal(resolveEffectSave(roundTrip.snapshot.state.find(c=>c.id===real.id)!,'will',['mental']).total,real.saves.will+4);
+assert.throws(()=>decodeEncounterCheckpoint(raw,identity),/authoritative encounter/);
+const replace=(id:string,change:Partial<Combatant>)=>({...checkpoint,snapshot:{...checkpoint.snapshot,state:state.map(c=>c.id===id?{...c,...change}:c)}});
+const forgedRoot={...real.monsterSaveRoot!,actorId:wolfActor.id,placementId:wolfActor.sourceEnemyId!};
+const forged=replace(wolfActor.id,{monsterSaveRoot:forgedRoot,abilities:[ability]});
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),identity,trusted),/differs from encounter placement/);
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(replace(real.id,{monsterSaveRoot:{...real.monsterSaveRoot!,revision:'stale'}})),identity,trusted),/stale/);
+const foreignRecord=monsterSaveCatalog.records.find(r=>r.parentId!==real.monsterSaveRoot!.parentId)!;
+const foreignAbility=instantiateCreature({compendiumId:foreignRecord.parentId,id:'other',spawnX:2,spawnY:2}).abilities.find(a=>a.publishedSaveSourceId===foreignRecord.id)!;
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(replace(real.id,{abilities:[foreignAbility]})),identity,trusted),/Foreign/);
+const legacy=replace(real.id,{monsterSaveRoot:undefined});
+const restoredLegacy=decodeEncounterCheckpoint(JSON.stringify(legacy),identity,trusted);
+assert.equal(resolveEffectSave(restoredLegacy.snapshot.state.find(c=>c.id===real.id)!,'will',['mental']).total,real.saves.will);
+let saved:string|null=null;
+const storage={getItem:()=>saved,setItem:(_key:string,value:string)=>{saved=value;},removeItem:()=>{saved=null;}};
+saveEncounterCheckpoint(storage,'test',checkpoint,trusted);
+assert.equal(loadEncounterCheckpoint(storage,'test',identity,trusted).status,'loaded');
+assert.throws(()=>saveEncounterCheckpoint(storage,'test',forged,trusted));
+assert.equal(saved,raw);
+console.log('Monster save ownership: '+checked+' source occurrences, foreign parent, stale revision, trusted checkpoint and legacy fallback passed.');
