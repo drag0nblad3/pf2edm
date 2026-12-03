@@ -33,6 +33,8 @@ jobs:
           set -euo pipefail
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strike.txt"
           bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-integrated-modifiers.txt"
+          bun experiments/foundry-compat/integrated-strike-transaction.test.ts | tee "$RUNNER_TEMP/foundry-integrated-transactions.txt"
+          bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
       - name: Profile full committed source archive
         run: |
@@ -121,6 +123,7 @@ jobs:
             ${{ runner.temp }}/foundry-strike-shadow.txt
             ${{ runner.temp }}/foundry-integrated-strike.txt
             ${{ runner.temp }}/foundry-integrated-modifiers.txt
+            ${{ runner.temp }}/foundry-integrated-transactions.txt
             ${{ runner.temp }}/foundry-roll-options.json
             ${{ runner.temp }}/foundry-roll-options-summary.txt
           if-no-files-found: error
@@ -169,6 +172,8 @@ jobs:
           set -euo pipefail
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strike.txt"
           bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-modifiers.txt"
+          bun experiments/foundry-compat/integrated-strike-transaction.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-transactions.txt"
+          bun tests/rules-atomic-strike.test.ts
           bun tests/rules-strike-planning.test.ts
       - uses: actions/upload-artifact@v4
         with:
@@ -178,6 +183,7 @@ jobs:
             ${{ runner.temp }}/foundry-main-strike-shadow.txt
             ${{ runner.temp }}/foundry-main-integrated-strike.txt
             ${{ runner.temp }}/foundry-main-integrated-modifiers.txt
+            ${{ runner.temp }}/foundry-main-integrated-transactions.txt
           if-no-files-found: error
           retention-days: 7
 
