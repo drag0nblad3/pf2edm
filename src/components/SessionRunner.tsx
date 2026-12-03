@@ -208,6 +208,8 @@ const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
 
 interface SavedSessionProgress {
   schemaVersion?: number;
+  trialActiveMs?: number;
+  trialTimingPartial?: boolean;
   currentNodeId: string;
   visitedNodes: string[];
   visitedLeadIds: string[];
@@ -377,6 +379,44 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
   const { dmMode } = useDmMode();
+
+  // Local timing for the session-length trial. Count foreground activity, not
+  // background time or more than two minutes of inactivity. Persist with progress.
+  const [trialActiveMs, setTrialActiveMs] = useState(() => Math.max(0, savedProgress?.trialActiveMs ?? 0));
+  const [trialTimingPartial, setTrialTimingPartial] = useState(() => savedProgress?.trialTimingPartial ?? Boolean(savedProgress && savedProgress.trialActiveMs === undefined));
+  const trialClock = useRef({ tick: performance.now(), activity: performance.now(), visible: document.visibilityState === 'visible' });
+  useEffect(() => {
+    const clock = trialClock.current;
+    clock.tick = clock.activity = performance.now();
+    clock.visible = document.visibilityState === 'visible';
+    const sample = () => {
+      const now = performance.now();
+      const elapsed = clock.visible ? Math.max(0, Math.min(now, clock.activity + 120000) - clock.tick) : 0;
+      clock.tick = now;
+      // Bound the sample to avoid charging for a suspended process.
+      if (elapsed > 0) setTrialActiveMs(prev => prev + Math.min(elapsed, 20000));
+    };
+    const activity = () => { const now = performance.now(); if (now - clock.activity > 120000) sample(); clock.activity = now; };
+    const visibility = () => {
+      sample();
+      clock.visible = document.visibilityState === 'visible';
+      if (clock.visible) clock.activity = performance.now();
+    };
+    const timer = window.setInterval(sample, 15000);
+    window.addEventListener('pointerdown', activity, {passive:true});
+    window.addEventListener('keydown', activity);
+    window.addEventListener('wheel', activity, {passive:true});
+    window.addEventListener('touchstart', activity, {passive:true});
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pointerdown', activity);
+      window.removeEventListener('keydown', activity);
+      window.removeEventListener('wheel', activity);
+      window.removeEventListener('touchstart', activity);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
 
   const [currentNodeId, setCurrentNodeId] = useState<string>(
     () => savedProgress?.currentNodeId ?? session.startNodeId
@@ -568,6 +608,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     try {
       const payload: SavedSessionProgress = {
         schemaVersion: session.schemaVersion ?? 0,
+        trialActiveMs,
+        trialTimingPartial,
         currentNodeId,
         visitedNodes,
         visitedLeadIds,
@@ -619,6 +661,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     campaign.id,
     session.id,
     session.schemaVersion,
+    trialActiveMs,
+    trialTimingPartial,
     currentNodeId,
     visitedNodes,
     visitedLeadIds,
@@ -654,6 +698,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
+    setTrialActiveMs(0);
+    setTrialTimingPartial(false);
+    trialClock.current.tick = trialClock.current.activity = performance.now();
     const startNode = session.nodes[session.startNodeId];
     setCurrentNodeId(session.startNodeId);
     setVisitedNodes([session.startNodeId]);
@@ -1521,6 +1568,14 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       sessionNumber: session.sessionNumber,
       title: session.title,
       completedAt: new Date().toISOString(),
+      trialMetrics: {
+        schemaVersion: session.schemaVersion ?? 0,
+        activeSeconds: Math.round(trialActiveMs / 1000),
+        timingPartial: trialTimingPartial,
+        earnedXp: totalEarnedXp,
+        combatsCompleted: xpLedger.filter(entry => entry.category === 'combat').length,
+        bypassesCompleted: xpLedger.filter(entry => entry.id.startsWith('xp-route-')).length,
+      },
       partyIds: party.map((p) => p.id),
       partyNames: party.map((p) => p.name),
       visitedNodes,
@@ -3091,6 +3146,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </div>
               <h2 className="font-display text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
               <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.baseSummary}</p>
+              <p className="text-xs text-[#9CA3AF]">Session-length trial: {Math.round(trialActiveMs / 60000)} min active foreground time{trialTimingPartial ? ' (partial timing)' : ''} · {totalEarnedXp} earned XP · {xpLedger.filter(e => e.category === 'combat').length} completed combats · {xpLedger.filter(e => e.id.startsWith('xp-route-')).length} bypassed encounters. Time excludes background and prolonged inactivity; Lodge time is not included.</p>
             </div>
 
             {/* PF2e Remastered Earned XP Ledger Breakdown */}
