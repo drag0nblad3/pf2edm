@@ -26,6 +26,7 @@ import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } fr
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
 import { advanceKnownDivineFont, applyClassSpellRules } from './spellcasting';
+import { advanceReviewedCurriculum } from './rules/integration/curriculumResources';
 import { applyFamiliarAbilities } from './dailyResources';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
@@ -566,6 +567,12 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
+    if(sc.curriculum){
+      // Unsupported or malformed candidate pools retain their prior resource
+      // state; the level-aware casting gate rejects stale capacity.
+      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
+        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+    }
     return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });
 
