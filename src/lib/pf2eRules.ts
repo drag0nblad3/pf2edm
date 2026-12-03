@@ -1,3 +1,5 @@
+import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
+import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
   CharacterSheet,
   DegreeOfSuccess,
@@ -149,17 +151,7 @@ export function evaluateDegreeOfSuccess(
   total: number,
   dc: number
 ): DegreeOfSuccess {
-  let step: number;
-  if (total >= dc + 10) step = 3;
-  else if (total >= dc) step = 2;
-  else if (total <= dc - 10) step = 0;
-  else step = 1;
-
-  if (naturalRoll === 20) step = Math.min(3, step + 1);
-  else if (naturalRoll === 1) step = Math.max(0, step - 1);
-
-  const map: DegreeOfSuccess[] = ['criticalFailure', 'failure', 'success', 'criticalSuccess'];
-  return map[step];
+  return evaluateCheckDegree(naturalRoll, total, dc);
 }
 
 /**
@@ -215,13 +207,9 @@ export function computeMAP(
   isFlurryTarget = false
 ): number {
   if (attacksThisTurn <= 0) return 0;
-  const isAgile = traits.some((t) => t.toLowerCase().includes('agile'));
-  if (isFlurryTarget) {
-    if (attacksThisTurn === 1) return isAgile ? -2 : -3;
-    return isAgile ? -4 : -6;
-  }
-  if (attacksThisTurn === 1) return isAgile ? -4 : -5;
-  return isAgile ? -8 : -10;
+  const agile = hasTrait(normalizeTraits(traits, 'weapon'), 'agile');
+  return multipleAttackPenalty({ previousAttacks: attacksThisTurn, onOwnTurn: true,
+    agile, flurry: isFlurryTarget ? 'edge' : 'none' });
 }
 
 export function extractCritTraitDie(traits: string[], keyword: 'deadly' | 'fatal' | 'two-hand'): number | null {
