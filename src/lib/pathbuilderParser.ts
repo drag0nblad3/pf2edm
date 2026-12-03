@@ -1,6 +1,7 @@
 import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
+import { divineFontCount } from './spellcasting';
 import {
   AttributeKey,
   CharacterDiffItem,
@@ -805,6 +806,15 @@ export function parsePathbuilderJson(
         focusPointsMax = Math.max(focusPointsMax, rsc.focusPoints);
       }
 
+      // Recognize only an exact low-level main Cleric total. Other imported
+      // capacity remains opaque; a name or sanctification is not Font choice proof.
+      const sourceTop=Math.ceil(sourceLevel/2);
+      const explicitFontTotal=classLower==='cleric'&&
+        ['cleric','cleric spellcasting','cleric (divine)'].includes(scNameLower)&&
+        tradition==='divine'&&!scIsInnate&&
+        String(rsc.spellcastingType??'prepared').toLowerCase()==='prepared'&&
+        sourceLevel>=1&&sourceLevel<=5&&Array.isArray(rsc.perDay)&&
+        rsc.perDay[sourceTop]===getStandardSlotsForRankAtLevel(sourceLevel,sourceTop,profile)+divineFontCount(sourceLevel);
       const slotsMax: Record<number, number> = {};
       const slotsUsed: Record<number, number> = {};
       if (Array.isArray(rsc.perDay)) {
@@ -822,7 +832,10 @@ export function parsePathbuilderJson(
               // Clerics retain Divine Font extra slots on their highest available rank
               const fontBonus =
                 classLower === 'cleric' && rankIdx === maxSpellRankAtLevel ? 4 : 0;
-              const capped = Math.min(count, stdSlots + fontBonus);
+              const capped = explicitFontTotal
+                ? Math.min(count-(rankIdx===sourceTop?divineFontCount(sourceLevel):0),stdSlots)
+                  +(rankIdx===maxSpellRankAtLevel?divineFontCount(level):0)
+                : Math.min(count, stdSlots + fontBonus);
               if (capped > 0) {
                 slotsMax[rankIdx] = capped;
                 slotsUsed[rankIdx] = 0;
