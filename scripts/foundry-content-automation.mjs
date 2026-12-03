@@ -43,7 +43,7 @@ export function loadArchive(root){
  if(manifest.upstream!=='foundryvtt/pf2e'||manifest.schemaVersion!==1||! /^[0-9a-f]{40}$/.test(manifest.revision)||!Array.isArray(manifest.packs))throw Error('Invalid pinned archive');
  const docs=new Map(),collections=new Map(),roots=[],rules=[];
  const visit=(r,p,parent=null,inheritedLevel=null)=>{
-  if(!object(r)||!literal(r.id)||!literal(r.sourceId)||!literal(r.name)||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
+  if(!object(r)||!literal(r.id)||!literal(r.sourceId)||typeof r.name!=='string'||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
   if(r.id!==(parent?parent+'/item:'+r.sourceId:p.pack+':'+r.sourceId))throw Error('Source identity mismatch: '+r.id);
   const level=levelOf(r),priorityLevel=parent?inheritedLevel:level;
   const meta={id:r.id,sourceId:r.sourceId,name:r.name,pack:r.pack,type:r.type,publication:r.publication,parentId:parent,level,priorityLevel,file:r.file};
@@ -118,7 +118,7 @@ function classify(record,rule,index){
   const selectors=validSelectors(rule),predicate=Object.hasOwn(rule,'predicate')?rule.predicate:[];
   const valid=fields(rule,['key','selector','adjustment','predicate','type','ignored'])&&object(rule.adjustment)&&Object.keys(rule.adjustment).length>0&&Object.entries(rule.adjustment).every(([k,v])=>['criticalFailure','failure','success','criticalSuccess'].includes(k)&&v==='one-degree-better');
   if(valid&&selectors.some(s=>saves.includes(s))&&[undefined,'save','saves'].includes(rule.type)&&positiveBound(predicate,traitOptions(saveTraits)))return {status:'candidate',binding:'feat-save-degree',selectors};
-  if(valid&&selectors.some(s=>['check','attack','attack-roll','skill-check',...skills].includes(s))&&['skill','attack',undefined].includes(rule.type)&&predicate.length&&positiveBound(predicate,optionsFor(['action:aid','action:escape'])))return {status:'candidate',binding:'feat-action-degree',selectors};
+  if(valid&&selectors.some(s=>['check','attack','attack-roll','skill-check',...skills].includes(s))&&['skill','attack',undefined].includes(rule.type)&&Array.isArray(predicate)&&predicate.length&&positiveBound(predicate,optionsFor(['action:aid','action:escape'])))return {status:'candidate',binding:'feat-action-degree',selectors};
   return {status:'blocked',reason:'unbound-degree-context'};
  }
  return {status:'blocked',reason:'unhandled-rule-key'};
@@ -128,11 +128,11 @@ function catalogSources(runtimeRoot,revision){
  for(const file of fs.readdirSync(runtimeRoot).filter(f=>/^runtime-.*\.json$/.test(f)).sort(cmp)){
   const data=JSON.parse(fs.readFileSync(path.join(runtimeRoot,file),'utf8'));
   if(data.revision!==revision)continue;
-  for(const r of data.records??[]){
+  for(const r of Array.isArray(data.records)?data.records:[]){
    if(typeof r.id==='string')sources.add(r.id);
    for(const m of [...(r.modifiers??[]),...(r.saveModifiers??[])])if(typeof r.id==='string'&&Number.isSafeInteger(m.index))occurrences.add(r.id+'/rule:'+m.index);
   }
-  for(const n of data.nodes??[])if(typeof n.id==='string')sources.add(n.id);
+  for(const n of Array.isArray(data.nodes)?data.nodes:[])if(typeof n.id==='string')sources.add(n.id);
  }
  return {sources,occurrences};
 }
