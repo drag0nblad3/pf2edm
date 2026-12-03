@@ -6,7 +6,7 @@ type Phase='nimble-dodge'|'shield-block';
 type Saved={kind:'strike-defense-v1';phase:Phase;targetId:string;weaponId:string;damage?:DeferredStrikeDamage};
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function createStrikeWindowHandler(geometry?:StrikeGeometry):EffectHandler<Combatant[]>{
- const choice=(i:EffectInvocation,targetId:string,phase:Phase):ReactionChoice=>({id:i.occurrenceId+':'+phase,eventId:i.occurrenceId+':'+phase+':event',reactorId:targetId,actionId:'reaction:'+phase});
+ const choice=(i:EffectInvocation,targetId:string,phase:Phase):ReactionChoice=>({id:i.occurrenceId+':'+phase,eventId:phase==='shield-block'?i.action.context.instance!.id+':damage.before':i.occurrenceId+':nimble-dodge:event',reactorId:targetId,actionId:'reaction:'+phase});
  const pending=(i:EffectInvocation,saved:Saved,changes:Extract<EventResolution,{status:'pending'}>['changes']=[],events:Extract<EventResolution,{status:'pending'}>['events']=[]):EventResolution=>({
   status:'pending',windowId:i.occurrenceId+':'+saved.phase,choices:[choice(i,saved.targetId,saved.phase)],continuation:json(saved),changes,events,trace:[],
  });
