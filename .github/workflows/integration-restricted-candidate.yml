@@ -1,0 +1,38 @@
+name: Agent D restricted resource candidate review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'scripts/integration-restricted-source-review.mjs'
+      - '.github/workflows/integration-restricted-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e8237fbbda316df756c8b8960ee0a6e62b517e2
+          path: restricted-candidate
+          persist-credentials: false
+      - name: Independently verify exact class links and source inventory
+        run: |
+          test "$(git -C restricted-candidate rev-parse HEAD)" = "2e8237fbbda316df756c8b8960ee0a6e62b517e2"
+          node scripts/integration-restricted-source-review.mjs restricted-candidate/src/data/compendium/reviewed-restricted-spell-sources.json 2e8237fbbda316df756c8b8960ee0a6e62b517e2 "$RUNNER_TEMP/restricted-source-review.json"
+      - name: Candidate native restricted resource regression (not main evidence)
+        working-directory: restricted-candidate
+        run: bun tests/rules-restricted-spell-pools.test.ts
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: restricted-candidate-source-review
+          path: ${{ runner.temp }}/restricted-source-review.json
+          if-no-files-found: error
