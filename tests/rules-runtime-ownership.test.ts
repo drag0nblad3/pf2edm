@@ -58,3 +58,26 @@ assert.deepEqual(reconcileOwnedStatistic({kind:'unknown'},native,projected),{ok:
 assert.equal(reconcileOwnedStatistic(baked,[...native,...projected.candidates],projected).ok,false);
 assert.equal(reconcileOwnedStatistic({kind:'baked',total:11,candidates:projected.candidates},[],projected).ok,false);
 console.log('Runtime ownership: source identity, context completeness, roll subject, equipment, JSON round trip and baseline stacking passed.');
+
+import { projectGroupedEffectSource } from '../src/lib/rules/integration/groupedEffectSources';
+import { registerEffectGroup, advanceEffectGroups, removeEffectGroup, detachEffectMember } from '../src/lib/rules/effects/effectGroups';
+const member={kind:'modifier' as const,entityId:'recipient',occurrenceId:'effect:member:1'};
+const sibling={...member,entityId:'other',occurrenceId:'effect:member:2'};
+const binding={groupId:'application:1',originId:'caster',documentId:source.id,member};
+const groups=registerEffectGroup([],{id:binding.groupId,ownerId:'caster',sourceId:source.id,
+  duration:{kind:'turns',actorId:'caster',boundary:'start',remaining:1},members:[member,sibling]});
+const effectRow=(g:Parameters<typeof projectGroupedEffectSource>[0]):OwnedModifier=>({...row,acquisition:projectGroupedEffectSource(g,binding)});
+assert.equal(projectOwnedModifiers(scope,[effectRow(groups)]).candidates.length,1);
+assert.equal(projectOwnedModifiers(scope,[effectRow(undefined)]).issues[0].code,'unknown-activation');
+assert.equal(projectGroupedEffectSource(groups,{...binding,originId:'other'}).activation,'unknown');
+assert.equal(projectGroupedEffectSource(groups,{...binding,documentId:'wrong'}).activation,'unknown');
+assert.equal(projectGroupedEffectSource(groups,{...binding,member:{...member,occurrenceId:'not-present'}}).activation,'inactive');
+assert.equal(projectOwnedModifiers(scope,[effectRow(advanceEffectGroups(groups,{kind:'turn',actorId:'recipient',boundary:'start'}).active)]).candidates.length,1);
+assert.equal(projectOwnedModifiers(scope,[effectRow(advanceEffectGroups(groups,{kind:'turn',actorId:'caster',boundary:'start'}).active)]).candidates.length,0);
+assert.equal(projectOwnedModifiers(scope,[effectRow(removeEffectGroup(groups,'application:1','other').active)]).candidates.length,1);
+assert.equal(projectOwnedModifiers(scope,[effectRow(removeEffectGroup(groups,'application:1','caster').active)]).candidates.length,0);
+const detached=detachEffectMember(groups,'application:1',member);
+assert.equal(projectGroupedEffectSource(detached,binding).activation,'inactive');
+assert.equal(projectGroupedEffectSource(detached,{...binding,member:sibling}).activation,'active');
+assert.deepEqual(effectRow(JSON.parse(JSON.stringify(groups))),effectRow(groups));
+console.log('Runtime ownership: exact group membership, expiration, authorized removal, member detachment and save round trip passed.');
