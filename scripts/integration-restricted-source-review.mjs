@@ -31,10 +31,11 @@ function linked(c,id,name){
  const entries=Object.entries(c.system.items??{}).filter(([,e])=>e.level===1);
  // Independently reconcile exact UUIDs or uniquely named records in the pinned pack.
  const hits=entries.filter(([,e])=>{
-  const m=/^Compendium\.pf2e\.class-features\.Item\.(.+)$/.exec(e.uuid??'');
+  const m=/^Compendium\.(pf2e\.[^.]+)\.Item\.(.+)$/.exec(e.uuid??'');
+  if(m&&archive.collections.get(m[1])!=='class-features')return false;
   if(!m)return false;
-  if(m[1]===feature.sourceId)return true;
-  return m[1]===feature.name&&features.filter(x=>x.name===m[1]).length===1;
+  if(m[2]===feature.sourceId)return true;
+  return m[2]===feature.name&&features.filter(x=>x.name===m[2]).length===1;
  });
  assert.equal(hits.length,1,c.name+' exact progression '+id);
  return {feature,edgeId:c.id+'/progression:'+hits[0][0],reference:hits[0][1].uuid};
