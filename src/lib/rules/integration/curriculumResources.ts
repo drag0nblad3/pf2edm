@@ -130,3 +130,35 @@ export function advanceReviewedCurriculum(previous:SpellcasterProfile,updated:Sp
   curriculum:{...previous.curriculum!,ranks}};
  return curriculumProgressionValid(next,toLevel)?next:undefined;
 }
+
+/** Reconcile an existing candidate against an ordinary-only blueprint
+ * destination. Reject transitions that would erase any spent slot. */
+export function resliceReviewedCurriculum(previous:SpellcasterProfile,incoming:SpellcasterProfile,
+ fromLevel:number,toLevel:number,ownerId:string):SpellcasterProfile|undefined{
+ if(!curriculumProgressionValid(previous,fromLevel)||previous.curriculum!.ownerId!==ownerId||
+  !Number.isSafeInteger(toLevel)||toLevel<1||toLevel>5||incoming.name!==previous.name||
+  incoming.castingType!=='prepared'||incoming.tradition!=='arcane'||incoming.curriculum||
+  incoming.fontSlots!==undefined||incoming.fontAcquisition||incoming.batterySlotRank!==undefined)return;
+ const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
+ if(Object.keys(incoming.slotsMax).length!==ranks.length||ranks.some(r=>incoming.slotsMax[r]!== (toLevel>=2*r?3:2))||
+  Object.values(incoming.preparedSlots??{}).some(list=>list.some(s=>s.font||s.curriculum||s.expended))||
+  Object.values(incoming.slotsUsed).some(n=>n!==0))return;
+ if(Object.entries(previous.preparedSlots??{}).some(([r,list])=>!ranks.includes(Number(r))&&list.some(s=>s.expended)))return;
+ const slots:Record<number,PreparedSlot[]>={},max:Record<number,number>={},used:Record<number,number>={};
+ const knows=(name:string|null,rank:number)=>name===null||incoming.spells.some(s=>s.name===name&&s.rank<=rank&&!s.isFocus&&!s.isInnate);
+ const next:SpellcasterProfile={...incoming,curriculum:{...previous.curriculum!,ranks},preparedSlots:slots,slotsMax:max,slotsUsed:used,
+  preparedCantrips:previous.preparedCantrips?.filter(n=>knows(n,0))};
+ if(!isCurriculumChoice(next,0,next.curriculum!.cantripName))next.curriculum={...next.curriculum!,cantripName:null};
+ for(const r of ranks){
+  const old=previous.preparedSlots?.[r]??[],ordinary=old.filter(s=>!s.curriculum),count=incoming.slotsMax[r];
+  if(ordinary.filter(s=>s.expended).length>count)return;
+  const retained=ordinary.length>count?[...ordinary.filter(s=>s.expended),...ordinary.filter(s=>!s.expended)].slice(0,count):ordinary;
+  const list:PreparedSlot[]=retained.map(s=>({...s,spellName:knows(s.spellName,r)?s.spellName:null}));
+  while(list.length<count)list.push({spellName:null,expended:false});
+  const restricted=old.find(s=>s.curriculum);
+  list.push({curriculum:true,expended:restricted?.expended??false,
+   spellName:restricted&&isCurriculumChoice(next,r,restricted.spellName)?restricted.spellName:null});
+  slots[r]=list;max[r]=list.length;used[r]=list.filter(s=>s.expended).length;
+ }
+ return curriculumProgressionValid(next,toLevel)?next:undefined;
+}

@@ -2,6 +2,7 @@ import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, expli
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
+import { resliceReviewedCurriculum } from './rules/integration/curriculumResources';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
@@ -89,8 +90,24 @@ function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, ol
 
 /** Pathbuilder supplies planned mechanics; the campaign remains authoritative for live resources and inventory. */
 export function preserveCampaignCharacterState(old: CharacterSheet, next: CharacterSheet): CharacterSheet {
+  // Candidate reslicing is limited to the same stored blueprint and owner.
+  // A changed import or lossy downslice requires adjudication before mutation.
+  const curriculumCasters=old.spellcasters.filter(s=>s.curriculum);
+  const curriculumUpdates=new Map<SpellcasterProfile,SpellcasterProfile>();
+  if(curriculumCasters.length){
+    if(curriculumCasters.length!==1||old.id!==next.id||old.className!=='Wizard'||next.className!=='Wizard'||
+      !old.pathbuilderBlueprint||!next.pathbuilderBlueprint||
+      JSON.stringify(old.pathbuilderBlueprint.rawBuild)!==JSON.stringify(next.pathbuilderBlueprint.rawBuild))return old;
+    const prior=curriculumCasters[0];
+    const matches=next.spellcasters.filter(s=>s.name===prior.name&&s.tradition===prior.tradition&&s.castingType===prior.castingType);
+    if(matches.length!==1||old.spellcasters.filter(s=>s.name===prior.name&&s.tradition===prior.tradition&&s.castingType===prior.castingType).length!==1)return old;
+    const updated=resliceReviewedCurriculum(prior,matches[0],old.level,next.level,old.id);
+    if(!updated)return old;
+    curriculumUpdates.set(matches[0],updated);
+  }
   const usedCasters = new Set<number>();
   const spellcasters = next.spellcasters.map(c => {
+    const curriculum=curriculumUpdates.get(c);if(curriculum){usedCasters.add(old.spellcasters.indexOf(curriculumCasters[0]));return curriculum;}
     const i = old.spellcasters.findIndex((s,i) => !usedCasters.has(i) && norm(s.name) === norm(c.name) && s.tradition === c.tradition && s.castingType === c.castingType);
     if (i >= 0) usedCasters.add(i);
     const prior=i<0?undefined:old.spellcasters[i];

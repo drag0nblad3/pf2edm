@@ -438,6 +438,8 @@ export interface PathbuilderBlueprint {
   rawBuild: Record<string, unknown>;
   sourceLevel: number;
   autoSyncLevel?: boolean;
+  /** User-confirmed group for the source-level Fighter; remains dormant below level 5. */
+  fighterWeaponGroup?: WeaponGroup;
 }
 
 export interface TokenArtRequest {

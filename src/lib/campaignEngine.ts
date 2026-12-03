@@ -299,6 +299,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
   if (pc.pathbuilderBlueprint && toLevel <= pc.pathbuilderBlueprint.sourceLevel) {
     const sliced = sliceCharacterFromBlueprint(pc, toLevel);
+    if(sliced.level!==toLevel){
+      const reason='Blueprint reslice blocked: restricted spell resources require adjudication';
+      return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,
+        newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
+    }
     const nextXp = pc.xp >= 1000 ? pc.xp - 1000 : pc.xp;
     const updated: CharacterSheet = {
       ...sliced,
