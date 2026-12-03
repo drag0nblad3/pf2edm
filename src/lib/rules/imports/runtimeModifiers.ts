@@ -41,7 +41,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(rawSelector!==binding.selector&&!(Array.isArray(rawSelector)&&rawSelector.includes(binding.selector)))continue;
      const translated=translateRule(r,raw,index,{selectors,options:binding.options});
      if(translated.status==='disabled')continue;
-     if(translated.status!=='candidate'){issue(translated.code??'unsupported',translated.id,translated.message??'Unsupported rule');continue;}
+     if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
      const m=translated.modifier as RuleModifier;
      if(binding.baseIncludesFeatModifiers){issue('base-already-modified',m.id,'Imported statistic may already contain this feat modifier');continue;}
      if(!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
