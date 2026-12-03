@@ -3,8 +3,8 @@ import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import type {FeatRuleCatalog} from './runtimeModifiers';
-import {cannotAct,getPf2eDistanceFt3D,checkLineAndCover} from '../../combatEngine';
-import {weaponReady,devisedForTarget} from '../../playerRules';
+import {countAlliesWithMeleeReach} from '../integration/meleeReach';
+import {devisedForTarget} from '../../playerRules';
 import raw from '../../../data/compendium/runtime-strike-rider-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
@@ -47,9 +47,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  const thrown=[...traits].some(t=>/^thrown(?: |-|$)/.test(t));
  bind('item:tag:sneak-attack',owner.sneakAttackDice>0&&(traits.has('agile')||traits.has('finesse')||weapon.isRanged&&!thrown));
  if(scope.tileMap&&owned.some(r=>r.id==='feats:Mq6wjHaaqBnfScYe')){
-   const map=scope.tileMap;
-   const allies=combatants.filter(c=>c.id!==owner.id&&c.id!==target.id&&(c.side==='enemy')===(owner.side==='enemy')&&!c.defeated&&!cannotAct(c)&&!checkLineAndCover(c.x,c.y,target.x,target.y,map).blocked&&c.weapons.some(w=>!w.isRanged&&weaponReady(c,w)&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt)<=w.reachFt));
-   bind('pack-attack',new Set(allies.map(c=>c.id)).size>=2);
+   bind('pack-attack',countAlliesWithMeleeReach(owner,target,combatants,scope.tileMap)>=2);
  }
  for(const record of owned){
    const source:RuleSource={id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file};
