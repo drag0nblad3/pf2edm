@@ -1,0 +1,7 @@
+# Explicit spell target counts
+
+For a reviewed generic hostile multi-target saving-throw/effect spell, provide targetCount with min, max, and optional pairwiseWithinFt at the actual cast rank. Counts are positive integers; max must be at least min. The pairwise constraint is checked between every pair of selected creatures, not only from the caster. Existing elevation-aware range and line-of-effect validation also applies to every selected creature. Duplicate, defeated, friendly, missing, ambiguous, blocked and out-of-range targets are rejected without replacement.
+
+The player board now supports selecting and deselecting distinct creatures and explicitly confirming the full selection before resource debit. Partial selection defers only the minimum count. The existing Electric Arc interaction is represented as the legacy one-or-two target binding. Other legacy multiEnemy entries without explicit counts retain their old behavior; new content should use reviewed counts. Cast variants replace the count with their own rank/action-specific value.
+
+This contract does not implement willing/ally targeting, arbitrary repeated hits or Force Barrage allocation, target-specific traits beyond hostility, creature footprints, or monster target-selection AI. The latter must be migrated before authoring explicit count rules for monster spells. No published content catalog changes. Regression fixtures use synthetic definitions and the Electric Arc compatibility binding. Counteract remains last.

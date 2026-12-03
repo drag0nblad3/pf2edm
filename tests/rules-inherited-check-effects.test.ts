@@ -408,3 +408,40 @@ assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['mental','
 assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['sonic','light']}),[]);
 assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test'}),[]);
 console.log('Spell disruption: shared consequence, one highest-DC check, legacy trait policy, stupefied and definite sensory immunity passed.');
+
+
+import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from '../src/lib/rules/integration/spellTargetSelection';
+const countCaster={...geometryCaster,side:'pc' as const};
+const countActors=[
+ {...countCaster},
+ {id:'a',side:'enemy' as const,x:3,y:2,zFt:0,defeated:false},
+ {id:'b',side:'enemy' as const,x:4,y:2,zFt:0,defeated:false},
+ {id:'c',side:'enemy' as const,x:5,y:2,zFt:0,defeated:false},
+ {id:'d',side:'enemy' as const,x:8,y:2,zFt:0,defeated:false},
+ {id:'friend',side:'pc' as const,x:3,y:3,zFt:0,defeated:false},
+ {id:'dead',side:'enemy' as const,x:3,y:3,zFt:0,defeated:true},
+];
+const countSpell:SpellEntry={...outcomeSpell,name:'Synthetic multi-target',targetType:'multiEnemy',targetCount:{min:2,max:3,pairwiseWithinFt:10}};
+const choose=(ids:string[],partial=false,range=30)=>resolveSpellTargetSelection(countCaster,countSpell,ids,countActors,range,geometryBoard,openGeometry,partial);
+assert.equal(validateSpellTargetCount(countSpell),undefined);
+assert.equal(choose(['a']).ok,false);
+assert.equal(choose(['a'],true).ok,true);
+const chosenMany=choose(['c','a','b']);
+assert.ok(chosenMany.ok);
+if(chosenMany.ok)assert.deepEqual(chosenMany.targets.map(a=>a.id),['c','a','b']);
+assert.equal(choose(['a','b','c','d']).ok,false);
+assert.deepEqual(choose(['a','a']),{ok:false,reason:'duplicate-target'});
+assert.deepEqual(choose(['a','d']),{ok:false,reason:'separation'});
+assert.deepEqual(choose(['a','d'],false,15),{ok:false,reason:'out-of-range'});
+assert.deepEqual(choose(['a','friend']),{ok:false,reason:'invalid-target'});
+assert.deepEqual(choose(['a','dead']),{ok:false,reason:'invalid-target'});
+assert.deepEqual(choose(['a','unknown']),{ok:false,reason:'invalid-target'});
+assert.equal(resolveSpellTargetSelection(countCaster,countSpell,['a','b'],countActors,30,geometryBoard,walls).ok,false);
+assert.equal(resolveSpellTargetSelection(countCaster,countSpell,['a','b'],[...countActors,countActors[1]],30,geometryBoard,openGeometry).ok,false);
+assert.deepEqual(spellTargetCount({...countSpell,name:'Electric Arc',targetCount:undefined}),{min:1,max:2});
+assert.equal(spellTargetCount({...countSpell,targetCount:undefined}),undefined);
+assert.ok(validateSpellTargetCount({...countSpell,targetType:'singleEnemy'}));
+assert.ok(validateSpellTargetCount({...countSpell,isSpellAttack:true}));
+assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:3,max:2}}));
+assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:1,max:2,pairwiseWithinFt:0}}));
+console.log('Explicit spell target selection: distinct IDs, partial selection, exact count, separation, range, faction and legacy Electric Arc passed.');
