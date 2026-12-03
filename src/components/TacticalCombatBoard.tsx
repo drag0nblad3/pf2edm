@@ -6403,6 +6403,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       (nElev !== elev || nTerrain === 'wall') &&
                       (wElev !== elev || wTerrain === 'wall');
 
+                    const chargeWaypoint=moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant?.id
+                      ?chargeDraft?.second?.x===x&&chargeDraft.second.y===y?2:chargeDraft?.first?.x===x&&chargeDraft.first.y===y?1:0:0;
                     const isSpellPreview = spellTargetingInfo.previewCells.has(k);
                     const tileLp = longPressProps(() => inspectTileDetail(x, y));
 
@@ -6436,6 +6438,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                           <div className="absolute inset-0 bg-[#04060C]/70 pointer-events-none" />
                         )}
 
+                        {chargeWaypoint!==0&&<span className="absolute inset-0 z-[7] flex items-center justify-center pointer-events-none">
+                          <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{chargeWaypoint}</span>
+                        </span>}
                         {!cleanArt &&
                           elev !== 0 &&
                           tilePx >= 20 &&
