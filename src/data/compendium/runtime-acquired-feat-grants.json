@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:r72qcTupGzyRDiGe",
+      "name": "Duelist Dedication",
+      "type": "feat",
+      "file": "feats/archetype/duelist/duelist-dedication.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Quick Draw"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:qFt6zyWVX1njJf1l",
+      "name": "Quick Draw",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-2/quick-draw.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "rules": []
+      }
+    }
+  ]
+}
