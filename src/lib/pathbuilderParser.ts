@@ -24,6 +24,7 @@ import {
 import {
   createAnimalCompanion,
   createEidolon,
+  acquireNativeEidolon,
   createFamiliar,
 } from './pf2eCompanions';
 import {
@@ -1075,6 +1076,7 @@ export function parsePathbuilderJson(
 
   // Import Pathbuilder 2e Pets (Animal Companions, Eidolons, Familiars) + Class/Feat Auto-Detection
   const companions: CompanionProfile[] = [];
+  let explicitEidolonPet=false;
   if (Array.isArray(build.pets)) {
     for (const rawPet of build.pets) {
       if (!rawPet || typeof rawPet !== 'object') continue;
@@ -1083,7 +1085,10 @@ export function parsePathbuilderJson(
       const pName = p.name ? String(p.name) : undefined;
       const pAnimal = String(p.animal ?? p.specific ?? p.subtype ?? 'Wolf');
       if (pType.includes('eidolon')) {
-        companions.push(createEidolon(pAnimal, level, maxHp, pName));
+        explicitEidolonPet=true;
+        const eidolon=acquireNativeEidolon(className,pAnimal,level,maxHp,companions,pName);
+        if(eidolon) companions.push(eidolon);
+        else report.warnings.push('Eidolon not acquired: unsupported owner, duplicate eidolon or unsupported preset '+pAnimal+'. Review manually.');
       } else if (pType.includes('familiar')) {
         companions.push(createFamiliar(level, finalAc, pName ?? 'Familiar'));
       } else if (pType.includes('animal') || pType.includes('companion') || pType.includes('construct')) {
@@ -1101,9 +1106,12 @@ export function parsePathbuilderJson(
   }
 
   // Fallback auto-detection when Pathbuilder JSON omits build.pets
-  if (classLower === 'summoner' && !companions.some((c) => c.kind === 'eidolon')) {
-    const eidSub = specials.find((s) => s.toLowerCase().includes('eidolon')) ?? 'Dragon Eidolon';
-    companions.push(createEidolon(eidSub, level, maxHp));
+  if (classLower === 'summoner' && !explicitEidolonPet && !companions.some((c) => c.kind === 'eidolon')) {
+    const eidSub = specials.find((s) => s.toLowerCase().includes('eidolon'));
+    const eidolon=acquireNativeEidolon(className,eidSub ?? 'Dragon Eidolon',level,maxHp,companions);
+    if(eidolon) companions.push(eidolon);
+    if(!eidSub) report.warnings.push('Eidolon subtype not supplied; legacy Dragon preset is a placeholder, not a confirmed selection.');
+    else if(!eidolon) report.warnings.push('Unrecognized eidolon subtype '+eidSub+'; review manually.');
   }
   if (
     !companions.some((c) => c.kind === 'animal_companion') &&
