@@ -1,0 +1,1877 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "domain": [
+    "mental",
+    "poison",
+    "disease",
+    "fear",
+    "emotion",
+    "auditory",
+    "visual",
+    "cold",
+    "unholy",
+    "death",
+    "sleep",
+    "darkness",
+    "shadow",
+    "ingested",
+    "divine",
+    "arcane",
+    "occult",
+    "primal",
+    "vitality",
+    "water",
+    "illusion",
+    "linguistic",
+    "sonic"
+  ],
+  "records": [
+    {
+      "id": "pathfinder-monster-core-2:RGxxXsAMHngLOsCk/item:wIaFyHxV6GMXoqFb",
+      "parentId": "pathfinder-monster-core-2:RGxxXsAMHngLOsCk",
+      "name": "+1 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core-2/shriezyx.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 4,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2/item:WdWVS7B9f7eqMitv",
+      "parentId": "pathfinder-monster-core-2:dZEC0cMT0CvCOrl2",
+      "name": "+2 Status to All Saves vs. Disease",
+      "file": "pathfinder-monster-core-2/ash-giant.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 11,
+      "slug": "2-status-to-all-saves-vs-disease",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:disease"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core-2:iOYLNPBikuBfVBDu/item:UaJYVpVyFCLmyzSf",
+      "parentId": "pathfinder-monster-core-2:iOYLNPBikuBfVBDu",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core-2/ravener.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 21,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:0jSkyGbnMiN6kzwH/item:I0PsDsrRfXytYKkG",
+      "parentId": "pathfinder-monster-core:0jSkyGbnMiN6kzwH",
+      "name": "+4 Status to Will Saves vs. Mental",
+      "file": "pathfinder-monster-core/zyss-serpentfolk.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:2QFhhm6cGqqaVlyK/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:2QFhhm6cGqqaVlyK",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 16,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:3nUt7cW8fqE5IpyE/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:3nUt7cW8fqE5IpyE",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/envyspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:3wzvIQuxIaJU3JVO/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:3wzvIQuxIaJU3JVO",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 10,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:6IBevff4lJOFl539/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:6IBevff4lJOFl539",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 10,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:6uiRT0sNk6TMQ309/item:DH9dqEVVGTZe7G9s",
+      "parentId": "pathfinder-monster-core:6uiRT0sNk6TMQ309",
+      "name": "+1 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/horned-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 17,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:7Uf4Q9w3dCDEV30e/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:7Uf4Q9w3dCDEV30e",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 7,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:7ikLoTK1gQJ08YDR/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:7ikLoTK1gQJ08YDR",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 17,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:7jwIapHl80UbnIWr/item:DH9dqEVVGTZe7G9s",
+      "parentId": "pathfinder-monster-core:7jwIapHl80UbnIWr",
+      "name": "+1 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/horned-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 12,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:8JbgbskxcU0EloJX/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:8JbgbskxcU0EloJX",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:9VMoTqyVaKc4ZR4H/item:j68N9UkahC1d6lhq",
+      "parentId": "pathfinder-monster-core:9VMoTqyVaKc4ZR4H",
+      "name": "-1 Status to All Saves vs. Death Effects",
+      "file": "pathfinder-monster-core/phantom-knight.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 4,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "death"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": -1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ADjEac8U6pNoPq6J/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:ADjEac8U6pNoPq6J",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 11,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:Bgfu9IQfK1DyaXmt",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 13,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:BvYVgvlTcRbim4Xb/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:BvYVgvlTcRbim4Xb",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 10,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:C5o3vQKGHhGEsAuV/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:C5o3vQKGHhGEsAuV",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 17,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:CPzquDOPnlHyIoVF/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:CPzquDOPnlHyIoVF",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 15,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:CXoAvRxBt3bJ5IZQ",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:Cq9Cg5dZ3I3cWXXR/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:Cq9Cg5dZ3I3cWXXR",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 13,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:DQbHmsmYuodcQ2KC/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:DQbHmsmYuodcQ2KC",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 8,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:DZoKH4IXR4zeNxoa/item:DH9dqEVVGTZe7G9s",
+      "parentId": "pathfinder-monster-core:DZoKH4IXR4zeNxoa",
+      "name": "+1 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/horned-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 17,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ED9YZQYMGHuN5l8E/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:ED9YZQYMGHuN5l8E",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 14,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:GdqPoQ2WWnuzEzbu/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:GdqPoQ2WWnuzEzbu",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 19,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:IKmiLv4ZNiLD10zv/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:IKmiLv4ZNiLD10zv",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 7,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:KdUMMd6ol83JpP62/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:KdUMMd6ol83JpP62",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 18,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:MXSKccQqbQqQ77Ii/item:JXrZ0SJ83IHG2pOC",
+      "parentId": "pathfinder-monster-core:MXSKccQqbQqQ77Ii",
+      "name": "+2 Status to Will Saves vs. Mental",
+      "file": "pathfinder-monster-core/aapoph-granitescale.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 6,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:QBu0tRV8nNIFKbLS/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:QBu0tRV8nNIFKbLS",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 16,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:Ro49rEZwBLkkoEKE/item:rYzzaXPAJ15uHtmD",
+      "parentId": "pathfinder-monster-core:Ro49rEZwBLkkoEKE",
+      "name": "+1 Status to All Saves vs. Vitality",
+      "file": "pathfinder-monster-core/mummy-pharaoh.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "vitality"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:T0OAOkmk4xz0wvjJ/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:T0OAOkmk4xz0wvjJ",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 12,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:TGYELuImcTcuX0aH/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:TGYELuImcTcuX0aH",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 12,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:TdhUDXvkKBctIpH8/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:TdhUDXvkKBctIpH8",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 14,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:VGPtiSeeT7CYgWrv/item:weR36ps3liBMdBu8",
+      "parentId": "pathfinder-monster-core:VGPtiSeeT7CYgWrv",
+      "name": "+1 Status to All Saves vs. Water",
+      "file": "pathfinder-monster-core/island-oni.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 17,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "water"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:X3QcYLr2rBcIsJrC/item:wW41Q1RjdWEoDyvF",
+      "parentId": "pathfinder-monster-core:X3QcYLr2rBcIsJrC",
+      "name": "+2 Status to Will Saves vs. Mental",
+      "file": "pathfinder-monster-core/aapoph-serpentfolk.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 3,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:XO3qw7XPkgRq4H6I/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:XO3qw7XPkgRq4H6I",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 11,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:YAGc6gQ5VrvWyR37/item:pxvM1CdSpuWlWrQ3",
+      "parentId": "pathfinder-monster-core:YAGc6gQ5VrvWyR37",
+      "name": "-1 Status to All Saves vs. Death Effects",
+      "file": "pathfinder-monster-core/phantom-beast.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 8,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "death"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": -1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:YHoXWNZhIaZWdq0Y/item:EHlHjhHk7jncKixn",
+      "parentId": "pathfinder-monster-core:YHoXWNZhIaZWdq0Y",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/conspirator-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 8,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:YV83qiV7nEtVDPEP/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:YV83qiV7nEtVDPEP",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:awrILpXoGooQKEui/item:7jMTgXw900gW0HWP",
+      "parentId": "pathfinder-monster-core:awrILpXoGooQKEui",
+      "name": "+2 Status to All Saves vs. Occult",
+      "file": "pathfinder-monster-core/omen-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 11,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:occult"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:bveW59P2mTiiFVIt/item:4pcckxSu3lSKQKx9",
+      "parentId": "pathfinder-monster-core:bveW59P2mTiiFVIt",
+      "name": "+2 Circumstance to All Saves vs. Disease",
+      "file": "pathfinder-monster-core/dhampir-wizard.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "disease"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:c5RzWCW3KsMqvO4h/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:c5RzWCW3KsMqvO4h",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 14,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ccAeM0tNgf5aVokj/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:ccAeM0tNgf5aVokj",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/slothspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:dbElCgziDp8ysxqR/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:dbElCgziDp8ysxqR",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 19,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:eke1AhiUjNPpyRhG/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:eke1AhiUjNPpyRhG",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/gluttonyspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:f15mNNhOT3aq66VQ/item:LBCwTLpo7BDaFfpf",
+      "parentId": "pathfinder-monster-core:f15mNNhOT3aq66VQ",
+      "name": "+4 Status to All Saves vs. Fear",
+      "file": "pathfinder-monster-core/krooth.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 8,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "fear"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:fRjJkktWp7s8NBN7/item:ZCRCrZQCOFtODRBG",
+      "parentId": "pathfinder-monster-core:fRjJkktWp7s8NBN7",
+      "name": "+2 Status to All Saves vs. Auditory and Visual",
+      "file": "pathfinder-monster-core/ugothol.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 4,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "auditory",
+              "visual"
+            ]
+          }
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:h4cMwW2K34KheWtD/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:h4cMwW2K34KheWtD",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/pridespawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:hXl3HV5uuCD1KJjU/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:hXl3HV5uuCD1KJjU",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 15,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:heMHnYShW7TCJCJb/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:heMHnYShW7TCJCJb",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 18,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:hybmXlTxljL9L1dW/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:hybmXlTxljL9L1dW",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 13,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:i6gxQwKAPhOQZPgs/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:i6gxQwKAPhOQZPgs",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 14,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ioi5L2CAM6q9aWKJ/item:DH9dqEVVGTZe7G9s",
+      "parentId": "pathfinder-monster-core:ioi5L2CAM6q9aWKJ",
+      "name": "+1 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/horned-dragon-adult.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 12,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:jkp7THTZMc0ivN8Y/item:PtwaILORaUXLPA4E",
+      "parentId": "pathfinder-monster-core:jkp7THTZMc0ivN8Y",
+      "name": "+2 Status to All Saves vs. Cold",
+      "file": "pathfinder-monster-core/mammoth.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 10,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "cold"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:k4fqHhiax2GPrkbh/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:k4fqHhiax2GPrkbh",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/lustspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:lYoAwofYGbhWL75Q/item:Av5F60Xe1vXr81pb",
+      "parentId": "pathfinder-monster-core:lYoAwofYGbhWL75Q",
+      "name": "+2 to Will Saves vs. Mental",
+      "file": "pathfinder-monster-core/unicorn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 3,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:llSpQyOTaylpqgnW/item:vhMuwHfxhvT3a6e2",
+      "parentId": "pathfinder-monster-core:llSpQyOTaylpqgnW",
+      "name": "+1 Status to All Saves vs. Vitality",
+      "file": "pathfinder-monster-core/warsworn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 16,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "vitality"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:loYbh3SealeYmxai/item:V5T3AbuMZAg9AjCZ",
+      "parentId": "pathfinder-monster-core:loYbh3SealeYmxai",
+      "name": "+2 Status to All Saves vs. Cold",
+      "file": "pathfinder-monster-core/woolly-rhinoceros.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 6,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "cold"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:mRtBMD6vmFEdlgzA/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:mRtBMD6vmFEdlgzA",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 19,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:mz7ZO0g4begL6EGH/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:mz7ZO0g4begL6EGH",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 20,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:nFhAJSpbJz1w71EU/item:b8MhSEnrYG0hWLqw",
+      "parentId": "pathfinder-monster-core:nFhAJSpbJz1w71EU",
+      "name": "+2 Status to All Saves vs. Divine Magic",
+      "file": "pathfinder-monster-core/raktavarna.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 1,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:osscRiyHUXzfv0yz/item:Y6w2lBq7sglsX4fS",
+      "parentId": "pathfinder-monster-core:osscRiyHUXzfv0yz",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/empyreal-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 19,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:pkhNqTDUttoAzcKn/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:pkhNqTDUttoAzcKn",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/greedspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ptaN3MY80GiE6PHW/item:LUwtdpWWfHRKXjmJ",
+      "parentId": "pathfinder-monster-core:ptaN3MY80GiE6PHW",
+      "name": "+2 Status to All Saves vs. Primal",
+      "file": "pathfinder-monster-core/adamantine-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 18,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:primal"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:qtwhQEehDrMoWusV/item:RvtzkMW1PTqja0gM",
+      "parentId": "pathfinder-monster-core:qtwhQEehDrMoWusV",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/fortune-dragon-young.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 10,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:sK514S9XUfkNXcy8/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:sK514S9XUfkNXcy8",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-adult-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 13,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:sUqSb1cvpotAFf0K/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:sUqSb1cvpotAFf0K",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 11,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:smItqlbr0iuDJ8nL/item:gakDYFEsPKyFUdIg",
+      "parentId": "pathfinder-monster-core:smItqlbr0iuDJ8nL",
+      "name": "+1 Status to All Saves vs. Vitality",
+      "file": "pathfinder-monster-core/lich.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 12,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "vitality"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:tbqcZG0lOoUVhNfn/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:tbqcZG0lOoUVhNfn",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-young-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 9,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:uc61UL57ywxLy0q0/item:o4iFaQcPDYy49SAA",
+      "parentId": "pathfinder-monster-core:uc61UL57ywxLy0q0",
+      "name": "+2 Status to All Saves vs. Arcane",
+      "file": "pathfinder-monster-core/mirage-dragon-ancient.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 18,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:arcane"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:y2w2jjs2O3gP0H5v/item:xSbOcJARBuvqJu4y",
+      "parentId": "pathfinder-monster-core:y2w2jjs2O3gP0H5v",
+      "name": "+4 Status to Will Saves vs. Mental",
+      "file": "pathfinder-monster-core/coil-spy.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 4,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "mental"
+        ],
+        "selector": "will",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:ylhweChE6bNwf7Q2/item:lzZO20Is7AdGnMVP",
+      "parentId": "pathfinder-monster-core:ylhweChE6bNwf7Q2",
+      "name": "+2 Status to All Saves vs. Divine",
+      "file": "pathfinder-monster-core/diabolic-dragon-ancient-spellcaster.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 20,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:divine"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:yv7hdQ3MO3pLgCF5/item:nMOq1aUvaAjrygsK",
+      "parentId": "pathfinder-monster-core:yv7hdQ3MO3pLgCF5",
+      "name": "+4 Status to All Saves vs. Mental",
+      "file": "pathfinder-monster-core/wrathspawn.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 2,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 4
+      }
+    },
+    {
+      "id": "pathfinder-monster-core:zkl6planCbeCuAdS/item:AMOJU0wX8r6flwf4",
+      "parentId": "pathfinder-monster-core:zkl6planCbeCuAdS",
+      "name": "+1 Status to All Saves vs. Vitality",
+      "file": "pathfinder-monster-core/skulltaker.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Monster Core"
+      },
+      "level": 18,
+      "slug": "1-status-to-all-saves-vs-vitality",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "vitality"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:02hCP1sCfUXXjW5B/item:HmwOSlHx8f9pqHwa",
+      "parentId": "pathfinder-npc-core:02hCP1sCfUXXjW5B",
+      "name": "+2 Status vs. Poison and Disease",
+      "file": "pathfinder-npc-core/healer/peerless-healer.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 15,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "item:trait:disease",
+              "item:trait:poison"
+            ]
+          }
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:1K6Zl3EGIRZvC3TO/item:HD8ng5ztntdkkxge",
+      "parentId": "pathfinder-npc-core:1K6Zl3EGIRZvC3TO",
+      "name": "+1 Status vs. mental effects",
+      "file": "pathfinder-npc-core/ancestry-npcs/elf/elven-court-guard.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 13,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:mental"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:1wk2fBlDuHLRYfJW/item:AFx73nJt4rUTGBQN",
+      "parentId": "pathfinder-npc-core:1wk2fBlDuHLRYfJW",
+      "name": "+1 circumstance bonus to saves vs. auditory, illusion, linguistic, sonic, or visual",
+      "file": "pathfinder-npc-core/performer/maestro.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 11,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          {
+            "or": [
+              "auditory",
+              "illusion",
+              "linguistic",
+              "sonic",
+              "visual"
+            ]
+          }
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:4iIpjKl1KThYRTgK/item:hMogOB62TfK2FASF",
+      "parentId": "pathfinder-npc-core:4iIpjKl1KThYRTgK",
+      "name": "+2 Circumstance to All Saves vs. Fear",
+      "file": "pathfinder-npc-core/official/infernal-registrar.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 10,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:fear"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:DsyCuAx23QkztXNF/item:bKTuFuL2mc8vM1qy",
+      "parentId": "pathfinder-npc-core:DsyCuAx23QkztXNF",
+      "name": "+2 circumstance bonus against ingested poisons",
+      "file": "pathfinder-npc-core/ancestry-npcs/goblin/goblin-chef.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 1,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:ingested",
+          "item:trait:poison"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:h4gPulyY9uzkAbyo/item:Yzt7iAgbGNFAn1NW",
+      "parentId": "pathfinder-npc-core:h4gPulyY9uzkAbyo",
+      "name": "+1 Circumstance Bonus on Saves vs. Poisons",
+      "file": "pathfinder-npc-core/healer/apothecary.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": -1,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:poison"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:t5H1GbGqLLCU79cd/item:X1QKFjmFc0xbIPEe",
+      "parentId": "pathfinder-npc-core:t5H1GbGqLLCU79cd",
+      "name": "+1 Circumstance vs. emotion effects",
+      "file": "pathfinder-npc-core/ancestry-npcs/elf/forlorn-artist.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 2,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:emotion"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 1
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:txVORfqTxVCMD75C/item:wsQHQNWgznslk6yH",
+      "parentId": "pathfinder-npc-core:txVORfqTxVCMD75C",
+      "name": "+2 Circumstance Bonus on Saves vs. Disease",
+      "file": "pathfinder-npc-core/healer/plague-doctor.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 5,
+      "slug": null,
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:disease"
+        ],
+        "selector": "saving-throw",
+        "type": "circumstance",
+        "value": 2
+      }
+    },
+    {
+      "id": "pathfinder-npc-core:zqesJ7AlPM39Qqcw/item:x8s1JWo1Jcm4elFK",
+      "parentId": "pathfinder-npc-core:zqesJ7AlPM39Qqcw",
+      "name": "+1 Status to All Saves vs. Poison",
+      "file": "pathfinder-npc-core/villain/reckless-scientist.json",
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": ""
+      },
+      "level": 6,
+      "slug": "1-status-to-all-saves-vs-magic",
+      "rule": {
+        "key": "FlatModifier",
+        "predicate": [
+          "item:trait:poison"
+        ],
+        "selector": "saving-throw",
+        "type": "status",
+        "value": 1
+      }
+    }
+  ]
+}

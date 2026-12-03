@@ -907,7 +907,7 @@ for(const [candidate,snapshot] of [
  [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,actionsRemaining:1},abilityRecipient])],
  [{...reviewedAbility,frequency:'once-per-round'} as unknown as ReviewedSaveAbility,abilitySnapshot],
  [{...reviewedAbility,traits:['attack']},abilitySnapshot]
-] as const){
+] as [ReviewedSaveAbility,typeof abilitySnapshot][]){
  const rejectedAbility=executeReviewedSaveAbility(snapshot,candidate,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Rejected ability must not roll');}});
  assert.equal(rejectedAbility.status,'rejected');
  assert.equal(rejectedAbility.snapshot,snapshot);
@@ -924,3 +924,42 @@ assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.
 assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
 assert.ok(areaAbilityResult.snapshot.state.find(a=>a.id===areaRecipient.id)!.currentHp<20);
 console.log('Reviewed nonspell ability: source binding, ordinary debit, native save, replay, fail-closed frequency and shared area damage passed.');
+
+import {abilityResourceIssue,spendAbilityResource,validateAbilityResourceState,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
+const roundFrequency:AbilityFrequency={kind:'scope',scope:'round',limit:1};
+const encounterFrequency:AbilityFrequency={kind:'scope',scope:'encounter',limit:2};
+const frequencyGeometry={...abilityGeometry,encounter:{...abilityGeometry.encounter,id:'frequency-fixture'},round:1,actorTurnIndex:5};
+const roundAbility:ReviewedSaveAbility={...reviewedAbility,frequency:roundFrequency};
+const freqRequest=reviewedSaveAbilityRequest('limited-1',abilityOrigin.id,roundAbility.id,{kind:'direct',targetId:abilityRecipient.id});
+const freqResult=executeReviewedSaveAbility(abilitySnapshot,roundAbility,freqRequest,0,frequencyGeometry,{next:()=>.2});
+assert.equal(freqResult.status,'completed');
+const used=freqResult.snapshot.state.find(a=>a.id===abilityOrigin.id)!;
+assert.equal(validateAbilityResourceState(used.abilityResources,used.id),undefined);
+const replenished=initialCombatantSnapshot(freqResult.snapshot.state.map(a=>a.id===used.id?{...a,actionsRemaining:3}:a));
+const freqRequest2={...freqRequest,id:'limited-2'};
+assert.equal(previewReviewedSaveAbility(replenished,roundAbility,freqRequest2,frequencyGeometry).allowed,false);
+assert.equal(previewReviewedSaveAbility(replenished,roundAbility,freqRequest2,{...frequencyGeometry,round:2}).allowed,true);
+assert.equal(previewReviewedSaveAbility(replenished,reviewedAbility,freqRequest2,frequencyGeometry).allowed,false);
+assert.equal(executeReviewedSaveAbility(freqResult.snapshot,roundAbility,freqRequest,0,frequencyGeometry,{next:()=>{throw Error('No repeat spend');}}).status,'replayed');
+const resourceClock={encounterId:'frequency-fixture',round:1,actorTurnIndex:5};
+const encounterLedger=spendAbilityResource(undefined,used.id,'encounter-ability',encounterFrequency,resourceClock);
+const encounterLedger2=spendAbilityResource(encounterLedger,used.id,'encounter-ability',encounterFrequency,{...resourceClock,round:2});
+assert.ok(abilityResourceIssue(encounterLedger2,used.id,'encounter-ability',encounterFrequency,{...resourceClock,round:3}));
+const rechargeFrequency:AbilityFrequency={kind:'recharge',delay:{kind:'die',sides:4}};
+const rechargeAbility:ReviewedSaveAbility={...reviewedAbility,frequency:rechargeFrequency};
+assert.equal(previewReviewedSaveAbility(abilitySnapshot,rechargeAbility,freqRequest,{...frequencyGeometry,actorTurnIndex:undefined}).allowed,false);
+let rechargeDice=0;
+const rechargeResult=executeReviewedSaveAbility(abilitySnapshot,rechargeAbility,{...freqRequest,id:'recharge-1'},0,frequencyGeometry,{next:()=>{rechargeDice++;return .5;}});
+assert.equal(rechargeResult.status,'completed');
+assert.equal(rechargeDice,3);
+const rechargeOrigin=rechargeResult.snapshot.state.find(a=>a.id===used.id)!;
+assert.equal(rechargeOrigin.abilityResources?.entries[0].timers[0].readyTurn,8);
+assert.ok(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,round:20,actorTurnIndex:7}));
+assert.equal(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,round:20,actorTurnIndex:8}),undefined);
+assert.ok(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,actorTurnIndex:4}));
+const resourceCheckpoint={...checkpoint,snapshot:initialCombatantSnapshot(freqResult.snapshot.state),ownerId:used.id,presentedReceipts:0};
+assert.deepEqual(decodeEncounterCheckpoint(JSON.stringify(resourceCheckpoint),identity).snapshot.state.find(a=>a.id===used.id)?.abilityResources,used.abilityResources);
+const invalidResourceCheckpoint=JSON.parse(JSON.stringify(resourceCheckpoint));
+invalidResourceCheckpoint.snapshot.state.find((a:Combatant)=>a.id===used.id).abilityResources.ownerId='forged-owner';
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(invalidResourceCheckpoint),identity));
+console.log('Ability resources: round/encounter limits, actor-turn recharge, replay, policy binding and checkpoint validation passed.');

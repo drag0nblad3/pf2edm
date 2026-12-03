@@ -45,3 +45,39 @@ for(const c of searchCreatures()) for(const a of c.abilities){
 }
 assert.ok(packCount>=23&&sneakCount>=79&&ordinarySneakCount>=1);
 console.log('Bestiary runtime tests passed');
+
+import type { Combatant } from '../src/types/pf2e';
+import {monsterEffectSaveModifiers} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {resolveEffectSave,getEffectiveSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import monsterSaveCatalog from '../src/data/compendium/runtime-monster-save-rules.json';
+// Every reviewed archived occurrence is reachable through actual compendium
+// instantiation. Use a single source to isolate its predicate and selector.
+for(const record of monsterSaveCatalog.records){
+ const stat=instantiateCreature({compendiumId:record.parentId,id:'monster-save',spawnX:0,spawnY:0});
+ const owned=stat.abilities.find(a=>a.publishedSaveSourceId===record.id);
+ assert.ok(owned,record.id);
+ const c={...stat,id:'enemy',side:'enemy',conditions:[],abilities:[owned]} as unknown as Combatant;
+ const traitOf=(s:string)=>s.replace(/^item:trait:/,'');
+ const traits=(record.rule.predicate as (string|{or:string[]})[]).map(p=>traitOf(typeof p==='string'?p:p.or[0]));
+ for(const save of ['fortitude','reflex','will'] as const){
+  const applies=record.rule.selector==='saving-throw'||record.rule.selector===save;
+  const expected=applies?record.rule.value:0;
+  assert.equal(stackModifiers(monsterEffectSaveModifiers(c,save,traits)).total,expected,record.id+':'+save);
+  assert.equal(resolveEffectSave(c,save,traits).total,stat.saves[save]+expected);
+  assert.equal(getEffectiveSave(c,save),stat.saves[save]);
+  assert.equal(resolveEffectSave(c,save,[]).total,stat.saves[save]);
+  assert.equal(resolveEffectSave(c,save).total,stat.saves[save]);
+  assert.equal(resolveEffectSave({...c,abilities:[{...owned,publishedSaveSourceId:undefined}]},save,traits).total,stat.saves[save]);
+  assert.equal(resolveEffectSave({...c,abilities:[owned,owned]},save,traits).total,stat.saves[save]);
+  assert.equal(resolveEffectSave({...c,abilities:[{...owned,name:'Unverified ability'}]},save,traits).total,stat.saves[save]);
+ }
+}
+const serpent=searchCreatures({query:'Zyss Serpentfolk'}).find(c=>c.name==='Zyss Serpentfolk')!;
+const serpentStat=instantiateCreature({compendiumId:serpent.id,id:'serpent',spawnX:0,spawnY:0});
+const defender={...serpentStat,side:'enemy',conditions:[]} as unknown as Combatant;
+assert.equal(resolveEffectSave(defender,'will',['mental']).total,serpentStat.saves.will+4);
+assert.equal(resolveEffectSave(defender,'fortitude',['mental']).total,serpentStat.saves.fortitude);
+assert.equal(resolveEffectSave(defender,'will',['mental'],[{source:'other status',type:'status',value:2},{source:'cover',type:'circumstance',value:2}]).total,serpentStat.saves.will+6);
+assert.equal(resolveEffectSave(defender,'will',['magical']).total,serpentStat.saves.will);
+assert.equal(resolveRolledEffectSave(defender,'will',10,serpentStat.saves.will+13,['mental']).degree,'success');
