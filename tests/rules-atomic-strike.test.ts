@@ -493,7 +493,10 @@ const chargeDecision={id:'charge-react',transactionId:chargeReq.id,windowId:char
 const stoppedCharge=resumeCombatAction(JSON.parse(JSON.stringify(chargePending)),chargeDecision,chargePending.revision,equipmentGeometry,new SeededRandom(999)).snapshot;
 assert.equal(stoppedCharge.receipts[0].status,'disrupted');
 const stoppedCharger=stoppedCharge.state.find(c=>c.id==='hero')!;
-assert.equal(stoppedCharger.actionsRemaining,1);
+assert.equal(chargePending.pending.workingState.find(c=>c.id==='hero')?.actionsRemaining,1);
+// Falling unconscious clears remaining actions; the original parent debit is still recorded once.
+assert.equal(stoppedCharger.actionsRemaining,0);
+assert.equal(stoppedCharge.receipts[0].changes.filter(c=>c.type==='actions.set'&&c.entityId==='hero').length,1);
 assert.equal(stoppedCharger.flourishUsed,true);
 assert.equal(stoppedCharger.attacksThisTurn,1);
 assert.equal(stoppedCharger.currentHp,0);
