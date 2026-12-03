@@ -9,6 +9,7 @@ import {
   rankedSpells,
   slotRanks,
 } from '../lib/spellcasting';
+import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
 import { dailyPrepOptionsFor, setDailyChoiceFeat } from '../lib/restTracking';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
@@ -124,7 +125,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     });
 
   const setFontSpell = (casterIndex: number, spell: 'heal' | 'harm') =>
-    updateCaster(casterIndex, (sc) => ensurePreparedSlots({ ...sc, fontSpell: spell, preparedSlots: sc.preparedSlots }));
+    updateCaster(casterIndex, sc => editLegacyFontChoice(sc,spell));
 
   const toggleFamiliarAbility = (famIndex: number, name: string, limit: number) =>
     setDrafts((prev) => {
@@ -280,7 +281,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 <span>
                   Divine Font: {sc.fontSlots} extra rank {slotRanks(sc).slice(-1)[0]} slots that hold only
                 </span>
-                {mode === 'manage' ? (
+                {mode === 'manage' && !sc.fontAcquisition ? (
                   (['heal', 'harm'] as const).map((f) => (
                     <button
                       key={f}
@@ -296,7 +297,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 ) : (
                   <strong className="capitalize text-[#62C38E]">{sc.fontSpell ?? 'heal'}</strong>
                 )}
-                {mode === 'manage' && <span className="text-[#6B7280]">(set by your deity; change it here if it’s wrong)</span>}
+                {sc.fontAcquisition ? <span className="text-[#6B7280]">Permanent deity choice</span> : mode === 'manage' && <span className="text-[#6B7280]">(legacy choice; deity eligibility not verified)</span>}
               </div>
             )}
             <div className="space-y-1">
