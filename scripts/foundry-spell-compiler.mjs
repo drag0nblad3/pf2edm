@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {loadArchive,resolveReference} from './foundry-content-automation.mjs';
+import {compileSimpleSaveOutcomes,explicitCreatureCount} from './foundry-spell-outcome-translation.mjs';
 
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -95,7 +96,7 @@ export function materializeSourceRank(record,rank,overlayId=null){
  return {system,damage};
 }
 
-function geometry(system){
+function geometry(system,rank){
  const a=system.area,range=system.range?.value,target=system.target?.value;
  const feet=typeof range==='string'?/^(\d+) feet?$/.exec(range.trim()):null;
  const distance=feet?Number(feet[1]):range==='touch'?5:range===''?0:undefined;
@@ -108,11 +109,16 @@ function geometry(system){
  }
  if(!int(distance,0,10000))return {issue:'complex-range'};
  if(target==='1 creature'&&distance>0)return {targetType:'singleEnemy',rangeFt:distance,targetReview:'Foundry creature target is broader than the current hostile-only route'};
+ const count=explicitCreatureCount(target,system.description?.value,rank);
+ if(count&&distance>0){
+  if(count.min===undefined)return {issue:'ambiguous-target-minimum',targetCountEvidence:count};
+  return {targetType:'multiEnemy',rangeFt:distance,targetCount:{min:count.min,max:count.max},targetCountEvidence:count,targetReview:'Verify creature eligibility and any additional target restrictions'};
+ }
  if(target==='1 willing creature'&&distance>0)return {targetType:'singleAlly',rangeFt:distance,targetReview:'Willing-creature eligibility must be verified'};
  if(target==='you'||target==='self')return {targetType:'self',rangeFt:0};
  return {issue:'unsupported-target-expression'};
 }
-function compileVariant(system,damage){
+function compileVariant(system,damage,archive,rank){
  const blockers=[];
  if(Object.keys(system).some(k=>!mechanics.includes(k)))blockers.push('unknown-source-fields');
  const traits=system.traits?.value;
@@ -121,10 +127,12 @@ function compileVariant(system,damage){
  if(system.requirements?.trim()||system.cost?.value?.trim())blockers.push('additional-casting-requirements');
  if(system.ritual||traits?.includes('ritual'))blockers.push('ritual');
  if(system.counteraction===true)blockers.push('counteract-deferred');
- if(system.duration?.value||system.duration?.sustained)blockers.push('ongoing-lifecycle');
+ const hints=descriptionHints(system.description?.value);
+ const explicitOutcomes=compileSimpleSaveOutcomes(hints,archive,damage.length>0);
+ if(system.duration?.sustained||system.duration?.value&&!(system.duration.value==='varies'&&explicitOutcomes))blockers.push('ongoing-lifecycle');
  const cost=typeof system.time?.value==='string'&&/^[123]$/.test(system.time.value)?Number(system.time.value):undefined;
  if(!cost)blockers.push('variable-or-noncombat-cast-time');
- const g=geometry(system);
+ const g=geometry(system,rank);
  if(g.issue)blockers.push(g.issue);
  const components=[],heals=[];
  for(const d of damage){
@@ -141,20 +149,22 @@ function compileVariant(system,damage){
  if(defense!==null&&defense!==undefined&&!fields(defense,['save','passive']))blockers.push('unsupported-defense-fields');
  if(save&&(!fields(save,['basic','statistic'])||!['fortitude','reflex','will'].includes(save.statistic)||typeof save.basic!=='boolean'))blockers.push('unsupported-save');
  if(passive&&passive!=='ac'||attack&&save||passive==='ac'&&!attack)blockers.push('unsupported-passive-defense');
- if(save&&!save.basic)blockers.push('nonbasic-outcomes-required');
- if(!components.length&&!heals.length)blockers.push('no-structured-damage-or-heal');
+ if(save&&!save.basic&&!explicitOutcomes)blockers.push('nonbasic-outcomes-required');
+ if(save?.basic&&hints.outcomes.length&&!explicitOutcomes)blockers.push('explicit-basic-outcomes-review');
+ if(!components.length&&!heals.length&&!(save&&explicitOutcomes&&Object.values(explicitOutcomes.table).some(o=>o.conditions.length)))blockers.push('no-structured-damage-or-heal');
  if(components.length&&heals.length||heals.length>1)blockers.push('mixed-damage-healing');
  if(attack&&(g.targetType!=='singleEnemy'||!components.length))blockers.push('unsupported-attack-target');
- if(save&&!['singleEnemy','aoeBurst','aoeCone','aoeLine','emanation'].includes(g.targetType))blockers.push('unsupported-save-target');
+ if(save&&!['singleEnemy','multiEnemy','aoeBurst','aoeCone','aoeLine','emanation'].includes(g.targetType))blockers.push('unsupported-save-target');
  if(heals.length&&(!['self','singleAlly'].includes(g.targetType)||save||attack))blockers.push('unsupported-healing-target');
  if(components.length&&!save&&!attack)blockers.push('automatic-hit-or-special-resolution');
  const unique=[...new Set(blockers)].sort(cmp);
- if(unique.length)return {blockers:unique};
- const {targetType,rangeFt,areaRadiusFt,targetReview}=g;
- const variant={actions:cost,targetType,rangeFt,...(areaRadiusFt===undefined?{}:{areaRadiusFt}),
-   ...(save?{saveType:save.statistic,saveOutcomes:basicOutcomes()}:{}),...(attack?{isSpellAttack:true}:{}),
+ const evidence={...(explicitOutcomes?{outcomeEvidence:explicitOutcomes}:{}),...(g.targetCountEvidence?{targetCountEvidence:g.targetCountEvidence}:{})};
+ if(unique.length)return {blockers:unique,...evidence};
+ const {targetType,rangeFt,areaRadiusFt,targetReview,targetCount}=g;
+ const variant={actions:cost,targetType,rangeFt,...(areaRadiusFt===undefined?{}:{areaRadiusFt}),...(targetCount?{targetCount}:{}),
+   ...(save?{saveType:save.statistic,saveOutcomes:explicitOutcomes?.table??basicOutcomes()}:{}),...(attack?{isSpellAttack:true}:{}),
    ...(components.length?{damageComponents:components,damageType:components[0].type}:{}),...(heals.length?{healFormula:heals[0]}:{})};
- return {blockers:[],variant,...(targetReview?{targetReview}:{})};
+ return {blockers:[],variant,...evidence,...(targetReview?{targetReview}:{})};
 }
 
 /** Foundry inline helpers encode roll requests, not a complete execution
@@ -220,7 +230,7 @@ export function buildSpellReport(archive){
    list.push({effectId:e.id,direction:'granted-by',reference:ref.reference,match:ref.status});bySpell.set(ref.targetId,list);
   }
  }
- const spells=[],summary={spells:0,lowRankSpells:0,effects:effects.length,effectRuleElements:effects.reduce((n,e)=>n+e.rules.length,0),spellsWithEffectLinks:0,lowRankWithEffectLinks:0,spellsWithHeightening:0,spellsWithOverlays:0,spellsWithOutcomeText:0,rankRows:0,draftVariantRows:0,lowRankDraftSpells:0,fullRankDraftSpells:0,lowRankFullDraftSpells:0};
+ const spells=[],summary={spells:0,lowRankSpells:0,effects:effects.length,effectRuleElements:effects.reduce((n,e)=>n+e.rules.length,0),spellsWithEffectLinks:0,lowRankWithEffectLinks:0,spellsWithHeightening:0,spellsWithOverlays:0,spellsWithOutcomeText:0,spellsWithTranslatedOutcomes:0,lowRankWithTranslatedOutcomes:0,rankRows:0,draftVariantRows:0,lowRankDraftSpells:0,fullRankDraftSpells:0,lowRankFullDraftSpells:0};
  const blockers=new Map();
  for(const r of archive.spellSources){
   const s=r.system,baseRank=rankOf(r),low=int(baseRank,1,3);
@@ -233,7 +243,7 @@ export function buildSpellReport(archive){
   if(!int(baseRank,1,10))baseBlockers.add('invalid-base-rank');
   else for(let rank=baseRank;rank<=10;rank++)for(const overlayId of [null,...overlayIds]){
    try{
-    const {system,damage}=materializeSourceRank(r,rank,overlayId),result=compileVariant(system,damage);
+    const {system,damage}=materializeSourceRank(r,rank,overlayId),result=compileVariant(system,damage,archive,rank);
     const row={rank,overlayId,sourceName:overlayId?s.overlays[overlayId].name??r.name:r.name,
      area:system.area??null,range:system.range?.value??null,target:system.target?.value??null,time:system.time?.value??null,traits:system.traits?.value??null,
      defense:system.defense??null,duration:system.duration??null,damage,...result};
@@ -262,6 +272,7 @@ export function buildSpellReport(archive){
   if(s.heightening)summary.spellsWithHeightening++;
   if(overlayIds.length)summary.spellsWithOverlays++;
   if(hints.outcomes.length)summary.spellsWithOutcomeText++;
+  if(rows.some(row=>row.outcomeEvidence)){summary.spellsWithTranslatedOutcomes++;if(low)summary.lowRankWithTranslatedOutcomes++;}
   summary.rankRows+=rows.length;summary.draftVariantRows+=viable.length;
   if(low&&viable.some(row=>row.rank<=3))summary.lowRankDraftSpells++;
   if(full){summary.fullRankDraftSpells++;if(low)summary.lowRankFullDraftSpells++;}
