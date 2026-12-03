@@ -68,8 +68,10 @@ test('full pinned archive produces a complete census and deterministic prioritiz
  assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
  assert.equal(report.summary.candidate+report.summary.blocked+report.summary.disabled+report.summary['reference-review'],report.summary.occurrences);
  assert.ok(report.summary.lowPriorityCandidates>0);
- assert.ok(report.grants.some(g=>g.status==='exact-source'));
+ // The pinned publication uses predominantly name-based references. Exact-ID
+ // support is covered by the synthetic fixture; do not invent exact IDs here.
  assert.ok(report.grants.some(g=>g.status==='name-review'));
+ assert.ok(report.grants.every(g=>g.status==='blocked'||archive.docs.has(g.targetId)));
  assert.ok(report.priorities.length>0);
  assert.equal(new Set(report.rows.map(r=>r.id)).size,report.rows.length);
  assert.equal(report.proposals.every(p=>/^[0-9a-f]{64}$/.test(p.fingerprint)),true);
