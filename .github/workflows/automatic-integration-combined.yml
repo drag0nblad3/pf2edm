@@ -33,7 +33,7 @@ jobs:
           git config user.name 'Automatic integration CI'
           git config user.email 'integration-ci@users.noreply.github.com'
           for sha in \
-            fb083c38223af607a46717390b59111ee881d9db \
+            67d8715c93dbb74820dd8c524aa2818a47fd8e4d \
             8d82314a2e23a0a632fbb4b0bb1932e68a7b9b83 \
             dc43490a1449106b0802e55100b125c61744992b \
             75d801492776d5ca91f9408f19f9955c2f9931fa \
