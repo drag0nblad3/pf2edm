@@ -55,6 +55,7 @@ jobs:
           node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
           bun tests/rules-coverage.test.ts
           bun tests/rules-runtime-adapter.test.ts
+          node scripts/build-runtime-worn-item-rules.mjs --check
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-basic-combat-actions.test.ts
           bun tests/rules-combat-damage.test.ts
