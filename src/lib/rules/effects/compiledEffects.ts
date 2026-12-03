@@ -1,0 +1,121 @@
+import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
+import {isPredicate,matchesPredicate} from '../core/predicates';
+import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
+import {addCondition,removeConditionSource,type ConditionEffect} from './conditions';
+import {isValidEffectDuration,type EffectDuration,type DurationEvent} from './durations';
+import {registerEffectGroup,advanceEffectGroups,removeEffectGroup,detachEffectMember,validateEffectGroups,type EffectGroup,type GroupCleanup} from './effectGroups';
+
+export type CompiledDuration={kind:'until-removed'}|{kind:'encounter'}|{kind:'origin-start-or-elapsed';seconds:number;rounds:number};
+export type CompiledMember=
+ | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
+ | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
+export interface CompiledEffectDefinition {source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
+export type EffectActivation={id:string;originId:string;recipientId:string;clock:
+ | {kind:'combat';encounterId:string;turnOwnerId:string;phase:'during-turn'}
+ | {kind:'elapsed';nowSeconds:number}};
+interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
+interface AppliedCondition {recipientId:string;condition:ConditionEffect}
+export interface CompiledEffectState {groups:EffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[]}
+export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
+const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
+const concrete=new Set(['ac','perception','initiative','fortitude','reflex','will','attack','land-speed','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
+const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
+function boundPredicate(p:Predicate):boolean{
+ if('all' in p)return p.all.every(boundPredicate);
+ if('any' in p)return p.any.length>0&&p.any.every(boundPredicate);
+ return 'option' in p&&p.option.startsWith('effect:trait:')&&effectTraits.has(p.option.slice(13));
+}
+export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
+ if(!d||!validId(d.source?.id)||!validId(d.source?.name)||d.source.kind!=='spell'||!validId(d.source.origin)||
+   !d.duration||!['until-removed','encounter','origin-start-or-elapsed'].includes(d.duration.kind)||
+   !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
+ if(d.duration.kind==='origin-start-or-elapsed'&&(!Number.isSafeInteger(d.duration.seconds)||d.duration.seconds<=0||!Number.isSafeInteger(d.duration.rounds)||d.duration.rounds*6!==d.duration.seconds))return 'Invalid duration template';
+ for(const m of d.members){
+  if(!m||!validId(m.id)||!m.id.startsWith(d.source.id+'/rule:'))return 'Invalid occurrence identity';
+  if(m.kind==='modifier'){
+   if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every(s=>concrete.has(s))||
+    !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
+    !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
+   if(m.requiresEffectTraits?!m.selectors.every(s=>['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
+  }else if(m.kind==='condition'){
+   if(!simpleConditions.has(m.name)||!validId(m.conditionSourceId)||!m.conditionSourceId.startsWith('conditions:')||!validId(m.reference)||!['exact-source','name-review'].includes(m.match))return 'Invalid condition member';
+  }else return 'Unknown member kind';
+ }
+}
+export function bindCompiledDuration(template:CompiledDuration,activation:EffectActivation):EffectDuration{
+ const clock=activation.clock;
+ if(!validId(activation.id)||!validId(activation.originId)||!validId(activation.recipientId))throw Error('Invalid effect application identity');
+ if(clock.kind==='combat'&&(!validId(clock.encounterId)||clock.turnOwnerId!==activation.originId||clock.phase!=='during-turn'))throw Error('Origin-turn activation not supported');
+ if(clock.kind==='elapsed'&&(!Number.isFinite(clock.nowSeconds)||clock.nowSeconds<0))throw Error('Invalid elapsed clock');
+ let duration:EffectDuration;
+ switch(template.kind){
+  case 'until-removed':duration={kind:'until-removed'};break;
+  case 'encounter':if(clock.kind!=='combat')throw Error('Encounter clock required');duration={kind:'encounter',encounterId:clock.encounterId};break;
+  case 'origin-start-or-elapsed':duration=clock.kind==='combat'?{kind:'turns',actorId:activation.originId,boundary:'start',remaining:template.rounds}:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+template.seconds};break;
+  default:throw Error('Unsupported duration');
+ }
+ if(!isValidEffectDuration(duration))throw Error('Invalid bound duration');
+ return duration;
+}
+/** Caller must authorize application and supply the exact reviewed definition.
+ * Return a complete private state transition; do not persist partial members.
+ * Reapplication of the same definition to one recipient is deliberately
+ * refused until its replacement/stacking policy is reviewed. */
+export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation):CompiledEffectState{
+ const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
+ if(issue)throw Error(issue);
+ if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)))throw Error('Duplicate or overlapping effect application');
+ const duration=bindCompiledDuration(definition.duration,a);
+ const modifiers=[...state.modifiers],conditions=[...state.conditions],members:EffectGroup['members'][number][]=[];
+ for(const m of definition.members){
+  const id=JSON.stringify([a.id,a.recipientId,m.id]);
+  members.push({kind:m.kind,entityId:a.recipientId,occurrenceId:id});
+  if(m.kind==='modifier')modifiers.push({id,groupId:a.id,recipientId:a.recipientId,source:definition.source,member:{...m,selectors:[...m.selectors]}});
+  else{
+   const condition:ConditionEffect={id,sourceId:m.conditionSourceId,name:m.name,duration};
+   addCondition(conditions.filter(c=>c.recipientId===a.recipientId).map(c=>c.condition),condition);
+   conditions.push({recipientId:a.recipientId,condition});
+  }
+ }
+ return {groups:registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members}),modifiers,conditions};
+}
+function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cleanup:readonly GroupCleanup[]):CompiledEffectState{
+ const removed=cleanup.flatMap(c=>c.members);
+ const active=(kind:string,entityId:string,id:string)=>!removed.some(m=>m.kind===kind&&m.entityId===entityId&&m.occurrenceId===id);
+ // Conditions share the parent clock; keep their exposed duration in sync.
+ return {groups:[...groups],modifiers:state.modifiers.filter(m=>active('modifier',m.recipientId,m.id)),
+  conditions:state.conditions.filter(c=>active('condition',c.recipientId,c.condition.id)).map(c=>{
+   const group=groups.find(g=>g.members.some(m=>m.kind==='condition'&&m.occurrenceId===c.condition.id&&m.entityId===c.recipientId));
+   return group?{...c,condition:{...c.condition,duration:group.duration}}:c;
+  })};
+}
+export function advanceCompiledEffects(state:CompiledEffectState,event:DurationEvent){
+ const {active,cleanup}=advanceEffectGroups(state.groups,event);
+ return {state:cleanupState(state,active,cleanup),cleanup};
+}
+export function removeCompiledEffect(state:CompiledEffectState,groupId:string,originId:string){
+ const {active,cleanup}=removeEffectGroup(state.groups,groupId,originId);
+ return {state:cleanupState(state,active,cleanup),cleanup};
+}
+/** Early condition recovery detaches just the occurrence, not sibling modifiers. */
+export function recoverCompiledCondition(state:CompiledEffectState,recipientId:string,occurrenceId:string):CompiledEffectState{
+ const group=state.groups.find(g=>g.members.some(m=>m.kind==='condition'&&m.entityId===recipientId&&m.occurrenceId===occurrenceId));
+ if(!group)return state;
+ const remaining=removeConditionSource(state.conditions.filter(c=>c.recipientId===recipientId).map(c=>c.condition),occurrenceId);
+ return {...state,groups:detachEffectMember(state.groups,group.id,{kind:'condition',entityId:recipientId,occurrenceId}),
+  conditions:[...state.conditions.filter(c=>c.recipientId!==recipientId),...remaining.map(condition=>({recipientId,condition}))]};
+}
+/** Only a trusted check adapter can supply subject and actual effect traits.
+ * Unknown traits must not be interpreted as absence for a predicate. */
+export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[]):NumericModifier[]{
+ if(!concrete.has(selector))return [];
+ const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
+ return state.modifiers.filter(m=>m.recipientId===recipientId&&m.member.selectors.includes(selector)).map(m=>{
+  const context:RuleContext={actorId:recipientId,targetIds:[],actionId:'check:'+selector,source:m.source,traits:{},options,facts:{}};
+  return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
+ });
+}
+export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[]){
+ return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits)]);
+}
