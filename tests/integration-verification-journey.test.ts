@@ -18,7 +18,7 @@ for(const level of [1,2,3,4,5]){
  assert.ok(pc.maxHp>0&&pc.weapons.length>0);
  // Serialize the actual builder output, rather than invent a combatant.
  const restored=JSON.parse(JSON.stringify(pc)) as CharacterSheet;
- const encounter={id:'agent-d-fixture',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[instantiateCreature({compendiumId:wolf.id,id:'wolf-'+level,spawnX:8,spawnY:8})]} as CombatEncounterData;
+ const encounter:CombatEncounterData={id:'agent-d-fixture',title:'Agent D fixture',subtitle:'Verification only',description:'Movement and checkpoint regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[instantiateCreature({compendiumId:wolf.id,id:'wolf-'+level,spawnX:8,spawnY:8})]};
  const combatants=initializeCombatants([restored],encounter,[]);
  const hero=combatants.find(c=>c.side==='pc')!;
  const enemy=combatants.find(c=>c.side==='enemy')!;
