@@ -3,6 +3,7 @@ import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
 import {compileDamageDice,materializeDamageDice} from '../../../../experiments/foundry-compat/damage-dice.mjs';
+import {resolveObservedRollOption} from './foundryCombatOptions';
 import {foundryRiderMode,type FoundryRiderMode} from './foundryPilotMode';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -36,7 +37,7 @@ export interface StrikeRiderContext {
 export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],scope:StrikeRiderContext){
  const issues:RuleIssue[]=[],riders:StrikeDamageRider[]=[];
  const mode=foundryRiderMode(scope.foundryMode);
- const pilot={mode,translated:0,fallback:0};
+ const pilot={mode,translated:0,fallback:0,packAttack:'inactive' as 'inactive'|'native'|'translated'|'fallback'};
  if(catalog.schemaVersion!==1||catalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(catalog.revision))throw Error('Unverified rider catalog');
  const owned=catalog.records.filter(record=>record.type==='feat'&&!record.parentId&&record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')));
  if(!owned.length)return {riders,issues,pilot};
@@ -53,7 +54,13 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  bind('check:substitution:devise-a-stratagem',devisedForTarget(owner,target.id)!==undefined);
  bind('item:tag:sneak-attack',owner.sneakAttackDice>0&&sneakAttackWeaponEligible(weapon));
  if(scope.tileMap&&owned.some(r=>r.id==='feats:Mq6wjHaaqBnfScYe')){
-   bind('pack-attack',countAlliesWithMeleeReach(owner,target,combatants,scope.tileMap)>=2);
+   const pack=owned.find(r=>r.id==='feats:Mq6wjHaaqBnfScYe')!;
+   const observed=countAlliesWithMeleeReach(owner,target,combatants,scope.tileMap)>=2;
+   const source:RuleSource={id:pack.id,name:pack.name,kind:'feat',edition:pack.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+pack.file};
+   const option=resolveObservedRollOption(owner.id,source,pack.id+'/rule:0',pack.system.rules[0],{domain:'damage',option:'pack-attack',toggleable:true},observed,scope.foundryMode);
+   pilot.packAttack=option.mode;
+   if(option.issue)issues.push(option.issue);
+   bind('pack-attack',option.active);
  }
  for(const record of owned){
    const source:RuleSource={id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file};
