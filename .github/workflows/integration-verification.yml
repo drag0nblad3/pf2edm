@@ -20,6 +20,7 @@ jobs:
       - name: Exact-source native evidence
         run: |
           node scripts/build-runtime-worn-item-rules.mjs --check
+          node scripts/build-runtime-worn-save-rules.mjs --check
           node scripts/build-runtime-monster-save-rules.mjs --check
           bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
       - name: Full archive and compiler evidence report
