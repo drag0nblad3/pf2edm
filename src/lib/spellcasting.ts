@@ -13,6 +13,8 @@
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, PreparedSlot } from '../types/pf2e';
 import { lookupCompendiumSpell, lookupStaff, normalizeRulesName, spellFromCompendium } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
+import {materializeSpellRankProfile} from './rules/integration/spellRankProfiles';
+import {effectiveSpellRank} from './rules/integration/spellChecks';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
   return sc.castingType === 'prepared';
@@ -178,12 +180,14 @@ function usedFromPrepared(slots: Record<number, PreparedSlot[]>, prev: Record<nu
 
 /** Refresh published cantrip scaling at the current character level. Preserve explicitly imported custom rules. */
 function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
+  if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
   return { ...refreshed, id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay };
 }
 
 function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
+  if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
   return {...refreshed,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
@@ -205,6 +209,7 @@ export function findOrResolveSpell(sc: SpellcasterProfile, name: string, casterL
  * are heightened from the compendium's heightening data; other hand-tuned fields stay.
  */
 export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
+  if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,rank);
   if (rank <= spell.rank || spell.isCantrip) return rank === spell.rank ? spell : { ...spell, rank };
   // Hand-authored spell mechanics (e.g. two-action Heal and Force Barrage) must scale through their own resolver.
   if (spell.ruleStatus === 'automated') {
