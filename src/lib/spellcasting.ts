@@ -283,6 +283,8 @@ export interface CastOption {
   remaining: number;
   /** Total prepared copies (prepared casters). */
   prepared?: number;
+  /** The exact prepared resource pool. Undefined is the ordinary legacy pool. */
+  preparedPool?: 'ordinary' | 'divine-font';
   isSignature?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
@@ -334,12 +336,13 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
     if (isPreparedCaster(sc)) {
       // One row per (spell, slot rank), counting prepared copies and how many are left.
-      const groups = new Map<string, { name: string; rank: number; total: number; free: number }>();
+      const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' }>();
       for (const r of slotRanks(sc)) {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
           if (!slot.spellName) continue;
-          const k = `${normalizeRulesName(slot.spellName)}@${r}`;
-          const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0 };
+          const pool = slot.font ? 'divine-font' : 'ordinary';
+          const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
+          const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0, pool };
           g.total++;
           if (!slot.expended) g.free++;
           groups.set(k, g);
@@ -348,7 +351,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       for (const g of groups.values()) {
         const base = findOrResolveSpell(sc, g.name, pc.level);
         out.push({
-          key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}`,
+          key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : ''}`,
           kind: 'prepared',
           casterIndex: ci,
           spell: heightenSpell(base, g.rank),
@@ -356,6 +359,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           defaultRank: g.rank,
           remaining: g.free,
           prepared: g.total,
+          preparedPool: g.pool,
           usable: g.free > 0,
         });
       }
@@ -445,9 +449,9 @@ export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOptio
     if (option.kind === 'prepared' && sc.preparedSlots) {
       const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
       const target = list.find(
-        (s) => !s.expended && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
+        (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
       );
-      if (!target) return sc;
+      if (!target) return raw;
       target.expended = true;
       const preparedSlots = { ...sc.preparedSlots, [rank]: list };
       return { ...sc, preparedSlots, slotsUsed: usedFromPrepared(preparedSlots, sc.slotsUsed) };
