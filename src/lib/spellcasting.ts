@@ -1,5 +1,5 @@
 import { fontChoiceShapeValid } from './rules/integration/fontChoice';
-import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from './rules/integration/curriculumResources';
+import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from './rules/integration/curriculumResources';
 /**
  * Prepared vs spontaneous spellcasting.
  *
@@ -348,7 +348,8 @@ export interface CasterLike {
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
-    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc)) return;
+    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
+        (rawSc.curriculum && !curriculumProgressionValid(rawSc,pc.level))) return;
     const seenCantrips = new Set<string>();
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =

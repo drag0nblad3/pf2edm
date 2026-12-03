@@ -91,3 +91,42 @@ export function fillUnspentOrdinaryPreparations(sc:SpellcasterProfile):Spellcast
  }));
  return {...sc,preparedSlots:slots};
 }
+
+/** Exact standard low-level candidate capacities; do not infer an extra
+ * ordinary slot from an aggregate total or silently repair a stale pool. */
+export function curriculumProgressionValid(sc:SpellcasterProfile,level:number):boolean{
+ if(!sc.curriculum||!curriculumShapeValid(sc)||sc.batterySlotRank!==undefined||
+  !Number.isSafeInteger(level)||level<1||level>5)return false;
+ const ranks=Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
+ return sc.curriculum.ranks.length===ranks.length&&
+  Object.keys(sc.slotsMax).length===ranks.length&&
+  Object.keys(sc.preparedSlots??{}).length===ranks.length&&
+  ranks.every(r=>{
+   const expected=(level>=2*r?3:2)+1,list=sc.preparedSlots?.[r];
+   return sc.slotsMax[r]===expected&&list?.length===expected&&
+    list.filter(s=>s.curriculum).length===1&&
+    sc.slotsUsed[r]===list.filter(s=>s.expended).length;
+  });
+}
+/** Carry the already installed candidate through one native level increment.
+ * New ordinary and curriculum slots start empty; existing spend and choices
+ * are copied exactly. No new acquisition approval or spellbook grant. */
+export function advanceReviewedCurriculum(previous:SpellcasterProfile,updated:SpellcasterProfile,
+ fromLevel:number,toLevel:number):SpellcasterProfile|undefined{
+ if(toLevel!==fromLevel+1||toLevel>5||!curriculumProgressionValid(previous,fromLevel)||
+  updated.castingType!=='prepared'||updated.tradition!=='arcane'||updated.name!==previous.name)return;
+ const ranks=Array.from({length:Math.ceil(toLevel/2)},(_,i)=>i+1);
+ const slots:Record<number,PreparedSlot[]>={},max:Record<number,number>={},used:Record<number,number>={};
+ for(const r of ranks){
+  const old=previous.preparedSlots?.[r]??[],ordinary=old.filter(s=>!s.curriculum).map(s=>({...s}));
+  const count=toLevel>=2*r?3:2;
+  while(ordinary.length<count)ordinary.push({spellName:null,expended:false});
+  const restricted=old.find(s=>s.curriculum);
+  slots[r]=[...ordinary,restricted?{...restricted}:{spellName:null,expended:false,curriculum:true}];
+  max[r]=slots[r].length;
+  used[r]=slots[r].filter(s=>s.expended).length;
+ }
+ const next:SpellcasterProfile={...updated,slotsMax:max,slotsUsed:used,preparedSlots:slots,
+  curriculum:{...previous.curriculum!,ranks}};
+ return curriculumProgressionValid(next,toLevel)?next:undefined;
+}

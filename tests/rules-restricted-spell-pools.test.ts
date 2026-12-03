@@ -5,7 +5,7 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
-import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices,editPreparedSlot,clearUnspentPreparations,fillUnspentOrdinaryPreparations} from '../src/lib/rules/integration/curriculumResources';
+import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices,editPreparedSlot,clearUnspentPreparations,fillUnspentOrdinaryPreparations,curriculumProgressionValid} from '../src/lib/rules/integration/curriculumResources';
 import {bindReviewedFontChoice,editLegacyFontChoice} from '../src/lib/rules/integration/fontChoice';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
@@ -219,3 +219,46 @@ for(const level of [1,2,3,4,5]){
  }
 }
 console.log('Restricted Font and candidate curriculum resource regression (levels 1–5; no new acquisition authority).');
+
+// Actual native Wizard advancement: existing restricted and ordinary spend
+// survive same-rank and rank-unlock transitions without the legacy extra-slot cap.
+for(const level of [1,2,3,4,5]){
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',level));
+ const ordinary=ensurePreparedSlots({...pc.spellcasters[0],spells:[
+  resolveSpellEntry('Shield',0,'arcane',level),resolveSpellEntry('Force Barrage',1,'arcane',level)
+ ]});
+ const choice={schoolId:'class-features:E4GZDMn4DYk6qSEV',revision,ownerId:pc.id};
+ const installed=installReviewedCurriculum(ordinary,level,choice,pc.id,a=>a===choice);
+ assert.ok(installed);
+ let prepared=prepareCurriculumSpell(prepareCurriculumSpell(installed,1,'Force Barrage'),0,'Shield');
+ prepared={...prepared,preparedSlots:{...prepared.preparedSlots,1:prepared.preparedSlots![1].map((s,i)=>i===0||s.curriculum?{...s,spellName:'Force Barrage',expended:true}:s)},slotsUsed:{...prepared.slotsUsed,1:2}};
+ assert.ok(curriculumProgressionValid(prepared,level));
+ const leveled=applyPf2eLevelUp(JSON.parse(JSON.stringify({...pc,spellcasters:[prepared]})));
+ const next=leveled.spellcasters[0];
+ assert.equal(leveled.level,level+1);
+ assert.equal(next.curriculum?.schoolId,choice.schoolId);
+ assert.equal(next.curriculum?.cantripName,'Shield');
+ assert.equal(next.preparedSlots?.[1].filter(s=>s.expended).length,2);
+ assert.equal(next.preparedSlots?.[1].find(s=>s.curriculum)?.expended,true);
+ if(level===5){
+  assert.equal(curriculumProgressionValid(next,6),false);
+  assert.equal(buildCastOptions(leveled).length,0);
+  continue;
+ }
+ assert.ok(curriculumProgressionValid(next,level+1));
+ for(const rank of slotRanks(next)){
+  assert.equal(next.slotsMax[rank],(level+1>=2*rank?3:2)+1);
+  assert.equal(next.preparedSlots?.[rank].filter(s=>s.curriculum).length,1);
+  assert.equal(next.slotsUsed[rank],rank===1?2:0);
+ }
+ if(level%2===0){
+  const rank=Math.ceil((level+1)/2);
+  assert.ok(next.preparedSlots?.[rank].every(s=>s.spellName===null&&!s.expended));
+ }
+ const actor=initializeCombatants([leveled],encounter,[]).find(c=>c.side==='pc')!;
+ assert.deepEqual(actor.spellcasters?.[0].preparedSlots,next.preparedSlots);
+ assert.equal(buildCastOptions(actor).find(o=>o.preparedPool==='curriculum'&&o.defaultRank===1)?.remaining,0);
+ assert.equal(refreshSlots(next).preparedSlots?.[1].find(s=>s.curriculum)?.expended,false);
+ const bad={...next,slotsMax:{...next.slotsMax,1:next.slotsMax[1]+1}};
+ assert.equal(buildCastOptions({...leveled,spellcasters:[bad]}).length,0);
+}
