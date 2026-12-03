@@ -36,6 +36,11 @@ export function analyzeDependencies(documents,occurrences,dependencies){
   push(adj,e.sourceId,e.targetId);push(reverse,e.targetId,e.sourceId);
  }
  const cycles=components(sorted([...adj.keys(),...reverse.keys()]),adj,reverse);
+ const relationshipEdges=dependencies.filter(e=>e.id.startsWith(e.sourceId+'/relationship:'));
+ const pinnedRelationships=relationshipEdges.filter(e=>pinnedTarget(e)&&docs.has(e.targetId));
+ // These are dependency links for review impact only, not acquisition edges.
+ // Suppression and deity eligibility must not appear as grant cycles.
+ for(const e of pinnedRelationships)push(reverse,e.targetId,e.sourceId);
  const local=new Map(),choiceConsumers=[],optionConsumers=[],duplicateChoiceFlags=[];
  for(const row of occurrences){
   if(row.stages.translation==='disabled')continue;
@@ -80,11 +85,13 @@ export function analyzeDependencies(documents,occurrences,dependencies){
  }
  const rootOf=id=>{let d=docs.get(id);while(d?.parentId)d=docs.get(d.parentId);return d;};
  // Propagate local blockers upstream across exact references and embedded
- // ownership. Name matches never enter this graph. Cycles terminate via seen.
+ // ownership. Only pinned identities enter this graph. Relationship propagation
+ // denotes possible review impact, not an assertion of automatic acquisition.
  const owners=new Map(reverse);
  for(const d of documents)if(d.parentId)owners.set(d.id,[...(owners.get(d.id)??[]),d.parentId]);
  const seeds=new Map();
  for(const r of occurrences)for(const need of r.reviewOperation?.capabilityNeeds??[])push(seeds,need,r.sourceId);
+ for(const edge of relationshipEdges)for(const need of edge.capabilityNeeds??[])push(seeds,need,edge.sourceId);
  const impact=[];
  for(const [need,ids] of seeds){
   const seen=new Set(ids),queue=[...seen];
@@ -94,6 +101,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
   impact.push({need,directDocuments:new Set(ids).size,affectedDocuments:seen.size,affectedRoots:roots.size,lowRoots:[...roots.values()].filter(d=>d.low).length});
  }
  return {exactDependencyEdges:edges.filter(e=>e.status==='exact-source'&&docs.has(e.targetId)).length,reviewedNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='reviewed-name'&&docs.has(e.targetId)).length,upstreamCompiledNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='upstream-compiled-name'&&docs.has(e.targetId)).length,pinnedDependencyEdges:edges.length-potential.length,reviewOrBlockedEdges:sorted(potential),
+  nonRuleRelationships:{total:relationshipEdges.length,pinned:pinnedRelationships.length,reviewOrBlocked:relationshipEdges.length-pinnedRelationships.length},
   potentialDependencyCycles:cycles,localChoiceConsumers:choiceConsumers.sort((a,b)=>cmp(a.consumerId,b.consumerId)),
   duplicateChoiceFlags:duplicateChoiceFlags.sort((a,b)=>cmp(a.sourceId+':'+a.flag,b.sourceId+':'+b.flag)),
   localOptionConsumers:optionConsumers.sort((a,b)=>cmp(a.consumerId+':'+a.option,b.consumerId+':'+b.option)),
