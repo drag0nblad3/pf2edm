@@ -11,7 +11,13 @@ import type {CombatEncounterData} from '../src/types/pf2e';
 
 const archivePath=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
 const archive=loadArchive(archivePath); // validates all source bytes/counts
-const readPack=(name:string)=>archive.manifest.packs.find(p=>p.pack===name).source.files.flatMap(f=>readFileSync(archivePath+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line)));
+type ArchivePack={pack:string;source:{files:{file:string}[]}};
+type SourceRecord={id:string;name:string;publication:{remaster:boolean};system:{hp:number;perception:number;savingThrows:Record<'fortitude'|'reflex'|'will',number>;description:{value:string};items?:Record<string,{uuid:string;level:number}>}};
+const readPack=(name:string):SourceRecord[]=>{
+ const pack=(archive.manifest.packs as ArchivePack[]).find(p=>p.pack===name);
+ assert.ok(pack,name);
+ return pack.source.files.flatMap(f=>readFileSync(archivePath+f.file,'utf8').trim().split('\n').map(line=>JSON.parse(line) as SourceRecord));
+};
 const classes=readPack('classes'),features=readPack('class-features'),ancestries=readPack('ancestries');
 const human=ancestries.find(r=>r.id==='ancestries:IiG7DgeLWYrSNXuX');
 assert.ok(human&&human.name==='Human');
