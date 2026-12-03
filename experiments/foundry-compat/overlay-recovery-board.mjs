@@ -11,11 +11,13 @@ const edits=[
  ["    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);","    const dyingProfile=resolveDyingProfile(activeCombatant,dyingVal,getConditionValue(activeCombatant,'Doomed'));\n    const dc = dyingProfile.recoveryDC;"],
  ["Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'))","dyingProfile.deathAt"],
  ["consumeGuidance,effectiveRunicWeapon,runicWeaponEligible","consumeGuidance,projectRunicWeapons,runicWeaponEligible"],
- ["const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;","const weapons=projectRunicWeapons(c);"]
+ ["const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;","const weapons=projectRunicWeapons(c);"],
+ ["import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';","import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';\nimport {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';"],
+ ["const nat = sure?Math.max(rollD20(),rollD20()):rollD20();","const nat = rollObservedAttackNatural(activeCombatant.id,sure,()=>rollD20()).natural;"]
 ];
 for(const [before,after] of edits){
  if(text.split(before).length!==2)throw Error('Main reviewed call site changed: '+before);
  text=text.replace(before,after);
 }
 fs.writeFileSync(file,text);
-console.log('Applied only the six reviewed board call-site edits');
+console.log('Applied only the eight reviewed board call-site edits');
