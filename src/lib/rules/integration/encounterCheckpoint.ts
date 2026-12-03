@@ -31,6 +31,9 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    ids.add(c.id);
  }
+ for(const [id,profiles] of expectedRestrictedSpells??[]){
+   if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
+ }
  for(const c of value){
    if(c.monsterSaveRoot!==undefined){
      if(!expectedMonsterRoots)throw Error('Monster save root requires authoritative encounter placement');
