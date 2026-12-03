@@ -1,6 +1,7 @@
 import type { Json, Predicate, RuleContext, RuleIssue, RuleModifier, RuleSource, TraitDomain } from './contracts';
 import { isPredicate, matchesPredicate, isJson, numericComparisonComplete } from './predicates';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import { resolveContextualNumber, type ContextualNumber } from './contextualNumbers';
 
 /** Stable compiler provenance, independent of the runtime acquisition/application. */
 export interface SourceOccurrence {
@@ -62,7 +63,7 @@ export function runtimeFact(scope: RuntimeContext, name: string): Json | undefin
 export interface OwnedModifier {
   readonly occurrence: SourceOccurrence;
   readonly acquisition: RuntimeSource;
-  readonly modifier: RuleModifier;
+  readonly modifier: Omit<RuleModifier,'value'> & {readonly value:number|ContextualNumber};
   /** Only disjoint, reviewed contributions are eligible. Native replacements
    * require separate approval and must not run in parallel with the original. */
   readonly ownership: 'disjoint' | 'native-owned' | 'unresolved';
@@ -91,16 +92,13 @@ export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly Owne
     // A compiler may expand a selector alias into several rows for one
     // occurrence. Identical contributions are deduplicated, conflicting ones
     // are rejected rather than relying on insertion order.
-    const previous = candidates.find(c => c.source === id);
     if (seen.has(id)) {
-      if (!previous || previous.type !== modifier.type || previous.value !== modifier.value)
-        issue('duplicate-occurrence', 'Conflicting or ambiguous occurrence projection');
-      else issue('duplicate-occurrence', 'Compiler must emit only one matching row per occurrence per roll');
+      issue('duplicate-occurrence', 'Compiler must emit only one matching row per occurrence per roll');
       continue;
     }
     seen.add(id);
     if (modifier.source.id !== occurrence.source.id || modifier.source.origin !== occurrence.source.origin ||
-      !Number.isSafeInteger(modifier.value) || !['status','item','circumstance','untyped','proficiency'].includes(modifier.type)) {
+      (typeof modifier.value==='number'&&!Number.isSafeInteger(modifier.value)) || !['status','item','circumstance','untyped','proficiency'].includes(modifier.type)) {
       issue('invalid-modifier', 'Native modifier and provenance must agree'); continue;
     }
     if (acquisition.activation === 'inactive') continue;
@@ -115,7 +113,11 @@ export function projectOwnedModifiers(scope: RuntimeContext, rows: readonly Owne
     const bound: RuntimeContext = { ...scope, context: { ...scope.context, source: occurrence.source } };
     const matches = evaluateRuntimePredicate(modifier.predicate, bound);
     if (matches === undefined) { issue('unknown-predicate', 'Predicate context is incomplete or malformed'); continue; }
-    if (matches) candidates.push({ source: id, type: modifier.type, value: modifier.value });
+    if (matches) {
+      const result=typeof modifier.value==='number'?{ok:true as const,value:modifier.value}:resolveContextualNumber(modifier.value,bound);
+      if(!result.ok){issue('unresolved-contextual-value',result.reason);continue;}
+      candidates.push({ source: id, type: modifier.type, value: result.value });
+    }
   }
   // Do not allow a partial result to reach a live roll.
   return { candidates: issues.length ? [] : candidates, issues };
