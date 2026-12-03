@@ -25,8 +25,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
     const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
-    const isAgile = traitsLower.some((t) => t.includes('agile'));
-    const isFinesse = traitsLower.some((t) => t.includes('finesse'));
+    const isAgile = traitsLower.includes('agile');
+    const isFinesse = traitsLower.includes('finesse');
     const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
     const attacksBefore = options?.mapOverride ?? attacker.attacksThisTurn;
 
