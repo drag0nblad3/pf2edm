@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {buildGrantHandoff,buildGrantReviewIndex} from '../scripts/foundry-grant-handoff.mjs';
 import {collectAdditionalSourceReferences} from '../scripts/foundry-source-relationships.mjs';
 import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-contextual-number.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
@@ -353,4 +354,62 @@ test('Agent A corrected decimal predicate strings retain literal comparison thre
  selectors:new Map([['initiative',['initiative']]]),options:new Map(),numericFacts:new Map([['target:distance','distance']]),rollSelector:'initiative'});
  assert.equal(out.status,'native-shape-review');
  assert.deepEqual(out.modifier.predicate,{all:[{numeric:{operator:'gte',left:{fact:'distance'},right:{constant:2.5}}}]});
+});
+
+test('grant handoff emits exact stamped direct and same-root choice targets but never acquisition authority',()=>{
+ const a=fixture([grant,{key:'ChoiceSet',flag:'selection',choices:[{value:grant.uuid,label:'Target'}]},
+ {key:'GrantItem',uuid:'{item|flags.system.rulesSelections.selection}'},flat]);
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),doc=r.documents[0],target=r.documents[1],entry=r.grantReview[0];
+ assert.equal(entry.id,doc.id);
+ assert.equal(doc.archiveFingerprint,'a'.repeat(64));
+ assert.equal(entry.status,'grant-shape-review');
+ assert.equal(entry.inventoryComplete,false);
+ assert.deepEqual(entry.siblingIds,[doc.id+'/rule:3']);
+ assert.equal(entry.edges.length,2);
+ assert.equal(entry.edges[0].target.documentId,target.id);
+ assert.equal(entry.edges[0].target.fingerprint,target.sourceFingerprint);
+ assert.equal(entry.edges[0].target.identity,'exact-id');
+ assert.equal(entry.choices[0].alternatives[0].target.fingerprint,target.sourceFingerprint);
+ assert.deepEqual(entry.edges[1].target,{choiceOccurrenceId:doc.id+'/rule:1'});
+ assert.equal(r.grantReview[1].id,target.id);
+ assert.deepEqual(r.grantReview[1].edges,[]);
+ const policy=new Map(entry.edges.map(e=>[e.occurrenceId,{rawFingerprint:e.rawFingerprint,lifecycle:'derived-cascade-no-duplicates',minLevel:1}]));
+ const binding={sourceFingerprint:doc.sourceFingerprint,edgePolicies:policy};
+ const out=buildGrantHandoff(doc,entry,binding);
+ assert.equal(out.status,'native-grant-shape-review');
+ assert.equal(out.draft.edges[0].minLevel,1);
+ assert.equal(out.draft.edges[0].lifecycle,'derived-cascade-no-duplicates');
+ assert.equal(out.draft.source.kind,'feat');
+ assert.equal(out.inventoryComplete,false);
+ assert.equal(Object.hasOwn(out.draft,'reviewId'),false);
+ assert.equal(Object.hasOwn(out.draft,'inventoryComplete'),false);
+ assert.equal(buildGrantHandoff(doc,entry,{...binding,edgePolicies:new Map()}).code,'explicit-grant-policy-required');
+ assert.equal(buildGrantHandoff(doc,entry,{...binding,sourceFingerprint:'stale'}).code,'stale-or-blocked-grant-document');
+ const wrong=new Map(policy);wrong.set(entry.edges[0].occurrenceId,{...policy.get(entry.edges[0].occurrenceId),rawFingerprint:'stale'});
+ assert.equal(buildGrantHandoff(doc,entry,{...binding,edgePolicies:wrong}).code,'unsupported-or-stale-grant-policy');
+ assert.equal(r.summary.executable,0);
+ const altered=structuredClone(r.dependencies);altered[0].identity.evidence.targetFingerprint='c'.repeat(64);
+ const bad=buildGrantReviewIndex(r.documents,r.occurrences,altered)[0];
+ assert.equal(bad.status,'blocked');
+});
+test('grant review fails closed for unpinned names, conditional lifecycle, duplicate choices, and non-rule relationships',()=>{
+ const a=fixture([{...grant,uuid:'Compendium.pf2e.feats-srd.Item.Target'},
+ {...grant,predicate:['unknown']},{...grant,onDeleteActions:{granter:'detach'}},
+ {key:'ChoiceSet',flag:'same',choices:['x']},{key:'ChoiceSet',flag:'same',choices:['y']},
+ {key:'GrantItem',uuid:'{item|flags.system.rulesSelections.same}'}]);
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ a.sourceRelationships=new Map([['feats:owner',[{kind:'suppressed-feature',path:['system','subfeatures','suppressedFeatures',0],reference:grant.uuid,upstreamNameField:true}]]]);
+ const r=compileArchive(a),entry=r.grantReview[0];
+ assert.equal(entry.status,'blocked');
+ const codes=entry.issues.map(x=>x.code);
+ for(const code of ['unresolved-direct-grant-target','unsupported-grant-lifecycle-or-fields','duplicate-choice-flag','unsupported-or-unresolved-choice-grant','unreviewed-non-rule-relationships'])assert.ok(codes.includes(code),code);
+ assert.equal(buildGrantHandoff(r.documents[0],entry,{sourceFingerprint:entry.fingerprint,edgePolicies:new Map()}).status,'blocked');
+ const cls=fixture([]);
+ const meta=cls.docs.get('feats:owner');meta.type='class';cls.rules[0].record.type='class';
+ cls.rules[0].record.system.items={feature:{uuid:grant.uuid,level:1}};
+ const report=compileArchive(cls);
+ assert.equal(report.grantReview[0].status,'blocked');
+ assert.ok(report.grantReview[0].issues.some(x=>x.code==='progression-contract-requires-source-path'));
+ assert.equal(report.grantReview[0].edges.length,0);
 });
