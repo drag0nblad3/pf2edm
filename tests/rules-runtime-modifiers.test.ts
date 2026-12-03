@@ -63,7 +63,7 @@ assert.deepEqual(importedArmorRunes([]),{worn:undefined,potency:0,resilient:0,am
 assert.equal(importedArmorRunes([{worn:true,pot:1,res:'Greater Resilient'},{worn:false,pot:3,res:3}]).resilient,2);
 assert.equal(importedArmorRunes([{worn:true,pot:0}]).resilient,0);
 assert.equal(importedArmorRunes([{worn:true,pot:1},{worn:true,pot:2}]).ambiguous,true);
-const owned={id:'owned',name:'Sword',potency:0,striking:0,damageDice:2,attackBonus:8,damageBonus:3,propertyRunes:[]} as WeaponAttack;
+const owned={id:'owned',name:'Sword',potency:0,striking:0,damageDice:2,attackBonus:8,damageBonus:3,propertyRunes:[],group:'sword',damageDie:8,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[]} satisfies WeaponAttack;
 const planned={...owned,name:'+3 Major Striking Sword',potency:3,striking:3 as const,damageDice:4,attackBonus:20,damageBonus:5,propertyRunes:[{name:'flaming'}]};
 const synced=preserveOwnedWeapon(owned,planned);
 assert.equal(synced.attackBonus,17);assert.equal(synced.damageDice,2);assert.equal(synced.damageBonus,5);assert.equal(synced.name,'Sword');assert.deepEqual(synced.propertyRunes,[]);
