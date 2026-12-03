@@ -5,7 +5,7 @@ import { isPredicate, matchesPredicate } from '../src/lib/rules/core/predicates'
 import { evaluateRuntimePredicate, projectOwnedModifiers, type OwnedModifier, type RuntimeContext } from '../src/lib/rules/core/runtimeOwnership';
 import { translatePredicate } from '../src/lib/rules/imports/foundryTranslation.mjs';
 import { resolveContextualNumber } from '../src/lib/rules/core/contextualNumbers';
-import { attachReviewedFeatSource, collectPersistedFeatSources, reconcileFeatSourceLinks } from '../src/lib/rules/integration/persistedFeatSources';
+import { attachReviewedFeatSource, collectPersistedFeatSources, reconcileFeatSourceLinks, featSelectionKey } from '../src/lib/rules/integration/persistedFeatSources';
 const source:RuleSource={id:'feats:fixture',kind:'feat',name:'Fixture',origin:'archive@pinned'};
 const ctx:RuleContext={actorId:'caster',targetIds:['recipient'],source,actionId:'spell:fixture',traits:{},options:[],
  facts:{'target:distance':15,'self:level':3,left:[1,5],right:[2,4],empty:[]},roll:{id:'save:1',kind:'save',selector:'will',subjectId:'recipient',opposingId:'caster'}};
@@ -38,7 +38,7 @@ assert.deepEqual(resolveContextualNumber('@actor.level',scope),{ok:false,reason:
 const cyclic:any={op:'negate',args:[]};cyclic.args=[cyclic];
 assert.deepEqual(resolveContextualNumber(cyclic,scope),{ok:false,reason:'expression-budget'});
 const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Class',level:1,slot:'Class 1',summary:'fixture'};
-const approved={documentId:'feats:fixture',revision:'pinned',fingerprint:'a'.repeat(64)};
+const approved={documentId:'feats:fixture',revision:'pinned',fingerprint:'a'.repeat(64),ownerId:'recipient',acquisitionId:'acquisition:1',selectionKey:featSelectionKey(feat)};
 const linked=attachReviewedFeatSource(feat,'acquisition:1',approved);
 const owner={id:'recipient',feats:[linked]};
 const sources=collectPersistedFeatSources(owner,[approved]);
@@ -48,11 +48,11 @@ assert.equal(collectPersistedFeatSources(owner,[{...approved,fingerprint:'b'.rep
 assert.equal(collectPersistedFeatSources({id:'recipient',feats:[{...linked,extra:'different'}]},[approved]).issues[0].code,'stale-feat-source');
 assert.equal(collectPersistedFeatSources({id:'recipient',feats:[linked,linked]},[approved]).issues[0].code,'ambiguous-feat-source');
 assert.equal(collectPersistedFeatSources({id:'recipient',feats:[feat]},[approved]).sources.length,0);
-assert.deepEqual(reconcileFeatSourceLinks([linked],[feat],[approved]),[linked]);
-assert.equal(reconcileFeatSourceLinks([linked],[{...feat,slot:'Class 2'}],[approved])[0].sourceLink,undefined);
-assert.equal(reconcileFeatSourceLinks([],[linked],[approved])[0].sourceLink,undefined);
-assert.equal(reconcileFeatSourceLinks([linked],[feat,feat],[approved])[0].sourceLink,undefined);
-assert.equal(reconcileFeatSourceLinks([linked],[feat],[{...approved,revision:'new'}])[0].sourceLink,undefined);
+assert.deepEqual(reconcileFeatSourceLinks([linked],[feat],[approved],'recipient'),[linked]);
+assert.equal(reconcileFeatSourceLinks([linked],[{...feat,slot:'Class 2'}],[approved],'recipient')[0].sourceLink,undefined);
+assert.equal(reconcileFeatSourceLinks([],[linked],[approved],'recipient')[0].sourceLink,undefined);
+assert.equal(reconcileFeatSourceLinks([linked],[feat,feat],[approved],'recipient')[0].sourceLink,undefined);
+assert.equal(reconcileFeatSourceLinks([linked],[feat],[{...approved,revision:'new'}],'recipient')[0].sourceLink,undefined);
 console.log('Numeric predicates, bounded contextual numbers and persisted reviewed feat links passed.');
 
 const modifier:OwnedModifier={occurrence:{source,revision:'pinned',path:'rule:0'},acquisition:sources.sources[0],ownership:'disjoint',
@@ -63,3 +63,9 @@ assert.equal(projectOwnedModifiers(scope,[unresolved]).issues[0].code,'unresolve
 assert.equal(projectOwnedModifiers({...scope,context:{...ctx,facts:{...ctx.facts,'target:distance':5}}},[unresolved]).issues.length,0);
 assert.equal(projectOwnedModifiers(scope,[modifier,{...unresolved,occurrence:{...modifier.occurrence,path:'rule:1'}}]).candidates.length,0);
 console.log('Contextual numeric modifiers use exact owned roll scope and fail closed on missing value facts.');
+
+assert.equal(collectPersistedFeatSources({id:'other',feats:[linked]},[approved]).issues[0].code,'stale-feat-source');
+assert.equal(collectPersistedFeatSources({id:'combatant',sourceCharacterId:'recipient',feats:[linked]},[approved]).sources[0].ownerId,'combatant');
+assert.equal(collectPersistedFeatSources({id:'recipient',feats:[{...linked,sourceLink:{...linked.sourceLink!,acquisitionId:'forged'}}]},[approved]).issues[0].code,'stale-feat-source');
+assert.throws(()=>attachReviewedFeatSource({...feat,extra:'changed'},'acquisition:1',approved));
+assert.equal(reconcileFeatSourceLinks([linked],[feat],[approved],'other')[0].sourceLink,undefined);
