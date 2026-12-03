@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature} from '../src/lib/bestiary';
 import {resolveCreatureReferences} from '../src/lib/bestiary';
 import type {SessionNode} from '../src/types/pf2e';
@@ -29,4 +30,18 @@ for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.le
  for (const [i,ability] of c.abilities.entries()) assert.deepEqual(instantiated.abilities[i].traits,ability.traits);
  assert.deepEqual(instantiated.manualReview,c.notes);
 }
+// Source-text audit: verify every actual passive occurrence, including the
+// one published ordinary-damage Sneak Attack and untyped markup on Pack Attack.
+let packCount=0,sneakCount=0,ordinarySneakCount=0;
+for(const c of searchCreatures()) for(const a of c.abilities){
+ if(!['Pack Attack','Sneak Attack'].includes(a.name)||a.action!=='passive')continue;
+ const rider=publishedMonsterStrikeRider({name:a.name,description:a.text,type:'passive',actions:'free'});
+ assert.ok(rider,c.name+' '+a.name+' needs a reviewed adapter');
+ if(a.name==='Pack Attack'){packCount++;assert.equal(rider.predicate,'pack');}
+ else {sneakCount++;assert.equal(rider.predicate,'off-guard');if(rider.category==='ordinary')ordinarySneakCount++;}
+ const first=a.text.split(/\.\s|\.$/)[0];
+ assert.equal(rider.category,/precision damage/i.test(first)?'precision':'ordinary');
+ assert.equal(rider.formula,first.match(/\b\d+d\d+\b/i)?.[0]);
+}
+assert.ok(packCount>=23&&sneakCount>=79&&ordinarySneakCount>=1);
 console.log('Bestiary runtime tests passed');
