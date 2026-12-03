@@ -9,6 +9,7 @@ import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey
 import {projectReviewedRoll} from '../src/lib/rules/core/reviewedRollProjection';
 import {reconcileOwnedStatistic} from '../src/lib/rules/core/runtimeOwnership';
 import {initializeEncounterWithExploration} from '../src/lib/combatEngine';
+import {planReviewedDerivedSpeed} from '../src/lib/rules/integration/reviewedDerivedSpeed';
 import catalog from '../src/data/compendium/runtime-feat-rules.json';
 
 const report=JSON.parse(readFileSync(process.argv[2],'utf8'));
@@ -42,7 +43,9 @@ let cases=0;
 for(const ancestry of BUILDER_ANCESTRIES)for(const level of [3,4,5]){
  const draft={...createRecommendedDraft('Fighter',level),ancestryName:ancestry.name,heritageName:ancestry.heritages[0].name,selectedFeats:[]};
  const base=buildCharacterSheetFromDraft(draft);
- const native=buildCharacterSheetFromDraft({...draft,selectedFeats:['Fleet']});
+ let observation;
+ const native=buildCharacterSheetFromDraft({...draft,selectedFeats:['Fleet']},o=>{assert.equal(observation,undefined);observation=o;});
+ assert.ok(observation);assert.equal(observation.unmodified,base.speedFt);assert.equal(observation.total,native.speedFt);
  const feat=native.feats.find(f=>f.name==='Fleet');assert.ok(feat);
  assert.equal(feat.category,'General');assert.equal(feat.sourceLink,undefined);
  assert.equal(base.speedFt,ancestry.speedFt);assert.equal(native.speedFt,base.speedFt+5);
@@ -55,10 +58,28 @@ for(const ancestry of BUILDER_ANCESTRIES)for(const level of [3,4,5]){
  assert.deepEqual(projection.issues,[]);assert.equal(projection.candidates.length,1);
  const replacement=reconcileOwnedStatistic({kind:'unmodified',total:base.speedFt},[],projection);
  assert.equal(replacement.ok,true);assert.equal(replacement.total,native.speedFt);
+ const planned=planReviewedDerivedSpeed(stamped.sheet,observation,[approval],root);
+ assert.equal(planned.ok,true);assert.equal(planned.total,native.speedFt);assert.equal(planned.unmodified,base.speedFt);
+ assert.equal(planned.trace.length,1);assert.equal(planned.trace[0].modifier.source,planned.compiledOccurrence);
+ assert.equal(planned.trace[0].modifier.value,5);assert.equal(planned.trace.some(t=>t.modifier.source===planned.replacedOccurrence),false);
+ const reject=(sheet=stamped.sheet,obs=observation,approvals=[approval],review=root)=>assert.equal(planReviewedDerivedSpeed(sheet,obs,approvals,review).ok,false);
+ assert.equal(planReviewedDerivedSpeed(stamped.sheet,undefined,[approval],root).ok,false);
+ reject({...stamped.sheet,source:'pathbuilder'});
+ reject({...stamped.sheet,speedFt:stamped.sheet.speedFt+5});
+ reject(stamped.sheet,{...observation,characterId:'foreign'});
+ reject(stamped.sheet,{...observation,unmodified:observation.unmodified+5});
+ reject(stamped.sheet,{...observation,candidates:[]});
+ reject(stamped.sheet,{...observation,candidates:[...observation.candidates,...observation.candidates]});
+ reject(stamped.sheet,{...observation,fleetSelectionKeys:['foreign-selection']});
+ reject(stamped.sheet,observation,[]);
+ reject(stamped.sheet,observation,[{...approval,fingerprint:'0'.repeat(64)}]);
+ reject(native);
+ reject(stamped.sheet,observation,[approval],{...root,rows:[{...root.rows[0],handoffs:[{...h,modifier:{...h.modifier,value:10}}]}]});
  assert.equal(reconcileOwnedStatistic({kind:'unknown'},[],projection).ok,false);
  assert.equal(collectStampedFeatSources(stamped.sheet,[]).sources.length,0);
  const removed={...stamped.sheet,feats:stamped.sheet.feats.filter(f=>f.name!=='Fleet')};
  assert.equal(collectStampedFeatSources(removed,[approval]).sources.length,0);
+ reject(removed);
  const actor=initializeEncounterWithExploration([native],encounter,[]).combatants.find(c=>c.sourceCharacterId===native.id);
  assert.equal(actor.speedFt,native.speedFt);
  const without=initializeEncounterWithExploration([base],encounter,[]).combatants.find(c=>c.sourceCharacterId===base.id);
