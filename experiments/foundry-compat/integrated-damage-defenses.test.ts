@@ -5,7 +5,7 @@ import {initializeEncounterWithExploration} from '../../src/lib/combatEngine';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../../src/lib/pf2eBuilderData';
 import {resolveDamagePackets} from '../../src/lib/damagePackets';
 import {applyCombatDamage} from '../../src/lib/rules/integration/combatDamage';
-const sources=[['Goblin','Charhide Goblin','fire'],['Goblin','Snow Goblin','cold'],['Dwarf','Strong-Blooded Dwarf','poison'],['Elf','Arctic Elf','cold'],['Elf','Desert Elf','fire']] as const;
+const sources=[['Dwarf','Forge Dwarf','fire'],['Goblin','Charhide Goblin','fire'],['Goblin','Snow Goblin','cold'],['Dwarf','Strong-Blooded Dwarf','poison'],['Elf','Arctic Elf','cold'],['Elf','Desert Elf','fire']] as const;
 let heritageCases=0;
 for(const [ancestry,heritage,type] of sources)for(let level=1;level<=20;level++){
  const pc={id:'hero',ancestry,heritage,level};
@@ -55,4 +55,4 @@ assert.equal(resolveFrostbiteWeakness('hero',11,'translated').mode,'fallback');
 assert.equal(resolveFrostbiteWeakness('hero',0,'translated').entry.value,0);
 const expired={id:'hero',conditions:[]};
 assert.equal(withMode('?foundryRules=1',()=>resolveDamagePackets(expired,[{type:'bludgeoning',amount:5}])).total,5);
-console.log(JSON.stringify({scope:'Five heritage resistances at all levels, real encounter initialization and Frostbite packet mitigation',heritageCases,encounterCases,weaknessCases}));
+console.log(JSON.stringify({scope:'Six heritage resistances at all levels, real encounter initialization and Frostbite packet mitigation',heritageCases,encounterCases,weaknessCases}));
