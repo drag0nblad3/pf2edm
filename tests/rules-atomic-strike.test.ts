@@ -603,3 +603,82 @@ assert.ok(inheritedFlurry.route.route==='resolver'&&inheritedFlurry.route.result
 assert.equal(inheritedFlurry.snapshot.state[0].actionsRemaining,2);
 assert.equal(inheritedFlurry.snapshot.state[0].attacksThisTurn,2);
 console.log('Class-granted Flurry executes without a duplicate imported feat.');
+
+
+import {planSpellCastDebit} from '../src/lib/rules/integration/spellCastDebit';
+import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {SpellEntry,SpellcasterProfile} from '../src/types/pf2e';
+const directSpell:SpellEntry={id:'test:direct-save',name:'Synthetic Direct Save',rank:1,actions:2,tradition:'arcane',targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:'1d4+2',damageType:'fire',description:'Synthetic transaction fixture',ruleStatus:'custom',traits:['manipulate','concentrate'],saveOutcomes:{
+ criticalSuccess:{damageMultiplier:0,conditions:[]},
+ success:{damageMultiplier:0.5,conditions:[]},
+ failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:1}]},
+ criticalFailure:{damageMultiplier:2,conditions:[{name:'Frightened',value:2}]}
+}};
+const directCaster:SpellcasterProfile={name:'Test caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{1:1},slotsUsed:{},spells:[directSpell]};
+const spellHero={...hero,spellcasters:[directCaster]};
+const saveEnemy={...enemy,saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+const spellGeometry={...geometry.strike,encounter:{...encounter,id:'spell-test'}};
+const spellOption=buildCastOptions(spellHero)[0];
+const spellSelection={actorId:spellHero.id,optionKey:spellOption.key,rank:1,actionCost:2 as const};
+const spellInitial=initialCombatantSnapshot([spellHero,saveEnemy]);
+const combinedDebit=planSpellCastDebit(spellInitial.state,spellSelection,directSpell);
+assert.ok(combinedDebit.ok);
+if(combinedDebit.ok){
+ assert.equal(combinedDebit.state[0].actionsRemaining,1);
+ assert.equal(combinedDebit.state[0].spellcasters?.[0].slotsUsed[1],1);
+ assert.equal(combinedDebit.state[0].attacksThisTurn,0);
+}
+assert.equal(planSpellCastDebit([{...spellHero,actionsRemaining:1},saveEnemy],spellSelection).ok,false);
+assert.equal(planSpellCastDebit(spellInitial.state,{...spellSelection,rank:2}).ok,false);
+assert.equal(planSpellCastDebit(spellInitial.state,spellSelection,{...directSpell,rangeFt:120}).ok,false);
+assert.equal(planSpellCastDebit([{...spellHero,conditions:[{name:'Restrained'}]},saveEnemy],spellSelection).ok,false);
+assert.equal(spellHero.actionsRemaining,3);
+assert.deepEqual(directCaster.slotsUsed,{});
+const spellRequest=directSaveSpellRequest('atomic:spell:1',spellSelection,saveEnemy.id);
+assert.ok(previewDirectSaveSpell(spellInitial,spellRequest,spellGeometry).allowed);
+let spellRolls=0;
+const spellTransaction=executeDirectSaveSpell(spellInitial,spellRequest,0,spellGeometry,{next:()=>{spellRolls++;return .1;}});
+assert.equal(spellTransaction.status,'completed',JSON.stringify(spellTransaction));
+assert.equal(spellTransaction.snapshot.revision,1);
+assert.equal(spellTransaction.snapshot.state[0].actionsRemaining,1);
+assert.equal(spellTransaction.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(spellTransaction.snapshot.state[1].currentHp,14);
+assert.equal(spellTransaction.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value,2);
+assert.equal(spellRolls,2);
+assert.equal(spellInitial.state[1].currentHp,20);
+const replaySpell=executeDirectSaveSpell(spellTransaction.snapshot,spellRequest,0,spellGeometry,{next:()=>{throw Error('Replay must not roll');}});
+assert.equal(replaySpell.status,'replayed');
+assert.deepEqual(replaySpell.snapshot,spellTransaction.snapshot);
+const staleSpell=executeDirectSaveSpell(spellInitial,spellRequest,1,spellGeometry,{next:()=>{throw Error('Stale revision must not roll');}});
+assert.equal(staleSpell.status,'rejected');
+assert.equal(staleSpell.snapshot,spellInitial);
+const conflictSpell=executeDirectSaveSpell(spellTransaction.snapshot,{...spellRequest,choices:{optionKey:spellOption.key,rank:2}},1,spellGeometry,{next:()=>{throw Error('Conflicting replay must not roll');}});
+assert.equal(conflictSpell.status,'rejected');
+const disruptionInitial=initialCombatantSnapshot([{...spellHero,conditions:[{name:'Stupefied',value:2}]},saveEnemy]);
+let disruptionRolls=0;
+const disruptedSpell=executeDirectSaveSpell(disruptionInitial,spellRequest,0,spellGeometry,{next:()=>{disruptionRolls++;return .1;}});
+assert.equal(disruptedSpell.status,'disrupted');
+assert.equal(disruptedSpell.snapshot.state[0].actionsRemaining,1);
+assert.equal(disruptedSpell.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(disruptedSpell.snapshot.state[1].currentHp,20);
+assert.equal(disruptionRolls,1);
+for(const blocked of [
+ initialCombatantSnapshot([{...spellHero,actionsRemaining:1},saveEnemy]),
+ initialCombatantSnapshot([spellHero,{...saveEnemy,x:7,y:7}]),
+ initialCombatantSnapshot([spellHero,{...saveEnemy,conditions:[{name:'Magic Shield'}],reactionAvailable:true}]),
+ initialCombatantSnapshot([spellHero,{...saveEnemy,conditions:[{name:'Hidden'}]}]),
+ initialCombatantSnapshot([{...spellHero,conditions:[{name:'Bless Aura'}]},saveEnemy]),
+]){
+ const rejected=executeDirectSaveSpell(blocked,spellRequest,0,spellGeometry,{next:()=>{throw Error('Rejected spell must not roll');}});
+ assert.equal(rejected.status,'rejected');
+ assert.equal(rejected.snapshot,blocked);
+}
+const immuneState=initialCombatantSnapshot([spellHero,{...saveEnemy,immunities:['mental']}]);
+const mentalCaster={...spellHero,spellcasters:[{...directCaster,spells:[{...directSpell,traits:['mental']}]}]};
+const mentalState=initialCombatantSnapshot([mentalCaster,immuneState.state[1]]);
+const mentalCast=executeDirectSaveSpell(mentalState,spellRequest,0,spellGeometry,{next:()=>{throw Error('Immune target should not roll');}});
+assert.equal(mentalCast.status,'completed');
+assert.equal(mentalCast.snapshot.state[0].actionsRemaining,1);
+assert.equal(mentalCast.snapshot.state[1].currentHp,20);
+console.log('Atomic direct save spell pilot: debit, completion, disruption, replay, stale revision, unsupported window and immunity passed.');
