@@ -1,3 +1,4 @@
+import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { projectWornItemStatistics } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
@@ -226,10 +227,10 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean }
+  opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  return degree;
+  return inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
 }
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -603,6 +604,15 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  ]);
  return {base:c.saves[save],total:c.saves[save]+resolved.total,trace:resolved.trace};
 }
+
+/** Only actual saves against a known effect receive effect-specific feat
+ * bonuses. Generic getEffectiveSave is also used for static DCs. */
+export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
+ const inherited=inheritedEffectSaveModifiers(c,save,traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates]);
+ return {...result,issues:inherited.issues};
+}
+
 
 
 /**
