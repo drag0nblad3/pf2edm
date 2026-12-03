@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {RuleIssue,Json} from '../core/contracts';
+import type {RuleIssue,RuleSource,Json} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {liveCompiledEffectIssue,validateLiveCompiledEffects} from './liveCompiledEffects';
@@ -15,6 +15,8 @@ export interface ReviewedEffectApplication{
  readonly recipientId:string;
  readonly rank:number;
  readonly optionKey:string;
+ /** Exact native spell debit source, distinct from the applied effect document. */
+ readonly spellSource:RuleSource;
  readonly actionCost:1|2|3;
  readonly revision:string;
  readonly fingerprint:string;
@@ -54,7 +56,7 @@ export function collectReviewedLiveEffects(snapshot:RuleSnapshot<Combatant[]>,ap
    if(groupIds.has(group.id)){fail('duplicate-effect-application',group.id,'Application identity is globally unique');continue;}
    groupIds.add(group.id);
    const a=proofs.get(group.id);
-   if(!a||!text(a.requestId)||!text(a.revision)||!hash(a.fingerprint)||!text(a.optionKey)||!Number.isSafeInteger(a.rank)||a.rank<0||a.rank>10||
+   if(!a||!text(a.requestId)||!text(a.revision)||!hash(a.fingerprint)||!text(a.optionKey)||a.spellSource?.kind!=='spell'||!text(a.spellSource.id)||!text(a.spellSource.name)||!Number.isSafeInteger(a.rank)||a.rank<0||a.rank>10||
     ![1,2,3].includes(a.actionCost)||a.recipientId!==actor.id||a.originId!==group.ownerId||
     a.definition.source.id!==group.sourceId||liveCompiledEffectIssue(a.definition)){
     fail('unreviewed-effect-application',group.id,'Independent exact application/definition review required');continue;
@@ -72,7 +74,7 @@ export function collectReviewedLiveEffects(snapshot:RuleSnapshot<Combatant[]>,ap
     changes.length!==1||changes[0].id!==a.requestId+':apply'||changes[0].entityId!==actor.id||
     !same(changes[0].source,a.definition.source)||
     !same(changes[0].data,{groupId:group.id,originId:a.originId,effectName:a.definition.source.name,rounds:duration.rounds})||
-    debits.length!==1||debits[0].id!==a.requestId+':debit'||debits[0].entityId!==a.originId||
+    debits.length!==1||debits[0].id!==a.requestId+':debit'||debits[0].entityId!==a.originId||!same(debits[0].source,a.spellSource)||
     !same(debits[0].data,{optionKey:a.optionKey,rank:a.rank,cost:a.actionCost})){
     fail('invalid-effect-receipt',group.id,'Cast, debit, source and clock must agree with reviewed application');continue;
    }
