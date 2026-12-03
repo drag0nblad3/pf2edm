@@ -63,3 +63,32 @@ test('revision mismatch fails closed and duplicate identities are reported',()=>
  f.report.revision=revision;f.report.occurrences.push(f.report.occurrences[0]);
  assert.ok(has(audit(f),'duplicate-or-invalid-occurrence'));
 });
+
+test('independent upstream identity adjudication checks the full source and target stamp and exact pack eligibility',()=>{
+ const f=fixture(),rev='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+ const hashRaw=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const oldTarget=f.archive.docs.get('feats:f'),target={...oldTarget,id:'feats:1234567890AbCdEf',sourceId:'1234567890AbCdEf'};
+ const source=f.archive.docs.get('classes:c'),raw=f.archive.rules[0].record;
+ const ref='Compendium.pf2e.feats.Item.Feat';
+ raw.system.rules[0].uuid=ref;raw.system.items.first.uuid=ref;
+ f.archive.docs.delete(oldTarget.id);f.archive.docs.set(target.id,target);
+ f.archive.nameIndex=new Map([[JSON.stringify(['feats','Feat']),[target]]]);
+ f.archive.manifest={revision:rev,upstream:'foundryvtt/pf2e',packs:[{pack:'feats',collection:'pf2e.feats',type:'Item',exclusions:0,rejects:{count:0},inputFiles:1,rootDocuments:1,source:{count:1}}]};
+ f.archive.integrityVerified=true;f.archive.documentFingerprints=new Map([[source.id,hashRaw(raw)],[target.id,hashRaw(target)]]);
+ f.report.revision=rev;
+ f.report.documents[1]={...f.report.documents[1],...target};
+ f.report.occurrences[0].raw=structuredClone(raw.system.rules[0]);f.report.occurrences[0].rawFingerprint=hash(raw.system.rules[0]);
+ for(const edge of f.report.dependencies){
+  edge.reference=ref;edge.targetId=target.id;edge.status='name-review';edge.upstreamNameField=true;
+  const stamp={revision:rev,edgeId:edge.id,sourceId:source.id,sourceFingerprint:f.archive.documentFingerprints.get(source.id),reference:ref,targetId:target.id,targetFingerprint:f.archive.documentFingerprints.get(target.id),originalStatus:'name-review'};
+  edge.identity={disposition:'upstream-compiled-name',evidence:{...stamp,fingerprint:hashRaw(stamp)},upstream:{method:'pinned-foundry-pack-name-to-id',upstreamRevision:rev,upstreamFile:'build/lib/compendium-pack.ts',compiledUuid:'Compendium.pf2e.feats.Item.'+target.sourceId,evidenceFingerprint:hashRaw(stamp)}};
+ }
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ assert.equal(audit(f).referenceIdentity.counts['upstream-compiled-name'],2);
+ f.report.dependencies[0].identity.evidence.targetFingerprint='b'.repeat(64);
+ assert.ok(has(audit(f),'reference-evidence-mismatch'));
+ f.report.dependencies[0].identity.disposition='reviewed-name';
+ assert.ok(has(audit(f),'unapproved-manual-reference'));
+ f.archive.manifest.packs[0].exclusions=1;
+ assert.ok(has(audit(f),'upstream-conversion-mismatch'));
+});
