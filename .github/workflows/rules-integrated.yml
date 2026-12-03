@@ -64,6 +64,7 @@ jobs:
           bun tests/rules-inherited-check-effects.test.ts
           bun tests/rules-basic-combat-actions.test.ts
           bun tests/rules-combat-damage.test.ts
+          bun tests/rules-source-scoped-effects.test.ts
           bun tests/rules-strike-planning.test.ts
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-movement-windows.test.ts
