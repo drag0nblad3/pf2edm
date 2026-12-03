@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import {loadArchive,buildAutomationReport,resolveReference,catalogSources} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
+import {lowerReviewOperation} from './foundry-review-operations.mjs';
+import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -19,7 +21,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -153,6 +155,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    const shape=old?.rawFingerprint===rawFingerprint&&digest(old.syntax??null)===digest(checked)?old.syntax:checked;
    const refs=shape.status==='disabled'?[]:references(raw,archive,id);
    edges.push(...refs);
+   const reviewOperation=lowerReviewOperation(raw,shape,refs);
    const translated=[];
    if(general.status==='candidate')translated.push({adapter:'content-automation',binding:general.binding,bindings:general.bindings??[general.binding],selectors:general.selectors??[],fingerprint:proposal?.fingerprint??null});
    if(effect?.status==='candidate')translated.push({adapter:'effect-compiler',member:effect.member});
@@ -169,7 +172,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
     // A candidate does not imply scope, ownership, action binding, or provenance.
     if(translated.length)reasons.add('runtime-contract-not-certified');
    }
-   const row={id,sourceId:meta.id,index,key,raw,rawFingerprint,syntax:shape,
+   const row={id,sourceId:meta.id,index,key,raw,rawFingerprint,syntax:shape,reviewOperation,
     stages:stage(disabled?'disabled':translated.length?'translated-candidate':'blocked'),
     translations:translated,dependencyIds:refs.map(x=>x.id),blockers:sorted(reasons),
     catalogOccurrencePresent:general.catalogOccurrencePresent===true,catalogSourcePresent:general.catalogSourcePresent===true};
@@ -215,7 +218,13 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  }
  if(occurrences.length!==archive.manifest.totals.ruleElements||occurrences.length!==ar.size)throw Error('Unified occurrence census mismatch');
  indexUnique(dependencies,'dependency');
- const summary={documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const dependencyAnalysis=analyzeDependencies(documents,occurrences,dependencies);
+ const reviewOperationCounts={};
+ for(const row of occurrences)if(row.reviewOperation){
+  const count=reviewOperationCounts[row.key]??{lowered:0,blocked:0};
+  count[row.reviewOperation.status==='lowered-review'?'lowered':'blocked']++;reviewOperationCounts[row.key]=count;
+ }
+ const summary={reviewOperationCounts,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -228,7 +237,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -273,7 +282,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id))};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),dependencyAnalysis:current.dependencyAnalysis};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -293,5 +302,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  };
  if(opts['--out'])write(opts['--out'],report);
  if(opts['--delta-out'])write(opts['--delta-out'],compilerDelta(previous,report));
- console.log(JSON.stringify({revision:report.revision,summary:report.summary,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
+ console.log(JSON.stringify({revision:report.revision,summary:report.summary,capabilityImpact:report.dependencyAnalysis.capabilityImpact,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
 }
