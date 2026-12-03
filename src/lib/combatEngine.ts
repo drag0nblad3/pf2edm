@@ -1,3 +1,4 @@
+import {identifyRecoveryHeritage} from './rules/imports/foundryHeritageRecovery';
 import {resolveHeritageResistance} from './rules/imports/foundryDamageDefenses';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
@@ -1201,9 +1202,11 @@ export function initializeEncounterWithExploration(
     });
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     const heritageResistance=resolveHeritageResistance(pc);
+    const foundryHeritageId=identifyRecoveryHeritage(pc);
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      ...(foundryHeritageId?{foundryHeritageId}:{}),
       ...(heritageResistance.resistances.length?{resistances:heritageResistance.resistances}:{}),
       name: pc.name,
       side: 'pc',
