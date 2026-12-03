@@ -445,3 +445,38 @@ assert.ok(validateSpellTargetCount({...countSpell,isSpellAttack:true}));
 assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:3,max:2}}));
 assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:1,max:2,pairwiseWithinFt:0}}));
 console.log('Explicit spell target selection: distinct IDs, partial selection, exact count, separation, range, faction and legacy Electric Arc passed.');
+
+
+import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../src/lib/rules/integration/spellAllocation';
+const barrage:SpellEntry={...resourceSpell,name:'Force Barrage',rank:1,actions:'variable',ruleStatus:'automated',rangeFt:120,damageType:'force'};
+for(let rank=1;rank<=10;rank++){
+ for(const actions of [1,2,3]){
+  const rule=forceBarrageProjectiles({...barrage,rank},20,actions)!;
+  assert.equal(rule.count,actions*Math.ceil(rank/2));
+  assert.equal(rule.formula,'1d4+1');
+ }
+}
+assert.equal(forceBarrageProjectiles({...barrage,ruleStatus:'custom'},1,2),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,manualOnly:true},1,2),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,rank:11},20,2),undefined);
+assert.equal(forceBarrageProjectiles(barrage,1,4),undefined);
+assert.equal(forceBarrageProjectiles({...barrage,name:'Magic Missile'},1,3)?.count,3);
+const projectiles=forceBarrageProjectiles({...barrage,rank:3},5,2)!;
+const allocate=(ids:string[],partial=false)=>planProjectileAllocation(projectiles,countCaster,ids,countActors,120,geometryBoard,openGeometry,partial);
+assert.equal(allocate(['a']).ok,false);
+assert.equal(allocate(['a'],true).ok,true);
+assert.equal(allocate(['a','b','a','friend']).ok,false);
+assert.equal(allocate(['a','b','a','dead']).ok,false);
+assert.equal(allocate(['a','b','a','c','b']).ok,false);
+assert.equal(planProjectileAllocation(projectiles,countCaster,['a','b','a','c'],countActors,120,geometryBoard,walls).ok,false);
+const allocations=allocate(['a','b','a','a']);
+assert.ok(allocations.ok);
+if(allocations.ok){
+ assert.deepEqual(allocations.allocations.map(a=>[a.target.id,a.count]),[['a',3],['b',1]]);
+ const dice=[2,3,4,5];
+ const damage=rollAllocatedProjectiles(projectiles,allocations.allocations,f=>{assert.equal(f,'1d4+1');return dice.shift()!;});
+ assert.deepEqual(damage.map(a=>[a.target.id,a.count,a.packet]),[['a',3,{amount:9,type:'force'}],['b',1,{amount:5,type:'force'}]]);
+ assert.equal(dice.length,0);
+ assert.throws(()=>rollAllocatedProjectiles(projectiles,allocations.allocations.slice(0,1),()=>{throw Error('Should reject before rolling');}),/Invalid projectile allocation/);
+}
+console.log('Projectile allocation: rank scaling, repeated target assignments, exact counts, per-target aggregation and validation passed.');
