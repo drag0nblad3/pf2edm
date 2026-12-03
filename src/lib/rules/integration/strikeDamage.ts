@@ -5,6 +5,8 @@ import { stackModifiers } from '../resolution/modifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
 import { countAlliesWithMeleeReach } from './meleeReach';
+import { sneakAttackWeaponEligible } from './sneakAttack';
+import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
 import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
@@ -61,7 +63,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged || isAgile || isFinesse;
+    const sneakWeaponOk = sneakAttackWeaponEligible(weapon);
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       precisionDmg += formula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
@@ -77,10 +79,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
     // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
     if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
-    if(attacker.monsterSneakFormula&&isOffGuard)precisionDmg+=formula(attacker.monsterSneakFormula).total;
-    // Published monster Pack Attack formulas default to ordinary damage;
-    // the reviewed player feat separately contributes precision.
-    if(attacker.packAttackFormula&&countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2)baseDmg+=formula(attacker.packAttackFormula).total;
+    for(const rider of monsterStrikeRiders(attacker)){
+      const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
+      if(!eligible)continue;
+      const amount=formula(rider.formula).total;
+      if(rider.category==='precision')precisionDmg+=amount;
+      else baseDmg+=amount;
+    }
     baseDmg += precisionDmg;
     if (isCrit) {
       baseDmg *= 2;
