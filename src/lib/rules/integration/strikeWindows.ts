@@ -21,7 +21,7 @@ export function createStrikeWindowHandler(geometry:StrikeGeometry):EffectHandler
   if(event.type==='check.before'&&t.hasNimbleDodge){
    const visible=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones).state!=='hidden';
    const m=matchReactionTrigger('nimble-dodge',event,t.id,{targetId:t.id,checkKind:'attack',targetedByAttack:true,canSeeAttacker:visible,encumbered:hasCondition(t,'Encumbered'),checkId:event.id});
-   if(m.eligible&&getEffectiveAC(t,a,[...state],geometry.tileMap).circumstanceBonus<2)actionId=NIMBLE;
+   if(m.eligible&&getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:a.weapons.find(w=>w.id===event.data.weaponId)?.isRanged}).circumstanceBonus<2)actionId=NIMBLE;
   }
   if(event.type==='damage.before'&&t.hasShieldBlock&&t.shield&&t.shieldHeld!==false){
    const m=matchReactionTrigger('shield-block',event,t.id,{targetId:t.id,damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:event.id,damageComponents:event.data.packets});
