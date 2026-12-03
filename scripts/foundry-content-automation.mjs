@@ -1,4 +1,5 @@
 // Maintainer tool: offline, source-hashed, no Foundry code or expressions executed.
+import {collectSuppressionSource} from './foundry-suppression-handoff.mjs';
 import {collectProgressionSource} from './foundry-progression-review.mjs';
 import {collectAdditionalSourceReferences} from './foundry-source-relationships.mjs';
 import fs from 'node:fs';
@@ -42,7 +43,7 @@ function readFile(root,f){
 export function loadArchive(root){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  if(manifest.upstream!=='foundryvtt/pf2e'||manifest.schemaVersion!==1||! /^[0-9a-f]{40}$/.test(manifest.revision)||!Array.isArray(manifest.packs))throw Error('Invalid pinned archive');
- const sourceRelationships=new Map(),progressionSources=new Map();
+ const sourceRelationships=new Map(),progressionSources=new Map(),suppressionSources=new Map();
  const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map(),spellSources=[],spellEffectSources=[],documentFingerprints=new Map();
  const visit=(r,p,parent=null,inheritedLevel=null)=>{
   if(!object(r)||!literal(r.id)||!literal(r.sourceId)||typeof r.name!=='string'||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
@@ -51,6 +52,8 @@ export function loadArchive(root){
   const meta={id:r.id,sourceId:r.sourceId,name:r.name,pack:r.pack,type:r.type,publication:r.publication,parentId:parent,level,priorityLevel,file:r.file};
   docs.set(r.id,meta);
   documentFingerprints.set(r.id,hash(json(r)));
+  const suppression=collectSuppressionSource(r);
+  if(suppression)suppressionSources.set(r.id,suppression);
   const progression=collectProgressionSource(r);
   if(progression)progressionSources.set(r.id,progression);
   const relationships=collectAdditionalSourceReferences(r);
@@ -73,7 +76,7 @@ export function loadArchive(root){
  }
  const ruleCount=rules.reduce((n,x)=>n+(x.record.system.rules?.length??0),0);
  if(rootCount!==manifest.totals.rootDocuments||docs.size!==manifest.totals.documents||ruleCount!==manifest.totals.ruleElements||collections.size!==manifest.totals.packs)throw Error('Archive census mismatch');
- return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources,documentFingerprints,sourceRelationships,progressionSources,integrityVerified:true};
+ return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources,documentFingerprints,sourceRelationships,progressionSources,suppressionSources,integrityVerified:true};
 }
 
 /** Exact UUIDs resolve by collection + source ID. Name references are only
