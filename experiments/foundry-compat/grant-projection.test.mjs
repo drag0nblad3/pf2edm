@@ -29,6 +29,13 @@ test('only authorized edges and acquisition evidence are projected',()=>{
 });
 test('cross owner and changed occurrence identities fail closed',()=>{
  const a=run([root('a1','a')]);
- assert.throws(()=>diffGrants(a,{instances:a.instances.map(x=>({...x,ownerId:'other'}))}),/Cross-owner/);
- assert.throws(()=>diffGrants(a,{instances:a.instances.map(x=>({...x,definitionId:'other'}))}),/identity changed/);
+ assert.throws(()=>diffGrants(a,{ownerId:a.ownerId,instances:a.instances.map(x=>({...x,ownerId:'other'}))}),/Cross-owner/);
+ assert.throws(()=>diffGrants(a,{ownerId:a.ownerId,instances:a.instances.map(x=>({...x,definitionId:'other'}))}),/identity changed/);
+});
+
+test('empty owner scopes remain isolated and instance IDs stay bounded',()=>{
+ const empty=run([]);
+ assert.throws(()=>diffGrants(empty,{...empty,ownerId:'other'}),/Cross-owner/);
+ const a=run([root('a1','a')]);
+ assert.ok(a.instances.filter(x=>x.parentId!==null).every(x=>x.id.length===70));
 });
