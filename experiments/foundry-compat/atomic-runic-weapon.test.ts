@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import type {Combatant,WeaponAttack,CombatEncounterData,ConditionInstance} from '../../src/types/pf2e';
+import {projectRunicWeapons} from '../../src/lib/playerRules';
+import {initialCombatantSnapshot,strikeRequest,previewBasicAction,dispatchCombatAction,resumeCombatAction,pairedActivityRequest,quickDrawRequest,moveRequest} from '../../src/lib/rules/integration/basicCombatActions';
+import {reactiveStrikeCandidates} from '../../src/lib/rules/integration/legacyReactiveStrike';
+import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
+const sword={id:'sword',name:'Sword',attackBonus:17,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:['Agile'],propertyRunes:[],potency:0,handsRequired:1,attackHands:1} as unknown as WeaponAttack;
+const dagger={...sword,id:'dagger',name:'Dagger',damageDie:4,attackBonus:18,damageType:'piercing'};
+const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:5,actionsRemaining:3,currentHp:150,maxHp:150,tempHp:0,conditions:[],weapons:[sword,dagger],heldWeaponHands:{sword:1,dagger:1},freeHands:0,shieldHeld:false,attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:20} as unknown as Combatant;
+const enemy={...hero,id:'enemy',name:'Enemy',side:'enemy' as const,x:1,initiative:10,weapons:[sword],heldWeaponHands:{sword:1},freeHands:1};
+const encounter={gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData,tileMap=new Map();
+const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'hero',defensiveWindows:true,outcomeWindows:true}};
+const translated={...geometry,strike:{...geometry.strike,runicWeapons:true as const}};
+const condition=(rank:number,weaponId='sword'):ConditionInstance=>({name:'Runic Weapon',weaponId,value:rank});
+const effective=(a:Combatant):Combatant=>({...a,weapons:projectRunicWeapons(a,'native'),conditions:a.conditions.filter(c=>c.name!=='Runic Weapon')});
+const stateWithoutTemporaryInventory=(a:Combatant,base:Combatant)=>({...a,weapons:a.weapons.map(w=>({...base.weapons.find(b=>b.id===w.id)!,...(w.loaded===undefined?{}:{loaded:w.loaded})})),conditions:a.conditions.filter(c=>c.name!=='Runic Weapon')});
+const json=(x:unknown)=>JSON.parse(JSON.stringify(x));
+let cases=0;
+for(const rank of [1,3,6,9,10])for(const potency of [0,1,3])for(const selected of ['sword','dagger'])for(const seed of [1,3,42,99]){
+ const a={...hero,weapons:[{...sword,potency,attackBonus:sword.attackBonus+potency,damageDice:potency+1},dagger],conditions:[condition(rank)]};
+ const request=strikeRequest('atomic-rune:'+cases,a.id,enemy.id,selected);
+ const initial=initialCombatantSnapshot([a,enemy]);
+ const projected=initialCombatantSnapshot([effective(a),enemy]);
+ const native=dispatchCombatAction(projected,request,0,geometry,new SeededRandom(seed)).snapshot;
+ const pilot=dispatchCombatAction(initial,request,0,translated,new SeededRandom(seed)).snapshot;
+ assert.equal(pilot.receipts[0].status,'completed');
+ assert.deepEqual(json(pilot.receipts),json(native.receipts));
+ assert.deepEqual(json(pilot.state.map(c=>c.id===a.id?stateWithoutTemporaryInventory(c,a):c)),json(native.state.map(c=>c.id===a.id?stateWithoutTemporaryInventory(c,a):c)));
+ assert.deepEqual(pilot.state.find(c=>c.id===a.id)!.weapons,a.weapons);
+ assert.deepEqual(pilot.state.find(c=>c.id===a.id)!.conditions.filter(c=>c.name==='Runic Weapon'),a.conditions);
+ assert.deepEqual(initial.state[0],a);
+ const repeat=dispatchCombatAction(json(pilot),request,0,translated,new SeededRandom(999)).snapshot;
+ assert.deepEqual(json(repeat),json(pilot));
+ cases++;
+}
+const active={...hero,conditions:[condition(9)]};
+const blocked=previewBasicAction(initialCombatantSnapshot([active,enemy]),strikeRequest('disabled','hero','enemy','sword'),geometry);
+assert.ok(blocked.route==='resolver'&&!blocked.result.allowed);
+const ready=previewBasicAction(initialCombatantSnapshot([active,enemy]),strikeRequest('enabled','hero','enemy','sword'),translated);
+assert.ok(ready.route==='resolver'&&ready.result.allowed);
+// Subordinate paired attacks must each project their own selected weapon.
+const paired={...active,feats:[{id:'double-slice',name:'Double Slice'}] as Combatant['feats']};
+const pair=pairedActivityRequest('rune-pair','double-slice','hero','enemy',['sword','dagger']);
+const pairNative=dispatchCombatAction(initialCombatantSnapshot([effective(paired),enemy]),pair,0,geometry,new SeededRandom(42)).snapshot;
+const pairPilot=dispatchCombatAction(initialCombatantSnapshot([paired,enemy]),pair,0,translated,new SeededRandom(42)).snapshot;
+assert.equal(pairPilot.receipts[0].status,'completed');assert.deepEqual(json(pairPilot.receipts),json(pairNative.receipts));assert.deepEqual(pairPilot.state[0].weapons,paired.weapons);
+// Quick Draw must not persist the temporary runes as equipment mutations.
+const drawer={...active,heldWeaponHands:{},freeHands:2,feats:[{id:'quick-draw',name:'Quick Draw'}] as Combatant['feats']};
+const draw=quickDrawRequest('rune-draw','hero','enemy','sword');
+const drawPilot=dispatchCombatAction(initialCombatantSnapshot([drawer,enemy]),draw,0,translated,new SeededRandom(42)).snapshot;
+const drawNative=dispatchCombatAction(initialCombatantSnapshot([effective(drawer),enemy]),draw,0,geometry,new SeededRandom(42)).snapshot;
+assert.equal(drawPilot.receipts[0].status,'completed');assert.deepEqual(json(drawPilot.receipts),json(drawNative.receipts));assert.equal(drawPilot.state[0].heldWeaponHands?.sword,1);assert.deepEqual(drawPilot.state[0].weapons,drawer.weapons);
+// Actual off-turn reaction discovery prefers the empowered sword, not the raw higher-bonus dagger.
+const reactor={...active,hasReactiveStrike:true};
+assert.equal(reactiveStrikeCandidates(enemy,enemy,[reactor,enemy],'departure',()=>true)[0].weapon.id,'dagger');
+assert.equal(reactiveStrikeCandidates(enemy,enemy,[reactor,enemy],'departure',()=>true,true)[0].weapon.id,'sword');
+const move=moveRequest('rune-reaction','enemy','stride',3,0);
+const enemyTurn={...translated,strike:{...translated.strike,turnOwnerId:'enemy'}};
+const movement=dispatchCombatAction(initialCombatantSnapshot([reactor,enemy]),move,0,enemyTurn,new SeededRandom(42)).snapshot;
+assert.ok(movement.pending,JSON.stringify(movement));assert.equal(movement.pending.choices[0].reactorId,'hero');
+const decision={id:'rune-reaction-choice',transactionId:move.id,windowId:movement.pending.windowId,choiceId:movement.pending.choices[0].id};
+const reacted=resumeCombatAction(json(movement),decision,movement.revision,enemyTurn,new SeededRandom(99)).snapshot;
+assert.ok(reacted.receipts[0]);assert.equal(reacted.state.find(c=>c.id==='hero')?.reactionAvailable,false);
+assert.deepEqual(reacted.state.find(c=>c.id==='hero')!.weapons,reactor.weapons);
+assert.ok(reacted.receipts[0].events.some(e=>e.type==='check.before'&&e.data.weaponId==='sword'&&e.instance?.mode==='reaction'));
+// A saved hero point outcome window captures effective damage dice, not the base weapon.
+const unlucky={...active,heroPoints:1,weapons:[{...sword,attackBonus:-20},dagger]};
+const retry=strikeRequest('rune-reroll','hero','enemy','sword');
+const pending=dispatchCombatAction(initialCombatantSnapshot([unlucky,enemy]),retry,0,translated,new SeededRandom(42)).snapshot;
+const nativePending=dispatchCombatAction(initialCombatantSnapshot([effective(unlucky),enemy]),retry,0,geometry,new SeededRandom(42)).snapshot;
+assert.ok(pending.pending&&nativePending.pending);assert.equal(pending.pending.choices[0].actionId,'fortune:hero-point');
+const reroll={id:'rune-reroll-choice',transactionId:retry.id,windowId:pending.pending.windowId,choiceId:pending.pending.choices[0].id};
+const nativeReroll={...reroll,windowId:nativePending.pending.windowId,choiceId:nativePending.pending.choices[0].id};
+const completed=resumeCombatAction(json(pending),reroll,pending.revision,translated,new SeededRandom(999)).snapshot;
+const nativeCompleted=resumeCombatAction(json(nativePending),nativeReroll,nativePending.revision,geometry,new SeededRandom(999)).snapshot;
+assert.deepEqual(json(completed.receipts),json(nativeCompleted.receipts));assert.deepEqual(completed.state[0].weapons,unlucky.weapons);
+assert.equal(completed.state[0].heroPoints,0);
+console.log(JSON.stringify({scope:'Atomic Runic Weapon actual transactions, saved fortune window, paired/Quick Draw and reactive selection',cases,activities:2,reactionCases:1,saveResumeCases:1}));
