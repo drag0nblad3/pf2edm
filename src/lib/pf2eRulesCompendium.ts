@@ -12,6 +12,7 @@ import familiarData from '../data/compendium/familiar-abilities.json';
 import stavesData from '../data/compendium/staves.json';
 import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry } from '../types/pf2e';
+import {equalJson} from './rules/core/predicates';
 
 export interface CompendiumFeat {
   n: string; // name
@@ -337,6 +338,31 @@ function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|
   if(!record||!patch)return {};
   // Clone the declarative payload; casts must not mutate the catalog or other casts.
   return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false};
+}
+
+/** Narrow gateway ownership list, separate from generic compendium resolution.
+ * Only sources whose entire direct-save payload has been reviewed for this
+ * route may override the broad resolved-status exclusion. Keep the generic
+ * resolved flag, and compare against an independent canonical materialization
+ * rather than trusting a saved status or explicit table alone. */
+const reviewedAtomicDirectSaveIds=new Set(['spells:nplNt08TvokZUxtR']);
+export function reviewedAtomicDirectSaveSource(spell:SpellEntry):string|undefined{
+  if(spell.ruleStatus!=='resolved'||spell.manualOnly!==false||spell.targetType!=='singleEnemy'||spell.actions!==2||
+     spell.isFocus||spell.isCantrip||spell.isInnate||spell.innateUsesPerDay!==undefined||
+     !Number.isSafeInteger(spell.rank)||spell.rank<1||spell.rank>10)return;
+  const hit=lookupCompendiumSpell(spell.name);
+  if(!hit||hit.n!==spell.name||hit.src!==spell.sourceBook)return;
+  const matches=reviewedSpellSaveRecords.filter(r=>reviewedAtomicDirectSaveIds.has(r.id)&&r.name===hit.n&&r.publication.title===hit.src&&
+    Number(r.publication.remaster)===hit.rm&&r.baseRank===hit.r&&r.saveType===hit.sv&&r.area===null&&!r.focus&&
+    spell.rank>=r.baseRank&&Object.hasOwn(r.ranks,String(spell.rank)));
+  if(matches.length!==1)return;
+  const expected=spellFromCompendium(hit,{id:spell.id,name:hit.n,rank:spell.rank,tradition:spell.tradition,isFocus:false,isCantrip:false,isInnate:false},spell.rank);
+  if(!expected.saveOutcomes||expected.manualOnly!==false)return;
+  // Normalize optional false flags and omitted undefined properties only.
+  // Preserve *all* other fields, including additional unknown mechanics.
+  const canonical=(v:SpellEntry)=>JSON.parse(JSON.stringify({...v,isFocus:!!v.isFocus,isCantrip:!!v.isCantrip,isInnate:!!v.isInnate}));
+  if(!equalJson(canonical(spell),canonical(expected)))return;
+  return matches[0].id;
 }
 
 /** Builds a SpellEntry from compendium data, heightening damage to `effRank`. */

@@ -21,6 +21,7 @@ import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {composeSaveBatch} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
+import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 
 const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
@@ -44,7 +45,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  const caster=actorFor(state,selection.actorId),target=actorFor(state,targetId);
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
- if(spell.manualOnly||spell.ruleStatus==='resolved'||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell))||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  // Retain all name-owned special handlers until explicitly migrated.
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
@@ -75,7 +76,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
- const actualSource:RuleSource=spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
+ const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
  const validate=(state:readonly Combatant[])=>{
    const issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':capabilityIssue(state,selection,spell,plan.casterIndex,request.targetIds[0],g);
