@@ -1,4 +1,6 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
+import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { monsterEffectSaveModifiers } from './rules/imports/monsterSaveModifiers';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
@@ -179,7 +181,8 @@ export function tickConditionDurations(
       for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
       changed=true;
     }
-    return changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
   });
   return { combatants: next, expired };
 }
@@ -218,7 +221,7 @@ export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),extra);
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill)]);
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -256,7 +259,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception')]);
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -561,6 +564,7 @@ export function getEffectiveAC(
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
+    ...liveCompiledModifiers(target,'ac'),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
@@ -624,6 +628,7 @@ export function getEffectiveAttackBonus(
     {source:'MAP',type:'untyped',value:mapPenalty},
     ...combatConditionCandidates(attacker,weapon.isRanged?'attack-ranged':'attack-melee',opts?.attackAttributeOverride??weaponConditionAttribute(weapon),target?.id),
     ...combatStatusCandidates(attacker,'attack'),
+    ...liveCompiledModifiers(attacker,'attack'),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){
@@ -673,7 +678,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...monsterEffectSaveModifiers(c,save,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 
@@ -1689,8 +1694,8 @@ export function decideEnemyAction(
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
-          const victim=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=ab.spell!.rangeFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!pc.immunities?.includes(ab.spell!.damageType??'')&&!(pc.voidHealing&&ab.spell!.damageType==='void'));
-          if(victim)return {type:'ability',abilityIndex:i,targetId:victim.id};
+          const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
+          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
         if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };

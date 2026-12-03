@@ -34,6 +34,8 @@ jobs:
         run: bun run lint
       - name: Test backup, synchronization and adjudication
         run: |
+          node --test tests/act-one-balance.test.mjs
+          bun tests/campaign-exploration.test.ts
           bun tests/standalone.test.ts
           bun tests/low-level-rules.test.ts
           bun tests/damage-packets.test.ts
