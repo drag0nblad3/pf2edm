@@ -10,7 +10,7 @@ const sourceKinds=new Map([
 ]);
 export function buildNativeHandoff(document,row,revision,binding){
  const reject=code=>({status:'blocked',code});
- if(!document||!row||!binding||!lit(revision)||row.sourceId!==document.id||
+ if(!document||!row||!binding||!lit(revision)||revision!==document.revision||row.sourceId!==document.id||
     row.id!==document.id+'/rule:'+row.index||!document.occurrenceIds?.includes(row.id)||
     row.rawFingerprint!==binding.rawFingerprint||document.sourceFingerprint!==binding.sourceFingerprint)
   return reject('stale-or-invalid-binding');
