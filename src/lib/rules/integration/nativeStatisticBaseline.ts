@@ -22,13 +22,14 @@ export function wornSkillBaseline(actor:Pick<Combatant,'skills'|'perception'|'wo
  * with resilient already included; situational worn modifiers are NOT in
  * that baked subtotal. The caller supplies the current complete candidates
  * from wornSaveModifiers and the other native providers. */
-export function wornSaveBaseline(actor:Pick<Combatant,'id'|'saves'|'wornSaveState'>,
+export function wornSaveBaseline(actor:Combatant,
   selector:keyof Combatant['saves']):StatisticBaseline{
   const state=actor.wornSaveState;
   const tier=explicitRuneTier(state?.resilient);
   const total=actor.saves[selector];
   if(tier===undefined||!Array.isArray(state?.sourceIds)||
     new Set(state.sourceIds).size!==state.sourceIds.length||!Number.isSafeInteger(total))return {kind:'unknown'};
-  if(wornSaveModifiers(actor,selector).issues.length)return {kind:'unknown'};
+  const rebuilt=wornSaveModifiers(actor,selector);
+  if(rebuilt.issues.length||rebuilt.included!==tier)return {kind:'unknown'};
   return {kind:'baked',total,candidates:tier?[{source:'armor:resilient',type:'item',value:tier}]:[]};
 }
