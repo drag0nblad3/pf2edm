@@ -188,7 +188,8 @@ test('pinned name review requires exact source and target fingerprints, and neve
  assert.equal(after.dependencyAnalysis.exactDependencyEdges,0);
  assert.equal(after.dependencyAnalysis.reviewedNameDependencyEdges,1);
  assert.equal(after.dependencyAnalysis.pinnedDependencyEdges,1);
- assert.deepEqual(compilerDelta(before,after).affected,['feats:owner']);
+ assert.deepEqual(compilerDelta(before,after).affected,['feats:owner','feats:target']);
+ assert.ok(compilerDelta(before,after).grantReview.some(d=>d.id==='feats:target'));
  a.documentFingerprints.set('feats:target','c'.repeat(64));
  assert.throws(()=>compileArchive(a,{referenceApprovals:approval}),/Stale or invalid/);
  assert.throws(()=>compileArchive(a,{referenceApprovals:{...approval,revision:'stale'}}),/revision or schema/);
