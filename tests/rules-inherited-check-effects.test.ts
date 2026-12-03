@@ -156,3 +156,76 @@ assert.deepEqual(scaleSpellAttackPackets(precision,'criticalSuccess'),[{amount:8
 assert.deepEqual(scaleBasicPackets(precision,'success'),[{amount:2,type:'piercing',precision:2}]);
 assert.deepEqual(mixed,[{amount:8,type:'electricity'},{amount:3,type:'sonic'}]);
 console.log('Shared spell damage packets: explicit formulas, damage types, degree scaling, precision, immunity and shared roll immutability passed.');
+
+
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+import type {SpellEntry,SpellSaveOutcomes} from '../src/types/pf2e';
+const outcomeContext={casterId:'caster',casterLevel:5,targetId:'target'};
+const explicitTable:SpellSaveOutcomes={
+ criticalSuccess:{damageMultiplier:0,conditions:[]},
+ success:{damageMultiplier:0,conditions:[{name:'Slowed',value:1,durationRounds:1,expiresOn:'target',expiresAt:'end'}]},
+ failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:2}]},
+ criticalFailure:{damageMultiplier:1,conditions:[
+   {name:'Frightened',value:3},
+   {name:'Enfeebled',valuePerRank:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'},
+ ],persistent:[{formula:'2d4',type:'fire'},{formula:'1d6',type:'bleed'}]},
+};
+const outcomeSpell:SpellEntry={id:'test-explicit',name:'Test explicit outcome',rank:0,isCantrip:true,actions:2,tradition:'arcane',targetType:'singleEnemy',rangeFt:30,saveType:'fortitude',description:'Synthetic test only',ruleStatus:'custom',saveOutcomes:explicitTable,
+ conditionApplied:{name:'Sickened',value:9,onSuccess:true},persistentDamage:{formula:'9d6',type:'acid'}};
+assert.equal(validateSpellSaveOutcomes(outcomeSpell,5),undefined);
+assert.deepEqual(resolveSpellSaveOutcome(outcomeSpell,'criticalSuccess',mixed,outcomeContext),{explicit:true,packets:[],conditions:[],persistent:[]});
+const onSuccess=resolveSpellSaveOutcome(outcomeSpell,'success',mixed,outcomeContext);
+assert.deepEqual(onSuccess.packets,[]);
+assert.deepEqual(onSuccess.conditions,[{name:'Slowed',value:1,durationRounds:1,expiresOnId:'target',expiresAt:'end'}]);
+const onFailure=resolveSpellSaveOutcome(outcomeSpell,'failure',mixed,outcomeContext);
+assert.deepEqual(onFailure.packets,mixed);
+assert.deepEqual(onFailure.conditions,[{name:'Frightened',value:2}]);
+assert.deepEqual(onFailure.persistent,[]);
+const onCrit=resolveSpellSaveOutcome(outcomeSpell,'criticalFailure',mixed,outcomeContext);
+assert.deepEqual(onCrit.packets,mixed); // non-basic critical failure explicitly does not double damage
+assert.deepEqual(onCrit.conditions,[{name:'Frightened',value:3},{name:'Enfeebled',value:3,durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+assert.deepEqual(onCrit.persistent,[{formula:'2d4',type:'fire'},{formula:'1d6',type:'bleed'}]);
+assert.equal(resolveSpellSaveOutcome(outcomeSpell,'criticalFailure',mixed,{...outcomeContext,casterLevel:7}).conditions[1].value,4);
+assert.equal(resolveSpellSaveOutcome(outcomeSpell,'success',mixed,{...outcomeContext,targetId:'other'}).conditions[0].expiresOnId,'other');
+assert.equal(applySpellOutcomeConditions({...pc,hasBravery:true},onFailure.conditions).conditions[0].value,1);
+assert.equal(pc.conditions.length,0);
+assert.deepEqual(mixed,[{amount:8,type:'electricity'},{amount:3,type:'sonic'}]);
+assert.equal(explicitTable.criticalFailure.conditions[1].valuePerRank,1);
+const halfTable={...explicitTable,success:{damageMultiplier:0.5 as const,conditions:[]}};
+assert.deepEqual(resolveSpellSaveOutcome({...outcomeSpell,saveOutcomes:halfTable},'success',[{type:'fire',amount:1}],outcomeContext).packets,[{type:'fire',amount:1}]);
+for(const invalidTable of [
+ null,{}, {...explicitTable,extra:{}},
+ {...explicitTable,success:{damageMultiplier:3,conditions:[]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Frightened'}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Frightened',value:1,valuePerRank:1}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Prone',value:1}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Slowed',value:1,expiresOn:'caster'}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Slowed',value:1,durationRounds:0}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Unknown Condition'}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[{name:'Prone'},{name:'Prone'}]}},
+ {...explicitTable,success:{damageMultiplier:1,conditions:[],persistent:[{formula:'@actor.level',type:'fire'}]}},
+]){
+ const invalid={...outcomeSpell,saveOutcomes:invalidTable as unknown as SpellSaveOutcomes};
+ assert.ok(validateSpellSaveOutcomes(invalid,5));
+ assert.throws(()=>resolveSpellSaveOutcome(invalid,'success',mixed,outcomeContext));
+}
+assert.ok(validateSpellSaveOutcomes({...outcomeSpell,isSpellAttack:true},5));
+assert.ok(validateSpellSaveOutcomes({...outcomeSpell,saveType:undefined},5));
+assert.ok(validateSpellSaveOutcomes({...outcomeSpell,rank:11},5));
+const legacy:SpellEntry={...outcomeSpell,saveOutcomes:undefined,name:'Fear',conditionApplied:{name:'Frightened',value:2,onSuccess:true},persistentDamage:undefined};
+for(const [degree,value] of [['criticalSuccess',0],['success',1],['failure',2],['criticalFailure',3]] as const){
+ const result=resolveSpellSaveOutcome(legacy,degree,[],outcomeContext);
+ assert.equal(result.explicit,false);
+ assert.equal(result.conditions[0]?.value??0,value);
+}
+const slow={...legacy,name:'Slow',conditionApplied:{name:'Slowed' as const,value:1,durationRounds:10,onSuccess:true}};
+assert.equal(resolveSpellSaveOutcome(slow,'success',[],outcomeContext).conditions[0].durationRounds,1);
+assert.equal(resolveSpellSaveOutcome(slow,'criticalFailure',[],outcomeContext).conditions[0].value,2);
+assert.equal(resolveSpellSaveOutcome(slow,'failure',[],outcomeContext).conditions[0].durationRounds,10);
+const frost={...legacy,name:'Frostbite',conditionApplied:undefined};
+assert.deepEqual(resolveSpellSaveOutcome(frost,'criticalFailure',[],outcomeContext).conditions,[{name:'Frostbite Weakness',value:3,durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+assert.equal(resolveSpellSaveOutcome(frost,'failure',[],outcomeContext).conditions.length,0);
+const voidWarp={...legacy,name:'Void Warp',conditionApplied:{name:'Enfeebled' as const,value:1,durationRounds:1,expiresAt:'start' as const,onCriticalFailureOnly:true}};
+assert.equal(resolveSpellSaveOutcome(voidWarp,'failure',[],outcomeContext).conditions.length,0);
+assert.equal(resolveSpellSaveOutcome(voidWarp,'criticalFailure',[],outcomeContext).conditions[0].expiresOnId,'caster');
+console.log('Explicit spell outcomes: non-basic scaling, per-degree conditions, rank values, independent expiry, persistent riders, validation and legacy parity passed.');
