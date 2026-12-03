@@ -61,3 +61,17 @@ test('expanded logical expressions have a bounded output size',()=>{
  let expr='a'; for(let i=0;i<6;i++) expr={xor:[expr,'b','c','a','b','c','a','b']};
  assert.equal(translatePredicate([expr],opts).code,'predicate-budget');
 });
+
+test('toggleable RollOption requires an explicit execution binding',()=>{
+ const active={...record,system:{actionType:{value:'reaction'}}};
+ const rule={key:'RollOption',option:'nimble-dodge',toggleable:true};
+ assert.equal(translateRule(active,rule,0).status,'unsupported');
+ const ctx={scopedOptions:new Map([['nimble-dodge','scope:nimble-dodge']])};
+ assert.equal(translateRule(active,rule,0,ctx).option,'scope:nimble-dodge');
+ assert.equal(translateRule(active,{...rule,value:true},0,ctx).status,'unsupported');
+ assert.equal(translateRule(active,{...rule,toggleable:false},0,ctx).status,'unsupported');
+ const modifier={key:'FlatModifier',selector:'ac',type:'circumstance',value:2,predicate:['nimble-dodge']};
+ const scope={...ctx,selectors:new Map([['ac','ac']]),options:ctx.scopedOptions};
+ assert.equal(translateRule(active,modifier,1,scope).status,'unsupported');
+ assert.equal(translateRule(active,modifier,1,{...scope,authorizedSourceIds:new Set([active.id])}).status,'candidate');
+});

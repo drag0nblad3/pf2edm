@@ -29,6 +29,24 @@
       }
     },
     {
+      "id": "feats:Gw0wGXikhAhiGoud",
+      "name": "Twin Takedown",
+      "type": "feat",
+      "file": "feats/class/ranger/level-1/twin-takedown.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "rules": []
+      }
+    },
+    {
       "id": "feats:Ux73dmoF8KnavyUD",
       "name": "Fleet",
       "type": "feat",
@@ -48,6 +66,113 @@
             "key": "FlatModifier",
             "selector": "land-speed",
             "value": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:c3b7DhnDBC7YEgRG",
+      "name": "Hunted Shot",
+      "type": "feat",
+      "file": "feats/class/ranger/level-1/hunted-shot.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "rules": []
+      }
+    },
+    {
+      "id": "feats:dNH8OHEvx3vI9NBQ",
+      "name": "Nimble Dodge",
+      "type": "feat",
+      "file": "feats/class/rogue/level-1/nimble-dodge.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "reaction"
+        },
+        "rules": [
+          {
+            "key": "RollOption",
+            "option": "nimble-dodge",
+            "toggleable": true
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "nimble-dodge"
+            ],
+            "selector": "ac",
+            "type": "circumstance",
+            "value": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:jM72TjJ965jocBV8",
+      "name": "Shield Block",
+      "type": "feat",
+      "file": "feats/general/level-1/shield-block.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "reaction"
+        },
+        "rules": []
+      }
+    },
+    {
+      "id": "feats:onde0SxLoxLBTnvm",
+      "name": "Double Slice",
+      "type": "feat",
+      "file": "feats/class/fighter/level-1/double-slice.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "action"
+        },
+        "rules": [
+          {
+            "key": "RollOption",
+            "label": "PF2E.SpecificRule.Fighter.DoubleSlice.SecondAttackLabel",
+            "option": "double-slice-second",
+            "toggleable": true
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "double-slice-second",
+              {
+                "not": "item:trait:agile"
+              }
+            ],
+            "selector": [
+              "melee-strike-attack-roll"
+            ],
+            "value": -2
           }
         ]
       }

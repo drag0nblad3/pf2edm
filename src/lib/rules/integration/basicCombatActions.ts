@@ -1,3 +1,4 @@
+import { inheritedActionOptions } from '../imports/actionGrants';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
@@ -268,7 +269,7 @@ const ports: ResolverPorts<Combatant[]> = {
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
       }
     }
-    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:[],facts};
+    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:actorFor(state,r.actorId)?inheritedActionOptions(actorFor(state,r.actorId)!):[],facts};
   },
   contribute: (_state, _d, context, phase) => contributeActionTraits(context, phase),
   validate: (state, action) => {

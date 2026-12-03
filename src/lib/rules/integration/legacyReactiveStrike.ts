@@ -1,3 +1,4 @@
+import { hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
@@ -17,7 +18,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   const found:{reactor:Combatant;weapon:WeaponAttack}[]=[];
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
-    if((reactor.side==='enemy')===(actor.side==='enemy')||!reactor.hasReactiveStrike||!reactor.reactionAvailable||
+    if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!reactor.reactionAvailable||
       cannotAct(reactor)||reactor.conditions.some(c=>['Stunned','Confused'].includes(c.name))||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
