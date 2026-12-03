@@ -1,6 +1,7 @@
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import type {FoundryRiderMode} from '../imports/foundryPilotMode';
+import {resolveRageRollOption} from '../imports/foundryCombatOptions';
 import {resolveStrategicStrikeDice} from '../imports/foundryStrategicStrike';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
@@ -60,7 +61,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     ]);
     baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
+    const rageOption=attacker.side==='pc'?resolveRageRollOption(attacker.id,hasCondition(attacker,'Raging'),options?.foundryMode):undefined;
+    const rageProfile=attacker.side==='pc'&&rageOption?.active&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
     // Forceful participates in the same typed stack, based on this weapon's attempts.
@@ -186,5 +188,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:{...inheritedRiders.pilot,strategicStrike:strategic.mode},foundryModifierPilot:inherited.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues,...(strategic.issue?[strategic.issue]:[])]};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:{...inheritedRiders.pilot,strategicStrike:strategic.mode,rage:rageOption?.mode??'inactive'},foundryModifierPilot:inherited.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues,...(strategic.issue?[strategic.issue]:[]),...(rageOption?.issue?[rageOption.issue]:[])]};
 }
