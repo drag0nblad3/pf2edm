@@ -11,9 +11,9 @@ import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
 import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
-type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string};
+export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:true}};
 type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
-type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
+type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
@@ -66,7 +66,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  return {status:'finished',changes,events:[],trace:[]};
 }
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
- const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid});
+ const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,...(input.activity?{mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty}:{})});
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!result.checkPlan)return {status:'finished',changes:result.changes,events,trace:[]};
  const next=outcomePhase(result.state,input,result.checkPlan,geometry,random,true);
@@ -90,6 +90,9 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
+ // Paired activities settle damage once under the parent. Child checks,
+ // fortune, MAP, and hit riders still execute normally.
+ if(input.activity?.collectDamage)return {status:'finished',changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[],collected:plan};
  const defender=target(result.state,plan.targetId)!;
  const attacker=target(result.state,plan.attackerId);
  const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
@@ -101,7 +104,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
 }
 export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const reaction=input.instance.mode==='reaction';
- const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,reaction?'reaction':'ordinary',0);
+ const issues=strikePilotIssues(state,input.instance.actorId,input.targetId,input.weaponId,geometry,input.instance.mode,0);
  if(issues.length)throw Error(issues.join('; '));
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(state,trigger,geometry).length){
@@ -145,6 +148,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
  * E owns offers and decisions; the phase runner owns only combat effects. */
+export type StrikeWindowResult=EventResolution&{collected?:PendingStrikeDamage};
 export function createStrikeWindows(geometry:StrikeGeometry){
  const driver=createReactionDriver({
   candidates:(state:Combatant[],_action:PreparedAction,e:RuleEvent)=>defensiveCandidates(state,e,geometry),
@@ -152,13 +156,13 @@ export function createStrikeWindows(geometry:StrikeGeometry){
   resumeReaction:()=>{throw Error('Defensive response has no nested effects');},
   mutate:applyStrikeChange,
  });
- function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule']):EventResolution{
+ function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule']):StrikeWindowResult{
    let working=[...state],schedule=prior,current=phase;
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:import('../core/contracts').RuleTrace[]=[];
    const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly import('../core/contracts').RuleTrace[]})=>{working=apply(working,r.changes??[]);changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);};
    for(let n=0;n<8;n++){
      append(current);
-     if(current.status==='finished')return {status:'continue',changes,events,trace};
+     if(current.status==='finished')return {status:'continue',changes,events,trace,...(current.collected?{collected:current.collected}:{})};
      events.push(current.event);
      const opened=driver.open(working,action,current.event,random,schedule);
      schedule=opened.schedule;
@@ -171,7 +175,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
  }
  return {
    begin(state:readonly Combatant[],action:PreparedAction,input:StrikeInput,random:RandomSource){return run(state,action,random,beginStrikePhase(state,input,geometry,random));},
-   resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):EventResolution{
+   resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):StrikeWindowResult{
      const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json};
      if(saved?.kind!=='strike-window-v1')throw Error('Invalid Strike window');
      const resumed=driver.resume([...state],action,saved.driver,decision,random);

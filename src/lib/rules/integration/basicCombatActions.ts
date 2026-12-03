@@ -1,3 +1,4 @@
+import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
 import { STRIKE, strikeSource, strikePilotIssues, applyStrikeChange } from './atomicStrike';
@@ -52,6 +53,7 @@ for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride']] as const){
 registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
+for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -67,8 +69,8 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
   return state === snapshot.state ? snapshot : { ...snapshot, state, revision: snapshot.revision + 1 };
 }
 
-function payment(state: readonly Combatant[], actor: Combatant,actionId:string) {
-  const paid=planCombatActionDebit(state,actor.id,1,0,actionId===STRIDE?'stride':actionId===STRIKE?'strike':'ordinary');
+function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
+  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId===STRIDE?'stride':actionId===STRIKE?'strike':'ordinary');
   const owner=paid&&actorFor(state,paid.ownerId);
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
@@ -161,6 +163,7 @@ effects.register({
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
+if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.strike));
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -239,10 +242,16 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
   mutate,
 }));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE;
+const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
+    if(paired){
+      if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
     if(d.id===STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
@@ -265,13 +274,13 @@ const ports: ResolverPorts<Combatant[]> = {
   validate: (state, action) => {
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
-    if (actor && !payment(state, actor,action.definition.id)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
   },
   pay: (state, action: PreparedAction): readonly StateChange[] => {
     const actor = actorFor(state, action.context.actorId);
-    const paid = actor && payment(state, actor,action.definition.id);
-    if (!actor || !paid || action.costs.length !== 1 || action.costs[0].amount !== 1 || action.costs[0].resource !== 'actions')
+    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
+    if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
       throw Error('Invalid pilot cost');
     const id = action.context.instance!.id;
     const source = action.definition.source;
@@ -290,7 +299,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const]]);
+const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -324,4 +333,8 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometry),ownership).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
+}
+
+export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds]}};
 }
