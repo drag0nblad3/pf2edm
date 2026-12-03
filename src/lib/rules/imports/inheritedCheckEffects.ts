@@ -1,0 +1,131 @@
+import type { DegreeOfSuccess,SaveKey,SkillKey } from '../../../types/pf2e';
+import type { RuleContext,RuleIssue,RuleSource } from '../core/contracts';
+import { isPredicate,matchesPredicate } from '../core/predicates';
+import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
+import { resolveInheritedStatistic,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
+import { translatePredicate } from './foundryTranslation.mjs';
+import raw from '../../../data/compendium/runtime-check-feat-rules.json';
+
+const catalog:FeatRuleCatalog=raw;
+const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const owns=(owner:FeatOwner,source:SourceRecord)=>source.type==='feat'&&!source.parentId&&source.system.actionType.value==='passive'&&
+ ['ORC','OGL'].includes(source.publication.license)&&
+ owner.feats?.some(f=>norm(f.name)===norm(source.name)&&(!f.sourceBook||f.sourceBook===source.publication.title)&&(f.actions===undefined||f.actions==='passive'));
+const acquired=(owner:FeatOwner,id:string)=>catalog.records.some(r=>r.id===id&&owns(owner,r));
+
+const saveModifierIds=new Set([
+ 'feats:1RygexXEjCKuR3Ps/rule:0','feats:AogIo1gHLdz7DyHx/rule:0',
+ 'feats:CWt2iIVRra0K3vT7/rule:0','feats:arR15QoJH3xokw12/rule:0',
+ 'feats:eEVZ19G2BAnHQZpa/rule:0','feats:g3oJlWGHc74qX2z5/rule:0',
+ 'feats:gJDTS7eeIxZws5Lr/rule:0','feats:ojykhaQkT8IU7ouc/rule:0',
+ 'feats:aJUXbe9HJVvv0Mxa/rule:0',
+]);
+const reviewedDegreeIds=new Set([
+ 'feats:1RygexXEjCKuR3Ps/rule:2','feats:AogIo1gHLdz7DyHx/rule:2',
+ 'feats:CWt2iIVRra0K3vT7/rule:1','feats:arR15QoJH3xokw12/rule:1',
+ 'feats:eEVZ19G2BAnHQZpa/rule:1','feats:g3oJlWGHc74qX2z5/rule:2',
+ 'feats:gJDTS7eeIxZws5Lr/rule:2','feats:ojykhaQkT8IU7ouc/rule:2',
+ 'feats:aJUXbe9HJVvv0Mxa/rule:1',
+ 'feats:cT18roxM5P5MWDRT/rule:1','feats:cT18roxM5P5MWDRT/rule:2',
+ 'feats:eSP2938INGUG9b3w/rule:1','feats:eSP2938INGUG9b3w/rule:3','feats:eSP2938INGUG9b3w/rule:5',
+]);
+
+type DegreeScope={selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
+function saveScope(save:SaveKey,traits:readonly string[]|undefined):DegreeScope{
+ const options=new Map<string,string>(),activeOptions:string[]=[];
+ const observed=new Set((traits??[]).map(norm));
+ // Only observed traits establish a domain. The reviewed positive-only
+ // predicates never treat omitted/unknown traits as authoritative negatives.
+ for(const trait of ['emotion','fear','plant','poison','wood','air','electricity','inhaled']){
+   if(!observed.has(trait))continue;
+   options.set(trait,'effect:trait:'+trait);
+   options.set('item:trait:'+trait,'effect:trait:'+trait);
+   activeOptions.push('effect:trait:'+trait);
+ }
+ // For reviewed OR expressions a missing sibling is false only when the
+ // source trait list is actually supplied by the executing spell adapter.
+ if(traits!==undefined)for(const trait of ['emotion','fear','plant','poison','wood','air','electricity','inhaled']){
+   options.set(trait,'effect:trait:'+trait);options.set('item:trait:'+trait,'effect:trait:'+trait);
+ }
+ return {kind:'save',selectors:['saving-throw',save],options,activeOptions};
+}
+
+/** Save bonuses are tied to the effect being resisted, never to the
+ * creature's static saving throw DC or a damage type inferred from text. */
+export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[]){
+ const scope=saveScope(save,traits);
+ const result=resolveInheritedStatistic(owner,{
+   selector:save,baseIncludesFeatModifiers:false,options:scope.options,
+   activeOptions:scope.activeOptions,sourceSelectors:scope.selectors,
+   ruleIds:saveModifierIds,allowDisplayLabel:true,
+ },0,[],catalog);
+ return {candidates:result.trace.map(t=>t.modifier),issues:result.issues};
+}
+
+const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+/** Narrow reviewed AdjustDegreeOfSuccess adapter. Match the original result,
+ * not a prior upgrade; identical improvements never cascade. General
+ * opposing/ordered effects and special fallback clauses require review. */
+function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeScope){
+ const issues:RuleIssue[]=[],matches:DegreeAdjustment[]=[];
+ for(const r of catalog.records){
+   if(!owns(owner,r))continue;
+   for(const [index,rule] of r.system.rules.entries()){
+     const id=r.id+'/rule:'+index;
+     if(!reviewedDegreeIds.has(id))continue;
+     if(rule.key!=='AdjustDegreeOfSuccess'||rule.ignored===true)continue;
+     const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+     if(!selectors.some(s=>typeof s==='string'&&scope.selectors.includes(s)))continue;
+     const fail=(message:string)=>issues.push({code:'unsupported-degree-rule',ruleId:id,message});
+     if(Object.keys(rule).some(k=>!['key','selector','adjustment','predicate','type','ignored'].includes(k))||
+       rule.ignored!==undefined&&rule.ignored!==false||
+       selectors.some(s=>typeof s!=='string'||/[{}@]/.test(s))||
+       rule.type!==undefined&&rule.type!==scope.kind&&!(scope.kind==='save'&&rule.type==='saves')){
+       fail('Unreviewed adjustment field or check kind');continue;
+     }
+     const adjustment=rule.adjustment;
+     if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||
+       Object.entries(adjustment).some(([k,v])=>!degrees.includes(k as DegreeOfSuccess)||v!=='one-degree-better')){
+       fail('Only reviewed one-step improvements are implemented');continue;
+     }
+     // The exact reviewed source occurrences above contain positive-only
+     // action/trait predicates. Reject new negative or dynamic constructs.
+     const positive=(p:unknown):boolean=>typeof p==='string'||
+       (!!p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length===1&&
+       ('or' in p||'and' in p)&&Object.values(p).every(v=>Array.isArray(v)&&v.every(positive)));
+     const predicate=rule.predicate??[];
+     if(!Array.isArray(predicate)||!predicate.every(positive)){fail('Unsupported predicate shape');continue;}
+     const translated=translatePredicate(predicate,new Map(scope.options));
+     if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate)){
+       fail('Unbound predicate');continue;
+     }
+     const source:RuleSource={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+r.file};
+     const ctx:RuleContext={actorId:owner.id,targetIds:[],actionId:'check:'+scope.kind,source,traits:{},facts:{},options:scope.activeOptions};
+     if(!matchesPredicate(translated.predicate,ctx))continue;
+     if(Object.hasOwn(adjustment,initial))matches.push({source:JSON.stringify([owner.id,id]),from:initial,shift:1});
+   }
+ }
+ const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
+ return {...resolved,issues,matchingSources:matches.map(m=>m.source)};
+}
+export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[]){
+ return inheritedDegree(owner,initial,saveScope(save,traits));
+}
+export function inheritedActionCheckDegree(owner:FeatOwner,action:'aid'|'escape',selector:SkillKey|'attack',initial:DegreeOfSuccess){
+ return inheritedDegree(owner,initial,{
+   kind:selector==='attack'?'attack':'skill',
+   selectors:selector==='attack'?['attack','attack-roll','check']:['skill-check',selector,'check'],
+   options:new Map([['action:aid','action:aid'],['action:escape','action:escape']]),activeOptions:['action:'+action],
+ });
+}
+
+/** These two extra effects are explicitly reviewed from the pinned prose,
+ * not inferred from the FlatModifier rule. The ally bonus competes with the
+ * aider's own circumstance bonus. Helpful Poppet waives the penalty rather
+ * than changing the actual degree. */
+export function receivedAidBonus(helped:FeatOwner):number{
+ return acquired(helped,'feats:AjdmoGFoSIyx1mxd')?2:0;
+}
+export function waivesAidFailurePenalty(aider:FeatOwner):boolean{
+ return acquired(aider,'feats:ARBIhYAREcytOIaL');
+}
