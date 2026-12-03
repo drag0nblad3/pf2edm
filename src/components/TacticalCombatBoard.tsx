@@ -76,6 +76,7 @@ import {
 import {
   addOrUpdateCondition,
   applySaveFeatures,
+  resolveEffectSave,
   buildTileMap,
   cannotAct,
   checkLineAndCover,
@@ -147,6 +148,7 @@ import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
+import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
@@ -1516,12 +1518,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const base = skill
       ? getEffectiveSkill(aider, skill)
       : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee');
-    const mod = resolveContextualFeatCheck(aider,'aid',skill??'attack',base).total;
+    const mod = resolveContextualFeatCheck(aider,'aid',skill??'attack',base,[{source:'recipient:cooperation',type:'circumstance',value:receivedAidBonus(helped)}]).total;
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
     const aidNat = rollD20();
-    const aidDeg = evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15);
+    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
     const value =
-      aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' ? -1 : 0;
+      aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
     setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
     pushLog({
       actorName: aider.name,
@@ -2776,7 +2778,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
           if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
         }else if(mode==='damage'){
-          const nat=rollD20(),deg=applySaveFeatures(target,'fortitude',evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(target,'fortitude'),spellDC));
+          const nat=rollD20(),deg=applySaveFeatures(target,'fortitude',evaluateDegreeOfSuccess(nat,nat+resolveEffectSave(target,'fortitude',spell.traits).total,spellDC),{traits:spell.traits});
           const amount=basicDamage(base,deg);
           if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
           if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
@@ -3173,14 +3175,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mental=(spell.traits??[]).includes('mental');
       if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
       const saveBonus=Math.max(isFear?statusBonus(foe,'save-fear'):0,mental?getConditionValue(foe,'Soothe'):0);
-      const saveMod = getEffectiveSave(foe, saveKey) + coverBonus + saveBonus;
+      const saveMod = resolveEffectSave(foe,saveKey,spell.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},{source:'effect:save-bonus',type:'status',value:saveBonus}]).total;
       const nat = rollD20();
-      let deg = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
-      deg = applySaveFeatures(foe, saveKey, deg, { fear: isFear });
+      const rawDegree = evaluateDegreeOfSuccess(nat, nat + saveMod, spellDC);
+      let deg = applySaveFeatures(foe, saveKey, rawDegree, { fear: isFear, traits: spell.traits });
       if (isIncapacitationVs(foe)) deg = improveDegree(deg);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
-        const hiddenBound = deduceSaveModFromHiddenSave(spellDC, deg, saveMod - foe.saves[saveKey]);
+        const hiddenBound = deduceSaveModFromHiddenSave(spellDC, rawDegree, saveMod - foe.saves[saveKey]);
         if (hiddenBound.min !== undefined || hiddenBound.max !== undefined) {
           setCombatants((prev) =>
             updateCombatantsWithEnemyIntel(prev, foe.id, (intel) => ({
@@ -3759,7 +3761,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1, 1);
       const nat = rollD20();
       const total = nat + mod;
-      const deg = evaluateDegreeOfSuccess(nat, total, escapeDc);
+      const deg = inheritedActionCheckDegree(activeCombatant,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(nat,total,escapeDc)).degree;
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -5290,7 +5292,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 damage=deg==='criticalSuccess'?base*2:deg==='success'?base:0;
               }else{
                 const mental=spell.traits?.includes('mental');
-                deg=applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(pc,save)+(mental?getConditionValue(pc,'Soothe'):0),(ab.dc??0)-statusPenalty(activeCombatant,'spell-dc')));
+                const fear=spell.traits?.includes('fear')===true;
+                const saveMod=resolveEffectSave(pc,save,spell.traits,[{source:'effect:save-bonus',type:'status',value:Math.max(mental?getConditionValue(pc,'Soothe'):0,fear?statusBonus(pc,'save-fear'):0)}]).total;
+                deg=applySaveFeatures(pc,save,evaluateDegreeOfSuccess(nat,nat+saveMod,(ab.dc??0)-statusPenalty(activeCombatant,'spell-dc')),{fear,traits:spell.traits});
                 damage=basicDamage(base,deg);
               }
               const persistent=spell.isSpellAttack&&deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
