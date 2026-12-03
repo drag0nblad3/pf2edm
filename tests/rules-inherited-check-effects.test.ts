@@ -107,7 +107,7 @@ for(const selector of ['athletics','acrobatics','attack'] as const){
  assert.equal(inheritedActionCheckDegree(mentor,'aid',selector,'criticalFailure').degree,'failure');
  assert.equal(inheritedActionCheckDegree(mentor,'escape',selector,'criticalFailure').degree,'criticalFailure');
 }
-const waveActor={...pc,feats:owner('Cold Minded','Stone Face','Plumekith','Grim Insight').feats};
+const waveActor:Combatant={...pc,feats:[...(owner('Cold Minded','Stone Face','Plumekith','Grim Insight').feats??[])] as ImportedFeat[]};
 assert.equal(getEffectiveSave(waveActor,'will'),5);
 assert.equal(resolveEffectSave(waveActor,'will',['air','emotion']).total,7);
 assert.equal(resolveEffectSave(waveActor,'will',['air','emotion'],[{source:'cover',type:'circumstance',value:3}]).total,8);
