@@ -1,4 +1,4 @@
-import { maxMeleeReach, firstMeleeInReach, oppositeSquareEdges } from './enemyThreat.mjs';
+import { maxMeleeReach, firstMeleeInReach, oppositeSquareEdges, firstRangedInReach } from './enemyThreat.mjs';
 import {
   CharacterSheet,
   Combatant,
@@ -1640,26 +1640,23 @@ export function decideEnemyAction(
 
   const meleeReach = maxMeleeReach(enemy.weapons);
   const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
-  const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
-  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.maxRangeFt ?? (rangedWeapon.rangeIncrementFt ?? 60) * 6) : 0;
-
-  // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
-  if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
-    const losTarget = sortedByDist.find((pc) => {
-      const d = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
-      return (
-        d <= Math.min(rangedMaxRangeFt, rangedWeapon.rangeIncrementFt ? rangedWeapon.rangeIncrementFt * 2 : rangedMaxRangeFt) &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
-      );
-    });
-    if (losTarget) {
-      if (rangedNeedsReload) {
-        if (enemy.actionsRemaining >= rangedWeapon.reload) {
-          return { type: 'reload', weapon: rangedWeapon };
-        }
-      } else if (enemy.attacksThisTurn < 2) {
-        return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
-      }
+  // Prefer the nearest visible target and the first legal published weapon,
+  // not maximum damage. Evaluate all ranged weapons before spending a reload.
+  const rangedChoice = (preferred:boolean, reloadActions=0) => {
+    for(const pc of sortedByDist){
+      if(checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked)continue;
+      const distance=getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt);
+      const weapon=firstRangedInReach(enemy.weapons,distance,preferred,reloadActions);
+      if(weapon)return {pc,weapon};
+    }
+    return undefined;
+  };
+  if(rangedWeapon&&(enemy.tactics==='ranged_skirmisher'||enemy.tactics==='caster_support')){
+    const ready=rangedChoice(true);
+    if(ready&&enemy.attacksThisTurn<2)return {type:'strike',targetId:ready.pc.id,weapon:ready.weapon};
+    if(!rangedChoice(false)){
+      const reload=rangedChoice(true,enemy.actionsRemaining);
+      if(reload)return {type:'reload',weapon:reload.weapon};
     }
   }
 
@@ -1676,9 +1673,10 @@ export function decideEnemyAction(
     if (selected) return {type:'strike',targetId:selected.pc.id,weapon:selected.weapon};
   }
 
-  // Reload ranged weapon even if repositioning or preparing for next round
-  if (rangedWeapon && rangedNeedsReload && enemy.actionsRemaining >= rangedWeapon.reload) {
-    return { type: 'reload', weapon: rangedWeapon };
+  // Do not reload a weapon while another loaded weapon can reach a visible foe.
+  if (!rangedChoice(false)) {
+    const reload=rangedChoice(false,enemy.actionsRemaining);
+    if(reload)return {type:'reload',weapon:reload.weapon};
   }
 
   // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
@@ -1723,16 +1721,10 @@ export function decideEnemyAction(
     }
   }
 
-  // Fallback ranged attack if stuck on balcony or out of melee (validating reload & max range!)
-  if (rangedWeapon && !rangedNeedsReload && enemy.attacksThisTurn < 2) {
-    const losTarget = sortedByDist.find(
-      (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= rangedMaxRangeFt &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
-    );
-    if (losTarget) {
-      return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
-    }
+  // Fallback ranged attack after positioning, respecting every weapon's range and reload.
+  if(enemy.attacksThisTurn<2){
+    const ready=rangedChoice(false);
+    if(ready)return {type:'strike',targetId:ready.pc.id,weapon:ready.weapon};
   }
 
   return { type: 'end' };
