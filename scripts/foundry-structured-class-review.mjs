@@ -7,6 +7,22 @@ const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
+const digest=x=>hash(canonical(x));
+const uniqueIndex=(list,label)=>{
+ const out=new Map();
+ for(const row of list){
+  if(typeof row?.id!=='string'||out.has(row.id))throw Error('Duplicate or invalid '+label+' identity '+row?.id);
+  out.set(row.id,row);
+ }
+ return out;
+};
+const bySource=list=>{
+ const out=new Map();
+ for(const row of list){const a=out.get(row.sourceId)??[];a.push(row.id);out.set(row.sourceId,a);}
+ return out;
+};
+const sorted=x=>[...x].sort(cmp);
 const slots=new Set(['perception','fortitude','reflex','will','simple','martial','advanced','unarmed','unarmored','light','medium','heavy','spellcasting']);
 const keys=(x,allowed)=>Object.keys(x).every(k=>allowed.includes(k));
 const unconditional=x=>x.predicate===undefined||Array.isArray(x.predicate)&&!x.predicate.length;
@@ -47,15 +63,25 @@ export function tagGrantShape(rules,index){
 export function buildStructuredClassReview(root,archive,report){
  if(archive.integrityVerified!==true||archive.manifest.revision!==report.revision)throw Error('Class review revision mismatch');
  const features=readPack(root,archive,'class-features'),classes=readPack(root,archive,'classes');
- const raw=new Map(features.map(r=>[r.id,r])),docs=new Map(report.documents.map(d=>[d.id,d])),edges=new Map(report.dependencies.map(e=>[e.id,e])),rows=new Map(report.occurrences.map(r=>[r.id,r]));
+ const raw=uniqueIndex([...features,...classes],'archive record'),docs=uniqueIndex(report.documents,'document'),edges=uniqueIndex(report.dependencies,'dependency'),rows=uniqueIndex(report.occurrences,'occurrence');
+ const featureIds=new Set(features.map(r=>r.id)),rowIds=bySource(report.occurrences),edgeIds=bySource(report.dependencies);
+ const stamped=new Map();
  const stamp=id=>{
-  const d=docs.get(id),m=archive.docs.get(id);
+  if(stamped.has(id))return stamped.get(id);
+  const d=docs.get(id),m=archive.docs.get(id),record=raw.get(id);
   if(!d||!m||d.parentId||d.revision!==report.revision||d.archiveFingerprint!==archive.documentFingerprints.get(id)||! /^[a-f0-9]{64}$/.test(d.sourceFingerprint))throw Error('Stale source '+id);
-  return {id,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint};
+  if(!record||!Array.isArray(record.system?.rules)||!Array.isArray(d.occurrenceIds)||!Array.isArray(d.dependencyIds))throw Error('Missing source inventory '+id);
+  const expected=record.system.rules.map((_,i)=>id+'/rule:'+i);
+  if(!same(d.occurrenceIds,expected)||!same(sorted(rowIds.get(id)??[]),sorted(expected))||
+     !same(sorted(d.dependencyIds),sorted(edgeIds.get(id)??[])))throw Error('Inconsistent source inventory '+id);
+  for(const i of record.system.rules.keys())occurrence(id,i);
+  const result={id,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint};
+  stamped.set(id,result);
+  return result;
  };
  const occurrence=(id,index)=>{
   const oid=id+'/rule:'+index,r=rows.get(oid);
-  if(!r||r.sourceId!==id||r.index!==index||!same(r.raw,raw.get(id)?.system.rules[index]))throw Error('Stale occurrence '+oid);
+  if(!r||r.sourceId!==id||r.index!==index||!same(r.raw,raw.get(id)?.system.rules[index])||r.rawFingerprint!==digest(r.raw))throw Error('Stale occurrence '+oid);
   return {id:oid,rawFingerprint:r.rawFingerprint};
  };
  const pinEdge=(id,source,target,path,reference)=>{
@@ -64,13 +90,15 @@ export function buildStructuredClassReview(root,archive,report){
   if(!pin||pin.documentId!==target||e.sourceId!==source||!same(e.path,path)||e.reference!==reference)return null;
   return {id,source:s,target:t,identity:pin.identity,path};
  };
+ // Validate each class/feature source, including sources that do not produce a lowered field.
+ for(const record of [...classes,...features])stamp(record.id);
  const progression=[],unresolvedProgression=[];
  for(const c of classes){
   for(const [key,item] of Object.entries(c.system.items??{})){
    if(!Number.isInteger(item.level)||item.level<1||item.level>5)continue;
    const id=c.id+'/progression:'+key,e=edges.get(id);
    const target=e?.targetId;
-   const pinned=target&&raw.has(target)&&e.kind==='progression'&&e.level===item.level?pinEdge(id,c.id,target,['system','items',key],item.uuid):null;
+   const pinned=target&&featureIds.has(target)&&e.kind==='progression'&&e.level===item.level?pinEdge(id,c.id,target,['system','items',key],item.uuid):null;
    if(pinned)progression.push({...pinned,minLevel:item.level});
    else unresolvedProgression.push({id,classId:c.id,minLevel:item.level,targetId:target??null,code:'unresolved-class-feature-progression'});
   }
@@ -117,7 +145,7 @@ export function buildStructuredClassReview(root,archive,report){
       const providerOccurrence=occurrence(provider.id,i),consumerOccurrence=occurrence(consumer.id,j);
       const id=providerOccurrence.id+'/ref:'+JSON.stringify(['value',field]),e=edges.get(id);
       const base={choiceRouteId:route.choice.id,provider:providerOccurrence,selection:candidate.target,consumer:consumerOccurrence,consumerProgression,flagPath:r.path+'.'+field,reference:reference??null};
-      const target=flag.test(field)&&typeof reference==='string'&&e?.targetId&&raw.has(e.targetId)?pinEdge(id,provider.id,e.targetId,['value',field],reference):null;
+      const target=flag.test(field)&&typeof reference==='string'&&e?.targetId&&featureIds.has(e.targetId)?pinEdge(id,provider.id,e.targetId,['value',field],reference):null;
       if(!target||r.mode!=='override'||!active(r)||!unconditional(r)||!keys(r,['key','mode','path','value','ignored','predicate'])||
         !active(g)||!unconditional(g)||!keys(g,['key','uuid','ignored','predicate','allowDuplicate'])||g.allowDuplicate!==undefined&&g.allowDuplicate!==false){
        unresolvedFlagRoutes.push({...base,code:'unsupported-or-unresolved-flag-grant'});continue;
