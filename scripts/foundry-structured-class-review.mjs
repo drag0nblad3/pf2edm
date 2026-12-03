@@ -60,6 +60,47 @@ export function tagGrantShape(rules,index){
   return fail('unsupported-choice-consumer');
  return {...base,status:'tag-grant-shape-review',tag,flag:r.flag,grantIndex:i};
 }
+// This is a source relationship census, not an active suppression graph.
+// A route only records a potential acquisition path, never simultaneous ownership.
+export function classSuppressionReview(features, {stamp,pinEdge,dependencies,progression,choiceRoutes,flagRoutes}){
+ const featureIds=new Set(features.map(r=>r.id)), byId=new Map(features.map(r=>[r.id,r]));
+ const bySource=bySourceIndex(dependencies.filter(e=>e.kind==='suppressed-feature'));
+ const routes=new Map();
+ const add=(id,route)=>{const list=routes.get(id)??[];list.push(route);routes.set(id,list);};
+ for(const p of progression)add(p.target.id,{kind:'direct-progression',classId:p.source.id,minLevel:p.minLevel,progressionId:p.id});
+ for(const c of choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review'))
+  for(const t of c.candidates)add(t.target.id,{kind:'tag-choice-candidate',classId:c.progression.source.id,minLevel:c.progression.minLevel,progressionId:c.progression.id,choiceId:c.choice.id,consumerId:c.consumer.id,selectionId:t.target.id});
+ for(const f of flagRoutes)add(f.target.target.id,{kind:'selected-flag-grant',classId:f.consumerProgression.source.id,minLevel:f.consumerProgression.minLevel,progressionId:f.consumerProgression.id,choiceId:f.choiceRouteId,selectionId:f.selection.id,providerId:f.provider.id,consumerId:f.consumer.id});
+ const sourceRoutes=id=>[...(routes.get(id)??[])].sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b)));
+ const records=[];
+ for(const r of features){
+  const sub=r.system?.subfeatures,has=Object.hasOwn(sub??{},'suppressedFeatures'),value=has?sub.suppressedFeatures:[],edges=bySource.get(r.id)??[];
+  if(!edges.length&&(!has||Array.isArray(value)&&!value.length))continue;
+  const issues=[],relationships=[],seen=new Set(),consumed=new Set();
+  if(!Array.isArray(value))issues.push({code:'malformed-suppression-inventory'});
+  else for(const [i,reference] of value.entries()){
+   const path=['system','subfeatures','suppressedFeatures',i],id=r.id+'/relationship:'+JSON.stringify(path),e=edges.find(x=>x.id===id);
+   if(e)consumed.add(id);
+   const target=typeof reference==='string'&&reference.startsWith('Compendium.')&&e&&featureIds.has(e.targetId)?pinEdge(id,r.id,e.targetId,path,reference):null;
+   if(!target){issues.push({id,path,reference,code:'unresolved-class-suppression-target'});continue;}
+   if(target.target.id===r.id||seen.has(target.target.id))issues.push({id,code:'self-or-duplicate-class-suppression-target'});
+   seen.add(target.target.id);
+   relationships.push({...target,reference,targetLevel:byId.get(target.target.id).system.level?.value??null,targetRoutes:sourceRoutes(target.target.id)});
+  }
+  for(const e of edges)if(!consumed.has(e.id))issues.push({id:e.id,code:'unmatched-class-suppression-edge'});
+  records.push({source:stamp(r.id),sourceLevel:r.system.level?.value??null,sourceRoutes:sourceRoutes(r.id),rawInventory:value,relationships,issues,inventoryComplete:false,
+   status:issues.length?'blocked':'class-suppression-source-review',requires:['authoritative-class-feature-acquisition','same-owner-active-target','choice-and-level-eligibility','suppressed-descendant-semantics','active-cycle-and-removal-review','native-overlap','independent-verification']});
+ }
+ records.sort((a,b)=>cmp(a.source.id,b.source.id));
+ return {records,summary:{sources:records.length,relationships:records.reduce((n,r)=>n+r.relationships.length,0),blockedSources:records.filter(r=>r.issues.length).length,
+  lowLevelSourceRoutes:records.reduce((n,r)=>n+r.sourceRoutes.length,0),runtimeBound:0,executable:0,verified:0},inventoryComplete:false};
+}
+const bySourceIndex=list=>{
+ const map=new Map();
+ for(const e of list){const a=map.get(e.sourceId)??[];a.push(e);map.set(e.sourceId,a);}
+ return map;
+};
+
 export function buildStructuredClassReview(root,archive,report){
  if(archive.integrityVerified!==true||archive.manifest.revision!==report.revision)throw Error('Class review revision mismatch');
  const features=readPack(root,archive,'class-features'),classes=readPack(root,archive,'classes');
@@ -159,8 +200,9 @@ export function buildStructuredClassReview(root,archive,report){
  }
  const order=(a,b)=>cmp(JSON.stringify([a.choiceRouteId,a.selection?.id,a.consumer?.id]),JSON.stringify([b.choiceRouteId,b.selection?.id,b.consumer?.id]));
  flagRoutes.sort(order);unresolvedFlagRoutes.sort(order);
+ const suppression=classSuppressionReview(features,{stamp,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
  return {schemaVersion:1,revision:report.revision,scope:'Low-level class feature source review; tag query subset and conditional routes, never acquisition or runtime authorization.',
-  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,inventoryComplete:false,
+  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,inventoryComplete:false,
   summary:{classes:classes.length,structuredFeatures:structured.length,structuredFields:structured.reduce((n,x)=>n+x.fields.length,0),supportedFields:structured.reduce((n,x)=>n+x.fields.filter(f=>f.status==='structured-rank-review').length,0),
-   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,runtimeBound:0,executable:0,verified:0}};
+   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,classSuppression:suppression.summary,runtimeBound:0,executable:0,verified:0}};
 }

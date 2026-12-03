@@ -6,7 +6,7 @@ import {buildGeneralFeatSourceReview,comparePrinting} from '../scripts/foundry-g
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
-import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape} from '../scripts/foundry-structured-class-review.mjs';
+import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape,classSuppressionReview} from '../scripts/foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from '../scripts/foundry-subclass-resource-review.mjs';
 import {buildClassFeatureHandoff} from '../scripts/foundry-class-feature-handoff.mjs';
 test('pinned class feature handoff on actual licensed archive',()=>{
@@ -45,6 +45,12 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.ok(structured.flagRoutes.some(x=>x.target.target.id==='class-features:xxkszluN9icAiTO4'));
  assert.ok(structured.flagRoutes.some(x=>x.target.target.id==='class-features:sa7BWfnyCswAvBVa'));
  assert.ok(structured.flagRoutes.every(x=>!x.inventoryComplete));
+ assert.equal(structured.suppression.summary.relationships,18);
+ assert.equal(structured.suppression.summary.blockedSources,0);
+ assert.ok(structured.suppression.records.every(x=>!x.inventoryComplete&&x.source.id.startsWith('class-features:')));
+ assert.deepEqual([structured.suppression.summary.runtimeBound,structured.suppression.summary.executable,structured.suppression.summary.verified],[0,0,0]);
+ const expectedSuppression=r.dependencies.filter(e=>e.kind==='suppressed-feature').map(e=>e.id).sort();
+ assert.deepEqual(structured.suppression.records.flatMap(x=>x.relationships.map(y=>y.id)).sort(),expectedSuppression);
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
  const priorHash=structuredRow.rawFingerprint;
@@ -121,3 +127,18 @@ test('full compact projection comparison distinguishes duplicate printings and m
  for(const rules of [[choice],[choice,grant,grant],[{...choice,predicate:['class:rogue']},grant],[choice,{...grant,predicate:['self:level:1']}],[choice,grant,choice],[{...choice,choices:{filter:['item:tag:rogue-racket','item:level:1']}},grant]])
   assert.equal(tagGrantShape(rules,0).status,'blocked');
  });
+
+test('class suppression census retains malformed, unresolved and duplicate references without granting authority',()=>{
+ const a='class-features:a',b='class-features:b',ref='Compendium.pf2e.class-features.Item.B';
+ const feature=(id,value)=>({id,system:{level:{value:3},subfeatures:{suppressedFeatures:value}}});
+ const path=i=>['system','subfeatures','suppressedFeatures',i];
+ const edge=i=>({id:a+'/relationship:'+JSON.stringify(path(i)),sourceId:a,targetId:b,kind:'suppressed-feature'});
+ const stamp=id=>({id,fingerprint:'test'});
+ const pinEdge=(id,source,target,path,reference)=>({id,source:stamp(source),target:stamp(target),path});
+ const review=classSuppressionReview([feature(a,[ref,ref,'not-a-reference']),feature(b,null)],{stamp,pinEdge,dependencies:[edge(0),edge(1),edge(4)],progression:[],choiceRoutes:[],flagRoutes:[]});
+ assert.equal(review.summary.relationships,2);
+ assert.equal(review.summary.blockedSources,2);
+ assert.deepEqual(review.records[0].issues.map(x=>x.code),['self-or-duplicate-class-suppression-target','unresolved-class-suppression-target','unmatched-class-suppression-edge']);
+ assert.equal(review.records[1].issues[0].code,'malformed-suppression-inventory');
+ assert.equal(review.inventoryComplete,false);
+});
