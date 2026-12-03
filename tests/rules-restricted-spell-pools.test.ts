@@ -4,6 +4,7 @@ import {applyClassSpellRules,buildCastOptions,ensurePreparedSlots,refreshSlots,s
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
+import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
 const encounter:CombatEncounterData={id:'font-fixture',title:'Font resource fixture',subtitle:'Regression only',description:'Restricted pool regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
@@ -92,6 +93,37 @@ for(const level of [1,2,3,4]){
  const option=buildCastOptions(leveled).find(o=>o.preparedPool==='divine-font'&&o.defaultRank===nextRank);
  assert.equal(option?.remaining,count-4);
  assert.equal(refreshSlots(next).preparedSlots?.[nextRank].filter(s=>s.font&&!s.expended).length,count);
+}
+// Native import/reslice with an exact source-level aggregate Font count.
+// Legacy choice is already explicitly established on the stored sheet.
+const raw={name:'Cleric Font import fixture',class:'Cleric',level:5,ancestry:'Human',
+ abilities:{str:10,dex:10,con:10,int:10,wis:18,cha:10},
+ spellCasters:[{name:'Cleric',magicTradition:'divine',spellcastingType:'prepared',ability:'wis',proficiency:2,
+ perDay:[0,3,3,7],spells:[{spellLevel:1,list:['Heal','Harm']}],
+ prepared:[{spellLevel:1,list:['Heal','Heal','Heal']},{spellLevel:2,list:['Heal','Heal','Heal']},{spellLevel:3,list:['Heal','Heal']}]}]};
+const imported=applyClassSpellRules(parsePathbuilderJson({build:raw}));
+assert.equal(imported.spellcasters[0].fontSlots,5);
+const initial=imported.spellcasters[0];
+const spent={...initial,preparedSlots:{...initial.preparedSlots,
+  1:initial.preparedSlots![1].map((s,i)=>({...s,expended:i===0})),
+  3:initial.preparedSlots![3].map((s,i)=>({...s,expended:s.font===true&&i<5}))},
+ slotsUsed:{...initial.slotsUsed,1:1,3:3}};
+const stored={...imported,spellcasters:[spent]};
+for(const level of [1,2,3,4,5]){
+ const sliced=sliceCharacterFromBlueprint(JSON.parse(JSON.stringify(stored)),level);
+ const sc=sliced.spellcasters[0],rank=Math.ceil(level/2),count=level===5?5:4;
+ assert.equal(sc.fontSlots,count);
+ assert.equal(sc.slotsMax[rank],(level%2===1?2:3)+count);
+ assert.equal(sc.preparedSlots?.[rank].filter(s=>s.font).length,count);
+ assert.equal(sc.preparedSlots?.[rank].filter(s=>s.font&&s.expended).length,3);
+ assert.equal(sc.preparedSlots?.[1].filter(s=>!s.font&&s.expended).length,1);
+ for(const r of slotRanks(sc)){
+  if(r!==rank)assert.ok(sc.preparedSlots?.[r].every(s=>!s.font));
+  assert.equal(sc.slotsUsed[r],sc.preparedSlots?.[r].filter(s=>s.expended).length);
+ }
+ assert.equal(buildCastOptions(sliced).find(o=>o.preparedPool==='divine-font')?.remaining,count-3);
+ const actor=initializeCombatants([sliced],encounter,[]).find(c=>c.side==='pc')!;
+ assert.deepEqual(actor.spellcasters?.[0].preparedSlots,sc.preparedSlots);
 }
 const wizard=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
 assert.equal(wizard.spellcasters[0].fontSlots,undefined,'font is not applied to unrelated casters');
