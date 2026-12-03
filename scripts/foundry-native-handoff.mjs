@@ -23,7 +23,9 @@ export function buildNativeHandoff(document,row,revision,binding){
  const occurrence={source,revision,path:'system.rules.'+row.index};
  const options=binding.options;
  if(!(options instanceof Map))return reject('explicit-option-mapping-required');
- const predicate=translatePredicate(own(raw,'predicate')?raw.predicate:[],options);
+ const numericFacts=binding.numericFacts??new Map();
+ if(!(numericFacts instanceof Map))return reject('explicit-numeric-fact-map-required');
+ const predicate=translatePredicate(own(raw,'predicate')?raw.predicate:[],options,numericFacts);
  if(predicate.status!=='candidate')return reject(predicate.code);
  if(raw.key==='FlatModifier'){
   // Slug arbitration, extra timing and unbound contextual values are not covered
