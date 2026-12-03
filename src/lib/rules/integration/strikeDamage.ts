@@ -1,4 +1,6 @@
 import { liveWeaponTraitProfile } from './weaponHistory';
+import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
+import { stackModifiers } from '../resolution/modifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty, cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
 import { rollFormula } from '../../pf2eRules';
@@ -40,13 +42,19 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
     const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
     const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
-    baseDmg += dmgStatusBonus - dmgStatusPen;
+    const inherited=inheritedStrikeDamage(attacker,target,weapon);
+    const damageModifiers=stackModifiers([
+      {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
+      {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
+      {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
+      ...inherited.candidates,
+    ]);
+    baseDmg += damageModifiers.total;
     // Rage: +2 on melee Strikes, halved for agile attacks.
     const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
     if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
     else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
-    // Forceful is based on this weapon's attempts, not MAP or other weapons.
-    if(history.forceful)baseDmg+=Math.min(2,history.sameWeaponAttempts)*weapon.damageDice;
+    // Forceful participates in the same typed stack, based on this weapon's attempts.
 
     // Precision damage (doubled on a crit; ignored by precision-immune targets).
     let precisionDmg = 0;
@@ -153,5 +161,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:inherited.issues};
 }

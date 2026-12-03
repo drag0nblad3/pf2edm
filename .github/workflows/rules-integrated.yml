@@ -8,6 +8,9 @@ on:
       - 'src/lib/combatEngine.ts'
       - 'tests/*rules*.ts'
       - 'tests/*rules*.mjs'
+      - 'src/data/compendium/runtime-*-rules.json'
+      - 'data/pf2e-source/feats-*.jsonl'
+      - 'data/pf2e-source/manifest.json'
       - '.github/workflows/rules-integrated.yml'
   push:
     branches: [main]

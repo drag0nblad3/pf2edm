@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:L7fhh2RTCq4FlVSN",
+      "name": "Strix Defender",
+      "type": "feat",
+      "file": "feats/ancestry/strix/level-1/strix-defender.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Cheliax, Infernal Inheritance"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:trait:human"
+            ],
+            "selector": [
+              "intimidation",
+              "perception",
+              "survival"
+            ],
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:trait:human"
+            ],
+            "selector": "diplomacy",
+            "type": "circumstance",
+            "value": -2
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:trait:human",
+              {
+                "or": [
+                  "item:melee",
+                  "item:ranged"
+                ]
+              }
+            ],
+            "selector": "damage",
+            "type": "circumstance",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:UFn85K7uDsZj5Hep",
+      "name": "Mountain Strategy",
+      "type": "feat",
+      "file": "feats/ancestry/dwarf/level-1/mountain-strategy.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "Note",
+            "outcome": [
+              "criticalSuccess"
+            ],
+            "selector": [
+              "damage-received"
+            ],
+            "text": "PF2E.SpecificRule.Dwarf.MountainStrategy.Note",
+            "title": "{item|name}"
+          },
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "target:mark:mountain-strategy",
+                  "target:trait:giant",
+                  "target:trait:goblin",
+                  "target:trait:hryngar",
+                  "target:trait:orc"
+                ]
+              }
+            ],
+            "selector": [
+              "unarmed-damage",
+              "weapon-damage"
+            ],
+            "type": "circumstance",
+            "value": "@weapon.system.damage.dice"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:ZOJsLNziWQ7Ri3x9",
+      "name": "Undead Slayer",
+      "type": "feat",
+      "file": "feats/ancestry/versatile-heritages/dhampir/undead-slayer.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:mode:undead"
+            ],
+            "selector": "strike-damage",
+            "slug": "undead-slayer",
+            "type": "circumstance",
+            "value": "@weapon.system.damage.dice"
+          },
+          {
+            "key": "AdjustModifier",
+            "mode": "multiply",
+            "predicate": [
+              "target:trait:vampire"
+            ],
+            "selector": "strike-damage",
+            "slug": "undead-slayer",
+            "value": "2"
+          },
+          {
+            "key": "RollOption",
+            "label": "PF2E.SpecificRule.TOTMToggle.Undead",
+            "option": "target:mode:undead",
+            "toggleable": "totm"
+          },
+          {
+            "key": "RollOption",
+            "label": "PF2E.SpecificRule.TOTMToggle.Vampire",
+            "option": "target:trait:vampire",
+            "toggleable": "totm"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:ng9H9flz4H6agiiV",
+      "name": "Demonbane Warrior",
+      "type": "feat",
+      "file": "feats/ancestry/elf/level-1/demonbane-warrior.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens The Mwangi Expanse"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:trait:demon"
+            ],
+            "selector": [
+              "unarmed-damage",
+              "weapon-damage"
+            ],
+            "type": "circumstance",
+            "value": "@weapon.system.damage.dice"
+          },
+          {
+            "key": "Note",
+            "predicate": [
+              "target:trait:demon"
+            ],
+            "selector": "strike-damage",
+            "text": "PF2E.SpecificRule.Elf.DemonbaneWarrior.Note",
+            "title": "{item|name}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:1k3H7cnARIzAVCsm",
+      "name": "Fearsome Brute",
+      "type": "feat",
+      "file": "feats/class/fighter/level-10/fearsome-brute.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:condition:frightened"
+            ],
+            "selector": "strike-damage",
+            "slug": "fearsome-brute",
+            "type": "circumstance",
+            "value": "2 * @target.conditions.frightened.badge.value"
+          },
+          {
+            "key": "AdjustModifier",
+            "mode": "multiply",
+            "predicate": [
+              {
+                "gte": [
+                  "skill:intimidation:rank",
+                  3
+                ]
+              }
+            ],
+            "selector": "strike-damage",
+            "slug": "fearsome-brute",
+            "value": 1.5
+          }
+        ]
+      }
+    }
+  ]
+}
