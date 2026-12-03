@@ -22,6 +22,17 @@ export interface SuppressionProjection{
 }
 const text=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
 const hash=(x:unknown)=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+/** Match B's exact non-rule relationship path, not an arbitrary dependency. */
+function suppressionRelationshipId(id:string,documentId:string):boolean{
+ const prefix=documentId+'/relationship:';
+ if(!id.startsWith(prefix))return false;
+ try{
+  const path=JSON.parse(id.slice(prefix.length));
+  return Array.isArray(path)&&path.length===4&&path[0]==='system'&&path[1]==='subfeatures'&&
+   path[2]==='suppressedFeatures'&&Number.isSafeInteger(path[3])&&path[3]>=0&&
+   id===prefix+JSON.stringify(path);
+ }catch{return false;}
+}
 /** Narrow acyclic intrinsic-feat suppression. Do not delete saved feats,
  * change acquisition identity, infer a target from a name, or execute
  * a suppressor that has itself been suppressed. Recompute on every call.
@@ -59,7 +70,7 @@ export function projectReviewedSuppression(ownerId:string,acquired:readonly Stam
   }
   for(const edge of root.relationships){
    const t=edge.target,targetRoot=roots.get(t.documentId);
-   if(!edge.relationshipId.startsWith(id+'/relationship:')||edge.relationshipId!==t.referenceId||
+   if(!suppressionRelationshipId(edge.relationshipId,id)||edge.relationshipId!==t.referenceId||
     !t.documentId.startsWith('feats:')||!hash(t.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(t.identity)||
     !targetRoot||targetRoot.fingerprint!==t.fingerprint||targetRoot.revision!==root.revision){
     fail('invalid-suppression-target',edge.relationshipId,'Exact independently reviewed suppressed feature reference required');continue;
