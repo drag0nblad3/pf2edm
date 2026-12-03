@@ -67,7 +67,7 @@ const maneuver=resolveCombatSkillCheck(skillActor,'athletics',[
 ]);
 assert.equal(maneuver.total,1);
 assert.equal(maneuver.trace.filter(t=>t.applied&&t.modifier.type==='circumstance').length,1);
-const aid=resolveCombatSkillCheck({...skillActor,...owner('Cooperative Nature')},'athletics',[
+const aid=resolveCombatSkillCheck({...skillActor,feats:owner('Cooperative Nature').feats?.map(f=>({...f}))},'athletics',[
  {source:'recipient:cooperation',type:'circumstance',value:2},
 ],'aid');
 assert.equal(aid.total,8);
