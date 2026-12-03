@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/lib/rules/core/runtimeOwnership.ts'
       - 'src/lib/rules/core/reviewedRollProjection.ts'
+      - 'src/lib/rules/integration/shadowReviewedCombatCheck.ts'
+      - 'src/lib/characterSync.ts'
       - 'tests/rules-reviewed-roll-projection.test.ts'
       - 'src/lib/rules/core/contracts.ts'
       - 'src/lib/rules/core/predicates.ts'
