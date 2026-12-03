@@ -91,6 +91,18 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
    }
    edges.push({occurrenceId:row.id,rawFingerprint:row.rawFingerprint,target});
   }
+  // Two independent edge occurrences targeting the same document can both
+  // be active at some level/selection. A rejects duplicate same-parent grants;
+  // do not pretend that such a possible overlap is already compatible.
+  const byTarget=new Map();
+  for(const e of edges){
+   const possible=e.target.documentId?[e.target.documentId]:choices.find(c=>c.occurrenceId===e.target.choiceOccurrenceId)?.alternatives.map(a=>a.target.documentId)??[];
+   for(const targetId of new Set(possible)){
+    const prior=byTarget.get(targetId)??[];
+    if(prior.length)issues.push({occurrenceId:e.occurrenceId,code:'possible-duplicate-grant-target',targetId,priorOccurrenceIds:[...prior]});
+    prior.push(e.occurrenceId);byTarget.set(targetId,prior);
+   }
+  }
   // Other rules and every relationship are still part of complete root review.
   // In particular A requires /rule:N IDs; do not invent synthetic occurrences
   // for class progression, suppression, or non-rule source relationships.
