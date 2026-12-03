@@ -98,7 +98,7 @@ const ports: ResolverPorts<Combatant[]> = {
     if (actor && !payment(state, actor)) errors.push(issue('no-actions', 'Insufficient eligible actions'));
     return errors;
   },
-  pay: (state, action: PreparedAction) => {
+  pay: (state, action: PreparedAction): readonly StateChange[] => {
     const actor = actorFor(state, action.context.actorId);
     const paid = actor && payment(state, actor);
     if (!actor || !paid || action.costs.length !== 1 || action.costs[0].amount !== 1 || action.costs[0].resource !== 'actions')
