@@ -350,5 +350,109 @@
         ]
       }
     }
+  ],
+  "dependencies": [
+    {
+      "occurrence": "feats:r72qcTupGzyRDiGe/rule:0",
+      "target": "feats:qFt6zyWVX1njJf1l",
+      "kind": "grant",
+      "nativeBinding": "activity:quick-draw"
+    },
+    {
+      "occurrence": "feats:s6wXcQYmHbew14gC/rule:0",
+      "target": "feats:w8Ycgeq2zfyshtoS",
+      "kind": "grant",
+      "nativeBinding": "reaction:reactive-shield"
+    },
+    {
+      "occurrence": "feats:OqU6QXkMrZqToEEi/rule:1",
+      "target": "actions:KAVf7AmRnbCAHrkT",
+      "kind": "grant",
+      "nativeBinding": "reaction:reactive-strike"
+    },
+    {
+      "occurrence": "feats:bWYnjNa2RknMoibg/rule:1",
+      "target": "feats:w8Ycgeq2zfyshtoS",
+      "kind": "grant",
+      "nativeBinding": "reaction:reactive-shield"
+    },
+    {
+      "occurrence": "feats:j9Rp4fOZIxizyvYy/rule:0",
+      "target": "feats:jM72TjJ965jocBV8",
+      "kind": "grant",
+      "nativeBinding": "reaction:shield-block"
+    },
+    {
+      "occurrence": "heritages:MTTU2t7x6TjvUDnE/rule:1",
+      "target": "feats:I0BhPWqYf1bbzEYg",
+      "kind": "grant",
+      "nativeBinding": "actor.dying-profile"
+    },
+    {
+      "occurrence": "heritages:hOPOyyt7qZXYYCOU/rule:0",
+      "target": "feats:I0BhPWqYf1bbzEYg",
+      "kind": "grant",
+      "nativeBinding": "actor.dying-profile"
+    },
+    {
+      "occurrence": "feats:Mq6wjHaaqBnfScYe/rule:1",
+      "target": "feats:Mq6wjHaaqBnfScYe/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "check.observed-option"
+    },
+    {
+      "occurrence": "feats:1k3H7cnARIzAVCsm/rule:1",
+      "target": "feats:1k3H7cnARIzAVCsm/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "strike.dynamic-modifier"
+    },
+    {
+      "occurrence": "feats:ZOJsLNziWQ7Ri3x9/rule:1",
+      "target": "feats:ZOJsLNziWQ7Ri3x9/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "strike.dynamic-modifier"
+    },
+    {
+      "occurrence": "feats:i4yRvVwvXbGZDsD1/rule:1",
+      "target": "feats:i4yRvVwvXbGZDsD1/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "builder.rank-choice"
+    },
+    {
+      "occurrence": "feats:P6icK2DbRoZ3H6kc/rule:1",
+      "target": "feats:P6icK2DbRoZ3H6kc/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "builder.skill-choice"
+    },
+    {
+      "occurrence": "feats:Rfyhlyql1GSoDkI2/rule:1",
+      "target": "feats:Rfyhlyql1GSoDkI2/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "builder.skill-choice"
+    },
+    {
+      "occurrence": "feats:Rfyhlyql1GSoDkI2/rule:3",
+      "target": "feats:Rfyhlyql1GSoDkI2/rule:2",
+      "kind": "requires-occurrence",
+      "nativeBinding": "builder.skill-choice"
+    },
+    {
+      "occurrence": "heritages:zVf0Hlp5xG0Q7kmc/rule:1",
+      "target": "heritages:zVf0Hlp5xG0Q7kmc/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "builder.skill-choice"
+    },
+    {
+      "occurrence": "spell-effects:GnWkI3T3LYRlm3X8/rule:1",
+      "target": "spell-effects:GnWkI3T3LYRlm3X8/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "item.temporary-runes"
+    },
+    {
+      "occurrence": "spell-effects:GnWkI3T3LYRlm3X8/rule:2",
+      "target": "spell-effects:GnWkI3T3LYRlm3X8/rule:0",
+      "kind": "requires-occurrence",
+      "nativeBinding": "item.temporary-runes"
+    }
   ]
 }
