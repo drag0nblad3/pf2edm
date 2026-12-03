@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {projectCompactFeat} from '../scripts/foundry-compact-feat-projection.mjs';
+import {buildGeneralFeatSourceReview,comparePrinting} from '../scripts/foundry-general-feat-source-review.mjs';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
@@ -41,6 +44,21 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.deepEqual(deity.choices.map(x=>x.value),['heal']);
  assert.ok(sub.divineFont.options.filter(d=>d.status==='excluded-provider').every(d=>d.choices.length===0));
  assert.deepEqual(buildSubclassResourceReview(root,a,r),sub);
+ const compact=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
+ const general=buildGeneralFeatSourceReview(root,a,r,compact);
+ assert.equal(general.summary.pinnedPilotPrintings,2);
+ assert.equal(general.summary.classSchedules,29);
+ assert.ok(general.summary.generalTraitRecords>2);
+ const initiative=general.records.find(x=>x.source.documentId==='feats:2kwXTUjYYhoAGySr');
+ assert.ok(initiative.printing.ownMatch&&initiative.ordinaryGeneralShape);
+ assert.equal(initiative.source.fingerprint,r.documents.find(d=>d.id===initiative.source.documentId).sourceFingerprint);
+ assert.deepEqual(general.classSchedules.find(c=>c.name==='Fighter').lowLevelSlots,[3]);
+ assert.ok(general.records.every(x=>!Object.hasOwn(x,'sourceLink')));
+ assert.deepEqual(buildGeneralFeatSourceReview(root,a,r,compact),general);
+ const stale={...compact,'incredible initiative':{...compact['incredible initiative'],d:'modified'}};
+ assert.throws(()=>buildGeneralFeatSourceReview(root,a,r,stale),/Pinned pilot printing changed/);
+ const duplicate={...compact,'duplicate initiative':compact['incredible initiative']};
+ assert.throws(()=>buildGeneralFeatSourceReview(root,a,r,duplicate),/Pinned pilot printing changed/);
  const shield=r.dependencies.find(d=>d.id===sub.shieldBlock.directRoutes[0].featureGrant.id);
  const target=shield.targetId;shield.targetId='wrong';
  assert.throws(()=>buildSubclassResourceReview(root,a,r),/Shield Block feat target missing/);shield.targetId=target;
@@ -52,4 +70,13 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.throws(()=>buildClassFeatureHandoff(a,r),/Stale pinned class review source/);
  a.documentFingerprints.set(fighter.featureId,fingerprint);
  assert.throws(()=>buildClassFeatureHandoff({...a,integrityVerified:false},r),/revision mismatch/);
+});
+
+test('full compact projection comparison distinguishes duplicate printings and metadata drift',()=>{
+ const row={id:'feats:one',type:'feat',name:'Example',system:{category:'general',level:{value:1},actionType:{value:'passive'},traits:{value:['general'],rarity:'common'},description:{value:'<p>Example.</p>'},publication:{title:'Book',remaster:true},prerequisites:{value:[]}}};
+ const compact=projectCompactFeat(row);
+ assert.equal(comparePrinting(compact,[row]).status,'unique-projection-candidate');
+ assert.equal(comparePrinting(compact,[row,{...row,id:'feats:two'}]).status,'ambiguous-projection');
+ assert.equal(comparePrinting({...compact,src:'Other'},[row]).status,'projection-mismatch');
+ assert.equal(comparePrinting({...compact,n:'Legacy Alias'},[row]).status,'projection-mismatch');
 });

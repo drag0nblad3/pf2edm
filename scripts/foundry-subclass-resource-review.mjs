@@ -21,7 +21,7 @@ const unified=cf('xYYhJtGhFSWNifcO');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sorted=x=>[...x].sort();
 function requireShape(ok,message){if(!ok)throw Error(message);}
-function readPack(root,archive,pack){
+export function readPack(root,archive,pack){
  const p=archive.manifest.packs.find(x=>x.pack===pack);
  requireShape(p,'Missing pack '+pack);
  const records=[];

@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/foundry-*.mjs'
+      - 'scripts/build-pf2e-compendium.mjs'
+      - 'src/data/compendium/feats.json'
       - 'scripts/foundry-class-feature-review-pins.json'
       - 'tests/foundry-class-feature-handoff.test.mjs'
       - 'data/pf2e-source/**'
