@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import type {Combatant,WeaponAttack,ConditionInstance} from '../src/types/pf2e';
+import type {Combatant,WeaponAttack,ConditionInstance,ImportedFeat} from '../src/types/pf2e';
 import type {RuleSource} from '../src/lib/rules/core/contracts';
 import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
 import type {StampedRuntimeSource} from '../src/lib/rules/core/reviewedRollProjection';
@@ -10,6 +10,9 @@ import type {ContextualNumber} from '../src/lib/rules/core/contextualNumbers';
 import {projectOwnedItemAlterations,type FreshItemBase,type OwnedItemAlteration} from '../src/lib/rules/core/ownedItemAlterations';
 import {shadowReviewedRunicWeapons,type ReviewedRunicRoot,type ReviewedRunicApplication} from '../src/lib/rules/integration/shadowReviewedRunicWeapons';
 import {projectReviewedSuppression,type ReviewedSuppressionRoot} from '../src/lib/rules/core/reviewedSuppression';
+import {collectReviewedFeatSuppression} from '../src/lib/rules/integration/reviewedFeatSuppression';
+import {attachReviewedFeatSource,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {effectiveRunicWeapon} from '../src/lib/playerRules';
 const ownerId='hero',revision='fixture',fingerprint='a'.repeat(64);
 const source:RuleSource={id:'feats:fixture',kind:'feat',name:'Fixture',origin:'fixture'};
@@ -44,7 +47,7 @@ assert.equal(projectOwnedItemAlterations(ownerId,inventory,[row(0),row(0)],scope
 
 // Exact intrinsic feature suppression, independent relationship authority.
 const ids=['feats:A','feats:B','feats:C','feats:D'];
-const relation=(from:string,to:string)=>{const relationshipId=from+'/relationship:'+JSON.stringify(['system','suppressedFeatures',0,'uuid']);return {relationshipId,target:{documentId:to,fingerprint,referenceId:relationshipId,identity:'exact-id' as const}};};
+const relation=(from:string,to:string)=>{const relationshipId=from+'/relationship:'+JSON.stringify(['system','subfeatures','suppressedFeatures',0]);return {relationshipId,target:{documentId:to,fingerprint,referenceId:relationshipId,identity:'exact-id' as const}};};
 const root=(documentId:string,targets:string[]=[]):ReviewedSuppressionRoot=>({documentId,revision,fingerprint,reviewId:'fixture only',relationships:targets.map(t=>relation(documentId,t))});
 const catalog=[root(ids[0],[ids[1]]),root(ids[1],[ids[2]]),root(ids[2]),root(ids[3],[ids[1]])];
 const acquired=ids.map(id=>stamp(id));
@@ -62,6 +65,17 @@ assert.equal(projectReviewedSuppression(ownerId,acquired,[...catalog.slice(0,2),
 assert.equal(projectReviewedSuppression(ownerId,acquired,catalog.slice(0,3)).issues[0].code,'incomplete-suppression-root');
 assert.equal(projectReviewedSuppression(ownerId,acquired,[{...catalog[0],fingerprint:'b'.repeat(64)},...catalog.slice(1)]).issues[0].code,'incomplete-suppression-root');
 assert.deepEqual(acquired.map(s=>s.acquisition.activation),['active','active','active','active']);
+const wrongPath=ids[0]+'/relationship:'+JSON.stringify(['system','selfEffect','uuid']);
+assert.equal(projectReviewedSuppression(ownerId,acquired,[{...catalog[0],relationships:[{relationshipId:wrongPath,target:{...catalog[0].relationships[0].target,referenceId:wrongPath}}]},...catalog.slice(1)]).issues[0].code,'invalid-suppression-target');
+const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3));
+const feats=ids.map(id=>({id:'fixture:'+id,name:id,category:'General',level:1,summary:'fixture',ruleStatus:'custom'} as ImportedFeat));
+const approvals=feats.map((f,i)=>({ownerId:sheet.id,acquisitionId:ids[i],documentId:ids[i],revision,fingerprint,selectionKey:featSelectionKey(f)}));
+const linked={...sheet,feats:feats.map((f,i)=>attachReviewedFeatSource(f,approvals[i].acquisitionId,approvals[i]))};
+const projected=collectReviewedFeatSuppression(linked,approvals,catalog);
+assert.deepEqual(projected.issues,[]);assert.deepEqual(projected.suppressed,p.suppressed);
+assert.deepEqual(collectReviewedFeatSuppression(JSON.parse(JSON.stringify(linked)),approvals,catalog),projected);
+assert.equal(collectReviewedFeatSuppression({...linked,id:'copied-character'},approvals,catalog).issues[0].code,'stale-feat-source');
+assert.deepEqual(collectReviewedFeatSuppression({...linked,feats:linked.feats.slice(1,3)},approvals,catalog).suppressed,removed.suppressed);
 
 const dir=process.env.PF2EDM_DERIVED_REFERENCE;
 if(dir){
