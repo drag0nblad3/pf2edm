@@ -91,7 +91,7 @@ jobs:
       - name: Isolated Agent B compiler snapshot (no source overlay)
         uses: actions/checkout@v4
         with:
-          ref: 669c5768d73d29bf721ca8e37f18070b8ca999e3
+          ref: 62c32b99abb3294c9edacc9a22efb58c0f1e8ff7
           path: compiler-snapshot
           persist-credentials: false
       - name: Generate pinned compiler report
@@ -162,7 +162,7 @@ jobs:
         run: |
           git config user.name 'Integration verification CI'
           git config user.email 'integration-ci@users.noreply.github.com'
-          git merge --no-edit 75d801492776d5ca91f9408f19f9955c2f9931fa
+          git merge --no-edit aae3a39cb1711a3f24ed106ff515560d37628be5
       - name: Independent native published casting regression
         run: bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
       - uses: actions/upload-artifact@v4
