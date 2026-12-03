@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {buildDerivedHandoff,derivedSlotEntries} from '../scripts/foundry-derived-handoff.mjs';
 import {buildGrantHandoff,buildGrantReviewIndex} from '../scripts/foundry-grant-handoff.mjs';
 import {collectAdditionalSourceReferences} from '../scripts/foundry-source-relationships.mjs';
 import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-contextual-number.mjs';
@@ -293,7 +294,7 @@ test('non-rule relationships retain exact source paths and distinct review seman
  assert.equal(report.summary.executable,0);
 });
 
-test('conditional numeric syntax is preserved for review but cannot enter native grammar',()=>{
+test('bounded ternary enters native grammar while other conditional syntax remains review-only',()=>{
  const source='2 + ternary(gte(@actor.level,7),3,ternary(lt(@actor.level,3),1,2))';
  const parsed=parseContextualNumber(source,{reviewConditionals:true});
  assert.equal(parsed.status,'review-expression');
@@ -445,4 +446,55 @@ test('grant draft delta publishes newly referenced and removed terminal target e
  assert.equal(compilerDelta(before,after).grantReview.length,2);
  assert.deepEqual(compilerDelta(after,before).removedGrantReview,['feats:owner','feats:target']);
  assert.deepEqual(compilerDelta(after,before).affected,['feats:owner','feats:target']);
+});
+
+test('derived handoff preserves complete rule census and exact choice paths without ownership',()=>{
+ const a=fixture([
+  {key:'ChoiceSet',flag:'rank',choices:[{value:'system.saves.fortitude.rank',label:'Fortitude'},'system.perception.rank']},
+  {key:'ActiveEffectLike',path:'{item|flags.system.rulesSelections.rank}',mode:'upgrade',value:'ternary(gte(@actor.level,17),3,2)',phase:'applyAEs',priority:40},
+  {key:'ActiveEffectLike',path:'system.attributes.dying.max',mode:'add',value:1},
+  flat,{...flat,ignored:true}
+ ]);
+ const report=compileArchive(a),doc=report.documents[0],entry=report.derivedReview[0],row=report.occurrences[1];
+ assert.equal(entry.status,'derived-shape-review');
+ assert.equal(entry.inventoryComplete,false);
+ assert.equal(entry.inventory.length,5);
+ assert.deepEqual(entry.siblingIds,[doc.id+'/rule:3']);
+ assert.deepEqual(entry.disabledIds,[doc.id+'/rule:4']);
+ assert.deepEqual(entry.choices[0].alternatives,['system.saves.fortitude.rank','system.perception.rank']);
+ assert.deepEqual(entry.candidates[0].slots,['rank:fortitude','rank:perception']);
+ assert.ok(derivedSlotEntries().some(([p,s])=>p==='system.attributes.dying.recoveryDC'&&s==='dying:recovery-base'));
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,phase:'applyAEs',priority:40,order:1,
+  options:new Map(),contextualFacts:new Map([['@actor.level','level']])};
+ const out=buildDerivedHandoff(doc,row,entry,binding);
+ assert.equal(out.status,'native-derived-shape-review');
+ assert.deepEqual(out.binding.path,{choiceOccurrenceId:doc.id+'/rule:0',injectedPath:row.raw.path});
+ assert.deepEqual(out.binding.value,{op:'ternary',test:{operator:'gte',args:[{fact:'level'},{constant:17}]},args:[{constant:3},{constant:2}]});
+ assert.equal(out.binding.mode,'upgrade');
+ assert.equal(Object.hasOwn(out,'ownership'),false);
+ assert.equal(Object.hasOwn(out,'evidence'),false);
+ assert.equal(buildDerivedHandoff(doc,row,entry,{...binding,priority:50}).code,'explicit-reviewed-phase-order-required');
+ assert.equal(buildDerivedHandoff(doc,row,entry,{...binding,contextualFacts:new Map()}).code,'unmapped-contextual-reference');
+ assert.equal(buildDerivedHandoff(doc,row,entry,{...binding,rawFingerprint:'stale'}).code,'stale-derived-binding');
+ assert.equal(report.summary.executable,0);
+});
+test('derived candidates reject invalid rank, wrong phase, unsupported paths, and ambiguous choices',()=>{
+ const r=compileArchive(fixture([
+  {key:'ActiveEffectLike',path:'system.skills.acrobatics.rank',mode:'add',value:1},
+  {key:'ActiveEffectLike',path:'system.skills.acrobatics.rank',mode:'upgrade',value:5},
+  {key:'ActiveEffectLike',path:'system.attributes.dying.max',mode:'add',value:1,phase:'beforeDerived'},
+  {key:'ActiveEffectLike',path:'system.attributes.hp.negativeHealing',mode:'override',value:true},
+  {key:'ChoiceSet',flag:'rank',choices:['system.saves.fortitude.rank']},
+  {key:'ChoiceSet',flag:'rank',choices:['system.perception.rank']},
+  {key:'ActiveEffectLike',path:'{item|flags.system.rulesSelections.rank}',mode:'upgrade',value:2},
+  {key:'ActiveEffectLike',path:'system.attributes.dying.recoveryDC',mode:'subtract',value:1}
+ ]));
+ const entry=r.derivedReview[0];
+ assert.equal(entry.status,'partial-derived-review');
+ assert.equal(entry.candidates.length,1);
+ assert.deepEqual(entry.issues.map(x=>x.code),['unsupported-derived-mode','unsupported-derived-operand','unsupported-derived-phase-or-priority','unsupported-derived-path','unsupported-derived-path']);
+ assert.equal(entry.choices.length,0);
+ assert.equal(r.summary.executable,0);
+ const empty=compileArchive(fixture([flat]));
+ assert.deepEqual(compilerDelta(r,empty).removedDerivedReview,['feats:owner']);
 });
