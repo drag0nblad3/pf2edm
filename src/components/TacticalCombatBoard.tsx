@@ -478,7 +478,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
-  const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies),[encounter.enemies]);
+  const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
   const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
   const [restoration,setRestoration]=useState(()=>{
     try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots):{status:'empty' as const};}
