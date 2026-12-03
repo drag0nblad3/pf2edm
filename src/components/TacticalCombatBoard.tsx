@@ -1,3 +1,4 @@
+import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
@@ -1781,138 +1782,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Calculate Damage (weapon dice, traits, status modifiers, Rage, precision, crits)
     const isCrit = degree === 'criticalSuccess';
-    const fatalDie = isCrit ? extractCritTraitDie(weapon.traits, 'fatal') : null;
-    const deadlyDie = isCrit ? extractCritTraitDie(weapon.traits, 'deadly') : null;
-    // Two-hand dX: the bigger die applies when both hands are on the weapon (no shield carried).
-    const twoHandDie = extractCritTraitDie(weapon.traits, 'two-hand');
-    const usesTwoHands = Boolean(twoHandDie && !attacker.shield);
-    const dieSides = fatalDie ?? (usesTwoHands && twoHandDie ? twoHandDie : weapon.damageDie);
-    const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
-    const isAgile = traitsLower.some((t) => t.includes('agile'));
-    const isFinesse = traitsLower.some((t) => t.includes('finesse'));
-    const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
-    const attacksBefore = options?.mapOverride ?? attacker.attacksThisTurn;
-
-    let diceRolled = 0;
-    for (let i = 0; i < weapon.damageDice; i++) diceRolled += rollDie(dieSides);
-    let baseDmg = weapon.damageBonus + diceRolled;
-    for (let i = weapon.damageDice; i < totalDice; i++) baseDmg += rollDie(dieSides);
-
-    // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
-    const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
-    const dmgStatusBonus = Math.max(statusBonus(attacker, 'damage'),boost);
-    const dmgStatusPen = !weapon.isRanged || isThrown ? statusPenalty(attacker, 'damage-str') : 0;
-    baseDmg += dmgStatusBonus - dmgStatusPen;
-    // Rage: +2 on melee Strikes, halved for agile attacks.
-    const rageProfile=attacker.side==='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged?rageDamageProfile(attacker.level,[attacker.playerSubclass,...(attacker.playerSpecials??[])].join(' '),isAgile,attacker.rageDamageMode,attacker.rageDamageType):undefined;
-    if(rageProfile&&!rageProfile.damageType)baseDmg+=rageProfile.damage;
-    else if(attacker.side!=='pc'&&hasCondition(attacker,'Raging')&&!weapon.isRanged)baseDmg+=isAgile?1:2;
-    // Forceful: +1 per weapon die on your second attack this turn, +2 per die on later ones.
-    if (traitsLower.includes('forceful') && attacksBefore >= 1) baseDmg += (attacksBefore >= 2 ? 2 : 1) * weapon.damageDice;
-
-    // Precision damage (doubled on a crit; ignored by precision-immune targets).
-    let precisionDmg = 0;
-    const sneakWeaponOk = weapon.isRanged || isAgile || isFinesse;
-    if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
-      precisionDmg += rollFormula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
-    }
-    if(useInt)precisionDmg+=rollFormula(`${strategicDice(attacker.level)}d6`).total;
-    if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
-    if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
-      const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
-      if(dice)precisionDmg+=rollFormula(`${dice}d8`).total;
-      setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,hunterHitRound:round,hunterHits:hits+1}:c));
-    }
-    if (options?.bonusPrecisionDice) {
-      precisionDmg += rollFormula(`${options.bonusPrecisionDice}d6`).total;
-    }
-    // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
-    if (traitsLower.includes('backstabber') && isOffGuard) precisionDmg += weapon.damageDice >= 3 ? 2 : 1;
-    if(attacker.monsterSneakFormula&&isOffGuard)precisionDmg+=rollFormula(attacker.monsterSneakFormula).total;
-    if(attacker.packAttackFormula&&combatants.filter(c=>c.id!==attacker.id&&c.side===attacker.side&&!c.defeated&&!cannotAct(c)&&c.weapons.some(w=>!w.isRanged&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt)<=w.reachFt)).length>=2)baseDmg+=rollFormula(attacker.packAttackFormula).total;
-    baseDmg += precisionDmg;
-    if (isCrit) {
-      baseDmg *= 2;
-      precisionDmg *= 2;
-      if (fatalDie) baseDmg += rollDie(fatalDie);
-      // Deadly: 1 die, 2 with greater striking, 3 with major striking.
-      if (deadlyDie) {
-        const deadlyCount = weapon.damageDice >= 4 ? 3 : weapon.damageDice >= 3 ? 2 : 1;
-        for (let i = 0; i < deadlyCount; i++) baseDmg += rollDie(deadlyDie);
-      }
-    }
-    // Thaumaturge personal antithesis: weakness to this thaumaturge's Strikes.
-    // Exploited weaknesses are resolved after the attack, not multiplied by critical hits.
-
-    // Property Runes + Boost Eidolon + Animal Companion Support Benefits
-    let runeBonus = 0;
-    const extraPackets: DamagePacket[] = [];
-    const persistentOnHit: DamageComponent[] = [];
-    if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
-    const runeNotes: string[] = [];
-    for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
-      if(d.category==='persistent') { persistentOnHit.push(d); continue; }
-      const amount=rollFormula(d.formula).total*(isCrit?2:1);
-      extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
-      runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
-    }
-    if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
-    for (const rune of weapon.propertyRunes) {
-      if (rune.damageFormula) {
-        const rDmg = rollFormula(rune.damageFormula).total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
-        runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
-      }
-    }
-
-    // Active Animal Companion Support Benefit triggers on Master's Strike!
-    const activeSupporters =
-      attacker.side === 'pc' && !attacker.masterCombatantId
-        ? combatants.filter(
-            (c) =>
-              c.masterCombatantId === attacker.id &&
-              c.companionKind === 'animal_companion' &&
-              !c.defeated &&
-              c.supportBenefitActive
-          )
-        : [];
-    const supportConditionsToApply: Array<{ name: ConditionName; durationRounds?: number; damageFormula?: string; damageType?: string; label: string }> = [];
-    for (const sup of activeSupporters) {
-      const key = sup.supportEffectKey;
-      if (key === 'bear_bonus_damage') {
-        const isDrake = sup.subtitle.toLowerCase().includes('drake');
-        const supDmg = rollFormula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:supDmg,type:isDrake?'fire':'slashing'});
-        runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
-      } else if (key === 'badger_rage_damage') {
-        const supDmg = rollFormula('1d4').total * (isCrit ? 2 : 1);
-        extraPackets.push({amount:supDmg,type:'piercing'});
-        runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
-      } else if (key === 'horse_charge_bonus') {
-        const supDmg = 2 * totalDice * (isCrit ? 2 : 1);
-        runeBonus += supDmg;
-        runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);
-      } else if (key === 'wolf_offguard' || key === 'cat_offguard') {
-        supportConditionsToApply.push({ name: 'Off-Guard', durationRounds: 1, label: `${sup.name} Support → Off-Guard` });
-      } else if (key === 'bird_dazzle_bleed') {
-        supportConditionsToApply.push({ name: 'Dazzled', durationRounds: 1, label: `${sup.name} Support → Dazzled` });
-        supportConditionsToApply.push({
-          name: 'Persistent Damage',
-          damageFormula: '1d4',
-          damageType: 'bleed',
-          label: '1d4 bleed',
-        });
-      }
-    }
-
-    // Spellstrike bonus spell damage
-    let spellExtra = 0;
-    if (options?.extraSpellDamage) {
-      spellExtra = rollFormula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
-      extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
-      if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
-      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
-    }
+    const damagePlan=planStrikeDamage(attacker,target,weapon,combatants,round,isCrit,isOffGuard,useInt,options,rollDie);
+    let {baseDmg}=damagePlan;
+    const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
+    if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
 
     // Critical specialization (only for creatures with the feature)
     let critSpecText = '';
