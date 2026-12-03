@@ -66,7 +66,7 @@ export function loadArchive(root){
  }
  const ruleCount=rules.reduce((n,x)=>n+(x.record.system.rules?.length??0),0);
  if(rootCount!==manifest.totals.rootDocuments||docs.size!==manifest.totals.documents||ruleCount!==manifest.totals.ruleElements||collections.size!==manifest.totals.packs)throw Error('Archive census mismatch');
- return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources,documentFingerprints};
+ return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources,documentFingerprints,integrityVerified:true};
 }
 
 /** Exact UUIDs resolve by collection + source ID. Name references are only
