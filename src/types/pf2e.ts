@@ -263,6 +263,8 @@ export interface SpellcasterProfile {
   preparedCantrips?: string[];
   /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
   fontSpell?: 'heal' | 'harm';
+  /** Bound permanent Font choice; only an independently authorized acquisition may establish it. */
+  fontAcquisition?: {ownerId:string;deityId:string;revision:string;choice:'heal'|'harm'};
   /** Number of Divine Font slots, included in slotsMax at the highest rank. */
   fontSlots?: number;
   /** Exact reviewed school identity; capacity is included in slotsMax at listed ranks.
