@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
+import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
+import {projectReviewedRoll,shadowReviewedStatistic} from '../src/lib/rules/core/reviewedRollProjection';
+import {reconcileOwnedStatistic} from '../src/lib/rules/core/runtimeOwnership';
+import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifiers';
+import catalog from '../src/data/compendium/runtime-feat-rules.json';
+
+// M3 actual builder -> encounter -> checkpoint pilot. Independent test-only
+// approval of the specific general feat selection is NOT production authority.
+// Native builder currently audits class slots only. The native initiative
+// provider remains exclusive until actual general-slot acquisition is bound.
+const reportPath=process.argv[2];assert.ok(reportPath);
+const report=JSON.parse(readFileSync(reportPath,'utf8'));
+const id='feats:2kwXTUjYYhoAGySr',name='Incredible Initiative';
+const source=catalog.records.find(x=>x.id===id),doc=report.documents.find(x=>x.id===id);
+const rows=report.occurrences.filter(x=>x.sourceId===id);
+assert.ok(source&&doc);assert.equal(source.name,name);
+assert.equal(source.publication.license,'ORC');assert.equal(source.publication.remaster,true);
+assert.equal(doc.revision,catalog.revision);assert.equal(doc.file,source.file);
+assert.equal(rows.length,1);assert.deepEqual(doc.occurrenceIds,[id+'/rule:0']);assert.equal(doc.dependencyIds.length,0);
+assert.deepEqual(rows[0].raw,{key:'FlatModifier',selector:'initiative',type:'circumstance',value:2});
+assert.deepEqual(rows[0].raw,source.system.rules[0]);
+const entry=lookupCompendiumFeat(name);assert.ok(entry);assert.equal(entry.n,name);assert.equal(entry.l,1);
+const handoff=buildNativeHandoff(doc,rows[0],catalog.revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:rows[0].rawFingerprint,options:new Map(),selectors:new Map([['initiative',['initiative']]]),rollSelector:'initiative'});
+assert.equal(handoff.status,'native-shape-review');
+const draft=createRecommendedDraft('Fighter',3);
+const bare=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+const selected=buildCharacterSheetFromDraft({...draft,selectedFeats:[name]});
+const feat=selected.feats.find(f=>f.name===name);
+assert.ok(feat);assert.equal(feat.category,'General');assert.equal(feat.actions,'passive');assert.equal(selected.level,3);
+assert.equal(bare.feats.some(f=>f.name===name),false);
+// A controlled general-slot selection at level 3, not a claim that the
+// recommended draft meets all legal choices or that the builder enforces
+// the general feat budget. No synthetic feat record is inserted.
+const approved={documentId:id,revision:doc.revision,fingerprint:doc.sourceFingerprint,ownerId:selected.id,acquisitionId:'pilot:general-3',selectionKey:featSelectionKey(feat)};
+const applied=applyReviewedFeatAcquisitions(selected,[approved]);assert.equal(applied.ok,true);
+const sheet=applied.sheet;
+const {sourceLink,...unchanged}=sheet.feats.find(f=>f.name===name);
+assert.deepEqual(unchanged,feat);assert.equal(sourceLink.documentId,id);
+assert.deepEqual({...sheet,feats:selected.feats},selected);
+const occurrence={id:rows[0].id,rawFingerprint:rows[0].rawFingerprint};
+const root={source:handoff.occurrence.source,revision:doc.revision,fingerprint:doc.sourceFingerprint,reviewId:'pilot:fixture-native-owned',inventory:[occurrence],rows:[{...occurrence,disposition:'native-owned',evidence:'Existing audited initiative provider remains exclusive',handoffs:[]}]};
+const alternate={...root,reviewId:'pilot:fixture-alternate-only',rows:[{...occurrence,disposition:'disjoint',evidence:'Separate shadow replaces only the exact initiative occurrence',handoffs:[handoff]}]};
+const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf');assert.ok(wolf);
+const placement=instantiateCreature({compendiumId:wolf.id,id:'initiative-wolf',spawnX:7,spawnY:7});
+const encounter={id:'initiative-pilot',title:'Initiative pilot',subtitle:'Regression',description:'Regression only',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[placement],flagEffects:[{flag:'initiative-pilot-bonus',effectType:'pc_bonus_initiative'}]};
+let cases=0;
+const rng=Math.random;
+try{
+ Math.random=()=>0.45; // deterministic native d20 = 10
+ for(const activity of ['Scout','Avoid Notice'])for(const flags of [[],['initiative-pilot-bonus']]){
+  const party=[{...sheet,explorationActivity:activity}];
+  const actors=initializeCombatants(party,encounter,flags);
+  const hero=actors.find(a=>a.sourceCharacterId===sheet.id);assert.ok(hero);
+  const statistic=activity==='Avoid Notice'?'stealth':'perception';
+  const base=statistic==='stealth'?party[0].skills.stealth.modifier:party[0].perception;
+  const circumstance=flags.length?2:activity==='Scout'?1:0;
+  assert.equal(hero.initiative,10+base+2,'native initiative and typed circumstance stacking');
+  const without=initializeCombatants([{...bare,explorationActivity:activity}],encounter,flags).find(a=>a.side==='pc');
+  assert.equal(without.initiative,10+base+circumstance,'removed feat no longer contributes');
+  const identity=encounterCheckpointIdentity('initiative-pilot',encounter.id,'none',party,flags);
+  const checkpoint={version:1,identity,snapshot:initialCombatantSnapshot(actors),ownerId:hero.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+  const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),identity,expectedMonsterSaveRoots(encounter.enemies,flags),expectedWornSaveAcquisitions(party)).snapshot.state.find(a=>a.id===hero.id);
+  assert.equal(restored.initiative,hero.initiative);
+  const stamped=collectStampedFeatSources(restored,[approved]);assert.deepEqual(stamped.issues,[]);assert.equal(stamped.sources.length,1);
+  assert.equal(stamped.sources[0].acquisition.ownerId,hero.id);
+  const context={context:{actorId:hero.id,targetIds:[],source:handoff.occurrence.source,actionId:'initiative',traits:{},options:[],facts:{},roll:{id:'initiative-pilot:'+statistic,kind:'other',selector:'initiative',subjectId:hero.id}},selectors:['initiative'],knownOptions:[],completeTraits:[]};
+  const existing=[{source:'encounter:initiative',type:'circumstance',value:circumstance}];
+  const native=resolveInitiativeModifier(restored,base,existing,statistic);
+  assert.deepEqual(native.issues,[]);assert.equal(native.total,hero.initiative-10);
+  assert.equal(native.modifiers.filter(m=>m.source.id===id).length,1);
+  const retained=projectReviewedRoll(context,stamped.sources,[root],[],[]);
+  assert.deepEqual(retained.projection.issues,[]);assert.equal(retained.projection.candidates.length,0);
+  const compared=shadowReviewedStatistic({kind:'unmodified',total:base},native.trace.map(t=>t.modifier),native.total,retained);
+  assert.equal(compared.matchesNative,true);assert.equal(compared.shadow.ok,true);assert.equal(compared.shadow.total,native.total);
+  const projected=projectReviewedRoll(context,stamped.sources,[alternate],[],[]);
+  assert.deepEqual(projected.projection.issues,[]);
+  const substitute=reconcileOwnedStatistic({kind:'unmodified',total:base},existing,projected.projection);
+  assert.equal(substitute.ok,true);assert.equal(substitute.total,native.total);
+  assert.ok(projectReviewedRoll(context,stamped.sources,[{...root,rows:[]}],[],[]).projection.issues.length);
+  assert.ok(collectStampedFeatSources({...restored,sourceCharacterId:'unrelated'},[approved]).issues.length);
+  cases++;
+ }
+}finally{Math.random=rng;}
+const rebuilt=preserveCampaignCharacterState(sheet,{...selected,id:sheet.id});
+assert.equal(collectStampedFeatSources(rebuilt,[approved]).sources.length,1);
+const removed=preserveCampaignCharacterState(sheet,{...bare,id:sheet.id});
+assert.equal(collectStampedFeatSources(removed,[approved]).sources.length,0);
+assert.ok(collectStampedFeatSources(sheet,[{...approved,fingerprint:'0'.repeat(64)}]).issues.length);
+assert.equal(doc.stages.verified,false);
+console.log('Actual builder, native encounter initiative and authoritative checkpoint: '+cases+' cases; acquisition hint retention/removal and shadow parity. Fixture approval only; no new live activation or general-slot legality certification.');
