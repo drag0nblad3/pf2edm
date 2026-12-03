@@ -3,6 +3,7 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
 import {applyClassSpellRules,buildCastOptions,ensurePreparedSlots,refreshSlots,slotRanks} from '../src/lib/spellcasting';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {initializeCombatants} from '../src/lib/combatEngine';
+import {applyPf2eLevelUp} from '../src/lib/campaignEngine';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
 const encounter:CombatEncounterData={id:'font-fixture',title:'Font resource fixture',subtitle:'Regression only',description:'Restricted pool regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
@@ -67,6 +68,30 @@ for(const level of [1,2,3,4,5]){
  assert.equal(stale.preparedSlots?.[rank+1],undefined);
  const harm=ensurePreparedSlots({...sc,fontSpell:'harm'});
  assert.ok(harm.preparedSlots?.[rank].filter(s=>s.font).every(s=>s.spellName==='Harm'));
+}
+// Real native level-up path, not a synthetic slot-capacity helper. Start
+// with both kinds spent and verify Font moves instead of resetting or
+// remaining at the old rank.
+for(const level of [1,2,3,4]){
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric',level));
+ const rank=Math.ceil(level/2),nextRank=Math.ceil((level+1)/2);
+ const sc=pc.spellcasters[0];
+ const slots=sc.preparedSlots![rank].map((s,i)=>({...s,expended:i===0||s.font===true}));
+ const previous={...pc,spellcasters:[{...sc,preparedSlots:{...sc.preparedSlots,[rank]:slots},slotsUsed:{...sc.slotsUsed,[rank]:5}}]};
+ const leveled=applyPf2eLevelUp(JSON.parse(JSON.stringify(previous)));
+ const next=leveled.spellcasters[0];
+ const count=level+1===5?5:4;
+ assert.equal(leveled.level,level+1);
+ assert.equal(next.fontSlots,count);
+ assert.equal(next.preparedSlots?.[nextRank].filter(s=>s.font).length,count);
+ assert.equal(next.preparedSlots?.[nextRank].filter(s=>s.font&&s.expended).length,4);
+ assert.equal(next.preparedSlots?.[rank].filter(s=>!s.font&&s.expended).length,1);
+ if(rank!==nextRank)assert.ok(next.preparedSlots?.[rank].every(s=>!s.font));
+ assert.equal(next.slotsMax[nextRank],(leveled.level%2===1?2:3)+count);
+ for(const r of slotRanks(next))assert.equal(next.slotsUsed[r],next.preparedSlots?.[r].filter(s=>s.expended).length);
+ const option=buildCastOptions(leveled).find(o=>o.preparedPool==='divine-font'&&o.defaultRank===nextRank);
+ assert.equal(option?.remaining,count-4);
+ assert.equal(refreshSlots(next).preparedSlots?.[nextRank].filter(s=>s.font&&!s.expended).length,count);
 }
 const wizard=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',1));
 assert.equal(wizard.spellcasters[0].fontSlots,undefined,'font is not applied to unrelated casters');
