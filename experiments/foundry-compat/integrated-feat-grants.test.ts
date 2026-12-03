@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat,WeaponAttack,CombatEncounterData} from '../../src/types/pf2e';
 import {resolveAcquiredFeatGrants} from '../../src/lib/rules/imports/foundryFeatGrants';
 import {collectActionGrants} from '../../src/lib/rules/imports/actionGrants';
-import {initialCombatantSnapshot,quickDrawRequest,previewBasicAction,dispatchCombatAction,resumeCombatAction} from '../../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,quickDrawRequest,strikeRequest,previewBasicAction,dispatchCombatAction,resumeCombatAction} from '../../src/lib/rules/integration/basicCombatActions';
+import {reactiveStrikeCandidates} from '../../src/lib/rules/integration/legacyReactiveStrike';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 const feat:ImportedFeat={id:'duelist-2',name:'Duelist Dedication',category:'Archetype',level:2,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core 2'};
 const direct:ImportedFeat={id:'quick-draw',name:'Quick Draw',category:'Class',level:2,summary:'',ruleStatus:'resolved',actions:1,sourceBook:'Pathfinder Player Core'};
@@ -53,3 +54,68 @@ const response={id:'grant-response',transactionId:request.id,windowId:pending.pe
 const resumed=withMode('?foundryRules=1',()=>resumeCombatAction(JSON.parse(JSON.stringify(pending)),response,pending.revision,geometry,new SeededRandom(99))).snapshot;
 assert.equal(resumed.receipts[0].status,'completed');assert.equal(resumed.state[0].heldWeaponHands?.blade,1);
 console.log(JSON.stringify({scope:'Duelist Dedication inherited Quick Draw ownership, native action transactions, revocation and resume',cases,resumeCases:1}));
+
+const acquired=(name:string,level:number,sourceBook:string):ImportedFeat=>({...feat,id:name,name,level,sourceBook});
+const bastion=acquired('Bastion Dedication',2,'Pathfinder Player Core 2');
+const sentry=acquired('Lastwall Sentry Dedication',2,'Pathfinder Lost Omens World Guide');
+const viking=acquired('Viking Weapon Familiarity',4,'Pathfinder Player Core 2');
+const striker=acquired('Reactive Striker',4,'Pathfinder Player Core');
+const casesBySource=[
+ {feat:bastion,action:'reaction:reactive-shield',target:'feats:w8Ycgeq2zfyshtoS'},
+ {feat:sentry,action:'reaction:reactive-shield',target:'feats:w8Ycgeq2zfyshtoS'},
+ {feat:viking,action:'reaction:shield-block',target:'feats:jM72TjJ965jocBV8'},
+ {feat:striker,action:'reaction:reactive-strike',target:'actions:KAVf7AmRnbCAHrkT'}
+] as const;
+let grantCases=0;
+for(const c of casesBySource)for(const level of [1,2,3,4,5,20])for(const metadata of ['valid','wrong-book','custom','wrong-category']){
+ const owned={...c.feat,...(metadata==='wrong-book'?{sourceBook:'Homebrew'}:metadata==='custom'?{ruleStatus:'custom' as const}:metadata==='wrong-category'?{category:'General' as const}:{})};
+ const owner={...hero,level,feats:[owned]};
+ const actual=collectActionGrants(owner,'translated').filter(g=>g.actionId===c.action);
+ assert.equal(actual.length,Number(level>=c.feat.level&&metadata==='valid'));
+ if(actual.length){assert.equal(actual[0].source.id,c.target);assert.deepEqual(actual[0].grantParentIds,[owned.id]);}
+ assert.equal(collectActionGrants(owner,'native').some(g=>g.actionId===c.action),false);
+ grantCases++;
+}
+const multi=collectActionGrants({...hero,feats:[bastion,sentry]},'translated').filter(g=>g.actionId==='reaction:reactive-shield');
+assert.equal(multi.length,1);assert.equal(multi[0].grantParentIds?.length,2);assert.equal(multi[0].grantRuleIds?.length,2);
+const remaining=collectActionGrants({...hero,feats:[sentry]},'translated').filter(g=>g.actionId==='reaction:reactive-shield');
+assert.equal(remaining[0].occurrenceId,multi[0].occurrenceId);assert.deepEqual(remaining[0].grantParentIds,[sentry.id]);
+const readyHero={...hero,level:4,heldWeaponHands:{blade:1 as const},freeHands:1,weapons:[blade],feats:[striker]};
+for(const phase of ['manipulate','ranged','departure','stationary'] as const){
+ assert.equal(withMode('',()=>reactiveStrikeCandidates(enemy,enemy,[readyHero,enemy],phase,()=>true)).length,0);
+ const reactions=withMode('?foundryRules=1',()=>reactiveStrikeCandidates(enemy,enemy,[readyHero,enemy],phase,()=>true));
+ assert.equal(reactions.length,1);assert.equal(reactions[0].reactor.id,hero.id);
+ assert.equal(withMode('?foundryRules=1',()=>reactiveStrikeCandidates(enemy,enemy,[{...readyHero,reactionAvailable:false},enemy],phase,()=>true)).length,0);
+ assert.equal(withMode('?foundryRules=1',()=>reactiveStrikeCandidates(enemy,enemy,[readyHero,enemy],phase,()=>false)).length,0);
+}
+const shieldHero={...hero,level:4,shieldHeld:true,shield:{name:'Test shield',acBonus:2,hardness:5,currentHp:100,maxHp:100},conditions:[],feats:[bastion]} as Combatant;
+const defenseGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'enemy'}};
+const lowAttack={...enemy,weapons:[{...blade,attackBonus:3}]};
+let reactionCases=0;
+for(const source of [bastion,sentry]){
+ const defender={...shieldHero,feats:[source]};
+ const request=strikeRequest('grant-shield:'+source.id,'enemy','hero','blade');
+ const initial=initialCombatantSnapshot([lowAttack,defender]);
+ const disabled=withMode('',()=>dispatchCombatAction(initial,request,0,defenseGeometry,new SeededRandom(42))).snapshot;
+ assert.equal(disabled.pending,undefined);
+ const pending=withMode('?foundryRules=1',()=>dispatchCombatAction(initial,request,0,defenseGeometry,new SeededRandom(42))).snapshot;
+ assert.ok(pending.pending);
+ assert.equal(pending.pending.choices[0].actionId,'reaction:reactive-shield');
+ const answer={id:'raise:'+source.id,transactionId:request.id,windowId:pending.pending.windowId,choiceId:pending.pending.choices[0].id};
+ const raised=withMode('?foundryRules=1',()=>resumeCombatAction(JSON.parse(JSON.stringify(pending)),answer,pending.revision,defenseGeometry,new SeededRandom(0))).snapshot;
+ assert.equal(raised.receipts[0].status,'completed');assert.equal(raised.state.find(c=>c.id==='hero')?.currentHp,100);
+ assert.equal(raised.state.find(c=>c.id==='hero')?.reactionAvailable,false);
+ assert.ok(raised.state.find(c=>c.id==='hero')?.conditions.some(c=>c.name==='Shield Raised'));
+ reactionCases++;
+}
+const blockHero={...shieldHero,conditions:[{name:'Shield Raised' as const}],feats:[viking]};
+const blockRequest=strikeRequest('grant-block','enemy','hero','blade'),blockInit=initialCombatantSnapshot([enemy,blockHero]);
+const blockPending=withMode('?foundryRules=1',()=>dispatchCombatAction(blockInit,blockRequest,0,defenseGeometry,new SeededRandom(42))).snapshot;
+assert.ok(blockPending.pending);assert.equal(blockPending.pending.choices[0].actionId,'reaction:shield-block');
+const blockResponse={id:'block-response',transactionId:blockRequest.id,windowId:blockPending.pending.windowId,choiceId:blockPending.pending.choices[0].id};
+const blocked=withMode('?foundryRules=1',()=>resumeCombatAction(JSON.parse(JSON.stringify(blockPending)),blockResponse,blockPending.revision,defenseGeometry,new SeededRandom(1))).snapshot;
+const unblocked=withMode('?foundryRules=1',()=>resumeCombatAction(blockPending,{...blockResponse,id:'decline',choiceId:null},blockPending.revision,defenseGeometry,new SeededRandom(999))).snapshot;
+assert.equal(blocked.state.find(c=>c.id==='hero')!.currentHp,unblocked.state.find(c=>c.id==='hero')!.currentHp+5);
+assert.equal(blocked.state.find(c=>c.id==='hero')!.reactionAvailable,false);
+reactionCases++;
+console.log(JSON.stringify({scope:'four additional acquired feat grants, native reaction discovery and defensive reaction transactions',grantCases,reactionCases,triggerPhases:4}));
