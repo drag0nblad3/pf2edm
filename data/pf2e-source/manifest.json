@@ -1,0 +1,7437 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "scope": "all Actor and Item packs in pinned PF2e manifest; open licensed documents only",
+  "totals": {
+    "packs": 95,
+    "rootDocuments": 29977,
+    "documents": 123624,
+    "ruleElements": 36033,
+    "exclusions": 173
+  },
+  "types": {
+    "action": 35467,
+    "ammo": 934,
+    "ancestry": 68,
+    "armor": 1698,
+    "background": 561,
+    "backpack": 113,
+    "campaignFeature": 115,
+    "character": 14,
+    "class": 43,
+    "condition": 121,
+    "consumable": 2536,
+    "deity": 487,
+    "effect": 3135,
+    "equipment": 4277,
+    "feat": 8085,
+    "hazard": 1264,
+    "heritage": 371,
+    "kit": 2,
+    "lore": 1871,
+    "melee": 13375,
+    "npc": 6570,
+    "shield": 310,
+    "spell": 33288,
+    "spellcastingEntry": 3534,
+    "treasure": 326,
+    "vehicle": 103,
+    "weapon": 4956
+  },
+  "levels": {
+    "0": 8587,
+    "1": 17654,
+    "2": 6857,
+    "3": 5119,
+    "4": 5667,
+    "5": 4222,
+    "6": 3625,
+    "7": 2538,
+    "8": 2315,
+    "9": 1865,
+    "10": 1525,
+    "11": 797,
+    "12": 1130,
+    "13": 828,
+    "14": 885,
+    "15": 537,
+    "16": 676,
+    "17": 694,
+    "18": 732,
+    "19": 300,
+    "20": 620,
+    "21": 82,
+    "22": 60,
+    "23": 47,
+    "24": 18,
+    "25": 25,
+    "26": 3,
+    "27": 1,
+    "28": 2,
+    "-1": 247,
+    "unlevelled": 55966
+  },
+  "ruleKeys": {
+    "ActiveEffectLike": 3113,
+    "ActorTraits": 151,
+    "AdjustDegreeOfSuccess": 645,
+    "AdjustModifier": 615,
+    "AdjustStrike": 471,
+    "Aura": 1568,
+    "BaseSpeed": 471,
+    "BattleForm": 105,
+    "ChoiceSet": 1492,
+    "CraftingAbility": 26,
+    "CreatureSize": 184,
+    "CriticalSpecialization": 171,
+    "DamageAlteration": 532,
+    "DamageDice": 2364,
+    "DexterityModifierCap": 63,
+    "EphemeralEffect": 253,
+    "FastHealing": 474,
+    "FlatModifier": 8046,
+    "GrantItem": 1910,
+    "Immunity": 317,
+    "ItemAlteration": 2753,
+    "LoseHitPoints": 9,
+    "MartialProficiency": 119,
+    "MultipleAttackPenalty": 26,
+    "Note": 1863,
+    "Resistance": 1126,
+    "RollOption": 5129,
+    "RollTwice": 96,
+    "Sense": 229,
+    "SpecialResource": 6,
+    "SpecialStatistic": 54,
+    "Strike": 590,
+    "SubstituteRoll": 32,
+    "TempHP": 270,
+    "TokenEffectIcon": 99,
+    "TokenLight": 273,
+    "TokenMark": 97,
+    "Weakness": 291
+  },
+  "statuses": {
+    "translation-candidate": 14,
+    "untranslated": 36019
+  },
+  "grants": {
+    "counts": {
+      "resolvedSource": 0,
+      "unresolved": 1910,
+      "disabled": 0
+    },
+    "reasons": {
+      "dynamic-reference": 277,
+      "target-not-in-snapshot": 560,
+      "unsupported-reference-format": 1073
+    },
+    "count": 1910,
+    "files": [
+      {
+        "file": "grant-references-001.jsonl",
+        "sha256": "40dcd3b28f31dc80cec51d3fbd6c823766b16f8d840869c57f77c2218de296b6",
+        "bytes": 422937,
+        "records": 1910
+      }
+    ]
+  },
+  "excludedPacks": [
+    {
+      "name": "rollable-tables",
+      "type": "RollTable",
+      "reason": "non-mechanical-document-pack"
+    },
+    {
+      "name": "criticaldeck",
+      "type": "JournalEntry",
+      "reason": "non-mechanical-document-pack"
+    },
+    {
+      "name": "journals",
+      "type": "JournalEntry",
+      "reason": "non-mechanical-document-pack"
+    },
+    {
+      "name": "action-macros",
+      "type": "Macro",
+      "reason": "non-mechanical-document-pack"
+    },
+    {
+      "name": "pf2e-macros",
+      "type": "Macro",
+      "reason": "non-mechanical-document-pack"
+    }
+  ],
+  "packs": [
+    {
+      "pack": "abomination-vaults-bestiary",
+      "collection": "pf2e.abomination-vaults-bestiary",
+      "type": "Actor",
+      "inputFiles": 112,
+      "rootDocuments": 112,
+      "documents": 1709,
+      "ruleElements": 311,
+      "exclusions": 0,
+      "types": {
+        "action": 591,
+        "ammo": 14,
+        "armor": 19,
+        "consumable": 16,
+        "effect": 2,
+        "equipment": 33,
+        "hazard": 15,
+        "lore": 10,
+        "melee": 194,
+        "npc": 97,
+        "shield": 1,
+        "spell": 580,
+        "spellcastingEntry": 66,
+        "treasure": 9,
+        "weapon": 62
+      },
+      "levels": {
+        "0": 121,
+        "1": 256,
+        "2": 123,
+        "3": 101,
+        "4": 88,
+        "5": 50,
+        "6": 36,
+        "7": 15,
+        "8": 21,
+        "9": 17,
+        "10": 7,
+        "11": 9,
+        "12": 3,
+        "-1": 1,
+        "unlevelled": 861
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 38,
+        "AdjustDegreeOfSuccess": 5,
+        "AdjustModifier": 1,
+        "AdjustStrike": 4,
+        "Aura": 23,
+        "CreatureSize": 1,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 5,
+        "DamageDice": 32,
+        "EphemeralEffect": 5,
+        "FastHealing": 3,
+        "FlatModifier": 67,
+        "GrantItem": 7,
+        "Immunity": 10,
+        "ItemAlteration": 3,
+        "Note": 11,
+        "Resistance": 1,
+        "RollOption": 70,
+        "SpecialStatistic": 8,
+        "Strike": 5,
+        "TokenLight": 11
+      },
+      "statuses": {
+        "untranslated": 311
+      },
+      "source": {
+        "count": 112,
+        "files": [
+          {
+            "file": "abomination-vaults-bestiary-001.jsonl",
+            "sha256": "77179287efe9ceafeb3d158ee79d5987a09dca91735cc9e353dadf84feacddc9",
+            "bytes": 2427417,
+            "records": 112
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "actions",
+      "collection": "pf2e.actionspf2e",
+      "type": "Item",
+      "inputFiles": 592,
+      "rootDocuments": 592,
+      "documents": 592,
+      "ruleElements": 162,
+      "exclusions": 0,
+      "types": {
+        "action": 592
+      },
+      "levels": {
+        "unlevelled": 592
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustModifier": 7,
+        "AdjustStrike": 2,
+        "ChoiceSet": 3,
+        "CraftingAbility": 2,
+        "CreatureSize": 1,
+        "DamageAlteration": 12,
+        "DamageDice": 10,
+        "EphemeralEffect": 1,
+        "FlatModifier": 28,
+        "ItemAlteration": 18,
+        "Note": 15,
+        "Resistance": 5,
+        "RollOption": 54
+      },
+      "statuses": {
+        "untranslated": 162
+      },
+      "source": {
+        "count": 592,
+        "files": [
+          {
+            "file": "actions-001.jsonl",
+            "sha256": "ed964292c79c387f2628c3ecba2c750f0f073a37c0421613117ed8988f221963",
+            "bytes": 784941,
+            "records": 592
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "adventure-specific-actions",
+      "collection": "pf2e.adventure-specific-actions",
+      "type": "Item",
+      "inputFiles": 208,
+      "rootDocuments": 208,
+      "documents": 208,
+      "ruleElements": 29,
+      "exclusions": 0,
+      "types": {
+        "action": 192,
+        "feat": 16
+      },
+      "levels": {
+        "0": 16,
+        "unlevelled": 192
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 3,
+        "ChoiceSet": 2,
+        "DamageDice": 3,
+        "FlatModifier": 4,
+        "ItemAlteration": 1,
+        "Note": 6,
+        "Resistance": 1,
+        "RollOption": 5,
+        "Strike": 1
+      },
+      "statuses": {
+        "untranslated": 29
+      },
+      "source": {
+        "count": 208,
+        "files": [
+          {
+            "file": "adventure-specific-actions-001.jsonl",
+            "sha256": "bae175628ff8eaf856ae297a70bd29ec59eaabc6434c03a44e844147597775ba",
+            "bytes": 312050,
+            "records": 208
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "age-of-ashes-bestiary",
+      "collection": "pf2e.age-of-ashes-bestiary",
+      "type": "Actor",
+      "inputFiles": 130,
+      "rootDocuments": 130,
+      "documents": 2008,
+      "ruleElements": 295,
+      "exclusions": 0,
+      "types": {
+        "action": 588,
+        "ammo": 22,
+        "armor": 45,
+        "backpack": 1,
+        "consumable": 40,
+        "equipment": 55,
+        "hazard": 27,
+        "lore": 37,
+        "melee": 244,
+        "npc": 103,
+        "shield": 5,
+        "spell": 667,
+        "spellcastingEntry": 59,
+        "treasure": 5,
+        "weapon": 110
+      },
+      "levels": {
+        "0": 189,
+        "1": 262,
+        "2": 112,
+        "3": 97,
+        "4": 75,
+        "5": 46,
+        "6": 64,
+        "7": 37,
+        "8": 35,
+        "9": 30,
+        "10": 23,
+        "11": 13,
+        "12": 9,
+        "13": 12,
+        "14": 4,
+        "15": 13,
+        "16": 9,
+        "17": 17,
+        "18": 6,
+        "19": 11,
+        "20": 9,
+        "21": 1,
+        "22": 2,
+        "23": 1,
+        "24": 1,
+        "25": 2,
+        "unlevelled": 928
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 17,
+        "AdjustDegreeOfSuccess": 4,
+        "AdjustModifier": 1,
+        "Aura": 20,
+        "CriticalSpecialization": 2,
+        "DamageAlteration": 5,
+        "DamageDice": 44,
+        "EphemeralEffect": 3,
+        "FastHealing": 7,
+        "FlatModifier": 78,
+        "GrantItem": 2,
+        "Immunity": 1,
+        "ItemAlteration": 6,
+        "MultipleAttackPenalty": 2,
+        "Note": 23,
+        "Resistance": 7,
+        "RollOption": 64,
+        "SpecialStatistic": 9
+      },
+      "statuses": {
+        "untranslated": 295
+      },
+      "source": {
+        "count": 130,
+        "files": [
+          {
+            "file": "age-of-ashes-bestiary-001.jsonl",
+            "sha256": "bbd16271de933924cbce1c0dfef1817bade4bb7aa9d1380d48d996a73fcf311d",
+            "bytes": 2804306,
+            "records": 130
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "agents-of-edgewatch-bestiary",
+      "collection": "pf2e.agents-of-edgewatch-bestiary",
+      "type": "Actor",
+      "inputFiles": 184,
+      "rootDocuments": 184,
+      "documents": 2482,
+      "ruleElements": 318,
+      "exclusions": 0,
+      "types": {
+        "action": 770,
+        "ammo": 26,
+        "armor": 53,
+        "condition": 1,
+        "consumable": 40,
+        "effect": 1,
+        "equipment": 64,
+        "hazard": 37,
+        "lore": 51,
+        "melee": 317,
+        "npc": 147,
+        "shield": 5,
+        "spell": 756,
+        "spellcastingEntry": 73,
+        "treasure": 6,
+        "weapon": 135
+      },
+      "levels": {
+        "0": 199,
+        "1": 231,
+        "2": 99,
+        "3": 97,
+        "4": 123,
+        "5": 96,
+        "6": 75,
+        "7": 88,
+        "8": 56,
+        "9": 52,
+        "10": 17,
+        "11": 11,
+        "12": 10,
+        "13": 10,
+        "14": 17,
+        "15": 11,
+        "16": 13,
+        "17": 15,
+        "18": 8,
+        "19": 13,
+        "20": 12,
+        "21": 4,
+        "22": 5,
+        "23": 2,
+        "-1": 6,
+        "unlevelled": 1212
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 17,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustModifier": 2,
+        "AdjustStrike": 5,
+        "Aura": 20,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 6,
+        "DamageDice": 55,
+        "DexterityModifierCap": 2,
+        "EphemeralEffect": 5,
+        "FastHealing": 9,
+        "FlatModifier": 70,
+        "GrantItem": 2,
+        "Immunity": 2,
+        "ItemAlteration": 2,
+        "MultipleAttackPenalty": 2,
+        "Note": 33,
+        "Resistance": 3,
+        "RollOption": 77,
+        "RollTwice": 1,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 318
+      },
+      "source": {
+        "count": 184,
+        "files": [
+          {
+            "file": "agents-of-edgewatch-bestiary-001.jsonl",
+            "sha256": "d202abd702b35b248a160977d7f8ec930334c8d1112e72f2a620b2b8a6e1b1fe",
+            "bytes": 3373549,
+            "records": 184
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "ancestries",
+      "collection": "pf2e.ancestries",
+      "type": "Item",
+      "inputFiles": 54,
+      "rootDocuments": 54,
+      "documents": 54,
+      "ruleElements": 33,
+      "exclusions": 0,
+      "types": {
+        "ancestry": 54
+      },
+      "levels": {
+        "unlevelled": 54
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 5,
+        "BaseSpeed": 3,
+        "ChoiceSet": 3,
+        "CreatureSize": 3,
+        "GrantItem": 3,
+        "ItemAlteration": 9,
+        "RollOption": 5,
+        "Strike": 2
+      },
+      "statuses": {
+        "untranslated": 33
+      },
+      "source": {
+        "count": 54,
+        "files": [
+          {
+            "file": "ancestries-001.jsonl",
+            "sha256": "2c3ef106a8e48101c3f21b6decfc595186bd763007b78dbfbc5aa5ee0271731f",
+            "bytes": 92694,
+            "records": 54
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "ancestry-features",
+      "collection": "pf2e.ancestryfeatures",
+      "type": "Item",
+      "inputFiles": 56,
+      "rootDocuments": 56,
+      "documents": 56,
+      "ruleElements": 69,
+      "exclusions": 0,
+      "types": {
+        "feat": 56
+      },
+      "levels": {
+        "0": 39,
+        "1": 17
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 4,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustStrike": 1,
+        "BaseSpeed": 1,
+        "ChoiceSet": 5,
+        "FlatModifier": 12,
+        "GrantItem": 6,
+        "Immunity": 1,
+        "ItemAlteration": 4,
+        "Resistance": 1,
+        "RollOption": 9,
+        "Sense": 1,
+        "Strike": 20,
+        "TokenLight": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 69
+      },
+      "source": {
+        "count": 56,
+        "files": [
+          {
+            "file": "ancestry-features-001.jsonl",
+            "sha256": "5903d592f408c3ff6d914b0556379d1a91f242bc26ffa5d2cfb7cc93301cb4e0",
+            "bytes": 87078,
+            "records": 56
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "backgrounds",
+      "collection": "pf2e.backgrounds",
+      "type": "Item",
+      "inputFiles": 547,
+      "rootDocuments": 547,
+      "documents": 547,
+      "ruleElements": 347,
+      "exclusions": 0,
+      "types": {
+        "background": 547
+      },
+      "levels": {
+        "unlevelled": 547
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 60,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 2,
+        "ChoiceSet": 87,
+        "CriticalSpecialization": 1,
+        "FlatModifier": 27,
+        "GrantItem": 143,
+        "MartialProficiency": 3,
+        "Note": 2,
+        "Resistance": 3,
+        "RollOption": 9,
+        "Sense": 9
+      },
+      "statuses": {
+        "untranslated": 347
+      },
+      "source": {
+        "count": 547,
+        "files": [
+          {
+            "file": "backgrounds-001.jsonl",
+            "sha256": "87c17a5fbc4405d2e7dabf9e8d60eca6d80da4f25a228d088d09939977c4ef5a",
+            "bytes": 1015531,
+            "records": 547
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "bastion-of-blasphemies-bestiary",
+      "collection": "pf2e.bastion-of-blasphemies-bestiary",
+      "type": "Actor",
+      "inputFiles": 90,
+      "rootDocuments": 90,
+      "documents": 1233,
+      "ruleElements": 254,
+      "exclusions": 0,
+      "types": {
+        "action": 416,
+        "ammo": 1,
+        "armor": 7,
+        "backpack": 1,
+        "consumable": 7,
+        "effect": 1,
+        "equipment": 19,
+        "hazard": 22,
+        "lore": 19,
+        "melee": 117,
+        "npc": 68,
+        "spell": 484,
+        "spellcastingEntry": 50,
+        "treasure": 4,
+        "weapon": 17
+      },
+      "levels": {
+        "0": 35,
+        "1": 258,
+        "2": 96,
+        "3": 53,
+        "4": 43,
+        "5": 43,
+        "6": 30,
+        "7": 13,
+        "8": 12,
+        "9": 12,
+        "10": 5,
+        "11": 8,
+        "12": 4,
+        "13": 6,
+        "14": 9,
+        "15": 3,
+        "16": 1,
+        "unlevelled": 602
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 31,
+        "ActorTraits": 6,
+        "AdjustModifier": 12,
+        "AdjustStrike": 7,
+        "Aura": 18,
+        "BaseSpeed": 15,
+        "CreatureSize": 2,
+        "DamageAlteration": 13,
+        "DamageDice": 13,
+        "FastHealing": 6,
+        "FlatModifier": 35,
+        "GrantItem": 4,
+        "Immunity": 13,
+        "ItemAlteration": 8,
+        "Note": 8,
+        "Resistance": 8,
+        "RollOption": 46,
+        "Sense": 2,
+        "SpecialStatistic": 1,
+        "Strike": 4,
+        "TokenLight": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 254
+      },
+      "source": {
+        "count": 90,
+        "files": [
+          {
+            "file": "bastion-of-blasphemies-bestiary-001.jsonl",
+            "sha256": "7e8f9dfeaf18bc64c0d3d5c3c60ea92e7d7276ec31bfe9a7572120de76b666d8",
+            "bytes": 1900726,
+            "records": 90
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "battlecry-bestiary",
+      "collection": "pf2e.battlecry-bestiary",
+      "type": "Actor",
+      "inputFiles": 55,
+      "rootDocuments": 55,
+      "documents": 534,
+      "ruleElements": 117,
+      "exclusions": 0,
+      "types": {
+        "action": 339,
+        "effect": 1,
+        "lore": 4,
+        "npc": 55,
+        "spell": 117,
+        "spellcastingEntry": 18
+      },
+      "levels": {
+        "1": 47,
+        "2": 21,
+        "3": 13,
+        "4": 15,
+        "5": 14,
+        "6": 18,
+        "7": 6,
+        "8": 8,
+        "9": 8,
+        "10": 5,
+        "11": 3,
+        "12": 4,
+        "13": 4,
+        "14": 2,
+        "15": 2,
+        "16": 1,
+        "17": 1,
+        "18": 1,
+        "unlevelled": 361
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 5,
+        "AdjustModifier": 1,
+        "Aura": 7,
+        "DamageAlteration": 15,
+        "DamageDice": 1,
+        "FastHealing": 10,
+        "FlatModifier": 24,
+        "GrantItem": 3,
+        "ItemAlteration": 7,
+        "Note": 9,
+        "Resistance": 2,
+        "RollOption": 32,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 117
+      },
+      "source": {
+        "count": 55,
+        "files": [
+          {
+            "file": "battlecry-bestiary-001.jsonl",
+            "sha256": "0de94a63ad24a840dc6f3e5ba8b6cf06355a09941efee9902590887b07d6dac1",
+            "bytes": 674842,
+            "records": 55
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "bestiary-ability-glossary-srd",
+      "collection": "pf2e.bestiary-ability-glossary-srd",
+      "type": "Item",
+      "inputFiles": 55,
+      "rootDocuments": 55,
+      "documents": 55,
+      "ruleElements": 27,
+      "exclusions": 0,
+      "types": {
+        "action": 55
+      },
+      "levels": {
+        "unlevelled": 55
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "Aura": 2,
+        "DamageDice": 2,
+        "EphemeralEffect": 1,
+        "FastHealing": 2,
+        "FlatModifier": 8,
+        "GrantItem": 2,
+        "ItemAlteration": 1,
+        "RollOption": 6,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 27
+      },
+      "source": {
+        "count": 55,
+        "files": [
+          {
+            "file": "bestiary-ability-glossary-srd-001.jsonl",
+            "sha256": "39d20431c02b803842700e13c8abff2f88cc5eb52b551217ab89889ddd87ff65",
+            "bytes": 41233,
+            "records": 55
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "bestiary-effects",
+      "collection": "pf2e.bestiary-effects",
+      "type": "Item",
+      "inputFiles": 720,
+      "rootDocuments": 720,
+      "documents": 720,
+      "ruleElements": 1251,
+      "exclusions": 0,
+      "types": {
+        "effect": 720
+      },
+      "levels": {
+        "0": 6,
+        "1": 390,
+        "2": 35,
+        "3": 22,
+        "4": 30,
+        "5": 30,
+        "6": 29,
+        "7": 22,
+        "8": 21,
+        "9": 18,
+        "10": 15,
+        "11": 13,
+        "12": 13,
+        "13": 11,
+        "14": 9,
+        "15": 10,
+        "16": 12,
+        "17": 7,
+        "18": 6,
+        "19": 6,
+        "20": 8,
+        "21": 1,
+        "22": 4,
+        "23": 1,
+        "25": 1
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 24,
+        "ActorTraits": 8,
+        "AdjustDegreeOfSuccess": 8,
+        "AdjustModifier": 18,
+        "AdjustStrike": 13,
+        "Aura": 7,
+        "BaseSpeed": 16,
+        "ChoiceSet": 89,
+        "CreatureSize": 10,
+        "DamageAlteration": 6,
+        "DamageDice": 73,
+        "EphemeralEffect": 4,
+        "FastHealing": 30,
+        "FlatModifier": 534,
+        "GrantItem": 85,
+        "Immunity": 9,
+        "ItemAlteration": 34,
+        "Note": 23,
+        "Resistance": 48,
+        "RollOption": 19,
+        "RollTwice": 30,
+        "Sense": 1,
+        "Strike": 16,
+        "SubstituteRoll": 3,
+        "TempHP": 70,
+        "TokenLight": 7,
+        "TokenMark": 25,
+        "Weakness": 41
+      },
+      "statuses": {
+        "untranslated": 1251
+      },
+      "source": {
+        "count": 720,
+        "files": [
+          {
+            "file": "bestiary-effects-001.jsonl",
+            "sha256": "cbcdd3232e7ccd447ea1fab58e83c66c8d803897a721e6b89e70faf5bd5ae453",
+            "bytes": 728904,
+            "records": 720
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "bestiary-family-ability-glossary",
+      "collection": "pf2e.bestiary-family-ability-glossary",
+      "type": "Item",
+      "inputFiles": 487,
+      "rootDocuments": 487,
+      "documents": 487,
+      "ruleElements": 652,
+      "exclusions": 0,
+      "types": {
+        "action": 487
+      },
+      "levels": {
+        "unlevelled": 487
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "ActorTraits": 2,
+        "AdjustDegreeOfSuccess": 9,
+        "AdjustStrike": 3,
+        "Aura": 30,
+        "BaseSpeed": 7,
+        "ChoiceSet": 6,
+        "CreatureSize": 2,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 4,
+        "DamageDice": 11,
+        "EphemeralEffect": 1,
+        "FastHealing": 3,
+        "FlatModifier": 26,
+        "GrantItem": 8,
+        "Immunity": 7,
+        "ItemAlteration": 463,
+        "Note": 7,
+        "Resistance": 14,
+        "RollOption": 30,
+        "RollTwice": 2,
+        "Strike": 4,
+        "TokenLight": 1,
+        "Weakness": 9
+      },
+      "statuses": {
+        "untranslated": 652
+      },
+      "source": {
+        "count": 487,
+        "files": [
+          {
+            "file": "bestiary-family-ability-glossary-001.jsonl",
+            "sha256": "7aaabd44a8000e5a8c00962fbfecdc49dfb6e8bbd5047a2a599efb4650403d25",
+            "bytes": 652706,
+            "records": 487
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "blog-bestiary",
+      "collection": "pf2e.blog-bestiary",
+      "type": "Actor",
+      "inputFiles": 31,
+      "rootDocuments": 31,
+      "documents": 398,
+      "ruleElements": 64,
+      "exclusions": 0,
+      "types": {
+        "action": 125,
+        "ammo": 2,
+        "armor": 7,
+        "consumable": 15,
+        "equipment": 14,
+        "lore": 15,
+        "melee": 70,
+        "npc": 31,
+        "spell": 77,
+        "spellcastingEntry": 14,
+        "treasure": 1,
+        "weapon": 27
+      },
+      "levels": {
+        "0": 37,
+        "1": 62,
+        "2": 25,
+        "3": 15,
+        "4": 10,
+        "5": 10,
+        "6": 2,
+        "8": 3,
+        "9": 3,
+        "10": 2,
+        "11": 1,
+        "14": 1,
+        "15": 1,
+        "17": 1,
+        "21": 1,
+        "unlevelled": 224
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 3,
+        "AdjustModifier": 1,
+        "AdjustStrike": 2,
+        "Aura": 5,
+        "DamageAlteration": 2,
+        "DamageDice": 12,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 2,
+        "FlatModifier": 9,
+        "GrantItem": 1,
+        "ItemAlteration": 1,
+        "Note": 8,
+        "RollOption": 16,
+        "Strike": 1
+      },
+      "statuses": {
+        "untranslated": 64
+      },
+      "source": {
+        "count": 31,
+        "files": [
+          {
+            "file": "blog-bestiary-001.jsonl",
+            "sha256": "640285d92e387f738c1e12dfbf339c785765796316989b206582d32175e1b98b",
+            "bytes": 461125,
+            "records": 31
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "blood-lords-bestiary",
+      "collection": "pf2e.blood-lords-bestiary",
+      "type": "Actor",
+      "inputFiles": 191,
+      "rootDocuments": 191,
+      "documents": 2524,
+      "ruleElements": 364,
+      "exclusions": 0,
+      "types": {
+        "action": 833,
+        "ammo": 14,
+        "armor": 26,
+        "backpack": 4,
+        "condition": 9,
+        "consumable": 10,
+        "equipment": 39,
+        "hazard": 56,
+        "lore": 38,
+        "melee": 271,
+        "npc": 135,
+        "shield": 6,
+        "spell": 905,
+        "spellcastingEntry": 91,
+        "treasure": 7,
+        "weapon": 80
+      },
+      "levels": {
+        "0": 138,
+        "1": 352,
+        "2": 146,
+        "3": 125,
+        "4": 110,
+        "5": 95,
+        "6": 82,
+        "7": 44,
+        "8": 32,
+        "9": 21,
+        "10": 18,
+        "11": 10,
+        "12": 7,
+        "13": 10,
+        "14": 8,
+        "15": 8,
+        "16": 16,
+        "17": 13,
+        "18": 15,
+        "19": 11,
+        "20": 12,
+        "21": 5,
+        "-1": 4,
+        "unlevelled": 1242
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 66,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 6,
+        "AdjustStrike": 15,
+        "Aura": 19,
+        "BaseSpeed": 1,
+        "ChoiceSet": 2,
+        "CriticalSpecialization": 2,
+        "DamageAlteration": 6,
+        "DamageDice": 46,
+        "EphemeralEffect": 10,
+        "FastHealing": 13,
+        "FlatModifier": 62,
+        "GrantItem": 2,
+        "Immunity": 5,
+        "ItemAlteration": 4,
+        "LoseHitPoints": 1,
+        "Note": 7,
+        "Resistance": 14,
+        "RollOption": 75,
+        "RollTwice": 1,
+        "Strike": 2,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 364
+      },
+      "source": {
+        "count": 191,
+        "files": [
+          {
+            "file": "blood-lords-bestiary-001.jsonl",
+            "sha256": "e87182d283c92bd385d773db86c75a6ee1daca99a3dfd878e0553428f025e4c9",
+            "bytes": 3538022,
+            "records": 191
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "book-of-the-dead-bestiary",
+      "collection": "pf2e.book-of-the-dead-bestiary",
+      "type": "Actor",
+      "inputFiles": 104,
+      "rootDocuments": 104,
+      "documents": 1129,
+      "ruleElements": 215,
+      "exclusions": 0,
+      "types": {
+        "action": 475,
+        "ammo": 1,
+        "armor": 8,
+        "backpack": 1,
+        "condition": 5,
+        "consumable": 8,
+        "equipment": 11,
+        "hazard": 25,
+        "lore": 15,
+        "melee": 129,
+        "npc": 79,
+        "shield": 2,
+        "spell": 306,
+        "spellcastingEntry": 35,
+        "treasure": 1,
+        "weapon": 28
+      },
+      "levels": {
+        "0": 52,
+        "1": 135,
+        "2": 47,
+        "3": 47,
+        "4": 38,
+        "5": 32,
+        "6": 20,
+        "7": 17,
+        "8": 22,
+        "9": 9,
+        "10": 6,
+        "11": 7,
+        "12": 6,
+        "13": 5,
+        "14": 9,
+        "15": 4,
+        "16": 4,
+        "17": 2,
+        "18": 1,
+        "19": 2,
+        "20": 2,
+        "-1": 3,
+        "unlevelled": 659
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 82,
+        "ActorTraits": 1,
+        "AdjustStrike": 1,
+        "Aura": 30,
+        "BaseSpeed": 3,
+        "CreatureSize": 1,
+        "DamageAlteration": 2,
+        "DamageDice": 18,
+        "EphemeralEffect": 2,
+        "FastHealing": 10,
+        "FlatModifier": 17,
+        "Immunity": 2,
+        "ItemAlteration": 2,
+        "Note": 3,
+        "Resistance": 9,
+        "RollOption": 28,
+        "Strike": 3,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 215
+      },
+      "source": {
+        "count": 104,
+        "files": [
+          {
+            "file": "book-of-the-dead-bestiary-001.jsonl",
+            "sha256": "55b1e54d0758ee52015b7e6c24ef668ce821d0c2b1556f7b3058e7874535448f",
+            "bytes": 1561960,
+            "records": 104
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "boons-and-curses",
+      "collection": "pf2e.boons-and-curses",
+      "type": "Item",
+      "inputFiles": 247,
+      "rootDocuments": 247,
+      "documents": 247,
+      "ruleElements": 141,
+      "exclusions": 0,
+      "types": {
+        "effect": 7,
+        "feat": 240
+      },
+      "levels": {
+        "0": 247
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 12,
+        "AdjustDegreeOfSuccess": 21,
+        "AdjustModifier": 4,
+        "AdjustStrike": 2,
+        "Aura": 1,
+        "BaseSpeed": 3,
+        "ChoiceSet": 8,
+        "DamageDice": 4,
+        "EphemeralEffect": 2,
+        "FlatModifier": 19,
+        "GrantItem": 22,
+        "ItemAlteration": 18,
+        "Note": 7,
+        "Resistance": 2,
+        "RollOption": 2,
+        "RollTwice": 2,
+        "Sense": 2,
+        "Strike": 3,
+        "TokenEffectIcon": 1,
+        "TokenLight": 2,
+        "Weakness": 4
+      },
+      "statuses": {
+        "translation-candidate": 3,
+        "untranslated": 138
+      },
+      "source": {
+        "count": 247,
+        "files": [
+          {
+            "file": "boons-and-curses-001.jsonl",
+            "sha256": "9da0ecc6931b40c76748bcc01f7e6f5174bc2993297b644799293ee13c426afd",
+            "bytes": 253186,
+            "records": 247
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "campaign-effects",
+      "collection": "pf2e.campaign-effects",
+      "type": "Item",
+      "inputFiles": 76,
+      "rootDocuments": 76,
+      "documents": 76,
+      "ruleElements": 138,
+      "exclusions": 0,
+      "types": {
+        "condition": 1,
+        "effect": 68,
+        "feat": 7
+      },
+      "levels": {
+        "0": 2,
+        "1": 65,
+        "2": 1,
+        "3": 1,
+        "5": 2,
+        "10": 3,
+        "17": 1,
+        "unlevelled": 1
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 2,
+        "AdjustStrike": 3,
+        "Aura": 1,
+        "BaseSpeed": 2,
+        "BattleForm": 2,
+        "ChoiceSet": 14,
+        "DamageDice": 1,
+        "FastHealing": 2,
+        "FlatModifier": 58,
+        "GrantItem": 25,
+        "ItemAlteration": 5,
+        "Note": 1,
+        "Resistance": 6,
+        "RollOption": 6,
+        "Sense": 2,
+        "TempHP": 1,
+        "TokenLight": 1,
+        "TokenMark": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 138
+      },
+      "source": {
+        "count": 76,
+        "files": [
+          {
+            "file": "campaign-effects-001.jsonl",
+            "sha256": "a436a2ec75a0b245a40ba01a008e58762a3e01967113af9b55b2ac219ddc6c4f",
+            "bytes": 102810,
+            "records": 76
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "class-features",
+      "collection": "pf2e.classfeatures",
+      "type": "Item",
+      "inputFiles": 882,
+      "rootDocuments": 882,
+      "documents": 882,
+      "ruleElements": 2262,
+      "exclusions": 0,
+      "types": {
+        "equipment": 1,
+        "feat": 881
+      },
+      "levels": {
+        "0": 20,
+        "1": 438,
+        "2": 8,
+        "3": 39,
+        "5": 26,
+        "6": 9,
+        "7": 74,
+        "9": 33,
+        "10": 4,
+        "11": 49,
+        "13": 35,
+        "15": 56,
+        "17": 52,
+        "19": 39
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 496,
+        "ActorTraits": 4,
+        "AdjustDegreeOfSuccess": 70,
+        "AdjustModifier": 80,
+        "AdjustStrike": 13,
+        "Aura": 16,
+        "ChoiceSet": 197,
+        "CraftingAbility": 3,
+        "CriticalSpecialization": 32,
+        "DamageAlteration": 20,
+        "DamageDice": 16,
+        "EphemeralEffect": 2,
+        "FlatModifier": 80,
+        "GrantItem": 395,
+        "Immunity": 7,
+        "ItemAlteration": 430,
+        "MartialProficiency": 14,
+        "MultipleAttackPenalty": 4,
+        "Note": 75,
+        "Resistance": 72,
+        "RollOption": 184,
+        "SpecialResource": 2,
+        "SpecialStatistic": 7,
+        "Strike": 35,
+        "TokenLight": 1,
+        "Weakness": 7
+      },
+      "statuses": {
+        "untranslated": 2262
+      },
+      "source": {
+        "count": 882,
+        "files": [
+          {
+            "file": "class-features-001.jsonl",
+            "sha256": "383f35603744683329a8ac0d2b3f19b806d4000e326b5792eee33b79659f2ff5",
+            "bytes": 1944480,
+            "records": 882
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "classes",
+      "collection": "pf2e.classes",
+      "type": "Item",
+      "inputFiles": 29,
+      "rootDocuments": 29,
+      "documents": 29,
+      "ruleElements": 14,
+      "exclusions": 0,
+      "types": {
+        "class": 29
+      },
+      "levels": {
+        "unlevelled": 29
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 6,
+        "ChoiceSet": 2,
+        "MartialProficiency": 3,
+        "Note": 3
+      },
+      "statuses": {
+        "untranslated": 14
+      },
+      "source": {
+        "count": 29,
+        "files": [
+          {
+            "file": "classes-001.jsonl",
+            "sha256": "c54e60de33c4d891bb27b1290c423e56f7d23b106a635bd667d019007c00c5a9",
+            "bytes": 146167,
+            "records": 29
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "claws-of-the-tyrant-bestiary",
+      "collection": "pf2e.claws-of-the-tyrant-bestiary",
+      "type": "Actor",
+      "inputFiles": 42,
+      "rootDocuments": 42,
+      "documents": 473,
+      "ruleElements": 94,
+      "exclusions": 0,
+      "types": {
+        "action": 174,
+        "ammo": 2,
+        "armor": 8,
+        "consumable": 4,
+        "equipment": 4,
+        "hazard": 15,
+        "lore": 13,
+        "melee": 49,
+        "npc": 27,
+        "shield": 3,
+        "spell": 136,
+        "spellcastingEntry": 17,
+        "weapon": 21
+      },
+      "levels": {
+        "0": 31,
+        "1": 37,
+        "2": 24,
+        "3": 15,
+        "4": 11,
+        "5": 15,
+        "6": 13,
+        "7": 21,
+        "8": 14,
+        "9": 9,
+        "10": 4,
+        "13": 1,
+        "16": 5,
+        "17": 2,
+        "18": 5,
+        "19": 8,
+        "20": 4,
+        "22": 1,
+        "unlevelled": 253
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 13,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 2,
+        "AdjustStrike": 2,
+        "Aura": 8,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 4,
+        "DamageDice": 6,
+        "FastHealing": 4,
+        "FlatModifier": 20,
+        "GrantItem": 2,
+        "Immunity": 3,
+        "Note": 1,
+        "Resistance": 3,
+        "RollOption": 22,
+        "SubstituteRoll": 2
+      },
+      "statuses": {
+        "untranslated": 94
+      },
+      "source": {
+        "count": 42,
+        "files": [
+          {
+            "file": "claws-of-the-tyrant-bestiary-001.jsonl",
+            "sha256": "55cc13fa0cd6333bbe1c8f1010b6f6851d05a93c55332eab846b7222f548ec08",
+            "bytes": 669702,
+            "records": 42
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "conditions",
+      "collection": "pf2e.conditionitems",
+      "type": "Item",
+      "inputFiles": 43,
+      "rootDocuments": 43,
+      "documents": 43,
+      "ruleElements": 49,
+      "exclusions": 0,
+      "types": {
+        "condition": 43
+      },
+      "levels": {
+        "unlevelled": 43
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 3,
+        "AdjustDegreeOfSuccess": 1,
+        "FlatModifier": 15,
+        "GrantItem": 12,
+        "Immunity": 2,
+        "ItemAlteration": 11,
+        "LoseHitPoints": 1,
+        "Note": 2,
+        "RollOption": 2
+      },
+      "statuses": {
+        "untranslated": 49
+      },
+      "source": {
+        "count": 43,
+        "files": [
+          {
+            "file": "conditions-001.jsonl",
+            "sha256": "29ce3bb870947d6ae0f02715616c5124329f8461bb1cad54f7b8a2e29966c52f",
+            "bytes": 59443,
+            "records": 43
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "crown-of-the-kobold-king-bestiary",
+      "collection": "pf2e.crown-of-the-kobold-king-bestiary",
+      "type": "Actor",
+      "inputFiles": 42,
+      "rootDocuments": 42,
+      "documents": 330,
+      "ruleElements": 56,
+      "exclusions": 0,
+      "types": {
+        "action": 100,
+        "ammo": 2,
+        "armor": 7,
+        "backpack": 1,
+        "consumable": 4,
+        "equipment": 8,
+        "hazard": 15,
+        "lore": 5,
+        "melee": 43,
+        "npc": 27,
+        "spell": 88,
+        "spellcastingEntry": 12,
+        "treasure": 3,
+        "weapon": 15
+      },
+      "levels": {
+        "0": 30,
+        "1": 68,
+        "2": 25,
+        "3": 14,
+        "4": 10,
+        "5": 6,
+        "6": 5,
+        "7": 5,
+        "8": 4,
+        "9": 1,
+        "10": 1,
+        "-1": 1,
+        "unlevelled": 160
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 11,
+        "Aura": 1,
+        "DamageDice": 9,
+        "FlatModifier": 16,
+        "Immunity": 1,
+        "Resistance": 2,
+        "RollOption": 16
+      },
+      "statuses": {
+        "untranslated": 56
+      },
+      "source": {
+        "count": 42,
+        "files": [
+          {
+            "file": "crown-of-the-kobold-king-bestiary-001.jsonl",
+            "sha256": "9a3c252f438af00232e33a2a95fdb9ed00bc25b4e4990d4ba026799eaa1e340d",
+            "bytes": 464116,
+            "records": 42
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "curtain-call-bestiary",
+      "collection": "pf2e.curtain-call-bestiary",
+      "type": "Actor",
+      "inputFiles": 74,
+      "rootDocuments": 74,
+      "documents": 1281,
+      "ruleElements": 159,
+      "exclusions": 0,
+      "types": {
+        "action": 371,
+        "ammo": 3,
+        "armor": 17,
+        "backpack": 3,
+        "consumable": 15,
+        "equipment": 25,
+        "hazard": 13,
+        "lore": 33,
+        "melee": 115,
+        "npc": 61,
+        "shield": 1,
+        "spell": 532,
+        "spellcastingEntry": 55,
+        "treasure": 3,
+        "weapon": 34
+      },
+      "levels": {
+        "0": 64,
+        "1": 170,
+        "2": 89,
+        "3": 41,
+        "4": 67,
+        "5": 72,
+        "6": 39,
+        "7": 35,
+        "8": 13,
+        "9": 10,
+        "10": 12,
+        "11": 6,
+        "12": 8,
+        "13": 12,
+        "14": 15,
+        "15": 11,
+        "16": 11,
+        "17": 7,
+        "18": 4,
+        "19": 4,
+        "20": 13,
+        "21": 3,
+        "22": 1,
+        "unlevelled": 574
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 10,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustModifier": 3,
+        "Aura": 13,
+        "BaseSpeed": 2,
+        "ChoiceSet": 1,
+        "CreatureSize": 1,
+        "DamageDice": 26,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 5,
+        "FastHealing": 4,
+        "FlatModifier": 38,
+        "GrantItem": 2,
+        "Immunity": 1,
+        "ItemAlteration": 1,
+        "Note": 6,
+        "Resistance": 3,
+        "RollOption": 40
+      },
+      "statuses": {
+        "untranslated": 159
+      },
+      "source": {
+        "count": 74,
+        "files": [
+          {
+            "file": "curtain-call-bestiary-001.jsonl",
+            "sha256": "f033f4243153dfd48c311892119149afa4354245643145e2ef488aed3bf05122",
+            "bytes": 1949497,
+            "records": 74
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "deities",
+      "collection": "pf2e.deities",
+      "type": "Item",
+      "inputFiles": 483,
+      "rootDocuments": 483,
+      "documents": 483,
+      "ruleElements": 0,
+      "exclusions": 0,
+      "types": {
+        "deity": 483
+      },
+      "levels": {
+        "unlevelled": 483
+      },
+      "ruleKeys": {},
+      "statuses": {},
+      "source": {
+        "count": 483,
+        "files": [
+          {
+            "file": "deities-001.jsonl",
+            "sha256": "f2fb3006a4a169dae68bfe98163b005978da7a4c0c99cf4292d3a2cce970c7bd",
+            "bytes": 1042443,
+            "records": 483
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "equipment",
+      "collection": "pf2e.equipment-srd",
+      "type": "Item",
+      "inputFiles": 6005,
+      "rootDocuments": 6005,
+      "documents": 6005,
+      "ruleElements": 2463,
+      "exclusions": 0,
+      "types": {
+        "ammo": 218,
+        "armor": 222,
+        "backpack": 46,
+        "consumable": 1753,
+        "equipment": 2454,
+        "kit": 2,
+        "shield": 126,
+        "treasure": 153,
+        "weapon": 1031
+      },
+      "levels": {
+        "0": 742,
+        "1": 298,
+        "2": 191,
+        "3": 436,
+        "4": 309,
+        "5": 362,
+        "6": 305,
+        "7": 314,
+        "8": 305,
+        "9": 306,
+        "10": 328,
+        "11": 302,
+        "12": 316,
+        "13": 210,
+        "14": 193,
+        "15": 193,
+        "16": 148,
+        "17": 227,
+        "18": 180,
+        "19": 89,
+        "20": 193,
+        "21": 13,
+        "22": 8,
+        "23": 10,
+        "24": 4,
+        "25": 15,
+        "26": 3,
+        "27": 1,
+        "28": 2,
+        "unlevelled": 2
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 41,
+        "ActorTraits": 4,
+        "AdjustDegreeOfSuccess": 11,
+        "AdjustModifier": 55,
+        "AdjustStrike": 30,
+        "Aura": 86,
+        "BaseSpeed": 19,
+        "ChoiceSet": 27,
+        "CriticalSpecialization": 11,
+        "DamageAlteration": 16,
+        "DamageDice": 109,
+        "DexterityModifierCap": 6,
+        "EphemeralEffect": 4,
+        "FastHealing": 1,
+        "FlatModifier": 1100,
+        "GrantItem": 15,
+        "Immunity": 7,
+        "ItemAlteration": 97,
+        "Note": 195,
+        "Resistance": 107,
+        "RollOption": 328,
+        "RollTwice": 1,
+        "Sense": 19,
+        "SpecialStatistic": 3,
+        "Strike": 24,
+        "SubstituteRoll": 2,
+        "TempHP": 1,
+        "TokenEffectIcon": 52,
+        "TokenLight": 90,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 2463
+      },
+      "source": {
+        "count": 6005,
+        "files": [
+          {
+            "file": "equipment-001.jsonl",
+            "sha256": "ea50c8d750c764fdbbdbc6d3fbf581e3d39569cb8a2b184e099447e88ecf3b8a",
+            "bytes": 4193995,
+            "records": 2261
+          },
+          {
+            "file": "equipment-002.jsonl",
+            "sha256": "6975ad903db0583047d0eb3fba571624f91d26d8203c91f97ae34e9b524d0d0f",
+            "bytes": 4193246,
+            "records": 2256
+          },
+          {
+            "file": "equipment-003.jsonl",
+            "sha256": "994be3c19ddaa3a518f5232150a312fbdefc62de35b662128305d3f8f7597d20",
+            "bytes": 2764584,
+            "records": 1488
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "equipment-effects",
+      "collection": "pf2e.equipment-effects",
+      "type": "Item",
+      "inputFiles": 773,
+      "rootDocuments": 773,
+      "documents": 773,
+      "ruleElements": 1939,
+      "exclusions": 0,
+      "types": {
+        "effect": 773
+      },
+      "levels": {
+        "0": 9,
+        "1": 150,
+        "2": 29,
+        "3": 87,
+        "4": 52,
+        "5": 55,
+        "6": 43,
+        "7": 45,
+        "8": 33,
+        "9": 44,
+        "10": 41,
+        "11": 39,
+        "12": 40,
+        "13": 12,
+        "14": 12,
+        "15": 8,
+        "16": 9,
+        "17": 33,
+        "18": 10,
+        "19": 5,
+        "20": 13,
+        "23": 1,
+        "24": 2,
+        "25": 1
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 43,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 47,
+        "AdjustModifier": 118,
+        "AdjustStrike": 51,
+        "Aura": 7,
+        "BaseSpeed": 49,
+        "BattleForm": 1,
+        "ChoiceSet": 271,
+        "CreatureSize": 16,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 15,
+        "DamageDice": 100,
+        "DexterityModifierCap": 4,
+        "EphemeralEffect": 10,
+        "FastHealing": 16,
+        "FlatModifier": 600,
+        "GrantItem": 57,
+        "Immunity": 5,
+        "ItemAlteration": 96,
+        "LoseHitPoints": 4,
+        "Note": 25,
+        "Resistance": 186,
+        "RollOption": 25,
+        "RollTwice": 9,
+        "Sense": 31,
+        "Strike": 25,
+        "SubstituteRoll": 1,
+        "TempHP": 59,
+        "TokenLight": 21,
+        "TokenMark": 9,
+        "Weakness": 36
+      },
+      "statuses": {
+        "untranslated": 1939
+      },
+      "source": {
+        "count": 773,
+        "files": [
+          {
+            "file": "equipment-effects-001.jsonl",
+            "sha256": "86aca29dfea663298bb4f2f6ad97068bd6e9cec92f8976ae5d33d909b08b3f40",
+            "bytes": 1060295,
+            "records": 773
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "extinction-curse-bestiary",
+      "collection": "pf2e.extinction-curse-bestiary",
+      "type": "Actor",
+      "inputFiles": 162,
+      "rootDocuments": 162,
+      "documents": 2267,
+      "ruleElements": 413,
+      "exclusions": 0,
+      "types": {
+        "action": 736,
+        "ammo": 22,
+        "armor": 43,
+        "condition": 1,
+        "consumable": 23,
+        "equipment": 59,
+        "hazard": 28,
+        "lore": 36,
+        "melee": 322,
+        "npc": 134,
+        "shield": 4,
+        "spell": 674,
+        "spellcastingEntry": 74,
+        "treasure": 3,
+        "weapon": 108
+      },
+      "levels": {
+        "0": 205,
+        "1": 238,
+        "2": 141,
+        "3": 83,
+        "4": 94,
+        "5": 64,
+        "6": 63,
+        "7": 36,
+        "8": 27,
+        "9": 16,
+        "10": 20,
+        "11": 18,
+        "12": 13,
+        "13": 13,
+        "14": 10,
+        "15": 11,
+        "16": 10,
+        "17": 9,
+        "18": 12,
+        "19": 5,
+        "20": 7,
+        "21": 1,
+        "22": 1,
+        "-1": 1,
+        "unlevelled": 1169
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 31,
+        "AdjustDegreeOfSuccess": 15,
+        "AdjustModifier": 2,
+        "AdjustStrike": 4,
+        "Aura": 47,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 10,
+        "DamageDice": 43,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 4,
+        "FastHealing": 5,
+        "FlatModifier": 92,
+        "GrantItem": 1,
+        "ItemAlteration": 6,
+        "Note": 40,
+        "Resistance": 6,
+        "RollOption": 98,
+        "Strike": 2,
+        "TempHP": 1,
+        "TokenLight": 3,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 413
+      },
+      "source": {
+        "count": 162,
+        "files": [
+          {
+            "file": "extinction-curse-bestiary-001.jsonl",
+            "sha256": "5d761fee1b2158ec6a74ce1a5edac28ee68ad5108b557a2b32969451c317d736",
+            "bytes": 3121874,
+            "records": 162
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "fall-of-plaguestone",
+      "collection": "pf2e.fall-of-plaguestone-bestiary",
+      "type": "Actor",
+      "inputFiles": 24,
+      "rootDocuments": 24,
+      "documents": 178,
+      "ruleElements": 26,
+      "exclusions": 0,
+      "types": {
+        "action": 58,
+        "ammo": 2,
+        "armor": 6,
+        "backpack": 1,
+        "consumable": 10,
+        "equipment": 5,
+        "hazard": 3,
+        "lore": 1,
+        "melee": 48,
+        "npc": 21,
+        "treasure": 3,
+        "weapon": 20
+      },
+      "levels": {
+        "0": 28,
+        "1": 10,
+        "2": 7,
+        "3": 13,
+        "4": 6,
+        "5": 4,
+        "6": 1,
+        "-1": 2,
+        "unlevelled": 107
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 1,
+        "DamageDice": 1,
+        "FlatModifier": 5,
+        "Note": 13,
+        "RollOption": 4
+      },
+      "statuses": {
+        "untranslated": 26
+      },
+      "source": {
+        "count": 24,
+        "files": [
+          {
+            "file": "fall-of-plaguestone-001.jsonl",
+            "sha256": "2e38d3794bbfb46c07fa0660d4e48a4c7cca083143a1c95c9a4d3acf05a1a759",
+            "bytes": 192724,
+            "records": 24
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "familiar-abilities",
+      "collection": "pf2e.familiar-abilities",
+      "type": "Item",
+      "inputFiles": 117,
+      "rootDocuments": 117,
+      "documents": 117,
+      "ruleElements": 49,
+      "exclusions": 0,
+      "types": {
+        "action": 117
+      },
+      "levels": {
+        "unlevelled": 117
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 3,
+        "ActorTraits": 12,
+        "BaseSpeed": 7,
+        "ChoiceSet": 6,
+        "FlatModifier": 2,
+        "GrantItem": 1,
+        "Immunity": 1,
+        "Note": 1,
+        "Resistance": 7,
+        "RollOption": 1,
+        "Sense": 6,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 49
+      },
+      "source": {
+        "count": 117,
+        "files": [
+          {
+            "file": "familiar-abilities-001.jsonl",
+            "sha256": "34eadead5016b3b94d790a636550f94114a5d6814ab9f2f6e169c8e126f71a9f",
+            "bytes": 115725,
+            "records": 117
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "feat-effects",
+      "collection": "pf2e.feat-effects",
+      "type": "Item",
+      "inputFiles": 878,
+      "rootDocuments": 878,
+      "documents": 878,
+      "ruleElements": 1879,
+      "exclusions": 0,
+      "types": {
+        "effect": 878
+      },
+      "levels": {
+        "0": 24,
+        "1": 458,
+        "2": 36,
+        "4": 54,
+        "5": 19,
+        "6": 39,
+        "7": 7,
+        "8": 43,
+        "9": 22,
+        "10": 35,
+        "11": 5,
+        "12": 30,
+        "13": 6,
+        "14": 31,
+        "15": 2,
+        "16": 32,
+        "17": 7,
+        "18": 19,
+        "19": 1,
+        "20": 8
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 54,
+        "ActorTraits": 6,
+        "AdjustDegreeOfSuccess": 12,
+        "AdjustModifier": 80,
+        "AdjustStrike": 41,
+        "Aura": 27,
+        "BaseSpeed": 44,
+        "BattleForm": 5,
+        "ChoiceSet": 212,
+        "CreatureSize": 14,
+        "CriticalSpecialization": 5,
+        "DamageAlteration": 12,
+        "DamageDice": 69,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 8,
+        "FastHealing": 11,
+        "FlatModifier": 573,
+        "GrantItem": 87,
+        "Immunity": 6,
+        "ItemAlteration": 94,
+        "LoseHitPoints": 2,
+        "MartialProficiency": 2,
+        "MultipleAttackPenalty": 4,
+        "Note": 48,
+        "Resistance": 95,
+        "RollOption": 87,
+        "RollTwice": 23,
+        "Sense": 17,
+        "Strike": 51,
+        "SubstituteRoll": 3,
+        "TempHP": 90,
+        "TokenEffectIcon": 1,
+        "TokenLight": 6,
+        "TokenMark": 52,
+        "Weakness": 37
+      },
+      "statuses": {
+        "untranslated": 1879
+      },
+      "source": {
+        "count": 878,
+        "files": [
+          {
+            "file": "feat-effects-001.jsonl",
+            "sha256": "96a9a836b4cd87728906fe6f2ade57dd2d4541fde4613d04f47732f24449b352",
+            "bytes": 1137296,
+            "records": 878
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "feats",
+      "collection": "pf2e.feats-srd",
+      "type": "Item",
+      "inputFiles": 6486,
+      "rootDocuments": 6486,
+      "documents": 6486,
+      "ruleElements": 5480,
+      "exclusions": 0,
+      "types": {
+        "feat": 6486
+      },
+      "levels": {
+        "0": 14,
+        "1": 930,
+        "2": 478,
+        "3": 19,
+        "4": 719,
+        "5": 378,
+        "6": 616,
+        "7": 78,
+        "8": 552,
+        "9": 336,
+        "10": 466,
+        "11": 8,
+        "12": 447,
+        "13": 240,
+        "14": 368,
+        "15": 18,
+        "16": 249,
+        "17": 144,
+        "18": 234,
+        "19": 1,
+        "20": 191
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 801,
+        "ActorTraits": 41,
+        "AdjustDegreeOfSuccess": 140,
+        "AdjustModifier": 94,
+        "AdjustStrike": 52,
+        "Aura": 25,
+        "BaseSpeed": 135,
+        "ChoiceSet": 304,
+        "CraftingAbility": 19,
+        "CreatureSize": 14,
+        "CriticalSpecialization": 60,
+        "DamageAlteration": 55,
+        "DamageDice": 137,
+        "DexterityModifierCap": 6,
+        "EphemeralEffect": 22,
+        "FastHealing": 5,
+        "FlatModifier": 620,
+        "GrantItem": 657,
+        "Immunity": 7,
+        "ItemAlteration": 999,
+        "MartialProficiency": 94,
+        "MultipleAttackPenalty": 5,
+        "Note": 278,
+        "Resistance": 135,
+        "RollOption": 582,
+        "RollTwice": 6,
+        "Sense": 41,
+        "SpecialResource": 4,
+        "SpecialStatistic": 2,
+        "Strike": 114,
+        "SubstituteRoll": 6,
+        "TempHP": 1,
+        "TokenEffectIcon": 3,
+        "TokenLight": 6,
+        "Weakness": 10
+      },
+      "statuses": {
+        "translation-candidate": 11,
+        "untranslated": 5469
+      },
+      "source": {
+        "count": 6486,
+        "files": [
+          {
+            "file": "feats-001.jsonl",
+            "sha256": "8ee3543556f514ae8986743202a5cecc60d73d1a8bb583f695ae045516b209ad",
+            "bytes": 4193261,
+            "records": 3030
+          },
+          {
+            "file": "feats-002.jsonl",
+            "sha256": "5f539dbaac4ba4d1159ae02501c8d5091e96314d988ce052c677d3937aeb0a1a",
+            "bytes": 4193627,
+            "records": 3069
+          },
+          {
+            "file": "feats-003.jsonl",
+            "sha256": "5d29e8c537dc19ba203762cdca1c0864faca87f6b70c6d7c3af72597ae48ac53",
+            "bytes": 527279,
+            "records": 387
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "feybound-bestiary",
+      "collection": "pf2e.feybound-bestiary",
+      "type": "Actor",
+      "inputFiles": 87,
+      "rootDocuments": 87,
+      "documents": 1386,
+      "ruleElements": 244,
+      "exclusions": 0,
+      "types": {
+        "action": 456,
+        "ammo": 9,
+        "armor": 12,
+        "backpack": 2,
+        "condition": 1,
+        "consumable": 5,
+        "equipment": 13,
+        "lore": 21,
+        "melee": 158,
+        "npc": 87,
+        "spell": 511,
+        "spellcastingEntry": 74,
+        "treasure": 1,
+        "weapon": 36
+      },
+      "levels": {
+        "0": 72,
+        "1": 215,
+        "2": 98,
+        "3": 55,
+        "4": 50,
+        "5": 51,
+        "6": 32,
+        "7": 29,
+        "8": 20,
+        "9": 15,
+        "10": 7,
+        "11": 3,
+        "12": 3,
+        "13": 1,
+        "14": 3,
+        "15": 3,
+        "16": 1,
+        "17": 2,
+        "18": 7,
+        "19": 2,
+        "20": 3,
+        "22": 1,
+        "23": 1,
+        "-1": 2,
+        "unlevelled": 710
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 4,
+        "ActorTraits": 2,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 1,
+        "AdjustStrike": 5,
+        "Aura": 28,
+        "BaseSpeed": 1,
+        "CreatureSize": 8,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 5,
+        "DamageDice": 24,
+        "EphemeralEffect": 3,
+        "FastHealing": 8,
+        "FlatModifier": 35,
+        "GrantItem": 8,
+        "Immunity": 5,
+        "ItemAlteration": 20,
+        "Note": 11,
+        "Resistance": 2,
+        "RollOption": 61,
+        "SpecialStatistic": 1,
+        "Strike": 6,
+        "SubstituteRoll": 1,
+        "TokenLight": 3
+      },
+      "statuses": {
+        "untranslated": 244
+      },
+      "source": {
+        "count": 87,
+        "files": [
+          {
+            "file": "feybound-bestiary-001.jsonl",
+            "sha256": "a277fde036f9b70875978d3b115f51213f6240f9ac81c017e878b57462719621",
+            "bytes": 1928490,
+            "records": 87
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "fists-of-the-ruby-phoenix-bestiary",
+      "collection": "pf2e.fists-of-the-ruby-phoenix-bestiary",
+      "type": "Actor",
+      "inputFiles": 138,
+      "rootDocuments": 138,
+      "documents": 2273,
+      "ruleElements": 379,
+      "exclusions": 0,
+      "types": {
+        "action": 671,
+        "ammo": 12,
+        "armor": 30,
+        "consumable": 32,
+        "equipment": 31,
+        "hazard": 11,
+        "lore": 41,
+        "melee": 278,
+        "npc": 127,
+        "shield": 5,
+        "spell": 816,
+        "spellcastingEntry": 82,
+        "weapon": 137
+      },
+      "levels": {
+        "0": 138,
+        "1": 259,
+        "2": 114,
+        "3": 74,
+        "4": 69,
+        "5": 82,
+        "6": 67,
+        "7": 115,
+        "8": 68,
+        "9": 29,
+        "10": 7,
+        "11": 15,
+        "12": 4,
+        "13": 45,
+        "14": 29,
+        "15": 27,
+        "16": 14,
+        "17": 9,
+        "18": 16,
+        "19": 7,
+        "20": 8,
+        "21": 3,
+        "22": 1,
+        "24": 1,
+        "unlevelled": 1072
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 5,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustModifier": 24,
+        "AdjustStrike": 35,
+        "Aura": 11,
+        "BaseSpeed": 1,
+        "DamageAlteration": 9,
+        "DamageDice": 41,
+        "DexterityModifierCap": 23,
+        "EphemeralEffect": 3,
+        "FastHealing": 5,
+        "FlatModifier": 102,
+        "GrantItem": 2,
+        "Immunity": 4,
+        "ItemAlteration": 3,
+        "Note": 34,
+        "Resistance": 2,
+        "RollOption": 72,
+        "Strike": 1
+      },
+      "statuses": {
+        "untranslated": 379
+      },
+      "source": {
+        "count": 138,
+        "files": [
+          {
+            "file": "fists-of-the-ruby-phoenix-bestiary-001.jsonl",
+            "sha256": "58425bf863d399f9f8b0e3c39d1f2db97bca7bc069b6141bcf8cc141a54e3dae",
+            "bytes": 3241327,
+            "records": 138
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "gatewalkers-bestiary",
+      "collection": "pf2e.gatewalkers-bestiary",
+      "type": "Actor",
+      "inputFiles": 89,
+      "rootDocuments": 89,
+      "documents": 837,
+      "ruleElements": 124,
+      "exclusions": 0,
+      "types": {
+        "action": 289,
+        "ammo": 4,
+        "armor": 16,
+        "consumable": 9,
+        "effect": 1,
+        "equipment": 31,
+        "hazard": 25,
+        "lore": 23,
+        "melee": 112,
+        "npc": 64,
+        "shield": 2,
+        "spell": 195,
+        "spellcastingEntry": 32,
+        "weapon": 34
+      },
+      "levels": {
+        "0": 76,
+        "1": 126,
+        "2": 39,
+        "3": 31,
+        "4": 37,
+        "5": 21,
+        "6": 13,
+        "7": 11,
+        "8": 11,
+        "9": 6,
+        "10": 2,
+        "11": 5,
+        "12": 2,
+        "22": 1,
+        "unlevelled": 456
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 13,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustModifier": 1,
+        "Aura": 6,
+        "BaseSpeed": 2,
+        "DamageAlteration": 6,
+        "DamageDice": 7,
+        "FastHealing": 1,
+        "FlatModifier": 35,
+        "Immunity": 3,
+        "Note": 8,
+        "Resistance": 4,
+        "RollOption": 30,
+        "Strike": 2,
+        "TokenLight": 3
+      },
+      "statuses": {
+        "untranslated": 124
+      },
+      "source": {
+        "count": 89,
+        "files": [
+          {
+            "file": "gatewalkers-bestiary-001.jsonl",
+            "sha256": "68ed858c98af40cc903c3c0ea4f443e4409f3363bde86803dffb1c985fd5d4bc",
+            "bytes": 1138242,
+            "records": 89
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "hazards",
+      "collection": "pf2e.hazards",
+      "type": "Actor",
+      "inputFiles": 53,
+      "rootDocuments": 53,
+      "documents": 133,
+      "ruleElements": 5,
+      "exclusions": 0,
+      "types": {
+        "action": 68,
+        "hazard": 53,
+        "melee": 12
+      },
+      "levels": {
+        "0": 2,
+        "1": 4,
+        "2": 4,
+        "3": 5,
+        "4": 5,
+        "5": 2,
+        "6": 3,
+        "7": 3,
+        "8": 4,
+        "9": 2,
+        "10": 3,
+        "11": 2,
+        "12": 3,
+        "13": 1,
+        "14": 1,
+        "15": 1,
+        "16": 1,
+        "17": 2,
+        "18": 1,
+        "19": 1,
+        "21": 1,
+        "23": 1,
+        "-1": 1,
+        "unlevelled": 80
+      },
+      "ruleKeys": {
+        "Aura": 2,
+        "DamageAlteration": 1,
+        "Immunity": 1,
+        "RollOption": 1
+      },
+      "statuses": {
+        "untranslated": 5
+      },
+      "source": {
+        "count": 53,
+        "files": [
+          {
+            "file": "hazards-001.jsonl",
+            "sha256": "7bb98995eae09878b24b4ee37715d0d439454b00488d230c704f3034bd71c33e",
+            "bytes": 164558,
+            "records": 53
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "hellbreakers-bestiary",
+      "collection": "pf2e.hellbreakers-bestiary",
+      "type": "Actor",
+      "inputFiles": 78,
+      "rootDocuments": 78,
+      "documents": 1055,
+      "ruleElements": 175,
+      "exclusions": 0,
+      "types": {
+        "action": 311,
+        "ammo": 16,
+        "armor": 29,
+        "backpack": 1,
+        "consumable": 4,
+        "equipment": 33,
+        "hazard": 20,
+        "lore": 34,
+        "melee": 121,
+        "npc": 58,
+        "shield": 7,
+        "spell": 314,
+        "spellcastingEntry": 42,
+        "treasure": 3,
+        "weapon": 62
+      },
+      "levels": {
+        "0": 139,
+        "1": 193,
+        "2": 75,
+        "3": 46,
+        "4": 45,
+        "5": 14,
+        "6": 6,
+        "7": 11,
+        "8": 9,
+        "9": 5,
+        "10": 2,
+        "11": 1,
+        "-1": 1,
+        "unlevelled": 508
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 16,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustModifier": 2,
+        "Aura": 18,
+        "BaseSpeed": 1,
+        "DamageAlteration": 2,
+        "DamageDice": 19,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 2,
+        "FastHealing": 4,
+        "FlatModifier": 41,
+        "GrantItem": 3,
+        "Immunity": 3,
+        "ItemAlteration": 10,
+        "Resistance": 1,
+        "RollOption": 37,
+        "Sense": 1,
+        "SpecialStatistic": 1,
+        "Strike": 5,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 175
+      },
+      "source": {
+        "count": 78,
+        "files": [
+          {
+            "file": "hellbreakers-bestiary-001.jsonl",
+            "sha256": "6f1204ac839373df214d9fe9756401d7da1633008797a74953b5825c7a7da238",
+            "bytes": 1398926,
+            "records": 78
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "hells-destiny-bestiary",
+      "collection": "pf2e.hells-destiny-bestiary",
+      "type": "Actor",
+      "inputFiles": 111,
+      "rootDocuments": 111,
+      "documents": 1663,
+      "ruleElements": 270,
+      "exclusions": 0,
+      "types": {
+        "action": 591,
+        "ammo": 8,
+        "armor": 26,
+        "backpack": 1,
+        "consumable": 17,
+        "effect": 2,
+        "equipment": 28,
+        "hazard": 28,
+        "lore": 51,
+        "melee": 159,
+        "npc": 83,
+        "shield": 10,
+        "spell": 552,
+        "spellcastingEntry": 54,
+        "treasure": 2,
+        "weapon": 51
+      },
+      "levels": {
+        "0": 87,
+        "1": 184,
+        "2": 73,
+        "3": 44,
+        "4": 77,
+        "5": 52,
+        "6": 75,
+        "7": 52,
+        "8": 18,
+        "9": 25,
+        "10": 9,
+        "11": 14,
+        "12": 16,
+        "13": 18,
+        "14": 5,
+        "15": 10,
+        "16": 9,
+        "17": 11,
+        "18": 9,
+        "19": 6,
+        "20": 7,
+        "21": 5,
+        "22": 1,
+        "23": 1,
+        "unlevelled": 855
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 7,
+        "AdjustModifier": 1,
+        "AdjustStrike": 10,
+        "Aura": 22,
+        "BaseSpeed": 1,
+        "CreatureSize": 4,
+        "CriticalSpecialization": 5,
+        "DamageAlteration": 12,
+        "DamageDice": 31,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 5,
+        "FastHealing": 3,
+        "FlatModifier": 57,
+        "GrantItem": 8,
+        "Immunity": 11,
+        "ItemAlteration": 15,
+        "Note": 15,
+        "Resistance": 8,
+        "RollOption": 54
+      },
+      "statuses": {
+        "untranslated": 270
+      },
+      "source": {
+        "count": 111,
+        "files": [
+          {
+            "file": "hells-destiny-bestiary-001.jsonl",
+            "sha256": "f4b18c435153b614f892ff9799e194b8231749707fea178d2a1292566ceda829",
+            "bytes": 2253918,
+            "records": 111
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "heritages",
+      "collection": "pf2e.heritages",
+      "type": "Item",
+      "inputFiles": 357,
+      "rootDocuments": 357,
+      "documents": 357,
+      "ruleElements": 587,
+      "exclusions": 0,
+      "types": {
+        "heritage": 357
+      },
+      "levels": {
+        "unlevelled": 357
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 77,
+        "ActorTraits": 12,
+        "AdjustDegreeOfSuccess": 31,
+        "AdjustModifier": 2,
+        "AdjustStrike": 1,
+        "Aura": 1,
+        "BaseSpeed": 26,
+        "ChoiceSet": 22,
+        "CreatureSize": 12,
+        "DamageDice": 2,
+        "FlatModifier": 108,
+        "GrantItem": 92,
+        "ItemAlteration": 46,
+        "Note": 17,
+        "Resistance": 34,
+        "RollOption": 29,
+        "Sense": 40,
+        "Strike": 27,
+        "TokenLight": 6,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 587
+      },
+      "source": {
+        "count": 357,
+        "files": [
+          {
+            "file": "heritages-001.jsonl",
+            "sha256": "fd644e18e067e37c20469f50e3954c43abcb280d1935de2ceb2d97e880efa62d",
+            "bytes": 440013,
+            "records": 357
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "howl-of-the-wild-bestiary",
+      "collection": "pf2e.howl-of-the-wild-bestiary",
+      "type": "Actor",
+      "inputFiles": 76,
+      "rootDocuments": 76,
+      "documents": 693,
+      "ruleElements": 179,
+      "exclusions": 0,
+      "types": {
+        "action": 399,
+        "armor": 2,
+        "consumable": 1,
+        "effect": 5,
+        "lore": 3,
+        "melee": 141,
+        "npc": 76,
+        "spell": 51,
+        "spellcastingEntry": 10,
+        "treasure": 2,
+        "weapon": 3
+      },
+      "levels": {
+        "0": 9,
+        "1": 22,
+        "2": 10,
+        "3": 13,
+        "4": 16,
+        "5": 12,
+        "6": 13,
+        "7": 6,
+        "8": 5,
+        "9": 6,
+        "10": 4,
+        "11": 5,
+        "12": 4,
+        "13": 2,
+        "14": 1,
+        "15": 3,
+        "16": 2,
+        "17": 1,
+        "18": 2,
+        "22": 4,
+        "unlevelled": 553
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 8,
+        "ActorTraits": 4,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 6,
+        "Aura": 10,
+        "BaseSpeed": 5,
+        "CreatureSize": 3,
+        "DamageAlteration": 4,
+        "DamageDice": 24,
+        "EphemeralEffect": 3,
+        "FastHealing": 6,
+        "FlatModifier": 20,
+        "GrantItem": 2,
+        "Immunity": 5,
+        "ItemAlteration": 9,
+        "Note": 8,
+        "Resistance": 8,
+        "RollOption": 46,
+        "Strike": 7
+      },
+      "statuses": {
+        "untranslated": 179
+      },
+      "source": {
+        "count": 76,
+        "files": [
+          {
+            "file": "howl-of-the-wild-bestiary-001.jsonl",
+            "sha256": "1120de4248a466b6929d6d22517af7e755d36fec1ece25335181e37843c47a18",
+            "bytes": 791255,
+            "records": 76
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "iconics",
+      "collection": "pf2e.iconics",
+      "type": "Actor",
+      "inputFiles": 90,
+      "rootDocuments": 0,
+      "documents": 0,
+      "ruleElements": 0,
+      "exclusions": 90,
+      "types": {},
+      "levels": {},
+      "ruleKeys": {},
+      "statuses": {},
+      "source": {
+        "count": 0,
+        "files": []
+      },
+      "rejects": {
+        "count": 90,
+        "files": [
+          {
+            "file": "iconics-excluded-001.jsonl",
+            "sha256": "b300e34e5ce9dd972e32d843c4cf02d7940ae618f1ba117d53a4e07bd02e4e1f",
+            "bytes": 14380,
+            "records": 90
+          }
+        ]
+      }
+    },
+    {
+      "pack": "kingmaker-bestiary",
+      "collection": "pf2e.kingmaker-bestiary",
+      "type": "Actor",
+      "inputFiles": 254,
+      "rootDocuments": 232,
+      "documents": 3814,
+      "ruleElements": 900,
+      "exclusions": 22,
+      "types": {
+        "action": 864,
+        "ammo": 37,
+        "ancestry": 14,
+        "armor": 93,
+        "background": 14,
+        "backpack": 23,
+        "character": 14,
+        "class": 14,
+        "condition": 7,
+        "consumable": 79,
+        "deity": 4,
+        "effect": 8,
+        "equipment": 153,
+        "feat": 242,
+        "hazard": 44,
+        "heritage": 14,
+        "lore": 65,
+        "melee": 328,
+        "npc": 174,
+        "shield": 8,
+        "spell": 1303,
+        "spellcastingEntry": 108,
+        "treasure": 40,
+        "weapon": 164
+      },
+      "levels": {
+        "0": 489,
+        "1": 737,
+        "2": 244,
+        "3": 190,
+        "4": 144,
+        "5": 127,
+        "6": 115,
+        "7": 79,
+        "8": 55,
+        "9": 53,
+        "10": 19,
+        "11": 13,
+        "12": 17,
+        "13": 12,
+        "14": 17,
+        "15": 11,
+        "16": 15,
+        "17": 7,
+        "18": 9,
+        "19": 11,
+        "20": 10,
+        "21": 4,
+        "23": 1,
+        "24": 1,
+        "-1": 2,
+        "unlevelled": 1432
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 103,
+        "ActorTraits": 3,
+        "AdjustDegreeOfSuccess": 19,
+        "AdjustModifier": 17,
+        "AdjustStrike": 2,
+        "Aura": 22,
+        "BaseSpeed": 1,
+        "ChoiceSet": 47,
+        "CraftingAbility": 2,
+        "CreatureSize": 4,
+        "CriticalSpecialization": 12,
+        "DamageAlteration": 6,
+        "DamageDice": 48,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 7,
+        "FastHealing": 19,
+        "FlatModifier": 208,
+        "GrantItem": 73,
+        "Immunity": 2,
+        "ItemAlteration": 15,
+        "LoseHitPoints": 1,
+        "MartialProficiency": 2,
+        "Note": 53,
+        "Resistance": 15,
+        "RollOption": 145,
+        "Sense": 4,
+        "Strike": 33,
+        "SubstituteRoll": 4,
+        "TokenEffectIcon": 10,
+        "TokenLight": 15,
+        "Weakness": 7
+      },
+      "statuses": {
+        "untranslated": 900
+      },
+      "source": {
+        "count": 232,
+        "files": [
+          {
+            "file": "kingmaker-bestiary-001.jsonl",
+            "sha256": "abecc6ebf418fa4856980b1995e020a6f247c32e19f9ef4eba24cc7c130a81ba",
+            "bytes": 4188655,
+            "records": 175
+          },
+          {
+            "file": "kingmaker-bestiary-002.jsonl",
+            "sha256": "6554e45ba533e53aee7d08cda16dd1b24a37f0bb48d0cbe4915a7fd8aa906f03",
+            "bytes": 1334325,
+            "records": 57
+          }
+        ]
+      },
+      "rejects": {
+        "count": 22,
+        "files": [
+          {
+            "file": "kingmaker-bestiary-excluded-001.jsonl",
+            "sha256": "49ac68ed0b5eaacd71b6011da48a64ba33fdf66aec501a941b8e9c07dc8b7566",
+            "bytes": 4082,
+            "records": 22
+          }
+        ]
+      }
+    },
+    {
+      "pack": "kingmaker-features",
+      "collection": "pf2e.kingmaker-features",
+      "type": "Item",
+      "inputFiles": 132,
+      "rootDocuments": 132,
+      "documents": 132,
+      "ruleElements": 67,
+      "exclusions": 0,
+      "types": {
+        "campaignFeature": 115,
+        "effect": 17
+      },
+      "levels": {
+        "0": 16,
+        "1": 19,
+        "3": 8,
+        "4": 2,
+        "5": 7,
+        "6": 2,
+        "7": 3,
+        "8": 3,
+        "9": 1,
+        "10": 1,
+        "11": 2,
+        "12": 1,
+        "20": 1,
+        "unlevelled": 66
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 7,
+        "AdjustModifier": 5,
+        "ChoiceSet": 1,
+        "EphemeralEffect": 1,
+        "FlatModifier": 32,
+        "GrantItem": 12,
+        "MultipleAttackPenalty": 1,
+        "Note": 1,
+        "RollOption": 5,
+        "SubstituteRoll": 1,
+        "TokenMark": 1
+      },
+      "statuses": {
+        "untranslated": 67
+      },
+      "source": {
+        "count": 132,
+        "files": [
+          {
+            "file": "kingmaker-features-001.jsonl",
+            "sha256": "e2b94c25525d3d622abbcea48a6768a82e9a82021524d20725724ad8b7f97fa4",
+            "bytes": 204357,
+            "records": 132
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "lost-omens-bestiary",
+      "collection": "pf2e.lost-omens-bestiary",
+      "type": "Actor",
+      "inputFiles": 410,
+      "rootDocuments": 410,
+      "documents": 9631,
+      "ruleElements": 1330,
+      "exclusions": 0,
+      "types": {
+        "action": 3099,
+        "ammo": 22,
+        "armor": 25,
+        "consumable": 10,
+        "effect": 5,
+        "equipment": 67,
+        "hazard": 8,
+        "lore": 165,
+        "melee": 1113,
+        "npc": 402,
+        "shield": 4,
+        "spell": 4277,
+        "spellcastingEntry": 371,
+        "weapon": 63
+      },
+      "levels": {
+        "0": 110,
+        "1": 1400,
+        "2": 617,
+        "3": 485,
+        "4": 453,
+        "5": 455,
+        "6": 313,
+        "7": 267,
+        "8": 207,
+        "9": 177,
+        "10": 94,
+        "11": 27,
+        "12": 12,
+        "13": 15,
+        "14": 20,
+        "15": 17,
+        "16": 10,
+        "17": 12,
+        "18": 86,
+        "19": 17,
+        "20": 26,
+        "21": 21,
+        "22": 18,
+        "23": 19,
+        "24": 3,
+        "-1": 2,
+        "unlevelled": 4748
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 108,
+        "ActorTraits": 16,
+        "AdjustDegreeOfSuccess": 15,
+        "AdjustModifier": 1,
+        "AdjustStrike": 22,
+        "Aura": 242,
+        "BaseSpeed": 2,
+        "CreatureSize": 9,
+        "CriticalSpecialization": 3,
+        "DamageAlteration": 14,
+        "DamageDice": 61,
+        "EphemeralEffect": 9,
+        "FastHealing": 16,
+        "FlatModifier": 324,
+        "GrantItem": 2,
+        "Immunity": 27,
+        "ItemAlteration": 40,
+        "MultipleAttackPenalty": 2,
+        "Note": 178,
+        "Resistance": 42,
+        "RollOption": 149,
+        "Sense": 11,
+        "SpecialStatistic": 8,
+        "Strike": 10,
+        "TokenLight": 2,
+        "Weakness": 17
+      },
+      "statuses": {
+        "untranslated": 1330
+      },
+      "source": {
+        "count": 410,
+        "files": [
+          {
+            "file": "lost-omens-bestiary-001.jsonl",
+            "sha256": "5595f741218bd0f4bdbe5f1b130dbb66c5d5bdf634b8a3c0f324febbe0ac7ce0",
+            "bytes": 4145769,
+            "records": 117
+          },
+          {
+            "file": "lost-omens-bestiary-002.jsonl",
+            "sha256": "f52f52b8e6174f9cd303b71a0a0525eb9a411aff9279c36ba66f52d1cd59e962",
+            "bytes": 4141515,
+            "records": 130
+          },
+          {
+            "file": "lost-omens-bestiary-003.jsonl",
+            "sha256": "c47c2b1d35514d1db291b4dccc3334d979a04af03a3dec98fa6c310aace24e73",
+            "bytes": 4181467,
+            "records": 121
+          },
+          {
+            "file": "lost-omens-bestiary-004.jsonl",
+            "sha256": "0ff1b28e651232c5bfaabc8711cf6cd876737592ae8f7e2269789a2c3edf7460",
+            "bytes": 1502937,
+            "records": 42
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "malevolence-bestiary",
+      "collection": "pf2e.malevolence-bestiary",
+      "type": "Actor",
+      "inputFiles": 20,
+      "rootDocuments": 20,
+      "documents": 162,
+      "ruleElements": 30,
+      "exclusions": 0,
+      "types": {
+        "action": 79,
+        "armor": 1,
+        "equipment": 3,
+        "hazard": 8,
+        "lore": 4,
+        "melee": 17,
+        "npc": 12,
+        "spell": 34,
+        "spellcastingEntry": 4
+      },
+      "levels": {
+        "0": 4,
+        "1": 9,
+        "2": 9,
+        "3": 4,
+        "4": 9,
+        "5": 7,
+        "6": 5,
+        "7": 6,
+        "8": 1,
+        "9": 1,
+        "10": 1,
+        "11": 1,
+        "-1": 1,
+        "unlevelled": 104
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 8,
+        "Aura": 3,
+        "DamageDice": 4,
+        "FlatModifier": 8,
+        "Note": 1,
+        "RollOption": 6
+      },
+      "statuses": {
+        "untranslated": 30
+      },
+      "source": {
+        "count": 20,
+        "files": [
+          {
+            "file": "malevolence-bestiary-001.jsonl",
+            "sha256": "0b9e9ae7275b99e82db83cf26a843213a175a63a955ee2a4b75e03cef86fa16c",
+            "bytes": 216482,
+            "records": 20
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "menace-under-otari-bestiary",
+      "collection": "pf2e.menace-under-otari-bestiary",
+      "type": "Actor",
+      "inputFiles": 92,
+      "rootDocuments": 92,
+      "documents": 657,
+      "ruleElements": 113,
+      "exclusions": 0,
+      "types": {
+        "action": 186,
+        "ammo": 13,
+        "armor": 21,
+        "consumable": 1,
+        "equipment": 5,
+        "hazard": 10,
+        "lore": 7,
+        "melee": 157,
+        "npc": 82,
+        "shield": 3,
+        "spell": 97,
+        "spellcastingEntry": 15,
+        "weapon": 60
+      },
+      "levels": {
+        "0": 105,
+        "1": 110,
+        "2": 31,
+        "3": 20,
+        "4": 13,
+        "5": 4,
+        "-1": 9,
+        "unlevelled": 365
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustStrike": 1,
+        "Aura": 2,
+        "DamageDice": 18,
+        "FastHealing": 2,
+        "FlatModifier": 36,
+        "GrantItem": 1,
+        "Immunity": 3,
+        "Note": 3,
+        "RollOption": 40,
+        "Strike": 2,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 113
+      },
+      "source": {
+        "count": 92,
+        "files": [
+          {
+            "file": "menace-under-otari-bestiary-001.jsonl",
+            "sha256": "23cc1e97299a79f8ffe0939086c72295bd084d34c9dfedf24ae7399db5db66ad",
+            "bytes": 809908,
+            "records": 92
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "myth-speaker-bestiary",
+      "collection": "pf2e.myth-speaker-bestiary",
+      "type": "Actor",
+      "inputFiles": 82,
+      "rootDocuments": 82,
+      "documents": 803,
+      "ruleElements": 150,
+      "exclusions": 0,
+      "types": {
+        "action": 335,
+        "ammo": 5,
+        "armor": 12,
+        "consumable": 1,
+        "equipment": 11,
+        "hazard": 13,
+        "lore": 22,
+        "melee": 134,
+        "npc": 68,
+        "shield": 6,
+        "spell": 130,
+        "spellcastingEntry": 20,
+        "vehicle": 1,
+        "weapon": 45
+      },
+      "levels": {
+        "0": 74,
+        "1": 71,
+        "2": 28,
+        "3": 21,
+        "4": 22,
+        "5": 15,
+        "6": 5,
+        "7": 11,
+        "8": 20,
+        "9": 10,
+        "10": 11,
+        "11": 2,
+        "14": 1,
+        "22": 1,
+        "unlevelled": 511
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 20,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 15,
+        "AdjustModifier": 2,
+        "AdjustStrike": 1,
+        "Aura": 8,
+        "DamageAlteration": 1,
+        "DamageDice": 13,
+        "FastHealing": 2,
+        "FlatModifier": 30,
+        "Immunity": 2,
+        "ItemAlteration": 9,
+        "Note": 3,
+        "Resistance": 3,
+        "RollOption": 34,
+        "TempHP": 1,
+        "Weakness": 5
+      },
+      "statuses": {
+        "untranslated": 150
+      },
+      "source": {
+        "count": 82,
+        "files": [
+          {
+            "file": "myth-speaker-bestiary-001.jsonl",
+            "sha256": "c92cd16b470731033f93850187226515fa6dd925d97131f2be93e8c98536d2c8",
+            "bytes": 1011641,
+            "records": 82
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "night-of-the-gray-death-bestiary",
+      "collection": "pf2e.night-of-the-gray-death-bestiary",
+      "type": "Actor",
+      "inputFiles": 17,
+      "rootDocuments": 17,
+      "documents": 316,
+      "ruleElements": 30,
+      "exclusions": 0,
+      "types": {
+        "action": 119,
+        "ammo": 2,
+        "armor": 6,
+        "consumable": 5,
+        "equipment": 8,
+        "hazard": 2,
+        "lore": 1,
+        "melee": 26,
+        "npc": 15,
+        "spell": 114,
+        "spellcastingEntry": 8,
+        "weapon": 10
+      },
+      "levels": {
+        "0": 25,
+        "1": 31,
+        "2": 15,
+        "3": 11,
+        "4": 9,
+        "5": 12,
+        "6": 20,
+        "7": 8,
+        "8": 5,
+        "9": 7,
+        "10": 4,
+        "14": 4,
+        "16": 2,
+        "17": 2,
+        "18": 3,
+        "19": 1,
+        "20": 2,
+        "21": 1,
+        "unlevelled": 154
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "Aura": 1,
+        "DamageAlteration": 1,
+        "DamageDice": 4,
+        "EphemeralEffect": 2,
+        "FlatModifier": 7,
+        "ItemAlteration": 2,
+        "Note": 8,
+        "RollOption": 4
+      },
+      "statuses": {
+        "untranslated": 30
+      },
+      "source": {
+        "count": 17,
+        "files": [
+          {
+            "file": "night-of-the-gray-death-bestiary-001.jsonl",
+            "sha256": "db6eadfb167433718ecf4cde9949d312712eb575c76dd0de34c43b8dbf3b2699",
+            "bytes": 433375,
+            "records": 17
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "npc-gallery",
+      "collection": "pf2e.npc-gallery",
+      "type": "Actor",
+      "inputFiles": 6,
+      "rootDocuments": 6,
+      "documents": 104,
+      "ruleElements": 13,
+      "exclusions": 0,
+      "types": {
+        "action": 13,
+        "ammo": 1,
+        "armor": 3,
+        "consumable": 4,
+        "equipment": 7,
+        "lore": 1,
+        "melee": 13,
+        "npc": 6,
+        "spell": 43,
+        "spellcastingEntry": 6,
+        "weapon": 7
+      },
+      "levels": {
+        "0": 17,
+        "1": 34,
+        "2": 8,
+        "3": 6,
+        "4": 2,
+        "5": 2,
+        "6": 1,
+        "-1": 1,
+        "unlevelled": 33
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "AdjustStrike": 1,
+        "DamageAlteration": 3,
+        "DamageDice": 2,
+        "FlatModifier": 2,
+        "RollOption": 4
+      },
+      "statuses": {
+        "untranslated": 13
+      },
+      "source": {
+        "count": 6,
+        "files": [
+          {
+            "file": "npc-gallery-001.jsonl",
+            "sha256": "5ea4523bc6c181691624cdf8d642bdaf0f910dcdee4691e3a32abd33b14db1d4",
+            "bytes": 148560,
+            "records": 6
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "one-shot-bestiary",
+      "collection": "pf2e.one-shot-bestiary",
+      "type": "Actor",
+      "inputFiles": 36,
+      "rootDocuments": 36,
+      "documents": 359,
+      "ruleElements": 59,
+      "exclusions": 0,
+      "types": {
+        "action": 112,
+        "ammo": 6,
+        "armor": 6,
+        "consumable": 10,
+        "effect": 1,
+        "equipment": 13,
+        "hazard": 8,
+        "lore": 4,
+        "melee": 52,
+        "npc": 28,
+        "spell": 83,
+        "spellcastingEntry": 16,
+        "weapon": 20
+      },
+      "levels": {
+        "0": 40,
+        "1": 42,
+        "2": 23,
+        "3": 18,
+        "4": 24,
+        "5": 7,
+        "6": 5,
+        "7": 9,
+        "8": 1,
+        "9": 4,
+        "10": 1,
+        "13": 1,
+        "unlevelled": 184
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 4,
+        "Aura": 2,
+        "BaseSpeed": 1,
+        "DamageDice": 8,
+        "FastHealing": 1,
+        "FlatModifier": 15,
+        "Immunity": 3,
+        "ItemAlteration": 2,
+        "Note": 4,
+        "Resistance": 3,
+        "RollOption": 14,
+        "Strike": 2
+      },
+      "statuses": {
+        "untranslated": 59
+      },
+      "source": {
+        "count": 36,
+        "files": [
+          {
+            "file": "one-shot-bestiary-001.jsonl",
+            "sha256": "fb8487039722479d214bf52458537969fd1da689a7162ae24d8aeafa3c125ee2",
+            "bytes": 455009,
+            "records": 36
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "other-effects",
+      "collection": "pf2e.other-effects",
+      "type": "Item",
+      "inputFiles": 53,
+      "rootDocuments": 53,
+      "documents": 53,
+      "ruleElements": 102,
+      "exclusions": 0,
+      "types": {
+        "effect": 53
+      },
+      "levels": {
+        "0": 2,
+        "1": 51
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustModifier": 4,
+        "AdjustStrike": 2,
+        "BaseSpeed": 2,
+        "ChoiceSet": 14,
+        "DamageAlteration": 1,
+        "DamageDice": 2,
+        "EphemeralEffect": 1,
+        "FlatModifier": 46,
+        "GrantItem": 4,
+        "ItemAlteration": 4,
+        "Note": 8,
+        "Resistance": 4,
+        "RollOption": 3,
+        "RollTwice": 2,
+        "TempHP": 1,
+        "TokenMark": 1
+      },
+      "statuses": {
+        "untranslated": 102
+      },
+      "source": {
+        "count": 53,
+        "files": [
+          {
+            "file": "other-effects-001.jsonl",
+            "sha256": "a8b8fc0739a806f1c1245ad10b3d394afc8b48d7d37c1976152c5ad0a4cf9689",
+            "bytes": 69960,
+            "records": 53
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "outlaws-of-alkenstar-bestiary",
+      "collection": "pf2e.outlaws-of-alkenstar-bestiary",
+      "type": "Actor",
+      "inputFiles": 98,
+      "rootDocuments": 98,
+      "documents": 981,
+      "ruleElements": 191,
+      "exclusions": 0,
+      "types": {
+        "action": 387,
+        "ammo": 24,
+        "armor": 19,
+        "condition": 3,
+        "consumable": 22,
+        "equipment": 25,
+        "hazard": 16,
+        "lore": 28,
+        "melee": 183,
+        "npc": 82,
+        "spell": 99,
+        "spellcastingEntry": 17,
+        "treasure": 4,
+        "weapon": 72
+      },
+      "levels": {
+        "0": 112,
+        "1": 87,
+        "2": 25,
+        "3": 43,
+        "4": 23,
+        "5": 16,
+        "6": 10,
+        "7": 15,
+        "8": 6,
+        "9": 7,
+        "10": 7,
+        "11": 5,
+        "12": 2,
+        "-1": 5,
+        "unlevelled": 618
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 17,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustStrike": 2,
+        "Aura": 8,
+        "CreatureSize": 1,
+        "CriticalSpecialization": 8,
+        "DamageAlteration": 3,
+        "DamageDice": 27,
+        "EphemeralEffect": 3,
+        "FastHealing": 2,
+        "FlatModifier": 35,
+        "GrantItem": 2,
+        "Immunity": 3,
+        "ItemAlteration": 1,
+        "Note": 24,
+        "Resistance": 3,
+        "RollOption": 41,
+        "Strike": 3,
+        "TokenEffectIcon": 2,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 191
+      },
+      "source": {
+        "count": 98,
+        "files": [
+          {
+            "file": "outlaws-of-alkenstar-bestiary-001.jsonl",
+            "sha256": "c1fec05585a96e6dfc98ae92f58af038b9e3b2a64a5bb877e16e21d3bc101ee9",
+            "bytes": 1251662,
+            "records": 98
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "paizo-pregens",
+      "collection": "pf2e.paizo-pregens",
+      "type": "Actor",
+      "inputFiles": 61,
+      "rootDocuments": 0,
+      "documents": 0,
+      "ruleElements": 0,
+      "exclusions": 61,
+      "types": {},
+      "levels": {},
+      "ruleKeys": {},
+      "statuses": {},
+      "source": {
+        "count": 0,
+        "files": []
+      },
+      "rejects": {
+        "count": 61,
+        "files": [
+          {
+            "file": "paizo-pregens-excluded-001.jsonl",
+            "sha256": "bdc192cf26c5f222f484b1a87494beb24cac0487fc2f6d0e303c52c8d33d48ad",
+            "bytes": 11132,
+            "records": 61
+          }
+        ]
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary",
+      "collection": "pf2e.pathfinder-bestiary",
+      "type": "Actor",
+      "inputFiles": 165,
+      "rootDocuments": 165,
+      "documents": 2969,
+      "ruleElements": 481,
+      "exclusions": 0,
+      "types": {
+        "action": 919,
+        "ammo": 9,
+        "armor": 9,
+        "consumable": 3,
+        "effect": 1,
+        "equipment": 5,
+        "lore": 13,
+        "melee": 409,
+        "npc": 165,
+        "shield": 4,
+        "spell": 1233,
+        "spellcastingEntry": 157,
+        "weapon": 42
+      },
+      "levels": {
+        "0": 62,
+        "1": 535,
+        "2": 246,
+        "3": 130,
+        "4": 153,
+        "5": 97,
+        "6": 66,
+        "7": 60,
+        "8": 31,
+        "9": 18,
+        "10": 12,
+        "11": 8,
+        "12": 5,
+        "13": 9,
+        "14": 5,
+        "15": 7,
+        "16": 5,
+        "17": 6,
+        "18": 6,
+        "19": 4,
+        "20": 3,
+        "21": 1,
+        "-1": 2,
+        "unlevelled": 1498
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 8,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 9,
+        "Aura": 100,
+        "BaseSpeed": 1,
+        "DamageAlteration": 6,
+        "DamageDice": 34,
+        "EphemeralEffect": 1,
+        "FastHealing": 9,
+        "FlatModifier": 160,
+        "Immunity": 1,
+        "ItemAlteration": 1,
+        "Note": 52,
+        "Resistance": 4,
+        "RollOption": 87,
+        "SpecialStatistic": 1,
+        "Strike": 5,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 481
+      },
+      "source": {
+        "count": 165,
+        "files": [
+          {
+            "file": "pathfinder-bestiary-001.jsonl",
+            "sha256": "a6535e797f976b0975648d51175f7f8f519b761c4ef14068d15e85fef124142f",
+            "bytes": 4186200,
+            "records": 160
+          },
+          {
+            "file": "pathfinder-bestiary-002.jsonl",
+            "sha256": "80682c498e87cd63b68eded30c04cda93a2283d11027bb1edc9dd5c5c3cf0a21",
+            "bytes": 84916,
+            "records": 5
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary-2",
+      "collection": "pf2e.pathfinder-bestiary-2",
+      "type": "Actor",
+      "inputFiles": 151,
+      "rootDocuments": 151,
+      "documents": 1857,
+      "ruleElements": 235,
+      "exclusions": 0,
+      "types": {
+        "action": 782,
+        "ammo": 5,
+        "armor": 10,
+        "backpack": 1,
+        "consumable": 5,
+        "equipment": 4,
+        "lore": 13,
+        "melee": 288,
+        "npc": 151,
+        "shield": 1,
+        "spell": 496,
+        "spellcastingEntry": 66,
+        "weapon": 35
+      },
+      "levels": {
+        "0": 58,
+        "1": 116,
+        "2": 75,
+        "3": 47,
+        "4": 104,
+        "5": 80,
+        "6": 52,
+        "7": 40,
+        "8": 36,
+        "9": 35,
+        "10": 25,
+        "11": 6,
+        "12": 6,
+        "13": 3,
+        "14": 3,
+        "15": 5,
+        "16": 4,
+        "17": 1,
+        "18": 3,
+        "19": 3,
+        "20": 2,
+        "21": 1,
+        "23": 1,
+        "-1": 2,
+        "unlevelled": 1149
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 16,
+        "ActorTraits": 1,
+        "AdjustStrike": 6,
+        "Aura": 28,
+        "DamageAlteration": 1,
+        "DamageDice": 25,
+        "EphemeralEffect": 2,
+        "FastHealing": 18,
+        "FlatModifier": 75,
+        "ItemAlteration": 3,
+        "Note": 4,
+        "Resistance": 1,
+        "RollOption": 52,
+        "SpecialStatistic": 2,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 235
+      },
+      "source": {
+        "count": 151,
+        "files": [
+          {
+            "file": "pathfinder-bestiary-2-001.jsonl",
+            "sha256": "e47e9e2ac3471e69197bc6cfd980615b74b6776348e46d58bdcd7b8c6fc86ce9",
+            "bytes": 2381091,
+            "records": 151
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-bestiary-3",
+      "collection": "pf2e.pathfinder-bestiary-3",
+      "type": "Actor",
+      "inputFiles": 157,
+      "rootDocuments": 157,
+      "documents": 1798,
+      "ruleElements": 271,
+      "exclusions": 0,
+      "types": {
+        "action": 763,
+        "ammo": 9,
+        "armor": 8,
+        "consumable": 5,
+        "equipment": 9,
+        "lore": 31,
+        "melee": 249,
+        "npc": 157,
+        "shield": 4,
+        "spell": 456,
+        "spellcastingEntry": 66,
+        "weapon": 41
+      },
+      "levels": {
+        "0": 75,
+        "1": 160,
+        "2": 90,
+        "3": 75,
+        "4": 70,
+        "5": 60,
+        "6": 39,
+        "7": 40,
+        "8": 15,
+        "9": 11,
+        "10": 8,
+        "11": 2,
+        "12": 7,
+        "13": 8,
+        "14": 10,
+        "15": 4,
+        "16": 3,
+        "18": 1,
+        "19": 1,
+        "20": 1,
+        "21": 2,
+        "-1": 7,
+        "unlevelled": 1109
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 29,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 3,
+        "Aura": 30,
+        "BaseSpeed": 3,
+        "DamageAlteration": 8,
+        "DamageDice": 20,
+        "EphemeralEffect": 2,
+        "FastHealing": 8,
+        "FlatModifier": 57,
+        "GrantItem": 2,
+        "Immunity": 5,
+        "ItemAlteration": 2,
+        "Note": 21,
+        "Resistance": 9,
+        "RollOption": 57,
+        "SpecialStatistic": 1,
+        "Strike": 10,
+        "TokenLight": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 271
+      },
+      "source": {
+        "count": 157,
+        "files": [
+          {
+            "file": "pathfinder-bestiary-3-001.jsonl",
+            "sha256": "2c3dae2971b97304128732e69ded0a68bd55b9917153df0fc84654ccee5c1a6e",
+            "bytes": 2364902,
+            "records": 157
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-dark-archive",
+      "collection": "pf2e.pathfinder-dark-archive",
+      "type": "Actor",
+      "inputFiles": 31,
+      "rootDocuments": 31,
+      "documents": 160,
+      "ruleElements": 12,
+      "exclusions": 0,
+      "types": {
+        "action": 68,
+        "equipment": 2,
+        "hazard": 20,
+        "lore": 3,
+        "melee": 19,
+        "npc": 11,
+        "spell": 32,
+        "spellcastingEntry": 3,
+        "treasure": 1,
+        "weapon": 1
+      },
+      "levels": {
+        "0": 5,
+        "1": 14,
+        "2": 6,
+        "3": 4,
+        "4": 6,
+        "5": 3,
+        "6": 6,
+        "7": 2,
+        "8": 3,
+        "9": 1,
+        "12": 3,
+        "13": 3,
+        "14": 5,
+        "15": 1,
+        "17": 2,
+        "20": 1,
+        "-1": 2,
+        "unlevelled": 93
+      },
+      "ruleKeys": {
+        "Aura": 3,
+        "DamageDice": 1,
+        "EphemeralEffect": 1,
+        "FastHealing": 2,
+        "FlatModifier": 1,
+        "Immunity": 1,
+        "ItemAlteration": 1,
+        "Note": 1,
+        "RollOption": 1
+      },
+      "statuses": {
+        "untranslated": 12
+      },
+      "source": {
+        "count": 31,
+        "files": [
+          {
+            "file": "pathfinder-dark-archive-001.jsonl",
+            "sha256": "4ddfb8ab23239bd681fb6b206aba2d523d5b17c8aa668ab00d16b1eb52c303be",
+            "bytes": 214958,
+            "records": 31
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core",
+      "collection": "pf2e.pathfinder-monster-core",
+      "type": "Actor",
+      "inputFiles": 492,
+      "rootDocuments": 492,
+      "documents": 6696,
+      "ruleElements": 1265,
+      "exclusions": 0,
+      "types": {
+        "action": 2402,
+        "ammo": 45,
+        "armor": 62,
+        "backpack": 1,
+        "condition": 4,
+        "consumable": 9,
+        "effect": 10,
+        "equipment": 30,
+        "lore": 104,
+        "melee": 1031,
+        "npc": 492,
+        "shield": 8,
+        "spell": 2020,
+        "spellcastingEntry": 257,
+        "treasure": 1,
+        "weapon": 220
+      },
+      "levels": {
+        "0": 365,
+        "1": 880,
+        "2": 384,
+        "3": 247,
+        "4": 308,
+        "5": 202,
+        "6": 149,
+        "7": 98,
+        "8": 65,
+        "9": 45,
+        "10": 30,
+        "11": 16,
+        "12": 16,
+        "13": 10,
+        "14": 11,
+        "15": 9,
+        "16": 9,
+        "17": 9,
+        "18": 9,
+        "19": 6,
+        "20": 8,
+        "21": 2,
+        "25": 2,
+        "-1": 18,
+        "unlevelled": 3798
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 58,
+        "ActorTraits": 2,
+        "AdjustDegreeOfSuccess": 4,
+        "AdjustStrike": 15,
+        "Aura": 106,
+        "BaseSpeed": 13,
+        "CreatureSize": 37,
+        "CriticalSpecialization": 2,
+        "DamageAlteration": 15,
+        "DamageDice": 137,
+        "EphemeralEffect": 14,
+        "FastHealing": 32,
+        "FlatModifier": 305,
+        "GrantItem": 10,
+        "Immunity": 19,
+        "ItemAlteration": 37,
+        "Note": 72,
+        "Resistance": 24,
+        "RollOption": 316,
+        "Sense": 5,
+        "Strike": 23,
+        "SubstituteRoll": 1,
+        "TokenEffectIcon": 1,
+        "TokenLight": 8,
+        "Weakness": 9
+      },
+      "statuses": {
+        "untranslated": 1265
+      },
+      "source": {
+        "count": 492,
+        "files": [
+          {
+            "file": "pathfinder-monster-core-001.jsonl",
+            "sha256": "cda909cde9bf4854a325519016093cb98eb83b1d6cf94d74a7131dc7a9ebad43",
+            "bytes": 4171742,
+            "records": 223
+          },
+          {
+            "file": "pathfinder-monster-core-002.jsonl",
+            "sha256": "bb64ef696e441be6ac9cba24eb6ff4563f5f52f47f4f1c4a906af7bdfe9483d8",
+            "bytes": 4191756,
+            "records": 228
+          },
+          {
+            "file": "pathfinder-monster-core-003.jsonl",
+            "sha256": "68a38a582bb595d3b8fc75913bf8b9d3f156f34e8177e153f8bdd1c6dc7ccd2f",
+            "bytes": 816277,
+            "records": 41
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-monster-core-2",
+      "collection": "pf2e.pathfinder-monster-core-2",
+      "type": "Actor",
+      "inputFiles": 446,
+      "rootDocuments": 446,
+      "documents": 6334,
+      "ruleElements": 913,
+      "exclusions": 0,
+      "types": {
+        "action": 2384,
+        "ammo": 13,
+        "armor": 34,
+        "consumable": 5,
+        "effect": 9,
+        "equipment": 40,
+        "hazard": 1,
+        "lore": 146,
+        "melee": 855,
+        "npc": 445,
+        "shield": 6,
+        "spell": 2031,
+        "spellcastingEntry": 246,
+        "treasure": 4,
+        "weapon": 115
+      },
+      "levels": {
+        "0": 197,
+        "1": 842,
+        "2": 347,
+        "3": 222,
+        "4": 307,
+        "5": 197,
+        "6": 161,
+        "7": 122,
+        "8": 68,
+        "9": 56,
+        "10": 31,
+        "11": 18,
+        "12": 17,
+        "13": 26,
+        "14": 13,
+        "15": 18,
+        "16": 6,
+        "17": 12,
+        "18": 8,
+        "19": 7,
+        "20": 10,
+        "21": 2,
+        "22": 2,
+        "23": 1,
+        "24": 3,
+        "-1": 10,
+        "unlevelled": 3631
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 86,
+        "ActorTraits": 7,
+        "AdjustDegreeOfSuccess": 9,
+        "AdjustModifier": 5,
+        "AdjustStrike": 21,
+        "Aura": 91,
+        "BaseSpeed": 9,
+        "CreatureSize": 4,
+        "CriticalSpecialization": 3,
+        "DamageAlteration": 24,
+        "DamageDice": 87,
+        "EphemeralEffect": 5,
+        "FastHealing": 37,
+        "FlatModifier": 201,
+        "GrantItem": 4,
+        "Immunity": 18,
+        "ItemAlteration": 21,
+        "Note": 55,
+        "Resistance": 22,
+        "RollOption": 177,
+        "Sense": 3,
+        "SpecialStatistic": 4,
+        "Strike": 4,
+        "SubstituteRoll": 3,
+        "TokenEffectIcon": 1,
+        "TokenLight": 3,
+        "Weakness": 9
+      },
+      "statuses": {
+        "untranslated": 913
+      },
+      "source": {
+        "count": 446,
+        "files": [
+          {
+            "file": "pathfinder-monster-core-2-001.jsonl",
+            "sha256": "9afb4357d4a7f224f23c4134a05504b7dd9f638da4514025b18db2c762eab3d8",
+            "bytes": 4190740,
+            "records": 227
+          },
+          {
+            "file": "pathfinder-monster-core-2-002.jsonl",
+            "sha256": "c98280735eb11d3af8725db16d72d97fb31ab978a9bc7f3b8d91ad191ed33d9b",
+            "bytes": 4165895,
+            "records": 206
+          },
+          {
+            "file": "pathfinder-monster-core-2-003.jsonl",
+            "sha256": "0d648bcf69fd1b8c4b06158803ba5038504e1be1809381716bb8bfd617f41cdf",
+            "bytes": 207410,
+            "records": 13
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-npc-core",
+      "collection": "pf2e.pathfinder-npc-core",
+      "type": "Actor",
+      "inputFiles": 271,
+      "rootDocuments": 271,
+      "documents": 4254,
+      "ruleElements": 785,
+      "exclusions": 0,
+      "types": {
+        "action": 1015,
+        "ammo": 91,
+        "armor": 138,
+        "backpack": 5,
+        "consumable": 55,
+        "effect": 1,
+        "equipment": 265,
+        "lore": 209,
+        "melee": 719,
+        "npc": 271,
+        "shield": 11,
+        "spell": 982,
+        "spellcastingEntry": 98,
+        "treasure": 15,
+        "weapon": 379
+      },
+      "levels": {
+        "0": 834,
+        "1": 622,
+        "2": 207,
+        "3": 158,
+        "4": 93,
+        "5": 79,
+        "6": 68,
+        "7": 42,
+        "8": 33,
+        "9": 18,
+        "10": 12,
+        "11": 4,
+        "12": 6,
+        "13": 5,
+        "14": 3,
+        "15": 4,
+        "16": 1,
+        "17": 2,
+        "18": 1,
+        "19": 1,
+        "-1": 20,
+        "unlevelled": 2041
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 11,
+        "AdjustDegreeOfSuccess": 28,
+        "AdjustModifier": 14,
+        "AdjustStrike": 8,
+        "Aura": 28,
+        "BaseSpeed": 2,
+        "DamageAlteration": 42,
+        "DamageDice": 101,
+        "DexterityModifierCap": 3,
+        "EphemeralEffect": 11,
+        "FlatModifier": 205,
+        "GrantItem": 8,
+        "Immunity": 1,
+        "ItemAlteration": 30,
+        "Note": 31,
+        "Resistance": 6,
+        "RollOption": 224,
+        "Sense": 1,
+        "SpecialStatistic": 2,
+        "Strike": 13,
+        "TokenEffectIcon": 7,
+        "TokenLight": 8,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 785
+      },
+      "source": {
+        "count": 271,
+        "files": [
+          {
+            "file": "pathfinder-npc-core-001.jsonl",
+            "sha256": "dcfa3c2200e12c6e696c8af4d0b6ae5301932e0e8458e958d0e717241d250e3c",
+            "bytes": 4187033,
+            "records": 208
+          },
+          {
+            "file": "pathfinder-npc-core-002.jsonl",
+            "sha256": "7c310d0bd3d041f295706732fb0b8daeae94f1528c9e3b98c88267a9c5fee5c1",
+            "bytes": 1149229,
+            "records": 63
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pathfinder-society-boons",
+      "collection": "pf2e.pathfinder-society-boons",
+      "type": "Item",
+      "inputFiles": 157,
+      "rootDocuments": 157,
+      "documents": 157,
+      "ruleElements": 8,
+      "exclusions": 0,
+      "types": {
+        "feat": 157
+      },
+      "levels": {
+        "0": 154,
+        "1": 3
+      },
+      "ruleKeys": {
+        "AdjustDegreeOfSuccess": 1,
+        "FlatModifier": 2,
+        "Resistance": 1,
+        "RollOption": 4
+      },
+      "statuses": {
+        "untranslated": 8
+      },
+      "source": {
+        "count": 157,
+        "files": [
+          {
+            "file": "pathfinder-society-boons-001.jsonl",
+            "sha256": "c091f9585bd6326dbd84fd744623d1be2f9fc014da7fc7bc428b3259da9f68ca",
+            "bytes": 195873,
+            "records": 157
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-introductions-bestiary",
+      "collection": "pf2e.pfs-introductions-bestiary",
+      "type": "Actor",
+      "inputFiles": 13,
+      "rootDocuments": 13,
+      "documents": 52,
+      "ruleElements": 1,
+      "exclusions": 0,
+      "types": {
+        "action": 26,
+        "hazard": 9,
+        "lore": 1,
+        "melee": 7,
+        "npc": 4,
+        "spell": 3,
+        "spellcastingEntry": 2
+      },
+      "levels": {
+        "1": 6,
+        "2": 3,
+        "3": 6,
+        "4": 1,
+        "unlevelled": 36
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1
+      },
+      "statuses": {
+        "untranslated": 1
+      },
+      "source": {
+        "count": 13,
+        "files": [
+          {
+            "file": "pfs-introductions-bestiary-001.jsonl",
+            "sha256": "9cd48e25096d10199d42ea64c9a4315fff086672cad368abf45bcd095e5c7155",
+            "bytes": 64935,
+            "records": 13
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-1-bestiary",
+      "collection": "pf2e.pfs-season-1-bestiary",
+      "type": "Actor",
+      "inputFiles": 331,
+      "rootDocuments": 331,
+      "documents": 2843,
+      "ruleElements": 454,
+      "exclusions": 0,
+      "types": {
+        "action": 806,
+        "ammo": 39,
+        "armor": 71,
+        "backpack": 2,
+        "condition": 6,
+        "consumable": 20,
+        "equipment": 85,
+        "hazard": 72,
+        "lore": 50,
+        "melee": 495,
+        "npc": 259,
+        "shield": 11,
+        "spell": 625,
+        "spellcastingEntry": 108,
+        "treasure": 4,
+        "weapon": 190
+      },
+      "levels": {
+        "0": 378,
+        "1": 498,
+        "2": 170,
+        "3": 120,
+        "4": 80,
+        "5": 53,
+        "6": 27,
+        "7": 7,
+        "8": 8,
+        "9": 1,
+        "-1": 36,
+        "unlevelled": 1465
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 47,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustStrike": 2,
+        "Aura": 12,
+        "ChoiceSet": 2,
+        "DamageAlteration": 14,
+        "DamageDice": 65,
+        "EphemeralEffect": 11,
+        "FastHealing": 10,
+        "FlatModifier": 102,
+        "ItemAlteration": 2,
+        "MultipleAttackPenalty": 2,
+        "Note": 25,
+        "Resistance": 6,
+        "RollOption": 123,
+        "SpecialStatistic": 1,
+        "Strike": 14,
+        "TokenEffectIcon": 7,
+        "TokenLight": 7
+      },
+      "statuses": {
+        "untranslated": 454
+      },
+      "source": {
+        "count": 331,
+        "files": [
+          {
+            "file": "pfs-season-1-bestiary-001.jsonl",
+            "sha256": "a1630fec2d15dfc45b98f1f169121eed9160568b6a16f2243fce324bd294b765",
+            "bytes": 3538092,
+            "records": 331
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-2-bestiary",
+      "collection": "pf2e.pfs-season-2-bestiary",
+      "type": "Actor",
+      "inputFiles": 254,
+      "rootDocuments": 254,
+      "documents": 2182,
+      "ruleElements": 427,
+      "exclusions": 0,
+      "types": {
+        "action": 784,
+        "ammo": 29,
+        "armor": 43,
+        "condition": 7,
+        "consumable": 17,
+        "equipment": 37,
+        "hazard": 55,
+        "lore": 21,
+        "melee": 382,
+        "npc": 199,
+        "shield": 1,
+        "spell": 420,
+        "spellcastingEntry": 59,
+        "treasure": 1,
+        "weapon": 127
+      },
+      "levels": {
+        "0": 228,
+        "1": 293,
+        "2": 107,
+        "3": 100,
+        "4": 65,
+        "5": 53,
+        "6": 23,
+        "7": 26,
+        "8": 7,
+        "9": 12,
+        "10": 2,
+        "11": 3,
+        "-1": 10,
+        "unlevelled": 1253
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 61,
+        "AdjustDegreeOfSuccess": 2,
+        "Aura": 20,
+        "BaseSpeed": 5,
+        "CriticalSpecialization": 2,
+        "DamageAlteration": 5,
+        "DamageDice": 53,
+        "EphemeralEffect": 6,
+        "FastHealing": 17,
+        "FlatModifier": 122,
+        "GrantItem": 2,
+        "Immunity": 2,
+        "ItemAlteration": 1,
+        "Note": 25,
+        "RollOption": 99,
+        "SpecialStatistic": 1,
+        "TempHP": 2,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 427
+      },
+      "source": {
+        "count": 254,
+        "files": [
+          {
+            "file": "pfs-season-2-bestiary-001.jsonl",
+            "sha256": "bd8046e6956e16b39666e3d930de95050ada96282cd06df2599a78e5c9cc9dfc",
+            "bytes": 2674282,
+            "records": 254
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-3-bestiary",
+      "collection": "pf2e.pfs-season-3-bestiary",
+      "type": "Actor",
+      "inputFiles": 277,
+      "rootDocuments": 277,
+      "documents": 2312,
+      "ruleElements": 431,
+      "exclusions": 0,
+      "types": {
+        "action": 755,
+        "ammo": 25,
+        "armor": 55,
+        "backpack": 5,
+        "condition": 2,
+        "consumable": 30,
+        "equipment": 52,
+        "hazard": 80,
+        "lore": 41,
+        "melee": 369,
+        "npc": 197,
+        "shield": 9,
+        "spell": 456,
+        "spellcastingEntry": 65,
+        "treasure": 14,
+        "weapon": 157
+      },
+      "levels": {
+        "0": 295,
+        "1": 327,
+        "2": 122,
+        "3": 112,
+        "4": 65,
+        "5": 60,
+        "6": 33,
+        "7": 18,
+        "8": 8,
+        "9": 13,
+        "10": 4,
+        "11": 5,
+        "12": 2,
+        "13": 1,
+        "-1": 15,
+        "unlevelled": 1232
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 45,
+        "AdjustDegreeOfSuccess": 6,
+        "AdjustModifier": 1,
+        "Aura": 15,
+        "BaseSpeed": 2,
+        "DamageAlteration": 18,
+        "DamageDice": 60,
+        "EphemeralEffect": 6,
+        "FastHealing": 8,
+        "FlatModifier": 100,
+        "Immunity": 1,
+        "ItemAlteration": 2,
+        "Note": 38,
+        "Resistance": 1,
+        "RollOption": 116,
+        "SpecialStatistic": 2,
+        "Strike": 8,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 431
+      },
+      "source": {
+        "count": 277,
+        "files": [
+          {
+            "file": "pfs-season-3-bestiary-001.jsonl",
+            "sha256": "e012361100851691e49f739fa270386ab340849741d4f35fc4461af480cf17b6",
+            "bytes": 2948001,
+            "records": 277
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-4-bestiary",
+      "collection": "pf2e.pfs-season-4-bestiary",
+      "type": "Actor",
+      "inputFiles": 220,
+      "rootDocuments": 220,
+      "documents": 2342,
+      "ruleElements": 411,
+      "exclusions": 0,
+      "types": {
+        "action": 720,
+        "ammo": 24,
+        "armor": 73,
+        "condition": 6,
+        "consumable": 17,
+        "effect": 4,
+        "equipment": 46,
+        "hazard": 45,
+        "lore": 63,
+        "melee": 349,
+        "npc": 175,
+        "shield": 9,
+        "spell": 560,
+        "spellcastingEntry": 92,
+        "weapon": 159
+      },
+      "levels": {
+        "0": 281,
+        "1": 383,
+        "2": 127,
+        "3": 82,
+        "4": 73,
+        "5": 50,
+        "6": 18,
+        "7": 35,
+        "8": 16,
+        "9": 16,
+        "10": 9,
+        "11": 3,
+        "12": 3,
+        "13": 1,
+        "-1": 15,
+        "unlevelled": 1230
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 63,
+        "AdjustDegreeOfSuccess": 9,
+        "Aura": 14,
+        "BaseSpeed": 1,
+        "DamageAlteration": 9,
+        "DamageDice": 41,
+        "EphemeralEffect": 6,
+        "FastHealing": 7,
+        "FlatModifier": 93,
+        "Immunity": 4,
+        "ItemAlteration": 8,
+        "Note": 39,
+        "Resistance": 6,
+        "RollOption": 107,
+        "Strike": 2,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 411
+      },
+      "source": {
+        "count": 220,
+        "files": [
+          {
+            "file": "pfs-season-4-bestiary-001.jsonl",
+            "sha256": "0fb0212afa14c5497176040b0d493b3046176b436f71b9b69c6dd4b201da7f16",
+            "bytes": 3094552,
+            "records": 220
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-5-bestiary",
+      "collection": "pf2e.pfs-season-5-bestiary",
+      "type": "Actor",
+      "inputFiles": 231,
+      "rootDocuments": 231,
+      "documents": 2297,
+      "ruleElements": 373,
+      "exclusions": 0,
+      "types": {
+        "action": 648,
+        "ammo": 22,
+        "armor": 46,
+        "consumable": 21,
+        "effect": 2,
+        "equipment": 41,
+        "hazard": 47,
+        "lore": 47,
+        "melee": 373,
+        "npc": 184,
+        "shield": 2,
+        "spell": 618,
+        "spellcastingEntry": 84,
+        "weapon": 162
+      },
+      "levels": {
+        "0": 247,
+        "1": 394,
+        "2": 133,
+        "3": 151,
+        "4": 84,
+        "5": 42,
+        "6": 17,
+        "7": 22,
+        "8": 18,
+        "9": 8,
+        "10": 5,
+        "11": 4,
+        "12": 2,
+        "13": 1,
+        "14": 1,
+        "-1": 16,
+        "unlevelled": 1152
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 40,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 2,
+        "Aura": 10,
+        "CreatureSize": 2,
+        "DamageAlteration": 12,
+        "DamageDice": 51,
+        "DexterityModifierCap": 2,
+        "EphemeralEffect": 13,
+        "FastHealing": 1,
+        "FlatModifier": 94,
+        "GrantItem": 4,
+        "Immunity": 2,
+        "ItemAlteration": 7,
+        "Note": 18,
+        "Resistance": 9,
+        "RollOption": 100,
+        "Strike": 3,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 373
+      },
+      "source": {
+        "count": 231,
+        "files": [
+          {
+            "file": "pfs-season-5-bestiary-001.jsonl",
+            "sha256": "3a7084d696113daa235411a616276e5e0e3003176c1c63c6f92a51b0d9496671",
+            "bytes": 3000917,
+            "records": 231
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-6-bestiary",
+      "collection": "pf2e.pfs-season-6-bestiary",
+      "type": "Actor",
+      "inputFiles": 339,
+      "rootDocuments": 339,
+      "documents": 2937,
+      "ruleElements": 563,
+      "exclusions": 0,
+      "types": {
+        "action": 1162,
+        "ammo": 14,
+        "armor": 56,
+        "backpack": 2,
+        "condition": 11,
+        "consumable": 19,
+        "equipment": 30,
+        "hazard": 87,
+        "lore": 33,
+        "melee": 500,
+        "npc": 252,
+        "shield": 4,
+        "spell": 561,
+        "spellcastingEntry": 87,
+        "weapon": 119
+      },
+      "levels": {
+        "0": 218,
+        "1": 384,
+        "2": 135,
+        "3": 107,
+        "4": 78,
+        "5": 56,
+        "6": 39,
+        "7": 30,
+        "8": 25,
+        "9": 14,
+        "10": 13,
+        "11": 13,
+        "12": 2,
+        "13": 1,
+        "14": 3,
+        "17": 1,
+        "-1": 25,
+        "unlevelled": 1793
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 53,
+        "AdjustDegreeOfSuccess": 12,
+        "AdjustModifier": 3,
+        "AdjustStrike": 2,
+        "Aura": 41,
+        "CreatureSize": 1,
+        "DamageAlteration": 7,
+        "DamageDice": 80,
+        "EphemeralEffect": 15,
+        "FastHealing": 15,
+        "FlatModifier": 87,
+        "GrantItem": 6,
+        "Immunity": 30,
+        "ItemAlteration": 13,
+        "Note": 42,
+        "Resistance": 8,
+        "RollOption": 138,
+        "Strike": 8,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 563
+      },
+      "source": {
+        "count": 339,
+        "files": [
+          {
+            "file": "pfs-season-6-bestiary-001.jsonl",
+            "sha256": "2a43c154cff5a021fb17d8162605c78d7a90bade59c5dd936094e0dabe5a3fdd",
+            "bytes": 3648427,
+            "records": 339
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "pfs-season-7-bestiary",
+      "collection": "pf2e.pfs-season-7-bestiary",
+      "type": "Actor",
+      "inputFiles": 90,
+      "rootDocuments": 90,
+      "documents": 818,
+      "ruleElements": 114,
+      "exclusions": 0,
+      "types": {
+        "action": 290,
+        "ammo": 6,
+        "armor": 26,
+        "consumable": 3,
+        "equipment": 19,
+        "hazard": 32,
+        "lore": 25,
+        "melee": 137,
+        "npc": 58,
+        "shield": 4,
+        "spell": 151,
+        "spellcastingEntry": 24,
+        "weapon": 43
+      },
+      "levels": {
+        "0": 93,
+        "1": 115,
+        "2": 35,
+        "3": 28,
+        "4": 21,
+        "5": 9,
+        "6": 12,
+        "7": 9,
+        "8": 3,
+        "9": 8,
+        "11": 3,
+        "13": 1,
+        "15": 1,
+        "-1": 4,
+        "unlevelled": 476
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 21,
+        "AdjustDegreeOfSuccess": 2,
+        "Aura": 8,
+        "ChoiceSet": 3,
+        "CreatureSize": 2,
+        "DamageAlteration": 1,
+        "DamageDice": 11,
+        "EphemeralEffect": 2,
+        "FlatModifier": 18,
+        "GrantItem": 2,
+        "Immunity": 9,
+        "ItemAlteration": 3,
+        "Note": 3,
+        "Resistance": 4,
+        "RollOption": 25
+      },
+      "statuses": {
+        "untranslated": 114
+      },
+      "source": {
+        "count": 90,
+        "files": [
+          {
+            "file": "pfs-season-7-bestiary-001.jsonl",
+            "sha256": "c252186f1d16d08435bb794f4b3d30cfc78f1f70371eb98994714bb5ed8d2aba",
+            "bytes": 988445,
+            "records": 90
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "prey-for-death-bestiary",
+      "collection": "pf2e.prey-for-death-bestiary",
+      "type": "Actor",
+      "inputFiles": 40,
+      "rootDocuments": 40,
+      "documents": 776,
+      "ruleElements": 150,
+      "exclusions": 0,
+      "types": {
+        "action": 234,
+        "ammo": 1,
+        "armor": 14,
+        "backpack": 1,
+        "consumable": 4,
+        "equipment": 23,
+        "hazard": 4,
+        "lore": 22,
+        "melee": 73,
+        "npc": 36,
+        "spell": 307,
+        "spellcastingEntry": 30,
+        "weapon": 27
+      },
+      "levels": {
+        "0": 42,
+        "1": 99,
+        "2": 54,
+        "3": 28,
+        "4": 56,
+        "5": 26,
+        "6": 30,
+        "7": 12,
+        "8": 3,
+        "9": 7,
+        "10": 3,
+        "11": 11,
+        "12": 4,
+        "13": 3,
+        "14": 6,
+        "15": 7,
+        "16": 9,
+        "17": 9,
+        "18": 6,
+        "19": 2,
+        "unlevelled": 359
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 3,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 5,
+        "Aura": 8,
+        "BaseSpeed": 1,
+        "CreatureSize": 2,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 1,
+        "DamageDice": 16,
+        "EphemeralEffect": 2,
+        "FastHealing": 2,
+        "FlatModifier": 41,
+        "GrantItem": 2,
+        "Immunity": 1,
+        "ItemAlteration": 4,
+        "MultipleAttackPenalty": 1,
+        "Note": 13,
+        "RollOption": 41,
+        "TempHP": 1,
+        "TokenLight": 4
+      },
+      "statuses": {
+        "untranslated": 150
+      },
+      "source": {
+        "count": 40,
+        "files": [
+          {
+            "file": "prey-for-death-bestiary-001.jsonl",
+            "sha256": "1c16ac75e5598d66eadc7436cf91bdc7d7ce99a56fb5cd72e82e1e2eb6e055f8",
+            "bytes": 1127316,
+            "records": 40
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "quest-for-the-frozen-flame-bestiary",
+      "collection": "pf2e.quest-for-the-frozen-flame-bestiary",
+      "type": "Actor",
+      "inputFiles": 85,
+      "rootDocuments": 85,
+      "documents": 800,
+      "ruleElements": 144,
+      "exclusions": 0,
+      "types": {
+        "action": 306,
+        "ammo": 4,
+        "armor": 18,
+        "condition": 5,
+        "consumable": 11,
+        "equipment": 13,
+        "hazard": 19,
+        "lore": 5,
+        "melee": 128,
+        "npc": 66,
+        "shield": 6,
+        "spell": 156,
+        "spellcastingEntry": 25,
+        "treasure": 3,
+        "weapon": 35
+      },
+      "levels": {
+        "0": 69,
+        "1": 86,
+        "2": 38,
+        "3": 29,
+        "4": 32,
+        "5": 21,
+        "6": 11,
+        "7": 10,
+        "8": 12,
+        "9": 5,
+        "10": 7,
+        "11": 1,
+        "12": 4,
+        "13": 2,
+        "23": 1,
+        "-1": 3,
+        "unlevelled": 469
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 15,
+        "AdjustDegreeOfSuccess": 5,
+        "AdjustStrike": 4,
+        "Aura": 9,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 2,
+        "DamageDice": 19,
+        "EphemeralEffect": 2,
+        "FlatModifier": 26,
+        "Immunity": 1,
+        "ItemAlteration": 7,
+        "Note": 14,
+        "RollOption": 32,
+        "Strike": 2,
+        "TempHP": 1,
+        "TokenEffectIcon": 2,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 144
+      },
+      "source": {
+        "count": 85,
+        "files": [
+          {
+            "file": "quest-for-the-frozen-flame-bestiary-001.jsonl",
+            "sha256": "27516218cc42bd01c3283af0f9d0b5a228820e8a075041db0538b5384171bc66",
+            "bytes": 1045040,
+            "records": 85
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "rage-of-elements-bestiary",
+      "collection": "pf2e.rage-of-elements-bestiary",
+      "type": "Actor",
+      "inputFiles": 81,
+      "rootDocuments": 81,
+      "documents": 965,
+      "ruleElements": 151,
+      "exclusions": 0,
+      "types": {
+        "action": 408,
+        "ammo": 2,
+        "armor": 4,
+        "consumable": 7,
+        "equipment": 2,
+        "lore": 32,
+        "melee": 143,
+        "npc": 81,
+        "shield": 3,
+        "spell": 236,
+        "spellcastingEntry": 28,
+        "weapon": 19
+      },
+      "levels": {
+        "0": 30,
+        "1": 77,
+        "2": 57,
+        "3": 24,
+        "4": 38,
+        "5": 36,
+        "6": 23,
+        "7": 17,
+        "8": 12,
+        "9": 4,
+        "10": 7,
+        "11": 7,
+        "12": 1,
+        "13": 9,
+        "14": 5,
+        "17": 1,
+        "18": 5,
+        "23": 1,
+        "unlevelled": 611
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 3,
+        "AdjustDegreeOfSuccess": 3,
+        "AdjustModifier": 1,
+        "AdjustStrike": 1,
+        "Aura": 30,
+        "BaseSpeed": 9,
+        "DamageAlteration": 2,
+        "DamageDice": 23,
+        "EphemeralEffect": 1,
+        "FastHealing": 10,
+        "FlatModifier": 16,
+        "GrantItem": 2,
+        "Immunity": 1,
+        "ItemAlteration": 1,
+        "Note": 7,
+        "Resistance": 9,
+        "RollOption": 26,
+        "Strike": 1,
+        "TokenLight": 3,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 151
+      },
+      "source": {
+        "count": 81,
+        "files": [
+          {
+            "file": "rage-of-elements-bestiary-001.jsonl",
+            "sha256": "e7ae83f4888304179ac9db6ed96a95d80dd8f37742fedd61266268bd63f75caa",
+            "bytes": 1285177,
+            "records": 81
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "revenge-of-the-runelords-bestiary",
+      "collection": "pf2e.revenge-of-the-runelords-bestiary",
+      "type": "Actor",
+      "inputFiles": 100,
+      "rootDocuments": 100,
+      "documents": 1766,
+      "ruleElements": 171,
+      "exclusions": 0,
+      "types": {
+        "action": 563,
+        "armor": 9,
+        "consumable": 3,
+        "effect": 3,
+        "equipment": 15,
+        "hazard": 32,
+        "lore": 12,
+        "melee": 124,
+        "npc": 68,
+        "spell": 857,
+        "spellcastingEntry": 58,
+        "weapon": 22
+      },
+      "levels": {
+        "0": 29,
+        "1": 267,
+        "2": 115,
+        "3": 80,
+        "4": 121,
+        "5": 78,
+        "6": 88,
+        "7": 47,
+        "8": 34,
+        "9": 29,
+        "10": 9,
+        "11": 12,
+        "12": 2,
+        "13": 5,
+        "14": 11,
+        "15": 7,
+        "16": 14,
+        "17": 14,
+        "18": 20,
+        "19": 7,
+        "20": 12,
+        "21": 1,
+        "22": 5,
+        "23": 1,
+        "25": 1,
+        "unlevelled": 757
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 12,
+        "ActorTraits": 2,
+        "AdjustDegreeOfSuccess": 35,
+        "AdjustStrike": 1,
+        "Aura": 12,
+        "BaseSpeed": 3,
+        "DamageAlteration": 2,
+        "DamageDice": 7,
+        "DexterityModifierCap": 2,
+        "EphemeralEffect": 1,
+        "FastHealing": 6,
+        "FlatModifier": 36,
+        "Immunity": 8,
+        "ItemAlteration": 1,
+        "Note": 8,
+        "Resistance": 2,
+        "RollOption": 26,
+        "Strike": 3,
+        "TempHP": 1,
+        "TokenEffectIcon": 1,
+        "TokenLight": 2
+      },
+      "statuses": {
+        "untranslated": 171
+      },
+      "source": {
+        "count": 100,
+        "files": [
+          {
+            "file": "revenge-of-the-runelords-bestiary-001.jsonl",
+            "sha256": "63aa6f4d6262cc81a3faa2be287d3776551c88653698f748e07c96624d548ce8",
+            "bytes": 2869312,
+            "records": 100
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "rusthenge-bestiary",
+      "collection": "pf2e.rusthenge-bestiary",
+      "type": "Actor",
+      "inputFiles": 25,
+      "rootDocuments": 25,
+      "documents": 243,
+      "ruleElements": 30,
+      "exclusions": 0,
+      "types": {
+        "action": 60,
+        "armor": 9,
+        "condition": 1,
+        "consumable": 6,
+        "equipment": 5,
+        "hazard": 7,
+        "lore": 3,
+        "melee": 29,
+        "npc": 18,
+        "spell": 82,
+        "spellcastingEntry": 11,
+        "weapon": 12
+      },
+      "levels": {
+        "0": 24,
+        "1": 65,
+        "2": 31,
+        "3": 8,
+        "4": 5,
+        "5": 4,
+        "-1": 2,
+        "unlevelled": 104
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 4,
+        "BaseSpeed": 2,
+        "DamageAlteration": 1,
+        "DamageDice": 3,
+        "FlatModifier": 8,
+        "Note": 1,
+        "RollOption": 8,
+        "Strike": 3
+      },
+      "statuses": {
+        "untranslated": 30
+      },
+      "source": {
+        "count": 25,
+        "files": [
+          {
+            "file": "rusthenge-bestiary-001.jsonl",
+            "sha256": "62d960e01a808d405ff2b885536284dcddd852bae775fc859d7a8b4e776b3f72",
+            "bytes": 361312,
+            "records": 25
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "season-of-ghosts-bestiary",
+      "collection": "pf2e.season-of-ghosts-bestiary",
+      "type": "Actor",
+      "inputFiles": 96,
+      "rootDocuments": 96,
+      "documents": 1044,
+      "ruleElements": 197,
+      "exclusions": 0,
+      "types": {
+        "action": 384,
+        "ammo": 6,
+        "armor": 11,
+        "backpack": 2,
+        "consumable": 10,
+        "equipment": 12,
+        "hazard": 20,
+        "lore": 18,
+        "melee": 114,
+        "npc": 76,
+        "shield": 1,
+        "spell": 312,
+        "spellcastingEntry": 44,
+        "treasure": 2,
+        "weapon": 32
+      },
+      "levels": {
+        "0": 60,
+        "1": 180,
+        "2": 58,
+        "3": 36,
+        "4": 37,
+        "5": 30,
+        "6": 29,
+        "7": 16,
+        "8": 4,
+        "9": 11,
+        "10": 5,
+        "11": 5,
+        "12": 6,
+        "13": 3,
+        "16": 1,
+        "17": 1,
+        "-1": 2,
+        "unlevelled": 560
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 30,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 4,
+        "Aura": 16,
+        "BaseSpeed": 7,
+        "CreatureSize": 1,
+        "DamageAlteration": 5,
+        "DamageDice": 12,
+        "EphemeralEffect": 1,
+        "FastHealing": 2,
+        "FlatModifier": 30,
+        "GrantItem": 11,
+        "Immunity": 5,
+        "ItemAlteration": 1,
+        "Note": 8,
+        "Resistance": 2,
+        "RollOption": 41,
+        "Strike": 7,
+        "TokenEffectIcon": 1,
+        "TokenLight": 1,
+        "Weakness": 10
+      },
+      "statuses": {
+        "untranslated": 197
+      },
+      "source": {
+        "count": 96,
+        "files": [
+          {
+            "file": "season-of-ghosts-bestiary-001.jsonl",
+            "sha256": "854581d15286392f3cf3e25d6cb183d066e0ff417ca06667418849fc3440f739",
+            "bytes": 1602486,
+            "records": 96
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "seven-dooms-for-sandpoint-bestiary",
+      "collection": "pf2e.seven-dooms-for-sandpoint-bestiary",
+      "type": "Actor",
+      "inputFiles": 69,
+      "rootDocuments": 69,
+      "documents": 1076,
+      "ruleElements": 123,
+      "exclusions": 0,
+      "types": {
+        "action": 266,
+        "ammo": 7,
+        "armor": 18,
+        "condition": 1,
+        "consumable": 19,
+        "equipment": 22,
+        "hazard": 16,
+        "lore": 10,
+        "melee": 95,
+        "npc": 53,
+        "spell": 475,
+        "spellcastingEntry": 48,
+        "treasure": 5,
+        "weapon": 41
+      },
+      "levels": {
+        "0": 76,
+        "1": 245,
+        "2": 100,
+        "3": 64,
+        "4": 51,
+        "5": 44,
+        "6": 19,
+        "7": 18,
+        "8": 10,
+        "9": 8,
+        "10": 5,
+        "11": 9,
+        "12": 5,
+        "14": 2,
+        "unlevelled": 420
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 12,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustStrike": 1,
+        "Aura": 8,
+        "BaseSpeed": 2,
+        "ChoiceSet": 1,
+        "CreatureSize": 1,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 3,
+        "DamageDice": 11,
+        "FastHealing": 1,
+        "FlatModifier": 29,
+        "Immunity": 1,
+        "ItemAlteration": 2,
+        "Note": 15,
+        "Resistance": 2,
+        "RollOption": 27,
+        "Strike": 4
+      },
+      "statuses": {
+        "untranslated": 123
+      },
+      "source": {
+        "count": 69,
+        "files": [
+          {
+            "file": "seven-dooms-for-sandpoint-bestiary-001.jsonl",
+            "sha256": "d76d0622f1bb151134208bf7ed843726479b5f1ad4c147016e3a5a793fc0e9f5",
+            "bytes": 1673530,
+            "records": 69
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "shades-of-blood-bestiary",
+      "collection": "pf2e.shades-of-blood-bestiary",
+      "type": "Actor",
+      "inputFiles": 97,
+      "rootDocuments": 97,
+      "documents": 1252,
+      "ruleElements": 246,
+      "exclusions": 0,
+      "types": {
+        "action": 474,
+        "ammo": 14,
+        "armor": 26,
+        "condition": 1,
+        "consumable": 23,
+        "equipment": 53,
+        "hazard": 24,
+        "lore": 19,
+        "melee": 145,
+        "npc": 73,
+        "shield": 1,
+        "spell": 285,
+        "spellcastingEntry": 45,
+        "treasure": 7,
+        "weapon": 62
+      },
+      "levels": {
+        "0": 141,
+        "1": 159,
+        "2": 68,
+        "3": 49,
+        "4": 36,
+        "5": 32,
+        "6": 23,
+        "7": 21,
+        "8": 15,
+        "9": 17,
+        "10": 3,
+        "11": 1,
+        "13": 1,
+        "-1": 2,
+        "unlevelled": 684
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 22,
+        "ActorTraits": 1,
+        "AdjustDegreeOfSuccess": 1,
+        "AdjustStrike": 1,
+        "Aura": 10,
+        "BaseSpeed": 3,
+        "ChoiceSet": 1,
+        "CreatureSize": 1,
+        "DamageAlteration": 7,
+        "DamageDice": 29,
+        "EphemeralEffect": 1,
+        "FastHealing": 19,
+        "FlatModifier": 40,
+        "GrantItem": 1,
+        "Immunity": 4,
+        "ItemAlteration": 2,
+        "Note": 9,
+        "Resistance": 13,
+        "RollOption": 65,
+        "Sense": 1,
+        "Strike": 13,
+        "TokenLight": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 246
+      },
+      "source": {
+        "count": 97,
+        "files": [
+          {
+            "file": "shades-of-blood-bestiary-001.jsonl",
+            "sha256": "4439a7b46357ddda102a3d2ada9630df2f093f129dc6d059c85ab5393b3ab97c",
+            "bytes": 1744825,
+            "records": 97
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "shadows-at-sundown-bestiary",
+      "collection": "pf2e.shadows-at-sundown-bestiary",
+      "type": "Actor",
+      "inputFiles": 18,
+      "rootDocuments": 18,
+      "documents": 303,
+      "ruleElements": 23,
+      "exclusions": 0,
+      "types": {
+        "action": 88,
+        "ammo": 2,
+        "armor": 5,
+        "consumable": 5,
+        "equipment": 6,
+        "hazard": 5,
+        "lore": 5,
+        "melee": 23,
+        "npc": 13,
+        "shield": 1,
+        "spell": 130,
+        "spellcastingEntry": 13,
+        "weapon": 7
+      },
+      "levels": {
+        "0": 15,
+        "1": 47,
+        "2": 17,
+        "3": 9,
+        "4": 18,
+        "5": 17,
+        "6": 17,
+        "7": 8,
+        "8": 4,
+        "9": 3,
+        "10": 3,
+        "11": 2,
+        "12": 2,
+        "13": 6,
+        "14": 3,
+        "15": 1,
+        "16": 2,
+        "unlevelled": 129
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 6,
+        "AdjustModifier": 1,
+        "Aura": 1,
+        "DamageAlteration": 1,
+        "DamageDice": 1,
+        "DexterityModifierCap": 1,
+        "FastHealing": 4,
+        "FlatModifier": 4,
+        "Resistance": 2,
+        "RollOption": 2
+      },
+      "statuses": {
+        "untranslated": 23
+      },
+      "source": {
+        "count": 18,
+        "files": [
+          {
+            "file": "shadows-at-sundown-bestiary-001.jsonl",
+            "sha256": "722dd72fda2ca49eb88f35232742a83b3314356e745561c65538ed00b0f92393",
+            "bytes": 488564,
+            "records": 18
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "sky-kings-tomb-bestiary",
+      "collection": "pf2e.sky-kings-tomb-bestiary",
+      "type": "Actor",
+      "inputFiles": 106,
+      "rootDocuments": 106,
+      "documents": 1164,
+      "ruleElements": 160,
+      "exclusions": 0,
+      "types": {
+        "action": 437,
+        "ammo": 11,
+        "armor": 17,
+        "backpack": 3,
+        "condition": 4,
+        "consumable": 15,
+        "equipment": 38,
+        "hazard": 21,
+        "lore": 19,
+        "melee": 141,
+        "npc": 85,
+        "shield": 5,
+        "spell": 271,
+        "spellcastingEntry": 46,
+        "treasure": 3,
+        "weapon": 48
+      },
+      "levels": {
+        "0": 110,
+        "1": 175,
+        "2": 69,
+        "3": 52,
+        "4": 40,
+        "5": 14,
+        "6": 12,
+        "7": 8,
+        "8": 13,
+        "9": 11,
+        "10": 6,
+        "11": 3,
+        "12": 2,
+        "15": 1,
+        "16": 1,
+        "unlevelled": 647
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 18,
+        "AdjustDegreeOfSuccess": 4,
+        "Aura": 10,
+        "DamageAlteration": 3,
+        "DamageDice": 14,
+        "EphemeralEffect": 2,
+        "FastHealing": 3,
+        "FlatModifier": 43,
+        "Immunity": 5,
+        "ItemAlteration": 1,
+        "Note": 9,
+        "RollOption": 36,
+        "Strike": 4,
+        "TokenEffectIcon": 3,
+        "TokenLight": 4,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 160
+      },
+      "source": {
+        "count": 106,
+        "files": [
+          {
+            "file": "sky-kings-tomb-bestiary-001.jsonl",
+            "sha256": "8d0e2832bfd5588cbb4a5a0dbc6f2262a300260d0520e7bf8fb25aa86f67611d",
+            "bytes": 1571196,
+            "records": 106
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "spell-effects",
+      "collection": "pf2e.spell-effects",
+      "type": "Item",
+      "inputFiles": 553,
+      "rootDocuments": 553,
+      "documents": 553,
+      "ruleElements": 1479,
+      "exclusions": 0,
+      "types": {
+        "effect": 553
+      },
+      "levels": {
+        "1": 235,
+        "2": 58,
+        "3": 42,
+        "4": 87,
+        "5": 39,
+        "6": 33,
+        "7": 21,
+        "8": 9,
+        "9": 15,
+        "10": 11,
+        "17": 1,
+        "18": 1,
+        "20": 1
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 32,
+        "ActorTraits": 7,
+        "AdjustDegreeOfSuccess": 13,
+        "AdjustModifier": 30,
+        "AdjustStrike": 27,
+        "Aura": 24,
+        "BaseSpeed": 44,
+        "BattleForm": 97,
+        "ChoiceSet": 145,
+        "CreatureSize": 14,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 11,
+        "DamageDice": 103,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 3,
+        "FastHealing": 12,
+        "FlatModifier": 375,
+        "GrantItem": 87,
+        "Immunity": 15,
+        "ItemAlteration": 40,
+        "MartialProficiency": 1,
+        "MultipleAttackPenalty": 2,
+        "Note": 47,
+        "Resistance": 98,
+        "RollOption": 72,
+        "RollTwice": 18,
+        "Sense": 30,
+        "Strike": 25,
+        "TempHP": 39,
+        "TokenLight": 13,
+        "TokenMark": 8,
+        "Weakness": 45
+      },
+      "statuses": {
+        "untranslated": 1479
+      },
+      "source": {
+        "count": 553,
+        "files": [
+          {
+            "file": "spell-effects-001.jsonl",
+            "sha256": "46b4ff99f8a75ae9b692bd2c014c7804c05b62a93d8f51ec45123cc4f8464816",
+            "bytes": 936933,
+            "records": 553
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "spells",
+      "collection": "pf2e.spells-srd",
+      "type": "Item",
+      "inputFiles": 2036,
+      "rootDocuments": 2036,
+      "documents": 2036,
+      "ruleElements": 25,
+      "exclusions": 0,
+      "types": {
+        "spell": 2036
+      },
+      "levels": {
+        "1": 510,
+        "2": 272,
+        "3": 289,
+        "4": 305,
+        "5": 233,
+        "6": 140,
+        "7": 97,
+        "8": 78,
+        "9": 69,
+        "10": 43
+      },
+      "ruleKeys": {
+        "DamageAlteration": 13,
+        "DamageDice": 8,
+        "EphemeralEffect": 1,
+        "ItemAlteration": 2,
+        "RollOption": 1
+      },
+      "statuses": {
+        "untranslated": 25
+      },
+      "source": {
+        "count": 2036,
+        "files": [
+          {
+            "file": "spells-001.jsonl",
+            "sha256": "ad5380184b1b1b1df475dab17cad57fbd25dcb4e51a1fa94865e3f51868ac7b2",
+            "bytes": 3877334,
+            "records": 2036
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "spore-war-bestiary",
+      "collection": "pf2e.spore-war-bestiary",
+      "type": "Actor",
+      "inputFiles": 78,
+      "rootDocuments": 78,
+      "documents": 1365,
+      "ruleElements": 194,
+      "exclusions": 0,
+      "types": {
+        "action": 410,
+        "ammo": 5,
+        "armor": 10,
+        "backpack": 2,
+        "consumable": 13,
+        "effect": 1,
+        "equipment": 22,
+        "hazard": 17,
+        "lore": 12,
+        "melee": 133,
+        "npc": 61,
+        "spell": 599,
+        "spellcastingEntry": 52,
+        "weapon": 28
+      },
+      "levels": {
+        "0": 41,
+        "1": 188,
+        "2": 72,
+        "3": 68,
+        "4": 102,
+        "5": 55,
+        "6": 67,
+        "7": 35,
+        "8": 9,
+        "9": 18,
+        "10": 16,
+        "11": 10,
+        "12": 8,
+        "13": 10,
+        "14": 11,
+        "15": 10,
+        "16": 4,
+        "17": 6,
+        "18": 6,
+        "19": 10,
+        "20": 6,
+        "21": 2,
+        "22": 3,
+        "23": 1,
+        "unlevelled": 607
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 15,
+        "AdjustDegreeOfSuccess": 6,
+        "AdjustModifier": 1,
+        "AdjustStrike": 2,
+        "Aura": 27,
+        "BaseSpeed": 1,
+        "CreatureSize": 5,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 4,
+        "DamageDice": 18,
+        "DexterityModifierCap": 2,
+        "EphemeralEffect": 2,
+        "FastHealing": 10,
+        "FlatModifier": 42,
+        "GrantItem": 2,
+        "Immunity": 1,
+        "ItemAlteration": 3,
+        "Note": 10,
+        "Resistance": 2,
+        "RollOption": 35,
+        "Strike": 3,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 194
+      },
+      "source": {
+        "count": 78,
+        "files": [
+          {
+            "file": "spore-war-bestiary-001.jsonl",
+            "sha256": "af944c8d34b859e711ee49b8aec2ac7f830681ca2588d2da16c9e10e0ff61596",
+            "bytes": 2065712,
+            "records": 78
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "standalone-adventures",
+      "collection": "pf2e.dawn-of-the-frogs",
+      "type": "Actor",
+      "inputFiles": 18,
+      "rootDocuments": 18,
+      "documents": 133,
+      "ruleElements": 16,
+      "exclusions": 0,
+      "types": {
+        "action": 44,
+        "ammo": 3,
+        "armor": 3,
+        "backpack": 1,
+        "consumable": 1,
+        "equipment": 2,
+        "hazard": 1,
+        "lore": 1,
+        "melee": 35,
+        "npc": 17,
+        "spell": 12,
+        "spellcastingEntry": 2,
+        "treasure": 2,
+        "weapon": 9
+      },
+      "levels": {
+        "0": 21,
+        "1": 13,
+        "2": 10,
+        "3": 3,
+        "-1": 4,
+        "unlevelled": 82
+      },
+      "ruleKeys": {
+        "AdjustStrike": 1,
+        "DamageDice": 1,
+        "EphemeralEffect": 1,
+        "FlatModifier": 7,
+        "RollOption": 6
+      },
+      "statuses": {
+        "untranslated": 16
+      },
+      "source": {
+        "count": 18,
+        "files": [
+          {
+            "file": "standalone-adventures-001.jsonl",
+            "sha256": "8e942f1348ddd4aa8993ee37124ed2ce409fef2fe07cdb5edc1d86ac6d2ad44e",
+            "bytes": 154376,
+            "records": 18
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "stolen-fate-bestiary",
+      "collection": "pf2e.stolen-fate-bestiary",
+      "type": "Actor",
+      "inputFiles": 97,
+      "rootDocuments": 97,
+      "documents": 1841,
+      "ruleElements": 258,
+      "exclusions": 0,
+      "types": {
+        "action": 537,
+        "ammo": 9,
+        "armor": 19,
+        "condition": 1,
+        "consumable": 13,
+        "equipment": 59,
+        "hazard": 10,
+        "lore": 28,
+        "melee": 166,
+        "npc": 87,
+        "shield": 4,
+        "spell": 774,
+        "spellcastingEntry": 72,
+        "treasure": 3,
+        "weapon": 59
+      },
+      "levels": {
+        "0": 112,
+        "1": 286,
+        "2": 99,
+        "3": 68,
+        "4": 126,
+        "5": 45,
+        "6": 47,
+        "7": 60,
+        "8": 43,
+        "9": 22,
+        "10": 24,
+        "11": 7,
+        "12": 5,
+        "13": 12,
+        "14": 6,
+        "15": 10,
+        "16": 6,
+        "17": 20,
+        "18": 6,
+        "19": 4,
+        "20": 27,
+        "21": 1,
+        "25": 1,
+        "unlevelled": 804
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 16,
+        "AdjustDegreeOfSuccess": 6,
+        "AdjustModifier": 1,
+        "AdjustStrike": 3,
+        "Aura": 23,
+        "ChoiceSet": 16,
+        "CriticalSpecialization": 5,
+        "DamageAlteration": 2,
+        "DamageDice": 25,
+        "DexterityModifierCap": 1,
+        "FastHealing": 12,
+        "FlatModifier": 67,
+        "Immunity": 4,
+        "ItemAlteration": 4,
+        "Note": 9,
+        "Resistance": 3,
+        "RollOption": 55,
+        "SubstituteRoll": 4,
+        "TempHP": 1,
+        "TokenLight": 1
+      },
+      "statuses": {
+        "untranslated": 258
+      },
+      "source": {
+        "count": 97,
+        "files": [
+          {
+            "file": "stolen-fate-bestiary-001.jsonl",
+            "sha256": "03510a82a926d7c3bcc27252e5910e03081424597a1a64637581a28699b094e0",
+            "bytes": 2792075,
+            "records": 97
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "strength-of-thousands-bestiary",
+      "collection": "pf2e.strength-of-thousands-bestiary",
+      "type": "Actor",
+      "inputFiles": 159,
+      "rootDocuments": 159,
+      "documents": 2334,
+      "ruleElements": 356,
+      "exclusions": 0,
+      "types": {
+        "action": 765,
+        "ammo": 20,
+        "armor": 37,
+        "condition": 1,
+        "consumable": 14,
+        "equipment": 33,
+        "hazard": 13,
+        "lore": 32,
+        "melee": 277,
+        "npc": 146,
+        "shield": 6,
+        "spell": 817,
+        "spellcastingEntry": 74,
+        "treasure": 2,
+        "weapon": 97
+      },
+      "levels": {
+        "0": 164,
+        "1": 343,
+        "2": 129,
+        "3": 97,
+        "4": 79,
+        "5": 65,
+        "6": 59,
+        "7": 47,
+        "8": 54,
+        "9": 34,
+        "10": 13,
+        "11": 14,
+        "12": 6,
+        "13": 9,
+        "14": 5,
+        "15": 13,
+        "16": 13,
+        "17": 11,
+        "18": 13,
+        "19": 7,
+        "20": 4,
+        "21": 2,
+        "25": 1,
+        "-1": 3,
+        "unlevelled": 1149
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 25,
+        "AdjustDegreeOfSuccess": 5,
+        "AdjustModifier": 1,
+        "AdjustStrike": 2,
+        "Aura": 26,
+        "BaseSpeed": 3,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 7,
+        "DamageDice": 50,
+        "DexterityModifierCap": 1,
+        "EphemeralEffect": 6,
+        "FastHealing": 4,
+        "FlatModifier": 79,
+        "Immunity": 2,
+        "ItemAlteration": 13,
+        "Note": 22,
+        "Resistance": 5,
+        "RollOption": 90,
+        "RollTwice": 1,
+        "Strike": 7,
+        "TokenEffectIcon": 2,
+        "TokenLight": 3,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 356
+      },
+      "source": {
+        "count": 159,
+        "files": [
+          {
+            "file": "strength-of-thousands-bestiary-001.jsonl",
+            "sha256": "f3a919ec04cedc96a99bbfa780a73edf96ca1e59a29c0ee9077d5a358f023d47",
+            "bytes": 3309983,
+            "records": 159
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "the-dead-gods-hand-bestiary",
+      "collection": "pf2e.the-dead-gods-hand-bestiary",
+      "type": "Actor",
+      "inputFiles": 40,
+      "rootDocuments": 40,
+      "documents": 435,
+      "ruleElements": 101,
+      "exclusions": 0,
+      "types": {
+        "action": 130,
+        "ammo": 4,
+        "armor": 11,
+        "backpack": 3,
+        "consumable": 7,
+        "equipment": 24,
+        "hazard": 10,
+        "lore": 25,
+        "melee": 46,
+        "npc": 29,
+        "shield": 3,
+        "spell": 102,
+        "spellcastingEntry": 14,
+        "treasure": 6,
+        "vehicle": 1,
+        "weapon": 20
+      },
+      "levels": {
+        "0": 59,
+        "1": 72,
+        "2": 31,
+        "3": 20,
+        "4": 16,
+        "5": 6,
+        "6": 5,
+        "7": 4,
+        "8": 2,
+        "9": 1,
+        "20": 1,
+        "-1": 3,
+        "unlevelled": 215
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 5,
+        "AdjustModifier": 2,
+        "AdjustStrike": 1,
+        "Aura": 2,
+        "BaseSpeed": 1,
+        "DamageAlteration": 5,
+        "DamageDice": 6,
+        "FlatModifier": 19,
+        "GrantItem": 5,
+        "Immunity": 2,
+        "ItemAlteration": 15,
+        "Note": 2,
+        "Resistance": 1,
+        "RollOption": 30,
+        "Strike": 2,
+        "SubstituteRoll": 1,
+        "TokenLight": 1,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 101
+      },
+      "source": {
+        "count": 40,
+        "files": [
+          {
+            "file": "the-dead-gods-hand-bestiary-001.jsonl",
+            "sha256": "94effb5f8600909d4651272734b8f69bdcbf6e4b8f425b8ae021fc8353bd403c",
+            "bytes": 613852,
+            "records": 40
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "the-enmity-cycle-bestiary",
+      "collection": "pf2e.the-enmity-cycle-bestiary",
+      "type": "Actor",
+      "inputFiles": 17,
+      "rootDocuments": 17,
+      "documents": 170,
+      "ruleElements": 15,
+      "exclusions": 0,
+      "types": {
+        "action": 33,
+        "ammo": 1,
+        "armor": 4,
+        "consumable": 1,
+        "equipment": 9,
+        "hazard": 5,
+        "lore": 2,
+        "melee": 25,
+        "npc": 12,
+        "spell": 59,
+        "spellcastingEntry": 8,
+        "weapon": 11
+      },
+      "levels": {
+        "0": 22,
+        "1": 31,
+        "2": 16,
+        "3": 7,
+        "4": 7,
+        "5": 6,
+        "6": 7,
+        "7": 3,
+        "8": 3,
+        "unlevelled": 68
+      },
+      "ruleKeys": {
+        "DamageDice": 2,
+        "FlatModifier": 2,
+        "Resistance": 2,
+        "RollOption": 8,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 15
+      },
+      "source": {
+        "count": 17,
+        "files": [
+          {
+            "file": "the-enmity-cycle-bestiary-001.jsonl",
+            "sha256": "12d4acd66a27397ba0a1c2da3f0b327f19ebd9f82a0c62ac62d59b7ba2683068",
+            "bytes": 237773,
+            "records": 17
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "the-slithering-bestiary",
+      "collection": "pf2e.the-slithering-bestiary",
+      "type": "Actor",
+      "inputFiles": 13,
+      "rootDocuments": 13,
+      "documents": 194,
+      "ruleElements": 20,
+      "exclusions": 0,
+      "types": {
+        "action": 48,
+        "ammo": 1,
+        "armor": 6,
+        "consumable": 5,
+        "equipment": 8,
+        "hazard": 4,
+        "lore": 7,
+        "melee": 25,
+        "npc": 9,
+        "shield": 2,
+        "spell": 58,
+        "spellcastingEntry": 7,
+        "weapon": 14
+      },
+      "levels": {
+        "0": 25,
+        "1": 41,
+        "2": 10,
+        "3": 7,
+        "4": 6,
+        "5": 6,
+        "6": 2,
+        "7": 7,
+        "9": 3,
+        "unlevelled": 87
+      },
+      "ruleKeys": {
+        "AdjustDegreeOfSuccess": 1,
+        "Aura": 1,
+        "DamageDice": 4,
+        "FlatModifier": 3,
+        "ItemAlteration": 2,
+        "Note": 3,
+        "Resistance": 1,
+        "RollOption": 5
+      },
+      "statuses": {
+        "untranslated": 20
+      },
+      "source": {
+        "count": 13,
+        "files": [
+          {
+            "file": "the-slithering-bestiary-001.jsonl",
+            "sha256": "d5fafb27d7230f6b69499937681e33941399d7f02dc879ce482cbdd88f070781",
+            "bytes": 252434,
+            "records": 13
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "triumph-of-the-tusk-bestiary",
+      "collection": "pf2e.triumph-of-the-tusk-bestiary",
+      "type": "Actor",
+      "inputFiles": 89,
+      "rootDocuments": 89,
+      "documents": 988,
+      "ruleElements": 180,
+      "exclusions": 0,
+      "types": {
+        "action": 375,
+        "ammo": 12,
+        "armor": 33,
+        "consumable": 8,
+        "equipment": 17,
+        "hazard": 19,
+        "lore": 12,
+        "melee": 158,
+        "npc": 70,
+        "shield": 4,
+        "spell": 186,
+        "spellcastingEntry": 21,
+        "treasure": 1,
+        "weapon": 72
+      },
+      "levels": {
+        "0": 120,
+        "1": 98,
+        "2": 39,
+        "3": 36,
+        "4": 25,
+        "5": 21,
+        "6": 12,
+        "7": 17,
+        "8": 10,
+        "9": 16,
+        "10": 10,
+        "11": 8,
+        "12": 6,
+        "13": 2,
+        "-1": 2,
+        "unlevelled": 566
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 20,
+        "AdjustModifier": 4,
+        "AdjustStrike": 3,
+        "Aura": 11,
+        "BaseSpeed": 1,
+        "ChoiceSet": 1,
+        "CreatureSize": 1,
+        "CriticalSpecialization": 3,
+        "DamageAlteration": 3,
+        "DamageDice": 18,
+        "EphemeralEffect": 3,
+        "FastHealing": 3,
+        "FlatModifier": 46,
+        "GrantItem": 1,
+        "Immunity": 3,
+        "ItemAlteration": 3,
+        "Note": 5,
+        "Resistance": 1,
+        "RollOption": 46,
+        "Strike": 3,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 180
+      },
+      "source": {
+        "count": 89,
+        "files": [
+          {
+            "file": "triumph-of-the-tusk-bestiary-001.jsonl",
+            "sha256": "dba5d0f3ca10ff1537d423c1b0f9a8fb2ef6ed7564e6ea5f7ee687bbcdcc09e9",
+            "bytes": 1297076,
+            "records": 89
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "troubles-in-grayce-bestiary",
+      "collection": "pf2e.troubles-in-grayce-bestiary",
+      "type": "Actor",
+      "inputFiles": 53,
+      "rootDocuments": 53,
+      "documents": 365,
+      "ruleElements": 83,
+      "exclusions": 0,
+      "types": {
+        "action": 142,
+        "ammo": 2,
+        "armor": 10,
+        "equipment": 2,
+        "hazard": 26,
+        "lore": 3,
+        "melee": 53,
+        "npc": 27,
+        "shield": 1,
+        "spell": 64,
+        "spellcastingEntry": 13,
+        "weapon": 22
+      },
+      "levels": {
+        "0": 37,
+        "1": 62,
+        "2": 14,
+        "3": 25,
+        "4": 11,
+        "5": 4,
+        "6": 1,
+        "unlevelled": 211
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 11,
+        "AdjustStrike": 1,
+        "Aura": 5,
+        "DamageDice": 10,
+        "EphemeralEffect": 1,
+        "FastHealing": 2,
+        "FlatModifier": 18,
+        "Immunity": 5,
+        "ItemAlteration": 1,
+        "Note": 4,
+        "Resistance": 1,
+        "RollOption": 23,
+        "Strike": 1
+      },
+      "statuses": {
+        "untranslated": 83
+      },
+      "source": {
+        "count": 53,
+        "files": [
+          {
+            "file": "troubles-in-grayce-bestiary-001.jsonl",
+            "sha256": "106b0e649632e1913060922e7703a81b290f5fb2fa350c3ce4d219c7ae6c521e",
+            "bytes": 503735,
+            "records": 53
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "troubles-in-otari-bestiary",
+      "collection": "pf2e.troubles-in-otari-bestiary",
+      "type": "Actor",
+      "inputFiles": 18,
+      "rootDocuments": 18,
+      "documents": 154,
+      "ruleElements": 21,
+      "exclusions": 0,
+      "types": {
+        "action": 36,
+        "ammo": 1,
+        "armor": 7,
+        "consumable": 3,
+        "equipment": 4,
+        "hazard": 6,
+        "lore": 2,
+        "melee": 26,
+        "npc": 12,
+        "spell": 39,
+        "spellcastingEntry": 4,
+        "weapon": 14
+      },
+      "levels": {
+        "0": 23,
+        "1": 36,
+        "2": 15,
+        "3": 4,
+        "4": 3,
+        "5": 2,
+        "6": 2,
+        "-1": 1,
+        "unlevelled": 68
+      },
+      "ruleKeys": {
+        "Aura": 1,
+        "DamageAlteration": 1,
+        "DamageDice": 2,
+        "FlatModifier": 8,
+        "Note": 2,
+        "RollOption": 7
+      },
+      "statuses": {
+        "untranslated": 21
+      },
+      "source": {
+        "count": 18,
+        "files": [
+          {
+            "file": "troubles-in-otari-bestiary-001.jsonl",
+            "sha256": "d1a787abe9fbe3e45bc08325976590962d48296950cfc4a8701095c4a49e6240",
+            "bytes": 207101,
+            "records": 18
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "vaultlines-bestiary",
+      "collection": "pf2e.vaultlines-bestiary",
+      "type": "Actor",
+      "inputFiles": 112,
+      "rootDocuments": 112,
+      "documents": 1400,
+      "ruleElements": 246,
+      "exclusions": 0,
+      "types": {
+        "action": 488,
+        "armor": 11,
+        "consumable": 6,
+        "effect": 6,
+        "equipment": 10,
+        "hazard": 33,
+        "lore": 35,
+        "melee": 152,
+        "npc": 78,
+        "shield": 1,
+        "spell": 515,
+        "spellcastingEntry": 42,
+        "vehicle": 1,
+        "weapon": 22
+      },
+      "levels": {
+        "0": 35,
+        "1": 176,
+        "2": 73,
+        "3": 49,
+        "4": 59,
+        "5": 50,
+        "6": 62,
+        "7": 28,
+        "8": 15,
+        "9": 24,
+        "10": 6,
+        "11": 6,
+        "12": 19,
+        "13": 6,
+        "14": 7,
+        "15": 9,
+        "16": 18,
+        "17": 11,
+        "18": 11,
+        "19": 5,
+        "20": 8,
+        "21": 3,
+        "22": 1,
+        "23": 2,
+        "unlevelled": 717
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 22,
+        "AdjustDegreeOfSuccess": 2,
+        "AdjustModifier": 2,
+        "AdjustStrike": 5,
+        "Aura": 18,
+        "BaseSpeed": 4,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 13,
+        "DamageDice": 13,
+        "DexterityModifierCap": 2,
+        "FastHealing": 4,
+        "FlatModifier": 60,
+        "GrantItem": 8,
+        "Immunity": 2,
+        "ItemAlteration": 21,
+        "Note": 12,
+        "Resistance": 5,
+        "RollOption": 37,
+        "Sense": 2,
+        "Strike": 1,
+        "TokenLight": 11,
+        "Weakness": 1
+      },
+      "statuses": {
+        "untranslated": 246
+      },
+      "source": {
+        "count": 112,
+        "files": [
+          {
+            "file": "vaultlines-bestiary-001.jsonl",
+            "sha256": "3d56d7076b157f3bb2e09aac2affa4dbc792a85e930885747008d92c896afb78",
+            "bytes": 1991327,
+            "records": 112
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "vehicles",
+      "collection": "pf2e.vehicles",
+      "type": "Actor",
+      "inputFiles": 100,
+      "rootDocuments": 100,
+      "documents": 284,
+      "ruleElements": 25,
+      "exclusions": 0,
+      "types": {
+        "action": 184,
+        "vehicle": 100
+      },
+      "levels": {
+        "0": 6,
+        "1": 6,
+        "2": 5,
+        "3": 3,
+        "4": 7,
+        "5": 4,
+        "6": 8,
+        "7": 5,
+        "8": 3,
+        "9": 4,
+        "10": 6,
+        "11": 4,
+        "12": 4,
+        "13": 4,
+        "14": 3,
+        "15": 5,
+        "16": 6,
+        "17": 3,
+        "18": 2,
+        "19": 3,
+        "20": 7,
+        "24": 1,
+        "-1": 1,
+        "unlevelled": 184
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 1,
+        "Aura": 4,
+        "FlatModifier": 2,
+        "Resistance": 2,
+        "RollOption": 2,
+        "TokenLight": 1,
+        "Weakness": 13
+      },
+      "statuses": {
+        "untranslated": 25
+      },
+      "source": {
+        "count": 100,
+        "files": [
+          {
+            "file": "vehicles-001.jsonl",
+            "sha256": "b4a203c254f84ac326b4bc9e0d39b75f98e747557ab38d0f4a6b9c3bde2302a8",
+            "bytes": 291147,
+            "records": 100
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "war-of-immortals-bestiary",
+      "collection": "pf2e.war-of-immortals-bestiary",
+      "type": "Actor",
+      "inputFiles": 16,
+      "rootDocuments": 16,
+      "documents": 252,
+      "ruleElements": 64,
+      "exclusions": 0,
+      "types": {
+        "action": 129,
+        "armor": 1,
+        "consumable": 2,
+        "equipment": 2,
+        "hazard": 5,
+        "melee": 28,
+        "npc": 11,
+        "spell": 66,
+        "spellcastingEntry": 5,
+        "weapon": 3
+      },
+      "levels": {
+        "0": 2,
+        "1": 16,
+        "2": 9,
+        "3": 5,
+        "4": 10,
+        "5": 10,
+        "6": 13,
+        "7": 6,
+        "8": 2,
+        "9": 1,
+        "10": 2,
+        "11": 4,
+        "12": 4,
+        "14": 1,
+        "15": 1,
+        "21": 1,
+        "23": 1,
+        "24": 1,
+        "25": 1,
+        "unlevelled": 162
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 2,
+        "AdjustDegreeOfSuccess": 18,
+        "AdjustModifier": 1,
+        "Aura": 5,
+        "BaseSpeed": 1,
+        "CreatureSize": 3,
+        "DamageAlteration": 1,
+        "DamageDice": 2,
+        "FastHealing": 4,
+        "FlatModifier": 11,
+        "Note": 2,
+        "Resistance": 1,
+        "RollOption": 9,
+        "Strike": 4
+      },
+      "statuses": {
+        "untranslated": 64
+      },
+      "source": {
+        "count": 16,
+        "files": [
+          {
+            "file": "war-of-immortals-bestiary-001.jsonl",
+            "sha256": "39a3612d39168152e9cb6f98bf11ede04d433a2fc34c1973622a332bcdd441a2",
+            "bytes": 337874,
+            "records": 16
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    },
+    {
+      "pack": "wardens-of-wildwood-bestiary",
+      "collection": "pf2e.wardens-of-wildwood-bestiary",
+      "type": "Actor",
+      "inputFiles": 90,
+      "rootDocuments": 90,
+      "documents": 1030,
+      "ruleElements": 193,
+      "exclusions": 0,
+      "types": {
+        "action": 404,
+        "ammo": 10,
+        "armor": 15,
+        "consumable": 6,
+        "effect": 2,
+        "equipment": 12,
+        "hazard": 17,
+        "lore": 20,
+        "melee": 131,
+        "npc": 73,
+        "spell": 265,
+        "spellcastingEntry": 35,
+        "treasure": 2,
+        "weapon": 38
+      },
+      "levels": {
+        "0": 69,
+        "1": 103,
+        "2": 65,
+        "3": 36,
+        "4": 28,
+        "5": 28,
+        "6": 31,
+        "7": 18,
+        "8": 10,
+        "9": 12,
+        "10": 11,
+        "11": 11,
+        "12": 9,
+        "13": 5,
+        "14": 2,
+        "15": 1,
+        "24": 1,
+        "unlevelled": 590
+      },
+      "ruleKeys": {
+        "ActiveEffectLike": 12,
+        "ActorTraits": 2,
+        "AdjustDegreeOfSuccess": 4,
+        "AdjustStrike": 1,
+        "Aura": 12,
+        "BaseSpeed": 3,
+        "CreatureSize": 4,
+        "CriticalSpecialization": 1,
+        "DamageAlteration": 7,
+        "DamageDice": 25,
+        "EphemeralEffect": 1,
+        "FastHealing": 2,
+        "FlatModifier": 32,
+        "Immunity": 2,
+        "ItemAlteration": 3,
+        "MultipleAttackPenalty": 1,
+        "Note": 9,
+        "Resistance": 4,
+        "RollOption": 56,
+        "Strike": 7,
+        "TokenLight": 3,
+        "Weakness": 2
+      },
+      "statuses": {
+        "untranslated": 193
+      },
+      "source": {
+        "count": 90,
+        "files": [
+          {
+            "file": "wardens-of-wildwood-bestiary-001.jsonl",
+            "sha256": "2220d13015e8cf37cdcb74a0a1f9d9c27afe6c68bff1d6688064183159315d08",
+            "bytes": 1411478,
+            "records": 90
+          }
+        ]
+      },
+      "rejects": {
+        "count": 0,
+        "files": []
+      }
+    }
+  ],
+  "notes": [
+    "Raw preservation does not imply runtime automation. Translation candidates need reviewed context/lifecycle bindings.",
+    "Excluded records are listed with diagnostics. Embedded items use parent source identity.",
+    "No image assets, macro code execution, journals or roll-table packs."
+  ]
+}

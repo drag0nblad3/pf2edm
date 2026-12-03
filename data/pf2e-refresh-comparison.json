@@ -1,0 +1,1637 @@
+{
+  "schemaVersion": 1,
+  "notes": "Candidates only. Existing playable snapshots are not overwritten.",
+  "datasets": {
+    "feats.json": {
+      "before": 6422,
+      "after": 6422,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "spells.json": {
+      "before": 1862,
+      "after": 1862,
+      "added": [],
+      "removed": [],
+      "changed": [
+        {
+          "id": "accelerated decomposition",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "all-encompassing hunger",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "astral rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "barbed spear",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blood in the water",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "buzzing bites",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "call the ten",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "chastising retort",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "chthonian wrath",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "confront selves",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "conjured clockwork",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "crown of prophets",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "dancing blade",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "deathly scream",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "discomfiting whispers",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "door to beyond",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "earth's bile",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "entreat the many",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "flurry of claws",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "for love, for lightning",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "forbidden thought",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "fungal exhalation",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "garden of healing",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "gluttonous growth",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "glutton's jaws",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "hot air",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "imaginary weapon",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "incendiary ashes",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "let not the fallen rest",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "life link",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "luminous stardust healing",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "manifold lives",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bloody tendrils",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blossoming gore",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bone spear",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bony barrage",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "necrotic bomb",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "song of the soul",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "zombie horde",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pact broker",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "personal runewell",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pulverizing wake",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "purifying veil",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "redistribute potential",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "shatter mind",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "shields of the spirit",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "slime spit",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "songbird's call",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "tempest touch",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "trade death for life",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "trickster's mirrors",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ulcerous canker",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "unfolding wind crash",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "unraveling blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "untwisting iron roots",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "vindicator's mark",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "warning stripes",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "glimpse the netherworld",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "the night is mine",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "call of the quenching",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pyroclastic truth",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "acid splash",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ancient dust",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bramble bush",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "caustic blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "frostbite",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "glass shield",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "gouging claw",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ignition",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "live wire",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "needle darts",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "phase bolt",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "slashing gust",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "timber",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "torturous trauma",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "aqueous blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "armor of thorn and claw",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "briny bolt",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "buffeting winds",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "camel spit",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "cycle of retribution",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "defended by spirits",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "dehydrate",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "devil's horseshoe",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "fated healing",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "flense",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "forge",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "gritty wheeze",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "hippocampus retreat",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "inkshot",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "nettleskin",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "propelling air stream",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "rainbow's end",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "scorching blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "shockwave",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "signal skyrocket",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spirit link",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "thunderstrike",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "acid grip",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "banishing touch",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blood runs cold",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "boneshaker",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bralani referendum",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "brine dragon bile",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "cutting insult",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "disintegrating puddle",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "disorienting flash",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "draw blood",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "exploding earth",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "explosive dust",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "flame wisp",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "frog tongue",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "frozen lungs",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "gentle breeze",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "heat metal",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ignite fireworks",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "imprinting hand",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "metal reverberation",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "murder of crows",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "piercing jet",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pyrefowl rebuke",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spiritual armament",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "splinter volley",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spray of salt",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "sticky fire",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "swallow light",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "teeth to terror",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blastback",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bonewall bulwark",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "burning trail",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "cave fangs",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "consecrate flesh",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "corpse bloom",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "croak voice",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "curse of lost time",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "cyclone rondo",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "defensive prescience",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "dive and breach",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "eagle's cry",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "echo jump",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "firework blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "garden of stone",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "glass sand",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "gravity wave",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ibex's harvest",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "iron rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "lashing rope",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "lightning lasso",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "lively flight",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "moonlight ray",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "moth's supper",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "noxious metals",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "overload connection",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "percussive impact",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "rend magic",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "sign of conviction",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "skyglass prison",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spectral blade",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "wall of radiance",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "wall of virtue",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "weapon tide",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "widow’s bite",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bursting bloom",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "channel arrogance",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "cloak of light",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "crystallized vapors",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "dirge of remembrance",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "force rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "freezing touch",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "grasping earth",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ice storm",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "incarnate shadow minuet",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "life-draining roots",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "life's fresh bloom",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "living terrain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "lost things returned",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "mercurial stride",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "mutilate",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "phoenix ward",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "radiant beam",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "rust cloud",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "sacred nimbus",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "shadow strike",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "stifling stillness",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "sudden swarm",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "vital seed",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ymeri's mark",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blinding foam",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blood-feasting breath",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "boomerang shot",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "brimstone rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "calcium rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "crucible of iron",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "diadem of divine radiance",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "divine immolation",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ember doppelgänger",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "etheric shards",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "freezing rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "glacial skewer",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "howling blizzard",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "incarnate skeletal giant",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "instant minefield",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "sawtooth terrain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "scouring pulse",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "searing rain",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "slither",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spiked carapace",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "spiritual torrent",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "stormburst",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "summon healing servitor",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "tornadic gale",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "unravel existence",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "warshard shot",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "weight of the world",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "arrow salvo",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "awaken entropy",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "blessed boundary",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "bounty of the sky",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "doom mark",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "explosive barrage",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "field of razors",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "frozen fog",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "heartbolt",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "living thunderbolt",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "missed cue",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pain of ages",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "patron's protector",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "phantom orchestra",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "poltergeist's fury",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "rose's thorns",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "seize identity",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "silver spear",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "suspended retribution",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "utter destruction",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "vitrifying blast",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "attacked from within",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "corrosive body",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "deity's strike",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "devouring void",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "eclipse burst",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "fiendish rift",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "hungry depths",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "indolent haze",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "moonburst",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "pollen pods",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "ray of corruption",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "shock to the system",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "telekinetic bombardment",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "vibrant vibrato",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "arctic rift",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "divine armageddon",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "roar of freedom",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "stop heart",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "whirlpool",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "dimensional excision",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "falling stars",
+          "fields": [
+            "hi"
+          ]
+        },
+        {
+          "id": "trim the blight",
+          "fields": [
+            "hi"
+          ]
+        }
+      ]
+    },
+    "familiar-abilities.json": {
+      "before": 85,
+      "after": 85,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "staves.json": {
+      "before": 160,
+      "after": 160,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "tactics.json": {
+      "before": 37,
+      "after": 37,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "creatures.json": {
+      "before": 1205,
+      "after": 1205,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "equipment.json": {
+      "before": 4274,
+      "after": 4274,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "runtime-feat-rules.json": {
+      "before": 7,
+      "after": 38,
+      "added": [
+        "feats:0Gao1ez4dGH6dIZ2",
+        "feats:4M36jGbeSDfZFM38",
+        "feats:5Unc9AhGAAw1klFN",
+        "feats:7GrACprIxZuarGDs",
+        "feats:7w8O3g3KM1HCDBSL",
+        "feats:Bni2NcuQn6Z546RE",
+        "feats:EVUNTiG34WnamSzF",
+        "feats:FI4MnH0KQfIKJRNT",
+        "feats:FVDozRTuCQQzD97D",
+        "feats:Ffi8L4EDO5OH5tpA",
+        "feats:GYdLf1LhvSUeu95Y",
+        "feats:Olx796SgBbHUFeHc",
+        "feats:TGFbFyv0AUi5gAGO",
+        "feats:Wo0HNBh6CCgPN3Co",
+        "feats:aKFYL4b5Bi7qla2j",
+        "feats:axDwTLGN32Qfv0SD",
+        "feats:d86XC1EmGQ7erkul",
+        "feats:dwL0Y0P2x4pn2cft",
+        "feats:ePObIpaJDgDb9CQj",
+        "feats:elbj75qsUerbM725",
+        "feats:enRKfPyCLU5FMUOX",
+        "feats:kCO4r8NOm8E2T3eH",
+        "feats:l0VBbymCVT1Qz9t9",
+        "feats:lroRguweCwS6hosD",
+        "feats:naghcKF1jr4dS067",
+        "feats:pwiUuuUtifbAkaHl",
+        "feats:qMa2fIP2nqrFzHrq",
+        "feats:v22KrWg1T7F5VYgx",
+        "feats:vUQ3XwCT0i3ydX1U",
+        "feats:xKKyS9nEQqolJ0SF",
+        "feats:ygdbkfPPgSoWxaBa"
+      ],
+      "removed": [],
+      "changed": []
+    }
+  }
+}
