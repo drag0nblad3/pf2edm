@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {readPack} from './foundry-subclass-resource-review.mjs';
 import {targetShape} from './foundry-grant-handoff.mjs';
 import {buildClassGrantGraph} from './foundry-class-grant-graph.mjs';
+import {reviewConditionalGrants} from './foundry-class-conditional-grants.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -205,9 +206,9 @@ export function buildStructuredClassReview(root,archive,report){
  flagRoutes.sort(order);unresolvedFlagRoutes.sort(order);
  // Typed reference identity only, independent of the feat-only runtime
  // grant handoff. Do not loosen targetShape or admit embedded documents.
- const externalTarget=(id,source,target,path,reference)=>{
+ const externalTarget=(id,source,target,path,reference,kind='grant')=>{
   const e=edges.get(id),d=docs.get(target),m=archive.docs.get(target),s=stamp(source);
-  if(!e||e.kind!=='grant'||e.sourceId!==source||e.targetId!==target||!same(e.path,path)||e.reference!==reference||
+  if(!e||e.kind!==kind||e.sourceId!==source||e.targetId!==target||!same(e.path,path)||e.reference!==reference||
      !d||!m||d.parentId||m.parentId||d.type!==m.type||d.pack!==m.pack)return null;
   const t=stamp(target),proof=e.identity?.evidence,identity=e.identity?.disposition;
   if(!proof||!['exact-id','upstream-compiled-name','reviewed-name'].includes(identity))return null;
@@ -226,9 +227,11 @@ export function buildStructuredClassReview(root,archive,report){
   return {id,system:{rules:ruleList(id),level:{value:m.level}}};
  };
  const grantGraph=buildClassGrantGraph(features,{stamp,occurrence,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes,externalTarget,externalRecord});
+ const conditionalGrants=reviewConditionalGrants(grantGraph.nodes.map(n=>n.source.id),{stamp,ruleList,occurrence,dependency:id=>edges.get(id),typedTarget:externalTarget,
+  predicateEvidence:(id,index,predicate)=>predicate===undefined?{status:'absent'}:{raw:predicate,...(rows.get(id+'/rule:'+index)?.syntax?.predicate??{status:'blocked',code:'missing-predicate-syntax'})}});
  const suppression=classSuppressionReview(features,{stamp,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
  return {schemaVersion:1,revision:report.revision,scope:'Low-level class feature source review; tag query subset and conditional routes, never acquisition or runtime authorization.',
-  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,grantGraph,inventoryComplete:false,
+  structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,grantGraph,conditionalGrants,inventoryComplete:false,
   summary:{classes:classes.length,structuredFeatures:structured.length,structuredFields:structured.reduce((n,x)=>n+x.fields.length,0),supportedFields:structured.reduce((n,x)=>n+x.fields.filter(f=>f.status==='structured-rank-review').length,0),
-   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,classSuppression:suppression.summary,classGrantGraph:grantGraph.summary,runtimeBound:0,executable:0,verified:0}};
+   choiceRoutes:choiceRoutes.length,shapeCompatibleChoices:choiceRoutes.filter(x=>x.shape.status==='tag-grant-shape-review').length,tagCandidateLinks:choiceRoutes.reduce((n,x)=>n+x.candidates.length,0),flagRoutes:flagRoutes.length,unresolvedFlagRoutes:unresolvedFlagRoutes.length,unresolvedProgression:unresolvedProgression.length,classSuppression:suppression.summary,classGrantGraph:grantGraph.summary,conditionalGrants:conditionalGrants.summary,runtimeBound:0,executable:0,verified:0}};
 }
