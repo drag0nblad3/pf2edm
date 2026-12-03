@@ -86,6 +86,7 @@ import {
   getAreaCoverBonus,
   getEffectivePerception,
   getEffectiveSkill,
+  resolveCombatSkillCheck,
   isOffGuardAgainst,
   isShieldBroken,
   statusBonus,
@@ -1518,10 +1519,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
-    const base = skill
-      ? getEffectiveSkill(aider, skill)
-      : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee');
-    const mod = resolveContextualFeatCheck(aider,'aid',skill??'attack',base,[{source:'recipient:cooperation',type:'circumstance',value:receivedAidBonus(helped)}]).total;
+    const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+    const mod = skill
+      ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
+      : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
     const aidNat = rollD20();
     const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
@@ -2157,7 +2158,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const swash=activeCombatant.className?.toLowerCase()==='swashbuckler';
-        const acro = resolveContextualFeatCheck(activeCombatant,'tumble-through','acrobatics',getEffectiveSkill(activeCombatant,'acrobatics'),[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}]).total;
+        const acro = resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}],'tumble-through').total;
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
@@ -2195,7 +2196,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = resolveContextualFeatCheck(activeCombatant,'climb','athletics',getEffectiveSkill(activeCombatant,'athletics'),[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
+      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
@@ -3369,7 +3370,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const tier=tiers.find(t=>t.dc===chosenMedicineDC);if(!tier)return;
       setMedicineChoice(null);
       spendActions(activeCombatant.id, 1);
-      const med = getEffectiveSkill(activeCombatant, 'medicine')+guidanceBonus(activeCombatant.conditions);
+      const med = resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
@@ -3756,8 +3757,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
         : 15 + activeCombatant.level;
 
-      const ath = resolveContextualFeatCheck(activeCombatant,'escape','athletics',getEffectiveSkill(activeCombatant,'athletics')).total;
-      const acr = resolveContextualFeatCheck(activeCombatant,'escape','acrobatics',getEffectiveSkill(activeCombatant,'acrobatics')).total;
+      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
+      const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
       const bestBase = Math.max(ath, acr);
       const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
       // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
@@ -3930,17 +3931,25 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
 
     const skillMap = {
-      demoralize: { baseMod: getEffectiveSkill(activeCombatant, 'intimidation') - (noSharedLanguage ? 4 : 0), dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
-      trip: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
-      shove: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
-      grapple: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
-      disarm: { baseMod: getEffectiveSkill(activeCombatant, 'athletics'), dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { baseMod: getEffectiveSkill(activeCombatant, 'deception'), dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
+      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
+      trip: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
+      shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
+      grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
+      disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
+      feint: { dc: 10 + getEffectivePerception(target), stat: 'perception' as const, label: 'Feint' },
     }[kind];
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
     const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
-    const effectiveMod = skillMap.baseMod + mapPenalty + Math.max(0,aidCircBonus,bravado?stylishBonus(activeCombatant.level):0,skillStratagem?1:0,disarmBonus)+Math.min(0,aidCircBonus)+guidanceBonus(activeCombatant.conditions);
+    const effectiveMod = resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
+      {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
+      {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
+      {source:'aid',type:'circumstance',value:aidCircBonus},
+      {source:'stylish',type:'circumstance',value:bravado?stylishBonus(activeCombatant.level):0},
+      {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
+      {source:'disarm-grip',type:'circumstance',value:disarmBonus},
+      {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
+    ]).total;
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     const nat = rollD20();
     const total = nat + effectiveMod;
