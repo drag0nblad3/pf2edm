@@ -1,0 +1,108 @@
+name: Comprehensive pinned PF2e source refresh
+on:
+  workflow_dispatch:
+  push:
+    branches: [rules/comprehensive-source-refresh]
+    paths:
+      - 'scripts/build-complete-rule-archive.mjs'
+      - 'scripts/verify-complete-rule-archive.mjs'
+      - 'scripts/compare-compendium-refresh.mjs'
+      - 'tests/foundry-complete-archive.test.mjs'
+      - '.github/workflows/comprehensive-source-refresh.yml'
+permissions:
+  contents: write
+concurrency:
+  group: complete-pf2e-refresh-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/rules/comprehensive-source-refresh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify archive tooling
+        run: node --test tests/foundry-complete-archive.test.mjs tests/foundry-rule-sources.test.mjs tests/foundry-rule-preflight.test.mjs tests/foundry-source-references.test.mjs
+      - name: Fetch pinned mechanical data once
+        run: |
+          set -euo pipefail
+          UPSTREAM="$RUNNER_TEMP/pf2e-source"
+          PIN=$(node --input-type=module -e "import {revision} from './scripts/build-pf2e-bestiary.mjs'; console.log(revision)")
+          mkdir -p "$UPSTREAM"
+          git -C "$UPSTREAM" init -q
+          git -C "$UPSTREAM" remote add origin https://github.com/foundryvtt/pf2e.git
+          git -C "$UPSTREAM" sparse-checkout init --cone
+          git -C "$UPSTREAM" sparse-checkout set packs/pf2e
+          git -C "$UPSTREAM" fetch --depth=1 --filter=blob:none origin "$PIN"
+          git -C "$UPSTREAM" checkout --detach FETCH_HEAD
+          test "$(git -C "$UPSTREAM" rev-parse HEAD)" = "$PIN"
+      - name: Build and verify complete source archive
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/complete-rule-archive"
+          node scripts/build-complete-rule-archive.mjs "$RUNNER_TEMP/pf2e-source" "$OUT"
+          node scripts/verify-complete-rule-archive.mjs "$OUT"
+          mkdir -p data
+          rm -rf data/pf2e-source
+          mv "$OUT" data/pf2e-source
+          node -e 'const m=require("./data/pf2e-source/manifest.json"); console.log(JSON.stringify({totals:m.totals,grants:m.grants.counts,statuses:m.statuses},null,2))'
+      - name: Regenerate candidate playable compendiums and compare
+        id: projections
+        run: |
+          set -euo pipefail
+          CANDIDATE="$RUNNER_TEMP/candidate-compendiums"
+          OLD="$RUNNER_TEMP/original-compendiums"
+          mkdir -p "$CANDIDATE" "$OLD"
+          cp -a src/data/compendium/. "$OLD/"
+          restore() { git restore --worktree -- src/data/compendium; }
+          trap restore EXIT
+          PACKS="$RUNNER_TEMP/pf2e-source/packs/pf2e"
+          status=success
+          if node scripts/build-pf2e-bestiary.mjs "$PACKS" &&
+             node scripts/build-pf2e-equipment.mjs "$PACKS" &&
+             node scripts/build-pf2e-compendium.mjs "$PACKS" &&
+             node scripts/build-runtime-feat-rules.mjs "$PACKS" src/data/compendium/runtime-feat-rules.json &&
+             node scripts/compare-compendium-refresh.mjs "$OLD" src/data/compendium data/pf2e-refresh-comparison.json &&
+             node scripts/check-compendiums.mjs --record-all &&
+             node scripts/check-compendiums.mjs; then
+            cp -a src/data/compendium/. "$CANDIDATE/"
+            cp data/pf2e-refresh-comparison.json "$CANDIDATE/"
+          else
+            status=failed
+          fi
+          printf '{"status":"%s","playableSnapshotsReplaced":false}\n' "$status" > data/pf2e-refresh-status.json
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          restore
+          trap - EXIT
+          git diff --exit-code -- src/data/compendium
+          echo "Candidate projection validation: $status"
+      - name: Upload refreshed projections for review
+        if: steps.projections.outputs.status == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-compendiums
+          path: ${{ runner.temp }}/candidate-compendiums
+          retention-days: 30
+      - name: Commit verified archive and comparison
+        run: |
+          set -euo pipefail
+          node scripts/verify-complete-rule-archive.mjs data/pf2e-source
+          git diff --exit-code -- src/data/compendium
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/pf2e-source data/pf2e-refresh-status.json
+          if test -f data/pf2e-refresh-comparison.json; then git add data/pf2e-refresh-comparison.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive complete pinned PF2e mechanical source data"
+            git push origin HEAD:rules/comprehensive-source-refresh
+          fi
+      - name: Report projection validation result
+        if: steps.projections.outputs.status != 'success'
+        run: |
+          echo "::error::Source archive verified and committed; regenerated playable projections failed validation."
+          exit 1
