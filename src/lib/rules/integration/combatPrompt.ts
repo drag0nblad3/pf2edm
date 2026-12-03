@@ -5,6 +5,8 @@ const labels:Record<string,string>={
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:shield-block':'Shield Block',
+ 'reaction:reactive-shield':'Reactive Shield',
+ 'fortune:hero-point':'Spend Hero Point — reroll',
 };
 export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const pending=snapshot.pending;
