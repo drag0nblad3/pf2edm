@@ -39,7 +39,7 @@ export function resolveHeritageResistance(pc:Pick<CharacterSheet,'id'|'ancestry'
  if(!binding)return inactive;
  try{
   const record=catalog.records.find(r=>r.id===binding.id);
-  if(!verified()||!record||record.type!=='heritage'||record.parentId!==null||!['ORC','OGL'].includes(record.publication.license)||norm(record.name)!==binding.heritage||record.system.rules.length!==binding.siblings||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)throw Error('Unverified heritage resistance');
+  if(!verified()||!record||record.type!=='heritage'||record.parentId!==null||!['ORC','OGL'].includes(record.publication.license)||norm(record.name)!==binding.heritage||record.system.ancestry?.slug!==binding.ancestry||record.system.rules.length!==binding.siblings||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)throw Error('Unverified heritage resistance');
   const r=materialize(record,binding.index,'resistance',binding.type,pc.id,'@actor.level',pc.level);
   return {resistances:[r.entry],issues,source:r.source,occurrenceId:r.occurrenceId};
  }catch(error){issues.push({code:'foundry-heritage-defense-blocked',ruleId:binding.id,message:error instanceof Error?error.message:'Translation failed'});return inactive;}
