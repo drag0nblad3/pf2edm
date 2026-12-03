@@ -363,6 +363,9 @@ export function createEidolon(
   const lvl = Math.max(1, Math.min(20, summonerLevel));
   const atkProf = lvl + (lvl >= 13 ? 6 : lvl >= 5 ? 4 : 2);
   const defProf = lvl + (lvl >= 11 ? 4 : 2);
+  // Shared Vigilance (Summoner progression 4mev6, level 3) raises
+  // eidolon Perception, not defenses, saves or skill ranks.
+  const perceptionProf = lvl + (lvl >= 3 ? 4 : 2);
   const potency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const striking = lvl >= 12 ? 3 : lvl >= 4 ? 2 : 1;
 
@@ -396,7 +399,7 @@ export function createEidolon(
     maxHp: summonerMaxHp,
     ac,
     speedFt: preset.speedFt,
-    perception: preset.wisMod + defProf,
+    perception: preset.wisMod + perceptionProf,
     vision: preset.vision,
     saves: {
       fortitude: preset.conMod + defProf,
