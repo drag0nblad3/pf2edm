@@ -1,4 +1,4 @@
-import type { Json, Predicate, RuleContext } from './contracts';
+import type { Json, Predicate, RuleContext, NumericOperand, NumericComparison } from './contracts';
 
 export function equalJson(a: Json | undefined, b: Json | undefined): boolean {
   if (a === b) return true;
@@ -11,6 +11,32 @@ export function equalJson(a: Json | undefined, b: Json | undefined): boolean {
     Object.keys(left).every(key => Object.hasOwn(right, key) && equalJson(left[key], right[key]));
 }
 
+const operators = new Set(['gt','gte','lt','lte']);
+function isNumericOperand(v:unknown):v is NumericOperand {
+  return isRecord(v)&&Object.keys(v).length===1&&
+    (('fact'in v&&isNonemptyString(v.fact))||('constant'in v&&typeof v.constant==='number'&&Number.isFinite(v.constant)));
+}
+function isNumericComparison(v:unknown):v is NumericComparison {
+  return isRecord(v)&&Object.keys(v).length===3&&typeof v.operator==='string'&&operators.has(v.operator)&&isNumericOperand(v.left)&&isNumericOperand(v.right);
+}
+/** A missing domain differs from a known empty domain. No coercion. */
+export function numericOperandValues(operand:NumericOperand,context:RuleContext):readonly number[]|undefined {
+  if('constant'in operand)return [operand.constant];
+  if(!Object.hasOwn(context.facts,operand.fact))return undefined;
+  const value=context.facts[operand.fact];
+  if(typeof value==='number'&&Number.isFinite(value))return [value];
+  if(Array.isArray(value)&&value.length<=128&&Array.from(value).every(v=>typeof v==='number'&&Number.isFinite(v)))return value as readonly number[];
+  return undefined;
+}
+export function numericComparisonComplete(comparison:NumericComparison,context:RuleContext):boolean {
+  return numericOperandValues(comparison.left,context)!==undefined&&numericOperandValues(comparison.right,context)!==undefined;
+}
+function numericMatches(comparison:NumericComparison,context:RuleContext):boolean {
+  const left=numericOperandValues(comparison.left,context),right=numericOperandValues(comparison.right,context);
+  if(!left||!right)throw Error('Incomplete numeric predicate domain');
+  const compare=(a:number,b:number)=>comparison.operator==='gt'?a>b:comparison.operator==='gte'?a>=b:comparison.operator==='lt'?a<b:a<=b;
+  return left.length>0&&right.length>0&&left.some(a=>right.every(b=>compare(a,b)));
+}
 const domains = new Set(['action', 'weapon', 'spell', 'effect', 'creature']);
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -40,6 +66,7 @@ export function isPredicate(value: unknown, depth = 0): value is Predicate {
     }
     if ('not' in value) return isPredicate(value.not, depth + 1);
     if ('option' in value) return isNonemptyString(value.option);
+    if ('numeric' in value) return isNumericComparison(value.numeric);
     if ('trait' in value) {
       const t = value.trait;
       return isRecord(t) && Object.keys(t).every(k => ['domain', 'id', 'parameter'].includes(k)) &&
@@ -55,14 +82,22 @@ function evaluate(predicate: Predicate, context: RuleContext): boolean {
   if ('any' in predicate) return predicate.any.some(p => evaluate(p, context));
   if ('not' in predicate) return !evaluate(predicate.not, context);
   if ('option' in predicate) return context.options.includes(predicate.option);
+  if ('numeric' in predicate) return numericMatches(predicate.numeric,context);
   if ('trait' in predicate) {
     const { domain, id, parameter } = predicate.trait;
     return (context.traits[domain] ?? []).some(t => t.id === id && (parameter === undefined || t.parameter === parameter));
   }
   return Object.hasOwn(context.facts, predicate.fact) && equalJson(context.facts[predicate.fact], predicate.equals);
 }
+function completeNumericLeaves(p:Predicate,context:RuleContext):boolean {
+  if('all'in p)return p.all.every(x=>completeNumericLeaves(x,context));
+  if('any'in p)return p.any.every(x=>completeNumericLeaves(x,context));
+  if('not'in p)return completeNumericLeaves(p.not,context);
+  return !('numeric'in p)||numericComparisonComplete(p.numeric,context);
+}
 export function matchesPredicate(predicate: Predicate | undefined, context: RuleContext): boolean {
   if (predicate === undefined) return true;
   if (!isPredicate(predicate)) throw new Error('Malformed or unsupported predicate');
+  if(!completeNumericLeaves(predicate,context))throw Error('Incomplete numeric predicate domain');
   return evaluate(predicate, context);
 }
