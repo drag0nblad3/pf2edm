@@ -146,14 +146,22 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
   if([...n.gaps].some(g=>g.startsWith('reference:')||g.startsWith('compiler:')))n.rank=0;
   if(n.gaps.has('conflict:duplicate-active-handler'))n.rank=Math.min(n.rank,1);
  }
- const scopedChecks=[],scopeKeys=new Set(),scopeSummary=new Map();
+ const scopedChecks=[],scopeKeys=new Set(),scopeSummary=new Map(),scopeRuleIds=new Map(),observations=[];
  for(const check of evidence?.scopedChecks??[]){
   const meta=node(check.id).meta,key=JSON.stringify([check.id,check.scope]);
   if(!nonempty(check.scope)||!nonempty(check.test)||check.sourceFile!==meta.file||!nonempty(check.sourceFile)||scopeKeys.has(key))throw Error('Invalid or duplicate scoped check: '+check.id);
   if(check.ruleIds!==undefined&&(!Array.isArray(check.ruleIds)||!check.ruleIds.length||new Set(check.ruleIds).size!==check.ruleIds.length||check.ruleIds.some(id=>!actualIds.has(id)||ruleRows.get(id)?.sourceId!==check.id||evidenceRank(ruleEvidence.get(id))<3)))throw Error('Scoped rule evidence missing or invalid: '+check.id);
   if(check.variants!==undefined&&(!Array.isArray(check.variants)||!check.variants.length||new Set(check.variants).size!==check.variants.length||check.variants.some(rank=>!Number.isInteger(rank)||rank<0||rank>10)))throw Error('Invalid scoped variants: '+check.id);
-  scopeKeys.add(key);scopedChecks.push({id:check.id,scope:check.scope,test:check.test,sourceFile:check.sourceFile,...(check.ruleIds?{ruleIds:sorted(check.ruleIds)}:{}),...(check.variants?{variants:[...check.variants].sort((a,b)=>a-b)}:{})});
-  const s=scopeSummary.get(check.scope)??{scope:check.scope,entries:0,lowEntries:0};s.entries++;if(low(meta))s.lowEntries++;scopeSummary.set(check.scope,s);
+  let rootMeta=meta;while(rootMeta.parentId)rootMeta=node(rootMeta.parentId).meta;
+  const scopedRules=scopeRuleIds.get(check.scope)??new Set();for(const id of check.ruleIds??[])scopedRules.add(id);scopeRuleIds.set(check.scope,scopedRules);
+  scopeKeys.add(key);scopedChecks.push({id:check.id,rootId:rootMeta.id,scope:check.scope,test:check.test,sourceFile:check.sourceFile,...(check.ruleIds?{ruleIds:sorted(check.ruleIds)}:{}),...(check.variants?{variants:[...check.variants].sort((a,b)=>a-b)}:{})});
+  const s=scopeSummary.get(check.scope)??{scope:check.scope,entries:0,lowEntries:0,roots:new Set(),lowRoots:new Set()};s.entries++;s.roots.add(rootMeta.id);if(low(rootMeta)){s.lowEntries++;s.lowRoots.add(rootMeta.id);}scopeSummary.set(check.scope,s);
+ }
+ const observationKeys=new Set();
+ for(const o of evidence?.observations??[]){
+  if(!nonempty(o.code)||!nonempty(o.scope)||!nonempty(o.test)||!nonempty(o.detail)||!Array.isArray(o.ruleIds)||!o.ruleIds.length||new Set(o.ruleIds).size!==o.ruleIds.length||observationKeys.has(o.code)||o.ruleIds.some(id=>!scopeRuleIds.get(o.scope)?.has(id)))throw Error('Invalid scoped observation: '+o.code);
+  observationKeys.add(o.code);observations.push({code:o.code,scope:o.scope,detail:o.detail,test:o.test,ruleIds:sorted(o.ruleIds),affectedOccurrences:o.ruleIds.length});
+  for(const id of o.ruleIds){const n=node(ruleRows.get(id).sourceId);n.gaps.add('ownership:'+o.code);n.rank=Math.min(n.rank,1);addFinding('scoped-runtime-gap',id,o.code);}
  }
  const categories=new Map(),gaps=new Map(),rows=[];
  for(const m of archive.roots){
@@ -178,7 +186,7 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
  const orderedGaps=[...gaps.values()].sort((a,b)=>b.lowSoleObservedTechnicalGap-a.lowSoleObservedTechnicalGap||b.lowAffectedEntries-a.lowAffectedEntries||b.affectedEntries-a.affectedEntries||cmp(a.capability,b.capability));
  return {schemaVersion:1,revision,commit,scope:'Archive roots and active rule occurrences; cumulative evidence stages; no implied gameplay import or RAW parity',
   totals:{archiveRoots:archive.roots.length,archiveDocuments:docs.size,archiveRuleOccurrences:expected,structuredEffectMembersCompiled:compiledMembers.size,completeStructuredSpellDrafts:spells.spells.filter(s=>s.draftRankProfiles).length},
-  scopedEvidence:{summary:[...scopeSummary.values()].sort((a,b)=>cmp(a.scope,b.scope)),checks:scopedChecks.sort((a,b)=>cmp(a.id,b.id)||cmp(a.scope,b.scope))},
+  scopedEvidence:{summary:[...scopeSummary.values()].map(({roots,lowRoots,...s})=>({...s,rootEntries:roots.size,lowRootEntries:lowRoots.size})).sort((a,b)=>cmp(a.scope,b.scope)),checks:scopedChecks.sort((a,b)=>cmp(a.id,b.id)||cmp(a.scope,b.scope)),observations:observations.sort((a,b)=>cmp(a.code,b.code))},
   categories:[...categories.values()].sort((a,b)=>cmp(a.category,b.category)),
   families:[...family.values()].map(({sources,roots,...f})=>({...f,uniqueSources:sources.size,uniqueOwningRoots:roots.size})).sort((a,b)=>cmp(a.family,b.family)),
   capabilityGaps:orderedGaps,findings:findings.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail)),
@@ -195,6 +203,6 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  if(opts['--evidence']&&execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim())throw Error('Evidence requires a clean tracked checkout');
  const report=buildIntegrationCoverage(archive,automation,spells,effects,{commit,evidence:opts['--evidence']?JSON.parse(fs.readFileSync(opts['--evidence'],'utf8')):null});
  if(opts['--out']){const dest=path.resolve(opts['--out']);if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');fs.writeFileSync(dest,JSON.stringify(report,null,2)+'\n',{flag:'wx'});}
- console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,ruleStages:report.families.map(f=>({family:f.family,...f.stages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
+ console.log(JSON.stringify({revision:report.revision,commit:report.commit,totals:report.totals,scopedEvidence:report.scopedEvidence.summary,scopedObservations:report.scopedEvidence.observations.map(({ruleIds,...o})=>o),ruleStages:report.families.map(f=>({family:f.family,...f.stages})).filter(f=>f.compiled||f.runtimeBound||f.executable||f.mechanicallyVerified),categories:report.categories,capabilityGaps:report.capabilityGaps.slice(0,20),findingCount:report.findings.length},null,2));
  if(report.findings.some(f=>['missing-or-mismatched-rule','silent-ignore-or-disabled-activation','unknown-compiler-occurrence','disabled-rule-evidence','duplicate-active-handler','partial-entry-evidence','missing-or-mismatched-reference','unknown-reference','malformed-progression'].includes(f.code)))process.exitCode=1;
 }
