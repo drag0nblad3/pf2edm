@@ -672,12 +672,11 @@ test('suppression handoff preserves exact non-rule paths and terminal inventory,
 
 test('suppression source scope stays distinct from pinned identity and empty inventory',()=>{
  const a=fixture([flat]);
- const record=a.rules[0].record;
+ const {record,meta}=a.rules[0];
  record.system.subfeatures={suppressedFeatures:[grant.uuid]};
- const target=a.docs.get('feats:target');
- target.type='feat';target.parentId='feats:owner';
- a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
- const r=compileArchive(a),entry=r.suppressionReview[0];
+ a.docs.delete(meta.id);Object.assign(meta,{id:'class-features:owner',pack:'class-features'});Object.assign(record,meta);a.docs.set(meta.id,meta);
+ a.documentFingerprints=new Map([[meta.id,'a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),entry=r.suppressionReview.find(d=>d.id===meta.id);
  assert.equal(entry.status,'blocked');
  assert.equal(entry.relationships.length,0);
  assert.ok(entry.issues.some(x=>x.code==='unsupported-suppression-source-scope'));
