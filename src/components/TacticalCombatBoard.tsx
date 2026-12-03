@@ -22,6 +22,7 @@ import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
@@ -3067,7 +3068,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
-      const nat = sure?Math.max(rollD20(),rollD20()):rollD20();
+      const nat = rollObservedAttackNatural(activeCombatant.id,sure,()=>rollD20()).natural;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
       const total = nat + atkMod;
       const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true });
