@@ -1,3 +1,5 @@
+import { spendAction, recoverActions } from './rules/resolution/resources';
+import type { ConditionEffect } from './rules/effects/conditions';
 import type {Combatant, ConditionInstance, WeaponAttack, DamagePacket, DegreeOfSuccess} from '../types/pf2e';
 import type {CastOption} from './spellcasting';
 export function eligibleSpellstrike(option:CastOption):boolean{
@@ -34,15 +36,24 @@ export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
 
 export type PlayerActionKind='ordinary'|'stride'|'strike';
 export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
- const total=helpless?0:Math.max(0,3+Number(quickened)-Math.max(stunned,slowed));
- return {regular:Math.min(3,total),quickened:total>3};
+ if(helpless)return {regular:0,quickened:false};
+ const effects:ConditionEffect[]=[];
+ const duration={kind:'until-removed'} as const;
+ if(stunned>0)effects.push({id:'stunned',sourceId:'legacy:stunned',name:'stunned',value:stunned,duration});
+ if(slowed>0)effects.push({id:'slowed',sourceId:'legacy:slowed',name:'slowed',value:slowed,duration});
+ if(quickened)effects.push({id:'quickened',sourceId:'legacy:quickened',name:'quickened',extraActions:['stride','strike'],duration});
+ const {pool}=recoverActions(effects);
+ return {regular:pool.regular,quickened:pool.quickened===1};
 }
+/** Compatibility projection for the existing restricted Haste and Act Together
+ * flags. Shared resource engine owns payment; no separate arithmetic. */
 export function playerActionPayment(regular:number,quickened:boolean,tandem:boolean,cost:number,kind:PlayerActionKind='ordinary'){
- if(cost===0)return {regularCost:0,useQuickened:false,useTandem:false};
+ if(!Number.isSafeInteger(cost)||cost<0||cost>3||!Number.isSafeInteger(regular)||regular<0)return null;
  const useQuickened=cost===1&&quickened&&(kind==='stride'||kind==='strike');
  const useTandem=!useQuickened&&cost===1&&tandem;
- const regularCost=useQuickened||useTandem?0:cost;
- return regularCost<=regular?{regularCost,useQuickened,useTandem}:null;
+ const extra=useQuickened||useTandem;
+ const paid=spendAction({regular,quickened:extra?1:0,quickenedActions:extra?[kind]:[],reactionAvailable:false},kind,cost as 0|1|2|3);
+ return paid.ok?{regularCost:regular-paid.pool.regular,useQuickened,useTandem}:null;
 }
 export function baneAffected(previous:readonly string[],results:readonly {id:string;failed:boolean}[]):string[]{
  return Array.from(new Set([...previous,...results.filter(r=>r.failed).map(r=>r.id)]));

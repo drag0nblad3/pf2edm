@@ -1,5 +1,6 @@
+import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest } from '../lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest } from '../lib/rules/integration/basicCombatActions';
 import {
   ChevronDown,
   ChevronRight,
@@ -605,15 +606,33 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const expectedRevision = combatantSnapshot.revision;
     setCombatantSnapshot(previous => executeBasicAction(previous, request, expectedRevision));
   };
+  const previewStand = useMemo(() => activeCombatant && hasCondition(activeCombatant,'Prone') && !pendingReaction && !pendingHeroReroll && battleOutcome==='active'
+    ? previewBasicAction(combatantSnapshot,standRequest('preview:stand',activeCombatant.id)) : null,
+    [activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot]);
+  const canStand = previewStand?.route==='resolver' && previewStand.result.allowed;
+  const stand = () => {
+    if(!activeCombatant||!canStand)return;
+    const request=standRequest('board:stand:'+(++pilotSequence.current),activeCombatant.id);
+    const expectedRevision=combatantSnapshot.revision;
+    setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
+  };
   // Publish presentation only after React commits the authoritative snapshot.
   useEffect(() => {
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
     presentedPilotReceipts.current = combatantSnapshot.receipts.length;
     for (const receipt of receipts) {
       const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
-      if (receipt.request.actionId !== 'basic:raise-shield' || receipt.status !== 'completed' || !actor) continue;
+      if(receipt.status!=='completed'||!actor)continue;
       setReachSpellActive(false);
-      pushLog({ actorName: actor.name, side: actor.side, action: 'Raise Shield (1◆)', detail: '+' + (actor.shield?.acBonus ?? 0) + ' circumstance AC.' });
+      if(receipt.request.actionId==='basic:raise-shield')
+        pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(receipt.request.actionId==='basic:stand'){
+        spawnFloat(actor.x,actor.y,'STOOD UP','info');
+        pushLog({actorName:actor.name,side:actor.side,action:'Stand (1◆)',detail:'Stood up from Prone.'});
+        // Stationary move triggers at completion. Legacy reaction execution is
+        // still outside the resolver; do not pretend this is a resumable window.
+        triggerReactiveStrikes(actor,actor,'Stand','stationary');
+      }
     }
   }, [combatantSnapshot]);
 
@@ -1528,16 +1547,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     actor: Combatant,
     from: { x: number; y: number; zFt: number },
     reason: string,
+    phase: LegacyTriggerPhase,
     strikeTarget: Combatant = actor
   ) => {
-    const reactors = combatants.filter((c) => {
-      if (c.side === actor.side || c.defeated || !c.hasReactiveStrike || !c.reactionAvailable || cannotAct(c)||c.side==='pc'&&c.reserveReactiveStrike) return false;
-      const melee = c.weapons.find((w) => !w.isRanged&&weaponReady(c,w));
-      if (!melee) return false;
-      return getPf2eDistanceFt3D(from.x, from.y, from.zFt, c.x, c.y, c.zFt) <= melee.reachFt;
-    });
-    for (const r of reactors) {
-      const melee = r.weapons.find((w) => !w.isRanged&&weaponReady(r,w))!;
+    const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked);
+    for(const {reactor:r,weapon:melee} of reactors){
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
       executeStrike({ ...r, reactionAvailable: false }, strikeTarget, melee, {
@@ -1740,7 +1754,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
     if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
-      triggerReactiveStrikes(attacker, attacker, 'ranged attack');
+      triggerReactiveStrikes(attacker, attacker, 'ranged attack','ranged');
     }
 
     // Aid reaction from an ally who prepared to help with this attack.
@@ -2453,7 +2467,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const mobility=moveMode==='stride'&&cellInfo.cost<=activeCombatant.speedFt/2&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='mobility');
     if (moveMode !== 'step'&&!mobility) {
       // Resolved as the creature leaves its square, so the Strike uses its starting position.
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
+      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
     }
 
     setMoveMode('none');
@@ -2759,7 +2773,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
     const isManipulate = !spell.traits || spell.traits.includes('manipulate');
-    if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`);
+    if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`,'manipulate');
     // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
     if (isManipulate && hasCondition(activeCombatant, 'Grabbed')) {
       const flat = rollD20();
@@ -3454,7 +3468,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const next=weapon?equipWeapon(actor,weapon,draw):equipShield(actor,draw);if(!next)return;
     spendActions(actor.id,1);
     if(hasCondition(actor,'Grabbed')&&rollD20()<5){pushLog({actorName:actor.name,side:'pc',action:'Interact',detail:'Failed Grabbed flat check.'});return;}
-    triggerReactiveStrikes(actor,actor,'Interact with equipment');
+    triggerReactiveStrikes(actor,actor,'Interact with equipment','manipulate');
     setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
@@ -5237,13 +5251,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         handleEndTurn();
         return;
       }
-      if (decision.type === 'stand') {
-        spendActions(activeCombatant.id, 1);
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Prone') } : c))
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'STOOD UP', 'info');
-        pushLog({ actorName: activeCombatant.name, side: 'enemy', action: 'Stand', detail: 'Stood up from Prone.' });
+      if(decision.type==='stand'){
+        if(canStand)stand();
+        else handleEndTurn();
         return;
       }
       if (decision.type === 'regrip') {
@@ -5353,7 +5363,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         );
         enemyStepDelayRef.current = slideMs + 260;
         spendActions(activeCombatant.id, 1);
-        triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement');
+        triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
         setCombatants((prev) => {
           const moved = prev.map((c) =>
             c.id === activeCombatant.id ? { ...c, x: decision.destX!, y: decision.destY!, zFt: nz } : c
@@ -5416,7 +5426,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const target=combatants.find(c=>c.id===decision.targetId);
             if(!target)return;
             const manipulate=spell.traits?.includes('manipulate');
-            if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name);
+            if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
             if(manipulate&&hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:'Grabbed flat check failed.'});return;}
             const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
             const base=rollFormula(spell.damageFormula??'0').total;
@@ -7062,7 +7072,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       onClick={() => {
                                         if(!canReloadWeapon(activeCombatant,w)||!canPay(activeCombatant,w.reload))return;
                                         spendActions(activeCombatant.id,w.reload);
-                                        triggerReactiveStrikes(activeCombatant,activeCombatant,'Reload');
+                                        triggerReactiveStrikes(activeCombatant,activeCombatant,'Reload','manipulate');
                                         if(hasCondition(activeCombatant,'Grabbed')&&rollD20()<5)return;
                                         setCombatants((prev) =>
                                           prev.map((c) =>
@@ -7150,14 +7160,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   accent: 'gold',
                                   sections: [{ heading: 'PF2e Rule', body: 'Remove the Prone condition. Triggers Reactive Strike from adjacent foes.' }],
                                 }))}
-                                disabled={activeActionsRemaining < 1}
-                                onClick={() => {
-                                  spendActions(activeCombatant.id, 1);
-                                  setCombatants((prev) =>
-                                    prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Prone') } : c))
-                                  );
-                                  pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Stand (1◆)', detail: 'Stood up from Prone.' });
-                                }}
+                                disabled={!canStand}
+                                onClick={stand}
                                 className="px-2 py-2 min-h-[44px] rounded-lg bg-[#D4A24C]/20 border border-[#D4A24C]/50 text-xs font-semibold text-[#E5B85C] cursor-pointer"
                               >
                                 Stand (1◆)
