@@ -1,0 +1,34 @@
+import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import type { RuleEvent, TraitRef } from '../core/contracts';
+import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
+import { cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
+import { weaponReady } from '../../playerRules';
+
+export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
+type Point = Pick<Combatant,'x'|'y'|'zFt'>;
+/** Project the existing board's authoritative data into Agent E's matcher.
+ * This only discovers eligible reactions; the legacy Strike executor still
+ * owns their execution and no new reaction resources are created. */
+export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
+  clearLine:(reactor:Combatant,point:Point)=>boolean):{reactor:Combatant;weapon:WeaponAttack}[]{
+  const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
+  const event:RuleEvent={id:'legacy:trigger',transactionId:'legacy:trigger',actorId:actor.id,actionId:'legacy:'+phase,
+    targetIds:[],type:phase==='manipulate'?'action.started':phase==='ranged'?'check.before':phase==='departure'?'movement.leave':'action.completed',data:{}};
+  const found:{reactor:Combatant;weapon:WeaponAttack}[]=[];
+  for(const reactor of combatants){
+    // PC and ally belong to the same faction.
+    if((reactor.side==='enemy')===(actor.side==='enemy')||!reactor.hasReactiveStrike||!reactor.reactionAvailable||
+      cannotAct(reactor)||reactor.conditions.some(c=>['Stunned','Confused'].includes(c.name))||
+      reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
+    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
+      getPf2eDistanceFt3D(from.x,from.y,from.zFt,reactor.x,reactor.y,reactor.zFt)<=w.reachFt)
+      .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
+    if(!weapon)continue;
+    const match=matchReactionTrigger('reactive-strike',event,reactor.id,{
+      actionTraits:traits,inMeleeReach:true,checkKind:phase==='ranged'?'attack':undefined,
+      rangedAttack:phase==='ranged',voluntaryMove:phase==='departure'||phase==='stationary',leftSquare:phase==='departure',
+    });
+    if(match.eligible)found.push({reactor,weapon});
+  }
+  return found;
+}
