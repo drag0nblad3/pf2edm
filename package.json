@@ -11,7 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "bestiary:generate": "node scripts/refresh-compendiums.mjs creatures",
-    "bestiary:test": "node --test tests/bestiary-generator.test.mjs tests/enemy-strike-projection.test.mjs && bun tests/bestiary-runtime.test.ts",
+    "bestiary:test": "node --test tests/bestiary-generator.test.mjs tests/enemy-strike-projection.test.mjs tests/effect-immunity.test.mjs tests/enemy-threat.test.mjs tests/enemy-ranged-reactions.test.mjs && bun tests/bestiary-runtime.test.ts",
     "equipment:generate": "node scripts/refresh-compendiums.mjs equipment",
     "compendium:refresh": "node scripts/refresh-compendiums.mjs rules",
     "compendium:refresh-all": "node scripts/refresh-compendiums.mjs all",

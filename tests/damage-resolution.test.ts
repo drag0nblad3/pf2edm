@@ -33,3 +33,10 @@ assert.equal(resolveDamage({weaknesses:[{type:'area-damage',value:5}]},[{type:'f
 assert.equal(resolveDamage({weaknesses:[{type:'area-damage',value:5}]},[{type:'fire',amount:4}],spellDamageTraits([],false)).total,4);
 const opaque={rawRules:{system:{attributes:{resistances:[{type:'physical',value:5,exceptions:[{unknown:true}]}]}}}};
 assert.equal(resolveDamage(opaque,parts).manual.length,1);
+
+const mixedMental=[{type:'mental',amount:8},{type:'fire',amount:4}];
+assert.equal(resolveDamage({traits:['mindless']},mixedMental,spellDamageTraits([],true)).total,4);
+assert.equal(resolveDamage({immunities:['swarm-mind']},mixedMental,spellDamageTraits([],false)).total,4);
+assert.equal(resolveDamage({immunities:['swarm-mind']},mixedMental,spellDamageTraits([],true)).total,12);
+assert.equal(resolveDamage({immunities:['swarm-mind']},mixedMental).total,12);
+assert.equal(resolveDamage({traits:['construct']},mixedMental,spellDamageTraits([],false)).total,12);
