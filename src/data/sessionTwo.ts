@@ -1167,6 +1167,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       hotspots: [
         {
           id: 'hs-s2-notice-board',
+          alternateLore: { names: ["Absalom","Pathfinder Society"], dc: 13 },
           label: 'Scan the Morning Lodge Dispatch Board',
           description:
             'Rain-speckled parchment postings from the Six Factions, Absalom Harbor Watch bulletins, and a freshly pinned missing-courier notice.',
@@ -2150,6 +2151,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
         {"id":"hs-s2-repose","exclusiveGroup":"s2-watch","label":"Perform the house guards’ burial rites","description":"Perform the house guards’ burial rites","skill":"religion","dc":15,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"The spectral guards recognize the rites and lower their weapons. Their watch ends, leaving a clear stair.","failure":"The spirits cannot hear the incomplete litany."}},
         {
           id: 'hs-s2-foyer-arch',
+          alternateLore: { names: ["Engineering","Architecture"], dc: 13 },
           label: 'Inspect the Cracked Chelish Entry Arch & Joists',
           description:
             'Splintered floorboards span dark gaps leading down into the flooded cellar; rusted nails and old bone fragments glint near the shadows.',

@@ -1120,6 +1120,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
         {"id":"hs-s4-weather","label":"Read the weather and choose shelter","description":"Read the weather and choose shelter","skill":"nature","dc":19,"setFlagOnSuccess":"s4_weather_read","outcomes":{"success":"You forecast a squall and identify sheltered ridgelines and dry camps.","failure":"The winds remain unpredictable."}},
         {
           id: 'hs-s4-claw-marks',
+          alternateLore: { names: ["Engineering","Clockwork"], dc: 17 },
           label: 'Inspect Splintered Wagon Axle',
           description:
             'Deep metallic bite-grooves score the oak axle, flecked with tiny flakes of Alkenstar brass and blue lightning soot.',
@@ -1137,6 +1138,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
         },
         {
           id: 'hs-s4-trail-mud',
+          alternateLore: { names: ["Cairnlands","Scouting"], dc: 17 },
           label: 'Read Muddy Cairnlands Tracks',
           description:
             'Red shale grit clings to the refugees’ boot heels alongside narrow iron paw-prints.',
@@ -1276,6 +1278,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       travelMinutes: 240,
       minHotspotsRequired: 2,
       hotspots: [
+        {"id":"hs-s4-create-water","label":"Replenish the pilgrims’ drinking water","description":"The survivors have empty water skins and a clean bucket; this supplies drinking water without automatically healing anyone.","utilitySpell":{"names":["Create Water"],"minRank":1,"minutes":0},"setFlagOnSuccess":"s4_water_supplied","outcomes":{"success":"You conjure two gallons of clean water into the waiting containers. The teamsters reserve it for the injured."}},
         { id: 'hs-s4-travel-route', label: 'Navigate the old siege trails', description: 'Choose a route that avoids exposed ridges and washed-out stone.', skill: 'survival', dc: 19, setFlagOnSuccess: 's4_ambush_timing_known', outcomes: { success: 'You reach the watch-road ahead of the raiders and know where to position the squad.', failure: 'Detours cost time; the road approaches remain uncertain.' } },
         { id: 'hs-s4-travel-shelter', label: 'Read the storm and locate a dry camp', description: 'Use signs of wind and animal movement to find shelter.', skill: 'nature', dc: 18, setFlagOnSuccess: 's4_weather_read', outcomes: { success: 'You locate a sheltered hollow suitable for rest and preparations.', failure: 'The squad must use the exposed waystation instead.' } },
         { id: 'hs-s4-travel-crossing', label: 'Rig a safe ravine crossing', description: 'A fallen stone arch and loose shale threaten the pack trail.', skill: 'athletics', dc: 19, setFlagOnSuccess: 's4_quiet_staging', outcomes: { success: 'You rig a crossing that avoids the noisy road and identify a quiet approach to the fort.', failure: 'You take the main trail rather than risk a fall.' } },
@@ -1622,6 +1625,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       hotspots: [
         {
           id: 'hs-s4-azimuth-grid',
+          alternateLore: { names: ["Azlanti","Engineering"], dc: 17 },
           label: 'Triangulate the Azlanti Azimuth Rings',
           description:
             'Seven hairline notches circle the brass cap, each etched with a distinct First Age constellation glyph.',

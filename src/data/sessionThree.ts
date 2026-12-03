@@ -1083,6 +1083,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       hotspots: [
         {
           id: 'hs-s3-pyrite-seals',
+          alternateLore: { names: ["Engineering","Alkenstar"], dc: 16 },
           label: 'Inspect Korvyn’s Pyrite-Wax Manifests',
           description: 'Compare the metallic pyrite dust from Siege Tower Seven against Alkenstar foundry export stamps.',
           skill: 'crafting',
@@ -1100,6 +1101,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
         },
         {
           id: 'hs-s3-cairnlands-bill',
+          alternateLore: { names: ["Mercantile","Accounting","Cairnlands"], dc: 16 },
           label: 'Cross-Check Outbound Cairnlands Freight',
           description: 'Trace a smudged charcoal tally listing six brass-tipped stakes shipped through the North Gate.',
           skill: 'society',
@@ -1664,6 +1666,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
         },
         {
           id: 'hs-s3-arch-diobel',
+          alternateLore: { names: ["Sailing","Diobel","Absalom"], dc: 16 },
           label: 'Cross-Reference Coastal Tide Tables',
           description: 'Match the harbor tonnage in Korvyn’s manifests against western Kortos shipping schedules.',
           skill: 'society',
@@ -1710,6 +1713,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       minHotspotsRequired: 2,
       minHotspotsHint: 'Inspect at least 2 entry points or wards before breaching the cargo floor.',
       hotspots: [
+        {"id":"hs-s3-water-breathing","label":"Use Water Breathing to enter through a submerged maintenance passage","description":"A short submerged passage has a solid floor and fixed handrails; it requires breathing underwater, not a Swim speed. The party returns to air well before the spell expires.","utilitySpell":{"names":["Water Breathing"],"minRank":2,"maxTargets":5,"minutes":10},"exclusiveGroup":"s3-entry","setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The four agents breathe underwater and follow the calm, walkable maintenance passage to the vault corridor in under ten minutes."}},
         {"id":"hs-s3-surrender","exclusiveGroup":"s3-entry","label":"Offer the warehouse crew safe surrender","description":"Offer the warehouse crew safe surrender","skill":"diplomacy","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The frightened workers stand down in exchange for lawful treatment and open the inner passage.","failure":"The captain refuses to stand down."}},
         {"id":"hs-s3-infiltrate","exclusiveGroup":"s3-entry","label":"Slip through the service catwalk","description":"Slip through the service catwalk","skill":"stealth","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"A concealed catwalk takes the squad directly to the vault corridor.","failure":"A loose rung alerts the cargo watch."}},
         {"id":"hs-s3-undercover","exclusiveGroup":"s3-entry","label":"Enter under a false freight identity","description":"Enter under a false freight identity","skill":"deception","dc":18,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"Your cover passes the clerk’s scrutiny; the crew admits you to the inner service corridor.","failure":"The clerk calls for the captain."}},
