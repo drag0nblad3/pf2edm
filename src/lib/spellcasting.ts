@@ -179,6 +179,43 @@ export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
   };
 }
 
+/**
+ * Reattach an already identified Font after the native class progression code
+ * removes the old extras and computes the next ordinary rank capacities.
+ * Level advancement is not daily preparation: preserve already spent Font uses
+ * when the pool moves to a new rank. Only handle the established standard pool;
+ * unusual imported counts remain with the legacy migration path.
+ */
+export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: SpellcasterProfile, fromLevel: number, toLevel: number): SpellcasterProfile {
+  if (!isPreparedCaster(previous) || previous.tradition !== 'divine' ||
+      previous.fontSlots !== divineFontCount(fromLevel) ||
+      (previous.fontSpell !== 'heal' && previous.fontSpell !== 'harm') ||
+      toLevel !== fromLevel + 1) return ordinary;
+  const old = ensurePreparedSlots(previous);
+  const ranks = slotRanks(ordinary);
+  const top = ranks[ranks.length - 1];
+  const oldTop = slotRanks(old).slice(-1)[0];
+  if (!top || !oldTop || top < oldTop || top > oldTop + 1) return ordinary;
+  const oldFont = (old.preparedSlots?.[oldTop] ?? []).filter(s => s.font);
+  if (oldFont.length !== previous.fontSlots) return ordinary;
+  const count = divineFontCount(toLevel);
+  const used = oldFont.filter(s => s.expended).length;
+  const preparedSlots: Record<number, PreparedSlot[]> = {};
+  for (const rank of ranks) {
+    preparedSlots[rank] = (old.preparedSlots?.[rank] ?? []).filter(s => !s.font)
+      .slice(0, ordinary.slotsMax[rank]).map(s => ({ ...s }));
+  }
+  // Normalize ordinary slots first, so adding the restricted pool cannot
+  // accidentally turn a new ordinary slot into a Font slot.
+  const base = ensurePreparedSlots({ ...ordinary, preparedSlots, fontSlots: undefined });
+  const fontName = previous.fontSpell === 'heal' ? 'Heal' : 'Harm';
+  const nextSlots = { ...base.preparedSlots, [top]: [...(base.preparedSlots?.[top] ?? []),
+    ...Array.from({ length: count }, (_, i): PreparedSlot => ({ spellName: fontName, expended: i < used, font: true }))] };
+  return { ...base, fontSpell: previous.fontSpell, fontSlots: count,
+    slotsMax: { ...base.slotsMax, [top]: base.slotsMax[top] + count },
+    preparedSlots: nextSlots, slotsUsed: usedFromPrepared(nextSlots) };
+}
+
 /** How many cantrips a prepared caster prepares each day (5, +1 per Cantrip Connection). */
 export function cantripLimit(pc: Pick<CharacterSheet, 'companions'>): number {
   const fam = (pc.companions ?? []).find((c) => c.kind === 'familiar');
