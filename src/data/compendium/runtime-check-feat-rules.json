@@ -4,6 +4,39 @@
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
     {
+      "id": "feats:0lieFKdwgNVXep7u",
+      "name": "Poison Resistance",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-2/poison-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "poison",
+            "value": "floor(@actor.level/2)"
+          }
+        ]
+      }
+    },
+    {
       "id": "feats:1RygexXEjCKuR3Ps",
       "name": "Undaunted",
       "type": "feat",
@@ -213,6 +246,88 @@
             ],
             "selector": "saving-throw",
             "type": "save"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:GNMy7NYfF3AQwHpN",
+      "name": "Divine Health",
+      "type": "feat",
+      "file": "feats/class/champion/level-2/divine-health.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw",
+            "type": "status",
+            "value": 2
+          },
+          {
+            "adjustment": {
+              "success": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "adjustment": {
+              "criticalFailure": "one-degree-better"
+            },
+            "key": "AdjustDegreeOfSuccess",
+            "predicate": [
+              "feature:sacred-body",
+              {
+                "or": [
+                  "item:trait:disease",
+                  "item:trait:poison"
+                ]
+              }
+            ],
+            "selector": "saving-throw"
+          },
+          {
+            "effects": [
+              {
+                "affects": "allies",
+                "includesSelf": false,
+                "uuid": "Compendium.pf2e.feat-effects.Item.Effect: Divine Health"
+              }
+            ],
+            "key": "Aura",
+            "predicate": [
+              "champions-aura",
+              {
+                "not": "self:condition:unconscious"
+              }
+            ],
+            "radius": "@actor.flags.system.champion.aura",
+            "slug": "champions-aura"
           }
         ]
       }
@@ -656,6 +771,39 @@
             ],
             "selector": "saving-throw",
             "type": "saves"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:qbH9ns3HMYBxIvEQ",
+      "name": "Fire Resistance",
+      "type": "feat",
+      "file": "feats/class/druid/level-4/fire-resistance.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Secrets of Magic"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "fire"
+            ],
+            "selector": "saving-throw",
+            "type": "circumstance",
+            "value": 1
+          },
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "floor(@actor.level/2)"
           }
         ]
       }
