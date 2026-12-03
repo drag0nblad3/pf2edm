@@ -1,4 +1,4 @@
-import { inheritedActionOptions } from '../imports/actionGrants';
+import { combatContextOptions } from './combatContextOptions';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
@@ -21,7 +21,7 @@ import { RuleRegistry } from '../core/ruleRegistry';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import type { RuleSnapshot } from '../core/transactions';
 import { contributeActionTraits } from '../traits/coreContributions';
-import { combatActionRestrictions, combatConditionOptions } from './combatConditionProjection';
+import { combatActionRestrictions } from './combatConditionProjection';
 import { createLegacyAdapter } from './legacyAdapter';
 
 // The synchronous pilot owns combatant state only. Legacy reaction windows,
@@ -261,7 +261,10 @@ const ports: ResolverPorts<Combatant[]> = {
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
       }
     }
-    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:actorFor(state,r.actorId)?[...inheritedActionOptions(actorFor(state,r.actorId)!),...combatConditionOptions(actorFor(state,r.actorId)!,r.targetIds.length===1?r.targetIds[0]:undefined)]:[],facts};
+    const actor=actorFor(state,r.actorId);
+    const selectedTarget=r.targetIds.length===1?actorFor(state,r.targetIds[0]):undefined;
+    const projected=actor?combatContextOptions(actor,selectedTarget,d.id===STRIKE&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
+    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...d.traits,weapon:projected.weaponTraits}:d.traits,options:projected?.options??[],facts};
   },
   contribute: (_state, _d, context, phase) => contributeActionTraits(context, phase),
   validate: (state, action) => {

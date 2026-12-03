@@ -1,3 +1,6 @@
+import { combatStatusPenalty, combatStatusBonus, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
+import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
+import { effectiveConditions } from './rules/effects/conditions';
 import { resolveInitiativeModifier } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
@@ -188,56 +191,13 @@ export function cannotAct(c: Combatant): boolean {
   );
 }
 
-type PenaltyTag =
-  | 'ac'
-  | 'fortitude'
-  | 'reflex'
-  | 'will'
-  | 'perception'
-  | 'attack-melee'
-  | 'attack-ranged'
-  | 'attack-spell'
-  | 'spell-dc'
-  | 'damage-str'
-  | 'skill-str'
-  | 'skill-dex'
-  | 'skill-mental'
-  | 'skill';
-
-/**
- * The single largest status penalty that applies to a check or DC (status penalties don't stack).
- * Frightened and Sickened hit everything; Clumsy hits Dex-based rolls and DCs (AC, Reflex,
- * ranged attacks, Acrobatics/Stealth/Thievery); Enfeebled hits Str-based rolls and damage;
- * Drained hits Fortitude; Stupefied hits Will, Perception, spell attacks and DCs and mental skills;
- * Unconscious is -4 to AC, Perception and Reflex; Fatigued is -1 to AC and saves; Encumbered
- * counts as Clumsy 1; Fascinated is -2 to Perception and skills; Deafened is -2 to Perception.
- */
-export function statusPenalty(c: Combatant, tag: PenaltyTag): number {
-  const v = (n: ConditionName) => getConditionValue(c, n);
-  const candidates: number[] = [];
-  if (tag !== 'damage-str') {
-    candidates.push(v('Frightened'), v('Sickened'));
-  }
-  if(tag.startsWith('attack-'))candidates.push(v('Baned'));
-  if (['ac', 'reflex', 'attack-ranged', 'skill-dex'].includes(tag)) {
-    candidates.push(v('Clumsy'), hasCondition(c, 'Encumbered') ? 1 : 0);
-  }
-  if (hasCondition(c, 'Fascinated') && (tag === 'perception' || tag.startsWith('skill'))) candidates.push(2);
-  if (hasCondition(c, 'Deafened') && tag === 'perception') candidates.push(2);
-  if (['attack-melee', 'damage-str', 'skill-str'].includes(tag)) candidates.push(v('Enfeebled'));
-  if (tag === 'fortitude') candidates.push(v('Drained'));
-  if (['will', 'perception', 'attack-spell', 'spell-dc', 'skill-mental'].includes(tag)) candidates.push(v('Stupefied'));
-  if (hasCondition(c, 'Unconscious') && ['ac', 'perception', 'reflex'].includes(tag)) candidates.push(4);
-  if (hasCondition(c, 'Fatigued') && ['ac', 'fortitude', 'reflex', 'will'].includes(tag)) candidates.push(1);
-  return Math.max(0, ...candidates);
+type PenaltyTag=CombatPenaltyTag;
+/** Compatibility exports; condition semantics and stacking have a single owner. */
+export function statusPenalty(c:Combatant,tag:PenaltyTag):number {
+ return combatStatusPenalty(c,tag);
 }
-
-/** Largest status bonus to attack rolls / damage (Bless, Courageous Anthem). */
-export function statusBonus(c: Combatant, tag: 'attack' | 'damage' | 'save-fear'): number {
-  let b = 0;
-  if (tag === 'attack' && (hasCondition(c, 'Blessed')||hasCondition(c,'Bless Aura'))) b = Math.max(b, 1);
-  if (hasCondition(c, 'Courageous')) b = Math.max(b, 1);
-  return b;
+export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):number {
+ return combatStatusBonus(c,tag);
 }
 
 export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
@@ -518,18 +478,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   flanked: boolean;
 } {
   const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
-  const offGuardCond = target.conditions.some(
-    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
-  );
-  const offGuard =
-    flanked ||
-    offGuardCond ||
-    hasCondition(target, 'Prone') ||
-    hasCondition(target, 'Grabbed') ||
-    hasCondition(target, 'Restrained') ||
-    hasCondition(target, 'Unconscious') ||
-    hasCondition(target, 'Paralyzed') ||
-    hasCondition(target, 'Climbing');
+  const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
+  const offGuard=flanked||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
@@ -626,7 +576,7 @@ export function getEffectiveAttackBonus(
     breakdown.push(`${mapPenalty} MAP${isFlurryTarget ? ' (Flurry)' : ''}`);
   }
 
-  const statusPen = statusPenalty(attacker, weapon.isRanged ? 'attack-ranged' : 'attack-melee');
+  const statusPen = combatStatusPenalty(attacker, weapon.isRanged ? 'attack-ranged' : 'attack-melee',weaponConditionAttribute(weapon));
   if (statusPen > 0) {
     bonus -= statusPen;
     breakdown.push(`-${statusPen} Status`);
@@ -661,13 +611,19 @@ export function getEffectiveAttackBonus(
   if (weapon.isRanged && weapon.rangeIncrementFt && target) {
     const dist = getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt);
     const increments = Math.max(0, Math.ceil(dist / weapon.rangeIncrementFt) - 1);
-    if (increments > 0 && !opts?.ignoreCircumstancePenalties) {
+    if (increments > 0) {
       const rangePen = increments * 2;
       bonus -= rangePen;
       breakdown.push(`-${rangePen} Range`);
     }
   }
 
+  // Volley and range are untyped; Sure Strike removes circumstance penalties only.
+  const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
+  if(weapon.isRanged&&target&&volley&&getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt)<=Number(volley[1])){
+    bonus-=2;
+    breakdown.push('-2 Volley');
+  }
   return { bonus, mapPenalty, breakdown };
 }
 
@@ -694,22 +650,15 @@ export function computeReachableCells(
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
   customSpeedFt?: number
 ): Map<string, ReachableCell> {
-  // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
-  if (
-    hasCondition(actor, 'Immobilized') ||
-    hasCondition(actor, 'Grabbed') ||
-    hasCondition(actor, 'Restrained') ||
-    cannotAct(actor)
-  ) {
-    return new Map();
-  }
+  // Use the same inherited movement permission as the transactional planner.
+  if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, (actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0 || hasCondition(actor,'Prone') || hasCondition(actor,'Stunned'))return new Map();
+  if(speed===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =

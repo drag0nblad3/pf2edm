@@ -1,0 +1,55 @@
+import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
+import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import { projectCombatConditions } from './combatConditionProjection';
+
+/** Legacy selectors are explicit adapters, not extra condition rule tables.
+ * For unknown attack attributes the prior mode-based assumption is retained.
+ * Generic Perception historically included deafened; callers with precise
+ * sensory context should use the underlying ConditionCheck instead. */
+const profiles = {
+ ac:{kind:'dc',selector:'ac'},
+ fortitude:{kind:'check',selector:'save',attribute:'con'},
+ reflex:{kind:'check',selector:'reflex',attribute:'dex'},
+ will:{kind:'check',selector:'save',attribute:'wis'},
+ perception:{kind:'check',selector:'perception',attribute:'wis',hearingBased:true},
+ 'attack-melee':{kind:'check',selector:'attack',attribute:'str'},
+ 'attack-ranged':{kind:'check',selector:'attack',attribute:'dex'},
+ 'attack-spell':{kind:'check',selector:'attack',attribute:'wis'},
+ 'spell-dc':{kind:'dc',attribute:'wis'},
+ 'damage-str':{kind:'damage',attribute:'str'},
+ 'skill-str':{kind:'check',selector:'skill',attribute:'str'},
+ 'skill-dex':{kind:'check',selector:'skill',attribute:'dex'},
+ 'skill-mental':{kind:'check',selector:'skill',attribute:'wis'},
+ skill:{kind:'check',selector:'skill'},
+} as const satisfies Record<string,ConditionCheck>;
+export type CombatPenaltyTag=keyof typeof profiles;
+type Owner=Pick<Combatant,'conditions'>;
+export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string):NumericModifier[]{
+ const effects=projectCombatConditions(actor);
+ const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId};
+ const candidates:NumericModifier[]=conditionModifiers(effects,profile);
+ // Existing spell/aura projection is separate from core conditions.
+ if(tag.startsWith('attack-')){
+   const bane=conditionValue(effects,'baned',againstActorId);
+   if(bane)candidates.push({source:'baned',type:'status',value:-bane});
+ }
+ return candidates;
+}
+export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute']):number{
+ return Math.max(0,-stackModifiers(combatConditionCandidates(actor,tag,attribute).filter(m=>m.type==='status'&&m.value<0)).total);
+}
+export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
+ const names=effectiveConditions(projectCombatConditions(actor));
+ const result:NumericModifier[]=[];
+ if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
+ if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
+ return result;
+}
+export function combatStatusBonus(actor:Owner,tag:'attack'|'damage'|'save-fear'):number{
+ return stackModifiers(combatStatusCandidates(actor,tag)).total;
+}
+/** Selected weapon attribute, when the imported data explicitly provides it. */
+export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribute'|'isRanged'>):ConditionCheck['attribute']{
+ return weapon.attackAttribute??(weapon.isRanged?'dex':'str');
+}
