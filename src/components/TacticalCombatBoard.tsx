@@ -1,3 +1,6 @@
+import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
+import { SeededRandom } from '../lib/rules/core/transactionSupport';
+import type { ActionRequest } from '../lib/rules/core/contracts';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
@@ -5,7 +8,7 @@ import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../lib/rules/integration/basicCombatActions';
 import {
   ChevronDown,
   ChevronRight,
@@ -549,6 +552,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const [reactionQueue,setReactionQueue]=useState<PendingReaction[]>([]);
   const pendingReaction=reactionQueue[0]??null;
+  const rulesPending=combatantSnapshot.pending;
+  const reactionBusy=!!pendingReaction||!!rulesPending;
   const setPendingReaction=(reaction:PendingReaction|null)=>setReactionQueue(prev=>reaction?[...prev,reaction]:prev.slice(1));
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
   const [consumablesUsedByPc, setConsumablesUsedByPc] = useState<Record<string, string[]>>({});
@@ -601,7 +606,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     ]);
   };
 
-  const previewRaiseShield = useMemo(() => activeCombatant?.shield && !pendingReaction && !pendingHeroReroll && battleOutcome === 'active'
+  const previewRaiseShield = useMemo(() => activeCombatant?.shield && !reactionBusy && !pendingHeroReroll && battleOutcome === 'active'
     ? previewBasicAction(combatantSnapshot, shieldRequest('preview:shield', activeCombatant.id)) : null,
     [activeCombatant, pendingReaction, pendingHeroReroll, battleOutcome, combatantSnapshot]);
   const canRaiseShield = previewRaiseShield?.route === 'resolver' && previewRaiseShield.result.allowed;
@@ -611,7 +616,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const expectedRevision = combatantSnapshot.revision;
     setCombatantSnapshot(previous => executeBasicAction(previous, request, expectedRevision));
   };
-  const previewStand = useMemo(() => activeCombatant && hasCondition(activeCombatant,'Prone') && !pendingReaction && !pendingHeroReroll && battleOutcome==='active'
+  const previewStand = useMemo(() => activeCombatant && hasCondition(activeCombatant,'Prone') && !reactionBusy && !pendingHeroReroll && battleOutcome==='active'
     ? previewBasicAction(combatantSnapshot,standRequest('preview:stand',activeCombatant.id)) : null,
     [activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot]);
   const canStand = previewStand?.route==='resolver' && previewStand.result.allowed;
@@ -622,16 +627,43 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
   // Ownership is classified before dispatch, never after a failed execution.
+  const currentGeometry=()=>{
+    // These legacy auras/runic weapons are render-time projections; do not
+    // silently omit them from a transaction that reads the stored combatants.
+    const projected=storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name)));
+    return {encounter,tileMap,strike:!projected&&turnOwner?{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:turnOwner.id,defensiveWindows:true}:undefined};
+  };
+  const submitRuleCommand=(request:ActionRequest,geometry:ReturnType<typeof currentGeometry>)=>{
+    const preview=previewBasicAction(combatantSnapshot,request,geometry);
+    if(preview.route!=='resolver'||!preview.result.allowed)return false;
+    const expected=combatantSnapshot.revision;
+    const seed=crypto.getRandomValues(new Uint32Array(1))[0];
+    // A transaction-local stream is reproducible even if React replays the
+    // updater. All presentation remains in the receipt effect.
+    setCombatantSnapshot(previous=>dispatchCombatAction(previous,request,expected,geometry,new SeededRandom(seed)).snapshot);
+    return true;
+  };
+  const answerRuleWindow=(choiceId:string|null)=>{
+    if(!rulesPending)return;
+    const decision={id:rulesPending.windowId+':decision',transactionId:rulesPending.request.id,windowId:rulesPending.windowId,choiceId};
+    const expected=combatantSnapshot.revision,geometry=currentGeometry();
+    setCombatantSnapshot(previous=>resumeCombatAction(previous,decision,expected,geometry,new SeededRandom(0)).snapshot);
+  };
+  // Enemy reactions retain the existing AI policy of accepting Reactive
+  // Strike. Player decisions are always explicit, never auto-consumed.
+  useEffect(()=>{
+    if(!rulesPending)return;
+    const choice=rulesPending.choices[0];
+    const reactor=rulesPending.workingState.find(c=>c.id===choice?.reactorId);
+    if(choice&&reactor?.side==='enemy')answerRuleWindow(choice.id);
+  },[rulesPending?.windowId]);
   const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
-    const geometry={encounter,tileMap};
+    const geometry=currentGeometry();
     const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
     if(plan.route==='legacy')return false;
-    if(plan.route==='rejected'||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return true;
+    if(plan.route==='rejected'||reactionBusy||pendingHeroReroll||battleOutcome!=='active')return true;
     const request=moveRequest('board:move:'+(++pilotSequence.current),actor.id,mode,x,y);
-    const preview=previewBasicAction(combatantSnapshot,request,geometry);
-    if(preview.route!=='resolver'||!preview.result.allowed)return true;
-    const expectedRevision=combatantSnapshot.revision;
-    setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision,geometry));
+    submitRuleCommand(request,geometry);
     return true;
   };
   // Publish presentation only after React commits the authoritative snapshot.
@@ -640,8 +672,31 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     presentedPilotReceipts.current = combatantSnapshot.receipts.length;
     for (const receipt of receipts) {
       const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
-      if(receipt.status!=='completed'||!actor)continue;
+      if(!['completed','disrupted'].includes(receipt.status)||!actor)continue;
       setReachSpellActive(false);
+      // Preserve the actual turn owner's identity if the Dying transition
+      // changed initiative ordering during a committed Strike.
+      const ownerId=receipt.changes.find(c=>c.type==='strike.damage')?.data.turnOwnerId;
+      if(typeof ownerId==='string'){
+        const ownerIndex=combatantSnapshot.state.findIndex(c=>c.id===ownerId);
+        if(ownerIndex>=0&&ownerIndex!==turnIndexRef.current){turnIndexRef.current=ownerIndex;setTurnIndex(ownerIndex);}
+      }
+      for(const e of receipt.events){
+        if(e.type!=='check.after'||e.actionId!=='basic:strike')continue;
+        const source=combatantSnapshot.state.find(c=>c.id===e.actorId),target=combatantSnapshot.state.find(c=>c.id===e.targetIds[0]);
+        if(!source||!target)continue;
+        const degree=e.data.kind==='flat'?'failure':e.data.degree as DegreeOfSuccess;
+        const damage=receipt.events.find(d=>d.type==='damage.after'&&d.instance?.id===e.instance?.id);
+        const dealt=Number(damage?.data.amount??0);
+        const hit=degree==='success'||degree==='criticalSuccess';
+        const label=e.instance?.mode==='reaction'?'Reactive Strike':'Strike';
+        const detail=e.data.kind==='flat'?'Missed visibility flat check.':
+          'Rolled '+e.data.total+(target.side==='enemy'?'':' vs AC '+e.data.dc)+' — '+degreeLabel(degree)+(hit?' for '+dealt+' damage.':'.');
+        pushLog({actorName:source.name,side:source.side,action:label,detail,degree});
+        playSfx(hit?(degree==='criticalSuccess'?'crit':'hit'):'miss');
+        spawnFloat(target.x,target.y,hit?'-'+dealt: 'MISS',hit?(degree==='criticalSuccess'?'crit':'hit'):'miss');
+        showResultBanner({actorName:source.name,actionName:label,headline:degreeLabel(degree)+' vs '+target.name,highlightValue:hit?'-'+dealt+' HP':'Miss',detail,tone:hit?(degree==='criticalSuccess'?'crit':'hit'):'miss',degree});
+      }
       if(receipt.request.actionId==='basic:raise-shield')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
       else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
@@ -651,7 +706,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':'Stride',
-          detail:'Moved to ('+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation ('+move.cost+' ft).'});
+          detail:(receipt.status==='disrupted'?'Movement interrupted at ':'Moved to ')+'('+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
       }
       else if(receipt.request.actionId==='basic:stand'){
         spawnFloat(actor.x,actor.y,'STOOD UP','info');
@@ -1415,6 +1470,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       dodgeDecision?:boolean;
     }
   ): boolean => {
+    if(rulesPending)return false;
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
     const basic=options?.basicStrike??!options;
@@ -1424,6 +1480,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return false;
     }
     const dist=legality.distance;
+    // Only an ordinary, fully covered command enters resolver ownership.
+    // Activity/subordinate and legacy reaction callers retain whole-action ownership.
+    if(!options&&!reactionBusy&&!pendingHeroReroll&&battleOutcome==='active'){
+      const geometry=currentGeometry();
+      if(geometry.strike&&!strikePilotIssues(combatantSnapshot.state,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
+        return submitRuleCommand(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id),geometry);
+      }
+    }
 
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
@@ -1895,7 +1959,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
    */
   const handleTileClick = (x: number, y: number) => {
-    if (dragStateRef.current.moved) return;
+    if (dragStateRef.current.moved||rulesPending) return;
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
@@ -4439,7 +4503,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const handleEndTurn = () => {
-    if (!turnOwner || battleOutcome !== 'active'||pendingReaction) return;
+    if (!turnOwner || battleOutcome !== 'active'||reactionBusy) return;
     setMoveMode('none');
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -4865,20 +4929,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Safety auto-advance if the current turn owner becomes defeated mid-turn
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll) return;
+    if (battleOutcome !== 'active' || reactionBusy || pendingHeroReroll) return;
     if (!turnOwner || !turnOwner.defeated) return;
     const timer = setTimeout(() => {
       handleEndTurn();
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, pendingReaction, pendingHeroReroll]);
+  }, [turnOwner?.id, turnOwner?.defeated, battleOutcome, reactionBusy, pendingHeroReroll]);
 
   /**
    * Automated Enemy AI Turn Step
    */
   useEffect(() => {
-    if (battleOutcome !== 'active' || pendingReaction || pendingHeroReroll) return;
+    if (battleOutcome !== 'active' || reactionBusy || pendingHeroReroll) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
     const delayMs = enemyStepDelayRef.current;
@@ -5286,12 +5350,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll]);
+  }, [activeCombatant, combatants, battleOutcome, reactionBusy, pendingHeroReroll]);
 
   /**
    * Inline GM Adjudication Drawer Apply
    */
   const handleApplyAdjudication = () => {
+    if(rulesPending)return;
     if (!adjNote.trim() && adjHpDelta === 0 && !adjCondition) return;
     const target = selectedTarget ?? activeCombatant;
     if (target && adjHpDelta !== 0) {
@@ -5315,7 +5380,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleFinishEncounter = () => {
-    if(pendingReaction)return;
+    if(reactionBusy)return;
     const survivingHp: Record<string, number> = {};
     const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
     const focusByPc: Record<string, number> = {};
@@ -5664,7 +5729,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   return (
-    <div className="combat-workspace gap-1.5 select-none">
+    <div className="combat-workspace gap-1.5 select-none"
+      onClickCapture={e=>{if(rulesPending&&!(e.target as HTMLElement).closest('[data-rules-window]')){e.preventDefault();e.stopPropagation();}}}
+      onKeyDownCapture={e=>{if(rulesPending&&!(e.target as HTMLElement).closest('[data-rules-window]')){e.preventDefault();e.stopPropagation();}}}>
+      {rulesPending&&(
+        <div data-rules-window role="dialog" aria-modal="true" aria-label="Resolve combat reaction"
+          className="fixed inset-0 z-[200] bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-xl border border-[#D4A24C]/70 bg-[#1A1F2B] p-4 space-y-3 shadow-xl">
+            <div className="font-bold text-[#E5B85C]">Reaction opportunity</div>
+            <div className="text-sm text-[#F3F4F6]">{rulesPending.workingState.find(c=>c.id===rulesPending.choices[0]?.reactorId)?.name} can respond to {rulesPending.workingState.find(c=>c.id===rulesPending.request.actorId)?.name}’s action.</div>
+            {rulesPending.choices.map(choice=><button autoFocus={choice===rulesPending.choices[0]} key={choice.id} type="button"
+              onClick={()=>answerRuleWindow(choice.id)} className="w-full px-3 py-2 rounded-md bg-[#D4A24C] text-[#11141B] font-semibold text-sm">
+              {choice.actionId==='reaction:nimble-dodge'?'Nimble Dodge':choice.actionId==='reaction:shield-block'?'Shield Block':'Reactive Strike'}
+            </button>)}
+            <button type="button" className="w-full px-3 py-2 rounded-md bg-white/10 text-[#F3F4F6] text-sm" onClick={()=>answerRuleWindow(null)}>Decline</button>
+          </div>
+        </div>
+      )}
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
       <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
         <span className="text-[11px] font-mono font-bold text-[#E5B85C] shrink-0 mr-1 tabular-nums">
@@ -6040,7 +6121,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               )}
 
               {/* Compact Inspected Tile Chip */}
-              {inspectedTile && !pendingSpellCast && !pendingReaction && !pendingHeroReroll && (() => {
+              {inspectedTile && !pendingSpellCast && !reactionBusy && !pendingHeroReroll && (() => {
                 const detail = inspectTileDetail(inspectedTile.x, inspectedTile.y);
                 return (
                   <div className="pointer-events-auto w-full max-w-[440px] rounded-lg bg-[#11141B]/92 backdrop-blur-md border border-[#D4A24C]/50 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] shadow-lg">
@@ -6066,7 +6147,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               })()}
 
               {/* Non-Blocking Bottom-Rim Combat Result Toast (Tap to dismiss; never blocks center battlefield!) */}
-              {!pendingSpellCast && !pendingReaction && !pendingHeroReroll && (
+              {!pendingSpellCast && !reactionBusy && !pendingHeroReroll && (
                 <CombatResultOverlay banner={resultBanner} onDismiss={() => setResultBanner(null)} />
               )}
             </div>
