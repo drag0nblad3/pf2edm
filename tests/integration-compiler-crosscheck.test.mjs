@@ -124,3 +124,27 @@ test('declared relationship census requires exact paths, kinds and targets even 
  f.report.summary.relationshipCounts={};
  assert.ok(has(audit(f),'missing-dependency'));assert.ok(has(audit(f),'relationship-summary-mismatch'));
 });
+
+test('progression review cannot alter class rank encoding, level gates or target rule inventory',()=>{
+ const f=fixture(),id='classes:c',raw=f.archive.rules[0].record;
+ const base={hp:10,perception:2,savingThrows:{fortitude:2,reflex:2,will:1},attacks:{unarmed:2,simple:2,martial:2,advanced:1},defenses:{unarmored:1,light:1,medium:1,heavy:1},skillIncreaseLevels:{value:[3,5]}};
+ Object.assign(raw.system,base);
+ f.archive.progressionSources=new Map([[id,raw]]);
+ const item=raw.system.items.first,edge=f.report.dependencies[1];edge.level=1;
+ const review={id,kind:'class',revision,fingerprint:sha,inventoryComplete:false,baseSource:structuredClone(base),baseFingerprint:hash(base),classBase:{status:'structured-base-review',hpPerLevel:10,rankEncoding:'foundry-0-to-4',ranks:{perception:2,...base.savingThrows},weaponRanks:structuredClone(base.attacks),armorRanks:structuredClone(base.defenses),schedules:{skillIncreaseLevels:[3,5]},issues:[]},occurrenceIds:[...f.report.documents[0].occurrenceIds],otherDependencyIds:[f.report.dependencies[0].id],progression:[{referenceId:edge.id,sourcePath:['system','items','first'],raw:structuredClone(item),rawFingerprint:hash(item),level:1,target:null,status:'blocked',issues:['unresolved-progression-target'],targetReview:{occurrenceIds:[],dependencyIds:[],activeRuleFamilies:[],evidence:'no-active-rule-elements',grantDraftStatus:null,derivedDraftStatus:null}}]};
+ f.report.progressionReview=[review];
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ assert.equal(audit(f).progressionCoverage.lowClassEdges,1);
+ review.classBase.ranks.will=4;
+ assert.ok(has(audit(f),'progression-class-rank-mismatch'));
+ review.progression[0].level=5;
+ assert.ok(has(audit(f),'progression-path-mismatch'));
+ review.progression[0].targetReview.activeRuleFamilies=['FlatModifier'];
+ assert.ok(has(audit(f),'progression-target-inventory-mismatch'));
+ review.inventoryComplete=true;
+ assert.ok(has(audit(f),'progression-base-mismatch'));
+ review.progression=[];
+ assert.ok(has(audit(f),'progression-edge-inventory'));
+ f.report.progressionReview=[];
+ assert.ok(has(audit(f),'missing-progression-review'));
+});
