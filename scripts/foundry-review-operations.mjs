@@ -44,7 +44,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
  const need=(condition,issue)=>{if(!condition)issues.add(issue);};
  const op={kind:key,fields:Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='key'&&k!=='ignored'&&k!=='predicate')),predicate:syntax.predicate?.ast??{all:[]},requiredOptions:syntax.predicate?.requiredOptions??[],requiredNumericDomains:syntax.predicate?.requiredNumericDomains??[]};
  const contextual=(field)=>{
-  const parsed=parseContextualNumber(raw[field]);
+  const parsed=parseContextualNumber(raw[field],{reviewConditionals:true});
   if(parsed.status==='blocked'){issues.add('contextual-'+field+':'+parsed.code);return false;}
   op.contextualNumbers??={};op.contextualNumbers[field]=parsed;return true;
  };
@@ -65,7 +65,7 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
   case 'ActiveEffectLike':
   case 'ItemAlteration':
    need(modes.has(raw.mode),'mutation-mode');
-   need(typeof raw.value==='string'&&(/[@{}]/.test(raw.value)||/^(?:floor|ceil|abs|min|max|ternary|match)\(/.test(raw.value))?contextual('value'):scalar(raw.value),'literal-or-contextual-mutation-value');
+   need(typeof raw.value==='string'&&(/[@{}]/.test(raw.value)||/^(?:floor|ceil|abs|min|max|ternary|match|clamp)\(/.test(raw.value))?contextual('value'):scalar(raw.value),'literal-or-contextual-mutation-value');
    if(key==='ActiveEffectLike')need(lit(raw.path)&&raw.path.split('.').every(x=>/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x)),'typed-path-required');
    else {need(lit(raw.property),'literal-property');need(lit(raw.itemType),'literal-item-type');}
    need(raw.priority===undefined||int(raw.priority),'mutation-priority');break;
@@ -115,6 +115,6 @@ export function lowerReviewOperation(raw,syntax,refs=[]){
    if(own(raw,'selection'))issues.add('choice-preselection-review');
    break;
  }
- const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[])]);
+ const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[])]);
  return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
 }
