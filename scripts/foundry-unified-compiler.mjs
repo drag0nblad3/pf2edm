@@ -8,6 +8,7 @@ import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
 import {collectAdditionalSourceReferences,relationshipCapability} from './foundry-source-relationships.mjs';
 import {makeReferenceReviewer,pinnedTarget} from './foundry-reference-review.mjs';
+import {describeMutation,summarizeMutations} from './foundry-mutation-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
@@ -23,7 +24,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -180,6 +181,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
     stages:stage(disabled?'disabled':translated.length?'translated-candidate':'blocked'),
     translations:translated,dependencyIds:refs.map(x=>x.id),blockers:sorted(reasons),
     catalogOccurrencePresent:general.catalogOccurrencePresent===true,catalogSourcePresent:general.catalogSourcePresent===true};
+   const mutation=describeMutation(row);if(mutation)row.mutationReview=mutation;
    rows.push(row);occurrences.push(row);
    for(const reason of row.blockers){blockers.add(reason);addGap(reason,key,meta,true);}
   }
@@ -235,6 +237,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  indexUnique(dependencies,'dependency');
  reviewer.finish();
  const dependencyAnalysis=analyzeDependencies(documents,occurrences,dependencies);
+ const mutationReview=summarizeMutations(documents,occurrences);
  const portableBySource=new Map();
  const reviewOperationCounts={};
  for(const row of occurrences)if(row.reviewOperation){
@@ -249,7 +252,9 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  for(const edge of dependencies){const key=edge.identity.disposition;referenceDispositions[key]=(referenceDispositions[key]??0)+1;}
  const relationshipCounts={};
  for(const edge of dependencies)if(Object.hasOwn(relationshipCapability,edge.kind))relationshipCounts[edge.kind]=(relationshipCounts[edge.kind]??0)+1;
- const summary={referenceDispositions,relationshipCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const conditionalValueCounts={};
+ for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')){const g=conditionalValueCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');conditionalValueCounts[row.key]=g;}
+ const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -262,7 +267,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,mutationReview,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions,portableDefinitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -307,7 +312,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -328,5 +333,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  };
  if(opts['--out'])write(opts['--out'],report);
  if(opts['--delta-out'])write(opts['--delta-out'],compilerDelta(previous,report));
- console.log(JSON.stringify({revision:report.revision,summary:report.summary,capabilityImpact:report.dependencyAnalysis.capabilityImpact,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
+ console.log(JSON.stringify({revision:report.revision,summary:report.summary,mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,familyPriorities:report.familyPriorities.slice(0,25),priorities:report.priorities.slice(0,25)},null,2));
 }
