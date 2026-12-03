@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from './foundry-content-automation.mjs';
+import {buildSubclassResourceReview} from './foundry-subclass-resource-review.mjs';
 import {compileArchive} from './foundry-unified-compiler.mjs';
 const pins=JSON.parse(fs.readFileSync(new URL('./foundry-class-feature-review-pins.json',import.meta.url),'utf8'));
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -82,6 +83,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
  const archive=loadArchive(root),report=compileArchive(archive);
  const handoff=buildClassFeatureHandoff(archive,report);
+ handoff.subclassResources=buildSubclassResourceReview(root,archive,report);
  const args=process.argv.slice(2);
  if(args.length){
   if(args.length!==2||args[0]!=='--out')throw Error('Usage: node scripts/foundry-class-feature-handoff.mjs [--out /tmp/report.json]');
@@ -89,5 +91,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(parent===repo||parent.startsWith(repo+path.sep))throw Error('Review output must be outside repository');
   fs.writeFileSync(output,JSON.stringify(handoff,null,2)+'\n',{flag:'wx'});
  }
- console.log(JSON.stringify(handoff.summary));
+ console.log(JSON.stringify({...handoff.summary,subclassResources:handoff.subclassResources.summary}));
 }
