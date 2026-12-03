@@ -7,6 +7,7 @@ const ids=new Set([
  'feats:L7fhh2RTCq4FlVSN/rule:2', // Strix Defender
  'feats:ng9H9flz4H6agiiV/rule:0', // Demonbane Warrior
  'feats:UFn85K7uDsZj5Hep/rule:1', // Mountain Strategy, listed ancestral foes only
+ 'feats:1k3H7cnARIzAVCsm/rule:0', // Fearsome Brute
  'feats:ZOJsLNziWQ7Ri3x9/rule:0', // Undead Slayer; reviewed vampire adjustment below
 ]);
 const norm=(s:string)=>s.trim().toLowerCase();
@@ -27,13 +28,23 @@ export function inheritedStrikeDamage(attacker:Combatant,target:Combatant,weapon
  options.set('target:mark:mountain-strategy','unavailable:mountain-strategy-mark');
  for(const mode of ['melee','ranged'])options.set('item:'+mode,'weapon:'+mode);
  activeOptions.push(weapon.isRanged?'weapon:ranged':'weapon:melee');
+ const frightened=Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1).filter(v=>Number.isSafeInteger(v)&&v>0));
+ options.set('target:condition:frightened','target:condition:frightened');
+ if(frightened)activeOptions.push('target:condition:frightened');
  const dice=weapon.damageDice;
  const validDice=Number.isSafeInteger(dice)&&dice>0&&dice<=4;
  const unarmed=weapon.traits.some(t=>norm(t)==='unarmed');
  // Materialize only the exact reviewed bounded expression, without evaluating
  // arbitrary source strings. Keep occurrence indices and original catalog.
  const records=catalog.records.map(record=>({...record,system:{...record.system,rules:record.system.rules.map((rule,index)=>{
-   if(!ids.has(record.id+'/rule:'+index)||rule.value!=='@weapon.system.damage.dice'||!validDice)return rule;
+   if(!ids.has(record.id+'/rule:'+index))return rule;
+   if(record.id==='feats:1k3H7cnARIzAVCsm'){
+     const adjustment=record.system.rules[1];
+     if(rule.slug!=='fearsome-brute'||rule.value!=='2 * @target.conditions.frightened.badge.value'||adjustment?.key!=='AdjustModifier'||adjustment.mode!=='multiply'||adjustment.slug!=='fearsome-brute'||adjustment.value!==1.5||adjustment.selector!=='strike-damage'||JSON.stringify(adjustment.predicate)!=='[{"gte":["skill:intimidation:rank",3]}]')return rule;
+     const {slug,...rest}=rule;
+     return {...rest,value:frightened*((attacker.skillRanks?.intimidation??0)>=6?3:2)};
+   }
+   if(rule.value!=='@weapon.system.damage.dice'||!validDice)return rule;
    if(record.id==='feats:ZOJsLNziWQ7Ri3x9'){
      // Exact sibling AdjustModifier doubles the bonus against vampire targets.
      const adjustment=record.system.rules[1];
