@@ -18,7 +18,7 @@ import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { pendingCombatPrompt, combatPromptDecision } from '../lib/rules/integration/combatPrompt';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
-import {canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {canRouteSaveSpell,directSaveSpellRequest,batchSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
@@ -786,28 +786,41 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:'Hit '+t.name,highlightValue:'-'+amount+' HP',detail:t.name+' takes '+amount+' damage.',tone:'hit'});
         }
       }
-      if(receipt.request.actionId.startsWith('spell:direct-save:')){
-        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
-        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
-        const save=receipt.events.find(e=>e.type==='check.degree');
-        const damage=receipt.events.find(e=>e.type==='damage.after');
-        const degree=save?.data.degree as DegreeOfSuccess|undefined;
-        const amount=Number(damage?.data.amount??0);
-        const conditions=receipt.events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
-        const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':immune?'Target immune.':degree
-          ?(target?.name??'Target')+': '+degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):'')
-          :'Targeting flat check failed.';
-        if(target&&receipt.status==='completed'){
-          if(damage)spawnFloat(target.x,target.y,'-'+amount,degree==='criticalFailure'?'crit':'hit');
-          for(const condition of conditions)spawnFloat(target.x,target.y,condition,'condition');
-          if(immune||!degree)spawnFloat(target.x,target.y,immune?'IMMUNE':'MISS','miss');
-          spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
-          focusActionAndReturn([actor,target],900);
+      if(/^spell:(direct|multi|area)-save:/.test(receipt.request.actionId)){
+        const debit=receipt.changes.find(c=>c.type==='spell.debit');
+        const name=debit?.source.name??'Cast a Spell';
+        const area=debit?.data.area as {shape:'burst'|'cone'|'line'|'emanation';sizeFt:number;aim:{x:number;y:number}}|undefined;
+        const ids=Array.from(new Set([...receipt.request.targetIds,...receipt.events.flatMap(e=>e.targetIds)]));
+        const notes:string[]=[];
+        const focus:Combatant[]=[actor];
+        let hadCritFail=false,hadSave=false;
+        let singleDegree:DegreeOfSuccess|undefined;
+        if(receipt.status==='completed'){
+          if(area)spawnVfx({kind:area.shape==='cone'?'spell_cone':area.shape==='line'?'spell_line':'spell_burst',fromX:actor.x,fromY:actor.y,toX:area.aim.x,toY:area.aim.y,color:'#A78BFA',secondaryColor:'#EDE9FE',radiusFt:area.sizeFt},880);
+          for(const id of ids){
+            const target=combatantSnapshot.state.find(c=>c.id===id);
+            const events=receipt.events.filter(e=>e.targetIds.length===1&&e.targetIds[0]===id);
+            const save=events.find(e=>e.type==='check.degree'),damage=events.find(e=>e.type==='damage.after');
+            const degree=save?.data.degree as DegreeOfSuccess|undefined;
+            const amount=Number(damage?.data.amount??0);
+            const conditions=events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
+            const immune=events.some(e=>e.data.immune===true);
+            if(degree){hadSave=true;hadCritFail||=degree==='criticalFailure';if(ids.length===1)singleDegree=degree;}
+            notes.push((target?.name??'Target')+': '+(immune?'immune':degree?degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):''):'targeting flat check failed'));
+            if(target){
+              focus.push(target);
+              if(damage)spawnFloat(target.x,target.y,'-'+amount,degree==='criticalFailure'?'crit':'hit');
+              for(const condition of conditions)spawnFloat(target.x,target.y,condition,'condition');
+              if(immune||!degree)spawnFloat(target.x,target.y,immune?'IMMUNE':'MISS','miss');
+              if(!area)spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+            }
+          }
+          focusActionAndReturn(area?[...focus,area.aim]:focus,900);
         }
-        playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
-        pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
-        showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':degree?degreeLabel(degree):immune?'Immune':'Missed',detail,tone:receipt.status==='disrupted'||immune||!degree?'info':'hit'});
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':notes.length?notes.join(' · '):'No creatures caught in area.';
+        playSfx(receipt.status==='disrupted'||!hadSave?'miss':hadCritFail?'crit':'hit');
+        pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree:singleDegree});
+        showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':singleDegree?degreeLabel(singleDegree):ids.length?ids.length+' targets resolved':'No targets caught',detail,tone:receipt.status==='disrupted'||!hadSave?'info':'hit'});
         continue;
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
@@ -2522,10 +2535,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Classify ownership before any costs, rolls or UI effects. Unsupported
     // spells retain the existing legacy route; a dispatched transaction
     // that rejects never falls back to a second execution.
-    if(castChoice&&castPlan?.ok&&chosenTarget&&!reachSpellActive&&!selection?.weaponId&&!selection?.targetIds){
+    if(castChoice&&castPlan?.ok&&!reachSpellActive&&!selection?.weaponId&&!projectileRule){
       const geometry=boardStrikeGeometry().strike;
-      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id);
-      if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
+      const requestId='board:spell:'+(pilotSequence.current+1);
+      const castSelection={...castChoice,actionCost:cost};
+      const request=preparedArea?batchSaveSpellRequest(requestId,castSelection,{kind:'area',...(preparedArea.shape==='emanation'?{}:{aim:{x:preparedArea.aim.x,y:preparedArea.aim.y}})}):
+        selectedTargets?batchSaveSpellRequest(requestId,castSelection,{kind:'direct',targetIds:selectedTargets.map(t=>t.id)}):
+        chosenTarget&&!selection?.targetIds?directSaveSpellRequest(requestId,castSelection,chosenTarget.id):undefined;
+      if(geometry&&request&&canRouteSaveSpell(combatantSnapshot,request,geometry,spell,preparedArea)){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
         const result=executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
