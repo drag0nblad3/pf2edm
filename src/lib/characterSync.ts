@@ -81,7 +81,7 @@ function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, ol
   const used=Math.min(count,font.filter(s=>s.expended).length);
   const spellName=old.fontSpell==='heal'?'Heal':'Harm';
   const slots={...prepared,[rank]:[...(prepared[rank]??[]),...Array.from({length:count},(_,i)=>({spellName,expended:i<used,font:true}))]};
-  return {...base,fontSpell:old.fontSpell,fontSlots:count,
+  return {...base,fontSpell:old.fontSpell,fontAcquisition:old.fontAcquisition,fontSlots:count,
     slotsMax:{...base.slotsMax,[rank]:ordinaryMax+count},
     slotsUsed:{...base.slotsUsed,[rank]:(base.slotsUsed[rank]??0)+used},
     preparedSlots:slots};
