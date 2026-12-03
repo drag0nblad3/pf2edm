@@ -880,6 +880,26 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   };
 }
 
+/** Shared pre-alteration native rank calculation for a fresh draft only.
+ * Not a reconstruction of imported or already modified sheet totals. */
+export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
+  perception:ProficiencyRank;saves:Record<SaveKey,ProficiencyRank>;skills:Record<SkillKey,ProficiencyRank>
+}{
+  const lvl=Math.max(1,Math.min(20,draft.level));
+  const prog=getClassProgressionProfile(draft.className);
+  const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
+  const bg=BUILDER_BACKGROUNDS.find(b=>b.name===draft.backgroundName)??BUILDER_BACKGROUNDS[0];
+  const trained=new Set<SkillKey>([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]);
+  const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
+    Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
+  const skills={} as Record<SkillKey,ProficiencyRank>;
+  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  return {perception:rankAt(cls.perceptionRank as ProficiencyRank,prog.perceptionBumpLevels),
+    saves:{fortitude:rankAt(cls.saves.fortitude as ProficiencyRank,prog.fortBumpLevels),
+      reflex:rankAt(cls.saves.reflex as ProficiencyRank,prog.refBumpLevels),
+      will:rankAt(cls.saves.will as ProficiencyRank,prog.willBumpLevels)},skills};
+}
+
 export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
@@ -944,13 +964,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   // Proficiencies scaled cleanly by level
   const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
   const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
-  const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
+  const rankBase = freshBuilderRankBase(draft);
+  const percProf = rankBase.perception;
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels),
-    reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
-    will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
+    fortitude: mods.con + lvl + rankBase.saves.fortitude,
+    reflex: mods.dex + lvl + rankBase.saves.reflex,
+    will: mods.wis + lvl + rankBase.saves.will,
   };
 
   // Armor & AC
@@ -1035,11 +1056,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   }
 
   // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
-    const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof = rankBase.skills[sk.key];
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
