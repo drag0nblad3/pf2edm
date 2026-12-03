@@ -5,6 +5,13 @@ on:
   pull_request:
     paths:
       - 'src/lib/rules/core/runtimeOwnership.ts'
+      - 'src/lib/rules/core/contracts.ts'
+      - 'src/lib/rules/core/predicates.ts'
+      - 'src/lib/rules/core/contextualNumbers.ts'
+      - 'src/lib/rules/imports/foundryTranslation.mjs'
+      - 'src/lib/rules/integration/persistedFeatSources.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/rules-contextual-source-binding.test.ts'
       - 'src/lib/rules/core/runtimeRollOptions.ts'
       - 'src/lib/rules/integration/combatRuntimeContext.ts'
       - 'src/lib/rules/integration/actorSourceInventory.ts'
@@ -24,3 +31,6 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/rules-runtime-ownership.test.ts
       - run: bun tests/rules-automatic-context-adapters.test.ts
+      - run: bun tests/rules-contextual-source-binding.test.ts
+      - run: bun tests/rules-core.test.ts
+      - run: node --test tests/foundry-content-automation.test.mjs
