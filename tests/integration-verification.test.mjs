@@ -120,3 +120,17 @@ test('scoped native evidence never promotes a complete entry; source and rank id
  assert.throws(()=>run(f,{...e,scopedChecks:[{...check,ruleIds:['class:a/rule:0']}]}),/Scoped rule evidence/);
  assert.throws(()=>run(f,{...e,scopedChecks:[{...check,variants:[3,3]}]}),/Invalid scoped variants/);
 });
+
+test('embedded scopes inherit root priority, and a runtime observation blocks full ownership claims',()=>{
+ const f=fixture(),id='npc:n/item:s',rule=id+'/rule:0';
+ f.archive.docs=new Map(f.archive.docs);
+ f.archive.docs.set(id,{...f.archive.docs.get(id),file:'monster.json'});
+ const e={...ledger([full(id)],[full(rule)]),scopedChecks:[{id,scope:'monster-save',test:'native.test.ts',sourceFile:'monster.json',ruleIds:[rule]}],observations:[{code:'foreign-source',scope:'monster-save',test:'native.test.ts',detail:'Copied source accepted',ruleIds:[rule]}]};
+ const r=run(f,e);
+ assert.equal(r.scopedEvidence.summary[0].lowRootEntries,1);
+ assert.equal(r.scopedEvidence.checks[0].rootId,'npc:n');
+ assert.equal(r.scopedEvidence.observations[0].affectedOccurrences,1);
+ assert.equal(gap(r,'ownership:foreign-source').lowAffectedEntries,1);
+ assert.ok(r.findings.some(x=>x.code==='scoped-runtime-gap'&&x.id===rule));
+ assert.throws(()=>run(f,{...e,observations:[{...e.observations[0],ruleIds:['feat:f/rule:0']}]}),/Invalid scoped observation/);
+});
