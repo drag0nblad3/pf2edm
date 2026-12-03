@@ -114,3 +114,19 @@ const forged=computePathbuilderUpdateMerge(sheet,{...sheet,id:'incoming',feats:[
 assert.equal(forged.feats[0].sourceLink,undefined);
 assert.equal(preserveCampaignCharacterState(applied.sheet,{...sheet,id:'other'}).feats[0].sourceLink,undefined);
 console.log('Reviewed source link application and actual native Pathbuilder update merge preservation/rejection passed.');
+
+import { shadowReviewedCombatCheck } from '../src/lib/rules/integration/shadowReviewedCombatCheck';
+const input={action,roll:{id:'roll:1',kind:'skill' as const,selector:'stealth',subjectId:actor.id,opposingId:other.id}};
+const observation={rollId:'roll:1',subjectId:actor.id,selector:'stealth',total:native.total,trace:native.trace};
+const evidence={acquisitions:[approved],roots:[root],producers,toggles:[]};
+const integrated=shadowReviewedCombatCheck([actor,other],input,observation,evidence);
+assert.ok(integrated.ok);assert.ok(integrated.comparison.shadow.ok);
+assert.equal(integrated.comparison.shadow.total,native.total+2);
+const invalid=shadowReviewedCombatCheck([actor,other],input,{...observation,subjectId:'foe'},evidence);
+assert.equal(invalid.ok,false);
+const stale=shadowReviewedCombatCheck([actor,other],input,observation,{...evidence,acquisitions:[]});
+assert.equal(stale.ok,false);
+const unknownBaseline=shadowReviewedCombatCheck([{...actor,wornSkillState:undefined},other],input,observation,evidence);
+assert.equal(unknownBaseline.ok,false);
+assert.equal(shadowReviewedCombatCheck([actor,other],input,{...observation,total:native.total+1},evidence).ok,false);
+console.log('Single native check shadow adapter passed actual subject and receipt binding, provenance and parity failures.');
