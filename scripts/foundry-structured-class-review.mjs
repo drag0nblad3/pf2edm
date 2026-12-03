@@ -108,22 +108,24 @@ export function buildStructuredClassReview(root,archive,report){
  const raw=uniqueIndex([...features,...classes],'archive record'),docs=uniqueIndex(report.documents,'document'),edges=uniqueIndex(report.dependencies,'dependency'),rows=uniqueIndex(report.occurrences,'occurrence');
  const featureIds=new Set(features.map(r=>r.id)),rowIds=bySource(report.occurrences),edgeIds=bySource(report.dependencies);
  const stamped=new Map();
+ const archiveRuleRecords=new Map(archive.rules.map(x=>[x.record.id,x.record]));
+ const ruleList=id=>raw.get(id)?.system?.rules??archiveRuleRecords.get(id)?.system?.rules??[];
  const stamp=id=>{
   if(stamped.has(id))return stamped.get(id);
-  const d=docs.get(id),m=archive.docs.get(id),record=raw.get(id);
+  const d=docs.get(id),m=archive.docs.get(id);
   if(!d||!m||d.parentId||d.revision!==report.revision||d.archiveFingerprint!==archive.documentFingerprints.get(id)||! /^[a-f0-9]{64}$/.test(d.sourceFingerprint))throw Error('Stale source '+id);
-  if(!record||!Array.isArray(record.system?.rules)||!Array.isArray(d.occurrenceIds)||!Array.isArray(d.dependencyIds))throw Error('Missing source inventory '+id);
-  const expected=record.system.rules.map((_,i)=>id+'/rule:'+i);
+  if(!Array.isArray(d.occurrenceIds)||!Array.isArray(d.dependencyIds))throw Error('Missing source inventory '+id);
+  const rules=ruleList(id),expected=rules.map((_,i)=>id+'/rule:'+i);
   if(!same(d.occurrenceIds,expected)||!same(sorted(rowIds.get(id)??[]),sorted(expected))||
      !same(sorted(d.dependencyIds),sorted(edgeIds.get(id)??[])))throw Error('Inconsistent source inventory '+id);
-  for(const i of record.system.rules.keys())occurrence(id,i);
+  for(const i of rules.keys())occurrence(id,i);
   const result={id,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint};
   stamped.set(id,result);
   return result;
  };
  const occurrence=(id,index)=>{
   const oid=id+'/rule:'+index,r=rows.get(oid);
-  if(!r||r.sourceId!==id||r.index!==index||!same(r.raw,raw.get(id)?.system.rules[index])||r.rawFingerprint!==digest(r.raw))throw Error('Stale occurrence '+oid);
+  if(!r||r.sourceId!==id||r.index!==index||!same(r.raw,ruleList(id)[index])||r.rawFingerprint!==digest(r.raw))throw Error('Stale occurrence '+oid);
   return {id:oid,rawFingerprint:r.rawFingerprint};
  };
  const pinEdge=(id,source,target,path,reference)=>{
@@ -201,7 +203,29 @@ export function buildStructuredClassReview(root,archive,report){
  }
  const order=(a,b)=>cmp(JSON.stringify([a.choiceRouteId,a.selection?.id,a.consumer?.id]),JSON.stringify([b.choiceRouteId,b.selection?.id,b.consumer?.id]));
  flagRoutes.sort(order);unresolvedFlagRoutes.sort(order);
- const grantGraph=buildClassGrantGraph(features,{stamp,occurrence,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
+ // Typed reference identity only, independent of the feat-only runtime
+ // grant handoff. Do not loosen targetShape or admit embedded documents.
+ const externalTarget=(id,source,target,path,reference)=>{
+  const e=edges.get(id),d=docs.get(target),m=archive.docs.get(target),s=stamp(source);
+  if(!e||e.kind!=='grant'||e.sourceId!==source||e.targetId!==target||!same(e.path,path)||e.reference!==reference||
+     !d||!m||d.parentId||m.parentId||d.type!==m.type||d.pack!==m.pack)return null;
+  const t=stamp(target),proof=e.identity?.evidence,identity=e.identity?.disposition;
+  if(!proof||!['exact-id','upstream-compiled-name','reviewed-name'].includes(identity))return null;
+  const {fingerprint,...fields}=proof;
+  if(hash(fields)!==fingerprint||proof.revision!==report.revision||proof.edgeId!==id||
+     proof.sourceId!==source||proof.targetId!==target||proof.reference!==reference||
+     proof.originalStatus!==e.status||proof.sourceFingerprint!==s.archiveFingerprint||proof.targetFingerprint!==t.archiveFingerprint)return null;
+  if(identity==='exact-id'?e.status!=='exact-source':e.status!=='name-review')return null;
+  if(identity==='upstream-compiled-name'&&(e.identity.upstream?.evidenceFingerprint!==fingerprint||e.identity.upstream?.upstreamRevision!==report.revision))return null;
+  if(identity==='reviewed-name'&&(typeof e.identity.reviewEvidence!=='string'||!e.identity.reviewEvidence.trim()))return null;
+  return {id,source:s,target:{...t,type:d.type,pack:d.pack,name:d.name,sourceLevel:d.level??null,sourceRuleIds:[...d.occurrenceIds],dependencyIds:[...d.dependencyIds]},identity,path};
+ };
+ const externalRecord=id=>{
+  const m=archive.docs.get(id);
+  if(!m||m.parentId||m.type!=='feat')return null;
+  return {id,system:{rules:ruleList(id),level:{value:m.level}}};
+ };
+ const grantGraph=buildClassGrantGraph(features,{stamp,occurrence,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes,externalTarget,externalRecord});
  const suppression=classSuppressionReview(features,{stamp,pinEdge,dependencies:report.dependencies,progression,choiceRoutes,flagRoutes});
  return {schemaVersion:1,revision:report.revision,scope:'Low-level class feature source review; tag query subset and conditional routes, never acquisition or runtime authorization.',
   structured,choiceRoutes,flagRoutes,unresolvedFlagRoutes,unresolvedProgression,suppression,grantGraph,inventoryComplete:false,

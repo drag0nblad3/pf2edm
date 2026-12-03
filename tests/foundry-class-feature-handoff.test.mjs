@@ -53,6 +53,16 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const expectedSuppression=r.dependencies.filter(e=>e.kind==='suppressed-feature').map(e=>e.id).sort();
  assert.deepEqual(structured.suppression.records.flatMap(x=>x.relationships.map(y=>y.id)).sort(),expectedSuppression);
  assert.ok(structured.grantGraph.summary.seeds>0);
+ assert.ok(structured.grantGraph.summary.externalTargets>0);
+ assert.ok(structured.grantGraph.externalTargets.some(t=>t.id==='feats:jM72TjJ965jocBV8'));
+ for(const t of structured.grantGraph.externalTargets){
+  const d=r.documents.find(d=>d.id===t.id);
+  assert.equal(t.fingerprint,d.sourceFingerprint);assert.equal(t.archiveFingerprint,d.archiveFingerprint);
+  assert.deepEqual(t.sourceRuleIds,d.occurrenceIds);assert.deepEqual(t.dependencyIds,d.dependencyIds);
+ }
+ for(const n of structured.grantGraph.nodes)for(const e of n.boundaryEdges){
+  assert.notEqual(e.target.type,'feat');assert.ok(n.issues.some(i=>i.code==='typed-external-grant-review-required'&&i.targetId===e.target.id));
+ }
  assert.ok(structured.grantGraph.closures.every(c=>!c.inventoryComplete));
  assert.ok(structured.grantGraph.seeds.every(s=>structured.grantGraph.closures.some(c=>c.rootId===s.targetId)));
  assert.deepEqual([structured.grantGraph.summary.runtimeBound,structured.grantGraph.summary.executable,structured.grantGraph.summary.verified],[0,0,0]);
@@ -168,4 +178,19 @@ test('nested literal grant closure keeps alternatives separate and diagnoses cyc
  for(const code of ['potential-grant-cycle','potential-multiple-parent-grant','external-grant-boundary','conditional-dynamic-or-lifecycle-grant'])assert.ok(root.issues.some(i=>i.code===code));
  assert.ok(!literalClassGrantShape({...grant(b),reevaluateOnUpdate:true}));
  assert.equal(root.inventoryComplete,false);
+});
+
+test('cross-pack feat closure traverses only explicit reviewed feat targets and preserves typed terminal boundaries',()=>{
+ const a='class-features:a',b='feats:b',c='actions:c';
+ const grant=id=>({key:'GrantItem',uuid:'Compendium.test.Item.'+id});
+ const records=new Map([[a,{id:a,system:{rules:[grant(b)]}}],[b,{id:b,system:{rules:[grant(c)]}}]]);
+ const stamp=id=>({id}),occurrence=(id,index)=>({id:id+'/rule:'+index,rawFingerprint:'fixture'});
+ const dependencies=[...records.values()].flatMap(r=>r.system.rules.map((g,i)=>({id:occurrence(r.id,i).id+'/ref:'+JSON.stringify(['uuid']),sourceId:r.id,targetId:g.uuid.slice('Compendium.test.Item.'.length),kind:'grant'})));
+ const externalTarget=(id,source,target,path)=>({id,source:stamp(source),target:{id:target,type:target===b?'feat':'action'},path});
+ const graph=buildClassGrantGraph([records.get(a)],{stamp,occurrence,pinEdge:()=>null,dependencies,
+  progression:[{id:'p',source:stamp('classes:z'),target:stamp(a),minLevel:1}],choiceRoutes:[],flagRoutes:[],externalTarget,externalRecord:id=>records.get(id)});
+ assert.equal(graph.summary.externalFeatNodes,1);assert.equal(graph.summary.externalTargets,2);
+ const closure=graph.closures[0];assert.deepEqual(closure.documentIds,[a,b]);assert.equal(closure.edgeIds.length,1);assert.equal(closure.boundaryEdgeIds.length,1);
+ assert.equal(closure.status,'blocked');assert.ok(closure.issues.some(x=>x.code==='typed-external-grant-review-required'&&x.targetId===c));
+ assert.equal(graph.inventoryComplete,false);
 });
