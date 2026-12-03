@@ -770,6 +770,13 @@ export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
  * already included in each projected skill statistic. */
 export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>> }
 
+/** Encounter placement-derived proof, distinct from embedded ability IDs. */
+export interface MonsterSaveRoot {
+  parentId: string;
+  revision: string;
+  placementId: string;
+  actorId: string;
+}
 export interface Combatant {
   id: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
@@ -778,6 +785,7 @@ export interface Combatant {
   compiledEffects?: CompiledEffectState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;
   side: 'pc' | 'enemy' | 'ally';
