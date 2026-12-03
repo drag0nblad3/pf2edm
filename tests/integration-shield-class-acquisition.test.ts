@@ -23,7 +23,7 @@ for(const cls of direct){
     assert.equal(grants[0].source.id,target);
     assert.equal(grants[0].provenance,'class-progression');
     assert.equal(inheritedClassGrants(pure).grants.find(g=>g.sourceId===target)?.paths.length,1);
-    assert.equal(collectActionGrants({...pure,hasShieldBlock:true,feats:[{id:'legacy-shield',name:'Shield Block',category:'Feature',level:1}]}).filter(g=>g.actionId==='reaction:shield-block').length,1);
+    assert.equal(collectActionGrants({...pure,hasShieldBlock:true,feats:[{id:'legacy-shield',name:'Shield Block',category:'Feature',level:1,summary:'Legacy Shield Block fixture',ruleStatus:'resolved'}]}).filter(g=>g.actionId==='reaction:shield-block').length,1);
     assert.equal(collectActionGrants({...pure,className:'Wizard'}).filter(g=>g.actionId==='reaction:shield-block').length,0);
   }
 }
