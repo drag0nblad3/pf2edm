@@ -237,6 +237,8 @@ export interface PreparedSlot {
   expended: boolean;
   /** Cleric Divine Font slot: holds only the font spell (heal or harm). */
   font?: boolean;
+  /** Extra school curriculum slot, never an ordinary preparation. */
+  curriculum?: boolean;
 }
 
 export interface SpellcasterProfile {
@@ -263,6 +265,9 @@ export interface SpellcasterProfile {
   fontSpell?: 'heal' | 'harm';
   /** Number of Divine Font slots, included in slotsMax at the highest rank. */
   fontSlots?: number;
+  /** Exact reviewed school identity; capacity is included in slotsMax at listed ranks.
+   * Only the acquisition owner may install this record. */
+  curriculum?: {schoolId:string; ranks:number[]; cantripName:string|null};
   /** Rank of the extra slot from the familiar's Spell Battery (included in slotsMax). */
   batterySlotRank?: number;
 }
