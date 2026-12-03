@@ -11,8 +11,8 @@ import type {SpellEntry} from '../src/types/pf2e';
 
 const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
 assert.equal(catalog.revision,manifest.revision);
-assert.equal(catalog.records.length,4);
-assert.equal(new Set(catalog.records.map(r=>r.id)).size,4);
+assert.equal(catalog.records.length,7);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,7);
 const context={casterId:'caster',targetId:'target',casterLevel:20};
 const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
 for(const source of catalog.records){
@@ -80,3 +80,34 @@ assert.equal(spellFromCompendium(hit,{...meta,name:'Ignite Fireworks (custom)'},
 assert.equal(resolveSpellEntry('Befuddle',1,'arcane',1).manualOnly,true);
 assert.equal(resolveSpellEntry('Fireball',3,'arcane',5).saveOutcomes,undefined);
 console.log('Published spell outcome catalog: exact source identity, all ranks, all degrees, packet types, duration clocks, persistent riders, refresh isolation and rejection passed.');
+
+// Wave 04: reconcile previously audited Player Core entries with the new outcome engine.
+for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Stupefy',2,'Stupefied']] as const){
+ for(let castRank=rank;castRank<=10;castRank++){
+  const spell=heightenSpell(resolveSpellEntry(name,rank,'arcane',rank*2),castRank);
+  assert.equal(spell.manualOnly,false);
+  assert.equal(spell.damageFormula,undefined);
+  assert.deepEqual(rollSpellDamagePackets(spell,()=>{throw Error('Condition-only spell must not roll damage');}),[]);
+  for(const [i,d] of degrees.entries()){
+   const result=resolveSpellSaveOutcome(spell,d,[],context);
+   assert.equal(result.explicit,true);
+   assert.deepEqual(result.packets,[]);
+   assert.deepEqual(result.conditions,i===0?[]:[{name:condition,value:i,durationRounds:i===1?1:10,expiresOnId:'caster',expiresAt:'start'}]);
+  }
+ }
+}
+for(let rank=2;rank<=10;rank++){
+ const spell=heightenSpell(resolveSpellEntry('Noise Blast',2,'arcane',3),rank);
+ assert.equal(spell.damageFormula,rank+'d10'); // 2d10 at rank 2, +1d10/rank
+ assert.equal(spell.areaRadiusFt,10);
+ assert.equal(spell.rangeFt,30);
+ assert.equal(spell.targetType,'aoeBurst');
+ assert.equal(spell.manualOnly,false);
+ assert.deepEqual(resolveSpellSaveOutcome(spell,'success',[],context).conditions,[]);
+ assert.deepEqual(resolveSpellSaveOutcome(spell,'failure',[],context).conditions,[{name:'Deafened',durationRounds:1,expiresOnId:'caster',expiresAt:'start'}]);
+ assert.deepEqual(resolveSpellSaveOutcome(spell,'criticalFailure',[],context).conditions,[{name:'Deafened',durationRounds:10,expiresOnId:'caster',expiresAt:'start'},{name:'Stunned',value:1}]);
+}
+const legacySound=resolveSpellEntry('Sound Burst',2,'arcane',3);
+assert.equal(legacySound.saveOutcomes,undefined);
+assert.equal(legacySound.ruleStatus,'automated');
+console.log('Player Core spell migration: condition-only spells, no damage roll, audited Noise Blast scaling, legacy alias preserved.');
