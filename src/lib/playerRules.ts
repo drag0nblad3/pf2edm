@@ -1,3 +1,4 @@
+import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
 import { spendAction, recoverActions } from './rules/resolution/resources';
@@ -76,7 +77,7 @@ export function playerClassFeatures(className:string):string[]{
  }
 }
 export function investigatorWeapon(w:WeaponAttack):boolean{
- const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse');
+ return sneakAttackWeaponEligible(w);
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
 export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
