@@ -1,13 +1,14 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import { projectWornItemStatistics,projectWornSaveState } from './rules/imports/wornItemModifiers';
+import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
-import { effectiveConditions } from './rules/effects/conditions';
-import { resolveInitiativeModifier,hasImprovedScout,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
+import { effectiveConditions,conditionModifiers } from './rules/effects/conditions';
+import { sensoryConsequences } from './rules/effects/conditionChecks';
+import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
@@ -209,13 +210,75 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
   return 'skill';
 }
 
-/** A skill check modifier with status penalties applied. */
-export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
-  return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
+/** Recover verified projected item contributions before adding contextual
+ * item bonuses. For unknown legacy bases keep baked totals and suppress new
+ * item candidates rather than risk double counting. */
+export function resolveCombatSkillCheck(
+  c: Combatant, skill: SkillKey,
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
+) {
+  const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),extra);
+  if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
+  const result = stackModifiers(candidates);
+  return { base, total: base + result.total, trace: result.trace, issues: [] };
 }
 
+/** Compatibility numeric accessor; the same conditions feed actual checks. */
+export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
+  return resolveCombatSkillCheck(c, skill).total;
+}
+
+/** Shared statistic decomposition for actual checks and passive DCs. */
+function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',conditions:readonly NumericModifier[],extra:readonly NumericModifier[]){
+ const worn=wornSkillModifiers(c,selector);
+ const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
+ const candidates=[
+   ...conditions,...(worn?.candidates??[]),
+   ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
+     ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
+     : m),
+ ];
+ return {base,candidates};
+}
+
+/** Sensory facts must come from the executing action. Do not infer the
+ * observer's senses from darkvision, damage type or the target's traits. */
+export interface PerceptionCheckContext {
+ initiative?:boolean;
+ hearingBased?:boolean; // mixed-sense check, not a check requiring hearing
+ requiresHearing?:boolean;
+ requiresVision?:boolean;
+ visionOnlyPrecise?:boolean;
+ againstActorId?:string;
+}
+export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
+ const effects=projectCombatConditions(c);
+ const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
+   initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
+ const result=stackModifiers(candidates);
+ const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
+   visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
+ return {base,total:base+result.total,trace:result.trace,automaticCriticalFailure:sensory.automaticCriticalFailure};
+}
+export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:number,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
+ const result=resolveCombatPerceptionCheck(c,context,extra);
+ const rollTotal=natural+result.total;
+ const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
+ return {...result,natural,rollTotal,dc,degree};
+}
+/** Passive Perception DC is not a sensory check. Check-only conditions
+ * (deafened, blinded, fascinated) do not reduce it. */
+export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
+ const conditions=conditionModifiers(projectCombatConditions(c),{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
+ const result=stackModifiers(candidates);
+ return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
+}
+/** Historical numeric accessor retains mixed-sense check semantics for
+ * unmigrated callers. DC consumers must use resolveCombatPerceptionDC. */
 export function getEffectivePerception(c: Combatant): number {
-  return c.perception - statusPenalty(c, 'perception');
+  return resolveCombatPerceptionCheck(c,{hearingBased:true}).total;
 }
 
 /**
@@ -958,6 +1021,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
+  const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1155,6 +1219,7 @@ export function initializeEncounterWithExploration(
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
+      wornSkillState:wornSkillStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
