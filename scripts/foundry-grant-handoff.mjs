@@ -65,7 +65,7 @@ const choicesOf=(doc,rows,byEdge,docs)=>{
 };
 export function buildGrantReviewIndex(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),byEdge=new Map(dependencies.map(e=>[e.id,e]));
- const rowsByDoc=new Map(),out=[],candidateTargets=new Set(dependencies.filter(e=>['grant','choice'].includes(e.kind)&&identityKinds.has(e.identity?.disposition)&&rootKind(docs.get(e.targetId))).map(e=>e.targetId));
+ const rowsByDoc=new Map(),out=[],candidateTargets=new Set(dependencies.filter(e=>['grant','choice'].includes(e.kind)&&docs.has(e.sourceId)&&targetShape(e,docs.get(e.sourceId),docs)).map(e=>e.targetId));
  for(const r of occurrences){const list=rowsByDoc.get(r.sourceId)??[];list.push(r);rowsByDoc.set(r.sourceId,list);}
  for(const doc of documents){
   const rows=rowsByDoc.get(doc.id)??[],active=rows.filter(r=>r.stages.translation!=='disabled');
