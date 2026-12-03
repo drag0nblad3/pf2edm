@@ -22,7 +22,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -91,6 +91,7 @@ function references(raw,archive,id){
  };
  const walk=(v,at)=>{
   if(Array.isArray(v)){v.forEach((x,i)=>walk(x,[...at,i]));return;}
+  if(typeof v==='string'&&v.startsWith('Compendium.')){add(v,at,raw.key==='ChoiceSet'&&at[0]==='choices'?'choice':'reference');return;}
   if(!object(v))return;
   for(const k of Object.keys(v).sort(cmp)){
    const x=v[k],p=[...at,k];
@@ -102,9 +103,7 @@ function references(raw,archive,id){
  };
  walk(raw,[]);
  if(raw.key==='GrantItem'&&!Object.hasOwn(raw,'uuid'))add(undefined,['uuid'],'grant');
- if(raw.key==='ChoiceSet'&&Array.isArray(raw.choices))raw.choices.forEach((x,i)=>{
-  if(typeof x==='string'&&x.startsWith('Compendium.'))add(x,['choices',i],'choice');
- });
+
  return refs.sort((a,b)=>cmp(a.id,b.id));
 }
 const low=(m)=>m.priorityLevel===null?['class','ancestry','heritage','background'].includes(m.type):
