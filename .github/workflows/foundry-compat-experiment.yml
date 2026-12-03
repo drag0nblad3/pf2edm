@@ -179,10 +179,11 @@ jobs:
       - name: Apply reviewed integration diff to disposable main checkout
         run: |
           set -euo pipefail
-          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts src/components/TacticalCombatBoard.tsx > "$RUNNER_TEMP/foundry-integration.patch"
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
           test -s "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
+          node experiment/experiments/foundry-compat/overlay-recovery-board.mjs current-main/src/components/TacticalCombatBoard.tsx
       - name: Verify integrated damage plans on disposable main
         working-directory: current-main
         run: |
