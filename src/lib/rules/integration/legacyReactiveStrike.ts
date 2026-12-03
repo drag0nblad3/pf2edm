@@ -4,7 +4,7 @@ import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
-import { weaponReady } from '../../playerRules';
+import { weaponReady,projectRunicWeapons } from '../../playerRules';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
 type Point = Pick<Combatant,'x'|'y'|'zFt'>;
@@ -12,7 +12,7 @@ type Point = Pick<Combatant,'x'|'y'|'zFt'>;
  * This only discovers eligible reactions; the legacy Strike executor still
  * owns their execution and no new reaction resources are created. */
 export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants:readonly Combatant[], phase:LegacyTriggerPhase,
-  clearLine:(reactor:Combatant,point:Point)=>boolean):{reactor:Combatant;weapon:WeaponAttack}[]{
+  clearLine:(reactor:Combatant,point:Point)=>boolean,runicWeapons=false):{reactor:Combatant;weapon:WeaponAttack}[]{
   const traits:TraitRef[]=phase==='manipulate'?[{id:'manipulate'}]:phase==='departure'||phase==='stationary'?[{id:'move'}]:[];
   const event:RuleEvent={id:'legacy:trigger',transactionId:'legacy:trigger',actorId:actor.id,actionId:'legacy:'+phase,
     targetIds:[],type:phase==='manipulate'?'action.started':phase==='ranged'?'check.before':phase==='departure'?'movement.leave':'action.completed',data:{}};
@@ -22,7 +22,8 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!reactor.reactionAvailable||
       combatActionRestrictions(reactor,{id:'strike',traits:['attack']}).length||reactor.conditions.some(c=>c.name==='Confused')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
+    const weapons=runicWeapons&&reactor.side==='pc'?projectRunicWeapons(reactor,'translated'):reactor.weapons;
+    const weapon=weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
       getPf2eDistanceFt3D(from.x,from.y,from.zFt,reactor.x,reactor.y,reactor.zFt)<=w.reachFt)
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
