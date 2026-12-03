@@ -1121,3 +1121,41 @@ const disruptedSustain=settleCompiledEffectAction(sustainNext,{effectId:sustainA
 assert.ok(disruptedSustain.ok);
 if(disruptedSustain.ok){assert.equal(disruptedSustain.state.groups.length,0);assert.equal(disruptedSustain.state.modifiers.length,0);}
 console.log('Headless compiled Sustain/Dismiss: explicit clock, native debit, exact source, replay, expiry and cleanup passed.');
+
+import {bindPostResolutionEvent,selectReviewedFollowUp,type ReviewedFollowUp} from '../src/lib/rules/integration/postResolutionEvents';
+import type {ActionInstance,RuleEvent} from '../src/lib/rules/core/contracts';
+const childAttackEvent=doubleEvents.find(e=>e.type==='check.after'&&e.data.kind==='attack')!;
+assert.ok(childAttackEvent.instance);
+const childAttackBinding={instance:childAttackEvent.instance!,recipientId:childAttackEvent.targetIds[0],kind:'attack-result' as const};
+const childAttackScope=bindPostResolutionEvent(childAttackEvent,childAttackBinding);
+assert.ok(childAttackScope&&childAttackScope.kind==='attack-result');
+if(childAttackScope&&childAttackScope.kind==='attack-result'){
+ const attackFollow:ReviewedFollowUp={sourceId:'fixture-feature',occurrenceId:'feature-acquisition',ownerId:childAttackScope.instance.actorId,ownerRole:'origin',actionId:childAttackScope.instance.actionId,allowedModes:['subordinate'],trigger:{kind:'attack-result',degrees:[childAttackScope.degree]}};
+ const key=selectReviewedFollowUp(childAttackScope,attackFollow,new Set());
+ assert.ok(key);
+ assert.equal(selectReviewedFollowUp(childAttackScope,attackFollow,new Set([key!])),undefined);
+ assert.equal(selectReviewedFollowUp(childAttackScope,{...attackFollow,ownerId:'foreign'},new Set()),undefined);
+ assert.equal(selectReviewedFollowUp(childAttackScope,{...attackFollow,allowedModes:['ordinary']},new Set()),undefined);
+ assert.notEqual(selectReviewedFollowUp(childAttackScope,{...attackFollow,occurrenceId:'other-acquisition'},new Set()),key);
+}
+assert.equal(bindPostResolutionEvent({...childAttackEvent,instance:undefined},childAttackBinding),undefined);
+assert.equal(bindPostResolutionEvent({...childAttackEvent,targetIds:[...childAttackEvent.targetIds,'other']},childAttackBinding),undefined);
+const eventCast=executeDirectSaveSpell(publishedInitial,publishedRequest,0,spellGeometry,{next:()=>.45});
+assert.equal(eventCast.status,'completed');
+const castSaveEvent=eventCast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')!;
+const castInstance:ActionInstance={id:publishedRequest.id,rootId:publishedRequest.id,actionId:publishedRequest.actionId,actorId:publishedRequest.actorId,mode:'ordinary'};
+const castScope=bindPostResolutionEvent(castSaveEvent,{instance:castInstance,recipientId:publishedTarget.id,kind:'save-result'});
+assert.ok(castScope&&castScope.kind==='save-result');
+assert.equal(bindPostResolutionEvent(castSaveEvent,{instance:castInstance,recipientId:publishedTarget.id,kind:'attack-result'}),undefined);
+const damageEvent:RuleEvent={id:'damage-fixture',transactionId:castInstance.rootId,actorId:castInstance.actorId,actionId:castInstance.actionId,type:'damage.after',targetIds:[publishedTarget.id],data:{amount:5,hpLost:0}};
+const damageBinding={instance:castInstance,recipientId:publishedTarget.id,kind:'damage-result' as const,damageWitness:{beforeHp:10,afterHp:10}};
+const damageScope=bindPostResolutionEvent(damageEvent,damageBinding);
+assert.ok(damageScope&&damageScope.kind==='damage-result');
+if(damageScope&&damageScope.kind==='damage-result'){
+ const damageFollow:ReviewedFollowUp={sourceId:'fixture-damage',occurrenceId:'acquired-damage',ownerId:publishedTarget.id,ownerRole:'recipient',actionId:castInstance.actionId,allowedModes:['ordinary'],trigger:{kind:'damage-result',measure:'damage',minimum:1}};
+ assert.ok(selectReviewedFollowUp(damageScope,damageFollow,new Set()));
+ assert.equal(selectReviewedFollowUp(damageScope,{...damageFollow,trigger:{kind:'damage-result',measure:'hp-lost',minimum:1}},new Set()),undefined);
+}
+assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:{beforeHp:10,afterHp:9}}),undefined);
+assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:undefined}),undefined);
+console.log('Post-resolution binding: actual child attack and spell save events, scoped ownership, replay key and damage witness passed.');
