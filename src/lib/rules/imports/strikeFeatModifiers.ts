@@ -1,16 +1,30 @@
 import type { Combatant,WeaponAttack } from '../../../types/pf2e';
 import { resolveInheritedStatistic,type FeatRuleCatalog } from './runtimeModifiers';
+import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 import raw from '../../../data/compendium/runtime-strike-feat-rules.json';
 
 const catalog:FeatRuleCatalog=raw;
 const ids=new Set([
  'feats:L7fhh2RTCq4FlVSN/rule:2', // Strix Defender
  'feats:ng9H9flz4H6agiiV/rule:0', // Demonbane Warrior
- 'feats:UFn85K7uDsZj5Hep/rule:1', // Mountain Strategy, listed ancestral foes only
+ 'feats:UFn85K7uDsZj5Hep/rule:1', // Mountain Strategy
  'feats:1k3H7cnARIzAVCsm/rule:0', // Fearsome Brute
  'feats:ZOJsLNziWQ7Ri3x9/rule:0', // Undead Slayer; reviewed vampire adjustment below
 ]);
 const norm=(s:string)=>s.trim().toLowerCase();
+const mountainSource='feats:UFn85K7uDsZj5Hep';
+const mountainOption='target:mark:mountain-strategy';
+const mountainScope=(ownerId:string,targetId:string)=>({ownerId,targetId,sourceId:mountainSource,option:mountainOption});
+function ownsMountainStrategy(owner:Combatant){
+ const r=catalog.records.find(r=>r.id===mountainSource);
+ return !!r&&r.type==='feat'&&!r.parentId&&r.system.actionType.value==='passive'&&['ORC','OGL'].includes(r.publication.license)&&!!owner.feats?.some(f=>norm(f.name)===norm(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title)&&(f.actions===undefined||f.actions==='passive'));
+}
+/** Trigger only from a settled critical attack with positive mitigated damage.
+ * The victim owns the mark and counts ten starts of their own turn. */
+export function recordMountainRetaliation(owner:Combatant,attacker:Combatant,damage:number,criticalAttack:boolean):Combatant{
+ if(!criticalAttack||damage<=0||owner.id===attacker.id||!ownsMountainStrategy(owner))return owner;
+ return {...owner,sourceScopedEffects:refreshScopedEffect(owner.sourceScopedEffects??[],mountainScope(owner.id,attacker.id),{kind:'turns',actorId:owner.id,boundary:'start',remaining:10})};
+}
 const traitNames=['human','demon','giant','goblin','hryngar','orc','undead','vampire'];
 /** Only executed weapon/unarmed Strikes, never spell damage or imported sheet
  * damage totals. Context is built from the actual target and weapon, not names,
@@ -23,9 +37,8 @@ export function inheritedStrikeDamage(attacker:Combatant,target:Combatant,weapon
    if(observed.has(trait))activeOptions.push('target:trait:'+trait);
  }
  options.set('target:mode:undead','target:trait:undead');
- // Positive-only OR in the reviewed Mountain Strategy rule: no target mark
- // until its source-scoped critical-hit lifetime has a trusted adapter.
- options.set('target:mark:mountain-strategy','unavailable:mountain-strategy-mark');
+ options.set(mountainOption,mountainOption);
+ if(ownsMountainStrategy(attacker)&&hasScopedEffect(attacker.sourceScopedEffects??[],mountainScope(attacker.id,target.id)))activeOptions.push(mountainOption);
  for(const mode of ['melee','ranged'])options.set('item:'+mode,'weapon:'+mode);
  activeOptions.push(weapon.isRanged?'weapon:ranged':'weapon:melee');
  const frightened=Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1).filter(v=>Number.isSafeInteger(v)&&v>0));
