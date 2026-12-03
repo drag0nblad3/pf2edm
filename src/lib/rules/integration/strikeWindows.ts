@@ -13,7 +13,7 @@ import { evaluateCheckDegree,dieRollerFromRandom } from '../resolution/checks';
 import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,hasReactiveShield,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
-export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:true}};
+export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string;activity?:{map:number;deferMap:boolean;penalty:number;collectDamage:boolean}};
 type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
