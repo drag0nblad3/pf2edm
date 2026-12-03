@@ -19,7 +19,7 @@ function validFont(sc:SpellcasterProfile,level:number):boolean{
     list.filter(s=>s.font).length===(r===top?count:0)&&list.every(s=>!s.curriculum&&(!s.font||s.spellName===(sc.fontSpell==='heal'?'Heal':'Harm')));
   });
 }
-function valid(sc:SpellcasterProfile,level:number,owner:string):boolean{
+export function validateRestrictedSpellProfile(sc:SpellcasterProfile,level:number,owner:string):boolean{
  if(sc.curriculum)return !sc.fontAcquisition&&sc.curriculum.ownerId===owner&&curriculumProgressionValid(sc,level)&&
   isCurriculumChoice(sc,0,sc.curriculum.cantripName)&&Object.entries(sc.preparedSlots??{}).every(([r,list])=>
    list.every(s=>!s.font&&(!s.curriculum||isCurriculumChoice(sc,Number(r),s.spellName))));
@@ -35,8 +35,8 @@ export function restrictedSpellCheckpointIssue(actor:Combatant,authority?:Restri
   if(!candidate(actual)&&!initial)continue;
   const fail='Restricted spell acquisition or prepared state differs from authoritative encounter input';
   if(!actual||!initial||!candidate(initial)||actor.side!=='pc'||!actor.sourceCharacterId||
-    actor.id!=='comb-pc-'+actor.sourceCharacterId||!valid(actual,actor.level,actor.sourceCharacterId)||
-    !valid(initial,actor.level,actor.sourceCharacterId)||actual.name!==initial.name||
+    actor.id!=='comb-pc-'+actor.sourceCharacterId||!validateRestrictedSpellProfile(actual,actor.level,actor.sourceCharacterId)||
+    !validateRestrictedSpellProfile(initial,actor.level,actor.sourceCharacterId)||actual.name!==initial.name||
     !same(actual.curriculum,initial.curriculum)||!same(actual.fontAcquisition,initial.fontAcquisition)||
     actual.fontSpell!==initial.fontSpell||actual.fontSlots!==initial.fontSlots||
     !same(actual.slotsMax,initial.slotsMax))return fail;
