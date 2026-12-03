@@ -134,3 +134,32 @@ test('embedded scopes inherit root priority, and a runtime observation blocks fu
  assert.ok(r.findings.some(x=>x.code==='scoped-runtime-gap'&&x.id===rule));
  assert.throws(()=>run(f,{...e,observations:[{...e.observations[0],ruleIds:['feat:f/rule:0']}]}),/Invalid scoped observation/);
 });
+
+test('low-level family counts use owning root level and exclude disabled occurrences from readiness',()=>{
+ const r=run();
+ const grant=r.families.find(f=>f.family==='GrantItem');
+ assert.equal(grant.lowOccurrences,3);
+ assert.equal(grant.lowOwningRoots,3);
+ assert.equal(grant.lowStages.imported,3);
+ const disabled=r.families.find(f=>f.family==='RollOption');
+ assert.equal(disabled.lowOccurrences,1);
+ assert.equal(disabled.lowDisabled,1);
+ assert.equal(disabled.lowStages.imported,0);
+ const embedded=r.ruleRows.find(x=>x.id==='npc:n/item:s/rule:0');
+ assert.equal(embedded.rootId,'npc:n');assert.equal(embedded.low,true);
+});
+test('blocked action ranks are distinct from successful mechanical slices and cannot overlap',()=>{
+ const f=fixture(),id='spell:s';
+ f.archive.docs=new Map(f.archive.docs);
+ f.archive.docs.set(id,{...f.archive.docs.get(id),file:'spell.json'});
+ const check={id,scope:'direct-save',test:'cast.test.ts',sourceFile:'spell.json',variants:[3]};
+ const blocker={...check,reason:'unsupported-route',variants:[4]};
+ const e={...ledger(),scopedChecks:[check],blockedScopes:[blocker]};
+ const r=run(f,e);
+ assert.equal(r.scopedEvidence.blockedScopes[0].reason,'unsupported-route');
+ assert.equal(byId(r,id).stage,'imported');
+ assert.ok(byId(r,id).technicalBlockers.includes('route:unsupported-route'));
+ assert.throws(()=>run(f,{...e,blockedScopes:[{...blocker,variants:[3]}]}),/Conflicting scope evidence/);
+ assert.throws(()=>run(f,{...e,blockedScopes:[{...blocker,sourceFile:'wrong.json'}]}),/Invalid blocked scope/);
+ assert.throws(()=>run(f,{...e,blockedScopes:[{...blocker,variants:[]}]}),/Invalid blocked scope/);
+});
