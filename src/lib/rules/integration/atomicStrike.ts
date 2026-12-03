@@ -40,7 +40,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if(w.attackEffects?.length||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c))))return ['Ranged reaction trigger not migrated'];
- if(w.traits.some(v=>! /^(agile|finesse|unarmed|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
+ if(w.traits.some(v=>! /^(agile|finesse|unarmed|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];

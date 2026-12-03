@@ -1,3 +1,4 @@
+import { changeWeaponGrip, weaponReady } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
@@ -87,3 +88,22 @@ assert.equal(planStrikeDamage(third,otherTarget,forceSweep,state,1,false,false,f
 assert.equal(getEffectiveAttackBonus(third,forceSweep,otherTarget,0,{weaponHistoryTurnId:weaponTurnId(actor,target.id,1)}).bonus,9);
 assert.equal(planStrikeDamage({...actor,attacksThisTurn:2},target,forceSweep,state,1,false,false,false,traitOpts,die).baseDmg,7);
 console.log('Weapon history: same instance, misses, rerolls, stacking, turn scope and old-save behavior passed.');
+
+const bastard={...weapon,traits:['Two-Hand d12'],handsRequired:1 as const};
+const oneHand={...actor,heldWeaponHands:{sword:1},shieldHeld:false,freeHands:1};
+const twoHand={...oneHand,heldWeaponHands:{sword:2},freeHands:0};
+assert.equal(planStrikeDamage(oneHand,target,bastard,state,1,false,false,false,undefined,s=>s).baseDmg,11);
+assert.equal(planStrikeDamage(twoHand,target,bastard,state,1,false,false,false,undefined,s=>s).baseDmg,15);
+assert.equal(planStrikeDamage(actor,target,bastard,state,1,false,false,false,undefined,s=>s).baseDmg,11);
+assert.equal(changeWeaponGrip({...oneHand,shieldHeld:true},bastard,2),null);
+assert.equal(changeWeaponGrip(oneHand,bastard,2)?.freeHands,0);
+assert.equal(changeWeaponGrip(twoHand,bastard,1)?.freeHands,1);
+const fatalAim={...weapon,isRanged:true,rangeIncrementFt:30,traits:['Fatal Aim d12'],handsRequired:1 as const,damageDie:6,damageBonus:0};
+assert.equal(weaponReady(oneHand,fatalAim),true);
+assert.equal(weaponReady({...oneHand,shieldHeld:true},fatalAim),false);
+assert.equal(weaponReady(twoHand,fatalAim),true);
+assert.equal(planStrikeDamage(oneHand,target,fatalAim,state,1,true,false,false,undefined,s=>s).baseDmg,12);
+assert.equal(planStrikeDamage(twoHand,target,fatalAim,state,1,true,false,false,undefined,s=>s).baseDmg,36);
+const fatalDeadly={...weapon,traits:['Fatal d12','Deadly d8'],damageDice:2,damageBonus:0};
+assert.equal(planStrikeDamage(actor,target,fatalDeadly,state,1,true,false,false,undefined,s=>s).baseDmg,68);
+console.log('Explicit grip, Two-Hand, Fatal Aim, Fatal and Deadly damage dice passed.');
