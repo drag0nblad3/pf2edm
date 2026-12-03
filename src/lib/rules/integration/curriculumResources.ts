@@ -1,0 +1,66 @@
+import type {PreparedSlot,SpellcasterProfile} from '../../../types/pf2e';
+import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+
+type CurriculumRow=readonly [string,string];
+type School={id:string;name:string;curriculum:Record<string,readonly CurriculumRow[]>|null};
+const schools=catalog.schools as unknown as readonly School[];
+export type CurriculumAcquisition={schoolId:string;revision:string;ownerId:string};
+const schoolFor=(id:string)=>schools.find(s=>s.id===id&&s.curriculum!==null);
+/** Exact base-rank curriculum names only. Heightened lower-rank admissions
+ * need additional source review. No arbitrary GM-added curriculum here. */
+export function curriculumChoices(sc:SpellcasterProfile,rank:number):readonly CurriculumRow[]{
+ const school=sc.curriculum&&schoolFor(sc.curriculum.schoolId);
+ if(!school||!Number.isSafeInteger(rank)||rank<0||rank>3)return [];
+ return (school.curriculum?.[String(rank)]??[]).filter(([name])=>{
+  const hit=lookupCompendiumSpell(name);
+  return hit?.n===name&&hit.rm===1&&hit.r===rank&&hit.tr.includes('arcane')&&
+   sc.spells.some(s=>s.name===name&&s.rank===rank&&s.tradition==='arcane'&&!s.isFocus&&!s.isInnate);
+ });
+}
+export function isCurriculumChoice(sc:SpellcasterProfile,rank:number,name:string|null):boolean{
+ return name===null||curriculumChoices(sc,rank).some(([n])=>n===name);
+}
+/** Validate shape independently of the persisted choices. This does not
+ * attest acquisition; the installer must receive an authoritative port. */
+export function curriculumShapeValid(sc:SpellcasterProfile):boolean{
+ const c=sc.curriculum;
+ if(!c)return !Object.values(sc.preparedSlots??{}).some(slots=>slots.some(s=>s.curriculum));
+ return sc.castingType==='prepared'&&sc.tradition==='arcane'&&!sc.fontSlots&&
+  Boolean(schoolFor(c.schoolId))&&Array.isArray(c.ranks)&&c.ranks.length>0&&
+  c.ranks.every((r,i)=>r===i+1&&r<=3&&Number.isSafeInteger(sc.slotsMax[r])&&sc.slotsMax[r]>=2)&&
+  (c.cantripName===null||typeof c.cantripName==='string')&&
+  !Object.entries(sc.preparedSlots??{}).some(([r,slots])=>slots.some(s=>s.curriculum&&s.font)||
+   slots.filter(s=>s.curriculum).length>(c.ranks.includes(Number(r))?1:0));
+}
+export function curriculumSlot(sc:SpellcasterProfile,rank:number):boolean{
+ return Boolean(sc.curriculum?.ranks.includes(rank));
+}
+/** Install extra slots on an ordinary, already materialized native profile.
+ * Acquisition authority is external and independently reviewed. No default
+ * spell, no auto-granted spellbook contents, no guessed higher ranks. */
+export function installReviewedCurriculum(sc:SpellcasterProfile,level:number,acquisition:CurriculumAcquisition,
+ ownerId:string,authorize:(choice:CurriculumAcquisition)=>boolean):SpellcasterProfile|undefined{
+ if(!Number.isSafeInteger(level)||level<1||level>5||!ownerId||acquisition.ownerId!==ownerId||
+  acquisition.revision!==catalog.revision||!schoolFor(acquisition.schoolId)||
+  !authorize(acquisition)||sc.curriculum||sc.fontSlots||sc.castingType!=='prepared'||sc.tradition!=='arcane'||!sc.preparedSlots)return;
+ const ranks=Array.from({length:Math.ceil(level/2)},(_,i)=>i+1);
+ if(Object.keys(sc.slotsMax).length!==ranks.length||ranks.some(r=>{
+  const expected=level>=2*r?3:2;
+  return sc.slotsMax[r]!==expected||sc.preparedSlots?.[r]?.length!==expected||
+    sc.preparedSlots[r].some(s=>s.font||s.curriculum)||
+    sc.slotsUsed[r]!==sc.preparedSlots[r].filter(s=>s.expended).length;
+ }))return;
+ const slots:Record<number,PreparedSlot[]>={},max={...sc.slotsMax};
+ for(const r of ranks){slots[r]=[...sc.preparedSlots[r],{spellName:null,expended:false,curriculum:true}];max[r]++;}
+ return {...sc,slotsMax:max,preparedSlots:slots,curriculum:{schoolId:acquisition.schoolId,ranks,cantripName:null}};
+}
+/** Daily choice changes cannot restore an already expended slot. */
+export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:string|null):SpellcasterProfile{
+ if(!curriculumShapeValid(sc)||!sc.curriculum||!isCurriculumChoice(sc,rank,name))return sc;
+ if(rank===0)return {...sc,curriculum:{...sc.curriculum,cantripName:name}};
+ if(!curriculumSlot(sc,rank))return sc;
+ const slots=sc.preparedSlots?.[rank];
+ if(!slots||slots.filter(s=>s.curriculum).length!==1||slots.some(s=>s.curriculum&&s.expended))return sc;
+ return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:slots.map(s=>s.curriculum?{...s,spellName:name}:s)}};
+}
