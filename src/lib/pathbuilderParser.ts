@@ -670,8 +670,15 @@ export function parsePathbuilderJson(
     // Never recalculate opaque source-level attack totals. Category rank is
     // not a selected group rank, so only a confirmed choice and exact group
     // may authorize the reviewed group increment when reconstructing.
-    if (!isSlicedDown) return importedRank;
     const baseAtSource = getClassWeaponRank(className,sourceLevel,category,group??'other');
+    if (!isSlicedDown) {
+      // Explicit exported attack/damage totals still take precedence below.
+      // This only corrects reconstruction when a total is not exported.
+      if (classLower === 'fighter' && group && confirmedFighterGroup === group && importedRank >= baseAtSource) {
+        return Math.max(importedRank,getClassWeaponRank(className,sourceLevel,category,group,confirmedFighterGroup)) as ProficiencyRank;
+      }
+      return importedRank;
+    }
     const baseAtTarget = getClassWeaponRank(className,level,category,group??'other');
     if (importedRank > baseAtSource && !(confirmedFighterGroup && group === confirmedFighterGroup)) {
       report.needsAdjudication.push(label + ': imported rank exceeds reviewed class baseline; acquisition timing of additional proficiency is unknown.');
