@@ -4,7 +4,7 @@ import { stackModifiers, type NumericModifier } from './rules/resolution/modifie
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
 import { effectiveConditions } from './rules/effects/conditions';
-import { resolveInitiativeModifier } from './rules/imports/runtimeModifiers';
+import { resolveInitiativeModifier,hasImprovedScout,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
@@ -954,11 +954,12 @@ export function initializeEncounterWithExploration(
   // PF2e RAW: ANY ally using Scout grants the ENTIRE party +1 circumstance bonus to initiative!
   const scoutPc = party.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
+  const improvedScoutIds = new Set(party.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: 'Exploration · Scout (+1 Party Initiative)',
-      detail: `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 
@@ -984,18 +985,18 @@ export function initializeEncounterWithExploration(
     }
 
     // Circumstance bonus to initiative (doesn't stack: Scout +1, flag +2, Follow the Expert +2)
-    let initCircBonus = hasPartyScout ? 1 : 0;
+    let initCircBonus = [...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     // The sheet carries final Perception/skill modifiers, not initiative's
     // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
-    const initiative=(base:number,circ:number)=>resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}]).total;
+    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic).total;
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
     if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
-      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus);
+      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus,typeof pc.skills?.stealth?.modifier==='number'?'stealth':'perception');
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
         pcName: pc.name,
@@ -1013,7 +1014,7 @@ export function initializeEncounterWithExploration(
             ? ownStealth.modifier
             : (ownStealth?.modifier ?? 0) + pc.level;
         const totalCirc = Math.max(initCircBonus, followCirc);
-        rolledInitTotal = rollD20() + initiative(effectiveStealth,totalCirc);
+        rolledInitTotal = rollD20() + initiative(effectiveStealth,totalCirc,'stealth');
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,

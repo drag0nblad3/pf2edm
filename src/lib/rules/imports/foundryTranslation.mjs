@@ -89,7 +89,7 @@ export function translateRule(record, rule, index, context = {}) {
   // activation/lifecycle gates; do not infer those from a FlatModifier alone.
   if (record.type !== 'feat' || record.parentId || (record.system?.actionType?.value !== 'passive' && !context.authorizedSourceIds?.has(record.id)))
     return reject('unverified-source-lifecycle','Only standalone passive feats are eligible in this slice');
-  const extra = Object.keys(rule).filter(k=>!flatFields.has(k));
+  const extra = Object.keys(rule).filter(k=>!flatFields.has(k)&&!(k==='label'&&context.allowDisplayLabel===true&&typeof rule.label==='string'));
   if (extra.length) return reject('unhandled-field','Additional rule fields: '+extra.sort().join(', '));
   if (rule.ignored !== undefined && rule.ignored !== false)
     return reject('malformed-rule','Invalid ignored flag');
@@ -98,9 +98,16 @@ export function translateRule(record, rule, index, context = {}) {
   const type = rule.type ?? 'untyped';
   if (!types.has(type)) return reject('unsupported-modifier-type','Unsupported type: '+String(type));
   const selectors = Array.isArray(rule.selector) ? rule.selector : [rule.selector];
-  if (selectors.length !== 1 || !literal(selectors[0]))
-    return reject('unsupported-selector','Expected one literal selector');
-  const selector = context.selectors?.get(selectors[0]);
+  if (!selectors.length || selectors.length>32 || !selectors.every(literal) || new Set(selectors).size!==selectors.length)
+    return reject('unsupported-selector','Expected distinct literal selectors');
+  // An explicit check binding may authorize a single output selector from
+  // several source domains. Other domains are not activated or assumed false.
+  // Multiple matching aliases still produce one contribution per occurrence.
+  if(selectors.length!==1&&!literal(context.selectedSelector))
+    return reject('unsupported-selector','Multiple selectors require an explicit check binding');
+  const selector=literal(context.selectedSelector)
+    ? selectors.some(s=>context.selectors?.get(s)===context.selectedSelector)?context.selectedSelector:undefined
+    : context.selectors?.get(selectors[0]);
   if (!literal(selector)) return reject('unmapped-selector','No verified mapping for '+selectors[0]);
   const translated = translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],context.options);
   if (translated.status !== 'candidate') return reject(translated.code,translated.message);
