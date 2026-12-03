@@ -7,6 +7,7 @@
  */
 import featsData from '../data/compendium/feats.json';
 import spellsData from '../data/compendium/spells.json';
+import reviewedSpellSaveData from '../data/compendium/runtime-spell-save-rules.json';
 import familiarData from '../data/compendium/familiar-abilities.json';
 import stavesData from '../data/compendium/staves.json';
 import tacticsData from '../data/compendium/tactics.json';
@@ -314,6 +315,30 @@ function parseRangeFt(rng?: string): number {
   return 30;
 }
 
+type ReviewedSpellSavePatch=Pick<SpellEntry,'damageComponents'|'damageFormula'|'damageType'|'saveOutcomes'>;
+type ReviewedSpellSaveRecord={
+  id:string;name:string;publication:{title:string;remaster:boolean;license:string};baseRank:number;
+  saveType:SpellEntry['saveType'];rangeFt:number;area:{t:string;v:number}|null;focus:boolean;
+  ranks:Record<string,ReviewedSpellSavePatch>;
+};
+const reviewedSpellSaveRecords=(reviewedSpellSaveData as unknown as {records:ReviewedSpellSaveRecord[]}).records;
+/** Exact reviewed published source and rank, never a fuzzy alias or arbitrary user spell.
+ * Catalog stores explicit formulas and outcomes, not executable source expressions. */
+function reviewedSpellSavePatch(hit:CompendiumSpell,base:Pick<SpellEntry,'name'|'isFocus'>,rank:number):Partial<SpellEntry>{
+  const record=reviewedSpellSaveRecords.find(r=>
+    normalizeRulesName(r.name)===normalizeRulesName(hit.n)&&
+    normalizeRulesName(base.name)===normalizeRulesName(hit.n)&&
+    r.publication.title===hit.src&&Number(r.publication.remaster)===hit.rm&&
+    ['ORC','OGL'].includes(r.publication.license)&&r.baseRank===hit.r&&
+    r.saveType===hit.sv&&hit.a==='2'&&!hit.atk&&!hit.b&&!hit.su&&
+    r.focus===Boolean(hit.fo)&&r.focus===Boolean(base.isFocus)&&
+    (r.area===null?!hit.ar:r.area.t===hit.ar?.t&&r.area.v===hit.ar?.v));
+  const patch=record?.ranks[String(rank)];
+  if(!record||!patch)return {};
+  // Clone the declarative payload; casts must not mutate the catalog or other casts.
+  return {...structuredClone(patch),rangeFt:record.rangeFt,manualOnly:false};
+}
+
 /** Builds a SpellEntry from compendium data, heightening damage to `effRank`. */
 export function spellFromCompendium(
   hit: CompendiumSpell,
@@ -383,5 +408,6 @@ export function spellFromCompendium(
     // variable casting times, or damage components the combat engine cannot represent.
     manualOnly: (!damageFormula && !healFormula) || Boolean(hit.sv && !hit.b) || (hit.dm?.length ?? 0) > 1 || Boolean(hit.dm?.some(d => d.m)) || spellActions(hit.a) === 'variable' || spellActions(hit.a) === 'reaction' || spellActions(hit.a) === 'free',
     traits,
+    ...reviewedSpellSavePatch(hit,base,effRank),
   };
 }
