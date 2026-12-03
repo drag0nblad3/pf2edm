@@ -37,7 +37,7 @@ assert.deepEqual(resolveContextualNumber({op:'multiply',args:[{constant:0},{fact
 assert.deepEqual(resolveContextualNumber('@actor.level',scope),{ok:false,reason:'invalid-expression'});
 const cyclic:any={op:'negate',args:[]};cyclic.args=[cyclic];
 assert.deepEqual(resolveContextualNumber(cyclic,scope),{ok:false,reason:'expression-budget'});
-const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Class',level:1,slot:'Class 1',summary:'fixture'};
+const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Class',level:1,slot:'Class 1',summary:'fixture',ruleStatus:'custom'};
 const approved={documentId:'feats:fixture',revision:'pinned',fingerprint:'a'.repeat(64),ownerId:'recipient',acquisitionId:'acquisition:1',selectionKey:featSelectionKey(feat)};
 const linked=attachReviewedFeatSource(feat,'acquisition:1',approved);
 const owner={id:'recipient',feats:[linked]};
