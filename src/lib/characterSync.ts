@@ -94,7 +94,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     const i = old.spellcasters.findIndex((s,i) => !usedCasters.has(i) && norm(s.name) === norm(c.name) && s.tradition === c.tradition && s.castingType === c.castingType);
     if (i >= 0) usedCasters.add(i);
     const prior=i<0?undefined:old.spellcasters[i];
-    if(prior&&norm(old.className)==='cleric'&&norm(next.className)==='cleric'){
+    if(prior&&typeof old.className==='string'&&typeof next.className==='string'&&norm(old.className)==='cleric'&&norm(next.className)==='cleric'){
       const exact=preserveKnownFont(prior,c,old.level,next.level);
       if(exact)return exact;
     }
