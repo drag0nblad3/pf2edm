@@ -52,7 +52,9 @@ test('priority family shapes are preserved, not prematurely executable',()=>{
  assert.equal(report.dependencies.filter(x=>x.kind==='choice').length,1);
  assert.deepEqual(report.occurrences[6].syntax.predicate.requiredOptions,['unknown']);
  assert.equal(report.occurrences[6].stages.translation,'blocked');
- assert.equal(report.occurrences[7].syntax.predicate.code,'unsupported-comparison');
+ assert.equal(report.occurrences[7].syntax.predicate.status,'syntax-only');
+ assert.deepEqual(report.occurrences[7].syntax.predicate.requiredNumericDomains,['foo']);
+ assert.equal(report.occurrences[7].stages.runtimeBound,false);
  assert.equal(report.occurrences[8].syntax.code,'malformed-rule');
  assert.equal(report.occurrences[9].stages.translation,'disabled');
  assert.equal(report.summary.verified,0);
@@ -235,4 +237,24 @@ test('literal UUIDs outside named uuid fields are inventoried exactly once',()=>
  assert.equal(r.dependencies.length,3);
  assert.equal(r.dependencies.filter(e=>e.kind==='choice').length,2);
  assert.equal(r.dependencies.filter(e=>e.kind==='reference').length,1);
+});
+
+test('numeric predicate shape uses A translator but native handoff requires explicit domain mappings',()=>{
+ const r=compileArchive(fixture([{...flat,predicate:[{gte:['self:level',5]},{not:{lt:['target:level','self:level']}}],value:'ceil(@actor.level/2)'}]));
+ const doc=r.documents[0],row=r.occurrences[0];
+ assert.equal(row.reviewOperation.status,'lowered-review');
+ assert.deepEqual(row.reviewOperation.operation.requiredNumericDomains,['self:level','target:level']);
+ assert.ok(row.reviewOperation.capabilityNeeds.includes('authoritative-numeric-predicate-domain'));
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
+ selectors:new Map([['initiative',['initiative']]]),options:new Map(),rollSelector:'initiative',
+ contextualFacts:new Map([['@actor.level','subject-level']])};
+ assert.equal(buildNativeHandoff(doc,row,revision,binding).code,'unsupported-comparison');
+ assert.equal(buildNativeHandoff(doc,row,revision,{...binding,numericFacts:new Map([['self:level','subject-level']])}).code,'unmapped-numeric-domain');
+ const out=buildNativeHandoff(doc,row,revision,{...binding,numericFacts:new Map([['self:level','subject-level'],['target:level','opponent-level']])});
+ assert.equal(out.status,'native-shape-review');
+ assert.deepEqual(out.modifier.predicate,{all:[{numeric:{operator:'gte',left:{fact:'subject-level'},right:{constant:5}}},{not:{numeric:{operator:'lt',left:{fact:'opponent-level'},right:{fact:'subject-level'}}}}]});
+ assert.deepEqual(out.modifier.value,{op:'ceil',args:[{op:'divide',args:[{fact:'subject-level'},{constant:2}]}]});
+ assert.equal(r.summary.executable,0);
+ const malformed=compileArchive(fixture([{...flat,predicate:[{gte:['@actor.level',5]}]}]));
+ assert.equal(malformed.occurrences[0].reviewOperation.status,'blocked');
 });
