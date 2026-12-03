@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { ImportedFeat } from '../src/types/pf2e';
 import type { Predicate, RuleSource, RuleContext } from '../src/lib/rules/core/contracts';
 import { isPredicate, matchesPredicate } from '../src/lib/rules/core/predicates';
-import { evaluateRuntimePredicate, type RuntimeContext } from '../src/lib/rules/core/runtimeOwnership';
+import { evaluateRuntimePredicate, projectOwnedModifiers, type OwnedModifier, type RuntimeContext } from '../src/lib/rules/core/runtimeOwnership';
 import { translatePredicate } from '../src/lib/rules/imports/foundryTranslation.mjs';
 import { resolveContextualNumber } from '../src/lib/rules/core/contextualNumbers';
 import { attachReviewedFeatSource, collectPersistedFeatSources, reconcileFeatSourceLinks } from '../src/lib/rules/integration/persistedFeatSources';
@@ -54,3 +54,12 @@ assert.equal(reconcileFeatSourceLinks([],[linked],[approved])[0].sourceLink,unde
 assert.equal(reconcileFeatSourceLinks([linked],[feat,feat],[approved])[0].sourceLink,undefined);
 assert.equal(reconcileFeatSourceLinks([linked],[feat],[{...approved,revision:'new'}])[0].sourceLink,undefined);
 console.log('Numeric predicates, bounded contextual numbers and persisted reviewed feat links passed.');
+
+const modifier:OwnedModifier={occurrence:{source,revision:'pinned',path:'rule:0'},acquisition:sources.sources[0],ownership:'disjoint',
+ modifier:{id:'rule:0',source,selector:'will',type:'status',value:{op:'floor',args:[{op:'divide',args:[{fact:'self:level'},{constant:2}]}]},predicate:comparison}};
+assert.equal(projectOwnedModifiers(scope,[modifier]).candidates[0].value,1);
+const unresolved:OwnedModifier={...modifier,modifier:{...modifier.modifier,value:{fact:'unbound'}}};
+assert.equal(projectOwnedModifiers(scope,[unresolved]).issues[0].code,'unresolved-contextual-value');
+assert.equal(projectOwnedModifiers({...scope,context:{...ctx,facts:{...ctx.facts,'target:distance':5}}},[unresolved]).issues.length,0);
+assert.equal(projectOwnedModifiers(scope,[modifier,{...unresolved,occurrence:{...modifier.occurrence,path:'rule:1'}}]).candidates.length,0);
+console.log('Contextual numeric modifiers use exact owned roll scope and fail closed on missing value facts.');
