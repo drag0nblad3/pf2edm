@@ -132,3 +132,27 @@ assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},{level:2}
 assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},spellTarget,rankOne,10,20,20,{onOwnTurn:true}).degree,'success');
 assert.equal(spellCaster.attacksThisTurn,1);
 console.log('Shared spell checks: rank, Incapacitation thresholds, raw degrees, saves, typed attack modifiers, MAP and DCs passed.');
+
+
+import {rollSpellDamagePackets,scaleSpellAttackPackets,scaleBasicPackets} from '../src/lib/spellEffects';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+const rolls:string[]=[];
+const mixed=rollSpellDamagePackets({damageFormula:'1d12',damageType:'electricity',damageComponents:[
+ {formula:'1d12',type:'electricity'},{formula:'1d4',type:'sonic'},
+]},f=>{rolls.push(f);return f==='1d12'?8:3;});
+assert.deepEqual(rolls,['1d12','1d4']);
+assert.deepEqual(mixed,[{amount:8,type:'electricity'},{amount:3,type:'sonic'}]);
+assert.deepEqual(scaleBasicPackets(mixed,'success'),[{amount:4,type:'electricity'},{amount:1,type:'sonic'}]);
+assert.deepEqual(scaleBasicPackets(mixed,'criticalSuccess'),[]);
+assert.deepEqual(scaleBasicPackets(mixed,'criticalFailure'),[{amount:16,type:'electricity'},{amount:6,type:'sonic'}]);
+assert.deepEqual(scaleSpellAttackPackets(mixed,'criticalSuccess'),[{amount:16,type:'electricity'},{amount:6,type:'sonic'}]);
+assert.deepEqual(scaleSpellAttackPackets(mixed,'failure'),[]);
+assert.equal(resolveDamagePackets({...spellTarget,immunities:['electricity']},mixed).total,3);
+assert.deepEqual(rollSpellDamagePackets({},()=>{throw Error('No formula: no dice');}),[]);
+assert.deepEqual(rollSpellDamagePackets({damageFormula:'2d6',damageType:'fire'},()=>7),[{amount:7,type:'fire'}]);
+const precision=rollSpellDamagePackets({damageComponents:[{formula:'1d6',type:'piercing',category:'precision'},{formula:'1d4',type:'fire',category:'persistent'}]},()=>4);
+assert.deepEqual(precision,[{amount:4,type:'piercing',precision:4}]);
+assert.deepEqual(scaleSpellAttackPackets(precision,'criticalSuccess'),[{amount:8,type:'piercing',precision:8}]);
+assert.deepEqual(scaleBasicPackets(precision,'success'),[{amount:2,type:'piercing',precision:2}]);
+assert.deepEqual(mixed,[{amount:8,type:'electricity'},{amount:3,type:'sonic'}]);
+console.log('Shared spell damage packets: explicit formulas, damage types, degree scaling, precision, immunity and shared roll immutability passed.');
