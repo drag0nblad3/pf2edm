@@ -27,6 +27,8 @@ const count=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x
 const record=(x:unknown):boolean=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const fields=(x:object,required:string[],optional:string[]=[])=>required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
 const serializable=(x:unknown):boolean=>isJson(x);
+// A runtime array check must not narrow a typed readonly array to any[].
+const array=(x:unknown):boolean=>Array.isArray(x);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
 const degrees=new Set(['criticalSuccess','success','failure','criticalFailure']);
 /** Validate the full sequence before the first die. No implicit ordering,
@@ -40,7 +42,7 @@ export function recipientEffectCompositionIssue(state:readonly Combatant[],conte
  // mixed operations across linked actors needs a reviewed deduplication rule.
  const linked=(a:Combatant)=>a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id);
  if(linked(origin)||linked(target))return 'Linked recipient composition not migrated';
- if(!Array.isArray(steps)||!steps.length||steps.length>8)return 'Invalid sequence size';
+ if(!array(steps)||!steps.length||steps.length>8)return 'Invalid sequence size';
  const seen=new Set<string>(),sources=new Set<string>();
  let damage=false,heal=false;
  if(target.compiledEffects){
@@ -53,7 +55,7 @@ export function recipientEffectCompositionIssue(state:readonly Combatant[],conte
    seen.add(step.id);
    switch(step.kind){
     case 'save-outcome': {
-     if(damage||!fields(step,['id','kind','table','degree','basePackets','fallbackDamageType','magical'],['rank'])||!degrees.has(step.degree)||!damageTypes.has(step.fallbackDamageType)||typeof step.magical!=='boolean'||!Array.isArray(step.basePackets)||step.basePackets.length>8||step.basePackets.some(p=>!record(p)||!fields(p,['amount','type'],['precision'])||!count(p.amount)||!damageTypes.has(p.type)||p.precision!==undefined&&(!count(p.precision)||p.precision>p.amount))||new Set(step.basePackets.map(p=>p.type)).size!==step.basePackets.length||!Number.isSafeInteger(step.basePackets.reduce((sum,p)=>sum+p.amount,0)*2))return 'Invalid or overlapping damage operation';
+     if(damage||!fields(step,['id','kind','table','degree','basePackets','fallbackDamageType','magical'],['rank'])||!degrees.has(step.degree)||!damageTypes.has(step.fallbackDamageType)||typeof step.magical!=='boolean'||!array(step.basePackets)||step.basePackets.length>8||step.basePackets.some(p=>!record(p)||!fields(p,['amount','type'],['precision'])||!count(p.amount)||!damageTypes.has(p.type)||p.precision!==undefined&&(!count(p.precision)||p.precision>p.amount))||new Set(step.basePackets.map(p=>p.type)).size!==step.basePackets.length||!Number.isSafeInteger(step.basePackets.reduce((sum,p)=>sum+p.amount,0)*2))return 'Invalid or overlapping damage operation';
      const issue=validateExplicitSaveOutcomes(step.table,step.rank);
      if(issue)return issue;
      damage=true;break;
