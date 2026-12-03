@@ -115,7 +115,15 @@ const recalculated=reconcileOwnedStatistic(skillBaseline,skillBaseline.candidate
 assert.ok(recalculated.ok);assert.equal(recalculated.total,9);
 assert.equal(wornSkillBaseline({...skillActor,wornSkillState:{sourceIds:[cloakId],included:{stealth:2}}},'stealth').kind,'unknown');
 assert.equal(wornSkillBaseline({...skillActor,wornSkillState:undefined},'stealth').kind,'unknown');
-const saveActor={...hero,saves:{fortitude:8,reflex:7,will:6},wornSaveState:{resilient:1 as const,sourceIds:[]}};
+// Use the native encounter-start acquisition projection, including independent
+// worn evidence when the ownership fix is merged, rather than a naked source list.
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import type { CombatEncounterData } from '../src/types/pf2e';
+const saveSheet={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1)),
+ passiveItemBase:'pathbuilder-skill-perception-v1' as const,passiveSaveBase:'pathbuilder-resilient-v1' as const,
+ armorResilient:1 as const,saves:{fortitude:8,reflex:7,will:6},equipment:[],wornItemRules:[]};
+const saveActor=initializeCombatants([saveSheet],{id:'save-baseline',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData,[]).find(c=>c.side==='pc')!;
 assert.deepEqual(wornSaveBaseline(saveActor,'will'),{kind:'baked',total:6,candidates:[{source:'armor:resilient',type:'item',value:1}]});
 assert.equal(wornSaveBaseline({...saveActor,wornSaveState:{resilient:1,sourceIds:['unknown']}},'will').kind,'unknown');
 const effectSource:RuleSource={id:'spell-effects:fixture',kind:'spell',name:'Fixture effect',origin:'archive@pinned:fixture'};
