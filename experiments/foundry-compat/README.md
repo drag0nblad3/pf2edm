@@ -139,3 +139,22 @@ Verified [run 47098067225](https://github.com/drag0nblad3/pf2edm/actions/runs/47
 ### Next decision
 
 Prioritize a scoped modifier slug/adjustment identity adapter and a measured numeric-domain binding inventory. Damage typing and one-shot removal must be coordinated with shared damage/effect owners. Do not mistake a shape adapter for source activation or authorize arbitrary paths/formulas. The evidence continues to favor translating into the existing resolver instead of importing Foundry's document lifecycle.
+
+## Batch 4 — scoped slug assembly and incremental coverage
+
+Main was 16 commits ahead of the original experimental baseline at inspection; none of the reported changed paths were in rules/core, rules/imports or rules/resolution. The experiment stays isolated. Reconcile before proposing adoption.
+
+### Prototype
+- slug-assembly.mjs models the pinned Foundry StatisticModifier constructor's pre-adjustment deduplication on one complete ordered candidate list for a single check. Occurrence ID is distinct from explicit slug. It retains the original slug slot, selects greater magnitude or replaces a previously disabled entry, and never falls back to a discarded entry after final predicate settlement. Dynamic, purely numeric and Object.prototype slugs are excluded from this conservative subset (the last two exclusions were added after the initial census).
+- settleAssembly requires a complete selected-entry settlement with explicitly evaluated applicability, then delegates to the native stackModifiers implementation. It does not duplicate numerical stacking.
+- Actual native stackModifiers is imported in the regression test under Node's type-stripping support. Tests cover sign, ties, order, disabled states, final inapplicability, typed penalties, untyped stacking, and duplicate/missing identities.
+- This is not a live roll handler. Callers must still establish exact owner/check scope, authoritative initial enabled states and ordering, effective default slugs, adjusted values and source lifetimes. Foundry push/unshift behavior and modifier adjustment ordering are not implemented by this constructor-only experiment.
+
+### Incremental archive scan
+Run `node experiments/foundry-compat/extension-audit.mjs data/pf2e-source /tmp/foundry-extensions.json`. The probe retains the actual native translator results for archive validation. It projects explicit valid slugs out of a separate diagnostic call only, and independently validates numeric predicate shape with hypothetical empty complete domains before probing the remaining rule shape. No hypothetical outcomes or mappings enter gameplay. The combined probe does not imply that slug metadata may be discarded in runtime.
+
+Verified [run 47098938397](https://github.com/drag0nblad3/pf2edm/actions/runs/47098938397) at 992119d0c7149a86e0b2caad1494ca828f4d822b: all 28 tests passed; all three archive scans completed and retained derived reports. Among 8,046 FlatModifier occurrences, 6,180 baseline candidates; 525 additional slug-only opportunities, 162 numeric-only opportunities, 15 requiring both, total 702 additional and zero shape regressions. Combined 6,882/8,046 (85.5%) under hypothetical mappings/lifecycle and these extensions. Recovered elements occur in 307 distinct root documents including 189 low-level roots; embedded documents are excluded from these root counts. These are not newly automated documents.
+
+209 FlatModifier occurrences contain ordering predicates. Most frequent numeric domains: hp-percent (118), target:distance (18), parent:badge:value (11), item:proficiency:rank (8), hp-remaining and self:condition:cursebound (7 each). These counts include all scanned occurrences containing those domains, not just recoverable ones. Prioritize authoritative HP percentage, distance and rank/badge/condition context bindings. Verify upstream rounding, geometry, owner versus target scope, absence and duration semantics before implementation. No direct running Foundry comparison yet.
+
+Remaining first blockers under both extensions: unhandled fields 588, dynamic values 442, unsupported selectors 86, dynamic options 48 (1,164 total). These are first-failure counts, not independent categories. Prioritize safe value resolution and damage modifier metadata next; do not execute arbitrary formulas or discard removal/critical fields.
