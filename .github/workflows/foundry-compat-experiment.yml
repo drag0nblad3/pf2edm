@@ -67,6 +67,13 @@ jobs:
           printf '\n### Simple grant review queue (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-grant-review-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Profile damage dice, item alterations and selected skills
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/additional-families.mjs data/pf2e-source "$RUNNER_TEMP/foundry-additional-families.json" | tee "$RUNNER_TEMP/foundry-additional-families-summary.txt"
+          printf '\n### Additional family opportunities (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-additional-families-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -86,5 +93,7 @@ jobs:
             ${{ runner.temp }}/foundry-typed-derived-summary.txt
             ${{ runner.temp }}/foundry-grant-review.json
             ${{ runner.temp }}/foundry-grant-review-summary.txt
+            ${{ runner.temp }}/foundry-additional-families.json
+            ${{ runner.temp }}/foundry-additional-families-summary.txt
           if-no-files-found: error
           retention-days: 7
