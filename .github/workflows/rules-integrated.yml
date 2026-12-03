@@ -1,10 +1,20 @@
 name: Merged rules foundation checks
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/combatEngine.ts'
+      - 'tests/*rules*.ts'
+      - 'tests/*rules*.mjs'
+      - '.github/workflows/rules-integrated.yml'
   push:
     branches: [main]
     paths:
       - 'src/lib/rules/**'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/combatEngine.ts'
       - 'scripts/*foundry*'
       - 'scripts/build-pf2e-rule-sources.mjs'
       - 'scripts/audit-rules-coverage.mjs'
@@ -45,6 +55,7 @@ jobs:
           node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
           bun tests/rules-coverage.test.ts
           bun tests/rules-runtime-adapter.test.ts
+          bun tests/rules-basic-combat-actions.test.ts
       - name: Actual merged checkout cross-agent fixtures (no pinned overlays)
         if: ${{ !cancelled() }}
         run: |
