@@ -1,0 +1,120 @@
+// Review IR, not a second runtime. Every accepted operation retains the
+// original source fields; no default, predicate or injected property executes.
+import {parseContextualNumber} from './foundry-contextual-number.mjs';
+import {reviewTarget,pinnedTarget} from './foundry-reference-review.mjs';
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
+const int=x=>Number.isSafeInteger(x);
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const sort=x=>[...new Set(x)].sort(cmp);
+const own=(x,k)=>Object.hasOwn(x,k);
+const scalar=x=>x===null||typeof x==='boolean'||lit(x)||typeof x==='number'&&Number.isFinite(x);
+const stringList=x=>Array.isArray(x)&&x.length>0&&x.every(lit)&&new Set(x).size===x.length;
+const types=['item','status','circumstance','untyped'];
+const common=['key','ignored','label','slug','predicate'];
+const schemas={
+ FlatModifier:['selector','type','value'],
+ RollOption:['option','domain','toggleable','value','disabledIf','disabledValue','suboptions','selection','alwaysActive'],
+ ActiveEffectLike:['mode','path','value','priority'],
+ ItemAlteration:['mode','property','itemType','value','priority'],
+ DamageDice:['selector','diceNumber','dieSize','damageType','category','critical'],
+ GrantItem:['uuid','flag','allowDuplicate','inMemoryOnly','onDeleteActions','reevaluateOnUpdate','nestFeat'],
+ Aura:['radius','effects','traits','level','appearance','mergeExisting'],
+ ChoiceSet:['choices','flag','prompt','adjustName','allowNoSelection','rollOption','selection']
+};
+const modes=new Set(['add','subtract','multiply','override','upgrade','downgrade','remove']);
+const requirements={
+ FlatModifier:['owner-lifecycle','statistic-selector','modifier-stacking','base-stat-provenance'],
+ RollOption:['owner-lifecycle','roll-option-domain','option-activation'],
+ ActiveEffectLike:['owner-lifecycle','typed-derived-path','mutation-order','base-stat-provenance'],
+ ItemAlteration:['owner-lifecycle','typed-item-property','item-selection','mutation-order'],
+ DamageDice:['owner-lifecycle','damage-selector','damage-packet-timing','dice-stacking'],
+ GrantItem:['owner-lifecycle','grant-ownership','grant-removal','source-reference'],
+ Aura:['owner-lifecycle','spatial-membership','effect-lifecycle','source-reference'],
+ ChoiceSet:['owner-lifecycle','choice-ownership','choice-persistence']
+};
+export function lowerReviewOperation(raw,syntax,refs=[]){
+ if(!obj(raw)||!own(schemas,raw.key)||syntax.status==='disabled')return null;
+ const issues=new Set(syntax.issues??[]);
+ if(syntax.code)issues.add(syntax.code);
+ const key=raw.key,allowed=new Set([...common,...schemas[key]]);
+ for(const field of Object.keys(raw))if(!allowed.has(field))issues.add('unhandled-field:'+field);
+ if(own(raw,'slug')&&!lit(raw.slug))issues.add('dynamic-slug');
+ if(own(raw,'label')&&typeof raw.label!=='string')issues.add('invalid-label');
+ const need=(condition,issue)=>{if(!condition)issues.add(issue);};
+ const op={kind:key,fields:Object.fromEntries(Object.entries(raw).filter(([k])=>k!=='key'&&k!=='ignored'&&k!=='predicate')),predicate:syntax.predicate?.ast??{all:[]},requiredOptions:syntax.predicate?.requiredOptions??[],requiredNumericDomains:syntax.predicate?.requiredNumericDomains??[]};
+ const contextual=(field)=>{
+  const parsed=parseContextualNumber(raw[field],{reviewConditionals:true});
+  if(parsed.status==='blocked'){issues.add('contextual-'+field+':'+parsed.code);return false;}
+  op.contextualNumbers??={};op.contextualNumbers[field]=parsed;return true;
+ };
+ // All fields remain explicit. Missing values whose upstream defaults matter
+ // are not invented. The operation is a handoff, not an engine command.
+ switch(key){
+  case 'FlatModifier':
+   need(!!syntax.selectors,'literal-selector');need(int(raw.value)&&raw.value!==0||typeof raw.value==='string'&&contextual('value'),'integer-or-contextual-modifier');
+   need(raw.type===undefined||types.includes(raw.type),'modifier-type');break;
+  case 'RollOption':
+   need(lit(raw.option),'literal-option');
+   need(raw.domain===undefined||lit(raw.domain),'literal-option-domain');
+   need(raw.toggleable===undefined||typeof raw.toggleable==='boolean','toggle-shape');
+   need(raw.value===undefined||typeof raw.value==='boolean','option-value-shape');
+   // Complex suboption selection and secondary predicates require separate adapters.
+   for(const f of ['disabledIf','disabledValue','suboptions','selection','alwaysActive'])if(own(raw,f))issues.add('option-context:'+f);
+   break;
+  case 'ActiveEffectLike':
+  case 'ItemAlteration':
+   need(modes.has(raw.mode),'mutation-mode');
+   need(typeof raw.value==='string'&&(/[@{}]/.test(raw.value)||/^(?:floor|ceil|abs|min|max|ternary|match|clamp)\(/.test(raw.value))?contextual('value'):scalar(raw.value),'literal-or-contextual-mutation-value');
+   if(key==='ActiveEffectLike')need(lit(raw.path)&&raw.path.split('.').every(x=>/^[A-Za-z0-9_-]+$/.test(x)&&!['__proto__','constructor','prototype'].includes(x)),'typed-path-required');
+   else {need(lit(raw.property),'literal-property');need(lit(raw.itemType),'literal-item-type');}
+   need(raw.priority===undefined||int(raw.priority),'mutation-priority');break;
+  case 'DamageDice':
+   need(!!syntax.selectors,'literal-selector');
+   need(raw.diceNumber===undefined||int(raw.diceNumber)&&raw.diceNumber>0&&raw.diceNumber<=100||typeof raw.diceNumber==='string'&&contextual('diceNumber'),'literal-or-contextual-dice-number');
+   need(['d4','d6','d8','d10','d12'].includes(raw.dieSize),'literal-die-size');
+   need(raw.damageType===undefined||lit(raw.damageType),'literal-damage-type');
+   need(raw.category===undefined||lit(raw.category),'literal-damage-category');
+   need(raw.critical===undefined||typeof raw.critical==='boolean','critical-shape');break;
+  case 'GrantItem':
+   need(lit(raw.uuid),'literal-grant');
+   need(refs.length===1&&reviewTarget(refs[0]),'unresolved-grant-reference');
+   for(const f of ['allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat'])need(raw[f]===undefined||typeof raw[f]==='boolean','grant-flag:'+f);
+   if(own(raw,'flag'))need(lit(raw.flag),'literal-grant-flag');
+   if(own(raw,'onDeleteActions'))need(obj(raw.onDeleteActions)&&Object.keys(raw.onDeleteActions).length>0&&Object.entries(raw.onDeleteActions).every(([k,v])=>['granter','grantee'].includes(k)&&['cascade','detach','restrict'].includes(v)),'grant-deletion-policy-shape');
+   break;
+  case 'Aura':
+   need(int(raw.radius)&&raw.radius>0&&raw.radius%5===0||typeof raw.radius==='string'&&contextual('radius'),'literal-or-contextual-aura-radius');
+   need(Array.isArray(raw.effects)&&raw.effects.length>0,'aura-effect-list');
+   if(Array.isArray(raw.effects))for(const e of raw.effects){
+    need(obj(e)&&lit(e.uuid)&&Object.keys(e).every(k=>['uuid','affects','events','removeOnExit','includesSelf'].includes(k)),'aura-effect-shape');
+    if(obj(e)){
+     need(e.affects===undefined||['all','allies','enemies'].includes(e.affects),'aura-affects');
+     need(e.events===undefined||stringList(e.events)&&e.events.every(v=>['enter','turn-start','turn-end'].includes(v)),'aura-events');
+     for(const f of ['removeOnExit','includesSelf'])need(e[f]===undefined||typeof e[f]==='boolean','aura-flag:'+f);
+    }
+   }
+   need(refs.length===raw.effects?.length&&refs.every(reviewTarget),'unresolved-aura-references');
+   for(const f of ['level','appearance','mergeExisting'])if(own(raw,f))issues.add('aura-context:'+f);
+   need(raw.traits===undefined||stringList(raw.traits),'aura-traits');break;
+  case 'ChoiceSet':
+   need(Array.isArray(raw.choices)&&raw.choices.length>0,'explicit-choice-list');
+   if(Array.isArray(raw.choices)){
+    const seen=new Set();
+    for(const c of raw.choices){
+     const value=obj(c)?c.value:c;
+     need(scalar(value)&&value!==null,'literal-choice-value');
+     if(obj(c))need(Object.keys(c).every(k=>['value','label','img'].includes(k))&&(c.label===undefined||typeof c.label==='string'),'choice-entry-shape');
+     const identity=JSON.stringify(value);need(!seen.has(identity),'duplicate-choice-value');seen.add(identity);
+    }
+   }
+   need(refs.every(reviewTarget),'unresolved-choice-references');
+   if(own(raw,'flag'))need(lit(raw.flag),'literal-choice-flag');
+   if(own(raw,'rollOption'))need(lit(raw.rollOption),'literal-choice-roll-option');
+   for(const f of ['adjustName','allowNoSelection'])need(raw[f]===undefined||typeof raw[f]==='boolean','choice-flag:'+f);
+   if(own(raw,'selection'))issues.add('choice-preselection-review');
+   break;
+ }
+ const capabilityNeeds=sort([...requirements[key],...(op.requiredOptions.length?['authoritative-predicate-domain']:[]),...(op.requiredNumericDomains.length?['authoritative-numeric-predicate-domain','numeric-domain-and-rounding']:[]),...(op.contextualNumbers?['authoritative-contextual-value','numeric-domain-and-rounding']:[]),...(Object.values(op.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')?['conditional-value-semantics','conditional-value-runtime-contract']:[])]);
+ return {status:issues.size?'blocked':'lowered-review',operation:op,capabilityNeeds,issues:sort(issues),dependencyIds:refs.map(x=>x.id).sort(cmp),referenceReviewRequired:refs.filter(x=>x.status==='name-review'&&!pinnedTarget(x)).map(x=>x.id).sort(cmp)};
+}

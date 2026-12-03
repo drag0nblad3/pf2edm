@@ -283,7 +283,24 @@ export interface DailyResources {
   innateUsed?: Record<string,number>;
 }
 
+/** Optional reviewed archive link. Legacy imports may omit it. The runtime
+ * validates the link against current approved source evidence before use. */
+/** Inert choice hint: independent review must bind this exact occurrence and value. */
+export interface FeatRuleChoice {
+  occurrenceId:string;
+  rawFingerprint:string;
+  value:string|number|boolean;
+}
+export interface FeatSourceLink {
+  acquisitionId:string;
+  documentId:string;
+  revision:string;
+  fingerprint:string;
+  selectionKey:string;
+  choices?:FeatRuleChoice[];
+}
 export interface ImportedFeat {
+  sourceLink?: FeatSourceLink;
   id: string;
   name: string;
   category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';

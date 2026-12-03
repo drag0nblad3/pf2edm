@@ -1,0 +1,59 @@
+name: Automatic context regression
+on:
+  push:
+    branches: ['integration/automatic-context']
+  pull_request:
+    paths:
+      - 'src/lib/rules/core/runtimeOwnership.ts'
+      - 'src/lib/rules/core/reviewedRollProjection.ts'
+      - 'src/lib/rules/core/reviewedGrantInventory.ts'
+      - 'src/lib/rules/integration/reviewedChoiceSelections.ts'
+      - 'src/lib/rules/integration/reviewedFeatGrants.ts'
+      - 'tests/rules-reviewed-grants.test.ts'
+      - 'src/lib/rules/integration/shadowReviewedCombatCheck.ts'
+      - 'src/lib/characterSync.ts'
+      - 'tests/rules-reviewed-roll-projection.test.ts'
+      - 'src/lib/rules/core/contracts.ts'
+      - 'src/lib/rules/core/predicates.ts'
+      - 'src/lib/rules/core/contextualNumbers.ts'
+      - 'src/lib/rules/imports/foundryTranslation.mjs'
+      - 'src/lib/rules/integration/persistedFeatSources.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/rules-contextual-source-binding.test.ts'
+      - 'src/lib/rules/core/runtimeRollOptions.ts'
+      - 'src/lib/rules/integration/combatRuntimeContext.ts'
+      - 'src/lib/rules/integration/actorSourceInventory.ts'
+      - 'src/lib/rules/integration/nativeStatisticBaseline.ts'
+      - 'src/lib/rules/integration/liveEffectInventory.ts'
+      - 'tests/rules-automatic-context-adapters.test.ts'
+      - 'src/lib/rules/integration/groupedEffectSources.ts'
+      - 'tests/rules-runtime-ownership.test.ts'
+      - '.github/workflows/automatic-context.yml'
+permissions:
+  contents: read
+jobs:
+  runtime-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun tests/rules-runtime-ownership.test.ts
+      - run: bun tests/rules-automatic-context-adapters.test.ts
+      - run: bun tests/rules-contextual-source-binding.test.ts
+      - run: bun tests/rules-core.test.ts
+      - run: bun tests/rules-reviewed-grants.test.ts
+      - run: node --test tests/foundry-content-automation.test.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 7bafbae449041829f3b50dcc466fe9cea4027089
+          path: compiler-handoff-reference
+          sparse-checkout: |
+            scripts/foundry-native-handoff.mjs
+            src/lib/rules/imports/foundryTranslation.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: bun tests/rules-reviewed-roll-projection.test.ts
+        env:
+          PF2EDM_COMPILER_HANDOFF: ${{ github.workspace }}/compiler-handoff-reference/scripts/foundry-native-handoff.mjs
