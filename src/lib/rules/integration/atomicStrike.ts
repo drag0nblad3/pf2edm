@@ -179,7 +179,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  }
  const map=mode==='reaction'?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForTarget(attacker,targetId)!==undefined&&investigatorWeapon(weapon);
- let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{})}).bonus+(options.attackBonusMod??0);
+ let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{}),extraModifiers:[{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0}]}).bonus;
  if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
  const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0});
  const hidden=unseenStateFor(attacker,target)!==null;
