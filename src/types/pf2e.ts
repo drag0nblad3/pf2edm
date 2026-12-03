@@ -134,6 +134,32 @@ export interface SpellSaveImmunity {
   duration: {kind:'turns'; actor:'caster'|'target'; boundary:'start'|'end'; remaining:number} | {kind:'encounter'};
 }
 
+/** Reviewed variant data at the actual cast rank. Geometry and effects
+ * are resolved from this table, not inferred from action count or prose. */
+export interface SpellTargetCount {
+  min:number;
+  max:number;
+  /** Optional maximum separation between any two selected targets. */
+  pairwiseWithinFt?:number;
+}
+export interface SpellCastVariant {
+  actions:1|2|3;
+  targetType:SpellEntry['targetType'];
+  targetCount?:SpellTargetCount;
+  rangeFt:number;
+  areaRadiusFt?:number;
+  saveType?:SaveKey;
+  isSpellAttack?:boolean;
+  damageFormula?:string;
+  damageType?:string;
+  damageComponents?:DamageComponent[];
+  healFormula?:string;
+  persistentDamage?:{formula:string;type:string};
+  saveOutcomes?:SpellSaveOutcomes;
+  saveImmunity?:SpellSaveImmunity;
+  conditionApplied?:SpellEntry['conditionApplied'];
+}
+
 export interface SpellEntry {
   id: string;
   name: string;
@@ -155,6 +181,8 @@ export interface SpellEntry {
     | 'multiEnemy'
     | 'emanation'
     | 'utility';
+  /** Reviewed explicit distinct hostile targets at this cast rank. */
+  targetCount?:SpellTargetCount;
   rangeFt: number;
   areaRadiusFt?: number;
   saveType?: SaveKey;
@@ -168,6 +196,8 @@ export interface SpellEntry {
   saveOutcomes?: SpellSaveOutcomes;
   /** Encounter-local only; elapsed-time windows require a campaign clock. */
   saveImmunity?: SpellSaveImmunity;
+  /** Optional complete, rank-specific variant table for variable-action spells. */
+  castVariants?: {rank:number;variants:SpellCastVariant[]};
   conditionApplied?: {
     name: ConditionName;
     value?: number;

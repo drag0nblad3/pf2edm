@@ -281,3 +281,167 @@ for(const invalid of [
 }
 assert.ok(validateSpellImmunity({...immuneSpell,isSpellAttack:true}));
 console.log('Temporary spell immunity: caster scope, canonical family, independent target clocks, checkpoint round-trip, elapsed expiry and malformed definitions passed.');
+
+
+import {resolveSpellArea,spellAreaTargets,validateSpellPoint,spellAreaShape} from '../src/lib/rules/integration/spellTargeting';
+import type {CombatEncounterData,GridTile} from '../src/types/pf2e';
+const geometryBoard={gridWidth:12,gridHeight:12} as CombatEncounterData;
+const geometryCaster={id:'caster',x:2,y:2,zFt:0,defeated:false};
+const openGeometry=new Map<string,GridTile>();
+const burstSpell={targetType:'aoeBurst' as const,rangeFt:30,areaRadiusFt:10};
+const coneSpell={targetType:'aoeCone' as const,rangeFt:15,areaRadiusFt:15};
+const lineSpell={targetType:'aoeLine' as const,rangeFt:15};
+const emanationSpell={targetType:'emanation' as const,rangeFt:15};
+const burst=resolveSpellArea(burstSpell,geometryCaster,{x:4,y:2},30,geometryBoard,openGeometry)!;
+assert.ok(burst);
+assert.deepEqual(burst.origin,{x:4,y:2});
+assert.ok(burst.cells.has('4,2'));
+assert.ok(burst.cells.has('2,2'));
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:11,y:2},30,geometryBoard,openGeometry),undefined);
+const walls=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'wall'}]]);
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:4,y:2},30,geometryBoard,walls),undefined);
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:3,y:2},30,geometryBoard,walls),undefined);
+const cone=resolveSpellArea(coneSpell,geometryCaster,{x:11,y:2},15,geometryBoard,openGeometry)!;
+assert.ok(cone.cells.has('3,2'));
+assert.ok(!cone.cells.has('6,2'));
+assert.ok(!cone.cells.has('2,2'));
+assert.equal(resolveSpellArea(coneSpell,geometryCaster,geometryCaster,15,geometryBoard,openGeometry),undefined);
+assert.equal(resolveSpellArea(coneSpell,geometryCaster,{x:-1,y:2},15,geometryBoard,openGeometry),undefined);
+const line=resolveSpellArea(lineSpell,geometryCaster,{x:11,y:2},15,geometryBoard,openGeometry)!;
+assert.ok(line.cells.has('5,2'));
+assert.ok(!line.cells.has('6,2'));
+assert.equal(resolveSpellArea(lineSpell,geometryCaster,{x:11,y:2},15,geometryBoard,walls)!.cells.size,0);
+const emanation=resolveSpellArea(emanationSpell,geometryCaster,undefined,15,geometryBoard,openGeometry)!;
+assert.equal(emanation.cells.has('2,2'),false);
+const inclusive=resolveSpellArea(emanationSpell,geometryCaster,undefined,15,geometryBoard,openGeometry,true)!;
+assert.equal(inclusive.cells.has('2,2'),true);
+const areaActors=[
+ geometryCaster,
+ {id:'friend',x:4,y:2,defeated:false},
+ {id:'enemy',x:5,y:2,defeated:false},
+ {id:'defeated',x:4,y:2,defeated:true},
+ {id:'outside',x:10,y:10,defeated:false},
+];
+assert.deepEqual(spellAreaTargets(burst,[...areaActors,areaActors[1]],'caster').map(a=>a.id),['caster','friend','enemy']);
+assert.deepEqual(spellAreaTargets(inclusive,areaActors,'caster',true).map(a=>a.id),['caster','friend','enemy']);
+assert.deepEqual(spellAreaTargets(inclusive,areaActors,'caster').map(a=>a.id),['friend','enemy']);
+assert.equal(validateSpellPoint(geometryCaster,{x:4,y:2},30,geometryBoard,walls).ok,false);
+assert.equal(validateSpellPoint(geometryCaster,{x:2,y:2,zFt:40},30,geometryBoard,openGeometry).ok,false);
+assert.equal(validateSpellPoint(geometryCaster,{x:2.5,y:2},30,geometryBoard,openGeometry).ok,false);
+assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
+console.log('Shared spell targeting: range, blocked burst origin, directional aim, emanation, friendly fire, duplicate targets and elevation passed.');
+
+
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {SpellcasterProfile} from '../src/types/pf2e';
+const resourceSpell:SpellEntry={id:'synthetic-spell',name:'Synthetic Resource Spell',rank:1,actions:2,tradition:'arcane',targetType:'singleEnemy',rangeFt:30,description:'Test only',ruleStatus:'custom'};
+const repertoire:SpellcasterProfile={name:'Test caster',tradition:'arcane',castingType:'spontaneous',ability:'cha',attackBonus:7,spellDC:17,slotsMax:{1:1,2:1},slotsUsed:{},spells:[resourceSpell],signatureSpells:[resourceSpell.name]};
+const resourceActor={id:'caster',level:3,spellcasters:[repertoire]};
+const signature=buildCastOptions(resourceActor)[0];
+const selected={actorId:resourceActor.id,optionKey:signature.key,rank:2};
+const higher=planCastResources(resourceActor,selected);
+assert.ok(higher.ok);
+if(higher.ok){
+ assert.equal(higher.spell.rank,2);
+ assert.equal(higher.resources.spellcasters?.[0].slotsUsed[2],1);
+ assert.equal(higher.resources.spellcasters?.[0].slotsUsed[1],undefined);
+ assert.equal(planCastResources({...resourceActor,...higher.resources},selected).ok,false);
+ assert.equal(planCastResources({...resourceActor,...higher.resources},{...selected,rank:1}).ok,true);
+}
+assert.deepEqual(repertoire.slotsUsed,{});
+assert.equal(planCastResources(resourceActor,{...selected,actorId:'other'}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,rank:3}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,rank:1.5}).ok,false);
+assert.equal(planCastResources(resourceActor,{...selected,optionKey:'unknown'}).ok,false);
+assert.equal(planCastResources({...resourceActor,spellcasters:[{...repertoire,signatureSpells:[]}]},selected).ok,false);
+const prepared:SpellcasterProfile={...repertoire,castingType:'prepared',slotsMax:{1:2},preparedSlots:{1:[{spellName:resourceSpell.name,expended:false},{spellName:resourceSpell.name,expended:true}]},preparedCantrips:[]};
+const preparedActor={...resourceActor,spellcasters:[prepared]};
+const preparedOption=buildCastOptions(preparedActor)[0];
+const preparedPlan=planCastResources(preparedActor,{actorId:'caster',optionKey:preparedOption.key,rank:1});
+assert.ok(preparedPlan.ok);
+if(preparedPlan.ok){
+ assert.equal(preparedPlan.resources.spellcasters?.[0].preparedSlots?.[1].every(s=>s.expended),true);
+ assert.equal(prepared.preparedSlots?.[1][0].expended,false);
+ assert.equal(planCastResources({...preparedActor,...preparedPlan.resources},{actorId:'caster',optionKey:preparedOption.key,rank:1}).ok,false);
+}
+const focusActor={id:'caster',level:3,focusPointsCurrent:1,focusSpells:[{...resourceSpell,isFocus:true,tradition:'focus' as const}]};
+const focusOption=buildCastOptions(focusActor)[0];
+const focusPlan=planCastResources(focusActor,{actorId:'caster',optionKey:focusOption.key,rank:focusOption.spell.rank});
+assert.ok(focusPlan.ok);
+if(focusPlan.ok)assert.equal(focusPlan.resources.focusPointsCurrent,0);
+assert.equal(planCastResources({...focusActor,focusPointsCurrent:0},{actorId:'caster',optionKey:focusOption.key,rank:focusOption.spell.rank}).ok,false);
+const innateActor={id:'caster',level:3,spellcasters:[{...repertoire,castingType:'innate' as const,spells:[{...resourceSpell,isInnate:true,innateUsesPerDay:1}]}]};
+const innateOption=buildCastOptions(innateActor)[0];
+const innatePlan=planCastResources(innateActor,{actorId:'caster',optionKey:innateOption.key,rank:1});
+assert.ok(innatePlan.ok);
+if(innatePlan.ok){
+ assert.equal(innatePlan.resources.daily?.innateUsed?.[innateOption.key],1);
+ assert.equal(planCastResources({...innateActor,...innatePlan.resources},{actorId:'caster',optionKey:innateOption.key,rank:1}).ok,false);
+}
+const atWillActor={...focusActor,focusPointsCurrent:0,focusSpells:[{...resourceSpell,rank:0,isCantrip:true,isFocus:true,tradition:'focus' as const}]};
+const atWillOption=buildCastOptions(atWillActor)[0];
+const atWillPlan=planCastResources(atWillActor,{actorId:'caster',optionKey:atWillOption.key,rank:0});
+assert.ok(atWillPlan.ok);
+if(atWillPlan.ok)assert.deepEqual(atWillPlan.resources,{});
+console.log('Cast resource planning: authoritative options, rank, signature, prepared copies, focus, innate use, at-will and stale selection passed.');
+
+
+import {spellActionTraits,spellDisruptionRequirement,rollSpellDisruption,spellEffectImmunity} from '../src/lib/rules/integration/spellDisruption';
+const disruptedCaster={...pc,conditions:[{name:'Grabbed' as const},{name:'Deafened' as const},{name:'Stupefied' as const,value:2}]};
+const traitSpell={id:'test-spell',traits:['Manipulate','auditory','mental'],isSpellAttack:true};
+assert.deepEqual(spellActionTraits(traitSpell),['manipulate','auditory','mental','attack']);
+const spellRequirement=spellDisruptionRequirement(disruptedCaster,traitSpell)!;
+assert.equal(spellRequirement.dc,7);
+assert.deepEqual(spellRequirement.sources,['grabbed','deafened','stupefied']);
+let spellFlatRolls=0;
+assert.equal(rollSpellDisruption(disruptedCaster,traitSpell,()=>{spellFlatRolls++;return 6;}).success,false);
+assert.equal(spellFlatRolls,1);
+assert.equal(rollSpellDisruption(disruptedCaster,traitSpell,()=>7).success,true);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test'},true)?.dc,5);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test'}),null);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test',traits:[]},true),null);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Stupefied',value:3}]},{id:'test',traits:[]})?.dc,8);
+assert.equal(rollSpellDisruption(pc,traitSpell,()=>{throw Error('No check expected');}).success,true);
+const sensoryTarget={...pc,conditions:[{name:'Blinded' as const},{name:'Deafened' as const}],immunities:['mental']};
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['mental','auditory','visual']}),['mental','auditory','visual']);
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['sonic','light']}),[]);
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test'}),[]);
+console.log('Spell disruption: shared consequence, one highest-DC check, legacy trait policy, stupefied and definite sensory immunity passed.');
+
+
+import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from '../src/lib/rules/integration/spellTargetSelection';
+const countCaster={...geometryCaster,side:'pc' as const};
+const countActors=[
+ {...countCaster},
+ {id:'a',side:'enemy' as const,x:3,y:2,zFt:0,defeated:false},
+ {id:'b',side:'enemy' as const,x:4,y:2,zFt:0,defeated:false},
+ {id:'c',side:'enemy' as const,x:5,y:2,zFt:0,defeated:false},
+ {id:'d',side:'enemy' as const,x:8,y:2,zFt:0,defeated:false},
+ {id:'friend',side:'pc' as const,x:3,y:3,zFt:0,defeated:false},
+ {id:'dead',side:'enemy' as const,x:3,y:3,zFt:0,defeated:true},
+];
+const countSpell:SpellEntry={...outcomeSpell,name:'Synthetic multi-target',targetType:'multiEnemy',targetCount:{min:2,max:3,pairwiseWithinFt:10}};
+const choose=(ids:string[],partial=false,range=30)=>resolveSpellTargetSelection(countCaster,countSpell,ids,countActors,range,geometryBoard,openGeometry,partial);
+assert.equal(validateSpellTargetCount(countSpell),undefined);
+assert.equal(choose(['a']).ok,false);
+assert.equal(choose(['a'],true).ok,true);
+const chosenMany=choose(['c','a','b']);
+assert.ok(chosenMany.ok);
+if(chosenMany.ok)assert.deepEqual(chosenMany.targets.map(a=>a.id),['c','a','b']);
+assert.equal(choose(['a','b','c','d']).ok,false);
+assert.deepEqual(choose(['a','a']),{ok:false,reason:'duplicate-target'});
+assert.deepEqual(choose(['a','d']),{ok:false,reason:'separation'});
+assert.deepEqual(choose(['a','d'],false,15),{ok:false,reason:'out-of-range'});
+assert.deepEqual(choose(['a','friend']),{ok:false,reason:'invalid-target'});
+assert.deepEqual(choose(['a','dead']),{ok:false,reason:'invalid-target'});
+assert.deepEqual(choose(['a','unknown']),{ok:false,reason:'invalid-target'});
+assert.equal(resolveSpellTargetSelection(countCaster,countSpell,['a','b'],countActors,30,geometryBoard,walls).ok,false);
+assert.equal(resolveSpellTargetSelection(countCaster,countSpell,['a','b'],[...countActors,countActors[1]],30,geometryBoard,openGeometry).ok,false);
+assert.deepEqual(spellTargetCount({...countSpell,name:'Electric Arc',targetCount:undefined}),{min:1,max:2});
+assert.equal(spellTargetCount({...countSpell,targetCount:undefined}),undefined);
+assert.ok(validateSpellTargetCount({...countSpell,targetType:'singleEnemy'}));
+assert.ok(validateSpellTargetCount({...countSpell,isSpellAttack:true}));
+assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:3,max:2}}));
+assert.ok(validateSpellTargetCount({...countSpell,targetCount:{min:1,max:2,pairwiseWithinFt:0}}));
+console.log('Explicit spell target selection: distinct IDs, partial selection, exact count, separation, range, faction and legacy Electric Arc passed.');

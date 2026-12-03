@@ -151,13 +151,18 @@ import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPack
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
+import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
+import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
-import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
-import { spendStaffCharges, spendVial } from '../lib/dailyResources';
+import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
+import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
+import {availableCastCosts,resolveCastVariant} from '../lib/rules/integration/spellCastVariants';
+import { spendVial } from '../lib/dailyResources';
 import { lookupTactic } from '../lib/pf2eRulesCompendium';
 import { ActionListQuery, DEFAULT_ACTION_LIST_QUERY, matchesActionQuery } from '../lib/rulesFilter';
 import { CombatActionFilter, PinButton, loadPinnedActions, savePinnedActions } from './CombatActionFilter';
@@ -515,7 +520,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
-  const [multiSpellTargetId,setMultiSpellTargetId]=useState<string|null>(null);
+  const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
@@ -582,7 +587,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
-  const castChoiceRef = useRef<{ option: CastOption; rank: number } | null>(null);
+  const castChoiceRef = useRef<CastSelection | null>(null);
   const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);
@@ -1199,70 +1204,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (mode === 'ally' && c.side !== 'pc') return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
-      const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
-      if (d > effectiveRangeFt) return false;
-      const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap);
-      return !los.blocked;
+      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
     });
 
-    const previewCells = new Set<string>();
-    if (mode === 'tile' && spellHoverTile) {
-      if (spell.targetType === 'aoeCone') {
-        // Directional 90° cone from caster toward hover tile (any direction tile works to aim!)
-        if (spellHoverTile.x !== activeCombatant.x || spellHoverTile.y !== activeCombatant.y) {
-          getConeCells(
-            activeCombatant.x,
-            activeCombatant.y,
-            spellHoverTile.x,
-            spellHoverTile.y,
-            spell.areaRadiusFt ?? effectiveRangeFt,
-            encounter,
-            tileMap
-          ).forEach((k) => previewCells.add(k));
-        }
-      } else if (spell.targetType === 'aoeLine') {
-        if (spellHoverTile.x !== activeCombatant.x || spellHoverTile.y !== activeCombatant.y) {
-          getLineCells(
-            activeCombatant.x,
-            activeCombatant.y,
-            spellHoverTile.x,
-            spellHoverTile.y,
-            effectiveRangeFt,
-            encounter,
-            tileMap
-          ).forEach((k) => previewCells.add(k));
-        }
-      } else {
-        const hoverDist = getPf2eDistanceFt3D(
-          activeCombatant.x,
-          activeCombatant.y,
-          activeCombatant.zFt,
-          spellHoverTile.x,
-          spellHoverTile.y,
-          getTileElevationFt(spellHoverTile.x, spellHoverTile.y, tileMap)
-        );
-        if (hoverDist <= effectiveRangeFt) {
-          if (spell.summonSubtype) {
-            previewCells.add(tileKey(spellHoverTile.x, spellHoverTile.y));
-          } else {
-            getBurstCells(spellHoverTile.x, spellHoverTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap).forEach((k) =>
-              previewCells.add(k)
-            );
-          }
-        }
-      }
+    const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
+      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
+    const previewCells=previewArea?.cells??new Set<string>();
+    if(mode==='tile'&&spellHoverTile&&!previewArea&&(spell.summonSubtype||spell.lightEffect==='darkness')&&
+      validateSpellPoint(activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap).ok){
+      if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
+      else getBurstCells(spellHoverTile.x,spellHoverTile.y,spell.areaRadiusFt??15,encounter,tileMap).forEach(k=>previewCells.add(k));
     }
-
-    const previewEnemyCount =
-      previewCells.size > 0
-        ? combatants.filter((c) => c.side === 'enemy' && !c.defeated && previewCells.has(tileKey(c.x, c.y))).length
-        : 0;
-    const previewAllyCount =
-      previewCells.size > 0 && !spell.summonSubtype && spell.lightEffect !== 'darkness'
-        ? combatants.filter(
-            (c) => c.side === 'pc' && !c.defeated && c.id !== activeCombatant.id && previewCells.has(tileKey(c.x, c.y))
-          ).length
-        : 0;
+    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id):[];
+    const previewEnemyCount=previewTargets.filter(c=>c.side==='enemy').length;
+    const previewAllyCount=previewTargets.filter(c=>c.side!=='enemy').length;
 
     return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
   }, [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
@@ -2316,14 +2271,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     slotRank?: number
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    const option: CastOption | null = 'kind' in spellOrOption && 'spell' in spellOrOption ? spellOrOption : null;
-    const rank = slotRank ?? option?.defaultRank ?? undefined;
-    const spell: SpellEntry = option
-      ? rank !== undefined && rank !== option.spell.rank
-        ? heightenSpell(option.spell, rank)
-        : option.spell
-      : (spellOrOption as SpellEntry);
-    if (option&&!option.usable)return;
+    const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
+    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank}:null;
+    const plan=selection?planCastResources(activeCombatant,selection):null;
+    if(plan&&!plan.ok)return;
+    const option=plan?.ok?plan.option:null;
+    const rank=selection?.rank;
+    let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
@@ -2331,13 +2285,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const rankUsed=rank??spell.rank;
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
       if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:true,spellcasters:option.kind==='prepared'||option.kind==='spontaneous'?expendSlot(c.spellcasters??[],option,rankUsed):c.spellcasters,focusPointsCurrent:option.kind==='focus'?Math.max(0,(c.focusPointsCurrent??0)-1):c.focusPointsCurrent,daily:option.kind==='staff'?spendStaffCharges(c.daily,option.staffCost??0):c.daily}:c));
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
       setSpellstrikeTarget(null);return;
+    }
+    // Choose a reviewed variant at the actual cast rank, never a default
+    // action count for a missing/invalid explicit table.
+    if(spell.castVariants!==undefined){
+      if(actionOverride===undefined)return;
+      const variant=resolveCastVariant(spell,actionOverride,activeCombatant.level);
+      if(!variant.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:variant.reason});return;}
+      spell=variant.spell;
     }
     if(spell.manualOnly&&spell.actions==='variable'&&actionOverride!==undefined){
       if(!canPay(activeCombatant,actionOverride))return;
       // Numeric selection for a manual variable spell is an explicit player decision.
-      castChoiceRef.current=option?{option,rank:rank??spell.rank}:null;
+      castChoiceRef.current=selection;
       executeSpellCast(spell,actionOverride,null,null);return;
     }
     if (spell.manualOnly && typeof spell.actions !== 'number') {
@@ -2348,14 +2310,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
     if (!canPay(activeCombatant,cost)) return;
-    if(spell.name.toLowerCase()==='heal animal'&&cost===3)return;
+    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
 
     if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
     if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
       const choice = option.ranks.find((r) => r.rank === rank);
       if (!choice || choice.free <= 0) return;
     }
-    castChoiceRef.current = option ? { option, rank: rank ?? spell.rank } : null;
+    castChoiceRef.current = selection;
 
     const lower = spell.name.toLowerCase();
     const isImmediateNoTarget =
@@ -2373,7 +2335,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     setMoveMode('none');
-    setRunicTargetId(null);setMultiSpellTargetId(null);
+    setRunicTargetId(null);setMultiSpellTargetIds([]);
     setPendingSpellCast({ spell, actionCost: cost });
     setSpellHoverTile(null);
 
@@ -2417,10 +2379,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;secondTargetId?:string|null}
+    selection?: {weaponId?:string;targetIds?:readonly string[]}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
+    const castChoice=castChoiceRef.current;
+    const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
+    if(castPlan&&!castPlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting option is no longer available: '+castPlan.reason});return;}
+    if(castPlan?.ok){
+      if(JSON.stringify(castPlan.spell)!==JSON.stringify(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Casting definition changed. Select the spell again.'});return;}
+      spell=castPlan.spell;
+    }
+    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
@@ -2436,10 +2406,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const castChoice = castChoiceRef.current;
     const sc =
-      (castChoice && castChoice.option.casterIndex >= 0
-        ? activeCombatant.spellcasters?.[castChoice.option.casterIndex]
+      (castPlan?.ok && castPlan.option.casterIndex >= 0
+        ? activeCombatant.spellcasters?.[castPlan.option.casterIndex]
         : undefined) ?? activeCombatant.spellcasters?.[0];
     const spellDC = resolveSpellDC(activeCombatant,sc?.spellDC ?? 10 + activeCombatant.level + 6,sc?.ability).total;
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
@@ -2459,59 +2428,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         : 30;
     const effectiveRange = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
 
-    // Validate chosen tile/target range & LOS before spending slots/focus/actions
-    // Cones & Lines originate from caster and use chosenTile purely as aim direction!
-    const isDirectionalFromCaster = spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine';
-    if (chosenTile && !isDirectionalFromCaster) {
-      const distTile = getPf2eDistanceFt3D(
-        activeCombatant.x,
-        activeCombatant.y,
-        activeCombatant.zFt,
-        chosenTile.x,
-        chosenTile.y,
-        getTileElevationFt(chosenTile.x, chosenTile.y, tileMap)
-      );
-      if (distTile > effectiveRange) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: 'Target Out of Range',
-          highlightValue: `${distTile}/${effectiveRange} ft`,
-          detail: `Pick a target or square within ${effectiveRange} ft.`,
-          tone: 'info',
-        });
-        return;
-      }
+    // Directional aim is not a ranged target. For ordinary area spells,
+    // validate the actual geometry before spending slots/focus/actions.
+    const areaShape=spellAreaShape(spell);
+    const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
+      !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
+      !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula);
+    const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
+    if(ordinaryArea&&!preparedArea){
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
+      return;
     }
-    if (chosenTarget) {
-      const distT = getPf2eDistanceFt3D(
-        activeCombatant.x,
-        activeCombatant.y,
-        activeCombatant.zFt,
-        chosenTarget.x,
-        chosenTarget.y,
-        chosenTarget.zFt
-      );
-      if (distT > effectiveRange) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: `${chosenTarget.name} Out of Range`,
-          highlightValue: `${distT}/${effectiveRange} ft`,
-          detail: `Move closer or use Reach Spell (max ${effectiveRange} ft).`,
-          tone: 'info',
-        });
-        return;
-      }
-      const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, chosenTarget.x, chosenTarget.y, tileMap);
-      if (los.blocked) {
-        showResultBanner({
-          actorName: activeCombatant.name,
-          actionName: spell.name,
-          headline: 'Line of Sight Blocked',
-          detail: `Solid stone blocks your line of sight to ${chosenTarget.name}.`,
-          tone: 'info',
-        });
+    if(!ordinaryArea){
+      if(chosenTarget&&(!combatants.some(c=>c.id===chosenTarget.id&&!c.defeated&&c.x===chosenTarget.x&&c.y===chosenTarget.y&&c.zFt===chosenTarget.zFt)))return;
+      if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
+      const directional=areaShape==='cone'||areaShape==='line';
+      const point=chosenTarget??(!directional?chosenTile:null);
+      if(point&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
+        showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
         return;
       }
     }
@@ -2525,60 +2459,40 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!selection?.weaponId){setRunicTargetId(chosenTarget.id);return;}
       if(!chosenTarget.weapons.some(w=>w.id===selection.weaponId&&runicWeaponEligible(w)))return;
     }
-    const electricArc=lowerSpellName==='electric arc';
-    if(electricArc&&chosenTarget&&selection?.secondTargetId===undefined){setMultiSpellTargetId(chosenTarget.id);return;}
-    if(electricArc&&selection?.secondTargetId){const second=spellTargetingInfo.validTargets.find(c=>c.id===selection.secondTargetId&&c.id!==chosenTarget?.id);if(!second)return;}
+    const targetCountIssue=validateSpellTargetCount(spell);
+    if(targetCountIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:targetCountIssue});return;}
+    const countRule=spell.manualOnly?undefined:spellTargetCount(spell);
+    let selectedTargets:Combatant[]|undefined;
+    if(countRule){
+      if(selection?.targetIds===undefined){
+        if(!chosenTarget)return;
+        const nextIds=multiSpellTargetIds.includes(chosenTarget.id)?multiSpellTargetIds.filter(id=>id!==chosenTarget.id):[...multiSpellTargetIds,chosenTarget.id];
+        const partial=resolveSpellTargetSelection(activeCombatant,spell,nextIds,combatants,effectiveRange,encounter,tileMap,true);
+        if(partial.ok)setMultiSpellTargetIds(nextIds);
+        else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+partial.reason});
+        return;
+      }
+      const confirmed=resolveSpellTargetSelection(activeCombatant,spell,selection.targetIds,combatants,effectiveRange,encounter,tileMap);
+      if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
+      selectedTargets=confirmed.targets;
+      if(selectedTargets[0]?.id!==chosenTarget?.id)return;
+    }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
-    setRunicTargetId(null);setMultiSpellTargetId(null);
+    setRunicTargetId(null);setMultiSpellTargetIds([]);
 
-    // Spend Slot or Focus Point
-    if (spell.isFocus && !spell.isCantrip) {
-      if ((activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, focusPointsCurrent: Math.max(0, (c.focusPointsCurrent ?? 1) - 1) }
-            : c
-        )
-      );
-    } else if (castChoice && (castChoice.option.kind === 'prepared' || castChoice.option.kind === 'spontaneous')) {
-      const choice = castChoice.option.ranks.find((r) => r.rank === castChoice.rank);
-      if (!choice || choice.free <= 0) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, spellcasters: expendSlot(c.spellcasters ?? [], castChoice.option, castChoice.rank) }
-            : c
-        )
-      );
-    } else if(castChoice?.option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
-      const key=castChoice.option.key,used=activeCombatant.daily?.innateUsed?.[key]??0;
-      if(used>=spell.innateUsesPerDay)return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,daily:{...c.daily,innateUsed:{...c.daily?.innateUsed,[key]:used+1}}}:c));
-    } else if (castChoice && castChoice.option.kind === 'staff') {
-      const cost = castChoice.option.staffCost ?? 0;
-      if ((activeCombatant.daily?.staff?.charges ?? 0) < cost) return;
-      setCombatants((prev) =>
-        prev.map((c) => (c.id === activeCombatant.id ? { ...c, daily: spendStaffCharges(c.daily, cost) } : c))
-      );
-    } else if (!castChoice && !spell.isCantrip && !spell.isInnate && sc) {
-      const used = sc.slotsUsed[spell.rank] ?? 0;
-      const max = sc.slotsMax[spell.rank] ?? 0;
-      if (used >= max) return;
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                spellcasters: c.spellcasters?.map((s, i) =>
-                  i === 0 ? { ...s, slotsUsed: { ...s.slotsUsed, [spell.rank]: used + 1 } } : s
-                ),
-              }
-            : c
-        )
-      );
+    // Commit the current resource plan. Legacy direct spell entry points
+    // retain their compatibility behavior until all callers use option IDs.
+    if(castPlan?.ok){
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...castPlan.resources}:c));
+    }else if(spell.isFocus&&!spell.isCantrip){
+      if((activeCombatant.focusPointsCurrent??0)<=0)return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,focusPointsCurrent:Math.max(0,(c.focusPointsCurrent??1)-1)}:c));
+    }else if(!spell.isCantrip&&!spell.isInnate&&sc){
+      const used=sc.slotsUsed[spell.rank]??0,max=sc.slotsMax[spell.rank]??0;
+      if(used>=max)return;
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellcasters:c.spellcasters?.map((s,i)=>i===0?{...s,slotsUsed:{...s.slotsUsed,[spell.rank]:used+1}}:s)}:c));
     }
     castChoiceRef.current = null;
 
@@ -2592,15 +2506,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       )
     );
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
-    const isManipulate = !spell.traits || spell.traits.includes('manipulate');
-    if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`,'manipulate');
-    // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
-    if (isManipulate && hasCondition(activeCombatant, 'Grabbed')) {
-      const flat = rollD20();
-      if (flat < 5) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Grabbed: flat check ${flat} vs DC 5 failed, so the spell is lost.` });
-        return;
-      }
+    const isManipulate=spellActionTraits(spell,true).includes('manipulate');
+    if(isManipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
+    const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20(),true);
+    if(!disruption.success){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});
+      return;
     }
 
     if (spell.manualOnly) {
@@ -2911,62 +2822,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Offensive Spells (Single, Multi, True AoE Burst, Directional 90° Cone, LoE Line, Offensive Emanation)
-    const primaryTarget =
-      chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
-        ? chosenTarget
-        : combatants.find((c) => c.side === 'enemy' && !c.defeated);
-    const originTile = chosenTile ?? (primaryTarget ? { x: primaryTarget.x, y: primaryTarget.y } : null);
-    if (!originTile) return;
-
-    let targets: Combatant[] = primaryTarget ? [primaryTarget] : [];
-    if (spell.targetType === 'multiEnemy') {
-      const others = combatants.filter(
-        (c) =>
-          c.side === 'enemy' &&
-          !c.defeated &&
-          c.id !== primaryTarget?.id &&
-          !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked &&
-          getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt) <=
-            effectiveRange
-      );
-      targets = electricArc?[...(primaryTarget?[primaryTarget]:[]),...others.filter(c=>c.id===selection?.secondTargetId)].slice(0,2):[...(primaryTarget ? [primaryTarget] : []), ...others].slice(0, 2);
-    } else if (spell.targetType === 'aoeBurst') {
-      const cells = getBurstCells(originTile.x, originTile.y, spell.areaRadiusFt ?? 15, encounter, tileMap);
-      // PF2e RAW: Bursts affect ALL creatures in the area (friendly fire applies!)
-      targets = combatants.filter((c) => !c.defeated && cells.has(tileKey(c.x, c.y)));
-    } else if (spell.targetType === 'aoeCone') {
-      const coneLen = spell.areaRadiusFt ?? effectiveRange;
-      const cells = getConeCells(
-        activeCombatant.x,
-        activeCombatant.y,
-        originTile.x,
-        originTile.y,
-        coneLen,
-        encounter,
-        tileMap
-      );
-      // PF2e RAW: Cones originate from caster and affect all other creatures caught in the 90° wedge
-      targets = combatants.filter(
-        (c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y))
-      );
-    } else if (spell.targetType === 'aoeLine') {
-      const cells = getLineCells(
-        activeCombatant.x,
-        activeCombatant.y,
-        originTile.x,
-        originTile.y,
-        effectiveRange,
-        encounter,
-        tileMap
-      );
-      targets = combatants.filter(
-        (c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y))
-      );
-    } else if (spell.targetType === 'emanation') {
-      const cells = getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, false);
-      // Areas affect every creature inside, allies included (the caster is excluded from its own emanation).
-      targets = combatants.filter((c) => !c.defeated && c.id !== activeCombatant.id && cells.has(tileKey(c.x, c.y)));
+    // Offensive spells use the same validated area as preview.
+    const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated
+      ?chosenTarget:undefined;
+    const originTile=preparedArea?.aim??chosenTile??primaryTarget;
+    if(!originTile)return;
+    let targets:Combatant[]=primaryTarget?[primaryTarget]:[];
+    if(preparedArea){
+      targets=spellAreaTargets(preparedArea,combatants,activeCombatant.id);
+    }else if(spell.targetType==='multiEnemy'){
+      const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
+        validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
+      targets=selectedTargets??[...targets,...others].slice(0,2);
     }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
@@ -3036,6 +2903,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const sure=hasCondition(activeCombatant,'Sure Strike');
       spendActions(activeCombatant.id,0,1);
+      const immunities=spellEffectImmunity(primaryTarget,spell);
+      if(immunities.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
       if (spellVis.flatCheckDC > 0 && !sure) {
         const flat = rollD20();
@@ -3145,10 +3014,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){summaryParts.push(foe.name+': temporarily immune');continue;}
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
-      const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
+      const areaOrigin = preparedArea?.origin ?? activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const mental=(spell.traits??[]).includes('mental');
-      if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
+      const immunities=spellEffectImmunity(foe,spell);
+      if(immunities.length){summaryParts.push(foe.name+': immune ('+immunities.join(', ')+')');continue;}
+      // Area effects do not target a concealed/hidden creature individually.
+      if(!isArea){
+        const visibility=getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
+        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
+      }
       const nat = rollD20();
       const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus}]);
       if (deg === 'criticalFailure') hadCritFail = true;
@@ -4603,7 +4477,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -5226,16 +5100,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const spell=ab.spell;
             const target=combatants.find(c=>c.id===decision.targetId);
             if(!target)return;
-            const manipulate=spell.traits?.includes('manipulate');
+            const manipulate=spellActionTraits(spell).includes('manipulate');
             if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
-            if(manipulate&&hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:'Grabbed flat check failed.'});return;}
+            const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20());
+            if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
             const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             for(const pc of candidates){
               if(isImmuneToSpell(pc,spell,activeCombatant.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
-              if(pc.immunities?.includes('mental')&&spell.traits?.includes('mental')){notes.push(pc.name+' immune');continue;}
+              const immunities=spellEffectImmunity(pc,spell);
+              if(immunities.length){notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
               const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
               if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
               const nat=rollD20();
@@ -6143,7 +6019,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       type="button"
                       onClick={() => {
                         setPendingSpellCast(null);
-                        setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetId(null);castChoiceRef.current=null;
+                        setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);castChoiceRef.current=null;
                       }}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#F3F4F6] shrink-0 cursor-pointer"
                     >
@@ -6151,7 +6027,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     </button>
                   </div>
                   {runicTargetId&&(()=>{const target=combatants.find(c=>c.id===runicTargetId);return target?<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Choose {target.name}'s weapon: {target.weapons.filter(runicWeaponEligible).map(w=><button key={w.id} type="button" className="px-2 py-1 rounded border border-[#62C38E]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,target,{x:target.x,y:target.y},{weaponId:w.id})}>{w.name}</button>)}</div>:null;})()}
-                  {multiSpellTargetId&&(()=>{const first=combatants.find(c=>c.id===multiSpellTargetId);return first?<div className="flex flex-wrap gap-1 text-xs text-[#FDE68A]">First: {first.name}. Choose optional second: <button type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:null})}>Only {first.name}</button>{spellTargetingInfo.validTargets.filter(c=>c.id!==first.id).map(c=><button key={c.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:c.id})}>{c.name}</button>)}</div>:null;})()}
+                  {(()=>{const countRule=spellTargetCount(pendingSpellCast.spell);if(!countRule)return null;
+                    const first=combatants.find(c=>c.id===multiSpellTargetIds[0]);
+                    const confirmed=resolveSpellTargetSelection(activeCombatant,pendingSpellCast.spell,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
+                    return <div className="flex flex-wrap gap-1 text-xs text-[#FDE68A] items-center">
+                      <span>Choose {countRule.min===countRule.max?countRule.max:countRule.min+'–'+countRule.max} targets ({multiSpellTargetIds.length} selected).</span>
+                      {multiSpellTargetIds.map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>prev.filter(x=>x!==id))}>{combatants.find(c=>c.id===id)?.name??id} ×</button>)}
+                      <button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>
+                    </div>;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (
@@ -6162,7 +6045,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y })
                           }
                           className={`px-2.5 py-1 min-h-[30px] rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer ${
-                            spellTargetingInfo.mode === 'ally'
+                            multiSpellTargetIds.includes(t.id)
+                              ? 'bg-[#F5C563] text-[#11141B] border-[#F5C563]'
+                              : spellTargetingInfo.mode === 'ally'
                               ? 'bg-[#62C38E]/20 hover:bg-[#62C38E] hover:text-[#11141B] border-[#62C38E]/60 text-[#86EFAC]'
                               : 'bg-[#D4A24C]/25 hover:bg-[#F5C563] hover:text-[#11141B] border-[#F5C563]/65 text-[#FDE68A]'
                           }`}
@@ -7186,10 +7071,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                               <p className="text-xs text-[#9CA3AF]">No spells match these filters.</p>
                             ) : (
                               visibleCasts.filter(opt=>!spellstrikeTarget||eligibleSpellstrike(opt)).map((opt) => {
-                                const sp = opt.spell;
-                                const isVar = sp.actions === 'variable';
-                                const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
+                                const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
+                                const isVar=sp.actions==='variable';
+                                const castCosts=availableCastCosts(sp,activeCombatant.level);
+                                const spLp = longPressProps(() => buildSpellInspect(sp));
                                 const chosen = opt.ranks.find((r) => r.rank === chosenRank);
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
@@ -7240,7 +7126,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     )}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">
-                                        {([1, 2, 3] as const).filter(a=>sp.name.toLowerCase()!=='heal animal'||a<=2).map((a) => (
+                                        {!castCosts.length&&<span className="text-[10px] text-[#E5B85C]">Variant unavailable</span>}
+                                        {castCosts.map((a) => (
                                           <button
                                             key={a}
                                             type="button"
