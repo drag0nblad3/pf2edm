@@ -13,6 +13,8 @@ on:
       - 'src/lib/rules/imports/foundryAttackFortune.ts'
       - 'src/lib/rules/integration/strikeCheck.ts'
       - 'src/lib/rules/imports/foundryEquipment.ts'
+      - 'src/lib/rules/imports/foundryNaturalStrikes.ts'
+      - 'src/data/compendium/runtime-unarmed-strike-rules.json'
       - 'src/lib/rules/imports/foundryDamageDefenses.ts'
       - 'src/data/compendium/runtime-damage-defense-rules.json'
       - 'src/lib/damagePackets.ts'
@@ -73,6 +75,7 @@ jobs:
           bun experiments/foundry-compat/integrated-feat-grants.test.ts
           bun experiments/foundry-compat/integrated-combat-options.test.ts
           bun experiments/foundry-compat/integrated-equipment.test.ts
+          bun experiments/foundry-compat/integrated-natural-strikes.test.ts
           bun experiments/foundry-compat/atomic-runic-weapon.test.ts
           bun experiments/foundry-compat/integrated-damage-defenses.test.ts
           bun tests/rules-combat-damage.test.ts
@@ -150,6 +153,7 @@ jobs:
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-acquired-feat-grants.json
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-combat-option-rules.json
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-equipment-pilot-rules.json
+          node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-unarmed-strike-rules.json
           node experiments/foundry-compat/runtime-catalog-fidelity.mjs data/pf2e-source src/data/compendium/runtime-damage-defense-rules.json
           node experiments/foundry-compat/acquired-grant-fidelity.mjs "$RUNNER_TEMP/foundry-grant-review.json" src/data/compendium/runtime-acquired-feat-grants.json
       - name: Find low-level rider review candidates
@@ -221,7 +225,7 @@ jobs:
       - name: Apply reviewed integration diff to disposable main checkout
         run: |
           set -euo pipefail
-          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts src/lib/rules/integration/atomicStrike.ts src/lib/rules/imports/foundryBuilderDerived.ts src/data/compendium/runtime-builder-derived-rules.json src/lib/pf2eBuilderData.ts src/components/CharacterBuilder.tsx src/lib/rules/imports/foundryBuilderSkills.ts src/data/compendium/runtime-builder-skill-rules.json src/types/pf2e.ts src/lib/rules/imports/foundryFeatGrants.ts src/lib/rules/imports/actionGrants.ts src/data/compendium/runtime-acquired-feat-grants.json src/lib/rules/imports/foundryCombatOptions.ts src/data/compendium/runtime-combat-option-rules.json src/lib/rules/imports/foundryEquipment.ts src/lib/playerRules.ts src/data/compendium/runtime-equipment-pilot-rules.json src/lib/rules/imports/foundryAttackFortune.ts src/lib/rules/integration/strikeCheck.ts src/lib/rules/integration/legacyReactiveStrike.ts src/lib/rules/integration/basicCombatActions.ts src/lib/rules/integration/groundMovement.ts src/lib/rules/integration/equipmentActions.ts src/lib/rules/imports/foundryDamageDefenses.ts src/data/compendium/runtime-damage-defense-rules.json src/lib/damagePackets.ts > "$RUNNER_TEMP/foundry-integration.patch"
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/foundryStrategicStrike.ts src/data/compendium/runtime-strategic-strike-rule.json src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts src/lib/rules/imports/foundryDyingProfile.ts src/data/compendium/runtime-dying-derived-rules.json src/lib/rules/integration/combatDamage.ts src/lib/rules/integration/atomicStrike.ts src/lib/rules/imports/foundryBuilderDerived.ts src/data/compendium/runtime-builder-derived-rules.json src/lib/pf2eBuilderData.ts src/components/CharacterBuilder.tsx src/lib/rules/imports/foundryBuilderSkills.ts src/data/compendium/runtime-builder-skill-rules.json src/types/pf2e.ts src/lib/rules/imports/foundryFeatGrants.ts src/lib/rules/imports/actionGrants.ts src/data/compendium/runtime-acquired-feat-grants.json src/lib/rules/imports/foundryCombatOptions.ts src/data/compendium/runtime-combat-option-rules.json src/lib/rules/imports/foundryEquipment.ts src/lib/playerRules.ts src/data/compendium/runtime-equipment-pilot-rules.json src/lib/rules/imports/foundryAttackFortune.ts src/lib/rules/integration/strikeCheck.ts src/lib/rules/integration/legacyReactiveStrike.ts src/lib/rules/integration/basicCombatActions.ts src/lib/rules/integration/groundMovement.ts src/lib/rules/integration/equipmentActions.ts src/lib/rules/imports/foundryDamageDefenses.ts src/data/compendium/runtime-damage-defense-rules.json src/lib/damagePackets.ts src/lib/rules/imports/foundryNaturalStrikes.ts src/data/compendium/runtime-unarmed-strike-rules.json > "$RUNNER_TEMP/foundry-integration.patch"
           test -s "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
@@ -241,6 +245,7 @@ jobs:
           bun experiments/foundry-compat/integrated-feat-grants.test.ts
           bun experiments/foundry-compat/integrated-combat-options.test.ts
           bun experiments/foundry-compat/integrated-equipment.test.ts
+          bun experiments/foundry-compat/integrated-natural-strikes.test.ts
           bun experiments/foundry-compat/atomic-runic-weapon.test.ts
           bun experiments/foundry-compat/integrated-damage-defenses.test.ts
           bun tests/rules-combat-damage.test.ts
