@@ -2,6 +2,7 @@ import type { Combatant, CharacterSheet, ImportedFeat } from '../../../types/pf2
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeSource } from '../core/runtimeOwnership';
 import { inheritedClassGrants } from '../imports/actionGrants';
+import { wornSaveOwnershipIssue } from '../imports/wornSaveModifiers';
 import { activeWornItems } from '../imports/wornItemModifiers';
 
 /** Trusted reviewed link to an actual saved acquisition. The legacy feat ID
@@ -57,9 +58,13 @@ export function collectInheritedClassSources(actor:Parameters<typeof inheritedCl
  * IDs. Expose only domain-specific document presence. This must NEVER be
  * used as source-item scope or for independent copies, charges or transfer. */
 export type WornRuleDomain='skill-perception'|'save';
-export function collectWornRuleSources(actor:Pick<Combatant,'id'|'wornSkillState'|'wornSaveState'>,domain:WornRuleDomain,
+export function collectWornRuleSources(actor:Pick<Combatant,'id'|'side'|'sourceCharacterId'|'wornSkillState'|'wornSaveState'|'wornSaveAcquisition'>,domain:WornRuleDomain,
   reviewedDocumentIds:readonly string[]):SourceInventory{
-  const state=domain==='save'?actor.wornSaveState:actor.wornSkillState;
+  // Align with the merged native save ownership gate. Old unstamped
+  // snapshots cannot authorize a worn-save source even in shadow mode.
+  const ownership=domain==='save'?wornSaveOwnershipIssue(actor):undefined;
+  if(ownership)return {sources:[],issues:[{code:'invalid-worn-acquisition',ruleId:actor.id,message:ownership}]};
+  const state=domain==='save'?(actor.wornSaveAcquisition?actor.wornSaveState:undefined):actor.wornSkillState;
   const issues:RuleIssue[]=[];
   if(!validId(actor.id)||!reviewedDocumentIds.every(validId)||new Set(reviewedDocumentIds).size!==reviewedDocumentIds.length||
     (state&&(!Array.isArray(state.sourceIds)||!state.sourceIds.every(validId)||new Set(state.sourceIds).size!==state.sourceIds.length))){
