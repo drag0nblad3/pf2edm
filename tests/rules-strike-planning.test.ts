@@ -1,3 +1,4 @@
+import { getEffectiveAttackBonus } from '../src/lib/combatEngine';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack } from '../src/types/pf2e';
 import { validateStrike, rollStrikeCheck } from '../src/lib/rules/integration/strikeCheck';
@@ -37,3 +38,13 @@ assert.equal(fakeAgile.precisionDmg,0);
 const damaged=applyCombatDamage(state,{targetId:target.id,rawDamage:hit.baseDmg,damageType:weapon.damageType},actor.id,()=>{throw Error('unexpected roll')});
 assert.equal(damaged.state[1].currentHp,13);assert.equal(target.currentHp,20);
 console.log('Shared Strike preflight, injected attack and damage planning passed.');
+
+const stacked={...actor,conditions:[{name:'Prone' as const},{name:'Frightened' as const,value:2},{name:'Enfeebled' as const,value:3},{name:'Stupefied' as const,value:1},{name:'Aided' as const,value:2},{name:'Guidance' as const},{name:'Guidance Armed' as const},{name:'Courageous' as const}]};
+const extra=[{source:'Sweep',type:'circumstance' as const,value:1},{source:'Prepared Aid',type:'circumstance' as const,value:3}];
+const typed=getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:true,extraModifiers:extra});
+assert.equal(typed.bonus,8); // 9 -3 status -2 circumstance +1 status +3 circumstance
+assert.equal(typed.modifierTrace.filter(t=>t.applied&&t.modifier.type==='circumstance'&&t.modifier.value>0).length,1);
+assert.equal(getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:true,extraModifiers:extra,ignoreCircumstancePenalties:true}).bonus,10);
+assert.equal(getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:true,extraModifiers:extra,attackAttributeOverride:'int'}).bonus,9);
+assert.equal(typed.modifierTrace.filter(t=>t.applied&&t.modifier.type==='status'&&t.modifier.value>0).length,1);
+console.log('Typed Strike modifiers, Guidance, Aid, Sweep and attribute override passed.');

@@ -1639,34 +1639,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    const atkRes = getEffectiveAttackBonus(attacker, weapon, target, options?.mapOverride, {
-      ignoreCircumstancePenalties: hasSureStrike,
-    });
-    let bonus = atkRes.bonus + (options?.attackBonusMod ?? 0);
     const usesDevised=attacker.stratagemMode!=='skill'&&devisedForTarget(attacker,target.id)!==undefined;
     const useInt=usesDevised&&attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&investigatorWeapon(weapon);
-    if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
     if(attacker.side==='pc'){
-      bonus+=guidanceBonus(attacker.conditions,statusBonus(attacker,'attack'));
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     }
     const traitsLower = weapon.traits.map((t) => t.toLowerCase());
     const extraAtkNotes: string[] = [];
-    // Sweep: +1 circumstance if you already attacked a different target this turn.
-    if (traitsLower.includes('sweep') && (attacker.targetsAttackedThisTurn ?? []).some((id) => id !== target.id)) {
-      bonus += 1;
-      extraAtkNotes.push('+1 Sweep');
-    }
+    const sweep=traitsLower.includes('sweep')&&(attacker.targetsAttackedThisTurn??[]).some(id=>id!==target.id);
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
     if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack','ranged');
     }
-
-    // Aid reaction from an ally who prepared to help with this attack.
-    const aidRes = resolvePreparedAid(attacker);
-    if (aidRes.value !== 0 && !(aidRes.value < 0 && hasSureStrike)) {
-      bonus += aidRes.value;
-      extraAtkNotes.push(`${aidRes.value > 0 ? '+' : ''}${aidRes.value} Aid (${aidRes.aiderName})`);
+    const aidRes=resolvePreparedAid(attacker);
+    const atkRes=getEffectiveAttackBonus(attacker,weapon,target,options?.mapOverride,{
+      ignoreCircumstancePenalties:hasSureStrike,includeGuidance:true,
+      ...(useInt?{attackAttributeOverride:'int' as const}:{}),
+      extraModifiers:[{source:'Sweep',type:'circumstance',value:sweep?1:0},{source:'Prepared Aid',type:'circumstance',value:aidRes.value}],
+    });
+    let bonus=atkRes.bonus+(options?.attackBonusMod??0);
+    if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
+    for(const t of atkRes.modifierTrace){
+      if(t.applied&&['Sweep','Prepared Aid','Volley','Guidance'].includes(t.modifier.source))
+        extraAtkNotes.push(`${t.modifier.value>0?'+':''}${t.modifier.value} ${t.modifier.source}`);
     }
 
     const nimbleDodgeUsed=options?.dodgeDecision===true&&target.side==='pc'&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target);
