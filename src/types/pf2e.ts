@@ -766,6 +766,14 @@ export interface EnemyKnowledge {
 }
 
 export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
+/** Independent encounter-start acquisition projection, not a claim from a saved rule ID. */
+export interface WornSaveAcquisition {
+  actorId:string;
+  characterId:string;
+  revision:string;
+  resilient:0|1|2|3;
+  sourceIds:string[];
+}
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
 export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>> }
@@ -805,6 +813,7 @@ export interface Combatant {
   saves: Record<SaveKey, number>;
   /** Encounter-only verified worn item IDs and included resilient tier. */
   wornSaveState?: WornSaveState;
+  wornSaveAcquisition?: WornSaveAcquisition;
   wornSkillState?: WornSkillState;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number }>;
