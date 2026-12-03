@@ -23,6 +23,7 @@ import { getClassProgressionProfile } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
+import { applyClassSpellRules } from './spellcasting';
 
 export interface AncestryOption {
   name: string;
@@ -1167,7 +1168,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     ...(cls.name === 'Summoner' ? ['Act Together', 'Share Senses'] : []),
   ];
 
-  return {
+  return applyClassSpellRules({
     id: `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     source: 'builder',
     lastUpdatedAt: new Date().toISOString(),
@@ -1227,5 +1228,5 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
-  };
+  });
 }
