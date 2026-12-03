@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {loadArchive,buildAutomationReport,resolveReference,catalogSources} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
+import {makeReferenceReviewer,pinnedTarget} from './foundry-reference-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
@@ -21,7 +22,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -118,8 +119,9 @@ const indexUnique=(rows,label)=>{
 // Cache only pure, local syntax artifacts, keyed by exact input and compiler
 // bytes. Reference resolution, specialized translators, and coverage are
 // always recalculated against the complete current archive.
-export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects}={}){
+export function compileArchive(archive,{previous=null,catalogs,automation,spells,effects,referenceApprovals=null}={}){
  const compiler=compilerIdentity(),revision=archive.manifest.revision;
+ const reviewer=makeReferenceReviewer(archive,referenceApprovals);
  const a=automation??buildAutomationReport(archive,catalogs);
  const s=spells??buildSpellReport(archive);
  const e=effects??buildEffectReport(archive,s);
@@ -153,7 +155,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    // This avoids a forged previous report manufacturing a candidate.
    const checked=syntax(raw);
    const shape=old?.rawFingerprint===rawFingerprint&&digest(old.syntax??null)===digest(checked)?old.syntax:checked;
-   const refs=shape.status==='disabled'?[]:references(raw,archive,id);
+   const refs=shape.status==='disabled'?[]:references(raw,archive,id).map(e=>reviewer.review(e,meta.id));
    edges.push(...refs);
    const reviewOperation=lowerReviewOperation(raw,shape,refs);
    const translated=[];
@@ -168,7 +170,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
      if(shape.code)reasons.add(shape.code);
      for(const issue of shape.issues??[])reasons.add(issue);
     }
-    for(const ref of refs)if(ref.status!=='exact-source')reasons.add('dependency-'+(ref.reason??ref.status));
+    for(const ref of refs)if(!pinnedTarget(ref))reasons.add('dependency-'+(ref.reason??ref.status));
     // A candidate does not imply scope, ownership, action binding, or provenance.
     if(translated.length)reasons.add('runtime-contract-not-certified');
    }
@@ -191,7 +193,8 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    const id=meta.id+'/spell-link:'+digest(link);
    if(!edges.some(x=>x.id===id))edges.push({id,kind:'spell-effect-link',reference:link.reference,targetId:link.effectId,status:link.match,link});
   }
-  for(const edge of edges)if(edge.status!=='exact-source'){
+  for(let i=0;i<edges.length;i++)if(!edges[i].identity)edges[i]=reviewer.review(edges[i],meta.id);
+  for(const edge of edges)if(!pinnedTarget(edge)){
    const reason='dependency-'+(edge.reason??edge.status);blockers.add(reason);addGap(reason,'dependency',meta,false);
   }
   if(edges.some(x=>['grant','progression','choice','aura','spell-effect-link'].includes(x.kind))){
@@ -218,6 +221,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  }
  if(occurrences.length!==archive.manifest.totals.ruleElements||occurrences.length!==ar.size)throw Error('Unified occurrence census mismatch');
  indexUnique(dependencies,'dependency');
+ reviewer.finish();
  const dependencyAnalysis=analyzeDependencies(documents,occurrences,dependencies);
  const portableBySource=new Map();
  const reviewOperationCounts={};
@@ -229,7 +233,9 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   }
  }
  const portableDefinitions=documents.filter(d=>portableBySource.has(d.id)).map(d=>({id:d.id,sourceFingerprint:d.sourceFingerprint,revision,operationIds:portableBySource.get(d.id),inventoryComplete:false,stage:'review-only'}));
- const summary={reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const referenceDispositions={};
+ for(const edge of dependencies){const key=edge.identity.disposition;referenceDispositions[key]=(referenceDispositions[key]??0)+1;}
+ const summary={referenceDispositions,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -293,13 +299,14 @@ export function compilerDelta(previous,current){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const root=path.resolve(fileURLToPath(new URL('../',import.meta.url))),opts={},args=process.argv.slice(2);
  for(let i=0;i<args.length;i++){
-  const key=args[i];if(!['--out','--previous','--delta-out'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json --delta-out delta.json]');
+  const key=args[i];if(!['--out','--previous','--delta-out','--reference-approvals'].includes(key)||Object.hasOwn(opts,key)||!args[i+1]||args[i+1].startsWith('--'))throw Error('Usage: node scripts/foundry-unified-compiler.mjs [--out report.json] [--previous report.json --delta-out delta.json] [--reference-approvals approvals.json]');
   opts[key]=args[++i];
  }
  const previous=opts['--previous']?JSON.parse(fs.readFileSync(opts['--previous'],'utf8')):null;
  if(opts['--delta-out']&&!previous)throw Error('--delta-out requires --previous');
  const archive=loadArchive(path.join(root,'data/pf2e-source'));
- const report=compileArchive(archive,{previous,catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
+ const referenceApprovals=opts['--reference-approvals']?JSON.parse(fs.readFileSync(opts['--reference-approvals'],'utf8')):null;
+ const report=compileArchive(archive,{previous,referenceApprovals,catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
  const write=(file,value)=>{
   const target=path.resolve(file),parent=fs.realpathSync(path.dirname(target));
   if(['src','data'].some(d=>parent===path.join(root,d)||parent.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
