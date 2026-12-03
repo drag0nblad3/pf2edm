@@ -25,6 +25,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import {resolveFreshBuilderDerived,isCannyAcumen,type CannyAcumenChoice} from './rules/imports/foundryBuilderDerived';
 import {resolveFreshBuilderSkills,type BuilderSkillChoices} from './rules/imports/foundryBuilderSkills';
+import {resolveFreshNaturalStrikes} from './rules/imports/foundryNaturalStrikes';
 import {projectFreshFistTraits} from './rules/imports/foundryEquipment';
 import type {FoundryRiderMode} from './rules/imports/foundryPilotMode';
 
@@ -1047,6 +1048,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,foundr
   if (weapons.length === 0) {
     weapons.push(makeWeapon('dagger')!);
   }
+
+  const naturalStrikes=resolveFreshNaturalStrikes({ancestry:anc.name,heritage:heritage.name,level:lvl,feats,rank:weaponProf,str:mods.str,dex:mods.dex,specialization:weaponSpecBonus,thief:isThief},foundryMode);
+  weapons.push(...naturalStrikes.weapons);
 
   // Skills
   const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
