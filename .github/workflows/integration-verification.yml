@@ -48,6 +48,9 @@ jobs:
           bun tests/integration-class-grants.test.ts
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
           bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
+          node --test tests/compare-progression-evidence.test.mjs tests/progression-probe-ledger.test.mjs
+          node scripts/progression-probe-ledger.mjs class "$RUNNER_TEMP/class-statistics.json"
+          node scripts/progression-probe-ledger.mjs weapon-slot "$RUNNER_TEMP/weapon-slot-statistics.json"
       - name: Context, source identity, stacking and degree boundaries
         if: ${{ !cancelled() }}
         run: |
