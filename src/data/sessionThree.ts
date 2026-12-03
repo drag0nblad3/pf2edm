@@ -19,6 +19,7 @@ import mapAbsalomDistrictsHub from '../assets/images/map_absalom_districts_hub_1
 const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
 const puddlesBondedYardMap = FUTURE_SESSION_BATTLEMAPS.puddlesBondedYardMap;
 const clockworkQuarterMap = FUTURE_SESSION_BATTLEMAPS.clockworkQuarterMap;
+const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 /**
  * 24x32 (3:4 portrait) Clockwork Quarter Pyrite Foundry Workshop Flip-Mat.
@@ -1127,7 +1128,7 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 5,
+  schemaVersion: 6,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
@@ -1516,7 +1517,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       type: 'influence',
       title: 'Parley at the Soggy Capstan',
       location: 'The Puddles · Dockside Taproom',
-      backdropUrl: puddlesTransferMap,
+      backdropUrl: tavernCommonroomMap,
       narration:
         'Lantern smoke hangs thick over the crooked planks of the Soggy Capstan. Two locals know Transfer House Four inside out: Quartermaster Breena, who manages its cargo manifests, and Barge-Pilot Oren, who hates the Aspis Consortium’s extortion rackets. Discover their angles and earn their trust across 3 rounds!',
       totalRounds: 3,
@@ -1526,7 +1527,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           name: 'Quartermaster Breena',
           role: 'Disgruntled Wharf Four Clerk',
           appearance: 'Sharp-eyed halfling woman with ink-stained cuffs and a brass tally-slate.',
-          portraitUrl: NPC_GENERATED_PORTRAITS.tessaVane,
+          portraitUrl: NPC_GENERATED_PORTRAITS.quartermasterBreena,
           perceptionDC: 18,
           willDC: 19,
           discoverySkills: [
@@ -1572,7 +1573,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           name: 'Barge-Pilot Oren',
           role: 'Puddles Night Ferryman',
           appearance: 'Broad-shouldered human boatman in waxed oilskin carrying a heavy iron boat-hook.',
-          portraitUrl: NPC_GENERATED_PORTRAITS.dalenKorr,
+          portraitUrl: NPC_GENERATED_PORTRAITS.bargePilotOren,
           perceptionDC: 17,
           willDC: 18,
           discoverySkills: [

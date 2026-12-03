@@ -1,6 +1,7 @@
 // Independent exact-archive acquisition-to-encounter candidate evidence.
 // No production authorization or legal-build certification.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from '../scripts/foundry-content-automation.mjs';
@@ -23,7 +24,11 @@ const reviews=ids.map((id,i)=>{
  assert.equal(row.name,names[i]);assert.equal(row.publication.remaster,true);assert.equal(row.license,'ORC');
  assert.equal(row.system.level.value,1);assert.ok(row.system.traits.value.includes('general'));
  assert.equal(row.system.prerequisites.value.length,0);
- const fingerprint=archive.documentFingerprints.get(id);assert.match(fingerprint,/^[a-f0-9]{64}$/);
+ const archiveFingerprint=archive.documentFingerprints.get(id);assert.match(archiveFingerprint,/^[a-f0-9]{64}$/);
+ // Standalone feats have no spell/effect companion fingerprints. Independently
+ // calculate the composite stamp using sorted object keys, not the compiler's output.
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x!==null&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const fingerprint=createHash('sha256').update(JSON.stringify(canonical([archive.docs.get(id),archiveFingerprint,null,null]))).digest('hex');
  return {documentId:id,revision:archive.manifest.revision,fingerprint};
 });
 let slotCases=0,accepted=0,rejected=0,checkpointCases=0;
@@ -93,7 +98,7 @@ console.log(JSON.stringify({scope:'independent archive-stamped general acquisiti
 // against literal reviewed source before constructing a test-only authority.
 const report=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const doc=report.documents.find(d=>d.id===ids[0]);assert.ok(doc);
-assert.equal(doc.revision,reviews[0].revision);assert.equal(doc.sourceFingerprint,reviews[0].fingerprint);
+assert.equal(doc.revision,reviews[0].revision);assert.equal(doc.archiveFingerprint,archive.documentFingerprints.get(ids[0]));assert.equal(doc.sourceFingerprint,reviews[0].fingerprint);
 const rows=report.occurrences.filter(o=>o.sourceId===ids[0]);assert.equal(rows.length,1);
 assert.deepEqual(doc.occurrenceIds,[ids[0]+'/rule:0']);assert.equal(doc.dependencyIds.length,0);
 const row=rows[0],archived=records.find(r=>r.id===ids[0]);

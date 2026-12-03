@@ -1,0 +1,33 @@
+name: Reviewed general feat acquisition
+on:
+  pull_request:
+    paths:
+      - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/types/pf2e.ts'
+      - 'src/lib/rules/integration/reviewedGeneralAcquisition.ts'
+      - 'tests/integration-general-feat-acquisition.test.ts'
+      - '.github/workflows/reviewed-general-feat-acquisition.yml'
+  push:
+    branches: [main, integration/agent-a-general-feat-acquisition]
+    paths:
+      - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/types/pf2e.ts'
+      - 'src/lib/rules/integration/reviewedGeneralAcquisition.ts'
+      - 'tests/integration-general-feat-acquisition.test.ts'
+      - '.github/workflows/reviewed-general-feat-acquisition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-general-feat-acquisition.test.ts
+      - run: bun tests/class-feats.test.ts

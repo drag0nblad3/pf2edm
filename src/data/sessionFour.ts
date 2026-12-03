@@ -19,6 +19,7 @@ import mapAbsalomDistrictsHub from '../assets/images/map_absalom_districts_hub_1
 
 const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
 const cairnlandsWolfGullyMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWolfGullyMap;
+const cairnlandsWagonCampMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWagonCampMap;
 
 /**
  * 24x32 (3:4 portrait) Northern Cairnlands Watch-Road, Overturned Caravan & Brass Survey Watch-Fort Flip-Mat.
@@ -1086,7 +1087,7 @@ const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOUR: SessionModule = {
   id: 'session-04-wolves-of-the-cairnlands',
-  schemaVersion: 5,
+  schemaVersion: 6,
   sessionNumber: 4,
   advancementXp: 1000,
   downtimeDays: 12,
@@ -1404,7 +1405,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       type: 'influence',
       title: 'Milepost Six: Caravan Survivors’ Council',
       location: 'Northern Cairnlands · Barricaded Wagon Circle',
-      backdropUrl: mapCairnlandsTowerSeven,
+      backdropUrl: cairnlandsWagonCampMap,
       narration:
         'Half a dozen pilgrim wagons form a tight wooden ring around a smoking brazier. Caravan Master Halrik clutches a loaded crossbow while Cairnlands Tracker Ysra watches the ridge. Earn their trust across 3 rounds to pinpoint the hounds’ ambush timing and hidden watch-fort breach!',
       totalRounds: 3,
@@ -1415,7 +1416,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           role: 'Pilgrim Supply Factor',
           appearance:
             'Broad-shouldered Taldan teamster with soot-streaked wool, bandaged knuckles, and eyes darting toward every shadow.',
-          portraitUrl: FULLBODY_TOKEN_ASSETS.dockBruiser,
+          portraitUrl: NPC_GENERATED_PORTRAITS.caravanHalrik,
           perceptionDC: 19,
           willDC: 19,
           discoverySkills: [
@@ -1461,7 +1462,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           role: 'Independent Cairnlands Guide',
           appearance:
             'Lean half-elf ranger draped in shale-gray oilskin with a notched longbow and chalk-stained leather cuffs.',
-          portraitUrl: FULLBODY_TOKEN_ASSETS.swordsArcher,
+          portraitUrl: NPC_GENERATED_PORTRAITS.trackerYsra,
           perceptionDC: 20,
           willDC: 19,
           discoverySkills: [
