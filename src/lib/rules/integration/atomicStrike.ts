@@ -65,6 +65,11 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    if(!a||!canOfferReaction(a)||cannotAct(a))throw Error('Reaction unavailable');
    return state.map(c=>c.id===a.id?{...c,reactionAvailable:false}:c);
  }
+ if(change.type==='strike.flourish'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||a.flourishUsed)throw Error('Flourish already used');
+   return state.map(c=>c.id===a.id?{...c,flourishUsed:true}:c);
+ }
  if(change.type==='strike.hero'){
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||actor.side!=='pc'||actor.heroPoints<1)throw Error('Hero Point unavailable');
