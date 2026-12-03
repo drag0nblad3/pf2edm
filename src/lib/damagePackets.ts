@@ -17,6 +17,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
 type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'}){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
+ const mitigatedPackets:DamagePacket[]=[];
  let total=0,appliedExploit=false;
  for(const p of groupDamage(packets)){
   let amount=p.amount,precision=p.precision??0;
@@ -35,8 +36,9 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const res=[...(target.resistances??[]),...temporaryRes].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
+  if(amount>0)mitigatedPackets.push({type:p.type,amount});
  }
- return {total,weaknesses,resistances,immunities};
+ return {total,weaknesses,resistances,immunities,mitigatedPackets};
 }
 /** Reduces one damage event without applying separate HP/dying transitions. */
 export function reduceDamagePackets(packets:readonly DamagePacket[], reduction:number, physicalOnly=false):DamagePacket[]{
