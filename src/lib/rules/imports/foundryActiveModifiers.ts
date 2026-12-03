@@ -28,7 +28,7 @@ export function resolveObservedStatusModifier(key:Key,domain:Domain,observed:num
   const rule=record.system.rules[spec.index],fear=key==='courageousFear';
   if(!rule||!('selector' in rule)||JSON.stringify(Array.isArray(rule.selector)?rule.selector:[rule.selector])!==JSON.stringify(spec.selectors)||JSON.stringify('predicate' in rule?rule.predicate:[])!==JSON.stringify(fear?['fear']:[]))throw Error('Unreviewed effect selector or predicate');
   const compiled=compileActiveModifier(rule,{selector:domain,selectors:new Map([[expected,domain]]),options:new Map(fear?[['fear','fear']]:[]),...('slug' in spec?{slug:spec.slug}:{})});
-  if(compiled.status!=='candidate'||!('predicate' in compiled)||!isPredicate(compiled.predicate)||compiled.value.references.length)throw Error('Unsupported status modifier');
+  if(compiled.status!=='candidate'||!('predicate' in compiled)||!isPredicate(compiled.predicate)||!compiled.value||compiled.value.references.length)throw Error('Unsupported status modifier');
   const source:RuleSource={id:record.id,name:record.name,kind:'condition',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':'+record.file};
   const ctx:RuleContext={actorId:ownerId,targetIds:[],source,actionId:'check:'+domain,traits:{},options:fear?['fear']:[],facts:{}};
   if(!matchesPredicate(compiled.predicate,ctx))throw Error('Unmatched effect predicate');
