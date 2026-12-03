@@ -16,7 +16,7 @@ const unconditional=r=>r.predicate===undefined||Array.isArray(r.predicate)&&r.pr
 const grantKeys=new Set(['key','uuid','flag','label','ignored','predicate','allowDuplicate','inMemoryOnly','reevaluateOnUpdate','nestFeat']);
 const choiceKeys=new Set(['key','flag','choices','label','prompt','ignored','predicate','allowNoSelection','adjustName']);
 const identityKinds=new Set(['exact-id','reviewed-name','upstream-compiled-name']);
-function targetShape(e,doc,docs){
+export function targetShape(e,doc,docs){
  const target=docs.get(e?.targetId),identity=e?.identity?.disposition,proof=e?.identity?.evidence;
  if(!e||!rootKind(target)||target.revision!==doc.revision||!identityKinds.has(identity)||!proof||
     proof.revision!==doc.revision||proof.sourceId!==doc.id||proof.targetId!==target.id||proof.edgeId!==e.id||
