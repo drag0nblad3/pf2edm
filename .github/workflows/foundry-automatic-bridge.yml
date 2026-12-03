@@ -36,13 +36,13 @@ jobs:
       - name: Generate verified experimental handoff
         working-directory: experiment
         run: node experiments/foundry-compat/adapter-handoff.mjs . "$RUNNER_TEMP/pilot.json"
-      - name: Assemble coordinator-reviewed A and B snapshots in disposable checkout
+      - name: Assemble explicitly pinned A and B snapshots in disposable checkout
         working-directory: combined
         run: |
           set -euo pipefail
           git config user.name 'Experimental bridge CI'
           git config user.email 'integration-ci@users.noreply.github.com'
-          for sha in 89cde2969a27e385a151a983ce22acaebb8df85f 0f16a5dbc994cfbe8e1e2783e5e106a20fb7b5a1
+          for sha in 8d82314a2e23a0a632fbb4b0bb1932e68a7b9b83 669413b39953ce11dd86ef80e23eb77bf4903b4a
           do
             git cat-file -e "$sha^{commit}"
             git merge --no-edit "$sha" || { git status --short; exit 1; }
@@ -50,6 +50,8 @@ jobs:
           mkdir -p experiments/foundry-compat
           cp ../experiment/experiments/foundry-compat/automatic-bridge.mjs experiments/foundry-compat/
           cp ../experiment/experiments/foundry-compat/automatic-bridge-runtime.ts experiments/foundry-compat/
+          cp ../experiment/experiments/foundry-compat/automatic-bridge-domains*.mjs experiments/foundry-compat/
+          node --test experiments/foundry-compat/automatic-bridge-domains.test.mjs
       - name: Run Agent B full unified archive compiler
         working-directory: combined
         run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
