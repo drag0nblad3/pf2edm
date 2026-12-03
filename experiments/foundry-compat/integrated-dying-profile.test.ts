@@ -3,7 +3,7 @@ import type {Combatant,ImportedFeat,ConditionInstance} from '../../src/types/pf2
 import {resolveDyingProfile} from '../../src/lib/rules/imports/foundryDyingProfile';
 import {applyCombatDamage} from '../../src/lib/rules/integration/combatDamage';
 import {playerRecoveryDC} from '../../src/lib/playerRules';
-const feat=(name:string,extra:Partial<ImportedFeat>={}):ImportedFeat=>({id:name,name,category:'General',level:1,summary:'',actions:'passive',sourceBook:'Pathfinder Player Core',...extra});
+const feat=(name:string,extra:Partial<ImportedFeat>={}):ImportedFeat=>({id:name,name,category:'General',level:1,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core',...extra});
 const tough=feat('Toughness'),diehard=feat('Diehard');
 const hero={id:'hero',name:'Hero',side:'pc',currentHp:0,maxHp:20,tempHp:0,actionsRemaining:0,reactionAvailable:true,initiative:10,conditions:[],defeated:false} as unknown as Combatant;
 let cases=0;
