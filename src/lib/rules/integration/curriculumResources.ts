@@ -30,6 +30,7 @@ export function curriculumShapeValid(sc:SpellcasterProfile):boolean{
   Boolean(schoolFor(c.schoolId))&&Array.isArray(c.ranks)&&c.ranks.length>0&&
   c.ranks.every((r,i)=>r===i+1&&r<=3&&Number.isSafeInteger(sc.slotsMax[r])&&sc.slotsMax[r]>=2)&&
   (c.cantripName===null||typeof c.cantripName==='string')&&
+  Boolean(sc.preparedSlots)&&c.ranks.every(r=>sc.preparedSlots?.[r]?.filter(s=>s.curriculum).length===1)&&
   !Object.entries(sc.preparedSlots??{}).some(([r,slots])=>slots.some(s=>s.curriculum&&s.font)||
    slots.filter(s=>s.curriculum).length>(c.ranks.includes(Number(r))?1:0));
 }
