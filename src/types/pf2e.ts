@@ -279,7 +279,17 @@ export interface DailyResources {
   innateUsed?: Record<string,number>;
 }
 
+/** Optional reviewed archive link. Legacy imports may omit it. The runtime
+ * validates the link against current approved source evidence before use. */
+export interface FeatSourceLink {
+  acquisitionId:string;
+  documentId:string;
+  revision:string;
+  fingerprint:string;
+  selectionKey:string;
+}
 export interface ImportedFeat {
+  sourceLink?: FeatSourceLink;
   id: string;
   name: string;
   category: 'Class' | 'Ancestry' | 'Skill' | 'General' | 'Archetype' | 'Feature';
