@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import type {Combatant,ImportedFeat,ConditionInstance} from '../../src/types/pf2e';
+import type {Combatant,ImportedFeat,ConditionInstance,WeaponAttack,CombatEncounterData} from '../../src/types/pf2e';
 import {resolveDyingProfile} from '../../src/lib/rules/imports/foundryDyingProfile';
 import {applyCombatDamage} from '../../src/lib/rules/integration/combatDamage';
 import {finishStrikeDamage,applyStrikeChange} from '../../src/lib/rules/integration/atomicStrike';
 import type {ActionInstance} from '../../src/lib/rules/core/contracts';
+import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from '../../src/lib/rules/integration/basicCombatActions';
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {playerRecoveryDC} from '../../src/lib/playerRules';
 const feat=(name:string,extra:Partial<ImportedFeat>={}):ImportedFeat=>({id:name,name,category:'General',level:1,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core',...extra});
@@ -22,6 +23,7 @@ for(const feats of [[],[tough],[diehard],[tough,diehard],[tough,tough,diehard,di
 }
 assert.equal(resolveDyingProfile({...hero,feats:[feat('Diehard',{sourceBook:'Homebrew'})]},3,0,'translated').deathAt,4);
 assert.equal(resolveDyingProfile({...hero,feats:[feat('Diehard',{actions:'reaction'})]},3,0,'translated').deathAt,4);
+assert.equal(resolveDyingProfile({...hero,feats:[feat('Diehard',{ruleStatus:'custom'})]},3,0,'translated').deathAt,4);
 assert.equal(resolveDyingProfile({...hero,feats:[feat('Toughness',{sourceBook:'Homebrew'})]},3,0,'translated').recoveryDC,12);
 assert.equal(resolveDyingProfile({...hero,feats:[feat('Toughness',{sourceBook:'Homebrew'})]},3,0,'translated').issues[0]?.code,'foundry-dying-pilot-fallback');
 function withMode<T>(search:string,fn:()=>T):T{
@@ -57,3 +59,18 @@ assert.equal(legacy.state[0].defeated,true);
 assert.equal(Object.hasOwn(legacy.changes[0].data,'foundryDying'),false);
 assert.deepEqual(withMode('?foundryRules=1',()=>applyStrikeChange([victim],JSON.parse(JSON.stringify(legacy.changes[0])))),legacy.state);
 console.log('Derived dying mode is pinned in damage receipts; older receipts remain native.');
+
+const weapon={id:'sword',name:'Sword',attackBonus:30,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
+const dyingTarget={...victim,x:1,y:0,zFt:0,ac:15,heroPoints:0,vision:'normal',level:1,speedFt:25,weapons:[],attacksThisTurn:0,sneakAttackDice:0,conditions:[{name:'Dying' as const,value:2},{name:'Unconscious' as const}]} as Combatant;
+const foe={...dyingTarget,id:'foe',name:'Foe',side:'enemy',x:0,currentHp:20,conditions:[],feats:[],weapons:[weapon],actionsRemaining:3,initiative:20} as Combatant;
+const encounter={gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+const tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'foe'}};
+const initial=initialCombatantSnapshot([foe,dyingTarget]),request=strikeRequest('diehard-critical','foe','hero','sword');
+const ordinary=withMode('',()=>dispatchCombatAction(initial,request,0,geometry,new SeededRandom(42)));
+const translated=withMode('?foundryRules=1',()=>dispatchCombatAction(initial,request,0,geometry,new SeededRandom(42)));
+assert.ok(translated.route.route==='resolver'&&translated.route.result.status==='completed',JSON.stringify(translated.route));
+assert.equal(ordinary.snapshot.state.find(c=>c.id==='hero')?.defeated,true);
+const surviving=translated.snapshot.state.find(c=>c.id==='hero')!;
+assert.equal(surviving.defeated,false);assert.equal(surviving.conditions.find(c=>c.name==='Dying')?.value,4);
+assert.equal(dyingTarget.conditions[0].value,2);
+console.log('Atomic critical Strike leaves verified Diehard target alive at dying 4 only in translated mode.');
