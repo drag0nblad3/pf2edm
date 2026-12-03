@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'scripts/foundry-content-automation.mjs'
+      - 'tests/foundry-content-automation.test.mjs'
       - 'src/lib/rules/**'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/lib/combatEngine.ts'
@@ -79,6 +81,7 @@ jobs:
       - name: Offline coverage inventory
         if: ${{ !cancelled() }}
         run: |
+          node scripts/foundry-content-automation.mjs --out foundry-content-review.json
           node scripts/audit-rules-coverage.mjs --summary-json > merged-source-inventory.json
           bun src/lib/rules/traits/inventory.ts --report > merged-trait-inventory.json
       - uses: actions/upload-artifact@v4
@@ -88,3 +91,4 @@ jobs:
           path: |
             merged-source-inventory.json
             merged-trait-inventory.json
+            foundry-content-review.json
