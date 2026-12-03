@@ -4,6 +4,9 @@ on:
     branches: ['experiment/foundry-rules-compatibility']
     paths:
       - 'experiments/foundry-compat/**'
+      - 'src/lib/rules/imports/foundryPilotMode.ts'
+      - 'src/lib/rules/imports/strikeDamageRiders.ts'
+      - 'src/lib/rules/integration/strikeDamage.ts'
       - '.github/workflows/foundry-compat-experiment.yml'
 permissions:
   contents: read
@@ -24,6 +27,10 @@ jobs:
           set -euo pipefail
           bun experiments/foundry-compat/shadow-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-strike-shadow.txt"
           bun tests/rules-strike-riders.test.ts
+      - name: Verify integrated strike pilot and complete damage planning
+        run: |
+          set -euo pipefail
+          bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strike.txt"
       - name: Profile full committed source archive
         run: |
           set -euo pipefail
@@ -109,6 +116,7 @@ jobs:
             ${{ runner.temp }}/foundry-additional-families.json
             ${{ runner.temp }}/foundry-additional-families-summary.txt
             ${{ runner.temp }}/foundry-strike-shadow.txt
+            ${{ runner.temp }}/foundry-integrated-strike.txt
             ${{ runner.temp }}/foundry-roll-options.json
             ${{ runner.temp }}/foundry-roll-options-summary.txt
           if-no-files-found: error
