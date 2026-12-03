@@ -108,6 +108,24 @@ export interface WeaponAttack {
   traits: string[];
 }
 
+/** Explicit outcomes of an actual saving throw, in the defender's degree
+ * orientation. Each entry is complete; an empty outcome is intentional. */
+export interface SpellSaveOutcomeCondition {
+  name: ConditionName;
+  value?: number;
+  /** Optional rank-scaled value; mutually exclusive with a fixed value. */
+  valuePerRank?: number;
+  durationRounds?: number;
+  expiresOn?: 'caster' | 'target';
+  expiresAt?: 'start' | 'end';
+}
+export interface SpellSaveOutcome {
+  damageMultiplier: 0 | 0.5 | 1 | 2;
+  conditions: SpellSaveOutcomeCondition[];
+  persistent?: {formula:string;type:string}[];
+}
+export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
+
 export interface SpellEntry {
   id: string;
   name: string;
@@ -138,6 +156,8 @@ export interface SpellEntry {
   healFormula?: string;
   damageType?: string;
   persistentDamage?: { formula: string; type: string };
+  /** Reviewed explicit four-degree table, replacing legacy generic save effects. */
+  saveOutcomes?: SpellSaveOutcomes;
   conditionApplied?: {
     name: ConditionName;
     value?: number;
