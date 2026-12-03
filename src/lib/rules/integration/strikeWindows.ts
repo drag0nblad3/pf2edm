@@ -25,7 +25,7 @@ const change=(id:string,type:string,entityId:string,data:StateChange['data']):St
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
- if(!a||!t||!canOfferReaction(t)||cannotAct(t)||t.side!=='pc')return [];
+ if(!a||!t||!canOfferReaction(t)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
  const add=(ruleId:string,facts:Record<string,unknown>)=>{
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
@@ -59,7 +59,7 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
  const trigger=event(input,'damage.before',{window:'damage',packets:json(plan.packets),critical:plan.critical,amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
- if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events,trace:[]};
+ if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
  const done=finishStrikeDamage(result.state,input.instance,plan,random);
  return {status:'finished',changes:[...result.changes,...done.changes],events:[...events,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
 }
