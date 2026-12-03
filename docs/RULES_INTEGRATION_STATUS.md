@@ -2,16 +2,16 @@
 
 ## Current checkpoint and content-unlock roadmap — 2026-12-02
 
-This section supersedes older progress statements below; retain the historical log. Evidence: main's source manifest, refresh comparison/status, integration handoff, and PR metadata through #67. A merged subsystem does not imply complete RAW coverage.
+This section supersedes older progress statements below; retain the historical log. Evidence: main's source manifest, refresh comparison/status, integration handoff, and PR metadata through #71. A merged subsystem does not imply complete RAW coverage.
 
 ### Current state
 
 - #54 merged: pinned revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, 95 open-licensed Actor/Item packs, 29,977 root documents, 123,624 including embedded records, 36,033 rule elements, 173 exclusions. Refresh status is success with `playableSnapshotsReplaced: false`. No runtime network dependency. Archive labels: 14 translation candidates and 36,019 untranslated at generation; not a current live coverage census.
 - #47, #49–#54, #56–#58, #60–#66 are merged. Guarded ordinary Strike, ground movement, reactions, checkpoint persistence, Hero Point/Reactive Shield, supported critical specialization, four paired and three sequential activities, shared condition restrictions/numerics, equipment Manipulate windows, per-weapon attempt history, explicit grip and rune provenance are landed. #62 restored offline lockfile consistency after token sync.
-- #55 (exact source-reference resolution and transitive class grants) and #67 (164 projected worn-item sources for skill/Perception modifiers) were open at inspection. Verify head/CI and reconcile before claiming delivery. #46/#48/#59 overlap newer merged work; compare semantic changes before closure.
+- #67–#70 merged: 164 worn-item source projections, offline source-opportunity census, reviewed transitive Fighter/Champion/Monk action grants (reconciled #55 as #69), and 10 reviewed contextual feat modifiers. #46/#48/#59 overlap newer merged work; compare semantic changes before closure. #71 proposes effect-specific save modifiers and degree adjustments, with CI required before merge.
 - Original audit/AI/simulator queue remains open: #8–#12, #14–#22, #24–#30 (see historical queue for exact dependency chains). Reconcile behavior and preserve audited changes rather than wholesale branch replacement. #22 is consolidated skills. No automatic rune progression.
 - Refresh comparison: playable feats 6,422; spells 1,862; creatures 1,205; equipment 4,274; familiar abilities 85; staves 160; tactics 37. Candidate counts unchanged; 257 spell records changed; runtime feat catalog candidate grows from 7 to 38 (+31). Review actual fields before activation. Archive totals include embedded copies and different editions, not unique playable entries.
-- Baseline grant audit: 1,910 unresolved (277 dynamic, 560 target not in snapshot, 1,073 unsupported format). Recompute after #55; do not infer all references are broken.
+- Baseline grant audit: 1,910 unresolved (277 dynamic, 560 target not in snapshot, 1,073 unsupported format). The #69 reference resolver is newer than this baseline; recompute using its archive audit rather than assuming those references remain unresolved.
 
 ### Frequency-driven opportunity
 
@@ -38,7 +38,7 @@ Top five families: 21,405 occurrences (59.4%); FlatModifier and RollOption: 13,1
 
 | Priority | Work package | Exit criteria |
 | --- | --- | --- |
-| P0 | Reconcile #55/#67 and relevant audit branches; establish content-level coverage index. | Exact owned source identity, no duplicate effects, measured coverage by type and level, reviewed candidate projection, combined CI. |
+| P0 | Reconcile remaining audit branches; extend the merged #68 opportunity census into a content-level coverage index. | Exact owned source identity, no duplicate effects, measured coverage by type and level, reviewed candidate projection, combined CI. |
 | P1a | Extend existing FlatModifier/RollOption/AdjustModifier/AdjustDegreeOfSuccess. | Shared skills, Perception, initiative, attack, save, AC, DC selectors; explicit base provenance; positive/negative stacking, unknown predicate handling, actor and target scopes; no double application to Pathbuilder totals. |
 | P1b | GrantItem/ChoiceSet graph and source lifetime. | Level, edition, acquisition, equipment, choice, removal and transitive ownership; cycle/ambiguity rejection; exact grant identity; live action registration for core classes and ancestries. |
 | P1c | Unified effect lifecycle and generic casting/activation primitives. | Source-scoped duration, stacking, sustain, dismiss, expiry, immunity windows; targeting, saves, basic saves, attacks, heightening, costs, slots, areas, conditions, item charges; reuse same commands for spells, items and monster powers. |
@@ -233,3 +233,11 @@ Removed legacy automatic resilient-by-level bonuses and armor tier guessing. Pat
 
 ## Worn passive item pilot
 Offline deterministic projection of literal unconditional item FlatModifiers for the 16 named skills and Perception from the pinned equipment archive. Exact catalog IDs, explicit inventory ownership and activation, investment gate, ten-item default cap, specific worn-slot conflicts, and typed stacking. Only newly rebuilt Pathbuilder skill/Perception bases declare safe provenance. Roster controls confirm actual worn/invested items; encounter and initiative receive a read-only stat projection, not a saved bonus. Legacy and iconic bases remain untouched. Conditional predicates, skill action-specific bonuses, equipment saves/AC/speed, combat activations, daily automatic investment reset, non-encounter skill resolution and slot exceptions remain unsupported. Investment choices must be reconfirmed daily. Generator checks archive hashes; catalog count 164 items / 164 literal modifiers.
+
+## Inherited check pipeline checkpoint
+
+#68 and #69 are merged with their respective checks passing. #70 is merged after both integrated and web app checks passed: ten reviewed contextual feat sources, explicit initiative statistic and action-only predicate domains, multi-selector deduplication, and improved Scout support. This is not a complete implementation of all ten feats.
+
+#71 adds thirteen additional reviewed sources and proposes shared actual-save modifier and one-step degree adjustment stages. Nine effect-conditioned save feats use explicit spell traits; static save DCs are unchanged. PC and enemy spell saves share typed stacking with cover and status effects; enemy save-stat deduction uses the unadjusted roll degree. Aid and skill-based Escape receive the reviewed Reliable Squire, Musetouched, Helpful Poppet and Intuitive Cooperation mechanics, including the latter two's prose exceptions. The one-step adjustment subset is not a general degree-effect ordering or fallback engine. Pending until both CI checks pass. Non-spell monster saves, conditional damage defenses, unarmed Escape, critical Escape movement and Breath Control's air duration remain separate work.
+
+Next: connect the same checked effect context to non-spell monster saves, then extend attack/damage predicates and explicit source-scoped effect lifetimes. Keep actual checks separate from DCs and do not apply unconditional imported modifiers to already-final character statistics. Persistent choice/grant lifecycle and typed derived-stat alterations remain high-value parallel work.
