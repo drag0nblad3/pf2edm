@@ -198,6 +198,47 @@
           }
         ]
       }
+    },
+    {
+      "id": "heritages:WaCn0mcivFv1omNK",
+      "name": "Strongjaw Kobold",
+      "type": "heritage",
+      "file": "heritages/kobold/strongjaw-kobold.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Kobold",
+          "slug": "kobold",
+          "uuid": "Compendium.pf2e.ancestries.Item.7oQxL6wgsokD3QXG"
+        },
+        "rules": [
+          {
+            "baseType": "jaws",
+            "category": "unarmed",
+            "damage": {
+              "base": {
+                "damageType": "piercing",
+                "dice": 1,
+                "die": "d6"
+              }
+            },
+            "group": "brawling",
+            "img": "icons/creatures/abilities/mouth-teeth-long-red.webp",
+            "key": "Strike",
+            "label": "PF2E.Weapon.Base.jaws",
+            "range": null,
+            "traits": [
+              "finesse",
+              "unarmed"
+            ]
+          }
+        ]
+      }
     }
   ]
 }
