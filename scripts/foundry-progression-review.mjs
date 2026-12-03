@@ -37,7 +37,9 @@ function classBase(raw){
  if(other!==undefined&&(!obj(other)||typeof other.name!=='string'||!rank(other.rank)))issues.push('invalid-class-other-attack');
  const schedules={};
  for(const k of scheduleKeys){
-  const v=raw[k];if(v===undefined)continue;
+  const source=raw[k];if(source===undefined)continue;
+  // The pinned archive uses an exact {value:[...]} schedule wrapper.
+  const v=obj(source)&&Object.keys(source).length===1?source.value:null;
   if(Array.isArray(v)&&v.every(n=>level(n)&&n>=1)&&new Set(v).size===v.length)schedules[k]=[...v];
   else issues.push('invalid-class-schedule:'+k);
  }
