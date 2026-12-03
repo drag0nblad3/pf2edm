@@ -1,0 +1,28 @@
+name: Complete archive grant audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/foundry-source-references.mjs'
+      - 'scripts/audit-archive-grants.mjs'
+      - 'src/data/compendium/runtime-class-grants.json'
+      - '.github/workflows/complete-archive-grants.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify imported source archive and grant graph
+        run: |
+          node --test tests/foundry-source-references.test.mjs
+          node scripts/verify-complete-rule-archive.mjs data/pf2e-source
+          node scripts/audit-archive-grants.mjs data/pf2e-source grant-audit.json src/data/compendium/runtime-class-grants.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-grant-reference-audit
+          path: grant-audit.json
