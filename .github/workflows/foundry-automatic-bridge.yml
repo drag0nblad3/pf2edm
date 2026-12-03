@@ -62,6 +62,7 @@ jobs:
           mkdir -p experiments/foundry-compat
           cp ../experiment/experiments/foundry-compat/automatic-bridge.mjs experiments/foundry-compat/
           cp ../experiment/experiments/foundry-compat/automatic-bridge-runtime.ts experiments/foundry-compat/
+          cp ../experiment/experiments/foundry-compat/automatic-bridge-save-parity.ts experiments/foundry-compat/
           cp ../experiment/experiments/foundry-compat/automatic-bridge-domains*.mjs experiments/foundry-compat/
           node --test experiments/foundry-compat/automatic-bridge-domains.test.mjs
       - name: Run Agent B full unified archive compiler
@@ -73,11 +74,15 @@ jobs:
       - name: Exercise Agent A scoped runtime projections without activation
         working-directory: combined
         run: bun experiments/foundry-compat/automatic-bridge-runtime.ts "$RUNNER_TEMP/bridge.json" "$RUNNER_TEMP/bridge-runtime.json"
+      - name: Compare compiled save modifiers with audited native effects
+        working-directory: combined
+        run: bun experiments/foundry-compat/automatic-bridge-save-parity.ts "$RUNNER_TEMP/bridge.json" "$RUNNER_TEMP/bridge-save-parity.json"
       - uses: actions/upload-artifact@v4
         with:
           name: experimental-automatic-bridge
           path: |
             ${{ runner.temp }}/bridge.json
             ${{ runner.temp }}/bridge-runtime.json
+            ${{ runner.temp }}/bridge-save-parity.json
           if-no-files-found: error
           retention-days: 7
