@@ -762,7 +762,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       else if(['basic:draw','basic:stow','basic:reload'].includes(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type==='equipment.change');
         const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':'Reload';
-        pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?'Manipulate flat check failed; action spent.':String(change?.data.name??'Equipment updated')});
+        pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?'Manipulate action disrupted; action spent.':String(change?.data.name??'Equipment updated')});
       }
       else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;

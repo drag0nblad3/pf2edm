@@ -158,7 +158,7 @@ effects.register({
 });
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
-localEffects.register(createEquipmentHandler(geometry));
+localEffects.register(createEquipmentHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
 if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.strike));
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{

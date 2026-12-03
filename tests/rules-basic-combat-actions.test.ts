@@ -191,7 +191,7 @@ assert.ok(!combatContextOptions(bowActor,near,'unknown').options.some(o=>o.start
 assert.ok(!combatContextOptions({...bowActor,weapons:[{...ranged,traits:['volley 30','not-a-known-trait']}]},near,'bow').options.some(o=>o.startsWith('weapon:')));
 console.log('Shared numerical condition candidates, untyped attack penalties and trusted weapon/target context passed.');
 
-const pistol={id:'pistol',name:'Pistol',isRanged:true,reload:1,loaded:false,traits:[],handsRequired:1,attackHands:1} as WeaponAttack;
+const pistol={id:'pistol',name:'Pistol',isRanged:true,reload:1,loaded:false,traits:[],handsRequired:1,attackHands:1} as unknown as WeaponAttack;
 const holder={...mover,weapons:[pistol],shieldHeld:false,heldWeaponHands:{},freeHands:2,conditions:[]};
 const equipment=initialCombatantSnapshot([holder]);
 const draw=equipmentRequest('draw','hero','basic:draw',{kind:'weapon',weaponId:pistol.id});
