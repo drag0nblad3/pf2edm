@@ -196,10 +196,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus);
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const plan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:damage.persistentOnHit,critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
+   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:damage.persistentOnHit,critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
-   if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan:plan};
-   const finished=finishStrikeDamage(working,instance,plan,random);
+   if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
+   const finished=finishStrikeDamage(working,instance,damagePlan,random);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
  }
  return {status:'continue' as const,changes,events,trace:[],state:working};
