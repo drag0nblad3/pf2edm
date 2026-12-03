@@ -152,6 +152,7 @@ import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
+import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
@@ -3874,7 +3875,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
     const traitWeapon = maneuverTraitName
       ? activeCombatant.weapons.find(
-          (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.toLowerCase().includes(maneuverTraitName))
+          (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;
 
@@ -3941,7 +3942,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
     const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
+    const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
     const effectiveMod = resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
+      ...(weaponItem?[weaponItem]:[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
       {source:'aid',type:'circumstance',value:aidCircBonus},
