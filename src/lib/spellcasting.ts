@@ -1,3 +1,4 @@
+import { fontChoiceShapeValid } from './rules/integration/fontChoice';
 import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from './rules/integration/curriculumResources';
 /**
  * Prepared vs spontaneous spellcasting.
@@ -68,7 +69,7 @@ export function cantrips(sc: SpellcasterProfile): SpellEntry[] {
  * lower-rank spells heightened up.
  */
 export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile {
-  if (!isPreparedCaster(sc) || !curriculumShapeValid(sc)) return sc;
+  if (!isPreparedCaster(sc) || !curriculumShapeValid(sc) || !fontChoiceShapeValid(sc)) return sc;
   const ranks = slotRanks(sc);
   const top = ranks[ranks.length - 1];
   const known = rankedSpells(sc);
@@ -347,7 +348,7 @@ export interface CasterLike {
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
-    if (!curriculumShapeValid(rawSc)) return;
+    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc)) return;
     const seenCantrips = new Set<string>();
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =
@@ -491,7 +492,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
   if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
   return spellcasters.map((raw, i) => {
-    if (i !== option.casterIndex || !curriculumShapeValid(raw)) return raw;
+    if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);
     if (option.kind === 'prepared' && sc.preparedSlots) {
       const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
