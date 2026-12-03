@@ -75,3 +75,51 @@ assert.equal(declined.snapshot.state.find(c=>c.id==='hero')?.x,3);
 assert.equal(declined.snapshot.state.find(c=>c.id==='hero')?.actionsRemaining,2);
 assert.equal(declined.snapshot.state.find(c=>c.id==='enemy')?.reactionAvailable,true);
 console.log('Atomic Strike and production Reactive Strike provider integration passed.');
+
+
+// Real ordinary Strike defensive windows: target first, damage second.
+const defender={...hero,hasNimbleDodge:true,hasShieldBlock:true,shieldHeld:true,
+ shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:30,currentHp:30,brokenThreshold:15},
+ conditions:[]} as Combatant;
+const defenseGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:'enemy',defensiveWindows:true}};
+const defendRequest=strikeRequest('defense-1','enemy','hero','sword');
+const defending=initialCombatantSnapshot([enemy,defender]);
+const targeting=dispatchCombatAction(defending,defendRequest,0,defenseGeometry,new SeededRandom(42));
+assert.ok(targeting.snapshot.pending,JSON.stringify(targeting.route));
+assert.equal(targeting.snapshot.pending!.choices[0].actionId,'reaction:nimble-dodge');
+assert.equal(targeting.snapshot.pending!.random.draws.length,0);
+assert.equal(targeting.snapshot.pending!.workingState.find(c=>c.id==='enemy')?.actionsRemaining,2);
+const dodgeDecision={id:'dodge',transactionId:defendRequest.id,windowId:targeting.snapshot.pending!.windowId,choiceId:targeting.snapshot.pending!.choices[0].id};
+const dodged=resumeCombatAction(JSON.parse(JSON.stringify(targeting.snapshot)),dodgeDecision,1,defenseGeometry,new SeededRandom(999));
+assert.ok(dodged.route.route==='resolver'&&dodged.route.result.status==='completed',JSON.stringify(dodged.route));
+assert.equal(dodged.snapshot.state.find(c=>c.id==='hero')?.reactionAvailable,false);
+assert.equal(dodged.snapshot.state.find(c=>c.id==='enemy')?.actionsRemaining,2);
+assert.equal(dodged.snapshot.receipts[0].events.find(e=>e.type==='check.after')?.data.dc,17);
+const declinedDodge=resumeCombatAction(targeting.snapshot,{...dodgeDecision,id:'decline-dodge',choiceId:null},1,defenseGeometry,new SeededRandom(999));
+assert.equal(declinedDodge.snapshot.receipts[0].events.find(e=>e.type==='check.after')?.data.dc,15);
+assert.equal(declinedDodge.snapshot.state.find(c=>c.id==='hero')?.reactionAvailable,true);
+
+// Raised shield grants +2 AC and independently opens damage-before window.
+const blocker={...defender,hasNimbleDodge:false,conditions:[{name:'Shield Raised' as const}]};
+const shieldRequest=strikeRequest('shield-1','enemy','hero','sword');
+const blockStart=initialCombatantSnapshot([enemy,blocker]);
+const beforeDamage=dispatchCombatAction(blockStart,shieldRequest,0,defenseGeometry,new SeededRandom(42));
+assert.ok(beforeDamage.snapshot.pending,JSON.stringify(beforeDamage.route));
+assert.equal(beforeDamage.snapshot.pending!.choices[0].actionId,'reaction:shield-block');
+assert.equal(beforeDamage.snapshot.pending!.workingState.find(c=>c.id==='hero')?.currentHp,20);
+const rolled=Number(beforeDamage.snapshot.pending!.events.find(e=>e.type==='damage.before')?.data.amount);
+const blockDecision={id:'block',transactionId:shieldRequest.id,windowId:beforeDamage.snapshot.pending!.windowId,choiceId:beforeDamage.snapshot.pending!.choices[0].id};
+const blocked=resumeCombatAction(JSON.parse(JSON.stringify(beforeDamage.snapshot)),blockDecision,1,defenseGeometry,new SeededRandom(99));
+assert.ok(blocked.route.route==='resolver'&&blocked.route.result.status==='completed',JSON.stringify(blocked.route));
+const protectedHero=blocked.snapshot.state.find(c=>c.id==='hero')!;
+assert.equal(protectedHero.currentHp,Math.max(0,20-Math.max(0,rolled-5)));
+assert.equal(protectedHero.shield!.currentHp,Math.max(0,30-Math.max(0,rolled-5)));
+assert.equal(protectedHero.reactionAvailable,false);
+assert.equal(blocked.snapshot.state.find(c=>c.id==='enemy')?.attacksThisTurn,1);
+const unblocked=resumeCombatAction(beforeDamage.snapshot,{...blockDecision,id:'decline-block',choiceId:null},1,defenseGeometry,new SeededRandom(99));
+assert.equal(unblocked.snapshot.state.find(c=>c.id==='hero')?.shield?.currentHp,30);
+assert.equal(unblocked.snapshot.state.find(c=>c.id==='hero')?.currentHp,Math.max(0,20-rolled));
+assert.deepEqual(resumeCombatAction(blocked.snapshot,blockDecision,1,defenseGeometry,new SeededRandom(0)).snapshot,blocked.snapshot);
+const complex=initialCombatantSnapshot([enemy,{...blocker,resistances:[{type:'slashing',value:2}]}]);
+assert.equal(dispatchCombatAction(complex,shieldRequest,0,defenseGeometry,new SeededRandom(42)).snapshot.revision,0);
+console.log('Transactional Nimble Dodge and Shield Block checks passed.');
