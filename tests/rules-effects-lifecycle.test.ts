@@ -181,3 +181,56 @@ const elapsedGroup=registerEffectGroup([],{...firstGroup,duration:{kind:'elapsed
 assert.equal(advanceEffectGroups(elapsedGroup,{kind:'time',nowSeconds:59}).cleanup.length,0);
 assert.equal(advanceEffectGroups(elapsedGroup,{kind:'time',nowSeconds:60}).cleanup.length,1);
 console.log('Effect groups: occurrence ownership, independent membership, expiry, exact cleanup, Sustain/Dismiss and checkpoint round-trip passed.');
+
+
+import type {SpellEntry,SpellSaveOutcomes} from '../src/types/pf2e';
+import {availableCastCosts,resolveCastVariant,validateCastVariants} from '../src/lib/rules/integration/spellCastVariants';
+const emptyOutcome={damageMultiplier:0 as const,conditions:[]};
+const variantOutcomes:SpellSaveOutcomes={criticalSuccess:emptyOutcome,success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
+const variantSpell:SpellEntry={id:'variant-fixture',name:'Synthetic Variant',rank:2,actions:'variable',tradition:'arcane',targetType:'singleEnemy',rangeFt:30,damageFormula:'1d6',damageType:'fire',description:'Synthetic test',ruleStatus:'custom',traits:['manipulate'],castVariants:{rank:2,variants:[
+ {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:'2d8'},
+ {actions:3,targetType:'aoeBurst',rangeFt:60,areaRadiusFt:15,saveType:'reflex',damageFormula:'4d6',damageType:'fire',saveOutcomes:variantOutcomes},
+]}};
+assert.deepEqual(availableCastCosts(variantSpell,3),[1,3]);
+assert.equal(validateCastVariants(variantSpell,3),undefined);
+const healVariant=resolveCastVariant(variantSpell,1,3);
+assert.ok(healVariant.ok);
+if(healVariant.ok){
+ assert.equal(healVariant.spell.actions,1);
+ assert.equal(healVariant.spell.rangeFt,5);
+ assert.equal(healVariant.spell.healFormula,'2d8');
+ assert.equal(healVariant.spell.damageFormula,undefined);
+ assert.equal(healVariant.spell.castVariants,undefined);
+ assert.equal(healVariant.spell.id,variantSpell.id);
+ assert.deepEqual(healVariant.spell.traits,variantSpell.traits);
+}
+const areaVariant=resolveCastVariant(variantSpell,3,3);
+assert.ok(areaVariant.ok);
+if(areaVariant.ok){
+ assert.equal(areaVariant.spell.areaRadiusFt,15);
+ assert.equal(areaVariant.spell.saveType,'reflex');
+ assert.equal(areaVariant.spell.damageFormula,'4d6');
+ assert.equal(areaVariant.spell.healFormula,undefined);
+ assert.deepEqual(areaVariant.spell.saveOutcomes,variantOutcomes);
+}
+assert.equal(resolveCastVariant(variantSpell,2,3).ok,false);
+assert.equal(resolveCastVariant({...variantSpell,rank:3},1,5).ok,false);
+assert.equal(resolveCastVariant({...variantSpell,rank:0,isCantrip:true},1,5).ok,false);
+assert.deepEqual(availableCastCosts({...variantSpell,rank:0,isCantrip:true},3),[1,3]);
+assert.equal(variantSpell.damageFormula,'1d6');
+for(const malformed of [
+ {...variantSpell.castVariants!,variants:[]},
+ {...variantSpell.castVariants!,variants:[variantSpell.castVariants!.variants[0],variantSpell.castVariants!.variants[0]]},
+ {rank:2,variants:[{actions:1,targetType:'aoeBurst',rangeFt:30,saveType:'reflex',saveOutcomes:variantOutcomes}]},
+ {rank:2,variants:[{actions:1,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:'2d6',damageType:'fire'}]},
+ {rank:2,variants:[{actions:1,targetType:'singleEnemy',rangeFt:30,isSpellAttack:true,damageFormula:'@actor.level',damageType:'fire'}]},
+ {rank:2,variants:[{actions:1,targetType:'singleAlly',rangeFt:5,healFormula:'2d8',unknown:true}]},
+]){
+ const invalid={...variantSpell,castVariants:malformed as SpellEntry['castVariants']};
+ assert.ok(validateCastVariants(invalid,3));
+ assert.deepEqual(availableCastCosts(invalid,3),[]);
+}
+assert.deepEqual(availableCastCosts({...variantSpell,castVariants:undefined,actions:2},3),[2]);
+assert.deepEqual(availableCastCosts({...variantSpell,castVariants:undefined,name:'Heal Animal'},3),[1,2]);
+assert.equal(resolveCastVariant({...variantSpell,castVariants:undefined,actions:2},1,3).ok,false);
+console.log('Explicit cast variants: exact action count, rank, replacement semantics, invalid definitions and legacy costs passed.');
