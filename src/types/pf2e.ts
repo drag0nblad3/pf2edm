@@ -1,3 +1,5 @@
+import type { SourceScopedEffect } from '../lib/rules/effects/sourceScopedEffects';
+
 export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 
 export type SkillKey =
@@ -684,6 +686,8 @@ export interface EnemyKnowledge {
 
 export interface Combatant {
   id: string;
+  /** Encounter-local rule effects, persisted with the combatant snapshot. */
+  sourceScopedEffects?: SourceScopedEffect[];
   sourceCharacterId?: string;
   sourceEnemyId?: string;
   manualReview?: string[];
