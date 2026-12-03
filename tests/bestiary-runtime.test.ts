@@ -130,3 +130,17 @@ assert.equal(loadEncounterCheckpoint(storage,'test',identity,trusted).status,'lo
 assert.throws(()=>saveEncounterCheckpoint(storage,'test',forged,trusted));
 assert.equal(saved,raw);
 console.log('Monster save ownership: '+checked+' source occurrences, foreign parent, stale revision, trusted checkpoint and legacy fallback passed.');
+
+const flagged={...serpentStat,conditionalFlag:'spawn-serpent',spawnOnlyIfFlag:true};
+assert.equal(expectedMonsterSaveRoots([flagged],[]).size,0);
+assert.equal(expectedMonsterSaveRoots([flagged],['spawn-serpent']).size,1);
+assert.equal(expectedMonsterSaveRoots([{...flagged,spawnOnlyIfFlag:false}],['spawn-serpent']).size,0);
+const absent=initializeCombatants(party,fight([flagged]),[]);
+assert.ok(!absent.some(c=>c.side==='enemy'));
+const present=initializeCombatants(party,fight([flagged]),['spawn-serpent']);
+assert.equal(present.find(c=>c.side==='enemy')?.monsterSaveRoot?.parentId,real.monsterSaveRoot!.parentId);
+// Pending working state is checked before transaction validation; deliberately
+// incomplete pending payload isolates the ownership guard, not replay validity.
+const withWorking=(workingState:Combatant[])=>({...checkpoint,snapshot:{...checkpoint.snapshot,pending:{workingState}}});
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(forged.snapshot.state)),identity,trusted),/differs from encounter placement/);
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(withWorking(legacy.snapshot.state)),identity,trusted),/changed during pending transaction/);
