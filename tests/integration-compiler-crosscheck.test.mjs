@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';
-import {crosscheckUnifiedReport} from '../scripts/integration-compiler-crosscheck.mjs';
+import {crosscheckUnifiedReport,additionalReferencePaths} from '../scripts/integration-compiler-crosscheck.mjs';
 const revision='fixture',sha='a'.repeat(64);
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const hash=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
@@ -91,4 +91,20 @@ test('independent upstream identity adjudication checks the full source and targ
  assert.ok(has(audit(f),'unapproved-manual-reference'));
  f.archive.manifest.packs[0].exclusions=1;
  assert.ok(has(audit(f),'upstream-conversion-mismatch'));
+});
+
+test('upstream non-rule reference paths are inventoried separately from rule edges',()=>{
+ const f=fixture(),source=f.archive.docs.get('classes:c'),target=f.archive.docs.get('feats:f'),ref='Compendium.pf2e.feats.Item.f';
+ const data={...source,system:{items:{x:{uuid:ref,items:{a:{uuid:ref}}}}}};
+ const extras=additionalReferencePaths(data);
+ assert.equal(extras.length,1);assert.equal(extras[0].kind,'nested-progression');
+ assert.deepEqual(extras[0].path,['system','items','x','items','a','uuid']);
+ const feat=additionalReferencePaths({...target,system:{subfeatures:{suppressedFeatures:[ref]},selfEffect:{uuid:ref}}});
+ assert.equal(feat.length,2);
+ f.archive.additionalReferencePaths=[...extras,...feat];
+ const result=audit(f);
+ assert.equal(result.issueCount,0);
+ assert.equal(result.additionalReferenceCoverage.unrepresentedPaths.length,3);
+ assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').uniqueRoots,1);
+ assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').lowRoots,1);
 });
