@@ -30,6 +30,7 @@ import { CharacterJournal } from './CharacterJournal';
 import {
   CharacterDiffItem,
   CharacterSheet,
+  ClericDoctrineChoice,
   CompanionKind,
   ImportedFeat,
   PfsFaction,
@@ -176,6 +177,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [newBackground, setNewBackground] = useState('');
   const [newHooks, setNewHooks] = useState('');
   const [autoScaleToPartyLevel, setAutoScaleToPartyLevel] = useState<boolean>(true);
+  const [importDoctrine, setImportDoctrine] = useState<ClericDoctrineChoice | ''>('');
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -184,6 +186,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [showUpdateMerge, setShowUpdateMerge] = useState(false);
   const [updatePbId, setUpdatePbId] = useState('');
   const [updateRawJson, setUpdateRawJson] = useState('');
+  const [updateDoctrine, setUpdateDoctrine] = useState<ClericDoctrineChoice | ''>('');
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [pendingMerge, setPendingMerge] = useState<{
@@ -356,6 +359,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
           targetLevel: autoScaleToPartyLevel ? targetPartyLevel : undefined,
           autoSyncLevel: autoScaleToPartyLevel,
           auditEquipmentWealth: true,
+          clericDoctrine: importDoctrine || undefined,
           freeArchetype,
         }
       );
@@ -392,6 +396,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       onCloseDefaultImport?.();
       setPbIdInput('');
       setRawJsonInput('');
+      setImportDoctrine('');
       setNewDescription('');
       setNewBackground('');
       setNewHooks('');
@@ -447,9 +452,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               targetLevel: selected.level,
               autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
               auditEquipmentWealth: false,
+              clericDoctrine: updateDoctrine || undefined,
               freeArchetype,
             }
-          : { auditEquipmentWealth: false, freeArchetype }
+          : { auditEquipmentWealth: false, freeArchetype, clericDoctrine: updateDoctrine || undefined }
       );
       const preview = computePathbuilderUpdateMerge(selected, incoming);
       setPendingMerge(preview);
@@ -467,6 +473,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setShowUpdateMerge(false);
     setUpdatePbId('');
     setUpdateRawJson('');
+    setUpdateDoctrine('');
   };
 
   const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
@@ -821,6 +828,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 </div>
               )}
 
+              <label className="block text-xs text-[#B4BAC6]">
+                  Cleric doctrine (confirm only if this export is a Cleric)
+                  <select value={importDoctrine} onChange={e => { const v = e.target.value; setImportDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="">Not confirmed / not applicable</option>
+                    <option value="Warpriest">Warpriest</option>
+                    <option value="Cloistered Cleric">Cloistered Cleric</option>
+                  </select>
+                </label>
               <div>
                 <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
                   Pathfinder Society Faction
@@ -1125,6 +1140,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     onClick={() => {
                       setShowUpdateMerge((v) => !v);
                       setUpdatePbId(selected.pathbuilderId ?? '');
+                      setUpdateDoctrine(selected.pathbuilderBlueprint?.clericDoctrine ?? '');
                       setPendingMerge(null);
                       setUpdateError(null);
                     }}
@@ -1284,6 +1300,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       placeholder="Or paste updated Pathbuilder JSON..."
                       className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-xs font-mono text-[#F3F4F6]"
                     />
+                    <label className="block text-xs text-[#B4BAC6]">
+                  Cleric doctrine (confirm only if this export is a Cleric)
+                  <select value={updateDoctrine} onChange={e => { const v = e.target.value; setUpdateDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="">Not confirmed / not applicable</option>
+                    <option value="Warpriest">Warpriest</option>
+                    <option value="Cloistered Cleric">Cloistered Cleric</option>
+                  </select>
+                </label>
                     {updateError && <p className="text-xs text-[#E26A66]">{updateError}</p>}
                     <button
                       type="button"
