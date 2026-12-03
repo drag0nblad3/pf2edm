@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {buildIntegrationCoverage as build} from '../scripts/integration-verification.mjs';
+const revision='fixture',commit='checkout';
+const records=[
+ {id:'class:a',type:'class',level:null,system:{rules:[{key:'GrantItem',uuid:'x'}]}},
+ {id:'class:b',type:'class',level:null,system:{rules:[{key:'GrantItem',uuid:'x'}]}},
+ {id:'feat:f',type:'feat',level:1,system:{rules:[{key:'FlatModifier'},{key:'RollOption',ignored:true}]}},
+ {id:'npc:n',type:'npc',level:5,system:{rules:[]}},
+ {id:'npc:n/item:s',type:'action',parentId:'npc:n',level:null,system:{rules:[{key:'GrantItem',uuid:'x'}]}},
+ {id:'spell:s',type:'spell',level:3,system:{rules:[]}},
+ {id:'equipment:q',type:'equipment',level:6,system:{rules:[]}},
+ {id:'ancestry:a',type:'ancestry',level:null,system:{rules:[]}}
+];
+const rows=records.flatMap(r=>r.system.rules.map((raw,index)=>({id:r.id+'/rule:'+index,sourceId:r.id,index,key:raw.key,status:raw.ignored?'disabled':raw.key==='GrantItem'?'reference-review':'blocked',reason:raw.key==='GrantItem'?'grant-lifecycle':'dynamic-value'})));
+const grants=rows.filter(r=>r.key==='GrantItem').map(r=>({id:r.id,sourceId:r.sourceId,status:'exact-source',targetId:'feat:f'}));
+const fixture=()=>({archive:{manifest:{revision,totals:{ruleElements:rows.length}},docs:new Map(records.map(r=>[r.id,r])),roots:records.filter(r=>!r.parentId),rules:records.map(record=>({record}))},automation:{revision,rows:structuredClone(rows),grants:structuredClone(grants)},spells:{revision,spells:[{id:'spell:s',low:true,rows:[{rank:3,blockers:['range']},{rank:4,blockers:['higher-rank']}]}]},effects:{revision,effects:[]}});
+const run=(f=fixture(),evidence=null)=>build(f.archive,f.automation,f.spells,f.effects,{commit,evidence});
+const byId=(r,id)=>r.rows.find(x=>x.id===id);
+const gap=(r,id)=>r.capabilityGaps.find(x=>x.capability===id);
+const full=id=>({id,compiled:['compiler output'],runtimeBound:['registered provider'],executable:['transaction receipt'],mechanicallyVerified:['passing run'],rawReview:'pinned review',positiveTest:'positive fixture',negativeTest:'negative fixture'});
+const ledger=(entries=[],rules=[],handlers=[])=>({schemaVersion:1,revision,commit,entries,rules,handlers});
+
+test('unique root closure, embedded inheritance, and low-level ranking',()=>{
+ const r=run();
+ assert.equal(r.totals.archiveRoots,7);
+ assert.equal(r.totals.archiveDocuments,8);
+ assert.equal(gap(r,'FlatModifier:dynamic-value').affectedEntries,4);
+ assert.equal(gap(r,'FlatModifier:dynamic-value').lowAffectedEntries,4);
+ assert.equal(gap(r,'FlatModifier:dynamic-value').soleObservedTechnicalGap,1);
+ assert.equal(byId(r,'npc:n').dependencyCount,2);
+ assert.equal(byId(r,'equipment:q').low,false);
+ assert.equal(byId(r,'ancestry:a').low,true);
+ assert.ok(!gap(r,'spell:higher-rank'));
+ assert.equal(r.families.find(f=>f.family==='RollOption').disabled,1);
+ assert.equal(r.families.find(f=>f.family==='RollOption').stages.imported,0);
+ assert.ok(r.rows.every(x=>x.stage==='imported'));
+});
+test('candidates and catalog presence are not runtime evidence',()=>{
+ const f=fixture();const row=f.automation.rows.find(r=>r.key==='FlatModifier');
+ row.status='candidate';row.catalogOccurrencePresent=true;
+ const r=run(f);
+ assert.equal(byId(r,'feat:f').stage,'imported');
+ assert.equal(r.ruleRows.find(x=>x.id===row.id).stage,'imported');
+ assert.ok(r.findings.some(x=>x.code==='catalog-presence-not-binding'));
+});
+test('explicit evidence is cumulative and dependencies cap the whole entry',()=>{
+ const id='feat:f',rule=id+'/rule:0';
+ let r=run(fixture(),ledger([full(id),full('class:a')],[full(rule),full('class:a/rule:0')]));
+ assert.equal(byId(r,id).stage,'mechanicallyVerified');
+ assert.equal(byId(r,'class:a').stage,'mechanicallyVerified');
+ r=run(fixture(),ledger([full('class:a')],[full('class:a/rule:0')]));
+ assert.equal(byId(r,'class:a').stage,'imported');
+ r=run(fixture(),ledger([full(id)],[]));
+ assert.equal(byId(r,id).stage,'imported');
+ assert.ok(r.findings.some(x=>x.code==='partial-entry-evidence'));
+ assert.throws(()=>run(fixture(),{...ledger(),commit:'other'}),/Stale/);
+ assert.throws(()=>run(fixture(),ledger([{id,executable:['receipt']}],[])),/Noncontiguous/);
+ assert.throws(()=>run(fixture(),ledger([{...full(id),rawReview:''}],[full(rule)])),/RAW review/);
+});
+test('omitted, unknown, and incorrectly disabled rules do not vanish',()=>{
+ const f=fixture();
+ f.automation.rows=f.automation.rows.filter(r=>r.id!=='feat:f/rule:0');
+ f.automation.rows.push({id:'fake/rule:0',sourceId:'fake',index:0,key:'FlatModifier',status:'candidate'});
+ f.automation.rows.find(r=>r.id==='feat:f/rule:1').status='candidate';
+ const r=run(f);
+ for(const code of ['missing-or-mismatched-rule','unknown-compiler-occurrence','silent-ignore-or-disabled-activation'])assert.ok(r.findings.some(x=>x.code===code));
+ assert.ok(gap(r,'compiler:missing-occurrence'));
+});
+test('cycles and unresolved exact/name references block transitive roots',()=>{
+ const f=fixture();
+ f.automation.grants[0].targetId='class:b';
+ f.automation.grants[1].targetId='class:a';
+ f.automation.grants[2].status='name-review';
+ const r=run(f);
+ assert.equal(gap(r,'reference:cycle-or-reaches-cycle').affectedEntries,2);
+ assert.equal(gap(r,'reference:name-review').affectedEntries,1);
+ assert.equal(byId(r,'class:a').dependencyCount,1);
+});
+test('conflicting active handlers fail closed; retired audited handler does not',()=>{
+ const h={id:'native',sourceId:'feat:f',owner:'actor',mechanic:'save',scope:'fear',implementation:'legacy',active:true};
+ const a={...h,id:'automatic',implementation:'compiler'};
+ const e=ledger([full('feat:f')],[full('feat:f/rule:0')],[h,a]);
+ let r=run(fixture(),e);
+ assert.equal(byId(r,'feat:f').stage,'compiled');
+ assert.ok(r.findings.some(x=>x.code==='duplicate-active-handler'));
+ r=run(fixture(),{...e,handlers:[{...h,active:false},a]});
+ assert.equal(byId(r,'feat:f').stage,'mechanicallyVerified');
+});
+test('complete effect draft compiles exact members only, not the whole entry',()=>{
+ const f=fixture();f.effects.effects=[{id:'feat:f',draft:{},rows:[{id:'feat:f/rule:0',status:'candidate'}]}];
+ const r=run(f);
+ assert.equal(r.ruleRows.find(x=>x.id==='feat:f/rule:0').stage,'compiled');
+ assert.equal(byId(r,'feat:f').stage,'imported');
+ assert.equal(r.totals.structuredEffectMembersCompiled,1);
+});
+test('stable output order and source identity validation',()=>{
+ const f=fixture(),baseline=run(f);
+ f.automation.rows.reverse();f.automation.grants.reverse();f.archive.roots.reverse();
+ assert.deepEqual(run(f),baseline);
+ f.automation.rows.push(f.automation.rows[0]);
+ assert.throws(()=>run(f),/Duplicate/);
+});
