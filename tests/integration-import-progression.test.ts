@@ -68,7 +68,7 @@ for(const cls of BUILDER_CLASSES){
  // Deliberately minimal export-shaped fixtures: rank caps come from source,
  // not the production progression profile. No claim of actual legal build.
  const proficiencies=Object.fromEntries(stats.map(stat=>[stat,expected(stat,5)]));
- const raw={name:cls.name+' imported fixture',class:cls.name,ancestry:'Human',level:5,keyability:'str',proficiencies,
+ const raw:Record<string,unknown>={name:cls.name+' imported fixture',class:cls.name,ancestry:'Human',level:5,keyability:'str',proficiencies,
   abilities:{str:18,dex:14,con:14,int:10,wis:14,cha:10,breakdown:{ancestryFree:['str','wis'],backgroundBoosts:['str','con'],classBoosts:['str'],mapLevelledBoosts:{1:['str','dex','con','wis'],5:['str','dex','con','wis']}}},
   attributes:{ancestryhp:human.system.hp,classhp:source.system.hp},feats:[],specials:[],weapons:[],armor:[],equipment:[]};
  // Full import is authoritative for final supplied ranks; no invented

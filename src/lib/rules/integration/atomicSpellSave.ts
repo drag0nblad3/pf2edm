@@ -6,7 +6,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from './spellSaveOutcomes';
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome} from './spellSaveOutcomes';
 import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {validateSpellPoint} from './spellTargeting';
@@ -17,9 +17,11 @@ import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets} from '../../spellEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
-import {applyCombatDamage} from './combatDamage';
+import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {composeSaveBatch} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
+import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 
 const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
@@ -43,7 +45,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  const caster=actorFor(state,selection.actorId),target=actorFor(state,targetId);
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
- if(spell.manualOnly||spell.ruleStatus==='resolved'||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell))||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
  // Retain all name-owned special handlers until explicitly migrated.
  const name=spell.name.toLowerCase();
  if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
@@ -65,9 +67,8 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
  const caster=actorFor(state,casterId)!;
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
- const amount=outcome.packets.reduce((s,p)=>s+p.amount,0);
- const result=amount||outcome.persistent.length?applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:spell.damageType??'force',isCrit:degree==='criticalFailure',extra:{packets:outcome.packets,persistent:outcome.persistent,attackerId:casterId,magical:true}},g.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
- return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,degree,casterId,g.encounter.id):c)};
+ const result=settleSaveOutcome(state,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true},roll);
+ return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
  * unsupported reaction and special-handler paths must not dispatch here. */
@@ -75,7 +76,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection):undefined;
  const spell=plan?.ok?plan.spell:undefined;
- const actualSource:RuleSource=spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
+ const actualSource:RuleSource=spell?{id:reviewedAtomicDirectSaveSource(spell)??spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
  const validate=(state:readonly Combatant[])=>{
    const issue=!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':capabilityIssue(state,selection,spell,plan.casterIndex,request.targetIds[0],g);
@@ -129,10 +130,15 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        if(!flat.success)return {changes:[],events,trace:[]};
      }
      const sc=caster.spellcasters![plan.casterIndex],dc=resolveSpellDC(caster,sc.spellDC,sc.ability).total;
-     const natural=roll(20),result=resolveSpellSave(caster,target,spell,spell.saveType,natural,dc);
-     const base=rollSpellDamagePackets(spell,f=>rollFormula(f,roll).total);
-     const recoveryDice:number[]=[];
-     const preview=settle(state,spell,caster.id,target.id,result.degree,base,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
+     const save=spell.saveType;
+     const batch=composeSaveBatch(state,caster.id,[{id:target.id,coverBonus:0}],{
+       check:(_snapshot,origin,recipient,_plan,die)=>({kind:'resolved',check:resolveSpellSave(origin,recipient,spell,save,die(20),dc)}),
+       rollDamage:die=>rollSpellDamagePackets(spell,f=>rollFormula(f,die).total),
+       settle:(working,recipient,result,base,die)=>settle(working,spell,caster.id,recipient.id,result.degree,base,g,die)
+     },roll);
+     const entry=batch.entries[0];
+     if(!entry||entry.kind!=='resolved')throw Error('Expected direct save outcome');
+     const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
      const change:StateChange={id:request.id+':outcome',type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[spell.saveType],basePackets:json(base),recoveryDice}};
      events.push(event('save','check.degree',{subjectId:target.id,degree:result.degree}));
      if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(event('damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage}));
