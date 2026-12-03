@@ -7,6 +7,11 @@ on:
       - 'src/lib/rules/core/runtimeOwnership.ts'
       - 'src/lib/rules/core/reviewedRollProjection.ts'
       - 'src/lib/rules/core/reviewedGrantInventory.ts'
+      - 'src/lib/rules/core/ownedDerivedAlterations.ts'
+      - 'src/lib/rules/core/reviewedDerivedRoots.ts'
+      - 'src/lib/rules/integration/shadowReviewedDerived.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'tests/rules-reviewed-derived.test.ts'
       - 'src/lib/rules/integration/reviewedChoiceSelections.ts'
       - 'src/lib/rules/integration/reviewedFeatGrants.ts'
       - 'tests/rules-reviewed-grants.test.ts'
@@ -57,3 +62,15 @@ jobs:
       - run: bun tests/rules-reviewed-roll-projection.test.ts
         env:
           PF2EDM_COMPILER_HANDOFF: ${{ github.workspace }}/compiler-handoff-reference/scripts/foundry-native-handoff.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 4638fd888103b87e7998e1417fc98e23d967e429
+          path: derived-reference
+          sparse-checkout: |
+            src/data/compendium/runtime-builder-derived-rules.json
+            src/data/compendium/runtime-dying-derived-rules.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: bun tests/rules-reviewed-derived.test.ts
+        env:
+          PF2EDM_DERIVED_REFERENCE: ${{ github.workspace }}/derived-reference/src/data/compendium
