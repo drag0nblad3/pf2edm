@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
   BUILDER_ANCESTRIES,
@@ -905,6 +906,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
             <div className="space-y-4">
+              {draft.className === 'Fighter' && draft.level >= 5 && (
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>
+                  <select id="fighter-weapon-group" value={draft.fighterWeaponGroup ?? ''}
+                    onChange={(e) => { const group = e.target.value; if (isFighterWeaponGroup(group)) setDraft(prev => ({...prev, fighterWeaponGroup: group})); }}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a group</option>
+                    {FIGHTER_WEAPON_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
+                  </select>
+                  <p className="text-xs text-[#B4BAC6] mt-1">Applies to this group only, even when your equipped weapon changes.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
@@ -915,7 +928,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''})
+                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -930,7 +943,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <option value="">None</option>
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType})
+                        {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>

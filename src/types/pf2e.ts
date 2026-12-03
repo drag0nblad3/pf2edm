@@ -458,6 +458,8 @@ export interface CharacterSheet {
   background: string;
   className: string;
   subclass?: string;
+  /** Explicit Fighter Weapon Mastery choice; absent on older or ambiguous imported sheets. */
+  fighterWeaponGroup?: WeaponGroup;
   level: number;
   xp: number;
   faction: PfsFaction;
