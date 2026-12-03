@@ -1,5 +1,61 @@
 # Rules engine integration — merged foundation handoff
 
+## Current checkpoint and content-unlock roadmap — 2026-12-02
+
+This section supersedes older progress statements below; retain the historical log. Evidence: main's source manifest, refresh comparison/status, integration handoff, and PR metadata through #67. A merged subsystem does not imply complete RAW coverage.
+
+### Current state
+
+- #54 merged: pinned revision `7d3884d3ef447afbb4434ec4d0802cceaa615ac7`, 95 open-licensed Actor/Item packs, 29,977 root documents, 123,624 including embedded records, 36,033 rule elements, 173 exclusions. Refresh status is success with `playableSnapshotsReplaced: false`. No runtime network dependency. Archive labels: 14 translation candidates and 36,019 untranslated at generation; not a current live coverage census.
+- #47, #49–#54, #56–#58, #60–#66 are merged. Guarded ordinary Strike, ground movement, reactions, checkpoint persistence, Hero Point/Reactive Shield, supported critical specialization, four paired and three sequential activities, shared condition restrictions/numerics, equipment Manipulate windows, per-weapon attempt history, explicit grip and rune provenance are landed. #62 restored offline lockfile consistency after token sync.
+- #55 (exact source-reference resolution and transitive class grants) and #67 (164 projected worn-item sources for skill/Perception modifiers) were open at inspection. Verify head/CI and reconcile before claiming delivery. #46/#48/#59 overlap newer merged work; compare semantic changes before closure.
+- Original audit/AI/simulator queue remains open: #8–#12, #14–#22, #24–#30 (see historical queue for exact dependency chains). Reconcile behavior and preserve audited changes rather than wholesale branch replacement. #22 is consolidated skills. No automatic rune progression.
+- Refresh comparison: playable feats 6,422; spells 1,862; creatures 1,205; equipment 4,274; familiar abilities 85; staves 160; tactics 37. Candidate counts unchanged; 257 spell records changed; runtime feat catalog candidate grows from 7 to 38 (+31). Review actual fields before activation. Archive totals include embedded copies and different editions, not unique playable entries.
+- Baseline grant audit: 1,910 unresolved (277 dynamic, 560 target not in snapshot, 1,073 unsupported format). Recompute after #55; do not infer all references are broken.
+
+### Frequency-driven opportunity
+
+Counts from `data/pf2e-source/manifest.json` include repeated and embedded instances. They indicate potential applicability, not newly automated content. Multiple elements may be required per source; prose-only mechanics are not counted.
+
+| Family | Occurrences | Investment |
+| --- | ---: | --- |
+| FlatModifier | 8,046 | Shared typed selectors, predicates, base provenance |
+| RollOption | 5,129 | Authoritative scoped options and toggle lifecycle |
+| ActiveEffectLike | 3,113 | Allowlisted typed derived-state contributions |
+| ItemAlteration | 2,753 | Reversible instance-scoped item profile mutations |
+| DamageDice | 2,364 | Shared damage riders, critical rules and grouping |
+| GrantItem | 1,910 | Exact reference graph and acquisition/choice lifecycle |
+| Note | 1,863 | Contextual manual reminders, not automation |
+| Aura | 1,568 | Spatial membership, source durations, entry/exit |
+| ChoiceSet | 1,492 | Persistent validated source-scoped choices |
+| Resistance / Immunity / Weakness | 1,734 | Conditional defense and packet semantics |
+| AdjustDegreeOfSuccess / AdjustModifier | 1,260 | Shared degree and modifier adjustment stages |
+| Strike / AdjustStrike | 1,061 | Derived strikes and shared attack pipeline |
+
+Top five families: 21,405 occurrences (59.4%); FlatModifier and RollOption: 13,175 (36.6%). Expand existing implementations rather than rewrite. Feats contain 999 ItemAlteration, 801 ActiveEffectLike, 657 GrantItem, 620 FlatModifier, 582 RollOption and 304 ChoiceSet occurrences. Class features contain 496 ActiveEffectLike, 430 ItemAlteration, 395 GrantItem and 197 ChoiceSet. Equipment contains 1,100 FlatModifier. Spell effects contain 375 FlatModifier, 145 ChoiceSet, 103 DamageDice and 98 Resistance; spell records themselves contain very few rule elements, so translation alone does not automate casting.
+
+### Delivery waves (parallel where contracts permit)
+
+| Priority | Work package | Exit criteria |
+| --- | --- | --- |
+| P0 | Reconcile #55/#67 and relevant audit branches; establish content-level coverage index. | Exact owned source identity, no duplicate effects, measured coverage by type and level, reviewed candidate projection, combined CI. |
+| P1a | Extend existing FlatModifier/RollOption/AdjustModifier/AdjustDegreeOfSuccess. | Shared skills, Perception, initiative, attack, save, AC, DC selectors; explicit base provenance; positive/negative stacking, unknown predicate handling, actor and target scopes; no double application to Pathbuilder totals. |
+| P1b | GrantItem/ChoiceSet graph and source lifetime. | Level, edition, acquisition, equipment, choice, removal and transitive ownership; cycle/ambiguity rejection; exact grant identity; live action registration for core classes and ancestries. |
+| P1c | Unified effect lifecycle and generic casting/activation primitives. | Source-scoped duration, stacking, sustain, dismiss, expiry, immunity windows; targeting, saves, basic saves, attacks, heightening, costs, slots, areas, conditions, item charges; reuse same commands for spells, items and monster powers. |
+| P2a | ActiveEffectLike and ItemAlteration. | Typed allowlist for derived attributes, proficiency, action/weapon properties, speeds, defenses; reversible contributions, explicit ordering and provenance, no arbitrary upstream path writes. |
+| P2b | DamageDice, DamageAlteration, IWR and generated Strike. | Typed damage riders, predicates, precision, persistent damage, fatal/deadly, grouped damage, conditional defenses, weakness exceptions, one settlement path. |
+| P2c | Skill/basic actions and monster abilities. | Shared check/degree/action/effect vocabulary for Trip/Grapple/Shove/Reposition/Escape, movement/stealth/recovery, Grab/Knockdown, breath attacks, poison/afflictions; low-level audit reconciliation. |
+| P3 | Auras, ephemeral effects, special resources and remaining action composition. | Spatial entry/exit, turn events, team and target scope, bounded recursion; no duplicate aura applications; effects cleanly removed. |
+| P4 | Broad content activation and AI/simulator parity. | Prioritize core classes/ancestries, levels 1–5 and enemy levels -1–6, spells ranks 1–3. Live PC, NPC, and seeded simulator use equivalent mechanics; explicit manual/unsupported paths and browser tests. |
+
+P0 and P1 have highest marginal leverage. Casting/effect lifecycle and skills/monster abilities are high priorities despite lower declarative counts because their source mechanics often live in prose or structured non-rule fields. P4 verification should begin in P0, not wait until all adapters ship.
+
+### Coverage contract
+
+Track source revision + pack + stable document/embedded identity + edition + occurrence index, required mechanical capabilities, relevant selectors, context/predicate support, source ownership and execution binding. Report separately: archived, parsed, translated, executable binding, reachable live UI/AI, mechanically verified, partial/manual, unsupported. A source counts as fully automated only when all required mechanics including prose exceptions are verified; unrecognized rules must never silently succeed. Deduplicate embedded copies when measuring distinct playable content; keep raw occurrence totals as a separate metric. Rank by newly complete low-level content per work package, not raw rule counts alone. Establish per-level and per-category baselines before publishing any automation percentage.
+
+Use existing A–H contracts; avoid a competing resolver. One owner per action; no fallback after rejection, pending or disruption. Preserve campaign saves, recorded RNG, idempotent decisions, deterministic tests, offline builds and explicit rune ownership. Source/archive tooling must remain out of the client bundle. Assign separate owners to stat pipeline, grant/lifetime, effect/casting, damage/item profiles and verification; coordinate shared files before merging.
+
 2026-12-02. This is a merge and integration assessment, not a declaration of live rules-engine parity.
 
 ## Merge checkpoint
