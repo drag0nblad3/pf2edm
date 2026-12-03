@@ -574,6 +574,8 @@ export interface DarknessZone {
 
 export interface EnemyAbility {
   name: string;
+  /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
+  traits?: string[];
   actions: 1 | 2 | 3 | 'reaction' | 'free';
   description: string;
   type: 'aoe' | 'debuff' | 'buff' | 'strikePlus' | 'heal' | 'passive' | 'manual' | 'spell';
