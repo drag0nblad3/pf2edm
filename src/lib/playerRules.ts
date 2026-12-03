@@ -40,6 +40,18 @@ export function effectiveRunicWeapon(w:WeaponAttack,rank:number,mode?:FoundryRid
  return {...w,potency:result.potency,attackBonus:w.attackBonus+Math.max(0,result.potency-existing),damageDice:result.damageDice};
 }
 
+
+/** Read-only projection from the actual active condition list. No save or
+ * inventory mutation; recomputing from base after expiry restores the item. */
+export function projectRunicWeapons(owner:Pick<Combatant,'id'|'weapons'|'conditions'>,mode?:FoundryRiderMode):WeaponAttack[]{
+ const effects=owner.conditions.filter(c=>c.name==='Runic Weapon');
+ if(!effects.length)return owner.weapons;
+ return owner.weapons.map(w=>{
+  const matching=effects.filter(e=>e.weaponId===w.id);
+  return matching.length?effectiveRunicWeapon(w,Math.max(...matching.map(e=>e.value??1)),mode,{ownerId:owner.id,weaponId:w.id}):w;
+ });
+}
+
 export type PlayerActionKind='ordinary'|'stride'|'strike';
 export function playerTurnActions(stunned:number,slowed:number,quickened:boolean,helpless=false){
  if(helpless)return {regular:0,quickened:false};
