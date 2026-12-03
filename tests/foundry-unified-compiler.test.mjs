@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
 
 const revision='a'.repeat(40);
@@ -93,5 +94,69 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
  assert.equal(report.definitions.some(x=>x.stages.executable),false);
  assert.deepEqual(compilerDelta(report,report).affected,[]);
- console.log(JSON.stringify({summary:report.summary,priorities:report.priorities.slice(0,25)},null,2));
+ console.log(JSON.stringify({summary:report.summary,capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
+});
+
+
+test('review lowering preserves explicit fields and never advances readiness',()=>{
+ const rules=[flat,{key:'RollOption',option:'foo',domain:'all'},
+  {key:'ActiveEffectLike',mode:'add',path:'system.attributes.hp.max',value:2},
+  {key:'ItemAlteration',mode:'override',itemType:'weapon',property:'damage-dice-faces',value:6},
+  {key:'DamageDice',selector:'strike-damage',diceNumber:1,dieSize:'d6'},
+  grant,{key:'Aura',radius:10,effects:[{uuid:grant.uuid}]},
+  {key:'ChoiceSet',flag:'selection',choices:[{value:grant.uuid,label:'Target'}]}];
+ const report=compileArchive(fixture(rules));
+ for(const row of report.occurrences){
+  assert.equal(row.reviewOperation.status,'lowered-review',JSON.stringify(row.reviewOperation));
+  assert.equal(row.stages.runtimeBound,false);
+  assert.equal(row.stages.executable,false);
+  assert.equal(row.stages.verified,false);
+ }
+ const blocked=compileArchive(fixture([
+  {...flat,removeAfterRoll:true},
+  {key:'ActiveEffectLike',mode:'override',path:'system.__proto__.bad',value:1},
+  {...grant,uuid:'Compendium.pf2e.feats-srd.Item.Target'},
+  {key:'ChoiceSet',choices:[{value:'x',label:'A'},{value:'x',label:'B'}]},
+  {key:'RollOption',option:'foo',disabledIf:['bar']}
+ ]));
+ assert.ok(blocked.occurrences.every(row=>row.reviewOperation.status==='blocked'));
+});
+test('dependency graph resolves local flags and diagnoses cycles without activation',()=>{
+ const rules=[
+  {key:'ChoiceSet',flag:'selection',choices:[{value:grant.uuid,label:'Target'}]},
+  {key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.selection}'},
+  {key:'GrantItem',uuid:'{item|flags.pf2e.rulesSelections.missing}'},
+  {key:'RollOption',option:'a',predicate:['b']},
+  {key:'RollOption',option:'b',predicate:[{not:'a'}]},
+  {...grant,uuid:'Compendium.pf2e.feats-srd.Item.owner'}
+ ];
+ const r=compileArchive(fixture(rules));
+ assert.equal(r.dependencyAnalysis.localChoiceConsumers[0].status,'local-provider-review');
+ assert.equal(r.dependencyAnalysis.localChoiceConsumers[1].status,'missing-provider');
+ assert.deepEqual(r.dependencyAnalysis.localOptionCycles,[{sourceId:'feats:owner',options:['a','b']}]);
+ assert.deepEqual(r.dependencyAnalysis.potentialDependencyCycles,[['feats:owner']]);
+ assert.ok(r.dependencyAnalysis.capabilityImpact.some(x=>x.need==='grant-ownership'&&x.lowRoots===1));
+ assert.equal(r.summary.executable,0);
+});
+test('native handoff requires explicit maps and exact fingerprint; one modifier per roll',()=>{
+ const r=compileArchive(fixture([{...flat,selector:['initiative','perception'],predicate:['known']}]));
+ const doc=r.documents[0],row=r.occurrences[0];
+ const binding={sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
+  selectors:new Map([['initiative',['initiative']],['perception',['initiative','perception']]]),
+  options:new Map([['known','native:known']]),rollSelector:'initiative'};
+ const handoff=buildNativeHandoff(doc,row,revision,binding);
+ assert.equal(handoff.status,'native-shape-review');
+ assert.equal(handoff.modifier.selector,'initiative');
+ assert.equal(handoff.occurrence.path,'system.rules.0');
+ assert.deepEqual(handoff.modifier.predicate,{all:[{option:'native:known'}]});
+ assert.equal(buildNativeHandoff(doc,row,revision,{...binding,rawFingerprint:'stale'}).code,'stale-or-invalid-binding');
+ assert.equal(buildNativeHandoff(doc,row,revision,{...binding,options:new Map()}).code,'unmapped-option');
+ assert.equal(buildNativeHandoff(doc,row,revision,{...binding,selectors:new Map()}).code,'unmapped-selector');
+ const opt=compileArchive(fixture([{key:'RollOption',option:'foo',domain:'all',toggleable:true}]));
+ const d=opt.documents[0],o=opt.occurrences[0];
+ const b={sourceFingerprint:d.sourceFingerprint,rawFingerprint:o.rawFingerprint,sourceDomain:'all',
+  domainSelectors:['initiative','initiative'],options:new Map([['foo','native:foo']])};
+ const out=buildNativeHandoff(d,o,revision,b);
+ assert.equal(out.status,'native-shape-review');assert.deepEqual(out.selectors,['initiative']);assert.equal(out.toggle,'explicit');
+ assert.equal(buildNativeHandoff(d,o,revision,{...b,sourceDomain:'wrong'}).code,'unmapped-option-domain');
 });
