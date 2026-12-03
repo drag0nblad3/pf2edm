@@ -684,6 +684,7 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
   encounter: CombatEncounterData,
@@ -691,7 +692,7 @@ export function computeReachableCells(
   allCombatants: Combatant[],
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
   customSpeedFt?: number
-): Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }> {
+): Map<string, ReachableCell> {
   // PF2e RAW: Immobilized, Grabbed, and Restrained prevent Move actions until you Escape!
   if (
     hasCondition(actor, 'Immobilized') ||
@@ -723,7 +724,7 @@ export function computeReachableCells(
   for (const c of allCombatants) {
     if (c.id === actor.id || c.defeated) continue;
     const k = tileKey(c.x, c.y);
-    if (c.side !== actor.side) {
+    if ((c.side === 'enemy') !== (actor.side === 'enemy')) {
       occupiedByEnemy.set(k, c.id);
     } else {
       occupiedByAlly.add(k);
@@ -733,11 +734,12 @@ export function computeReachableCells(
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
   const maxDropMap = new Map<string, number>();
+  const paths = new Map<string, readonly string[]>();
   const startKey = tileKey(actor.x, actor.y);
   bestCost.set(startKey, 0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: 0 },
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0 },
   ];
 
   const dirs = [
@@ -768,7 +770,7 @@ export function computeReachableCells(
       if (!isFlying && mode !== 'climb') {
         if (deltaZ > 5) continue; // > 5 ft requires Climb or Fly!
       }
-      if (mode === 'step' && deltaZ > 0) continue; // Cannot Step up an elevation ledge!
+      if (mode === 'step' && deltaZ !== 0) continue; // Cannot Step up an elevation ledge!
 
       const isDiag = dx !== 0 && dy !== 0;
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
@@ -802,22 +804,23 @@ export function computeReachableCells(
         bestCost.set(nk, nextCost);
         const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
         passedEnemy.set(nk, carryEnemy);
-        if (deltaZ <= -5 && !isFlying) {
-          maxDropMap.set(nk, Math.abs(deltaZ));
-        }
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy });
+        const dropFt=Math.max(curr.dropFt,!isFlying&&deltaZ<=-5?Math.abs(deltaZ):0);
+        const path=[...curr.path,nk];
+        if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
+        paths.set(nk,path);
+        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt });
       }
     }
   }
 
   // Cannot END movement on an occupied square or starting square
-  const result = new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
+  const result = new Map<string, ReachableCell>();
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     if (occupiedByAlly.has(k) || occupiedByEnemy.has(k)) continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
-    result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k) });
+    result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });
   }
   return result;
 }
