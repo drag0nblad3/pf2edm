@@ -46,6 +46,18 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.ok(structured.flagRoutes.some(x=>x.target.target.id==='class-features:sa7BWfnyCswAvBVa'));
  assert.ok(structured.flagRoutes.every(x=>!x.inventoryComplete));
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
+ const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
+ const priorHash=structuredRow.rawFingerprint;
+ structuredRow.rawFingerprint='0'.repeat(64);
+ assert.throws(()=>buildStructuredClassReview(root,a,r),/Stale occurrence/);
+ structuredRow.rawFingerprint=priorHash;
+ assert.throws(()=>buildStructuredClassReview(root,a,{...r,occurrences:[...r.occurrences,structuredRow]}),/Duplicate or invalid occurrence identity/);
+ const wrapper=r.documents.find(x=>x.id===structuredRow.sourceId);
+ const priorInventory=wrapper.occurrenceIds;
+ wrapper.occurrenceIds=priorInventory.filter(id=>id!==structuredRow.id);
+ assert.throws(()=>buildStructuredClassReview(root,a,r),/Inconsistent source inventory/);
+ wrapper.occurrenceIds=priorInventory;
+ assert.throws(()=>buildStructuredClassReview(root,a,{...r,occurrences:r.occurrences.filter(x=>x.id!==structuredRow.id)}),/Inconsistent source inventory/);
  const sub=buildSubclassResourceReview(root,a,r);
  assert.deepEqual([sub.summary.doctrineBranches,sub.summary.shieldRoutes,sub.summary.reviewedCurricula,sub.summary.schoolCandidates,sub.summary.fontProviders],[2,8,6,19,476]);
  assert.equal(sub.shieldBlock.feat.id,sub.doctrine.branches[1].shieldGrant.target.id);
