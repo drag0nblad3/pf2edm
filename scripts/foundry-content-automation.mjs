@@ -40,13 +40,14 @@ function readFile(root,f){
 export function loadArchive(root){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  if(manifest.upstream!=='foundryvtt/pf2e'||manifest.schemaVersion!==1||! /^[0-9a-f]{40}$/.test(manifest.revision)||!Array.isArray(manifest.packs))throw Error('Invalid pinned archive');
- const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map(),spellSources=[],spellEffectSources=[];
+ const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map(),spellSources=[],spellEffectSources=[],documentFingerprints=new Map();
  const visit=(r,p,parent=null,inheritedLevel=null)=>{
   if(!object(r)||!literal(r.id)||!literal(r.sourceId)||typeof r.name!=='string'||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
   if(r.id!==(parent?parent+'/item:'+r.sourceId:p.pack+':'+r.sourceId))throw Error('Source identity mismatch: '+r.id);
   const level=levelOf(r),priorityLevel=parent?inheritedLevel:level;
   const meta={id:r.id,sourceId:r.sourceId,name:r.name,pack:r.pack,type:r.type,publication:r.publication,parentId:parent,level,priorityLevel,file:r.file};
   docs.set(r.id,meta);
+  documentFingerprints.set(r.id,hash(json(r)));
   if(!parent){roots.push(meta);const key=json([p.pack,r.name]);const matches=nameIndex.get(key)??[];matches.push(meta);nameIndex.set(key,matches);}
   if(!parent&&p.pack==='spells'&&r.type==='spell')spellSources.push(r);
   if(!parent&&p.pack==='spell-effects'&&r.type==='effect')spellEffectSources.push(r);
@@ -65,7 +66,7 @@ export function loadArchive(root){
  }
  const ruleCount=rules.reduce((n,x)=>n+(x.record.system.rules?.length??0),0);
  if(rootCount!==manifest.totals.rootDocuments||docs.size!==manifest.totals.documents||ruleCount!==manifest.totals.ruleElements||collections.size!==manifest.totals.packs)throw Error('Archive census mismatch');
- return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources};
+ return {manifest,docs,collections,roots,rules,nameIndex,spellSources,spellEffectSources,documentFingerprints};
 }
 
 /** Exact UUIDs resolve by collection + source ID. Name references are only
@@ -124,7 +125,7 @@ function classify(record,rule,index){
  }
  return {status:'blocked',reason:'unhandled-rule-key'};
 }
-function catalogSources(runtimeRoot,revision){
+export function catalogSources(runtimeRoot,revision){
  const sources=new Set(),occurrences=new Set();
  for(const file of fs.readdirSync(runtimeRoot).filter(f=>/^runtime-.*\.json$/.test(f)).sort(cmp)){
   const data=JSON.parse(fs.readFileSync(path.join(runtimeRoot,file),'utf8'));
