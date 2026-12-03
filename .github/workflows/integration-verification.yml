@@ -68,6 +68,7 @@ jobs:
       - name: Character to encounter and checkpoint
         run: |
           bun tests/integration-verification-journey.test.ts
+          bun tests/integration-runic-projection.test.ts
           bun tests/integration-class-grants.test.ts
           bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
           bun tests/integration-import-progression.test.ts "$RUNNER_TEMP/import-statistics.json"
