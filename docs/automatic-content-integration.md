@@ -31,3 +31,21 @@ The initial automaticIntegrationGate.ts is an isolated review gate, not a new ru
 6. Recompile and rerun coverage on each capability release.
 
 Initial branch comparison: experiment/foundry-rules-compatibility was 274 commits ahead and 152 behind main at inspection. Base main f2c81a340b45d0044c8c64d4e15a37a5786e8054; experiment merge base 81369f8b0870c43c848de3b553b0a0cbb21c5354. Recheck before adoption; this is not a merge recommendation.
+
+## Coordination checkpoint — December 3, 2026
+
+The combined checkout is disposable; no merge or live registration is performed by its workflow outside the temporary CI checkout. Inputs for this run: main 6797c7c711599e44b0755d97274a13d8efda255b, A 73eb53f4c4ac064e5bf741034083ef7d39b949a5 (#116), B d77792590b893c55a857b3e07900e2832656f67f (#117), C 000beab0876d67006fdf03b9bd6220686240c40e (#118), D 18061ad911b19bffeef886436c78585345609c10. Refresh pins explicitly after inspecting changes. The workflow reports conflicts, exercises cross-agent and native fixtures, independently compares the full archive compiler report, and checks the build. No merged tree is pushed or raw source data published.
+
+### Contract decisions and immediate assignments
+
+- A and B: use SourceOccurrence + RuleModifier and OwnedRollOption as the shared handoff. Compiler output is a review shape, not a runtime acquisition. A's explicit per-roll option completeness, numeric mappings and disjoint ownership are authoritative. B should add mapped numeric predicates/contextual value lowering only with pinned semantics and tests; missing mappings remain blocked. Multiple aliases must produce one modifier per occurrence per roll.
+- A and D: resolve issue #120 before crediting monster ownership. Bind embedded rules to independently established acquired creature roots, reject foreign IDs and stale checkpoint data, preserve normal instantiation and old saves without new proof. D owns the negative regression and coverage update; A/native adapter owner owns the fix. Scoped monster-save checks are not complete RAW verification.
+- C: native transaction and recipient scopes remain authoritative. A provides roll subject/opponent and exact source. Shared save batch composition is the intended recipient loop. Coordinator reconciles #107 with C rather than creating competing board dispatch. Require explicit reviewed frequency, geometry, traits, DC and four-degree outcomes.
+- B and D: independent census reconciliation must use the same pinned compiler and archive revisions. Keep exact, reviewed-name and unresolved dependencies distinct. Compiler fingerprint/shape evidence, runtime receipt evidence and source-specific RAW review are separate. D's ledger is authoritative for coverage; the foundation gate is only a local fail-closed review helper, not a competing census. Its generic blockers conservatively cap readiness at imported; do not map this directly to D's stage-specific ledger.
+- Coordinator: verify combined checkout and then land non-activating infrastructure in dependency order, resolving shared-file conflicts and rerunning tests against current main. Do not rewrite active agent branches. Require real source ownership and complete mechanics before the first live automatic registration.
+
+### First interoperability fixture
+
+The synthetic compiler-to-runtime fixture exercises B's compileArchive/buildNativeHandoff and A's projectOwnedRollOptions/projectOwnedModifiers/reconcileOwnedStatistic. Checks include exact provenance, selector deduplication, explicit toggles, distinct root and roll subject, unknown context, duplicate occurrences, unresolved ownership, typed stacking and baked subtotal overlap. No real source acquisition or production coverage is claimed. CI pending at publication.
+
+D's inspected report: 8,046 FlatModifier occurrences; 303 compiled, 260 scoped runtime-bound/executable, zero fully RAW-certified in the evidence ledger. B's 36,033-rule census and D's independent reconciliation do not establish complete executable content. First target: small exact-source low-level passive slice with complete acquisition, authoritative context, baseline ownership, native parity and independently reviewed RAW; expand only after that proof.
