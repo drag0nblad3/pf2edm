@@ -72,7 +72,7 @@ function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, ol
       slots[r]=(sc.preparedSlots?.[r]??[]).filter(s=>!s.font).slice(0,max[r]);
       used[r]=slots[r].filter(s=>s.expended).length;
     }
-    return {...sc,slotsMax:max,slotsUsed:used,preparedSlots:slots,fontSlots:undefined};
+    return {...sc,slotsMax:max,slotsUsed:used,preparedSlots:slots,fontSlots:undefined,fontAcquisition:undefined};
   };
   const oldOrdinary=previous.slotsMax[oldRank]-old.fontSlots;
   if(oldOrdinary<0)return;
