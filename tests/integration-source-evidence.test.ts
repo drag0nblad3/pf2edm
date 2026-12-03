@@ -21,7 +21,8 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {directSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
-import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {decodeFixtureCheckpoint} from './integration-checkpoint-authority';
 import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -107,15 +108,15 @@ const appliesTo=(predicate:Term[],traits:string[])=>predicate.every(p=>terms(p).
 const monsterIds=new Set<string>();
 const ownershipGaps:string[]=[],monsterCheckpointGaps:string[]=[];
 const checkpointIdentity=encounterCheckpointIdentity('agent-d','ownership-repro','none',[base],[]);
-function checkpointRoundTrip(actor:Combatant,alter?:(c:Combatant)=>Combatant):Combatant|undefined{
+function checkpointRoundTrip(actor:Combatant,party:CharacterSheet[],placement:CombatEncounterData,alter?:(c:Combatant)=>Combatant):Combatant|undefined{
  const checkpoint:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
- const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),checkpointIdentity);
+ const restored=decodeFixtureCheckpoint(JSON.stringify(checkpoint),checkpointIdentity,party,placement,[]);
  assert.deepEqual(restored.snapshot.state[0],JSON.parse(JSON.stringify(actor)),'untampered checkpoint must load');
  if(!alter)return restored.snapshot.state[0];
  const mutated={...restored,snapshot:{...restored.snapshot,state:[alter(restored.snapshot.state[0])]}};
  // A future decoder may correctly reject corrupted ownership. Do not grant
  // scope credit from this branch; the positive path above must still load.
- try{return decodeEncounterCheckpoint(JSON.stringify(mutated),checkpointIdentity).snapshot.state[0];}
+ try{return decodeFixtureCheckpoint(JSON.stringify(mutated),checkpointIdentity,party,placement,[]).snapshot.state[0];}
  catch{return undefined;}
 }
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf')!;
@@ -185,7 +186,7 @@ for(const record of monsterSaves.records){
  const selected=record.rule.selector==='saving-throw'?'fortitude':record.rule.selector as 'fortitude'|'reflex'|'will';
  const copied={...foreign,conditions:[],abilities:[owned]};
  if(resolveRolledEffectSave(copied,selected,10,20,positive).trace.some(t=>t.modifier.source===id))ownershipGaps.push(id);
- const restoredForeign=checkpointRoundTrip({...foreign,conditions:[]},c=>({...c,abilities:[owned]}));
+ const restoredForeign=checkpointRoundTrip({...foreign,conditions:[]},[base],{...encounter,enemies:[foreignStat]},c=>({...c,abilities:[owned]}));
  if(restoredForeign&&resolveRolledEffectSave(restoredForeign,selected,10,20,positive).trace.some(t=>t.modifier.source===id))monsterCheckpointGaps.push(id);
  evidence.set(id,{id,compiled:['src/data/compendium/runtime-monster-save-rules.json#'+record.id],runtimeBound:['instantiateCreature -> initializeCombatants -> exact embedded ability source'],executable:['tests/integration-source-evidence.test.ts#'+id+' rolled-save selector and positive/negative trait contexts']});
  scopedChecks.push({id:record.id,scope:'monster-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,ruleIds:[id]});
@@ -273,7 +274,7 @@ for(const item of wornSaves.records){
       const id=item.id+'/rule:'+item.saveModifiers.find(m=>t.modifier.source.startsWith(item.id+'/rule:'+m.index))!.index;
       wornSaveOwnershipGaps.add(id);
       if(!wornCheckpointGaps.has(id)){
-       const restored=checkpointRoundTrip(rejected[0],c=>({...c,wornSaveState:{resilient:tier,sourceIds:[item.id]}}));
+       const restored=checkpointRoundTrip(rejected[0],[{...equipped,equipment:[]}],encounter,c=>({...c,wornSaveState:{resilient:tier,sourceIds:[item.id]}}));
        if(restored&&resolveRolledEffectSave(restored,save,10,baseStat+10,traits).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/')))wornCheckpointGaps.add(id);
       }
      }
@@ -387,7 +388,9 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
  for(let rank=record.baseRank;rank<=3;rank++){
   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
   const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[sheet],[]);
-  const initialActors=initializeCombatants([{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}],{...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]},[]);
+  const castParty:CharacterSheet[]=[{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}];
+  const castEncounter={...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]};
+  const initialActors=initializeCombatants(castParty,castEncounter,[]);
   const hero=initialActors.find(c=>c.side==='pc')!;
   const wolfTarget=initialActors.find(c=>c.side==='enemy')!;
   const target={...wolfTarget,conditions:[],reactionAvailable:false,hasReactiveStrike:false,maxHp:200,currentHp:200,hasBravery:false,feats:[],immunities:[],resistances:[],weaknesses:[]};
@@ -448,7 +451,7 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
    assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
    assert.equal(receipt.changes.filter(c=>c.type==='spell.save-outcome').length,1);
    const checkpoint:EncounterCheckpoint={version:1,identity:castStorageIdentity,snapshot:result.snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
-   const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),castStorageIdentity);
+   const restored=decodeFixtureCheckpoint(JSON.stringify(checkpoint),castStorageIdentity,castParty,castEncounter,[]);
    assert.deepEqual(restored.snapshot,JSON.parse(JSON.stringify(result.snapshot)));
    const replay=executeDirectSaveSpell(restored.snapshot,request,0,geometry,{next:()=>{throw Error('Replayed cast must not roll');}});
    assert.equal(replay.status,'replayed');assert.deepEqual(replay.snapshot,restored.snapshot);
