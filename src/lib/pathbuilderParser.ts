@@ -1,3 +1,4 @@
+import { reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
@@ -6,6 +7,7 @@ import {
   AttributeKey,
   CharacterDiffItem,
   CharacterSheet,
+  ClericDoctrineChoice,
   CompanionProfile,
   ConsumableItem,
   CharacterImportReport,
@@ -33,6 +35,7 @@ import {
   getArchetypeSlotsForRankAtLevel,
   getFreeArchetypeSlotCount,
   getClassProgressionProfile,
+  getReviewedEarlyClericRanks,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
@@ -50,6 +53,8 @@ import { createExtendedIconics } from '../data/iconicCharacters';
 export interface PathbuilderParseOptions {
   targetLevel?: number;
   autoSyncLevel?: boolean;
+  /** Actual user-confirmed Cleric doctrine, not a guessed export label. */
+  clericDoctrine?: ClericDoctrineChoice;
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
   /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
@@ -356,6 +361,8 @@ export function parsePathbuilderJson(
   const className = String(build.class ?? 'Fighter');
   const classLower = className.toLowerCase();
   const profile = getClassProgressionProfile(className);
+  const confirmedDoctrine = className === 'Cleric' && (options?.clericDoctrine === 'Warpriest' || options?.clericDoctrine === 'Cloistered Cleric') ? options.clericDoctrine : undefined;
+  const doctrineRanks = confirmedDoctrine ? getReviewedEarlyClericRanks(className,level,confirmedDoctrine) : undefined;
   const ancestry = String(build.ancestry ?? 'Human');
   const heritage = String(build.heritage ?? 'Versatile Human');
 
@@ -483,8 +490,21 @@ export function parsePathbuilderJson(
   const classDcRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.classDc, profile.classDcBumpLevels, level, normalizeProf(rawProfs.classDC ?? 2))
     : normalizeProf(rawProfs.classDC ?? 2);
+  // A confirmed choice establishes the reviewed class floor, not the timing
+  // of unrelated higher imported ranks. Never exceed an explicit source cap.
+  const doctrineRankAtSlice = (expected:ProficiencyRank,raw:unknown,label:string):ProficiencyRank => {
+    if(typeof raw !== 'number' || ![0,2,4,6,8].includes(raw)) {
+      report.warnings.push('Confirmed doctrine: '+label+' source rank missing or invalid; using reviewed class rank for this slice.');
+      return expected;
+    }
+    const cap=normalizeProf(raw);
+    if(cap<expected) report.warnings.push('Confirmed doctrine: '+label+' source rank below reviewed class rank; retaining source cap.');
+    if(cap>expected) report.warnings.push('Confirmed doctrine: '+label+' higher source rank may include other grants; their acquisition timing is unresolved.');
+    return Math.min(expected,cap) as ProficiencyRank;
+  };
   const fortRank = isSlicedDown
-    ? computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
+    ? doctrineRanks ? doctrineRankAtSlice(doctrineRanks.fortitude,rawProfs.fortitude,'Fortitude')
+      : computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
     : normalizeProf(rawProfs.fortitude ?? 2);
   const refRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.ref, profile.refBumpLevels, level, normalizeProf(rawProfs.reflex ?? 2))
@@ -570,8 +590,11 @@ export function parsePathbuilderJson(
     const finalArmorRank = normalizeProf(
       rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
     );
+    const knownDoctrineArmor = doctrineRanks && !importedArmor.ambiguous && (armorProfKey === 'unarmored' || armorProfKey === 'light' || armorProfKey === 'medium' || armorProfKey === 'heavy')
+      ? doctrineRanks.armor[armorProfKey] : undefined;
     const armorProfRank = isSlicedDown
-      ? computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
+      ? knownDoctrineArmor !== undefined ? doctrineRankAtSlice(knownDoctrineArmor,rawProfs[armorProfKey],armorProfKey+' armor')
+        : computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
       : finalArmorRank;
 
     const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
@@ -601,6 +624,7 @@ export function parsePathbuilderJson(
     allFeatureLower.some((t) => t.includes('reactive strike') || t.includes('attack of opportunity'));
   const hasShieldBlock =
     classGrantsShieldBlock(className,level) ||
+    Boolean(confirmedDoctrine && reviewedDoctrineShieldGrant(className,confirmedDoctrine,level)) ||
     allFeatureLower.some((t) => t.includes('shield block'));
   const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
   const hasChampionsReaction =
@@ -1109,6 +1133,7 @@ export function parsePathbuilderJson(
       rawBuild: build,
       sourceLevel,
       autoSyncLevel: options?.autoSyncLevel ?? isSlicedDown,
+      clericDoctrine: confirmedDoctrine,
     },
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
@@ -1116,6 +1141,7 @@ export function parsePathbuilderJson(
     heritage,
     background: String(build.background ?? 'Field Commissioned'),
     className,
+    subclass: confirmedDoctrine,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
@@ -1193,7 +1219,7 @@ export function sliceCharacterFromBlueprint(
       backgroundSummary: existing.backgroundSummary,
       personalHooks: existing.personalHooks,
     },
-    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false }
+    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, clericDoctrine: bp.clericDoctrine }
   );
 
   // Preserve custom companion portraits if names match
