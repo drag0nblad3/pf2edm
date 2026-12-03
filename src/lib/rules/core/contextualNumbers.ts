@@ -1,5 +1,4 @@
 import type { RuntimeContext } from './runtimeOwnership';
-import { runtimeFact } from './runtimeOwnership';
 
 /** Compiler-facing, serializable numeric expression grammar. Never evaluate
  * raw Foundry strings, access arbitrary actor properties or coerce missing facts.
@@ -27,7 +26,7 @@ export function resolveContextualNumber(expression:unknown,scope:RuntimeContext)
     }
     if(keys.length===1&&Object.hasOwn(node,'fact')){
       if(typeof node.fact!=='string'||!node.fact.trim())throw Error('invalid-fact-key');
-      const fact=runtimeFact(scope,node.fact);
+      const fact=Object.hasOwn(scope.context.facts,node.fact)?scope.context.facts[node.fact]:undefined;
       if(!finite(fact))throw Error('missing-or-nonnumeric-fact');
       return fact;
     }
