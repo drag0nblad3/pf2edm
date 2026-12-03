@@ -12,7 +12,7 @@ import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeDamage,applyStrikeCh
 
 type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;parentEventId?:string};
 type Phase={kind:'targeting';input:StrikeInput;reactionPaid:boolean}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage};
-type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}|{status:'window';event:RuleEvent;continuation:Phase;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
+type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 const event=(input:StrikeInput,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({
@@ -59,7 +59,7 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
  const trigger=event(input,'damage.before',{window:'damage',packets:json(plan.packets),critical:plan.critical,amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
- if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:{kind:'damage',input,plan},changes:result.changes,events,trace:[]};
+ if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events,trace:[]};
  const done=finishStrikeDamage(result.state,input.instance,plan,random);
  return {status:'finished',changes:[...result.changes,...done.changes],events:[...events,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
 }
@@ -70,7 +70,7 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(state,trigger,geometry).length){
    const changes=reaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[];
-   return {status:'window',event:trigger,continuation:{kind:'targeting',input,reactionPaid:reaction},changes,events:[],trace:[]};
+   return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction}),changes,events:[],trace:[]};
  }
  return rollPhase(state,input,geometry,random,false,false);
 }
