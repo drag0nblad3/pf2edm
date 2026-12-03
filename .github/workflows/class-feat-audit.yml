@@ -1,0 +1,22 @@
+name: Class feat audit checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit/class-feat-combat]
+  pull_request:
+    branches: [audit/standalone-pf2e-rules]
+    paths:
+      - 'src/lib/classFeatCombat.ts'
+      - 'tests/low-level-rules.test.ts'
+permissions:
+  contents: read
+jobs:
+  class-feats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun tests/low-level-rules.test.ts

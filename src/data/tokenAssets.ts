@@ -391,9 +391,10 @@ export function resolveGeneratedTokenUrl(input: {
 
 // External art agents place requested transparent PNGs at this exact filename.
 // Vite bundles the files and provides a versioned URL on every new deployment.
-const requestedTokenAssets = import.meta.glob('../assets/images/requested/*.png', {
+// Vite replaces the literal glob at build time. Standalone Bun/Node rules tests do not load requested art.
+const requestedTokenAssets:Record<string,string> = (()=>{try{return import.meta.glob('../assets/images/requested/*.png', {
   eager: true, query: '?url', import: 'default',
-}) as Record<string, string>;
+}) as Record<string,string>;}catch{return {};}})();
 
 export function resolveRequestedTokenAsset(requestId?: string): string | undefined {
   if (!requestId || !/^[a-z0-9-]+$/i.test(requestId)) return undefined;

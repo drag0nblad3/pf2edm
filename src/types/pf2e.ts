@@ -76,6 +76,7 @@ export interface WeaponAttack {
   id: string;
   name: string;
   group: WeaponGroup;
+  weaponCategory?:'simple'|'martial'|'advanced'|'unarmed';
   attackBonus: number;
   /** Potency rune item bonus, tracked separately from proficiency and ability. */
   potency?: number;
@@ -220,6 +221,25 @@ export interface ImportedFeat {
   sourceBook?: string;
   combatActionKey?:
     | 'sudden_charge'
+    | 'exacting_strike'
+    | 'snagging_strike'
+    | 'combat_grab'
+    | 'lunge'
+    | 'hunters_aim'
+    | 'assisting_shot'
+    | 'twin_parry'
+    | 'twin_feint'
+    | 'defensive_advance'
+    | 'reactive_shield'
+    | 'brutish_shove'
+    | 'double_shot'
+    | 'furious_finish'
+    | 'twist_the_knife'
+    | 'combat_stance'
+    | 'moment_of_clarity'
+    | 'extravagant_parry'
+    | 'dueling_parry'
+    | 'quick_draw'
     | 'vicious_swing'
     | 'double_slice'
     | 'slam_down'
@@ -229,8 +249,21 @@ export interface ImportedFeat {
     | 'hunted_shot'
     | 'flurry_of_blows'
     | 'confident_finisher'
+    | 'unbalancing_finisher'
     | 'spellstrike'
     | 'elemental_blast'
+    | 'kinetic_impulse'
+    | 'overdrive'
+    | 'explode'
+    | 'searing_restoration'
+    | 'megaton_strike'
+    | 'unleash_psyche'
+    | 'psi_burst'
+    | 'psi_strikes'
+    | 'violent_unleash'
+    | 'defend_summoner'
+    | 'cackle'
+    | 'weapon_infusion'
     | 'exploit_vulnerability'
     | 'devise_stratagem'
     | 'battle_medicine'
@@ -240,6 +273,9 @@ export interface ImportedFeat {
     | 'nimble_dodge'
     | 'champions_reaction'
     | 'reach_spell'
+    | 'widen_spell'
+    | 'nonlethal_spell'
+    | 'dangerous_sorcery'
     | 'custom_active';
   customRule?: {
     actions: 1 | 2 | 3 | 'reaction' | 'free';
@@ -461,6 +497,13 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Extravagant Parry'
+  | 'Dueling Parry'
+  | 'Twin Parry'
+  | 'Combat Stance'
+  | 'Moment of Clarity'
+  | 'Assisting Shot'
+  | 'Overextended'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
@@ -498,7 +541,17 @@ export type ConditionName =
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
-  | 'Reinforced';
+  | 'Reinforced'
+  | 'Ocean Balm Resistance'
+  | 'Ocean Balm Immunity'
+  | 'Esoteric Ward AC'
+  | 'Esoteric Ward Save'
+  | 'Overdrive'
+  | 'Overdrive Cooldown'
+  | 'Unleashed Psyche'
+  | 'Psyche Recovery'
+  | 'Defend Summoner'
+  | 'Psi Strikes';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -513,10 +566,20 @@ export interface ConditionInstance {
   expiresAt?: 'start' | 'end';
   /** Creature that caused it (e.g. the grappler for Grabbed). */
   sourceId?: string;
+  /** Distinguishes a target-bound attack penalty from ordinary Off-Guard. */
+  overextendOnce?:boolean;
+  onlyWeaponId?:string;
+  damageMultiplier?:number;
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
+  /** Scoped off-guard from Feint (melee only) or Tumble Behind (any Strike). */
+  attackScope?: 'melee' | 'any';
+  snaggingStrike?: boolean;
+  combatGrab?: boolean;
+  stanceName?: string;
+  distractingFeint?: boolean;
   damageFormula?: string;
   damageType?: string;
   auraRadiusFt?: number;
@@ -732,11 +795,24 @@ export interface Combatant {
   playerSpecials?: string[];
   playerSubclass?: string;
   kineticAuraActive?: boolean;
+  kineticBlastHistory?:Array<{element:string;targetId:string;hit:boolean}>;
+  wardedEnemyIds?:string[];
+  unstableLocked?:boolean;
+  overdriveRound?:number;
+  psychicCastThisTurn?:boolean;
+  psychicCastLastTurn?:boolean;
+  psychicTurnStartActions?:number;
+  psychicActionTaken?:boolean;
+  psiBurstRound?:number;
+  justUnleashed?:boolean;
+  justCastSpell?:boolean;
+  psiStrikesRound?:number;
   rageTempHp?: boolean;
   rageTempCooldown?: number;
   rageDamageMode?: 'normal'|'spirit'|'dragon'|'giant';
   rageDamageType?: string;
   heavyArmor?: boolean;
+  unarmored?: boolean;
   quickTemperAvailable?: boolean;
   hunterHitRound?: number;
   hunterHits?: number;
@@ -796,6 +872,8 @@ export interface Combatant {
   /** Free hands available for maneuvers (2 minus hands used by held weapons/shield). */
   freeHands?: number;
   heldWeaponHands?:Record<string,number>;
+  /** Hands occupied by active Combat Grab holds, derived from their target conditions. */
+  combatGrabHands?: number;
   shieldHeld?:boolean;
   className?: string;
   /** Thaumaturge personal antithesis: extra damage to this target from that thaumaturge's Strikes. */
@@ -803,6 +881,10 @@ export interface Combatant {
   /** Spellstrike is expended until Recharge Spellstrike. */
   spellstrikeSpent?: boolean;
   flourishUsed?: boolean;
+  stanceChangedThisTurn?:boolean;
+  backswingMissWeaponIds?:string[];
+  lastSneakStrikeTargetId?:string;
+  secondWindRage?:boolean;
   finisherUsed?: boolean;
   lastStrikeHit?: {targetId:string;weaponId:string};
   innateSlow?: boolean;
@@ -875,13 +957,14 @@ export interface DefensiveReactionChoice {
   type:'shield_block'|'magic_shield_block'|'champions_reaction';
   reactorId:string;
   label:string;
+  guiltChoice?:'stupefied'|'enfeebled';
 }
 
 export interface PendingReaction {
   choices?:DefensiveReactionChoice[];
-  /** Resume a paused attack before any d20 roll or action expenditure. */
+  /** Resume a paused attack at its reaction trigger, without repeating action expenditure. */
   onDecision?:(accept:boolean)=>void;
-  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'champions_reaction';
+  type: 'reactive_strike' | 'shield_block' | 'magic_shield_block' | 'nimble_dodge' | 'flashy_dodge' | 'champions_reaction' | 'reactive_shield';
   reactorId: string;
   triggerActorId: string;
   allyProtectedId?: string;
@@ -898,6 +981,7 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  nonlethal?:boolean;
 }
 
 export interface PendingHeroReroll {

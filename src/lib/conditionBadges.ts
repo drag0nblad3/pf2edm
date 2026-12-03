@@ -79,6 +79,8 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           tooltip: `Sickened ${val}: -${val} status penalty to all checks and DCs.`,
         },
       ];
+    case 'Dueling Parry':
+      return [{id:'dueling-parry',stat:'AC',deltaLabel:'+2',polarity:'buff',modType:'circumstance',sourceName:'Dueling Parry',tooltip:'+2 circumstance AC until your next turn, while wielding only one one-handed melee weapon with a free hand.'}];
     case 'Off-Guard':
       return [
         {
@@ -88,8 +90,9 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           polarity: 'debuff',
           modType: 'circumstance',
           sourceName: 'Off-Guard',
-          tooltip: 'Off-Guard: -2 circumstance penalty to AC.',
+          tooltip: c.snaggingStrike ? 'Off-Guard while within the attacker’s hand reach.' : c.attackScope === 'melee' ? 'Off-Guard against the feinting creature’s melee attacks.' : 'Off-Guard: -2 circumstance penalty to AC.',
         },
+        ...(c.distractingFeint ? [{id:'distracting-feint',stat:'SAVE' as const,deltaLabel:'Ref -2',polarity:'debuff' as const,modType:'circumstance' as const,sourceName:'Distracting Feint',tooltip:'−2 circumstance penalty to Reflex saves and Perception checks while this Feint persists.'}] : []),
       ];
     case 'Prone':
       return [

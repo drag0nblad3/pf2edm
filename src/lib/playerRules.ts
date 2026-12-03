@@ -59,15 +59,15 @@ export function combineStrikePackets(hits:readonly DamagePacket[][],precisionOnc
 
 export function playerClassFeatures(className:string):string[]{
  switch(className.trim().toLowerCase()){
-  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];default:return [];
+  case 'barbarian':return ['Rage'];case 'ranger':return ['Hunt Prey'];case 'monk':return ['Flurry of Blows'];case 'magus':return ['Spellstrike'];case 'investigator':return ['Devise a Stratagem'];case 'swashbuckler':return ['Confident Finisher'];case 'thaumaturge':return ['Exploit Vulnerability'];case 'kineticist':return ['Elemental Blast'];case 'inventor':return ['Overdrive','Explode'];case 'psychic':return ['Unleash Psyche'];default:return [];
  }
 }
-export function investigatorWeapon(w:WeaponAttack):boolean{
- const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse');
+export function investigatorWeapon(w:WeaponAttack,actor?:Pick<Combatant,'feats'|'heldWeaponHands'>):boolean{
+ const traits=w.traits.map(t=>t.toLowerCase());return w.isRanged&&!traits.some(t=>t.startsWith('thrown'))||traits.includes('agile')||traits.includes('finesse')||!!actor?.feats?.some(f=>f.name.toLowerCase()==='takedown expert')&&!w.isRanged&&w.group==='club'&&(actor.heldWeaponHands?.[w.id]??weaponHands(w))===1;
 }
 export function strategicDice(level:number){return 1+Math.floor((Math.max(1,level)-1)/4);}
-export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'>,weapon:WeaponAttack):number{
- const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon))return 0;
+export function stratagemAttributeDelta(actor:Pick<Combatant,'playerAttributes'|'className'|'stratagemUseInt'|'feats'|'heldWeaponHands'>,weapon:WeaponAttack):number{
+ const a=actor.playerAttributes;if(!a||actor.stratagemUseInt===false||actor.className?.toLowerCase()!=='investigator'||!investigatorWeapon(weapon,actor))return 0;
  const base=weapon.attackAttribute??(weapon.isRanged?'dex':weapon.traits.some(t=>t.toLowerCase()==='finesse')&&a.dex>a.str?'dex':'str');return a.int-a[base];
 }
 export function swashbucklerPrecision(level:number,finisher=false){return 2+Math.floor((Math.max(1,level)-1)/4);}
@@ -143,10 +143,10 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'freeHands'|'combatGrabHands'>;
 export function availableHands(actor:HandState):number{
- if(!actor.heldWeaponHands)return actor.freeHands??2;
- return Math.max(0,2-Number(actor.shieldHeld??false)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
+ if(!actor.heldWeaponHands)return Math.max(0,(actor.freeHands??2)-(actor.combatGrabHands??0));
+ return Math.max(0,2-Number(actor.shieldHeld??false)-(actor.combatGrabHands??0)-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponReady(actor:HandState,w:WeaponAttack){
@@ -160,7 +160,7 @@ export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
  if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
- return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld})};
+ return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({heldWeaponHands:hands,shieldHeld:actor.shieldHeld,combatGrabHands:actor.combatGrabHands})};
 }
 export function equipShield(actor:HandState,draw:boolean){
  if(!actor.heldWeaponHands||draw===!!actor.shieldHeld||draw&&availableHands(actor)<1)return null;

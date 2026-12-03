@@ -1,3 +1,4 @@
+import { mentalBuffer } from './specializedClassFeats';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
 export function canonicalDamageType(type:string):string {
@@ -14,7 +15,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & Partial<Pick<Combatant,'conditions'|'feats'|'level'>>;
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'}){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  let total=0,appliedExploit=false;
@@ -31,8 +32,9 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const chosen=forced&&forced.value>(weak?.value??0)?forced:weak;
   if(forced)appliedExploit=true;
   if(chosen){amount+=chosen.value;weaknesses.push(chosen);}
-  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}));
-  const res=[...(target.resistances??[]),...temporaryRes].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
+  const temporaryRes=(target.conditions??[]).filter(c=>c.name==='Reinforced'||c.name==='Ocean Balm Resistance').map(c=>({type:c.name==='Ocean Balm Resistance'?'fire':'all',value:c.value??1}));
+  const mental=target.level&&mentalBuffer({level:target.level,feats:target.feats,conditions:target.conditions??[]});
+  const res=[...(target.resistances??[]),...temporaryRes,...(mental?[{type:'mental',value:mental}]:[])].filter(r=>matches(r.type)||(r.type==='precision'&&precision>0)).sort((a,b)=>b.value-a.value)[0];
   if(res){amount=Math.max(0,amount-(res.type==='precision'?Math.min(precision,res.value):res.value));resistances.push(res);}
   total+=amount;
  }

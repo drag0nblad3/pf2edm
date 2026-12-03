@@ -1,3 +1,5 @@
+import { defendSummonerBonus } from './specializedClassFeats';
+import { canDuelingParry, distractingFeintPenalty, twinParryBonus, activeStance, attackFeats, featName, hasFeat, esotericWardValue, raisedShieldBonus, extravagantParryBonus } from './classFeatCombat';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -108,7 +110,9 @@ export function addOrUpdateCondition(
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
     (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
-    (c.vsId ?? '') === (incoming.vsId ?? '');
+    (c.vsId ?? '') === (incoming.vsId ?? '') &&
+    (incoming.name !== 'Assisting Shot' || c.sourceId===incoming.sourceId) &&
+    (incoming.name !== 'Off-Guard' || (c.onlyWeaponId===incoming.onlyWeaponId && (c.attackScope ?? 'any') === (incoming.attackScope ?? 'any') && !!c.snaggingStrike===!!incoming.snaggingStrike && (!incoming.snaggingStrike || c.sourceId===incoming.sourceId)));
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
@@ -118,7 +122,7 @@ export function addOrUpdateCondition(
       if (!m) return Number(f) || 0;
       return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
     };
-    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
+    next.push(avg(existing.damageFormula)*(existing.damageMultiplier??1) >= avg(incoming.damageFormula)*(incoming.damageMultiplier??1) ? existing : incoming);
     return next;
   }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
@@ -192,6 +196,8 @@ type PenaltyTag =
   | 'attack-melee'
   | 'attack-ranged'
   | 'attack-spell'
+  | 'attack-impulse'
+  | 'impulse-dc'
   | 'spell-dc'
   | 'damage-str'
   | 'skill-str'
@@ -247,8 +253,8 @@ export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
   return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
 }
 
-export function getEffectivePerception(c: Combatant): number {
-  return c.perception - statusPenalty(c, 'perception');
+export function getEffectivePerception(c: Combatant, isCheck = false): number {
+  return c.perception - statusPenalty(c, 'perception') - (isCheck ? distractingFeintPenalty(c.conditions) : 0);
 }
 
 /**
@@ -508,16 +514,17 @@ function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[
 }
 
 /** Is the target off-guard against this attacker? */
-export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
+export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], ranged = false, weaponId?:string): {
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  const flanked = attacker&&!ranged ? isFlankedBy(target, attacker, allCombatants) : false;
   const offGuardCond = target.conditions.some(
-    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id))
+    (c) => c.name === 'Off-Guard' && (!c.vsId || (attacker && c.vsId === attacker.id)) && !(ranged && c.attackScope === 'melee') && (!c.onlyWeaponId||c.onlyWeaponId===weaponId)
   );
   const offGuard =
-    flanked ||
+    (attacker!==null&&hasFeat(attacker,'Dread Striker')&&hasCondition(target,'Frightened')) ||
+    (!ranged&&flanked) ||
     offGuardCond ||
     hasCondition(target, 'Prone') ||
     hasCondition(target, 'Grabbed') ||
@@ -533,29 +540,29 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
+  opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; ignoreLesserCover?:boolean; weaponId?:string }
 ): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
-  let ac = target.ac;
+  let ac = target.ac + (activeStance(target,'Mountain Stance')?4-Math.max(0,target.playerAttributes?.dex??0):0);
   const breakdown: string[] = [`Base ${target.ac}`];
 
   const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
+  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0,attacker?esotericWardValue(target,attacker.id,'AC'):0);
   if (statusPen > 0) {
     ac -= statusPen;
     breakdown.push(`-${statusPen} Status`);
   }
 
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
+  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants, opts?.ranged,opts?.weaponId);
 
   if (isOffGuard) {
     ac -= 2;
     breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
   }
 
-  let circBonus = opts?.extraCircumstanceAC??0;
+  let circBonus = Math.max(opts?.extraCircumstanceAC??0,hasCondition(target,'Dueling Parry')&&canDuelingParry(target)?2:0,hasCondition(target,'Twin Parry')?twinParryBonus(target):0,hasCondition(target,'Extravagant Parry')?extravagantParryBonus(target):0,defendSummonerBonus(target,allCombatants,(a,b)=>getPf2eDistanceFt3D(a.x,a.y,a.zFt,b.x,b.y,b.zFt)),activeStance(target,'Crane Stance')?1:0);
   const shield = target.shield;
   if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
-    circBonus = Math.max(circBonus, shield.acBonus);
+    circBonus = Math.max(circBonus, raisedShieldBonus(target));
   } else if (hasCondition(target, 'Shield Raised') && !shield) {
     // Legacy spell effect.
     circBonus = Math.max(circBonus, 1);
@@ -574,6 +581,7 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
+  if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if (coverBonus > 0) {
     circBonus = Math.max(circBonus, coverBonus);
   }
@@ -607,7 +615,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean }
+  opts?: { ignoreCircumstancePenalties?: boolean; extraCircumstancePenalty?:number }
 ): { bonus: number; mapPenalty: number; breakdown: string[] } {
   let bonus = weapon.attackBonus;
   const breakdown: string[] = [`Base +${weapon.attackBonus}`];
@@ -628,7 +636,7 @@ export function getEffectiveAttackBonus(
   }
 
   if (!opts?.ignoreCircumstancePenalties) {
-    let circPen = 0;
+    let circPen = opts?.extraCircumstancePenalty??0;
     if (hasCondition(attacker, 'Prone')) circPen = Math.max(circPen, 2);
     const disarm = attacker.conditions.find((c) => c.name === 'Disarmed');
     if (disarm && (disarm.value ?? 1) === 1 && !weapon.traits.some((t) => t.toLowerCase().includes('unarmed'))) {
@@ -666,8 +674,8 @@ export function getEffectiveAttackBonus(
   return { bonus, mapPenalty, breakdown };
 }
 
-export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
+export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', isCheck = true): number {
+  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0)-(isCheck&&save==='reflex'?distractingFeintPenalty(c.conditions):0);
 }
 
 /**
@@ -680,6 +688,10 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
  * - Tumble Through (allows passing through enemy squares to end in an open square behind them)
  * - Flying ignores ground difficult terrain & elevation step penalties
  */
+export function effectiveMovementSpeed(actor:Combatant,customSpeedFt?:number):number {
+ return Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+}
+
 export function computeReachableCells(
   actor: Combatant,
   encounter: CombatEncounterData,
@@ -700,12 +712,12 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+  const speed = effectiveMovementSpeed(actor,customSpeedFt);
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
     mode === 'step'
-      ? 5
+      ? activeStance(actor,'Tiger Stance')&&speed>=20?10:5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
@@ -723,13 +735,16 @@ export function computeReachableCells(
     }
   }
 
+  const dragonStride=mode==='stride'&&activeStance(actor,'Dragon Stance')&&!isFlying;
+  const pathCosts=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
   const maxDropMap = new Map<string, number>();
   const startKey = tileKey(actor.x, actor.y);
   bestCost.set(startKey, 0);
+  pathCosts.set(startKey+'|0',0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string }> = [
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; dragonUsed?: boolean }> = [
     { x: actor.x, y: actor.y, cost: 0, diagCount: 0 },
   ];
 
@@ -766,6 +781,7 @@ export function computeReachableCells(
       const isDiag = dx !== 0 && dy !== 0;
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
+      let dragonUsed=!!curr.dragonUsed;
 
       if (!isFlying) {
         if (tile?.terrain === 'greater_difficult') {
@@ -773,7 +789,7 @@ export function computeReachableCells(
           moveCost += 10;
         } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
           if (mode === 'step') continue;
-          moveCost += 5;
+          if(dragonStride&&!dragonUsed){dragonUsed=true;}else moveCost += 5;
         } else if (enemyIdAtNext && mode === 'tumble') {
           // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
@@ -790,6 +806,12 @@ export function computeReachableCells(
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
+      const stateKey=nk+'|'+Number(dragonUsed);
+      const pathBest=pathCosts.get(stateKey);
+      if(pathBest!==undefined&&nextCost>=pathBest)continue;
+      pathCosts.set(stateKey,nextCost);
+      const carryEnemy=curr.enemyPassed??enemyIdAtNext;
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,dragonUsed});
       const prevBest = bestCost.get(nk);
       if (prevBest === undefined || nextCost < prevBest) {
         bestCost.set(nk, nextCost);
@@ -798,7 +820,7 @@ export function computeReachableCells(
         if (deltaZ <= -5 && !isFlying) {
           maxDropMap.set(nk, Math.abs(deltaZ));
         }
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy });
+        // Both spent and unspent Dragon Stance paths remain eligible for further traversal.
       }
     }
   }
@@ -1166,7 +1188,9 @@ export function initializeEncounterWithExploration(
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
       const item=lookupEquipmentByName(name),usage=item?.usage??'';
       const hands=usage==='held-in-two-hands'?2:usage==='held-in-one-hand'||usage==='held-in-one-plus-hands'?1:undefined;
-      return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
+      const category=item?.category;
+      const weaponCategory=category==='simple'||category==='martial'||category==='advanced'||category==='unarmed'?category:w.weaponCategory;
+      return {...w,weaponCategory,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const held=initialHeldEquipment(playerWeapons,!!pc.shield);
     combatants.push({
@@ -1204,7 +1228,7 @@ export function initializeEncounterWithExploration(
       focusPointsCurrent: pc.focusPointsCurrent,
       focusSpells: [...pc.focusSpells],
       daily: pc.daily ? { ...pc.daily } : undefined,
-      feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
+      feats: [...pc.feats.map(f=>['exacting strike','snagging strike','combat grab','dueling parry','quick draw','distracting feint',...attackFeats].includes(featName(f.name))&&f.ruleStatus!=='custom'&&(!f.combatActionKey||f.combatActionKey==='custom_active'&&f.customRule?.rollType==='none')?{...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id,customRule:undefined}:f),...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyImportedFeat(name,'Feature',1))],
       consumables: pc.consumables.map((c) => ({ ...c })),
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
@@ -1226,7 +1250,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,unarmored:!armorRecords.some(a=>a?.category&&a.category!=='unarmored')&&!/\b(leather armor|studded leather|chain shirt|chain mail|scale mail|breastplate|hide armor|full plate|half plate|splint mail|banded mail|padded armor)\b/i.test(armorNames.join(' ')),quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
@@ -1268,7 +1292,7 @@ export function initializeEncounterWithExploration(
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
           ac: comp.kind === 'familiar' ? pc.ac : comp.ac,
-          speedFt: comp.speedFt,
+          speedFt: comp.speedFt+(isEidolon&&pc.feats.some(f=>featName(f.name)==='alacritous action')?10:0),
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
           saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
@@ -1281,6 +1305,7 @@ export function initializeEncounterWithExploration(
                 }
               : { ...comp.skills },
           weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
+          feats:isEidolon?pc.feats.filter(f=>['bloodletting claws','defend summoner'].includes(featName(f.name))).map(f=>({...f,...classifyImportedFeat(f.name,f.category,f.level,f.extra),id:f.id})):[],
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
