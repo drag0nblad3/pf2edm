@@ -120,6 +120,7 @@ function compileVariant(system,damage){
  if(system.rules?.length)blockers.push('spell-rule-elements');
  if(system.requirements?.trim()||system.cost?.value?.trim())blockers.push('additional-casting-requirements');
  if(system.ritual||traits?.includes('ritual'))blockers.push('ritual');
+ if(system.counteraction===true)blockers.push('counteract-deferred');
  if(system.duration?.value||system.duration?.sustained)blockers.push('ongoing-lifecycle');
  const cost=typeof system.time?.value==='string'&&/^[123]$/.test(system.time.value)?Number(system.time.value):undefined;
  if(!cost)blockers.push('variable-or-noncombat-cast-time');
@@ -248,7 +249,7 @@ export function buildSpellReport(archive){
   const viable=rows.filter(row=>row.variant);
   // A source with overlays may present conditional variants at equal cost.
   // Do not silently choose a mode or certify it based on its action number.
-  const full=!overlayIds.length&&rows.length===11-baseRank&&rows.every(row=>row.variant);
+  const full=!overlayIds.length&&rows.length===11-baseRank&&rows.every(row=>row.variant&&JSON.stringify(row.traits)===JSON.stringify(s.traits?.value));
   const linked=[...new Set(effectLinks.map(x=>x.effectId))].sort(cmp);
   const fingerprint=hash([r,linked.map(id=>effectById.get(id).sourceFingerprint)]);
   spells.push({id:r.id,name:r.name,sourceFile:r.file,publication:r.publication,baseRank,low,sourceFingerprint:fingerprint,
