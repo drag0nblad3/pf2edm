@@ -6,6 +6,7 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
  * action. A raw Foundry GrantItem UUID is NOT equivalent to an executable
  * command; it needs a verified target, lifecycle and handler binding. */
 const bindings=[
+ {id:'activity:quick-draw',names:['Quick Draw']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},
  {id:'activity:hunted-shot',names:['Hunted Shot']},
