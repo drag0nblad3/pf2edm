@@ -95,7 +95,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
        ('or' in p||'and' in p)&&Object.values(p).every(v=>Array.isArray(v)&&v.every(positive)));
      const predicate=rule.predicate??[];
      if(!Array.isArray(predicate)||!predicate.every(positive)){fail('Unsupported predicate shape');continue;}
-     const translated=translatePredicate(predicate,scope.options);
+     const translated=translatePredicate(predicate,new Map(scope.options));
      if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate)){
        fail('Unbound predicate');continue;
      }
