@@ -73,7 +73,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
   d.effects.some((e,i)=>!e.target.documentId.startsWith('spell-effects:')&&!e.target.documentId.startsWith('feat-effects:')||
    !hash(e.target.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(e.target.identity)||
-   !text(e.target.referenceId)||!e.target.referenceId.startsWith(o.source.id+'/rule:'+index+'/')||
+   e.target.referenceId!==o.source.id+'/rule:'+index+'/ref:'+JSON.stringify(['effects',i,'uuid'])||
    !['all','allies','enemies'].includes(e.affects)||typeof e.includesSelf!=='boolean'||e.removeOnExit!==true||
    e.events.length!==1||e.events[0]!=='enter')){
   return reject('unsupported-aura-review','Exact reviewed source, literal radius and enter-only removable effect dependencies required');
