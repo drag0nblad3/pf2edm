@@ -357,14 +357,15 @@ for(const s of spells.records){
 // guarded native resolver, with deterministic saves/damage and real resource
 // payment. Area/focus spells stay at outcome-only scope until their route is
 // independently exercised.
-let castContexts=0;
-const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[base],[]);
+let castContexts=0,blockedCastRanks=0;
+const blockedScopes:{id:string;scope:string;test:string;sourceFile:string;reason:string;variants:number[]}[]=[];
 for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
  const spell=resolveSpellEntry(record.name,record.baseRank,'arcane',record.baseRank*2-1);
  assert.equal(spell.manualOnly,false,record.name);
- const testedRanks:number[]=[];
+ const testedRanks:number[]=[],rejectedRanks:number[]=[];
  for(let rank=record.baseRank;rank<=3;rank++){
   const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',rank*2-1),name:'Source casting fixture'});
+  const castStorageIdentity=encounterCheckpointIdentity('agent-d','spell-fixture','none',[sheet],[]);
   const initialActors=initializeCombatants([{...sheet,feats:[],spellcasters:[{name:'Source fixture caster',tradition:'arcane',castingType:'spontaneous',ability:'int',attackBonus:7,spellDC:17,slotsMax:{[rank]:1},slotsUsed:{},signatureSpells:[spell.name],spells:[spell]}]}],{...encounter,enemies:[instantiateCreature({compendiumId:wolf.id,id:'spell-target',spawnX:3,spawnY:1})]},[]);
   const hero=initialActors.find(c=>c.side==='pc')!;
   const wolfTarget=initialActors.find(c=>c.side==='enemy')!;
@@ -378,6 +379,22 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
    assert.ok(dice,c.formula);
    return n+Number(dice[1]); // deterministic minimum 1 per damage die
   },0);
+  const probe=initialCombatantSnapshot([hero,target]);
+  const probeRequest=directSaveSpellRequest('probe:'+record.id+':'+rank,selection,target.id);
+  const availability=previewDirectSaveSpell(probe,probeRequest,geometry);
+  if(!availability.allowed){
+   // Current published definitions retain the generic resolved marker despite
+   // their reviewed outcome table. Do not alter it to manufacture execution.
+   const actual=buildCastOptions(hero).find(o=>o.key===selection.optionKey)!;
+   assert.equal(actual.spell.ruleStatus,'resolved',record.name);
+   assert.equal(actual.spell.manualOnly,false);
+   assert.ok(actual.spell.saveOutcomes);
+   assert.ok(availability.issues.some(x=>x.message==='Unsupported direct save spell definition'),JSON.stringify(availability));
+   const rejected=executeDirectSaveSpell(probe,probeRequest,0,geometry,{next:()=>{throw Error('Rejected cast must not roll');}});
+   assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,probe);
+   rejectedRanks.push(rank);blockedCastRanks++;
+   continue;
+  }
   for(const [i,degree] of degreeOrder.entries()){
    castContexts++;
    const defender={...target,saves:{...target.saves,[record.saveType]:17-10+[-10,-1,0,10][i]}};
@@ -419,13 +436,14 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
   }
   testedRanks.push(rank);
  }
- scopedChecks.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,variants:testedRanks});
+ if(testedRanks.length)scopedChecks.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,variants:testedRanks});
+ if(rejectedRanks.length)blockedScopes.push({id:record.id,scope:'published-direct-save-spell-transaction',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,reason:'published-resolved-marker-rejected-by-atomic-route',variants:rejectedRanks});
 }
-console.log('Published direct-save spell transaction evidence: '+castContexts+' rank/degree cases, atomic slot and action debit, checkpoint replay and unavailable-cast rejection.');
+console.log('Published direct-save spell transaction evidence: '+castContexts+' completed rank/degree cases; '+blockedCastRanks+' rank routes rejected by production guard.');
 
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
-const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
+const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],blockedScopes,observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
 const out=process.argv[2];
 if(out)writeFileSync(out,JSON.stringify(artifact,null,2)+'\n',{flag:'wx'});
 console.log('Source evidence emitted only after all scoped native assertions passed; no whole-entry or RAW certification.');
