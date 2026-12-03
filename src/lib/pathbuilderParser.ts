@@ -1,3 +1,4 @@
+import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
@@ -491,7 +492,9 @@ export function parsePathbuilderJson(
     ? computeProfAtLevel(profile.startProf.will, profile.willBumpLevels, level, normalizeProf(rawProfs.will ?? 2))
     : normalizeProf(rawProfs.will ?? 2);
 
-  const resilientBonus = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
+  const importedArmor=importedArmorRunes(build.armor);
+  const armorPotency=explicitRuneTier(isSlicedDown?Math.min(importedArmor.potency,getMaxArmorPotencyAtLevel(level)):importedArmor.potency)!;
+  const resilientBonus=explicitRuneTier(isSlicedDown?Math.min(importedArmor.resilient,getMaxResilientBonusAtLevel(level)):importedArmor.resilient)!;
   const perception = attributes.wis + profBonus(level, percRank);
   const classDC = 10 + attributes[keyAbility] + profBonus(level, classDcRank);
 
@@ -561,9 +564,7 @@ export function parsePathbuilderJson(
   if (!isSlicedDown && typeof rawAc.acTotal === 'number') {
     ac = rawAc.acTotal;
   } else {
-    const wornArmor = Array.isArray(build.armor)
-      ? (build.armor as Array<Record<string, unknown>>).find((a) => a && a.worn !== false)
-      : undefined;
+    const wornArmor=importedArmor.worn;
     const armorProfKey = String(wornArmor?.prof ?? 'unarmored').toLowerCase();
     const finalArmorRank = normalizeProf(
       rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
@@ -573,11 +574,8 @@ export function parsePathbuilderJson(
       : finalArmorRank;
 
     const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
-    const rawArmorPot =
-      typeof wornArmor?.pot === 'number'
-        ? wornArmor.pot
-        : Math.min(rawItemBonus, getMaxArmorPotencyAtLevel(sourceLevel));
-    const targetArmorPot = Math.min(rawArmorPot, getMaxArmorPotencyAtLevel(level));
+    const rawArmorPot=importedArmor.potency;
+    const targetArmorPot=armorPotency;
     const baseArmorItemBonus = Math.max(0, rawItemBonus - rawArmorPot);
     const scaledArmorItemBonus = baseArmorItemBonus + targetArmorPot;
 
@@ -705,6 +703,7 @@ export function parsePathbuilderJson(
         group: inferWeaponGroup(baseCleanName),
         attackBonus,
         potency:pot,
+        striking:explicitRuneTier(diceCount-1),
         attackAttribute:ranged?'dex':usesDex&&attributes.dex>attributes.str?'dex':'str',
         damageDice: diceCount,
         damageDie: dieSides,
@@ -944,6 +943,7 @@ export function parsePathbuilderJson(
   let finalWeapons = weapons;
   let finalAc = ac;
   let finalSaves = saves;
+  let finalArmorPotency=armorPotency,finalArmorResilient=resilientBonus;
 
   if (options?.auditEquipmentWealth !== false) {
     const gearAudit = estimatePathbuilderGearValueGp(build);
@@ -975,14 +975,16 @@ export function parsePathbuilderJson(
           name: cleanName || w.name,
           attackBonus: w.attackBonus - strippedPot,
           potency:0,
+          striking:0,
           damageDice: 1,
           propertyRunes: [],
         };
       });
 
       // Strip armor potency/resilient bonuses so player re-equips fairly with their cash stipend
-      const armorPotToStrip = isSlicedDown ? getMaxArmorPotencyAtLevel(level) : 0;
-      const resilientToStrip = isSlicedDown ? getMaxResilientBonusAtLevel(level) : 0;
+      const armorPotToStrip=armorPotency;
+      const resilientToStrip=resilientBonus;
+      finalArmorPotency=0;finalArmorResilient=0;
       if (armorPotToStrip > 0) {
         finalAc = Math.max(10 + attributes.dex, finalAc - armorPotToStrip);
       }
@@ -1125,6 +1127,8 @@ export function parsePathbuilderJson(
     currentHp: maxHp,
     tempHp: 0,
     ac: finalAc,
+    armorPotency:importedArmor.ambiguous?undefined:finalArmorPotency,
+    armorResilient:importedArmor.ambiguous?undefined:finalArmorResilient,
     speedFt,
     perception,
     classDC,
