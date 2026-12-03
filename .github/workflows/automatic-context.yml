@@ -8,6 +8,11 @@ on:
       - 'src/lib/rules/core/reviewedRollProjection.ts'
       - 'src/lib/rules/core/reviewedGrantInventory.ts'
       - 'src/lib/rules/core/ownedDerivedAlterations.ts'
+      - 'src/lib/rules/core/numericAlterations.ts'
+      - 'src/lib/rules/core/ownedItemAlterations.ts'
+      - 'src/lib/rules/core/reviewedSuppression.ts'
+      - 'src/lib/rules/integration/shadowReviewedRunicWeapons.ts'
+      - 'tests/rules-reviewed-items-suppression.test.ts'
       - 'src/lib/rules/core/reviewedDerivedRoots.ts'
       - 'src/lib/rules/integration/shadowReviewedDerived.ts'
       - 'src/lib/pf2eBuilderData.ts'
@@ -67,10 +72,14 @@ jobs:
           ref: 4638fd888103b87e7998e1417fc98e23d967e429
           path: derived-reference
           sparse-checkout: |
+            src/data/compendium/runtime-equipment-pilot-rules.json
             src/data/compendium/runtime-builder-derived-rules.json
             src/data/compendium/runtime-dying-derived-rules.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - run: bun tests/rules-reviewed-derived.test.ts
+        env:
+          PF2EDM_DERIVED_REFERENCE: ${{ github.workspace }}/derived-reference/src/data/compendium
+      - run: bun tests/rules-reviewed-items-suppression.test.ts
         env:
           PF2EDM_DERIVED_REFERENCE: ${{ github.workspace }}/derived-reference/src/data/compendium
