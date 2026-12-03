@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {collectAdditionalSourceReferences} from '../scripts/foundry-source-relationships.mjs';
 import {parseContextualNumber,bindContextualNumber} from '../scripts/foundry-contextual-number.mjs';
 import {buildNativeHandoff} from '../scripts/foundry-native-handoff.mjs';
 import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
@@ -257,4 +258,35 @@ test('numeric predicate shape uses A translator but native handoff requires expl
  assert.equal(r.summary.executable,0);
  const malformed=compileArchive(fixture([{...flat,predicate:[{gte:['@actor.level',5]}]}]));
  assert.equal(malformed.occurrences[0].reviewOperation.status,'blocked');
+});
+
+test('non-rule relationships retain exact source paths and distinct review semantics',()=>{
+ const target=grant.uuid;
+ const records=[
+  {id:'feat',type:'feat',system:{subfeatures:{suppressedFeatures:[target]},selfEffect:{uuid:target}}},
+  {id:'action',type:'action',system:{selfEffect:{uuid:target}}},
+  {id:'class',type:'class',system:{items:{grant:{uuid:target,items:{child:{uuid:target}}}}}},
+  {id:'kit',type:'kit',system:{items:{grant:{uuid:target,items:{child:{uuid:target}}}}}},
+  {id:'embedded',parentId:'owner',type:'background',system:{items:{grant:{uuid:target}}}},
+  {id:'deity',type:'deity',system:{spells:{1:target,2:'not-a-compendium-reference'}}}
+ ];
+ const by=records.map(r=>collectAdditionalSourceReferences(r));
+ assert.deepEqual(by.map(xs=>xs.map(x=>x.kind)),[['suppressed-feature','self-effect'],['self-effect'],['nested-progression'],['additional-progression','nested-progression'],['additional-progression'],['deity-spell']]);
+ assert.deepEqual(by[0][0].path,['system','subfeatures','suppressedFeatures',0]);
+ assert.deepEqual(by[2][0].path,['system','items','grant','items','child','uuid']);
+ assert.deepEqual(by[5][0].path,['system','spells','1']);
+ const a=fixture([]);
+ a.sourceRelationships=new Map([['feats:owner',by[0]],['feats:target',by[5]]]);
+ const report=compileArchive(a);
+ assert.equal(report.occurrences.length,0);
+ assert.equal(report.dependencies.length,3);
+ assert.deepEqual(report.summary.relationshipCounts,{'self-effect':1,'suppressed-feature':1,'deity-spell':1});
+ assert.ok(report.documents[0].blockers.includes('dependency-feature-suppression-lifecycle-not-certified'));
+ assert.ok(report.documents[0].blockers.includes('dependency-self-effect-action-composition-not-certified'));
+ assert.equal(report.documents[0].blockers.includes('dependency-lifecycle-not-certified'),false);
+ assert.equal(report.dependencyAnalysis.nonRuleRelationships.pinned,3);
+ assert.equal(report.dependencyAnalysis.pinnedDependencyEdges,0);
+ assert.equal(report.dependencyAnalysis.potentialDependencyCycles.length,0);
+ assert.ok(report.dependencyAnalysis.capabilityImpact.some(x=>x.need==='deity-spell-eligibility'&&x.affectedRoots===2));
+ assert.equal(report.summary.executable,0);
 });
