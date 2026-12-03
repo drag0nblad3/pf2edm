@@ -39,6 +39,13 @@ jobs:
           printf '\n### Slug and numeric opportunity audit (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-extensions-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Measure dynamic value and damage metadata opportunities
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/value-audit.mjs data/pf2e-source "$RUNNER_TEMP/foundry-values.json" | tee "$RUNNER_TEMP/foundry-values-summary.txt"
+          printf '\n### Dynamic values and damage metadata (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-values-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -50,5 +57,7 @@ jobs:
             ${{ runner.temp }}/foundry-fields-summary.txt
             ${{ runner.temp }}/foundry-extensions.json
             ${{ runner.temp }}/foundry-extensions-summary.txt
+            ${{ runner.temp }}/foundry-values.json
+            ${{ runner.temp }}/foundry-values-summary.txt
           if-no-files-found: error
           retention-days: 7
