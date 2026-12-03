@@ -744,6 +744,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',detail,degree});
           if(!degree||degree==='failure'||degree==='criticalFailure'){playSfx('miss');spawnFloat(t.x,t.y,'MISS','miss');}
         }
+        if(event.actionId==='critical-specialization'&&event.type==='condition.apply'&&a&&t){
+          spawnFloat(t.x,t.y,String(event.data.condition),'condition');
+          pushLog({actorName:a.name,side:a.side,action:'Critical specialization',detail:t.name+' gains '+String(event.data.condition)+'.'});
+        }
         if(event.type==='damage.after'&&event.actionId==='basic:strike'&&a&&t){
           const amount=Number(event.data.amount);
           playSfx('hit');spawnFloat(t.x,t.y,'-'+amount,'hit');
@@ -7425,7 +7429,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       <div role="dialog" aria-modal="true" aria-label="Combat reaction" className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
         <div className="w-full max-w-sm rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 shadow-2xl space-y-3">
           <div className="text-xs uppercase tracking-wide text-[#E5B85C] font-bold">{resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'Hero Point':'Reaction window'}</div>
-          <div className="text-sm text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> may {resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'reroll the failed attack':'react'} during {resolverPending.rootActorName}'s {resolverPending.actionId==='basic:stride'?'Stride':'Strike'}.</div>
+          <div className="text-sm text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> may {resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'reroll the failed attack':'react'} during {resolverPending.rootActorName}'s {resolverPending.actionLabel}.</div>
           {resolverPending.roll&&<div className="text-xs text-[#F3F4F6]">Original d20: {resolverPending.roll.natural} · Total: {resolverPending.roll.total}. The new result must be used.</div>}
           {resolverPending.position&&resolverPending.actionId==='basic:stride'&&<div className="text-xs text-[#B4BAC6]">Movement paused at square ({resolverPending.position.x}, {resolverPending.position.y}).</div>}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
