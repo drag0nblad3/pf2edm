@@ -76,7 +76,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  return state.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c);
 }
 function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
- return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+ return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked,geometry.strike?.runicWeapons===true);
 }
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
