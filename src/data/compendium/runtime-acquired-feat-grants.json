@@ -43,6 +43,250 @@
         },
         "rules": []
       }
+    },
+    {
+      "id": "feats:s6wXcQYmHbew14gC",
+      "name": "Bastion Dedication",
+      "type": "feat",
+      "file": "feats/archetype/bastion/level-2/bastion-dedication.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Reactive Shield"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:w8Ycgeq2zfyshtoS",
+      "name": "Reactive Shield",
+      "type": "feat",
+      "file": "feats/class/shared-class-feats/level-1/reactive-shield.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "reaction"
+        },
+        "rules": []
+      }
+    },
+    {
+      "id": "feats:OqU6QXkMrZqToEEi",
+      "name": "Reactive Striker",
+      "type": "feat",
+      "file": "feats/archetype/fighter/reactive-striker.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "add",
+            "path": "flags.system.fighterDedicationCount",
+            "value": 1
+          },
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.actionspf2e.Item.Reactive Strike"
+          }
+        ]
+      }
+    },
+    {
+      "id": "actions:KAVf7AmRnbCAHrkT",
+      "name": "Reactive Strike",
+      "type": "action",
+      "file": "actions/class/shared/reactive-strike.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "reaction"
+        },
+        "rules": []
+      }
+    },
+    {
+      "id": "feats:bWYnjNa2RknMoibg",
+      "name": "Lastwall Sentry Dedication",
+      "type": "feat",
+      "file": "feats/archetype/lastwall-sentry/lastwall-sentry-dedication.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens World Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "system.skills.athletics.rank",
+            "value": 1
+          },
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Reactive Shield"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:j9Rp4fOZIxizyvYy",
+      "name": "Viking Weapon Familiarity",
+      "type": "feat",
+      "file": "feats/archetype/viking/viking-weapon-familiarity.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Shield Block"
+          },
+          {
+            "definition": [
+              {
+                "or": [
+                  "item:base:battle-axe",
+                  "item:base:hatchet",
+                  "item:base:longsword",
+                  "item:base:shield-boss",
+                  "item:base:shield-spikes",
+                  "item:base:shortsword"
+                ]
+              }
+            ],
+            "key": "MartialProficiency",
+            "label": "PF2E.SpecificRule.MartialProficiency.VikingWeapons",
+            "sameAs": "simple",
+            "slug": "viking-weapons"
+          },
+          {
+            "key": "CriticalSpecialization",
+            "predicate": [
+              {
+                "gte": [
+                  "self:level",
+                  5
+                ]
+              },
+              {
+                "or": [
+                  "item:base:battle-axe",
+                  "item:base:hatchet",
+                  "item:base:longsword",
+                  "item:base:shield-boss",
+                  "item:base:shield-spikes",
+                  "item:base:shortsword"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:jM72TjJ965jocBV8",
+      "name": "Shield Block",
+      "type": "feat",
+      "file": "feats/general/level-1/shield-block.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "reaction"
+        },
+        "rules": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "sourceId": "feats:r72qcTupGzyRDiGe",
+      "ruleIndex": 0,
+      "targetId": "feats:qFt6zyWVX1njJf1l",
+      "actionId": "activity:quick-draw",
+      "minLevel": 2,
+      "category": "Archetype",
+      "siblingPolicy": "complete"
+    },
+    {
+      "sourceId": "feats:s6wXcQYmHbew14gC",
+      "ruleIndex": 0,
+      "targetId": "feats:w8Ycgeq2zfyshtoS",
+      "actionId": "reaction:reactive-shield",
+      "minLevel": 2,
+      "category": "Archetype",
+      "siblingPolicy": "complete"
+    },
+    {
+      "sourceId": "feats:OqU6QXkMrZqToEEi",
+      "ruleIndex": 1,
+      "targetId": "actions:KAVf7AmRnbCAHrkT",
+      "actionId": "reaction:reactive-strike",
+      "minLevel": 4,
+      "category": "Archetype",
+      "siblingPolicy": "grant-only"
+    },
+    {
+      "sourceId": "feats:bWYnjNa2RknMoibg",
+      "ruleIndex": 1,
+      "targetId": "feats:w8Ycgeq2zfyshtoS",
+      "actionId": "reaction:reactive-shield",
+      "minLevel": 2,
+      "category": "Archetype",
+      "siblingPolicy": "grant-only"
+    },
+    {
+      "sourceId": "feats:j9Rp4fOZIxizyvYy",
+      "ruleIndex": 0,
+      "targetId": "feats:jM72TjJ965jocBV8",
+      "actionId": "reaction:shield-block",
+      "minLevel": 4,
+      "category": "Archetype",
+      "siblingPolicy": "grant-only"
     }
   ]
 }
