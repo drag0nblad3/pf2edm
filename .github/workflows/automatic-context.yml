@@ -11,6 +11,7 @@ on:
       - 'src/lib/rules/core/numericAlterations.ts'
       - 'src/lib/rules/core/ownedItemAlterations.ts'
       - 'src/lib/rules/core/reviewedSuppression.ts'
+      - 'src/lib/rules/integration/reviewedFeatSuppression.ts'
       - 'src/lib/rules/integration/shadowReviewedRunicWeapons.ts'
       - 'tests/rules-reviewed-items-suppression.test.ts'
       - 'src/lib/rules/core/reviewedDerivedRoots.ts'
