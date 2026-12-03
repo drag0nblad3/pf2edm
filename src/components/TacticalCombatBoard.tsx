@@ -154,6 +154,7 @@ import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../l
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
+import {forceBarrageProjectiles,planProjectileAllocation,rollAllocatedProjectiles} from '../lib/rules/integration/spellAllocation';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -2461,7 +2462,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const targetCountIssue=validateSpellTargetCount(spell);
     if(targetCountIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:targetCountIssue});return;}
-    const countRule=spell.manualOnly?undefined:spellTargetCount(spell);
+    const projectileRule=forceBarrageProjectiles(spell,activeCombatant.level,cost);
+    let projectileAllocations:ReturnType<typeof planProjectileAllocation<Combatant>>|undefined;
+    if(projectileRule){
+      if(selection?.targetIds===undefined){
+        if(!chosenTarget)return;
+        const nextIds=[...multiSpellTargetIds,chosenTarget.id];
+        const partial=planProjectileAllocation(projectileRule,activeCombatant,nextIds,combatants,effectiveRange,encounter,tileMap,true);
+        if(partial.ok)setMultiSpellTargetIds(nextIds);
+        else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid shard allocation: '+partial.reason});
+        return;
+      }
+      projectileAllocations=planProjectileAllocation(projectileRule,activeCombatant,selection.targetIds,combatants,effectiveRange,encounter,tileMap);
+      if(!projectileAllocations.ok||projectileAllocations.allocations[0]?.target.id!==chosenTarget?.id)return;
+    }
+    const countRule=spell.manualOnly||projectileRule?undefined:spellTargetCount(spell);
     let selectedTargets:Combatant[]|undefined;
     if(countRule){
       if(selection?.targetIds===undefined){
@@ -2695,7 +2710,26 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Variable 1/2/3-action Force Barrage (auto-hit!)
+    // Each projectile is allocated before casting; damage combines per target.
+    if(projectileRule&&projectileAllocations?.ok){
+      const notes:string[]=[];
+      const allocations=rollAllocatedProjectiles(projectileRule,projectileAllocations.allocations,f=>rollFormula(f).total);
+      focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
+      for(const {target,count,packet} of allocations){
+        const immunity=spellEffectImmunity(target,spell);
+        if(immunity.length){notes.push(target.name+': immune');continue;}
+        const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
+        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
+        spawnVfx({kind:'spell_bolt',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{packets:[packet],magical:true,attackerId:activeCombatant.id});
+        notes.push(target.name+': '+count+' shards ('+packet.amount+' damage)');
+      }
+      playSfx('hit');
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')});
+      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:projectileRule.count+' shards allocated',detail:notes.join(' · '),tone:'hit'});
+      return;
+    }
+    // Legacy single-projectile handlers (including Force Bolt).
     if (lowerSpellName === 'force barrage' || lowerSpellName === 'magic missile'||lowerSpellName==='force bolt') {
       const target =
         chosenTarget && chosenTarget.side === 'enemy' && !chosenTarget.defeated
@@ -6027,6 +6061,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     </button>
                   </div>
                   {runicTargetId&&(()=>{const target=combatants.find(c=>c.id===runicTargetId);return target?<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Choose {target.name}'s weapon: {target.weapons.filter(runicWeaponEligible).map(w=><button key={w.id} type="button" className="px-2 py-1 rounded border border-[#62C38E]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,target,{x:target.x,y:target.y},{weaponId:w.id})}>{w.name}</button>)}</div>:null;})()}
+                  {(()=>{const projectileRule=forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost);if(!projectileRule)return null;
+                    const first=combatants.find(c=>c.id===multiSpellTargetIds[0]);
+                    const confirmed=planProjectileAllocation(projectileRule,activeCombatant,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
+                    return <div className="flex flex-wrap gap-1 items-center text-xs text-[#FDE68A]">
+                      <span>Allocate {projectileRule.count} shards ({multiSpellTargetIds.length} assigned). Tap a target to add one.</span>
+                      {Array.from(new Set(multiSpellTargetIds)).map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>{const next=[...prev];const i=next.lastIndexOf(id);if(i>=0)next.splice(i,1);return next;})}>{combatants.find(c=>c.id===id)?.name??id} ×{multiSpellTargetIds.filter(x=>x===id).length} (−1)</button>)}
+                      <button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast allocated shards</button>
+                    </div>;})()}
                   {(()=>{const countRule=spellTargetCount(pendingSpellCast.spell);if(!countRule)return null;
                     const first=combatants.find(c=>c.id===multiSpellTargetIds[0]);
                     const confirmed=resolveSpellTargetSelection(activeCombatant,pendingSpellCast.spell,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
