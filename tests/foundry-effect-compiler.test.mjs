@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
+import {loadArchive} from '../scripts/foundry-content-automation.mjs';
+import {compileEffectDuration,buildEffectReport,emitEffectDraft} from '../scripts/foundry-effect-compiler.mjs';
+test('bounded duration templates retain origin and reject unsupported expiry',()=>{
+ assert.deepEqual(compileEffectDuration({unit:'minutes',value:1,expiry:'turn-start',sustained:false}),{template:{kind:'origin-start-or-elapsed',seconds:60,rounds:10}});
+ assert.deepEqual(compileEffectDuration({unit:'encounter',value:-1,expiry:null,sustained:false}),{template:{kind:'encounter'}});
+ assert.deepEqual(compileEffectDuration({unit:'unlimited',value:-1,expiry:null,sustained:false}),{template:{kind:'until-removed'}});
+ for(const d of [{unit:'rounds',value:0,expiry:'turn-end',sustained:false},{unit:'rounds',value:1,expiry:'round-end',sustained:false},{unit:'minutes',value:1,expiry:'turn-start',sustained:true}])assert.ok(compileEffectDuration(d).reason);
+});
+test('full pinned effects, source occurrence links and exact approvals',()=>{
+ const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url))),report=buildEffectReport(archive);
+ assert.equal(report.summary.effects,553);
+ assert.equal(report.summary.ruleElements,1479);
+ assert.ok(report.summary.completeDrafts>0);
+ const flames=report.effects.find(e=>e.id==='spell-effects:06zdFoxzuTpPPGyJ');
+ assert.ok(flames.draft);
+ assert.deepEqual(flames.draft.members[0].selectors,['fortitude']);
+ assert.equal(flames.draft.members[0].value,1);
+ assert.equal(flames.draft.duration.seconds,60);
+ const bless=report.effects.find(e=>e.id==='spell-effects:Gqy7K6FnbLtwGpud');
+ assert.equal(bless.draft,undefined);
+ assert.ok(bless.blockers.includes('spatial-membership-and-radius'));
+ assert.ok(bless.rows.some(r=>r.status==='candidate'&&r.member.value===1));
+ const approval={revision:report.revision,effects:[{id:flames.id,fingerprint:flames.sourceFingerprint,reviewed:true}]};
+ assert.equal(emitEffectDraft(report,approval).records[0].source.id,flames.id);
+ assert.throws(()=>emitEffectDraft(report,{...approval,effects:[{...approval.effects[0],fingerprint:'stale'}]}));
+ assert.throws(()=>emitEffectDraft(report,{...approval,effects:[{id:bless.id,fingerprint:bless.sourceFingerprint,reviewed:true}]}));
+ console.log('Foundry effect compiler census '+JSON.stringify(report.summary));
+ console.log('Low priority effect blockers '+JSON.stringify(report.lowPriorityBlockers.slice(0,15)));
+});
