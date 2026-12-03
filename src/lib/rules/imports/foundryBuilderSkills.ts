@@ -37,7 +37,7 @@ export function resolveFreshBuilderSkills(base:Ranks,owner:Owner,explicit?:Found
        (key==='naturalSkill'?(matching[0].category!=='Ancestry'||!human):(!['Skill','General'].includes(matching[0].category)||owner.intelligence<1)))throw Error('Unverified ownership or prerequisite');
      const allowed=standardSkills.filter(s=>!spec.requiresUntrained||ranks[s as SkillKey]===0) as SkillKey[];
      eligible[key]=allowed;
-     const raw=owner.choices?.[key],selected=Array.isArray(raw)?raw:[raw];
+     const raw=owner.choices?.[key],selected=Array.isArray(raw)?Array.from(raw):[raw];
      if(selected.length!==spec.flags.length||!selected.every(isStandardSkill)||new Set(selected).size!==selected.length||selected.some(s=>!allowed.includes(s)))throw Error('Choose distinct eligible skills explicitly');
      if(record.system.rules.length!==2*spec.flags.length)throw Error('Unexpected skill source siblings');
      const pending={...ranks},instance=key==='skilledHuman'?spec.id:matching[0].id;
