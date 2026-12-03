@@ -14,6 +14,7 @@ import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey
 import {projectReviewedRoll,shadowReviewedStatistic} from '../src/lib/rules/core/reviewedRollProjection';
 import {reconcileOwnedStatistic} from '../src/lib/rules/core/runtimeOwnership';
 import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifiers';
+import {planReviewedInitiativeReplacement} from '../src/lib/rules/integration/reviewedInitiativeReplacement';
 import catalog from '../src/data/compendium/runtime-feat-rules.json';
 
 // M3 actual builder -> encounter -> checkpoint pilot. Independent test-only
@@ -100,6 +101,28 @@ try{
   assert.deepEqual(projected.projection.issues,[]);
   const substitute=reconcileOwnedStatistic({kind:'unmodified',total:base},remainingNative,projected.projection);
   assert.equal(substitute.ok,true);assert.equal(substitute.total,native.total);
+  // Exercise reusable exclusive replacement planner on the actual trusted
+  // initializer observation. It never commits the alternate result.
+  const plan=planReviewedInitiativeReplacement(party[0],observation,[approved],alternate);
+  assert.equal(plan.ok,true);assert.equal(plan.total,hero.initiative);
+  assert.equal(plan.nativeOccurrence,nativeRows[0].id);
+  assert.deepEqual(plan.retained,remainingNative);
+  assert.equal(plan.candidate.value,2);
+  assert.equal(plan.trace.filter(t=>t.modifier.source===plan.nativeOccurrence).length,0);
+  assert.equal(plan.trace.filter(t=>t.modifier.source===plan.compiledOccurrence).length,1);
+  const reject=(o=observation,r=alternate,approvals=[approved],owner=party[0])=>assert.equal(planReviewedInitiativeReplacement(owner,o,approvals,r).ok,false);
+  reject({...observation,characterId:'foreign'});
+  reject({...observation,total:observation.total+1});
+  reject({...observation,result:{...native,trace:native.trace.filter(t=>t.modifier.source!==nativeRows[0].id)}});
+  reject({...observation,result:{...native,trace:[...native.trace,native.trace[0]]}});
+  reject(observation,{...alternate,inventory:[]});
+  reject(observation,root);
+  reject(observation,alternate,[]);
+  reject(observation,alternate,[{...approved,fingerprint:'0'.repeat(64)}]);
+  reject(observation,alternate,[approved],{...party[0],feats:party[0].feats.filter(f=>f.name!==name)});
+  // Even when an equal/larger circumstance bonus conceals the wrong
+  // handoff in total parity, candidate-level parity must reject it.
+  reject(observation,{...alternate,rows:[{...alternate.rows[0],handoffs:[{...handoff,modifier:{...handoff.modifier,value:1}}]}]});
   assert.ok(projectReviewedRoll(context,stamped.sources,[{...root,rows:[]}],[],[]).projection.issues.length);
   assert.ok(collectStampedFeatSources({...restored,sourceCharacterId:'unrelated'},[approved]).issues.length);
   cases++;
