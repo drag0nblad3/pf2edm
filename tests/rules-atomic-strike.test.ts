@@ -979,3 +979,30 @@ assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.a
 assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityRecipient.id)?.currentHp,20);
 assert.ok(abilityResourceIssue(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.abilityResources,abilityOrigin.id,disruptAbility.id,roundFrequency,resourceClock));
 console.log('Fixed recharge validation and disrupted limited-use attempt passed.');
+
+import {planRecipientEffects,replayRecipientEffects,recipientEffectCompositionIssue,type RecipientEffectStep} from '../src/lib/rules/integration/recipientEffectComposition';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+const sequenceContext={...compositionContext,transactionId:'mixed-composition',encounterId:'fixture-encounter',turnOwnerId:liveEnemy.id};
+const sequenceEffect:CompiledEffectDefinition={source:{id:'spell-effects:sequence-fixture',kind:'spell',name:'Synthetic sequence effect',origin:'fixture'},duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},members:[{id:'spell-effects:sequence-fixture/rule:0',kind:'modifier',selectors:['will'],type:'status',value:-1,predicate:{all:[]},requiresEffectTraits:false}]};
+const sequenceSteps:RecipientEffectStep[]=[
+ {id:'damage-and-condition',kind:'save-outcome',table:composedTable,degree:'failure',basePackets:[{type:'fire',amount:5}],fallbackDamageType:'fire',magical:false},
+ {id:'healing',kind:'heal',amount:2},
+ {id:'effect',kind:'compiled-effect',definition:sequenceEffect}
+];
+const sequenceBefore=JSON.stringify(compositionInitial);
+const sequenceResult=planRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,()=>{throw Error('Unexpected die');});
+const sequenceTarget=sequenceResult.state.find(a=>a.id===liveHero.id)!;
+assert.equal(sequenceTarget.currentHp,17);
+assert.ok(sequenceTarget.conditions.some(c=>c.name==='Frightened'));
+assert.equal(liveCompiledModifiers(sequenceTarget,'will')[0].value,-1);
+assert.deepEqual(sequenceResult.receipts.map(r=>r.kind),['save-outcome','heal','compiled-effect']);
+assert.equal(JSON.stringify(compositionInitial),sequenceBefore);
+assert.deepEqual(replayRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,sequenceResult.dice).state,sequenceResult.state);
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(sequenceTarget,[liveEnemy.id],'start'),'will').length,0);
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'bad',kind:'heal',amount:1}]));
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'duplicate-effect',kind:'compiled-effect',definition:sequenceEffect}]));
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'broken',kind:'compiled-effect',definition:{...sequenceEffect,duration:{kind:'encounter'}}}]));
+assert.ok(recipientEffectCompositionIssue(sequenceResult.state,sequenceContext,sequenceSteps));
+assert.throws(()=>replayRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,[{sides:20,value:1}]),/Unused composition/);
+assert.throws(()=>planRecipientEffects(compositionInitial,sequenceContext,[...sequenceSteps,{id:'bad',kind:'heal',amount:-1}],()=>{throw Error('Invalid plan must not roll');}),/Invalid or duplicate healing/);
+console.log('Reviewed recipient effect sequence: native damage/condition/healing/group settlement, replay, expiry and fail-closed preflight passed.');
