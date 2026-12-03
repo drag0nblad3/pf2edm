@@ -1,10 +1,11 @@
+import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleTrace,StateChange } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
-import { applyChanges,type MutationPort } from '../core/transactions';
+import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
-import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
+import { createActivity } from '../resolution/activities.mjs';
 import { planGroundMovement,type GroundGeometry,type GroundPlan } from './groundMovement';
 import { activityChildInvocation,movementChildFacts } from './activityChild';
 import { createStrikeWindows } from './strikeWindows';
@@ -21,7 +22,6 @@ type Point={x:number;y:number};
 export type ChargeSelection={actorId:string;first:Point;second:Point;strike?:{targetId:string;weaponId:string}};
 type Move=Extract<GroundPlan,{route:'resolver'}>;
 type Plan={ok:false;reason:string}|{ok:true;first:Move;second:Move;projected:Combatant[]};
-const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 const moveProjection=(state:readonly Combatant[],id:string,move:Move)=>state.map(c=>c.id===id?{...c,x:move.x,y:move.y,zFt:move.zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
 function strikeIssues(state:readonly Combatant[],s:ChargeSelection,geometry:GroundGeometry):string[]{
  if(!s.strike)return [];
@@ -66,48 +66,29 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance,s=select(i);
    if(!parent||!geometry?.strike||!windows||saved.activity.instanceId!==parent.id||saved.activity.plan.id!=='sudden-charge'||JSON.stringify(s)!==JSON.stringify(saved.selection))throw Error('Invalid Sudden Charge continuation');
-   let working=[...state];
-   const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[],seen=new Set<string>();
-   const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
-     working=applyChanges(working,r.changes??[],mutate,seen);
-     changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
-   };
    const childInvocation=(id:string)=>activityChildInvocation(parent,id,stride,movementChildFacts(saved.move!));
-   const settle=(r:EventResolution,id:string):EventResolution|undefined=>{
-     append(r);
-     if(r.status==='pending'){
-       saved.child={id,continuation:r.continuation!};return {...r,changes,events,trace,continuation:json(saved)};
-     }
-     saved.activity=finishActivityStep(saved.activity,saved.activity.revision,id,r.status==='disrupted'?'disrupted':'completed',0,r.status==='disrupted').activity;
-     delete saved.child;delete saved.move;
-   };
-   if(response){
-     if(!saved.child||!saved.activity.active)throw Error('Missing Sudden Charge child');
-     const id=saved.child.id;
-     if(saved.activity.index<2&&!saved.move)throw Error('Missing active Stride plan');
-     const pending=settle(saved.activity.index<2?movement.resume!(working,childInvocation(id),saved.child.continuation,response,random):windows.resume(working,i.action,saved.child.continuation,response,random),id);
-     if(pending)return pending;
-   }else append({changes:[{id:parent.id+':flourish',entityId:s.actorId,type:'strike.flourish',source:suddenChargeDefinition.source,data:{}}]});
-   while(saved.activity.status==='running'){
-     const index=saved.activity.index;
-     if(index<2){
+   return runSequentialActivity(state,saved,{
+     mutate,
+     initialize(){return {changes:[{id:parent.id+':flourish',entityId:s.actorId,type:'strike.flourish',source:suddenChargeDefinition.source,data:{}}]};},
+     prepare(working,_saved,index){
+       if(index===2)return !s.strike||strikeIssues(working,s,geometry).length?'skip':'ready';
        const point=index===0?s.first:s.second;
        const move=planGroundMovement(working,s.actorId,'stride',point.x,point.y,geometry);
-       if(move.route!=='resolver'||move.path.length<2){
-         saved.activity=interruptActivity(saved.activity,saved.activity.revision).activity;break;
-       }
+       if(move.route!=='resolver'||move.path.length<2)return 'interrupt';
        saved.move=move;
-     }
-     const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
-     const id=started.child.instanceId;
-     if(index===2&&(!s.strike||strikeIssues(working,s,geometry).length)){
-       saved.activity=finishActivityStep(saved.activity,saved.activity.revision,id,'skipped',0,false).activity;break;
-     }
-     const child:ActionInstance={id,rootId:parent.rootId,parentId:parent.id,actorId:s.actorId,actionId:STRIKE,mode:'subordinate'};
-     const r=index<2?movement.begin(working,childInvocation(id),random):windows.begin(working,i.action,{instance:child,targetId:s.strike!.targetId,weaponId:s.strike!.weaponId,activity:{map:working.find(c=>c.id===s.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},random);
-     const pending=settle(r,id);if(pending)return pending;
-   }
-   return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+       return 'ready';
+     },
+     begin(working,_saved,index,id,rng){
+       if(index<2)return movement.begin(working,childInvocation(id),rng);
+       const child:ActionInstance={id,rootId:parent.rootId,parentId:parent.id,actorId:s.actorId,actionId:STRIKE,mode:'subordinate'};
+       return windows.begin(working,i.action,{instance:child,targetId:s.strike!.targetId,weaponId:s.strike!.weaponId,activity:{map:working.find(c=>c.id===s.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng);
+     },
+     resume(working,_saved,index,id,continuation,decision,rng){
+       if(index<2&&!saved.move)throw Error('Missing active Stride plan');
+       return index<2?movement.resume!(working,childInvocation(id),continuation,decision,rng):windows.resume(working,i.action,continuation,decision,rng);
+     },
+     finished(){delete saved.move;}
+   },random,response);
  }
  return {type:'activity.sudden-charge',validate,
    begin(state,i,random){
