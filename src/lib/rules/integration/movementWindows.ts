@@ -56,7 +56,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    });
    for(let index=start;index<path.points.length;index++){
      const from=path.points[index-1],to=path.points[index];
-     if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
+     if(!(index===start&&response)&&(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to)))return finish('disrupted');
      let result:ReturnType<typeof driver.open>|undefined;
      if(index===start&&response)result=driver.resume(working,action,response.reaction,response.decision,random);
      else{
