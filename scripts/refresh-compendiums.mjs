@@ -20,7 +20,10 @@ try{
  const dir=path.join(temp,'packs/pf2e');
  if(creatures)node('scripts/build-pf2e-bestiary.mjs',dir);
  if(equipment)node('scripts/build-pf2e-equipment.mjs',dir);
- if(rules)node('scripts/build-pf2e-compendium.mjs',dir);
+ if(rules){
+   node('scripts/build-pf2e-compendium.mjs',dir);
+   node('scripts/build-runtime-feat-rules.mjs',dir,'src/data/compendium/runtime-feat-rules.json');
+ }
  node('scripts/check-compendiums.mjs','--record-'+mode);
 }catch(e){console.error('Refresh failed. Restore partial generated changes from Git before retrying.');throw e;}
 finally{fs.rmSync(temp,{recursive:true,force:true});}
