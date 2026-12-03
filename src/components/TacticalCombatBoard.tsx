@@ -150,6 +150,7 @@ import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../
 import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
 import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
+import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -2420,7 +2421,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
-    const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level);
+    const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
     if(hasCondition(activeCombatant,'Raging')&&spell.traits?.includes('concentrate')&&!spell.traits.includes('rage')&&!activeCombatant.feats?.some(f=>f.name.toLowerCase()==='moment of clarity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cannot use concentrate spell while raging.'});return;}
     if(activeCombatant.finisherUsed&&(spell.isSpellAttack||spell.traits?.includes('attack')))return;
@@ -3141,6 +3142,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
     const isArea = spell.targetType === 'aoeBurst' || spell.targetType === 'aoeCone' || spell.targetType === 'aoeLine' || spell.targetType === 'emanation';
     for (const foe of targets) {
+      if(isImmuneToSpell(foe,spell,activeCombatant.id,encounter.id)){summaryParts.push(foe.name+': temporarily immune');continue;}
       const saveKey = spell.saveType ?? 'reflex';
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = spell.targetType === 'aoeBurst' ? originTile : activeCombatant;
@@ -3169,8 +3171,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
       if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id});
-      if(outcome.conditions.length){
-        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellOutcomeConditions(c,outcome.conditions):c));
+      if(outcome.conditions.length||spell.saveImmunity){
+        setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,deg,activeCombatant.id,encounter.id):c));
         for(const condition of outcome.conditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
       }else if(!dmg&&!outcome.persistent.length)spawnFloat(foe.x,foe.y,'RESISTED','miss');
       summaryParts.push(foe.name+': '+degreeLabel(deg)+(spellPackets.length||outcome.persistent.length?' ('+dmg+' dmg)':'')+
@@ -5210,7 +5212,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ab = activeCombatant.abilities?.[decision.abilityIndex];
         if (ab) {
           const cost = typeof ab.actions === 'number' ? ab.actions : 2;
-          const outcomeIssue=ab.type==='spell'&&ab.spell?validateSpellSaveOutcomes(ab.spell,activeCombatant.level):undefined;
+          const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
           enemyStepDelayRef.current = 940;
           spendActions(activeCombatant.id, cost);
@@ -5232,6 +5234,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             for(const pc of candidates){
+              if(isImmuneToSpell(pc,spell,activeCombatant.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
               if(pc.immunities?.includes('mental')&&spell.traits?.includes('mental')){notes.push(pc.name+' immune');continue;}
               const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
               if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
@@ -5251,7 +5254,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const damage=packets.reduce((sum,p)=>sum+p.amount,0);
               const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
               if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
-              if(saveOutcome?.conditions.length){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellOutcomeConditions(c,conditions):c));}
+              if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,activeCombatant.id,encounter.id):c));}
               notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
             }
             pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
