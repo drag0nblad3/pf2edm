@@ -143,7 +143,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
     1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
+    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (!skillPilot && draft.heritageName === 'Skilled Human' ? 1 : 0)
   );
   const lockedSkills = useMemo(
     () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill]),
@@ -311,6 +311,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const needsCannyChoice=foundryRiderMode()==='translated'&&draft.selectedFeats.some(isCannyAcumen);
   const handleFinish = () => {
+    if(skillPilot&&extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess ordinary skill selections before choosing granted skills.');return;}
     const unresolvedSkill=requiredSkillSources.find(key=>!skillChoiceProjection?.applied[key]);
     if(unresolvedSkill){setFeatError(skillChoiceLabels[unresolvedSkill]+': select eligible skill choices before creating the character.');return;}
     if(needsCannyChoice&&!isCannyAcumenChoice(draft.cannyAcumenChoice)){setFeatError('Canny Acumen: choose Fortitude, Reflex, Will, or Perception.');return;}
