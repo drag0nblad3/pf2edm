@@ -918,6 +918,8 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  /** Explicitly confirmed critical attack, not critical save failure. */
+  criticalAttack?: boolean;
 }
 
 export interface PendingHeroReroll {
