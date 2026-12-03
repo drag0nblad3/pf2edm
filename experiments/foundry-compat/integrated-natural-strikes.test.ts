@@ -6,6 +6,7 @@ import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from '../..
 import {SeededRandom} from '../../src/lib/rules/core/transactionSupport';
 import {weaponReady} from '../../src/lib/playerRules';
 const specs=[
+ {ancestry:'Kobold',heritage:'Strongjaw Kobold',name:'Jaws',type:'piercing',id:'heritages:WaCn0mcivFv1omNK',finesse:true,agile:false},
  {ancestry:'Goblin',heritage:'Razortooth Goblin',name:'Jaws',type:'piercing',id:'heritages:a6F2WjYU8D0suT8T',finesse:true,agile:false},
  {ancestry:'Catfolk',heritage:'Clawed Catfolk',name:'Claw',type:'slashing',id:'heritages:bLhIBwqdjTiVJ5qm',finesse:true,agile:true},
  {ancestry:'Leshy',heritage:'Cactus Leshy',name:'Spine',type:'piercing',id:'heritages:2cii5ZkBsJ4DYdd2',finesse:true,agile:false},
