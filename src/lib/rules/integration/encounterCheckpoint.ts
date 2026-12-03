@@ -1,6 +1,7 @@
 import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
+import {validateLiveCompiledEffects} from './liveCompiledEffects';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
@@ -19,12 +20,15 @@ const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&
 const string=(x:unknown):x is string=>typeof x==='string'&&x.length>0;
 function checkState(value:unknown):asserts value is Combatant[]{
  if(!Array.isArray(value)||!value.length)throw Error('Missing combatants');
- const ids=new Set();
+ const ids=new Set<string>();
  for(const c of value){
    if(!object(c)||!string(c.id)||ids.has(c.id)||!string(c.name)||!['pc','enemy','ally'].includes(String(c.side))||
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    ids.add(c.id);
+ }
+ for(const c of value){
+   if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an

@@ -3,6 +3,13 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'scripts/foundry-content-automation.mjs'
+      - 'scripts/foundry-spell-outcome-translation.mjs'
+      - 'scripts/foundry-spell-compiler.mjs'
+      - 'scripts/foundry-effect-compiler.mjs'
+      - 'tests/foundry-effect-compiler.test.mjs'
+      - 'tests/foundry-spell-compiler.test.mjs'
+      - 'tests/foundry-content-automation.test.mjs'
       - 'src/lib/rules/**'
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/lib/combatEngine.ts'
@@ -56,13 +63,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
+          bun tests/rules-foundry-spell-profiles.test.ts
+          bun tests/rules-foundry-compiled-effects.test.ts
           bun tests/rules-coverage.test.ts
           bun tests/rules-runtime-adapter.test.ts
           node scripts/build-runtime-worn-item-rules.mjs --check
           node scripts/build-runtime-worn-save-rules.mjs --check
+          node scripts/build-runtime-monster-save-rules.mjs --check
           bun tests/rules-runtime-modifiers.test.ts
           bun tests/rules-contextual-feat-modifiers.test.ts
           bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-published-spell-outcomes.test.ts
           bun tests/bestiary-runtime.test.ts
           bun tests/rules-basic-combat-actions.test.ts
           bun tests/rules-combat-damage.test.ts
@@ -79,6 +90,9 @@ jobs:
       - name: Offline coverage inventory
         if: ${{ !cancelled() }}
         run: |
+          node scripts/foundry-content-automation.mjs --out foundry-content-review.json
+          node scripts/foundry-spell-compiler.mjs --out foundry-spell-review.json
+          node scripts/foundry-effect-compiler.mjs --out foundry-effect-review.json
           node scripts/audit-rules-coverage.mjs --summary-json > merged-source-inventory.json
           bun src/lib/rules/traits/inventory.ts --report > merged-trait-inventory.json
       - uses: actions/upload-artifact@v4
@@ -88,3 +102,6 @@ jobs:
           path: |
             merged-source-inventory.json
             merged-trait-inventory.json
+            foundry-content-review.json
+            foundry-spell-review.json
+            foundry-effect-review.json

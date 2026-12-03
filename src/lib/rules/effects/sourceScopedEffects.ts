@@ -1,4 +1,4 @@
-import { advanceEffects,type EffectDuration,type DurationEvent } from './durations';
+import { advanceEffects,isValidEffectDuration,type EffectDuration,type DurationEvent } from './durations';
 
 /** Stored on the effect owner. Source identity, target identity and option
  * are separate: two actors can mark the same creature independently. */
@@ -10,23 +10,65 @@ export interface SourceScopedEffect {
  option:string;
  duration:EffectDuration;
 }
-type Scope=Pick<SourceScopedEffect,'ownerId'|'sourceId'|'targetId'|'option'>;
+export type ScopedEffectIdentity=Pick<SourceScopedEffect,'ownerId'|'sourceId'|'targetId'|'option'>;
+type Scope=ScopedEffectIdentity;
 export const scopedEffectId=(scope:Scope)=>JSON.stringify([scope.ownerId,scope.sourceId,scope.targetId,scope.option]);
 
+const nonempty=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
+function validScope(scope:Scope):boolean{
+ return !!scope&&[scope.ownerId,scope.sourceId,scope.targetId,scope.option].every(nonempty);
+}
+/** Runtime validation also protects projections from malformed old snapshots. */
+export const isValidScopedDuration=isValidEffectDuration;
+export function isValidScopedEffect(effect:SourceScopedEffect):boolean{
+ return validScope(effect)&&effect.id===scopedEffectId(effect)&&isValidScopedDuration(effect.duration);
+}
 export function refreshScopedEffect(effects:readonly SourceScopedEffect[],scope:Scope,duration:EffectDuration):SourceScopedEffect[]{
- if(![scope.ownerId,scope.sourceId,scope.targetId,scope.option].every(v=>typeof v==='string'&&v.trim().length>0))throw Error('Invalid scoped effect identity');
- if(duration.kind==='turns'&&(!Number.isSafeInteger(duration.remaining)||duration.remaining<1||!duration.actorId))throw Error('Invalid scoped effect duration');
- if(duration.kind==='elapsed'&&(!Number.isFinite(duration.expiresAtSeconds)||duration.expiresAtSeconds<0))throw Error('Invalid scoped effect expiry');
- const id=scopedEffectId(scope),next={...scope,id,duration};
+ if(!validScope(scope))throw Error('Invalid scoped effect identity');
+ if(!isValidScopedDuration(duration))throw Error('Invalid scoped effect duration');
+ const id=scopedEffectId(scope),next={...scope,id,duration:{...duration}};
  return [...effects.filter(e=>e.id!==id),next];
 }
 export function hasScopedEffect(effects:readonly SourceScopedEffect[],scope:Scope):boolean{
  const id=scopedEffectId(scope);
- return effects.some(e=>e.id===id&&e.ownerId===scope.ownerId&&e.sourceId===scope.sourceId&&e.targetId===scope.targetId&&e.option===scope.option&&(e.duration.kind!=='turns'||e.duration.remaining>0));
+ return effects.some(e=>isValidScopedEffect(e)&&e.id===id&&e.ownerId===scope.ownerId&&e.sourceId===scope.sourceId&&e.targetId===scope.targetId&&e.option===scope.option);
 }
 export function removeScopedSource(effects:readonly SourceScopedEffect[],ownerId:string,sourceId:string):SourceScopedEffect[]{
  return effects.filter(e=>e.ownerId!==ownerId||e.sourceId!==sourceId);
 }
 export function advanceScopedEffects(effects:readonly SourceScopedEffect[],event:DurationEvent){
- return advanceEffects(effects,event);
+ const valid=effects.filter(isValidScopedEffect);
+ return {...advanceEffects(valid,event),invalid:effects.filter(e=>!isValidScopedEffect(e))};
+}
+
+
+/** A consumer declares the exact reviewed option/source pairs it understands
+ * and independently establishes source ownership from the current actor.
+ * The saved effect supplies a lifetime, never permission or a new rule. */
+export interface ScopedOptionBinding {
+ sourceId:string;
+ option:string;
+ sourceActive:boolean;
+}
+export function projectScopedOptions(effects:readonly SourceScopedEffect[],ownerId:string,targetId:string|undefined,bindings:readonly ScopedOptionBinding[]){
+ const options=new Map<string,string>(),activeOptions=new Set<string>();
+ for(const binding of bindings){
+  if(!nonempty(binding.sourceId)||!nonempty(binding.option))throw Error('Invalid scoped option binding');
+  // Without a target there is no complete target-scoped predicate domain.
+  if(!nonempty(ownerId)||!nonempty(targetId))continue;
+  options.set(binding.option,binding.option);
+  if(binding.sourceActive===true&&hasScopedEffect(effects,{ownerId,targetId,sourceId:binding.sourceId,option:binding.option}))activeOptions.add(binding.option);
+ }
+ return {options,activeOptions:[...activeOptions].sort()};
+}
+
+/** Remove only effects for sources whose absence is known authoritatively.
+ * Unknown/unreviewed sources and effects belonging to another owner survive. */
+export function reconcileScopedSources(effects:readonly SourceScopedEffect[],ownerId:string,knownSources:ReadonlySet<string>,activeSources:ReadonlySet<string>){
+ const active:SourceScopedEffect[]=[],removed:SourceScopedEffect[]=[];
+ for(const effect of effects){
+  if(effect.ownerId===ownerId&&knownSources.has(effect.sourceId)&&!activeSources.has(effect.sourceId))removed.push(effect);
+  else active.push(effect);
+ }
+ return {active,removed};
 }
