@@ -371,3 +371,56 @@ assert.equal(expiration.reason,'expired');
 assert.equal(expiration.removeGroup?.groupId,stageGroup.id);
 assert.throws(()=>planAfflictionBoundary({...reviewAffliction,effects:reviewAffliction.effects.slice(0,1)},exposure,[],'failure'),/Incomplete stage/);
 console.log('Affliction composition: exact scheduled saves, onset, repeat poison, expiry, independent lifetime and group removal intents passed.');
+
+import {bindReviewedActivityChild,prepareReviewedActivityChild,type ReviewedActivityBinding} from '../src/lib/rules/integration/activityChildBinding';
+import {createActivity,startActivityStep,finishActivityStep} from '../src/lib/rules/resolution/activities.mjs';
+import {ActionResolver,type ResolverPorts} from '../src/lib/rules/core/actionResolver';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import type {ActionDefinition,ActionInstance,RuleSource} from '../src/lib/rules/core/contracts';
+const activitySource:RuleSource={id:'fixture-activity',kind:'basic',name:'Synthetic activity'};
+const parentDef:ActionDefinition={id:'fixture:parent',source:activitySource,automation:'automated',traits:{action:[{id:'attack'}]},target:{min:0,max:0,kind:'none'},costs:[{id:'parent-cost',resource:'actions',amount:2}],effects:[]};
+const childDef:ActionDefinition={id:'fixture:child',source:activitySource,automation:'automated',traits:{action:[{id:'manipulate'}]},target:{min:1,max:1,kind:'creature'},costs:[{id:'child-action',resource:'actions',amount:1},{id:'child-charge',resource:'charge',amount:1}],effects:[]};
+const activityRegistry=new RuleRegistry();
+activityRegistry.registerAction(parentDef);
+activityRegistry.registerAction(childDef);
+type ActivityFixtureState={charges:number;parentPaid:boolean};
+const childPorts:ResolverPorts<ActivityFixtureState>={
+ context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:d.traits,options:[],facts:{}}),
+ authorizeChild:(state,invocation)=>state.parentPaid&&invocation.request.targetIds[0]==='recipient'?[]:[{code:'not-authorized',ruleId:invocation.request.actionId,message:'Parent debit or target missing'}],
+ validate:(state,a)=>a.costs.some(c=>c.resource==='charge'&&c.amount>state.charges)?[{code:'charge',ruleId:a.definition.id,message:'Charge unavailable'}]:[],
+ pay:()=>[],mutate:state=>state,onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),resolve:()=>({changes:[],events:[],trace:[]})
+};
+const activityResolver=new ActionResolver(activityRegistry,childPorts);
+const activityReview:ReviewedActivityBinding={parentActionId:parentDef.id,plan:{id:'fixture',mapTiming:'sequential',steps:[{actionId:childDef.id,binding:{weapon:'first'}},{actionId:childDef.id,optional:true,binding:{weapon:'second'}}]},coveredActionCostIds:[['child-action'],['child-action']]};
+const parentInstance:ActionInstance={id:'activity-root',rootId:'activity-root',actionId:parentDef.id,actorId:'owner',mode:'ordinary'};
+const begunActivity=startActivityStep(createActivity(activityReview.plan,parentInstance.id),0);
+const activityFixture={charges:1,parentPaid:true};
+const childSelection={targetIds:['recipient']};
+const firstBinding=bindReviewedActivityChild(begunActivity.activity,1,parentInstance,activityReview,childSelection);
+assert.equal(firstBinding.request.id,begunActivity.child.instanceId);
+const firstPrepared=prepareReviewedActivityChild(activityResolver,activityFixture,begunActivity.activity,1,parentInstance,activityReview,childSelection);
+assert.ok(firstPrepared.allowed);
+assert.deepEqual(firstPrepared.action?.costs.map(c=>c.id),['child-charge']);
+assert.deepEqual(firstPrepared.action?.context.traits.action,[{id:'manipulate'}]);
+assert.equal(firstPrepared.action?.context.instance?.parentId,parentInstance.id);
+assert.equal(firstPrepared.action?.context.instance?.rootId,parentInstance.rootId);
+assert.equal(prepareReviewedActivityChild(activityResolver,{...activityFixture,parentPaid:false},begunActivity.activity,1,parentInstance,activityReview,childSelection).allowed,false);
+assert.equal(prepareReviewedActivityChild(activityResolver,{...activityFixture,charges:0},begunActivity.activity,1,parentInstance,activityReview,childSelection).allowed,false);
+assert.equal(prepareReviewedActivityChild(activityResolver,activityFixture,begunActivity.activity,1,parentInstance,{...activityReview,coveredActionCostIds:[['child-charge'],['child-action']]},childSelection).allowed,false);
+assert.equal(prepareReviewedActivityChild(activityResolver,activityFixture,begunActivity.activity,0,parentInstance,activityReview,childSelection).allowed,false);
+assert.equal(prepareReviewedActivityChild(activityResolver,activityFixture,begunActivity.activity,1,parentInstance,activityReview,{targetIds:['other']}).allowed,false);
+const activityFinished=finishActivityStep(begunActivity.activity,1,begunActivity.child.instanceId,'completed',0);
+const secondBegun=startActivityStep(activityFinished.activity,2);
+const secondBinding=bindReviewedActivityChild(JSON.parse(JSON.stringify(secondBegun.activity)),3,parentInstance,activityReview,childSelection);
+assert.equal(secondBinding.request.id,secondBegun.child.instanceId);
+assert.notEqual(secondBinding.request.id,firstBinding.request.id);
+const forgedActivity={...secondBegun.activity,outcomes:[{instanceId:'wrong',actionId:childDef.id,outcome:'completed'}]};
+assert.throws(()=>bindReviewedActivityChild(forgedActivity,3,parentInstance,activityReview,childSelection),/outcome prefix/);
+const nestedParent:ActionInstance={...parentInstance,id:'nested-parent',parentId:parentInstance.id,mode:'subordinate'};
+const nestedStarted=startActivityStep(createActivity(activityReview.plan,nestedParent.id),0);
+const nestedPrepared=prepareReviewedActivityChild(activityResolver,activityFixture,nestedStarted.activity,1,nestedParent,activityReview,childSelection);
+assert.ok(nestedPrepared.allowed);
+assert.equal(nestedPrepared.action?.context.instance?.rootId,parentInstance.id);
+assert.equal(nestedPrepared.action?.context.instance?.parentId,nestedParent.id);
+assert.deepEqual(activityFixture,{charges:1,parentPaid:true});
+console.log('Reviewed child binding: native activity identity, scoped cost waiver, child traits, authorization, stale continuations and nested root identity passed.');
