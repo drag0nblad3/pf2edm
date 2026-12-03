@@ -1,3 +1,4 @@
+import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { projectWornItemStatistics } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
@@ -107,6 +108,7 @@ export function addOrUpdateCondition(
   incoming: ConditionInstance,
   hasBravery = false
 ): ConditionInstance[] {
+  if(incoming.name==='Persistent Damage')return mergePersistentCondition(conditions,incoming);
   let effectiveValue = incoming.value;
   // Bravery: whenever you gain Frightened, reduce its value by 1.
   if (incoming.name === 'Frightened' && hasBravery && typeof effectiveValue === 'number') {
@@ -114,24 +116,13 @@ export function addOrUpdateCondition(
     if (effectiveValue === 0) return conditions;
   }
 
-  // Persistent damage of different types are separate instances; the same type keeps the higher one.
   // Off-Guard against one creature (Feint) is tracked per creature.
   const sameSlot = (c: ConditionInstance) =>
     c.name === incoming.name &&
-    (incoming.name !== 'Persistent Damage' || (c.damageType ?? 'bleed') === (incoming.damageType ?? 'bleed')) &&
     (c.vsId ?? '') === (incoming.vsId ?? '');
 
   const existing = conditions.find(sameSlot);
   const next = conditions.filter((c) => !sameSlot(c));
-  if (incoming.name === 'Persistent Damage' && existing?.damageFormula && incoming.damageFormula) {
-    const avg = (f: string) => {
-      const m = f.replace(/\s+/g, '').match(/^(\d+)d(\d+)([+-]\d+)?$/i);
-      if (!m) return Number(f) || 0;
-      return (Number(m[1]) * (Number(m[2]) + 1)) / 2 + Number(m[3] ?? 0);
-    };
-    next.push(avg(existing.damageFormula) >= avg(incoming.damageFormula) ? existing : incoming);
-    return next;
-  }
   if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
     next.push({
       ...incoming,

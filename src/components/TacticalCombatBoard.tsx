@@ -24,6 +24,7 @@ import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/inte
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
+import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -4660,10 +4661,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const persistents=unit.side==='pc'?unit.conditions.filter(c=>c.name==='Persistent Damage'):unit.conditions.filter(c=>c.name==='Persistent Damage').slice(0,1);
-      for (const persistent of persistents) if (persistent.damageFormula) {
-        const pdmg = rollFormula(persistent.damageFormula).total;
-        const pType = persistent.damageType ?? 'bleed';
+      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie)) {
+        const pdmg = tick.rawDamage;
+        const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
         spawnVfx(
           {
@@ -4678,12 +4678,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           780
         );
         applyDamageToCombatant(unit.id, pdmg, pType, false, 'Persistent Damage');
-        const flat = rollD20();
-        const recovered = flat >= 15;
+        const flat = tick.recovery.natural;
+        const recovered = tick.recovery.success;
         if (recovered) {
           setCombatants((prev) =>
             prev.map((c) =>
-              c.id === unit.id ? { ...c, conditions: unit.side==='pc'?c.conditions.filter(k=>!(k.name==='Persistent Damage'&&(k.damageType??'bleed')===pType)):removeCondition(c.conditions, 'Persistent Damage') } : c
+              c.id === unit.id ? { ...c, conditions: removePersistentDamageType(c.conditions,pType) } : c
             )
           );
           spawnFloat(unit.x, unit.y, 'RECOVERED!', 'heal');
@@ -4692,15 +4692,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           actorName: unit.name,
           actionName: `Persistent ${pType}`,
           headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
-          highlightValue: `-${pdmg} HP`,
-          detail: `Took ${pdmg} ${pType} damage · Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          highlightValue: `${pdmg} ${pType}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
           tone: 'hit',
         });
         pushLog({
           actorName: unit.name,
           side: unit.side,
           action: 'Persistent Damage',
-          detail: `Took ${pdmg} ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
     }
