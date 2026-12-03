@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "purpose": "experimental adapter handoff only; never runtime registration or whole-entry verified status",
+  "groups": [
+    {
+      "catalog": "src/data/compendium/runtime-strike-rider-rules.json",
+      "adapter": "src/lib/rules/imports/strikeDamageRiders.ts",
+      "test": "experiments/foundry-compat/integrated-strike-pilot.test.ts",
+      "capability": "strike.damage-dice",
+      "context": "owned passive feat; actual strike/target/weapon; precision and persistent settlement; explicit ally geometry for Pack Attack",
+      "owners": "A/C",
+      "records": {
+        "feats:AbgHCPWOKULeXrJ2": [
+          0
+        ],
+        "feats:JvTSfyCkG70bmY7f": [
+          0
+        ],
+        "feats:Mq6wjHaaqBnfScYe": [
+          1
+        ],
+        "feats:PFcg6OHheNy2dnoo": [
+          0
+        ],
+        "feats:hYu6XxARNJYdf8Qe": [
+          0
+        ],
+        "feats:oaqkhZ6c0Dbk78wi": [
+          0
+        ],
+        "feats:pr7e8xzrl8OLp6U9": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-strike-rider-rules.json",
+      "adapter": "src/lib/rules/imports/foundryCombatOptions.ts",
+      "test": "experiments/foundry-compat/integrated-strike-pilot.test.ts",
+      "capability": "check.observed-option",
+      "context": "owned feat and authoritative ally reach geometry; no independent toggle UI",
+      "owners": "A",
+      "records": {
+        "feats:Mq6wjHaaqBnfScYe": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-strike-feat-rules.json",
+      "adapter": "src/lib/rules/imports/strikeFeatModifiers.ts",
+      "test": "experiments/foundry-compat/integrated-strike-modifiers.test.ts",
+      "capability": "strike.dynamic-modifier",
+      "context": "actual target traits, frightened value, weapon dice, intimidation rank, source-scoped marks; no baked bonuses",
+      "owners": "A",
+      "records": {
+        "feats:UFn85K7uDsZj5Hep": [
+          1
+        ],
+        "feats:ZOJsLNziWQ7Ri3x9": [
+          0,
+          1
+        ],
+        "feats:ng9H9flz4H6agiiV": [
+          0
+        ],
+        "feats:1k3H7cnARIzAVCsm": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-strategic-strike-rule.json",
+      "adapter": "src/lib/rules/imports/foundryStrategicStrike.ts",
+      "test": "experiments/foundry-compat/integrated-strategic-strike.test.ts",
+      "capability": "strike.substitution-damage",
+      "context": "native investigator substitution and weapon eligibility; actor level",
+      "owners": "A/C",
+      "records": {
+        "class-features:2Fe4YZCvAr9Yf6w7": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-dying-derived-rules.json",
+      "adapter": "src/lib/rules/imports/foundryDyingProfile.ts",
+      "test": "experiments/foundry-compat/integrated-dying-profile.test.ts",
+      "capability": "actor.dying-profile",
+      "context": "owned passive feat; fresh recovery/death bases; dying, doomed; receipt policy",
+      "owners": "A",
+      "records": {
+        "feats:AmP0qu7c5dlBSath": [
+          1
+        ],
+        "feats:I0BhPWqYf1bbzEYg": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-dying-derived-rules.json",
+      "adapter": "src/lib/rules/imports/foundryBuilderDerived.ts",
+      "test": "experiments/foundry-compat/integrated-builder-derived.test.ts",
+      "capability": "builder.hp",
+      "context": "fresh ancestry/class HP; owned Toughness; level; no imported stat updates",
+      "owners": "A",
+      "records": {
+        "feats:AmP0qu7c5dlBSath": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-builder-derived-rules.json",
+      "adapter": "src/lib/rules/imports/foundryBuilderDerived.ts",
+      "test": "experiments/foundry-compat/integrated-builder-derived.test.ts",
+      "capability": "builder.rank-choice",
+      "context": "confirmed Canny Acumen choice; fresh save/perception rank; level; no retraining",
+      "owners": "A/B",
+      "records": {
+        "feats:i4yRvVwvXbGZDsD1": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-builder-skill-rules.json",
+      "adapter": "src/lib/rules/imports/foundryBuilderSkills.ts",
+      "test": "experiments/foundry-compat/integrated-builder-skills.test.ts",
+      "capability": "builder.skill-choice",
+      "context": "fresh skill ranks; owner/source choice; explicit eligible distinct skills; no repeatable acquisition model",
+      "owners": "A/B",
+      "records": {
+        "feats:P6icK2DbRoZ3H6kc": [
+          0,
+          1
+        ],
+        "feats:Rfyhlyql1GSoDkI2": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "heritages:zVf0Hlp5xG0Q7kmc": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-acquired-feat-grants.json",
+      "adapter": "src/lib/rules/imports/foundryFeatGrants.ts",
+      "test": "experiments/foundry-compat/integrated-feat-grants.test.ts",
+      "capability": "action.acquired-grant",
+      "context": "owned feat; level and publication; exact edge and native action target; no generic acquisition",
+      "owners": "A/B/C",
+      "records": {
+        "feats:r72qcTupGzyRDiGe": [
+          0
+        ],
+        "feats:s6wXcQYmHbew14gC": [
+          0
+        ],
+        "feats:OqU6QXkMrZqToEEi": [
+          1
+        ],
+        "feats:bWYnjNa2RknMoibg": [
+          1
+        ],
+        "feats:j9Rp4fOZIxizyvYy": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-combat-option-rules.json",
+      "adapter": "src/lib/rules/imports/foundryCombatOptions.ts",
+      "test": "experiments/foundry-compat/integrated-combat-options.test.ts",
+      "capability": "check.observed-option",
+      "context": "native Raging condition; no activation or expiry replacement",
+      "owners": "A",
+      "records": {
+        "feat-effects:z3uyCMBddrPK5umr": [
+          3
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-combat-option-rules.json",
+      "adapter": "src/lib/rules/imports/foundryAttackFortune.ts",
+      "test": "experiments/foundry-compat/integrated-combat-options.test.ts",
+      "capability": "check.fortune",
+      "context": "native Sure Strike condition; existing substitution precedence and RNG; no general fortune arbitration",
+      "owners": "A/C",
+      "records": {
+        "spell-effects:fpGDAz2v5PG0zUSl": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-equipment-pilot-rules.json",
+      "adapter": "src/lib/rules/imports/foundryEquipment.ts",
+      "test": "experiments/foundry-compat/integrated-equipment.test.ts",
+      "capability": "builder.item-traits",
+      "context": "fresh selected fist; exact Orc feat; not automatic fist creation",
+      "owners": "A",
+      "records": {
+        "feats:JP5pptkl1Fx1JK4m": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-equipment-pilot-rules.json",
+      "adapter": "src/lib/rules/imports/foundryEquipment.ts",
+      "test": "experiments/foundry-compat/atomic-runic-weapon.test.ts",
+      "capability": "item.temporary-runes",
+      "context": "native active condition, selected weapon instance, rank and explicit base potency; atomic weapon snapshot; no permanent rune mutation",
+      "owners": "A/C",
+      "records": {
+        "spell-effects:GnWkI3T3LYRlm3X8": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-unarmed-strike-rules.json",
+      "adapter": "src/lib/rules/imports/foundryNaturalStrikes.ts",
+      "test": "experiments/foundry-compat/integrated-natural-strikes.test.ts",
+      "capability": "builder.natural-strike",
+      "context": "fresh builder; exact ancestry/heritage/feat; rank and ability base; no automatic rune progression",
+      "owners": "A/C",
+      "records": {
+        "heritages:a6F2WjYU8D0suT8T": [
+          0
+        ],
+        "heritages:bLhIBwqdjTiVJ5qm": [
+          0
+        ],
+        "heritages:2cii5ZkBsJ4DYdd2": [
+          0
+        ],
+        "feats:M5195FvfCN3X7gi9": [
+          0
+        ],
+        "feats:AL2KD88ddEl5AetZ": [
+          0
+        ],
+        "heritages:WaCn0mcivFv1omNK": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-active-modifier-rules.json",
+      "adapter": "src/lib/rules/imports/foundryActiveModifiers.ts",
+      "test": "experiments/foundry-compat/integrated-active-modifiers.test.ts",
+      "capability": "check.active-status",
+      "context": "native observed effect and domain; explicit fear scope; native stacking; no aura lifecycle",
+      "owners": "A/C",
+      "records": {
+        "spell-effects:Gqy7K6FnbLtwGpud": [
+          1
+        ],
+        "spell-effects:UTLp7omqsiC36bso": [
+          0
+        ],
+        "spell-effects:beReeFroAx24hj83": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-damage-defense-rules.json",
+      "adapter": "src/lib/rules/imports/foundryDamageDefenses.ts",
+      "test": "experiments/foundry-compat/integrated-damage-defenses.test.ts",
+      "capability": "damage.heritage-resistance",
+      "context": "fresh encounter; exact ancestry/heritage; level; native packet settlement",
+      "owners": "A/C",
+      "records": {
+        "heritages:32oX6hHUY6K8N70Q": [
+          0
+        ],
+        "heritages:gQyPU441J3rGt8mD": [
+          0
+        ],
+        "heritages:UV2sABrTC5teOXTE": [
+          1
+        ],
+        "heritages:1dYDucCIaZpCJqBc": [
+          0
+        ],
+        "heritages:kiKxnKd7Dfegk9dM": [
+          0
+        ],
+        "heritages:5CqsBKCZuGON53Hk": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-damage-defense-rules.json",
+      "adapter": "src/lib/rules/imports/foundryDamageDefenses.ts",
+      "test": "experiments/foundry-compat/integrated-damage-defenses.test.ts",
+      "capability": "damage.active-weakness",
+      "context": "native Frostbite condition; rank; native packet settlement",
+      "owners": "A/C",
+      "records": {
+        "spell-effects:DdqWMj7cuf4S1bgr": [
+          0
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-heritage-recovery-rules.json",
+      "adapter": "src/lib/rules/imports/foundryHeritageRecovery.ts",
+      "test": "experiments/foundry-compat/integrated-heritage-recovery.test.ts",
+      "capability": "actor.heritage-recovery",
+      "context": "fresh encounter heritage identity; exact Diehard grant; actual dying value; old checkpoints unchanged",
+      "owners": "A",
+      "records": {
+        "heritages:MTTU2t7x6TjvUDnE": [
+          1
+        ],
+        "heritages:hOPOyyt7qZXYYCOU": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "catalog": "src/data/compendium/runtime-heritage-recovery-rules.json",
+      "adapter": "src/lib/rules/imports/foundryHeritageRecovery.ts",
+      "test": "experiments/foundry-compat/integrated-heritage-recovery.test.ts",
+      "capability": "condition.persistent-recovery",
+      "context": "encounter heritage identity; fire condition type; no assisted recovery action",
+      "owners": "A/C",
+      "records": {
+        "heritages:32oX6hHUY6K8N70Q": [
+          1
+        ]
+      }
+    }
+  ]
+}
