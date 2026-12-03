@@ -1,11 +1,12 @@
+import { runSequentialActivity } from './sequentialActivity';
 import { activityChildInvocation, movementChildFacts } from './activityChild';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, RuleTrace, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
-import { applyChanges, type MutationPort } from '../core/transactions';
+import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
-import { createActivity, startActivityStep, finishActivityStep, interruptActivity } from '../resolution/activities.mjs';
+import { createActivity } from '../resolution/activities.mjs';
 import { equipmentActionDefinitions, planEquipmentAction, createEquipmentHandler } from './equipmentActions';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode, type GroundPlan } from './groundMovement';
 import { removeCondition } from '../../combatEngine';
@@ -31,7 +32,6 @@ export function planRunningReload(state:readonly Combatant[],s:Selection,geometr
  const reload=planEquipmentAction(projected,actor.id,'basic:reload',{kind:'weapon',weaponId:s.weaponId},geometry);
  return reload.route==='resolver'?{ok:true,move}:{ok:false,reason:reload.reason};
 }
-const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 type Saved=Selection&{kind:'running-reload-v1';activity:ReturnType<typeof createActivity>;move:Extract<GroundPlan,{route:'resolver'}>;child?:{id:string;continuation:Json}};
 export function createRunningReloadHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,definitions:Record<GroundMoveMode,ActionDefinition>):EffectHandler<Combatant[]>{
  const equipment=createEquipmentHandler(geometry,mutate);
@@ -43,42 +43,26 @@ export function createRunningReloadHandler(geometry:GroundGeometry|undefined,mut
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance,s=select(i);
    if(!parent||!geometry?.strike||saved.activity.instanceId!==parent.id||saved.activity.plan.id!=='running-reload'||saved.actorId!==s.actorId||saved.weaponId!==s.weaponId||saved.mode!==s.mode||saved.x!==s.x||saved.y!==s.y)throw Error('Invalid Running Reload continuation');
-   let working=[...state];
-   const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[],seen=new Set<string>();
-   function invocation(id:string,index:number):EffectInvocation{
+   const invocation=(id:string,index:number):EffectInvocation=>{
      const definition=index===0?definitions[saved.mode]:reloadDefinition;
      const facts:Record<string,Json>=index===0?movementChildFacts(saved.move):{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId};
-     return activityChildInvocation(parent!,id,definition,facts);
-   }
-   const handler=(index:number)=>index===0?movement:equipment;
-   const settle=(r:EventResolution,id:string):EventResolution|undefined=>{
-     working=applyChanges(working,r.changes??[],mutate,seen);
-     changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
-     if(r.status==='pending'){
-       saved.child={id,continuation:r.continuation!};
-       return {...r,changes,events,trace,continuation:json(saved)};
-     }
-     saved.activity=finishActivityStep(saved.activity,saved.activity.revision,id,r.status==='disrupted'?'disrupted':'completed',0,r.status==='disrupted').activity;delete saved.child;
+     return activityChildInvocation(parent,id,definition,facts);
    };
-   if(response){
-     if(!saved.child||!saved.activity.active)throw Error('Missing Running Reload child');
-     const index=saved.activity.index;
-     const pending=settle(handler(index).resume!(working,invocation(saved.child.id,index),saved.child.continuation,response,random),saved.child.id);
-     if(pending)return pending;
-   }
-   while(saved.activity.status==='running'){
-     const index=saved.activity.index;
-     if(index===1&&planEquipmentAction(working,saved.actorId,'basic:reload',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver'){
-       saved.activity=interruptActivity(saved.activity,saved.activity.revision).activity;break;
+   const handler=(index:number)=>index===0?movement:equipment;
+   return runSequentialActivity(state,saved,{
+     mutate,
+     prepare(working,_saved,index){
+       return index===1&&planEquipmentAction(working,saved.actorId,'basic:reload',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver'?'interrupt':'ready';
+     },
+     begin(working,_saved,index,id,rng){
+       const child=invocation(id,index);
+       if(handler(index).validate(working,child).length)return {status:'disrupted',changes:[],events:[],trace:[]};
+       return handler(index).begin(working,child,rng);
+     },
+     resume(working,_saved,index,id,continuation,decision,rng){
+       return handler(index).resume!(working,invocation(id,index),continuation,decision,rng);
      }
-     const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
-     const child=invocation(started.child.instanceId,index);
-     if(handler(index).validate(working,child).length){
-       saved.activity=finishActivityStep(saved.activity,saved.activity.revision,started.child.instanceId,'disrupted',0,true).activity;break;
-     }
-     const pending=settle(handler(index).begin(working,child,random),started.child.instanceId);if(pending)return pending;
-   }
-   return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+   },random,response);
  }
  return {type:'activity.running-reload',validate,
    begin(state,i,random){
