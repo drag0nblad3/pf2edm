@@ -6,7 +6,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from './spellSaveOutcomes';
+import {validateSpellSaveOutcomes,resolveSpellSaveOutcome} from './spellSaveOutcomes';
 import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {validateSpellPoint} from './spellTargeting';
@@ -17,7 +17,7 @@ import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets} from '../../spellEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
-import {applyCombatDamage} from './combatDamage';
+import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
 
@@ -65,9 +65,8 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
  const caster=actorFor(state,casterId)!;
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
- const amount=outcome.packets.reduce((s,p)=>s+p.amount,0);
- const result=amount||outcome.persistent.length?applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:spell.damageType??'force',isCrit:degree==='criticalFailure',extra:{packets:outcome.packets,persistent:outcome.persistent,attackerId:casterId,magical:true}},g.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
- return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,degree,casterId,g.encounter.id):c)};
+ const result=settleSaveOutcome(state,outcome,{originId:casterId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true},roll);
+ return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
  * unsupported reaction and special-handler paths must not dispatch here. */

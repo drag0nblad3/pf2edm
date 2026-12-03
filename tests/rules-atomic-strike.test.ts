@@ -753,3 +753,39 @@ forged.snapshot.state[0].compiledEffects.modifiers[0].recipientId=liveEnemy.id;
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),identity));
 assert.equal(validateLiveCompiledEffects(buffed.compiledEffects!,buffed.id,new Set([buffed.id])), 'Invalid live group clock or source');
 console.log('Live compiled effects: recipient persistence, actual checks, shared stacking, caster-bound expiry, checkpoint and tamper rejection passed.');
+
+import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from '../src/lib/rules/integration/spellSaveOutcomes';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+const composedTable={
+ criticalSuccess:{damageMultiplier:0,conditions:[]},
+ success:{damageMultiplier:0.5,conditions:[]},
+ failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
+ criticalFailure:{damageMultiplier:2,conditions:[{name:'Frightened',value:2}]}
+};
+const compositionContext={originId:liveEnemy.id,targetId:liveHero.id};
+const baseCompositionPackets=[{amount:3,type:'fire'}];
+assert.equal(validateExplicitSaveOutcomes(composedTable),undefined);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'criticalSuccess',baseCompositionPackets,compositionContext).packets.length,0);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'success',baseCompositionPackets,compositionContext).packets[0].amount,1);
+const composedOutcome=resolveExplicitSaveOutcome(composedTable,'failure',baseCompositionPackets,compositionContext);
+assert.deepEqual(composedOutcome.conditions,[{name:'Frightened',value:1,durationRounds:1,expiresAt:'start',expiresOnId:liveEnemy.id}]);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'criticalFailure',baseCompositionPackets,compositionContext).packets[0].amount,6);
+assert.equal(baseCompositionPackets[0].amount,3);
+const rankTable={...composedTable,criticalFailure:{damageMultiplier:0,conditions:[{name:'Frightened',valuePerRank:1}]}};
+assert.ok(validateExplicitSaveOutcomes(rankTable));
+assert.ok(validateExplicitSaveOutcomes(rankTable,11));
+assert.equal(resolveExplicitSaveOutcome(rankTable,'criticalFailure',[],{...compositionContext,rank:3}).conditions[0].value,3);
+assert.throws(()=>resolveExplicitSaveOutcome(rankTable,'success',[],compositionContext));
+assert.ok(validateExplicitSaveOutcomes({...composedTable,success:{damageMultiplier:0,conditions:[],unsupported:true}}));
+const {criticalFailure:omittedOutcome,...incompleteTable}=composedTable;
+assert.ok(validateExplicitSaveOutcomes(incompleteTable));
+const settlementContext={...compositionContext,turnOwnerId:liveEnemy.id,fallbackDamageType:'fire',criticalDamage:false,magical:false};
+const compositionInitial=[{...liveHero,currentHp:20,maxHp:20,conditions:[],tempHp:0},liveEnemy];
+const compositionBefore=JSON.stringify(compositionInitial);
+const composedResult=settleSaveOutcome(compositionInitial,composedOutcome,settlementContext,()=>{throw Error('No recovery die expected');});
+assert.equal(composedResult.state.find(c=>c.id===liveHero.id)?.currentHp,17);
+assert.ok(composedResult.state.find(c=>c.id===liveHero.id)?.conditions.some(c=>c.name==='Frightened'&&c.value===1));
+assert.equal(JSON.stringify(compositionInitial),compositionBefore);
+assert.throws(()=>settleSaveOutcome(compositionInitial,composedOutcome,{...settlementContext,targetId:'missing'},()=>1));
+assert.throws(()=>settleSaveOutcome([...compositionInitial,compositionInitial[0]],composedOutcome,settlementContext,()=>1));
+console.log('Shared save composition: non-spell origin, all degrees, rank gate, pure native settlement and identity rejection passed.');
