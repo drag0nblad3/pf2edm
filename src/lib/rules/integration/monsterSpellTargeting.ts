@@ -13,7 +13,9 @@ export function planMonsterSpellTargets(caster:Combatant,spell:SpellEntry,actors
  if(spell.manualOnly||spell.castVariants!==undefined||spell.lightEffect||spell.summonSubtype||spell.healFormula||
    (!spell.saveType&&!spell.isSpellAttack)||validateSpellSaveOutcomes(spell,caster.level)||validateSpellImmunity(spell)||validateSpellTargetCount(spell))return;
  const hostile=(a:Combatant)=>a.side==='pc'||a.side==='ally';
- const eligible=(a:Combatant)=>hostile(a)&&!a.defeated&&!hasCondition(a,'Dying')&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
+ const pureDamage=!!spell.damageType&&!spell.conditionApplied&&!spell.saveOutcomes&&!spell.persistentDamage&&(!spell.damageComponents?.length||spell.damageComponents.every(p=>p.type===spell.damageType));
+ const damageImmune=(a:Combatant)=>pureDamage&&(a.immunities?.includes(spell.damageType!)||a.voidHealing&&spell.damageType==='void');
+ const eligible=(a:Combatant)=>!damageImmune(a)&&hostile(a)&&!a.defeated&&!hasCondition(a,'Dying')&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
  const distance=(a:Combatant)=>getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,a.x,a.y,a.zFt);
  const enemies=actors.filter(eligible).sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id));
  const shape=spellAreaShape(spell);
