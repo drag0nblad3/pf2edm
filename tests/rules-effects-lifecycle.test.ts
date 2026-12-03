@@ -234,3 +234,32 @@ assert.deepEqual(availableCastCosts({...variantSpell,castVariants:undefined,acti
 assert.deepEqual(availableCastCosts({...variantSpell,castVariants:undefined,name:'Heal Animal'},3),[1,2]);
 assert.equal(resolveCastVariant({...variantSpell,castVariants:undefined,actions:2},1,3).ok,false);
 console.log('Explicit cast variants: exact action count, rank, replacement semantics, invalid definitions and legacy costs passed.');
+
+
+import {planCastExecution} from '../src/lib/rules/integration/spellCastResources';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {SpellcasterProfile} from '../src/types/pf2e';
+const variantCasterProfile:SpellcasterProfile={name:'Variant tester',tradition:'arcane',castingType:'spontaneous',ability:'cha',attackBonus:9,spellDC:19,slotsMax:{2:1,3:1},slotsUsed:{},spells:[variantSpell],signatureSpells:[variantSpell.name]};
+const variantCaster={id:'variant-caster',level:5,spellcasters:[variantCasterProfile]};
+const variantOption=buildCastOptions(variantCaster)[0];
+const variantSelection={actorId:variantCaster.id,optionKey:variantOption.key,rank:2,actionCost:3 as const};
+const execution=planCastExecution(variantCaster,variantSelection);
+assert.ok(execution.ok);
+if(execution.ok){
+ assert.equal(execution.spell.targetType,'aoeBurst');
+ assert.equal(execution.spell.actions,3);
+ assert.equal(execution.spell.damageFormula,'4d6');
+ assert.equal(execution.resources.spellcasters?.[0].slotsUsed[2],1);
+ assert.equal(planCastExecution({...variantCaster,...execution.resources},variantSelection).ok,false);
+}
+const healingExecution=planCastExecution(variantCaster,{...variantSelection,actionCost:1});
+assert.ok(healingExecution.ok);
+if(healingExecution.ok)assert.equal(healingExecution.spell.healFormula,'2d8');
+const illegalExecution=planCastExecution(variantCaster,{...variantSelection,actionCost:2});
+assert.equal(illegalExecution.ok,false);
+assert.equal('resources' in illegalExecution,false);
+const staleRankExecution=planCastExecution(variantCaster,{...variantSelection,rank:3});
+assert.equal(staleRankExecution.ok,false);
+assert.equal('resources' in staleRankExecution,false);
+assert.deepEqual(variantCasterProfile.slotsUsed,{});
+console.log('Live cast execution plan: selected variant, slot debit, stale rank and unsupported action cost passed.');
