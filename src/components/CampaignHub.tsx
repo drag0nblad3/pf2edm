@@ -1,3 +1,4 @@
+import type { DowntimeProject } from '../lib/campaignDowntime';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -80,6 +81,7 @@ interface CampaignHubProps {
   onImportNextSession: (session: SessionModule) => void;
   onGoToRoster: () => void;
   onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
@@ -105,6 +107,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   onImportNextSession,
   onGoToRoster,
   onEarnIncome,
+  onRecordDowntimeProject,
   onLevelUpCharacter,
   onBuyLodgeSupply,
   onSellVaultItem,
@@ -955,6 +958,7 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
             campaign={campaign}
             activeParty={activeParty}
             onEarnIncome={onEarnIncome}
+            onRecordDowntimeProject={onRecordDowntimeProject}
             onLevelUpCharacter={onLevelUpCharacter}
             onBuyLodgeSupply={onBuyLodgeSupply}
             onSellVaultItem={onSellVaultItem}

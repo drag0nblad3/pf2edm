@@ -1096,7 +1096,7 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 4,
+  schemaVersion: 5,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,
@@ -1160,7 +1160,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       location: 'Grand Lodge of Absalom · Archive Wing',
       backdropUrl: grandLodgeHero,
       narration:
-        'A fine coastal drizzle beads along the sandstone eaves of the Grand Lodge three mornings after your Confirmation toast. Your newly minted bronze Wayfinders hang warm against your cloaks as early-shift initiates hurry beneath waxed umbrellas across the courtyard.\n\nAt dawn, a folded slate-blue slip bearing Archivist Tessa Vane’s personal wax stamp arrived at your quarters: *“Come to the Archive Steps before the second bell. Quiet commission—bring a lantern and dry boots.”* Set your squad’s PF2e exploration activities and inspect the morning courtyard before speaking with Tessa.',
+        'A fine coastal drizzle beads along the sandstone eaves of the Grand Lodge four days after your Confirmation toast. Your newly minted bronze Wayfinders hang warm against your cloaks as early-shift initiates hurry beneath waxed umbrellas across the courtyard.\n\nAt dawn, a folded slate-blue slip bearing Archivist Tessa Vane’s personal wax stamp arrived at your quarters: *“Come to the Archive Steps before the second bell. Quiet commission—bring a lantern and dry boots.”* Set your squad’s PF2e exploration activities and inspect the morning courtyard before speaking with Tessa.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 courtyard landmark before meeting Archivist Tessa Vane on the Archive Steps.',
@@ -2146,8 +2146,8 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       minHotspotsHint: 'Inspect at least 1 feature in House Vaelen’s foyer or speak with Milo Fenwick before pushing into the upper hall.',
       hotspots: [
         {"id":"hs-s2-milo-medicine","label":"Examine Milo for exposure and injuries","description":"Examine Milo for exposure and injuries","skill":"medicine","dc":15,"setFlagOnSuccess":"s2_milo_treated","outcomes":{"success":"You distinguish mundane injuries from spectral symptoms and stabilize Milo.","failure":"Milo needs further care at the Lodge."}},
-        {"id":"hs-s2-resonance","label":"Break the echo holding the watch","description":"Break the echo holding the watch","skill":"occultism","dc":16,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"You interrupt the spectral memory. The guards fade and the stair is safe.","failure":"The memory tightens around the lantern."}},
-        {"id":"hs-s2-repose","label":"Perform the house guards’ burial rites","description":"Perform the house guards’ burial rites","skill":"religion","dc":15,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"The spectral guards recognize the rites and lower their weapons. Their watch ends, leaving a clear stair.","failure":"The spirits cannot hear the incomplete litany."}},
+        {"id":"hs-s2-resonance","exclusiveGroup":"s2-watch","label":"Break the echo holding the watch","description":"Break the echo holding the watch","skill":"occultism","dc":16,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"You interrupt the spectral memory. The guards fade and the stair is safe.","failure":"The memory tightens around the lantern."}},
+        {"id":"hs-s2-repose","exclusiveGroup":"s2-watch","label":"Perform the house guards’ burial rites","description":"Perform the house guards’ burial rites","skill":"religion","dc":15,"setFlagOnSuccess":"s2_watch_laid_to_rest","outcomes":{"success":"The spectral guards recognize the rites and lower their weapons. Their watch ends, leaving a clear stair.","failure":"The spirits cannot hear the incomplete litany."}},
         {
           id: 'hs-s2-foyer-arch',
           label: 'Inspect the Cracked Chelish Entry Arch & Joists',
@@ -2512,7 +2512,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       location: 'Grand Lodge & The Sunken Lantern Porch',
       backdropUrl: teahouseArt,
       narration:
-        'By the time you walk back across the Foreign Quarter border, the storm has broken into cool golden dawn. Warm lamplight spills from the Grand Archive windows and the hearth of The Sunken Lantern. Each Pathfinder has time for one quiet conversation before Archivist Tessa Vane closes the commission.',
+        'By the time you walk back across the Foreign Quarter border, the storm has broken into cool golden dawn. Warm lamplight spills from the Grand Archive windows and the hearth of The Sunken Lantern. A week of leave follows this commission. Each Pathfinder has time for one quiet conversation before Archivist Tessa Vane closes the commission.',
       nextNodeId: 'node-s2-debrief',
       nextLabel: 'Close the Commission & Collect Rewards',
       vignettes: [

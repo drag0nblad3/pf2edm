@@ -1605,21 +1605,21 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 13,
+  schemaVersion: 14,
   sessionNumber: 1,
   advancementXp: 500,
   downtimeDays: 4,
   alternateRoutes: [{"fromNodeId":"node-cairnlands-road-ambush-conv","defaultTargetId":"node-cairnlands-road-combat","targetNodeId":"node-cairnlands-approach","requiresFlag":"s1_causeway_bypassed","label":"Take the concealed route to Siege Tower Seven"}],
   title: 'The Absalom Confirmation',
-  subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
+  subtitle: 'Full 3-Act Pathfinder Expedition · 3–5 Combats, Absalom Outfitter, Exploration & 500 advancement XP',
   golarionRegion: 'Grand Lodge, Absalom & The Cairnlands (Isle of Kortos)',
   levelRange: { min: 2, max: 2 },
   subtierSplit: 2,
   ventureCaptain: 'Venture-Captain Ambrus Valsin',
   summary:
-    'Your four initiates arrive at the Grand Lodge of Absalom for your full Confirmation: pass Master Farabellus’s opening Swords-School trial, purchase tactical gear at the Lodge Outfitter, investigate at least 3 of 5 Absalom district leads, survive an Aspis ambush on the Cairnlands Causeway, breach Siege Tower Seven’s Antechamber, and confront Factor Korvyn inside the Deep Azlanti Resonance Sanctum (~500 XP by PF2e Remastered guidelines).',
+    'Your four initiates arrive at the Grand Lodge of Absalom for your full Confirmation: pass Master Farabellus’s opening Swords-School trial, purchase tactical gear at the Lodge Outfitter, investigate at least 2 of 5 Absalom district leads, survive an Aspis ambush on the Cairnlands Causeway, breach Siege Tower Seven’s Antechamber, and confront Factor Korvyn inside the Deep Azlanti Resonance Sanctum (~500 XP by PF2e Remastered guidelines).',
   continuityNotes:
-    'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 4 mandatory combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
+    'Full-length 3-act opening chapter tuned strictly to PF2e Remastered XP budgets (~500 XP earned across 3–4 route-dependent combats, 1 optional combat, Influence, Chase, exploration discoveries, and accomplishments).',
   foreshadowingSeeds: INITIAL_FORESHADOWING_SEEDS,
   reflectionQuestions: [
     {
@@ -2189,9 +2189,9 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       location: 'City at the Center of the World',
       backdropUrl: grandLodgeHero,
       narration:
-        'With your Swords-School readiness trial passed and your 24 gp Confirmation supply stipend in hand, you unfold Valsin’s wax-sealed docket. Five leads stretch across Absalom before dusk—complete at least 3 leads to unlock the North Gate toward the Cairnlands (4 hours total). Visit Quartermaster Bramble’s Outfitter anytime to buy potions, bombs, scrolls, or talismans before marching north!',
+        'With your Swords-School readiness trial passed and your 24 gp Confirmation supply stipend in hand, you unfold Valsin’s wax-sealed docket. Five leads stretch across Absalom before dusk—complete at least 2 leads to unlock the North Gate toward the Cairnlands (4 hours total). Visit Quartermaster Bramble’s Outfitter anytime to buy potions, bombs, scrolls, or talismans before marching north!',
       maxTimeSegments: 4,
-      minTimeSegmentsRequired: 3,
+      minTimeSegmentsRequired: 2,
       climaxNodeId: 'node-cairnlands-road-ambush-conv',
       climaxLabel: 'March North to the Cairnlands (Act II)',
       leads: [
@@ -3625,8 +3625,8 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       narration:
         'A winding marble stair descends from the Sunken Antechamber into a narrow circular gallery lined with humming glass conduits and overturned Aspis worktables. Through the gilded archway ahead glows the central Resonance Sanctum where Factor Korvyn is overloading an Azlanti crystal construct. Before breaching the final chamber, inspect the calibration consoles, Korvyn’s field desk, and the ancient maintenance alcove (and use 10-Minute Recovery if anyone is still bruised).',
       allowExplorationActivityPick: true,
-      minHotspotsRequired: 1,
-      minHotspotsHint: 'Inspect at least 1 feature in the Calibration Gallery before breaching the Resonance Sanctum.',
+      minHotspotsRequired: 2,
+      minHotspotsHint: 'Inspect at least 2 features in the Calibration Gallery before breaching the Resonance Sanctum.',
       hotspots: [
         {"id":"hs-s1-ward-prayer","label":"Read the ancient warding invocation","description":"Read the ancient warding invocation","skill":"religion","dc":16,"setFlagOnSuccess":"s1_ward_recorded","outcomes":{"success":"You identify a protective invocation and record its relationship to the mechanism.","failure":"The invocation is too incomplete."}},
         {"id":"hs-s1-grounding","label":"Ground the surging conduits","description":"Ground the surging conduits","skill":"crafting","dc":15,"setFlagOnSuccess":"sanctum_pylons_stabilized","outcomes":{"success":"You ground the live feed; the construct loses its physical resistance.","failure":"The grounding clamp twists free."}},
@@ -3873,7 +3873,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       location: 'Grand Lodge of Absalom, After Dark',
       backdropUrl: grandLodgeHero,
       narration:
-        'It is near midnight by the time you limp back through the Grand Lodge gates. The toast in Skyreach is not until the bells ring, and for one quiet hour nobody needs anything from you. Lamps burn in the Archive windows, someone is still in the sparring yard, and Bramble is packing up his cart. Each of you drifts somewhere, and someone is waiting there with a question.',
+        'It is near midnight by the time you limp back through the Grand Lodge gates. The toast in Skyreach is not until the bells ring, and for one quiet hour nobody needs anything from you; four free days follow tomorrow’s Confirmation. Lamps burn in the Archive windows, someone is still in the sparring yard, and Bramble is packing up his cart. Each of you drifts somewhere, and someone is waiting there with a question.',
       nextNodeId: 'node-debrief',
       nextLabel: 'Ring the Bells for the Confirmation Toast',
       vignettes: [

@@ -48,6 +48,7 @@ import {
 } from '../types/pf2e';
 import {
   RestClock,
+  advanceMinutes,
   formatClock,
   formatDuration,
   logTreatWounds,
@@ -905,7 +906,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 80,
         category: 'accomplishment',
       });
-    } else if (currentNodeId === 'node-s4-dalen-briefing' && targetId === 'node-s4-cairn-hub') {
+    } else if (currentNodeId === 'node-s4-dalen-briefing' && (targetId === 'node-s4-cairn-hub' || targetId === 'node-s4-overland-travel')) {
       awardXp({
         id: 'xp-s4-dalen-briefing',
         label: 'Dalen Korr’s Cairnlands Commission (Moderate)',
@@ -919,7 +920,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 80,
         category: 'accomplishment',
       });
-    } else if (currentNodeId === 'node-s4-cairn-hub' && targetId === 'node-s4-caravan-ambush') {
+    } else if (currentNodeId === 'node-s4-cairn-hub' && (targetId === 'node-s4-caravan-ambush' || targetId === 'node-s4-caravan-rescue')) {
       awardXp({
         id: 'xp-s4-caravan-intercept',
         label: 'Bonekeep Watch-Road Caravan Intercept (Moderate)',
@@ -965,6 +966,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       }
     }
 
+    if (target.type === 'exploration' && target.travelMinutes && !visitedNodes.includes(targetId)) {
+      setRestClock((clock) => advanceMinutes(clock, target.travelMinutes!));
+    }
     setCurrentNodeId(targetId);
     setVisitedNodes((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
     setShowRecoveryBar(false);
@@ -1214,6 +1218,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const hs = scene.hotspots.find((h) => h.id === hsId);
     const actor = hs ? resolveSkillActor(hs.skill) : undefined;
     if (!hs || !actor || hotspotResults[hsId]) return;
+    if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
     let resultText = hs.outcomes.success;
     let succeeded = true;
@@ -1264,7 +1269,13 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       playSfx('miss');
     }
 
-    setHotspotResults((prev) => ({ ...prev, [hsId]: resultText }));
+    setHotspotResults((prev) => {
+      const next = { ...prev, [hsId]: resultText };
+      if (hs.exclusiveGroup) for (const other of scene.hotspots) {
+        if (other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && !next[other.id]) next[other.id] = 'Unavailable: the party already committed to another approach.';
+      }
+      return next;
+    });
   };
 
   // ---------- Hub Lead Launch ----------
@@ -3223,7 +3234,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
                   <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && (
+                    {nextSessionInfo && !session.downtimeDays && (
                       <button
                         type="button"
                         onClick={() => {
@@ -3266,7 +3277,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       }`}
                     >
                       <Compass className="w-4 h-4" />
-                      <span>Record Chronicle &amp; Return to Lodge</span>
+                      <span>{session.downtimeDays ? `Record Chronicle · ${session.downtimeDays} days at the Lodge` : 'Record Chronicle & Return to Lodge'}</span>
                     </button>
                     <button
                       type="button"
@@ -3283,7 +3294,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   </div>
                   {nextSessionInfo && (
                     <p className="text-[11px] text-[#9CA3AF]">
-                      Continuing saves this chronicle and launches Session {nextSessionInfo.sessionNumber} directly in-app—no file upload required. Return to Lodge instead if you want to spend downtime or visit the Rune Forge first.
+                      {session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
                     </p>
                   )}
                 </div>
