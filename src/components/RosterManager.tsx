@@ -36,8 +36,10 @@ import {
   SpellEntry,
   CharacterNote,
   StoryChoiceRecord,
+  WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
+import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup } from '../lib/pf2eClassProgression';
 import {
   computePathbuilderUpdateMerge,
   createStarterRoster,
@@ -177,6 +179,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [newDescription, setNewDescription] = useState('');
   const [newBackground, setNewBackground] = useState('');
   const [newHooks, setNewHooks] = useState('');
+  const [importFighterGroup, setImportFighterGroup] = useState<WeaponGroup | ''>('');
   const [autoScaleToPartyLevel, setAutoScaleToPartyLevel] = useState<boolean>(true);
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -186,6 +189,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [showUpdateMerge, setShowUpdateMerge] = useState(false);
   const [updatePbId, setUpdatePbId] = useState('');
   const [updateRawJson, setUpdateRawJson] = useState('');
+  const [updateFighterGroup, setUpdateFighterGroup] = useState<WeaponGroup | ''>('');
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [pendingMerge, setPendingMerge] = useState<{
@@ -357,6 +361,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
         {
           targetLevel: autoScaleToPartyLevel ? targetPartyLevel : undefined,
           autoSyncLevel: autoScaleToPartyLevel,
+          fighterWeaponGroup: importFighterGroup || undefined,
           auditEquipmentWealth: true,
           freeArchetype,
         }
@@ -394,6 +399,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       onCloseDefaultImport?.();
       setPbIdInput('');
       setRawJsonInput('');
+      setImportFighterGroup('');
       setNewDescription('');
       setNewBackground('');
       setNewHooks('');
@@ -448,10 +454,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
           ? {
               targetLevel: selected.level,
               autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
+              fighterWeaponGroup: updateFighterGroup || undefined,
               auditEquipmentWealth: false,
               freeArchetype,
             }
-          : { auditEquipmentWealth: false, freeArchetype }
+          : { auditEquipmentWealth: false, freeArchetype, fighterWeaponGroup: updateFighterGroup || undefined }
       );
       const preview = computePathbuilderUpdateMerge(selected, incoming);
       setPendingMerge(preview);
@@ -469,6 +476,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setShowUpdateMerge(false);
     setUpdatePbId('');
     setUpdateRawJson('');
+    setUpdateFighterGroup('');
   };
 
   const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
@@ -838,6 +846,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 </select>
               </div>
 
+              <label className="block text-xs text-[#B4BAC6]">
+                Confirm Fighter mastery group (optional, level 5+ source build)
+                <select value={importFighterGroup} onChange={e=>{const v=e.target.value; setImportFighterGroup(isFighterWeaponGroup(v)?v:'');}}
+                  className="w-full mt-1 px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]">
+                  <option value="">Unconfirmed — category rank only when resliced</option>
+                  {FIGHTER_WEAPON_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}
+                </select>
+              </label>
               <label className="flex items-start gap-2.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/30 p-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1125,6 +1141,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      setUpdateFighterGroup('');
                       setShowUpdateMerge((v) => !v);
                       setUpdatePbId(selected.pathbuilderId ?? '');
                       setPendingMerge(null);
@@ -1286,6 +1303,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       placeholder="Or paste updated Pathbuilder JSON..."
                       className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-xs font-mono text-[#F3F4F6]"
                     />
+                    {selected.className==='Fighter' && (<label className="block text-xs text-[#B4BAC6]">
+                Confirm Fighter mastery group (optional, level 5+ source build)
+                <select value={updateFighterGroup} onChange={e=>{const v=e.target.value; setUpdateFighterGroup(isFighterWeaponGroup(v)?v:'');}}
+                  className="w-full mt-1 px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]">
+                  <option value="">Unconfirmed — category rank only when resliced</option>
+                  {FIGHTER_WEAPON_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}
+                </select>
+              </label>)}
                     {updateError && <p className="text-xs text-[#E26A66]">{updateError}</p>}
                     <button
                       type="button"
