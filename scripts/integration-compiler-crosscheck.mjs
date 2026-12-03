@@ -194,6 +194,49 @@ export function crosscheckUnifiedReport(archive,report){
  const s=report.summary??{};
  for(const [k,actual] of Object.entries({documents:docs.size,occurrences:rows.size,dependencies:edges.size,reviewDefinitions:defs.size,runtimeBound:0,executable:0,verified:0}))if(s[k]!==actual)issue('summary-mismatch',k,String(actual));
  if(relationshipMode&&!eq(s.relationshipCounts,relationshipCounts))issue('relationship-summary-mismatch','relationshipCounts','Independent source path counts differ');
+
+ // Audit the new progression review surface independently from B's collector.
+ const progressionCoverage={documents:0,classes:0,edges:0,lowClassEdges:0,lowClassTargetsWithoutActiveRules:0};
+ if(report.progressionReview!==undefined||s.progressionReviewCounts!==undefined){
+  const entries=idx(report.progressionReview??[],'progression-review'),rawSources=archive.progressionSources;
+  if(!(rawSources instanceof Map))throw Error('Independent progression source census required');
+  const expectedKinds={};
+  const grantStatus=new Map((report.grantReview??[]).map(x=>[x.id,x.status]));
+  const derivedStatus=new Map((report.derivedReview??[]).map(x=>[x.id,x.status]));
+  const fields=(raw,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(raw,k)).map(k=>[k,raw[k]]));
+  const scheduleKeys=['ancestryFeatLevels','classFeatLevels','generalFeatLevels','skillFeatLevels','skillIncreaseLevels'];
+  const rankKeys=['fortitude','reflex','will'],weaponKeys=['unarmed','simple','martial','advanced'],armorKeys=['unarmored','light','medium','heavy'];
+  for(const [id,raw] of rawSources){
+   const entry=entries.get(id),doc=docs.get(id);
+   progressionCoverage.documents++;if(raw.type==='class')progressionCoverage.classes++;
+   if(!entry){issue('missing-progression-review',id,'Archived root missing');continue;}
+   const base=raw.type==='class'?fields(raw.system,['hp','perception','savingThrows','attacks','defenses','spellcasting','trainedSkills','keyAbility',...scheduleKeys]):raw.type==='ancestry'?fields(raw.system,['hp','speed','size','reach','vision','boosts','flaws','languages','additionalLanguages']):{};
+   if(entry.kind!==raw.type||entry.revision!==report.revision||entry.fingerprint!==doc?.sourceFingerprint||entry.inventoryComplete!==false||!eq(entry.baseSource,base)||entry.baseFingerprint!==digest(base))issue('progression-base-mismatch',id,'Root base/identity differs or self-certified');
+   exactList(entry.occurrenceIds,doc?.occurrenceIds??[],id,'progression-occurrence-inventory');
+   if(raw.type==='class'){
+    const expected={status:'structured-base-review',hpPerLevel:base.hp,rankEncoding:'foundry-0-to-4',ranks:{perception:base.perception,...fields(base.savingThrows,rankKeys)},weaponRanks:fields(base.attacks,weaponKeys),armorRanks:fields(base.defenses,armorKeys),...(base.attacks.other!==undefined?{otherAttack:base.attacks.other}:{}),schedules:Object.fromEntries(scheduleKeys.filter(k=>base[k]!==undefined).map(k=>[k,base[k].value])),issues:[]};
+    if(!eq(entry.classBase,expected))issue('progression-class-rank-mismatch',id,'Structured class statistics differ');
+   }else if(entry.classBase!==null)issue('unexpected-class-base',id,'Non-class root');
+   const rawItems=object(raw.system.items)?Object.entries(raw.system.items):[],actual=idx((entry.progression??[]).map(x=>({...x,id:x.referenceId})),'progression-edge');
+   exactList([...actual.keys()],rawItems.map(([key])=>id+'/progression:'+key),id,'progression-edge-inventory');
+   exactList(entry.otherDependencyIds,(doc?.dependencyIds??[]).filter(x=>!rawItems.some(([key])=>x===id+'/progression:'+key)),id,'progression-other-dependencies');
+   for(const [key,item] of rawItems){
+    const ref=id+'/progression:'+key,row=actual.get(ref),edge=edges.get(ref),target=docs.get(edge?.targetId);
+    progressionCoverage.edges++;if(raw.type==='class'&&Number.isInteger(item?.level)&&item.level<=5)progressionCoverage.lowClassEdges++;
+    if(!row)continue;
+    if(!eq(row.sourcePath,['system','items',key])||!eq(row.raw,item)||row.rawFingerprint!==digest(item)||row.level!==item?.level||edge?.level!==item?.level)issue('progression-path-mismatch',ref,'Raw level/path/entry fingerprint mismatch');
+    const identity=edge?.identity?.disposition,eligible=target&&['exact-id','upstream-compiled-name','reviewed-name'].includes(identity);
+    const expectedTarget=eligible?{documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:ref,identity}:null;
+    if(!eq(row.target,expectedTarget))issue('progression-target-mismatch',ref,'Reviewed target does not match independently audited dependency');
+    const active=(expectedByDoc.get(target?.id)??[]).map(x=>expectedRows.get(x)).filter(x=>x.raw?.ignored!==true);
+    const targetReview=target?{occurrenceIds:target.occurrenceIds,dependencyIds:target.dependencyIds,activeRuleFamilies:unique(active.map(x=>x.key)),evidence:active.length?'declarative-rules-present':'no-active-rule-elements',grantDraftStatus:grantStatus.get(target.id)??null,derivedDraftStatus:derivedStatus.get(target.id)??null}:null;
+    if(!eq(row.targetReview,targetReview))issue('progression-target-inventory-mismatch',ref,'Target rule/dependency inventory differs');
+    if(raw.type==='class'&&Number.isInteger(item?.level)&&item.level<=5&&target&&!active.length)progressionCoverage.lowClassTargetsWithoutActiveRules++;
+    if(row.status==='progression-shape-review'&&(!eligible||target.type!=='feat'||!Number.isSafeInteger(item?.level)||item.level<0||item.level>20||!object(item)||Object.keys(item).some(k=>!['img','name','level','uuid'].includes(k))||row.issues?.length))issue('unearned-progression-shape',ref,'Blocked progression promoted');
+   }
+  }
+  for(const id of entries.keys())if(!rawSources.has(id))issue('unexpected-progression-review',id,'Not an archived root');
+ }
  const additionalRows=[],additionalSummary=new Map();
  for(const edge of archive.additionalReferencePaths??[]){
   const meta=archive.docs.get(edge.sourceId);
@@ -212,7 +255,7 @@ export function crosscheckUnifiedReport(archive,report){
   item.statusCounts[status.status]=(item.statusCounts[status.status]??0)+1;additionalSummary.set(edge.kind,item);
  }
  return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'Independent review-only completeness and source fidelity check; not gameplay or RAW certification',
-  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
+  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},progressionCoverage,issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [input,out]=process.argv.slice(2);
@@ -222,15 +265,15 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const archiveRoot=path.join(root,'data/pf2e-source'),archive=loadArchive(archiveRoot);
  // Re-read and hash the full archived records independently of compiler
  // metadata. No raw source leaves the job. This also works on pre-B main.
- const fingerprints=new Map(),extraPaths=[];
- const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));extraPaths.push(...additionalReferencePaths(r));for(const child of r.items??[])visit(child);};
+ const fingerprints=new Map(),extraPaths=[],progressionSources=new Map();
+ const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));if(!r.parentId&&['class','ancestry','heritage','background'].includes(r.type))progressionSources.set(r.id,r);extraPaths.push(...additionalReferencePaths(r));for(const child of r.items??[])visit(child);};
  for(const p of archive.manifest.packs)for(const f of p.source.files){
   const bytes=fs.readFileSync(path.join(archiveRoot,f.file));
   if(createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Archive checksum differs: '+f.file);
   for(const line of bytes.toString('utf8').trim().split('\n'))if(line)visit(JSON.parse(line));
  }
  if(fingerprints.size!==archive.docs.size)throw Error('Independent fingerprint census mismatch');
- archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;
+ archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;archive.progressionSources=progressionSources;
  const result=crosscheckUnifiedReport(archive,JSON.parse(fs.readFileSync(input,'utf8')));
  fs.writeFileSync(dest,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({...result,additionalReferenceCoverage:{summary:result.additionalReferenceCoverage.summary,unrepresentedPaths:result.additionalReferenceCoverage.unrepresentedPaths.length},issues:result.issues.slice(0,20)},null,2));
