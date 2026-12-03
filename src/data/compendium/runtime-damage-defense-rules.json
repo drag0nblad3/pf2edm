@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "spell-effects:DdqWMj7cuf4S1bgr",
+      "name": "Spell Effect: Frostbite",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-frostbite.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Weakness",
+            "type": "bludgeoning",
+            "value": "@item.level"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:32oX6hHUY6K8N70Q",
+      "name": "Charhide Goblin",
+      "type": "heritage",
+      "file": "heritages/goblin/charhide-goblin.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "max(1,floor(@actor.level/2))"
+          },
+          {
+            "itemType": "condition",
+            "key": "ItemAlteration",
+            "mode": "downgrade",
+            "predicate": [
+              "item:damage:type:fire"
+            ],
+            "property": "pd-recovery-dc",
+            "value": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:gQyPU441J3rGt8mD",
+      "name": "Snow Goblin",
+      "type": "heritage",
+      "file": "heritages/goblin/snow-goblin.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "cold",
+            "value": "max(1,floor(@actor.level/2))"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:UV2sABrTC5teOXTE",
+      "name": "Strong-Blooded Dwarf",
+      "type": "heritage",
+      "file": "heritages/dwarf/strong-blooded-dwarf.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Note",
+            "outcome": [
+              "success",
+              "criticalSuccess"
+            ],
+            "predicate": [
+              "poison"
+            ],
+            "selector": "saving-throw",
+            "text": "PF2E.SpecificRule.Dwarf.StrongBloodedDwarf.Note",
+            "title": "{item|name}"
+          },
+          {
+            "key": "Resistance",
+            "type": "poison",
+            "value": "max(1,floor(@actor.level/2))"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:1dYDucCIaZpCJqBc",
+      "name": "Arctic Elf",
+      "type": "heritage",
+      "file": "heritages/elf/arctic-elf.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "cold",
+            "value": "max(1,floor(@actor.level/2))"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:kiKxnKd7Dfegk9dM",
+      "name": "Desert Elf",
+      "type": "heritage",
+      "file": "heritages/elf/desert-elf.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Character Guide"
+      },
+      "system": {
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "max(1,floor(@actor.level/2))"
+          }
+        ]
+      }
+    }
+  ]
+}
