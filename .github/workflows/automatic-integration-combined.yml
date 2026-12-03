@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/automatic-integration-combined.yml'
       - 'tests/automatic-integration-handoff.test.mjs'
+      - 'tests/automatic-integration-published-shadow.test.mjs'
       - 'docs/automatic-content-integration.md'
   workflow_dispatch:
 permissions:
@@ -67,6 +68,8 @@ jobs:
         run: |
           node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
           node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/compiler-crosscheck.json"
+      - name: Exact-source published feat shadow parity
+        run: bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
       - name: Native source evidence (diagnostic, no coverage promotion)
         run: bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
       - name: Application type check and build
