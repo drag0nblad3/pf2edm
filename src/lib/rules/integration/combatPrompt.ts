@@ -16,7 +16,8 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const reactor=pending.workingState.find(c=>c.id===first.reactorId);
  const trigger=pending.events.find(e=>e.id===first.eventId);
  const roll=trigger?.data.window==='hero'?{natural:Number(trigger.data.natural),total:Number(trigger.data.total)}:undefined;
- const actionLabel=pending.request.actionId.startsWith('activity:')?pending.request.actionId.slice(9).split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '):pending.request.actionId==='basic:stride'?'Stride':'Strike';
+ const actionId=pending.request.actionId;
+ const actionLabel=/^(activity|basic):/.test(actionId)?actionId.split(':')[1].split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '):actionId;
  const rootActor=pending.workingState.find(c=>c.id===pending.request.actorId);
  return {transactionId:pending.request.id,windowId:pending.windowId,revision:snapshot.revision,
    reactorId:first.reactorId,reactorName:reactor?.name??'Creature',reactorSide:reactor?.side,

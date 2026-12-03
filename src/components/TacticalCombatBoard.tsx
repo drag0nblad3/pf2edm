@@ -1,3 +1,5 @@
+import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
+import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
@@ -757,6 +759,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
+      else if(['basic:draw','basic:stow','basic:reload'].includes(receipt.request.actionId)){
+        const change=receipt.changes.find(c=>c.type==='equipment.change');
+        const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':'Reload';
+        pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?'Manipulate action disrupted; action spent.':String(change?.data.name??'Equipment updated')});
+      }
       else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
@@ -3228,8 +3235,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
   };
+  const dispatchEquipment=(actor:Combatant,id:EquipmentActionId,selection:EquipmentSelection)=>{
+    const geometry=boardStrikeGeometry();
+    const plan=planEquipmentAction(combatantSnapshot.state,actor.id,id,selection,geometry);
+    if(plan.route==='legacy')return false;
+    if(plan.route==='rejected')return true;
+    dispatchBoardTransaction(equipmentRequest('board:equipment:'+(++pilotSequence.current),actor.id,id,selection),geometry);
+    return true;
+  };
   const changeHeldEquipment=(weapon:WeaponAttack|null,draw:boolean)=>{
     const actor=activeCombatant;if(!actor||actor.side!=='pc'||!canPay(actor,1)||cannotAct(actor)||hasCondition(actor,'Restrained'))return;
+    if(dispatchEquipment(actor,draw?'basic:draw':'basic:stow',weapon?{kind:'weapon',weaponId:weapon.id}:{kind:'shield'}))return;
     const next=weapon?equipWeapon(actor,weapon,draw):equipShield(actor,draw);if(!next)return;
     spendActions(actor.id,1);
     if(hasCondition(actor,'Grabbed')&&rollD20()<5){pushLog({actorName:actor.name,side:'pc',action:'Interact',detail:'Failed Grabbed flat check.'});return;}
@@ -6846,6 +6862,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                       disabled={!canPay(activeCombatant,w.reload)||!canReloadWeapon(activeCombatant,w)}
                                       onClick={() => {
                                         if(!canReloadWeapon(activeCombatant,w)||!canPay(activeCombatant,w.reload))return;
+                                        if(dispatchEquipment(activeCombatant,'basic:reload',{kind:'weapon',weaponId:w.id}))return;
                                         spendActions(activeCombatant.id,w.reload);
                                         triggerReactiveStrikes(activeCombatant,activeCombatant,'Reload','manipulate');
                                         if(hasCondition(activeCombatant,'Grabbed')&&rollD20()<5)return;
