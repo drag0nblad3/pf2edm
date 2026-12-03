@@ -527,3 +527,20 @@ assert.equal(acceptedFirst.state[0].x,2);
 assert.equal(acceptedFirst.state[1].reactionAvailable,false);
 assert.equal(acceptedFirst.state[0].actionsRemaining,1);
 console.log('Separate Stride opportunities and reaction resource consumption passed.');
+
+ // First-phase interruption during Running Reload must not reload or move
+ // beyond the square where the incapacitating reaction actually happens.
+const dangerousReload=initialCombatantSnapshot([{...runningHero,currentHp:1},{...manipulator,x:1,y:1}]);
+const dangerousRequest=runningReloadRequest('reload-departure','hero',reloadGun.id,'stride',3,0);
+const departureReload=dispatchCombatAction(dangerousReload,dangerousRequest,0,equipmentGeometry,new SeededRandom(42)).snapshot;
+assert.ok(departureReload.pending);
+const departureDecision={id:'reload-departure-accept',transactionId:dangerousRequest.id,windowId:departureReload.pending.windowId,choiceId:departureReload.pending.choices[0].id};
+const departureStopped=resumeCombatAction(JSON.parse(JSON.stringify(departureReload)),departureDecision,departureReload.revision,equipmentGeometry,new SeededRandom(1)).snapshot;
+assert.equal(departureStopped.receipts[0].status,'disrupted');
+assert.equal(departureStopped.state[0].x,0);
+assert.equal(departureStopped.state[0].currentHp,0);
+assert.equal(departureStopped.state[0].weapons[0].loaded,false);
+assert.equal(departureStopped.receipts[0].changes.filter(c=>c.type==='actions.set'&&c.entityId==='hero').length,1);
+assert.equal(departureStopped.receipts[0].changes.some(c=>c.type==='equipment.change'),false);
+assert.deepEqual(resumeCombatAction(departureStopped,departureDecision,departureReload.revision,equipmentGeometry,new SeededRandom(99)).snapshot,departureStopped);
+console.log('Shared sequential activity driver retains interrupted movement, cost and replay invariants.');
