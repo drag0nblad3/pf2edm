@@ -1,3 +1,4 @@
+import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from '../lib/campaignDowntime';
 import { EquipmentCompendiumPanel } from './EquipmentCompendiumPanel';
 import { BestiaryPanel } from './BestiaryPanel';
 import React, { useRef, useState } from 'react';
@@ -692,6 +693,7 @@ interface DowntimeVaultPanelProps {
   campaign: CampaignState;
   activeParty: CharacterSheet[];
   onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
@@ -704,6 +706,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   campaign,
   activeParty,
   onEarnIncome,
+  onRecordDowntimeProject,
   onLevelUpCharacter,
   onBuyLodgeSupply,
   onSellVaultItem,
@@ -715,7 +718,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const treasuryGp = campaign.treasuryGp ?? 24;
   const vaultItems = (campaign.vaultItems ?? []).filter((v) => !v.sold);
   const downtimeLog = campaign.downtimeLog ?? [];
-  const latestSessionNum = campaign.completedSessions.length;
+  const latestSessionNum = getDowntimeBudget(campaign).sessionNumber;
 
   // Grand Lodge Rune Forge (PF2e Fundamental Rune Transfer) state
   const runeForgeRef = useRef<HTMLElement | null>(null);
@@ -840,7 +843,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const [dtSkill, setDtSkill] = useState<SkillKey>(trainedSkills[0]?.key ?? 'crafting');
   const [dtTaskLevel, setDtTaskLevel] = useState<number>(Math.max(0, selectedDtPc?.level ?? 1));
-  const downtimeDays = campaign.sessions.find((s) => s.sessionNumber === latestSessionNum)?.downtimeDays ?? 8;
+  const { total: downtimeDays, remaining: remainingDays } = getDowntimeBudget(campaign, selectedDtPc);
+  const [projectKind, setProjectKind] = useState<DowntimeProject>('Research');
+  const [projectDescription, setProjectDescription] = useState('');
+  const [projectNotice, setProjectNotice] = useState('');
   const [dtDays, setDtDays] = useState<number>(8);
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
@@ -867,8 +873,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const previewDc = levelDcs[dtTaskLevel] ?? 15;
 
   const handleRunEarnIncome = () => {
-    if (!selectedDtPc || alreadyDidDowntime) return;
-    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, downtimeDays));
+    if (!selectedDtPc || alreadyDidDowntime || !remainingDays) return;
+    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, remainingDays));
     if (res) setLastEarnResult(res);
   };
 
@@ -1018,7 +1024,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Grand Lodge Downtime · Earn Income</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              Each agent has {downtimeDays} downtime days after this expedition. Use this window for paid work, equipment, rune transfers, recovery and personal plans.
+              Each agent has {downtimeDays} days in this window. {selectedDtPc?.name ?? 'Selected agent'} has {remainingDays} days remaining.
             </p>
           </div>
         </div>
@@ -1078,11 +1084,11 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <label className="space-y-1">
             <span className="text-[#9CA3AF] block">Downtime Days</span>
             <select
-              value={Math.min(dtDays, downtimeDays)}
+              value={Math.min(dtDays, remainingDays)}
               onChange={(e) => setDtDays(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
-              {Array.from({ length: downtimeDays }, (_, i) => i + 1).map((d) => (
+              {Array.from({ length: remainingDays }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>
                   {d} {d === 1 ? 'Day' : 'Days'}
                 </option>
@@ -1092,7 +1098,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
           <button
             type="button"
-            disabled={!selectedDtPc || alreadyDidDowntime}
+            disabled={!selectedDtPc || alreadyDidDowntime || !remainingDays || trainedSkills.length === 0}
             onClick={handleRunEarnIncome}
             className="w-full px-3.5 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer tabular-nums"
           >
@@ -1111,6 +1117,20 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
         )}
 
+        <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
+          <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
+          <p className="text-xs text-[#9CA3AF]">Reserve time for research, crafting, retraining, learning spells, faction service or personal goals. This records the project in the chronicle; item creation, feat swaps and spell changes require separate rules adjudication.</p>
+          <select value={projectKind} onChange={(e) => setProjectKind(e.target.value as DowntimeProject)} className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]">
+            {DOWNTIME_PROJECTS.map(kind => <option key={kind}>{kind}</option>)}
+          </select>
+          <input value={projectDescription} onChange={e => setProjectDescription(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className="w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]" />
+          <button type="button" disabled={!selectedDtPc || !remainingDays || !projectDescription.trim()} onClick={() => {
+            if (selectedDtPc && onRecordDowntimeProject(selectedDtPc.id, projectKind, Math.min(dtDays, remainingDays), projectDescription)) {
+              setProjectDescription(''); setProjectNotice('Project recorded; remaining days updated.');
+            } else setProjectNotice('Project could not be recorded.');
+          }} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">Reserve {Math.min(dtDays, remainingDays)} day(s)</button>
+          {projectNotice && <p className="text-xs text-[#9CA3AF]">{projectNotice}</p>}
+        </div>
         {downtimeLog.length > 0 && (
           <div className="space-y-1 pt-1">
             <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] font-semibold">

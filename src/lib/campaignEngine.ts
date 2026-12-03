@@ -225,6 +225,7 @@ export function runEarnIncomeCheck(
     activityType: 'earn_income',
     summary: `${pc.name} spent ${clampedDays}d on Level ${clampedLevel} ${skillLabel} work (rolled ${total} vs DC ${dc}: ${degreeText}) and earned ${formatGpAmount(totalGp)}.`,
     goldDeltaGp: totalGp,
+    daysSpent: clampedDays,
   };
 
   return {
@@ -831,6 +832,9 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     errors.push(`startNodeId "${session.startNodeId}" does not exist in nodes.`);
   }
 
+  for (const route of session.alternateRoutes ?? []) if (!session.nodes[route.fromNodeId]) errors.push(`Unknown alternate route source ${route.fromNodeId}.`);
+  if (session.advancementXp !== undefined && (!Number.isInteger(session.advancementXp) || session.advancementXp < 0 || session.advancementXp > 1000)) errors.push('Invalid chapter advancement XP.');
+  if (session.downtimeDays !== undefined && (!Number.isInteger(session.downtimeDays) || session.downtimeDays < 0 || session.downtimeDays > 14)) errors.push('Invalid chapter downtime days.');
   // BFS graph traversal from startNodeId
   const visited = new Set<string>();
   const queue: string[] = session.nodes[session.startNodeId] ? [session.startNodeId] : [];
@@ -858,6 +862,11 @@ export function validateSessionModule(session: SessionModule): SessionValidation
 
     const node = session.nodes[id];
     if (!node) continue;
+    for (const route of session.alternateRoutes ?? []) if (route.fromNodeId === id) {
+      if (!route.requiresFlag?.trim()) errors.push(`Alternate route from ${id} has no flag.`);
+      enqueueIfValid(route.defaultTargetId, `Alternate route from ${id} fallback`);
+      enqueueIfValid(route.targetNodeId, `Alternate route from ${id} destination`);
+    }
 
     if (node.type === 'hub') {
       enqueueIfValid(node.climaxNodeId, `Hub "${id}" climaxNodeId`);

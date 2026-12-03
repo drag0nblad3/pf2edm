@@ -1,3 +1,4 @@
+import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from './lib/campaignDowntime';
 import React, { useEffect, useState } from 'react';
 import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -335,6 +336,7 @@ export default function App() {
         focusPointsCurrent: pc.focusPointsMax,
         sessionsPlayed: [],
         downtimeCompletedSession: undefined,
+        downtimeUsage: undefined,
       }));
       nextActiveIds = [...campaign.activePartyIds];
     }
@@ -732,8 +734,7 @@ export default function App() {
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc) return null;
-    const afterSessionNumber = Math.max(0, ...campaign.completedSessions.map((record) => record.sessionNumber));
-    const availableDays = campaign.sessions.find((s) => s.sessionNumber === afterSessionNumber)?.downtimeDays ?? 8;
+    const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
     if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !(pc.skills[skill]?.profRank > 0)) return null;
 
     const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
@@ -741,11 +742,29 @@ export default function App() {
       ...prev,
       treasuryGp: Math.round(((prev.treasuryGp ?? 24) + result.totalGp) * 100) / 100,
       roster: prev.roster.map((c) =>
-        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber } : c
+        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber, downtimeUsage: { sessionNumber: afterSessionNumber, days: used + days } } : c
       ),
       downtimeLog: [result.record, ...(prev.downtimeLog ?? [])].slice(0, 40),
     }));
     return result;
+  };
+
+  const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
+    const pc = campaign.roster.find(c => c.id === pcId);
+    if (!pc || !DOWNTIME_PROJECTS.includes(kind) || !description.trim() || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
+    updateActiveCampaign(prev => {
+      const current = prev.roster.find(c => c.id === pcId);
+      if (!current) return prev;
+      const budget = getDowntimeBudget(prev, current);
+      if (days > budget.remaining) return prev;
+      const entry: DowntimeActivityRecord = {
+        id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
+        characterId: pcId, characterName: current.name, activityType: 'downtime_project', daysSpent: days,
+        summary: `${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0, 240)} (GM adjudication required).`
+      };
+      return { ...prev, roster: prev.roster.map(c => c.id === pcId ? { ...c, downtimeUsage: { sessionNumber: budget.sessionNumber, days: budget.used + days } } : c), downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40) };
+    });
+    return true;
   };
 
   const handleLevelUpCharacter = (pcId: string) => {
@@ -913,6 +932,7 @@ export default function App() {
               onImportNextSession={handleImportNextSession}
               onGoToRoster={() => setActiveView('roster')}
               onEarnIncome={handleEarnIncome}
+              onRecordDowntimeProject={handleRecordDowntimeProject}
               onLevelUpCharacter={handleLevelUpCharacter}
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}

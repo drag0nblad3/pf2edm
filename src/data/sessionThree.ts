@@ -408,7 +408,7 @@ const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * Encounter 2 (Mandatory Approach — Severe Combat, 120 XP for Level 3 PCs):
+ * Encounter 2 (Mandatory Approach — Moderate Combat, 90 XP for Level 3 PCs):
  * Puddles Smuggler Pier Ambush (L4 Pier Captain [60] + L2 Assassin [30] + L2 Crossbowman [30] = 120 XP).
  */
 const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
@@ -767,8 +767,8 @@ const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * Encounter 4 (Mandatory Climax — Severe+ Boss, 140 XP for Level 3 PCs):
- * Factor's Office & Pyrite Vault (L5 Overseer Vexen [80] + L3 Clockwork Warden [40] + L1 Pyrite Drone [20] = 140 XP).
+ * Encounter 4 (Mandatory Climax — Severe Boss, 120 XP for Level 3 PCs):
+ * Factor's Office & Pyrite Vault (L5 Overseer Vexen [80] + L3 Clockwork Warden [40] = 120 XP).
  */
 const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-vault-climax',
@@ -983,7 +983,7 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 2,
+  schemaVersion: 3,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
@@ -1710,9 +1710,9 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       minHotspotsRequired: 2,
       minHotspotsHint: 'Inspect at least 2 entry points or wards before breaching the cargo floor.',
       hotspots: [
-        {"id":"hs-s3-surrender","label":"Offer the warehouse crew safe surrender","description":"Offer the warehouse crew safe surrender","skill":"diplomacy","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The frightened workers stand down in exchange for lawful treatment and open the inner passage.","failure":"The captain refuses to stand down."}},
-        {"id":"hs-s3-infiltrate","label":"Slip through the service catwalk","description":"Slip through the service catwalk","skill":"stealth","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"A concealed catwalk takes the squad directly to the vault corridor.","failure":"A loose rung alerts the cargo watch."}},
-        {"id":"hs-s3-undercover","label":"Enter under a false freight identity","description":"Enter under a false freight identity","skill":"deception","dc":18,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"Your cover passes the clerk’s scrutiny; the crew admits you to the inner service corridor.","failure":"The clerk calls for the captain."}},
+        {"id":"hs-s3-surrender","exclusiveGroup":"s3-entry","label":"Offer the warehouse crew safe surrender","description":"Offer the warehouse crew safe surrender","skill":"diplomacy","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The frightened workers stand down in exchange for lawful treatment and open the inner passage.","failure":"The captain refuses to stand down."}},
+        {"id":"hs-s3-infiltrate","exclusiveGroup":"s3-entry","label":"Slip through the service catwalk","description":"Slip through the service catwalk","skill":"stealth","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"A concealed catwalk takes the squad directly to the vault corridor.","failure":"A loose rung alerts the cargo watch."}},
+        {"id":"hs-s3-undercover","exclusiveGroup":"s3-entry","label":"Enter under a false freight identity","description":"Enter under a false freight identity","skill":"deception","dc":18,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"Your cover passes the clerk’s scrutiny; the crew admits you to the inner service corridor.","failure":"The clerk calls for the captain."}},
         {
           id: 'hs-s3-pyrite-ward',
           label: 'Disarm the Pyrite Resonance Alarm Ward',
@@ -2012,7 +2012,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           responses: [
             {
               id: 'dt-s3-dalen-in',
-              label: '“Pack extra rations, Dalen—we ride north at first light.”',
+              label: '“Pack extra rations, Dalen—we ride north after three days’ preparations.”',
               tone: 'Loyal',
               reply:
                 'Dalen’s tense shoulders drop into a grateful grin. “Knew I could count on you. Those hounds won’t know what hit ’em.”',

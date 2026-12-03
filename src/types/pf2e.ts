@@ -500,6 +500,7 @@ export interface CharacterSheet {
   sessionsPlayed: number[];
   pendingLevelUp?: boolean;
   downtimeCompletedSession?: number;
+  downtimeUsage?: { sessionNumber: number; days: number };
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */
@@ -1288,6 +1289,8 @@ export interface ConversationScene {
 }
 
 export interface ExplorationHotspot {
+  /** Mutually exclusive alternative approaches to one obstacle. */
+  exclusiveGroup?: string;
   id: string;
   label: string;
   description: string;
@@ -1306,6 +1309,8 @@ export interface ExplorationHotspot {
 }
 
 export interface ExplorationScene {
+  /** Elapsed travel time on entry, without automatic recovery. */
+  travelMinutes?: number;
   id: string;
   type: 'exploration';
   title: string;
@@ -1542,7 +1547,8 @@ export interface DowntimeActivityRecord {
   afterSessionNumber: number;
   characterId: string;
   characterName: string;
-  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer';
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
+  daysSpent?: number;
   summary: string;
   goldDeltaGp?: number;
 }
