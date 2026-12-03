@@ -1,0 +1,39 @@
+name: Reviewed early class progression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-class-statistics.test.ts'
+      - '.github/workflows/reviewed-early-class-progression.yml'
+  push:
+    branches: [main, integration/agent-a-class-progression]
+    paths:
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'tests/integration-early-class-progression.test.ts'
+      - 'tests/integration-class-statistics.test.ts'
+      - '.github/workflows/reviewed-early-class-progression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-early-class-progression.test.ts
+      - name: Independent source-backed low-level rank census
+        run: |
+          bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
+          node -e 'const r=require(process.argv[1]); if(r.summary.builds!==90||r.summary.underRank!==0) throw Error("Low-level rank deficits remain"); console.log("All 90 controlled builder probes meet reviewed rank minima");' "$RUNNER_TEMP/class-statistics.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: early-class-progression-source-census
+          path: ${{ runner.temp }}/class-statistics.json
