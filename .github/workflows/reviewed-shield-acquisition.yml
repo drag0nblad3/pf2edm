@@ -23,4 +23,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-class-grants.test.ts
       - run: bun tests/integration-shield-class-acquisition.test.ts
-      - run: bun tests/agent-e-reaction-triggers.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/agent-e-reaction-triggers.test.mjs
