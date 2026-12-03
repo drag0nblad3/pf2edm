@@ -1,6 +1,7 @@
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
+import { divineFontCount, ensurePreparedSlots, slotRanks } from './spellcasting';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
 
@@ -40,13 +41,64 @@ function preserveCaster(old: SpellcasterProfile | undefined, next: SpellcasterPr
   };
 }
 
+/**
+ * An established low-level cleric Font is a resource pool, not a positional
+ * slot. Reconcile it separately when the exact caster survives a rebuild.
+ * Unknown extra capacity must not be classified as Font by this path.
+ */
+function preserveKnownFont(old: SpellcasterProfile, next: SpellcasterProfile, oldLevel: number, nextLevel: number): SpellcasterProfile | undefined {
+  if (![oldLevel,nextLevel].every(l=>Number.isSafeInteger(l)&&l>=1&&l<=5) ||
+      old.castingType!=='prepared'||next.castingType!=='prepared'||
+      old.tradition!=='divine'||next.tradition!=='divine'||
+      old.fontSlots!==divineFontCount(oldLevel)||
+      (old.fontSpell!=='heal'&&old.fontSpell!=='harm')||
+      next.fontSpell!==undefined&&next.fontSpell!==old.fontSpell) return;
+  const previous=ensurePreparedSlots(old);
+  const oldRank=Math.ceil(oldLevel/2),rank=Math.ceil(nextLevel/2);
+  if(slotRanks(previous).slice(-1)[0]!==oldRank||slotRanks(next).slice(-1)[0]!==rank)return;
+  const count=divineFontCount(nextLevel),ordinaryMax=nextLevel%2===1?2:3;
+  const total=next.slotsMax[rank];
+  if(total!==ordinaryMax&&total!==ordinaryMax+count)return;
+  if(next.fontSlots!==undefined&&(next.fontSlots!==count||total!==ordinaryMax+count))return;
+  const font=previous.preparedSlots?.[oldRank]?.filter(s=>s.font)??[];
+  if(font.length!==old.fontSlots)return;
+  // The ordinary preservation helper must never see the restricted expenditure
+  // or positional slots; otherwise the old top rank can absorb spent Font uses.
+  const strip=(sc:SpellcasterProfile,top:number,capacity:number):SpellcasterProfile=>{
+    const max={...sc.slotsMax,[top]:capacity};
+    const slots:NonNullable<SpellcasterProfile['preparedSlots']>={};
+    const used:Record<number,number>={};
+    for(const r of Object.keys(max).map(Number)){
+      slots[r]=(sc.preparedSlots?.[r]??[]).filter(s=>!s.font).slice(0,max[r]);
+      used[r]=slots[r].filter(s=>s.expended).length;
+    }
+    return {...sc,slotsMax:max,slotsUsed:used,preparedSlots:slots,fontSlots:undefined};
+  };
+  const oldOrdinary=previous.slotsMax[oldRank]-old.fontSlots;
+  if(oldOrdinary<0)return;
+  const base=preserveCaster(strip(previous,oldRank,oldOrdinary),strip(next,rank,ordinaryMax));
+  const prepared=base.preparedSlots??{};
+  const used=Math.min(count,font.filter(s=>s.expended).length);
+  const spellName=old.fontSpell==='heal'?'Heal':'Harm';
+  const slots={...prepared,[rank]:[...(prepared[rank]??[]),...Array.from({length:count},(_,i)=>({spellName,expended:i<used,font:true}))]};
+  return {...base,fontSpell:old.fontSpell,fontSlots:count,
+    slotsMax:{...base.slotsMax,[rank]:ordinaryMax+count},
+    slotsUsed:{...base.slotsUsed,[rank]:(base.slotsUsed[rank]??0)+used},
+    preparedSlots:slots};
+}
+
 /** Pathbuilder supplies planned mechanics; the campaign remains authoritative for live resources and inventory. */
 export function preserveCampaignCharacterState(old: CharacterSheet, next: CharacterSheet): CharacterSheet {
   const usedCasters = new Set<number>();
   const spellcasters = next.spellcasters.map(c => {
     const i = old.spellcasters.findIndex((s,i) => !usedCasters.has(i) && norm(s.name) === norm(c.name) && s.tradition === c.tradition && s.castingType === c.castingType);
     if (i >= 0) usedCasters.add(i);
-    return preserveCaster(i < 0 ? undefined : old.spellcasters[i], c);
+    const prior=i<0?undefined:old.spellcasters[i];
+    if(prior&&norm(old.className)==='cleric'&&norm(next.className)==='cleric'){
+      const exact=preserveKnownFont(prior,c,old.level,next.level);
+      if(exact)return exact;
+    }
+    return preserveCaster(prior,c);
   });
   const feats = next.feats.map(f => {
     const prior = old.feats.find(x => norm(x.name) === norm(f.name) && x.level === f.level);
