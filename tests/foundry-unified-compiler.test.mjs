@@ -134,6 +134,9 @@ test('dependency graph resolves local flags and diagnoses cycles without activat
  ];
  const r=compileArchive(fixture(rules));
  assert.equal(r.dependencyAnalysis.localChoiceConsumers[0].status,'local-provider-review');
+ assert.equal(r.dependencyAnalysis.localChoiceConsumers[0].explicitUuidAlternatives,true);
+ assert.equal(r.dependencyAnalysis.localChoiceConsumers[0].alternatives[0].targetId,'feats:target');
+ assert.equal(r.dependencyAnalysis.localChoiceConsumers[0].selectionRequired,true);
  assert.equal(r.dependencyAnalysis.localChoiceConsumers[1].status,'missing-provider');
  assert.deepEqual(r.dependencyAnalysis.localOptionCycles,[{sourceId:'feats:owner',options:['a','b']}]);
  assert.deepEqual(r.dependencyAnalysis.potentialDependencyCycles,[['feats:owner']]);
@@ -177,7 +180,9 @@ test('pinned name review requires exact source and target fingerprints, and neve
  assert.equal(after.occurrences[0].reviewOperation.referenceReviewRequired.length,0);
  assert.equal(after.occurrences[0].stages.runtimeBound,false);
  assert.ok(after.documents[0].blockers.includes('dependency-lifecycle-not-certified'));
- assert.equal(after.dependencyAnalysis.exactDependencyEdges,1);
+ assert.equal(after.dependencyAnalysis.exactDependencyEdges,0);
+ assert.equal(after.dependencyAnalysis.reviewedNameDependencyEdges,1);
+ assert.equal(after.dependencyAnalysis.pinnedDependencyEdges,1);
  assert.deepEqual(compilerDelta(before,after).affected,['feats:owner']);
  a.documentFingerprints.set('feats:target','c'.repeat(64));
  assert.throws(()=>compileArchive(a,{referenceApprovals:approval}),/Stale or invalid/);
