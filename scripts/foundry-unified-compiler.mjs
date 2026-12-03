@@ -8,6 +8,7 @@ import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
 import {collectAdditionalSourceReferences,relationshipCapability} from './foundry-source-relationships.mjs';
 import {makeReferenceReviewer,pinnedTarget} from './foundry-reference-review.mjs';
+import {buildGrantReviewIndex} from './foundry-grant-handoff.mjs';
 import {describeMutation,summarizeMutations} from './foundry-mutation-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
@@ -24,7 +25,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-grant-handoff.mjs','foundry-mutation-review.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -220,7 +221,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   const allTranslated=rows.length>0&&rows.every(x=>['disabled','translated-candidate'].includes(x.stages.translation))&&rows.some(x=>x.stages.translation==='translated-candidate');
   const draft=sp?.draftRankProfiles||ef?.draft||ef?.rankDrafts;
   const translation=(allTranslated||draft)&&rows.every(x=>x.stages.translation!=='blocked')?'translated-candidate':rows.some(x=>x.translations.length)||draft?'partial':rows.length||sp||ef||edges.length?'blocked':'no-rule-evidence';
-  const document={...meta,revision,low:low(meta),sourceFingerprint,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
+  const document={...meta,revision,low:low(meta),sourceFingerprint,archiveFingerprint:archive.documentFingerprints?.get(meta.id)??null,stages:stage(translation),allRuleOccurrencesTranslated:allTranslated,
    occurrenceIds:rows.map(x=>x.id),dependencyIds:edges.map(x=>x.id).sort(cmp),blockers:sorted(blockers)};
   documents.push(document);
   dependencies.push(...edges.map(x=>({...x,sourceId:meta.id})));
@@ -238,6 +239,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  reviewer.finish();
  const dependencyAnalysis=analyzeDependencies(documents,occurrences,dependencies);
  const mutationReview=summarizeMutations(documents,occurrences);
+ const grantReview=buildGrantReviewIndex(documents,occurrences,dependencies);
  const portableBySource=new Map();
  const reviewOperationCounts={};
  for(const row of occurrences)if(row.reviewOperation){
@@ -254,7 +256,9 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  for(const edge of dependencies)if(Object.hasOwn(relationshipCapability,edge.kind))relationshipCounts[edge.kind]=(relationshipCounts[edge.kind]??0)+1;
  const conditionalValueCounts={};
  for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')){const g=conditionalValueCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');conditionalValueCounts[row.key]=g;}
- const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const grantReviewCounts={};
+ for(const d of grantReview)grantReviewCounts[d.status]=(grantReviewCounts[d.status]??0)+1;
+ const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,grantReviewCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
@@ -267,7 +271,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const familyPriorities=[...byFamily.values()].map(g=>({key:g.key,roots:g.roots.size,lowRoots:g.lowRoots.size})).sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||cmp(a.key,b.key));
  const priorities=[...gaps.values()].map(x=>({key:x.key,reason:x.reason,occurrences:x.occurrences,sources:x.sources.size,roots:x.roots.size,lowRoots:x.lowRoots.size}))
   .sort((a,b)=>b.lowRoots-a.lowRoots||b.roots-a.roots||b.occurrences-a.occurrences||cmp(a.key+':'+a.reason,b.key+':'+b.reason));
- return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,mutationReview,
+ return {schemaVersion:SCHEMA,compiler,revision,scope:'offline review-only compiler; existing audited runtime unchanged',summary,priorities,familyPriorities,dependencyAnalysis,mutationReview,grantReview,
   documents,occurrences,dependencies:dependencies.sort((a,b)=>cmp(a.id,b.id)),definitions,portableDefinitions};
 }
 // Compute an incremental publication set from two independently compiled
@@ -312,7 +316,7 @@ export function compilerDelta(previous,current){
   documents:current.documents.filter(d=>affectedSet.has(d.id)),
   occurrences:current.occurrences.filter(d=>affectedSet.has(d.sourceId)),
   dependencies:current.dependencies.filter(d=>affectedSet.has(d.sourceId)),
-  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview};
+  definitions:current.definitions.filter(d=>affectedSet.has(d.id)),portableDefinitions:current.portableDefinitions.filter(d=>affectedSet.has(d.id)),removedPortableDefinitions:sorted((previous.portableDefinitions??[]).filter(d=>!portableIds.has(d.id)).map(d=>d.id)),dependencyAnalysis:current.dependencyAnalysis,mutationReview:current.mutationReview,grantReview:current.grantReview.filter(d=>affectedSet.has(d.id))};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
