@@ -1,6 +1,9 @@
+import { reactiveStrikeCandidates } from '../src/lib/rules/integration/legacyReactiveStrike';
+import { playerActionPayment, playerTurnActions } from '../src/lib/playerRules';
+import type { WeaponAttack } from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { tickConditionDurations } from '../src/lib/combatEngine';
 import { computeMAP, evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
 const base = { id:'hero', name:'Hero', side:'pc', actionsRemaining:3, reactionAvailable:true, conditions:[],
@@ -60,3 +63,37 @@ assert.equal(computeMAP(2,[],true),-6);
 assert.equal(evaluateDegreeOfSuccess(20,5,15),'failure');
 assert.equal(evaluateDegreeOfSuccess(1,25,15),'success');
 console.log('Production basic-action pilot checks passed.');
+
+// Standing is a Move action, not eligible for a Strike/Stride-only extra action.
+const prone=initialCombatantSnapshot([{...base,conditions:[{name:'Prone'}],actionsRemaining:1}]);
+const stand=standRequest('stand-tx','hero');
+const stood=executeBasicAction(prone,stand,0);
+assert.equal(stood.revision,1);
+assert.equal(stood.state[0].actionsRemaining,0);
+assert.equal(stood.state[0].quickenedAction,true);
+assert.equal(stood.state[0].conditions.length,0);
+assert.equal(executeBasicAction(stood,stand,0),stood);
+for(const name of ['Grabbed','Restrained','Immobilized','Stunned','Unconscious'] as const){
+ const blocked=initialCombatantSnapshot([{...base,conditions:[{name:'Prone'},{name}]}]);
+ const p=previewBasicAction(blocked,stand);
+ assert.ok(p.route==='resolver'&&!p.result.allowed,name);
+ assert.equal(executeBasicAction(blocked,stand,0),blocked);
+}
+const enemyProne=initialCombatantSnapshot([{...prone.state[0],side:'enemy'}]);
+assert.equal(executeBasicAction(enemyProne,stand,0).state[0].conditions.length,0);
+
+const short={id:'short',isRanged:false,reachFt:5,attackBonus:10} as WeaponAttack;
+const long={id:'long',isRanged:false,reachFt:10,attackBonus:8} as WeaponAttack;
+const subject={...base,x:0,y:0,zFt:0};
+const foe={...base,id:'enemy',side:'enemy' as const,x:2,y:0,zFt:0,hasReactiveStrike:true,weapons:[short,long]};
+const ally={...foe,id:'ally',side:'ally' as const};
+const reactors=reactiveStrikeCandidates(subject,subject,[subject,foe,ally],'stationary',()=>true);
+assert.equal(reactors.length,1);
+assert.equal(reactors[0].weapon.id,'long');
+assert.equal(reactiveStrikeCandidates(subject,subject,[foe],'stationary',()=>false).length,0);
+assert.equal(reactiveStrikeCandidates(subject,subject,[{...foe,reactionAvailable:false}],'manipulate',()=>true).length,0);
+assert.deepEqual(playerActionPayment(0,true,true,1,'stride'),{regularCost:0,useQuickened:true,useTandem:false});
+assert.deepEqual(playerActionPayment(0,true,true,1,'ordinary'),{regularCost:0,useQuickened:false,useTandem:true});
+assert.equal(playerActionPayment(0,true,true,2,'stride'),null);
+assert.deepEqual(playerTurnActions(1,2,true),{regular:2,quickened:false});
+console.log('Stand, shared resources and reaction eligibility checks passed.');
