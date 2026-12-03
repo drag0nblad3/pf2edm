@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition} from '../../../types/pf2e';
 import {addOrUpdateCondition} from '../../combatEngine';
-import {basicDamage} from '../../spellEffects';
+import {scaleBasicPackets} from '../../spellEffects';
+import {scaleDamage} from '../resolution/damage';
 import {effectiveSpellRank} from './spellChecks';
 
 const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure','criticalFailure'];
@@ -33,11 +34,12 @@ function validOutcome(value:unknown):value is SpellSaveOutcome{
 }
 /** Explicit incomplete or malformed tables fail closed, not back to legacy
  * guessed outcomes. Legacy entries without tables remain valid. */
-export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveType'|'isSpellAttack'>):string|undefined{
+export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'saveType'|'isSpellAttack'|'rank'|'isCantrip'|'isFocus'|'traits'>,casterLevel?:number):string|undefined{
  const table:unknown=spell.saveOutcomes;
  if(table===undefined)return;
  if(!['fortitude','reflex','will'].includes(spell.saveType??'')||spell.isSpellAttack)return 'Outcome table requires a saving-throw spell';
  if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d])))return 'Invalid or incomplete four-degree spell outcome table';
+ if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
 interface Context {casterId:string;casterLevel:number;targetId:string}
 interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
@@ -47,7 +49,7 @@ function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
- const scale=(v:number)=>Math.floor(v*multiplier);
+ const scale=(v:number)=>scaleDamage(v,multiplier);
  return packets.map(p=>({...p,amount:scale(p.amount),...(p.precision===undefined?{}:{precision:scale(p.precision)})})).filter(p=>p.amount>0);
 }
 /** Compatibility adapter for already-audited legacy fields. Keep legacy
@@ -72,18 +74,16 @@ function legacyConditions(spell:SpellEntry,degree:DegreeOfSuccess,rank:number,co
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,
  * action debit, or HP settlement. Damage packets may be shared across targets. */
 export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:Context):OutcomeResult{
- const invalid=validateSpellSaveOutcomes(spell);
+ const invalid=validateSpellSaveOutcomes(spell,context.casterLevel);
  if(invalid)throw Error(invalid);
  const rank=effectiveSpellRank(spell,context.casterLevel);
  if(spell.saveOutcomes){
-   if(!positive(rank)||rank>10)throw Error('Invalid effective cast rank');
    const outcome=spell.saveOutcomes[degree];
    return {explicit:true,packets:scalePackets(basePackets,outcome.damageMultiplier),
      conditions:outcome.conditions.map(c=>materializeCondition(c,rank,context)),
      persistent:(outcome.persistent??[]).map(p=>({...p}))};
  }
- return {explicit:false,packets:basePackets.map(p=>({...p,amount:basicDamage(p.amount,degree),
-   ...(p.precision===undefined?{}:{precision:basicDamage(p.precision,degree)})})).filter(p=>p.amount>0),
+ return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
    conditions:legacyConditions(spell,degree,rank,context),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
 }
