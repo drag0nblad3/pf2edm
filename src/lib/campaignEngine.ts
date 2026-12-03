@@ -1,3 +1,4 @@
+import { incomeSkillData, type IncomeSkill } from './skillRecovery';
 import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
@@ -171,14 +172,14 @@ export function formatGpAmount(gp: number): string {
 
 export function runEarnIncomeCheck(
   pc: CharacterSheet,
-  skill: SkillKey,
+  skill: IncomeSkill,
   taskLevel: number,
   days: number,
   afterSessionNumber: number
 ): EarnIncomeResult {
   const clampedLevel = Math.max(0, Math.min(20, pc.level, Math.trunc(taskLevel)));
   const clampedDays = Math.max(1, Math.min(8, Math.trunc(days)));
-  const skillData = pc.skills[skill];
+  const skillData = incomeSkillData(pc, skill);
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   if (prof < 2) throw new Error('Earn Income requires a trained skill.');
   const modifier = skillData?.modifier ?? 0;
@@ -214,7 +215,7 @@ export function runEarnIncomeCheck(
       ? 'Failure'
       : 'Critical Failure';
 
-  const skillLabel = skill.charAt(0).toUpperCase() + skill.slice(1);
+  const skillLabel = skillData?.label ?? skill;
   const record: DowntimeActivityRecord = {
     id: `dt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),

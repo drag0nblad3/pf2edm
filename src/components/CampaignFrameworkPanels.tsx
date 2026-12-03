@@ -1,3 +1,4 @@
+import { trainedIncomeSkills, type IncomeSkill } from '../lib/skillRecovery';
 import { EquipmentCompendiumPanel } from './EquipmentCompendiumPanel';
 import { BestiaryPanel } from './BestiaryPanel';
 import React, { useRef, useState } from 'react';
@@ -691,7 +692,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
 interface DowntimeVaultPanelProps {
   campaign: CampaignState;
   activeParty: CharacterSheet[];
-  onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
@@ -831,14 +832,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const profLabel = (rank: number) =>
     rank >= 8 ? 'L' : rank >= 6 ? 'M' : rank >= 4 ? 'E' : 'T';
 
-  const trainedSkills: Array<{ key: SkillKey; mod: number; profRank: string }> = selectedDtPc
-    ? (Object.entries(selectedDtPc.skills)
-        .filter(([, val]) => val.profRank > 0)
-        .map(([k, val]) => ({ key: k as SkillKey, mod: val.modifier, profRank: profLabel(val.profRank) }))
-        .sort((a, b) => b.mod - a.mod))
-    : [];
+  const trainedSkills = selectedDtPc ? trainedIncomeSkills(selectedDtPc).map(sk => ({ key: sk.key, label: sk.label, mod: sk.modifier, profRank: profLabel(sk.profRank) })) : [];
 
-  const [dtSkill, setDtSkill] = useState<SkillKey>(trainedSkills[0]?.key ?? 'crafting');
+  const [dtSkill, setDtSkill] = useState<IncomeSkill>(trainedSkills[0]?.key ?? 'crafting');
   const [dtTaskLevel, setDtTaskLevel] = useState<number>(Math.max(0, selectedDtPc?.level ?? 1));
   const [dtDays, setDtDays] = useState<number>(8);
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
@@ -858,10 +854,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
   const alreadyDidDowntime =
     selectedDtPc != null && selectedDtPc.downtimeCompletedSession === latestSessionNum;
 
-  const activeSkillKey: SkillKey = trainedSkills.some((s) => s.key === dtSkill)
+  const activeSkillKey: IncomeSkill = trainedSkills.some((s) => s.key === dtSkill)
     ? dtSkill
     : (trainedSkills[0]?.key ?? 'crafting');
-  const activeSkillMod = selectedDtPc?.skills[activeSkillKey]?.modifier ?? 0;
+  const activeSkillMod = trainedSkills.find(sk => sk.key === activeSkillKey)?.mod ?? 0;
   const maxTaskLevel = Math.max(0, Math.min(20, selectedDtPc?.level ?? 1));
   const activeTaskLevel = Math.max(0, Math.min(maxTaskLevel, dtTaskLevel));
   const previewDc = getLevelDC(activeTaskLevel);
@@ -1049,12 +1045,12 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             <span className="text-[#9CA3AF] block">Trained Skill</span>
             <select
               value={activeSkillKey}
-              onChange={(e) => setDtSkill(e.target.value as SkillKey)}
+              onChange={(e) => setDtSkill(e.target.value as IncomeSkill)}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6]"
             >
               {trainedSkills.map((sk) => (
                 <option key={sk.key} value={sk.key}>
-                  {sk.key.charAt(0).toUpperCase() + sk.key.slice(1)} ({formatMod(sk.mod)} · {sk.profRank})
+                  {sk.label} ({formatMod(sk.mod)} · {sk.profRank})
                 </option>
               ))}
             </select>

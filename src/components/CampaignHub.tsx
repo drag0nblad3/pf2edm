@@ -1,3 +1,4 @@
+import { type IncomeSkill } from '../lib/skillRecovery';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -79,7 +80,7 @@ interface CampaignHubProps {
   onPrepareSessionTokens: (sessionId: string) => { totalTokens: number; newlyGenerated: number };
   onImportNextSession: (session: SessionModule) => void;
   onGoToRoster: () => void;
-  onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
+  onEarnIncome: (pcId: string, skill: IncomeSkill, taskLevel: number, days: number) => EarnIncomeResult | null;
   onLevelUpCharacter: (pcId: string) => void;
   onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;

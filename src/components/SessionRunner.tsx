@@ -1,3 +1,4 @@
+import { sheetSkillModifier, wardMedicCapacity, sheetAssurance, medicineCheck, treatmentHealing } from '../lib/skillRecovery';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -63,13 +64,11 @@ import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, re
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   applySubtierTemplate,
-  chooseMedicineTier,
   creatureXp,
   degreeLabel,
   evaluateDegreeOfSuccess,
   formatMod,
   formatSessionLevelLabel,
-  getBestPcForSkill,
   getLevelDC,
   rollD20,
   rollFormula,
@@ -683,9 +682,10 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const isAutoBest = selectedPcId === 'auto';
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 
+  const effectiveSheetSkill = (pc: CharacterSheet, skill: SkillKey) => sheetSkillModifier(pc, skill, partyConditions[pc.id] ?? []);
   const resolveSkillActor = (skill?: SkillKey, bgKeyword?: string): CharacterSheet | undefined => {
     if (isAutoBest) {
-      if (skill) return getBestPcForSkill(party, skill) ?? party[0];
+      if (skill) return [...party].sort((a, b) => effectiveSheetSkill(b, skill) - effectiveSheetSkill(a, skill))[0];
       if (bgKeyword) {
         const kw = bgKeyword.toLowerCase();
         const match = party.find((pc) =>
@@ -916,51 +916,50 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
-    if (treatWoundsCooldown(restClock, patient.id) > 0) return;
-    const rank = medic.skills?.medicine?.profRank ?? 0;
-    if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
-    const mod = medic.skills?.medicine?.modifier ?? 0;
-    // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, assurance = false, group = false) => {
+    const capacity = wardMedicCapacity(medic);
+    if (capacity < 1 || treatWoundsCooldown(restClock, patient.id) > 0) return;
+    const candidates = party.filter(p => p.id !== patient.id && treatWoundsCooldown(restClock, p.id) === 0 &&
+      ((partyHp[p.id] ?? p.maxHp) < p.maxHp || (partyConditions[p.id] ?? []).some(c => c.name === 'Wounded')))
+      .sort((a,b) => (b.maxHp - (partyHp[b.id] ?? b.maxHp)) - (a.maxHp - (partyHp[a.id] ?? a.maxHp)));
+    const patients = [patient, ...(group ? candidates.slice(0, capacity - 1) : [])];
+    const mod = effectiveSheetSkill(medic, 'medicine');
     const continualRecovery = hasContinualRecovery(medic);
-    const tier = chooseMedicineTier(mod, rank);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
-    let heal = 0;
-    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
-    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
-    else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
-
-    setPartyHp((prev) => ({
-      ...prev,
-      [patient.id]: Math.max(0, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
-    }));
-    // A successful Treat Wounds also removes the wounded condition.
-    if (deg === 'success' || deg === 'criticalSuccess') {
-      setPartyConditions((prev) => ({ ...prev, [patient.id]: (prev[patient.id] ?? []).filter((c) => c.name !== 'Wounded') }));
-    }
-    playSfx(heal > 0 ? 'heal' : 'miss');
-    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
-      deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
-    }. ${continualRecovery ? 'Continual Recovery: treatment immunity has expired.' : `${patient.name} can't be treated again for 50 minutes.`}`;
-    // Treatment time overlaps immunity; Continual Recovery shortens the interval to 10 minutes.
-    setRestClock((c) => logTreatWounds(takeShortRest(c, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line, continualRecovery));
-    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+    const results = patients.map(p => {
+      const check = medicineCheck(medic, mod, assurance);
+      const heal = treatmentHealing(check);
+      const success = check.degree === 'success' || check.degree === 'criticalSuccess';
+      const line = `${medic.name} treats ${p.name} (${check.assured ? 'Assurance' : 'Medicine'} ${check.total} vs DC ${check.tier.dc} → ${degreeLabel(check.degree)}): ${heal >= 0 ? '+' : ''}${heal} HP${success ? ', wounded removed' : ''}. ${continualRecovery ? 'Immune until treatment ends.' : '50 min immunity remaining.'}`;
+      return { p, heal, success, line };
+    });
+    setPartyHp(prev => {
+      const next = { ...prev };
+      for (const {p, heal} of results) next[p.id] = Math.max(0, Math.min(p.maxHp, (prev[p.id] ?? p.maxHp) + heal));
+      return next;
+    });
+    setPartyConditions(prev => {
+      const next = { ...prev };
+      for (const {p, success} of results) if (success) next[p.id] = (prev[p.id] ?? []).filter(c => c.name !== 'Wounded');
+      return next;
+    });
+    playSfx(results.some(r => r.heal > 0) ? 'heal' : 'miss');
+    setRestClock(c => results.reduce((clock, result) => logTreatWounds(clock, result.p.id, result.line, continualRecovery),
+      takeShortRest(c, `${medic.name} spends 10 minutes treating ${patients.length} patient(s).`)));
+    setRecoveryLog(prev => [...results.map(r => r.line), ...prev].slice(0, 13));
   };
 
   /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
   const handleRepairShield = (crafter: CharacterSheet, owner: CharacterSheet) => {
     if (!owner.shield) return;
     const rank = crafter.skills?.crafting?.profRank ?? 0;
-    if (rank < 2) return;
-    const mod = crafter.skills?.crafting?.modifier ?? 0;
+    const mod = effectiveSheetSkill(crafter, 'crafting');
     // The Repair DC is the item's level DC; the app assumes a level 0 shield (DC 14).
     const dc = getLevelDC(0);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, dc);
     const steps = rank / 2; // trained 1, expert 2, master 3, legendary 4
     const delta =
-      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -rollFormula('2d6').total : 0;
+      deg === 'criticalSuccess' ? 10 + 10 * steps : deg === 'success' ? 5 + 5 * steps : deg === 'criticalFailure' ? -Math.max(0, rollFormula('2d6').total - owner.shield.hardness) : 0;
     const cur = partyShieldHp[owner.id] ?? owner.shield.currentHp;
     const next = Math.max(0, Math.min(owner.shield.maxHp, cur + delta));
     setPartyShieldHp((prev) => ({ ...prev, [owner.id]: next }));
@@ -1104,7 +1103,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let succeeded = true;
 
     if (hs.skill && hs.dc) {
-      const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
+      const mod = effectiveSheetSkill(actor, hs.skill);
       if (hs.isSecret) {
         const secretRoll = rollSecretCheck(mod, hs.dc);
         const { degree } = secretRoll;
@@ -1177,7 +1176,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     let gmDetail: string | undefined;
 
     if (opt.skill && opt.dc) {
-      const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
+      const mod = effectiveSheetSkill(actor, opt.skill);
       if (opt.isSecret) {
         const secretRoll = rollSecretCheck(mod, opt.dc);
         const { degree } = secretRoll;
@@ -1742,10 +1741,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               const hp = partyHp[pc.id] ?? pc.maxHp;
               const bestMedic = [...party]
                 .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+                .sort((a, b) => effectiveSheetSkill(b, 'medicine') - effectiveSheetSkill(a, 'medicine'))[0];
               const bestCrafter = [...party]
-                .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
-                .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
+                .sort((a, b) => effectiveSheetSkill(b, 'crafting') - effectiveSheetSkill(a, 'crafting'))[0];
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
@@ -1819,7 +1817,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => handleRepairShield(bestCrafter, pc)}
                       className="w-full py-1.5 min-h-[34px] rounded bg-[#8A96A8]/20 text-[#C7D2E0] font-medium cursor-pointer"
                     >
-                      Repair shield ({bestCrafter.name} {formatMod(bestCrafter.skills?.crafting?.modifier ?? 0)}, 10 min)
+                      Repair shield ({bestCrafter.name} {formatMod(effectiveSheetSkill(bestCrafter, 'crafting'))}, 10 min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some((c) => c.name === 'Wounded')) && bestMedic && (
@@ -1831,8 +1829,22 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     >
                       {cooldown > 0
                         ? `Treated · again in ${formatDuration(cooldown)}`
-                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
+                        : `Treat (${bestMedic.name} ${formatMod(effectiveSheetSkill(bestMedic, 'medicine'))}, 10 min)`}
                     </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c => c.name === 'Wounded')) && bestMedic && cooldown === 0 && (
+                    <>
+                      {sheetAssurance(bestMedic, 'medicine') !== undefined && (
+                        <button type="button" onClick={() => handleTreatWounds(bestMedic, pc, true)} className="w-full py-1.5 rounded bg-[#D4A24C]/15 text-[#E5B85C]">
+                          Treat · Assurance {sheetAssurance(bestMedic, 'medicine')}
+                        </button>
+                      )}
+                      {wardMedicCapacity(bestMedic) > 1 && (
+                        <button type="button" onClick={() => handleTreatWounds(bestMedic, pc, false, true)} className="w-full py-1.5 rounded bg-[#D4A24C]/15 text-[#E5B85C]">
+                          Ward Medic · up to {wardMedicCapacity(bestMedic)}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
               );
@@ -2108,7 +2120,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 {currentNode.hotspots.map((hs) => {
                   const res = hotspotResults[hs.id];
                   const actor = resolveSkillActor(hs.skill);
-                  const mod = hs.skill && actor ? actor.skills?.[hs.skill]?.modifier ?? 0 : 0;
+                  const mod = hs.skill && actor ? effectiveSheetSkill(actor, hs.skill) : 0;
                   return (
                     <div
                       key={hs.id}
@@ -2547,7 +2559,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                           `${actor.background} ${actor.backgroundSummary} ${actor.personalHooks} ${actor.className}`
                             .toLowerCase()
                             .includes(opt.requiresTraitOrBgKeyword.toLowerCase());
-                        const mod = opt.skill && actor ? actor.skills?.[opt.skill]?.modifier ?? 0 : 0;
+                        const mod = opt.skill && actor ? effectiveSheetSkill(actor, opt.skill) : 0;
 
                         return (
                           <button
