@@ -1,8 +1,9 @@
+import { combatActionRestrictions } from './combatConditionProjection';
 import { hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
-import { cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
+import { getPf2eDistanceFt3D } from '../../combatEngine';
 import { weaponReady } from '../../playerRules';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
@@ -19,7 +20,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
     if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||!reactor.reactionAvailable||
-      cannotAct(reactor)||reactor.conditions.some(c=>['Stunned','Confused'].includes(c.name))||
+      combatActionRestrictions(reactor,{id:'strike',traits:['attack']}).length||reactor.conditions.some(c=>c.name==='Confused')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
       getPf2eDistanceFt3D(from.x,from.y,from.zFt,reactor.x,reactor.y,reactor.zFt)<=w.reachFt)

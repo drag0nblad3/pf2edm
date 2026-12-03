@@ -21,7 +21,7 @@ import { RuleRegistry } from '../core/ruleRegistry';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import type { RuleSnapshot } from '../core/transactions';
 import { contributeActionTraits } from '../traits/coreContributions';
-import { conditionRestrictions, type ConditionEffect } from '../effects/conditions';
+import { combatActionRestrictions, combatConditionOptions } from './combatConditionProjection';
 import { createLegacyAdapter } from './legacyAdapter';
 
 // The synchronous pilot owns combatant state only. Legacy reaction windows,
@@ -78,7 +78,7 @@ function payment(state: readonly Combatant[], actor: Combatant,actionId:string,c
 function shieldIssues(state: readonly Combatant[], id: string): RuleIssue[] {
   const actor = actorFor(state, id);
   if (!actor) return [issue('missing-actor', 'Actor no longer exists')];
-  if (cannotAct(actor) || hasCondition(actor, 'Stunned') || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
+  if (combatActionRestrictions(actor,{id:'raise-shield',traits:[]}).length || hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing'))
     return [issue('cannot-act', 'Actor cannot voluntarily Raise a Shield')];
   if (!actor.shield || actor.shieldHeld === false || isShieldBroken(actor.shield))
     return [issue('shield-unavailable', 'A held, unbroken shield is required')];
@@ -91,17 +91,9 @@ function standIssues(state: readonly Combatant[], id: string): RuleIssue[] {
   const actor = actorFor(state,id);
   const reject=(code:string,message:string):RuleIssue=>({code,ruleId:STAND,message,source:standSource});
   if(!actor)return [reject('missing-actor','Actor no longer exists')];
-  if(cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
+  if(hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
     return [reject('cannot-act','Actor cannot voluntarily Stand')];
-  const conditions:ConditionEffect[]=actor.conditions.map((c,i)=>({
-    id:'legacy:'+i,sourceId:c.sourceId??'legacy',name:c.name.toLowerCase().replace(/ /g,'-'),
-    duration:{kind:'until-removed'},...(c.value===undefined?{}:{value:c.value}),
-  }));
-  // Grabbed and restrained also confer immobilized, even if legacy data does
-  // not carry a second explicit condition.
-  if(hasCondition(actor,'Grabbed')||hasCondition(actor,'Restrained'))
-    conditions.push({id:'legacy:holding',sourceId:'legacy',name:'immobilized',duration:{kind:'until-removed'}});
-  const issues=conditionRestrictions(conditions,{id:'stand',traits:['move']})
+  const issues=combatActionRestrictions(actor,{id:'stand',traits:['move']})
     .map(r=>reject('condition:'+r.condition,r.reason));
   if(!hasCondition(actor,'Prone'))issues.push(reject('not-prone','Stand requires Prone'));
   return issues;
@@ -212,7 +204,7 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
   position:(state,id)=>actorFor(state,id),
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry||cannotAct(actor)||actor.conditions.some(c=>['Prone','Stunned','Immobilized','Grabbed','Restrained'].includes(c.name)))return false;
+    if(!actor||!geometry||combatActionRestrictions(actor,{id:invocation.action.definition.id===STEP?'step':'stride',traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
     const tile=geometry.tileMap.get(tileKey(next.x,next.y));
     if(tile?.terrain==='wall'||tile?.terrain==='hazard')return false;
     // Passing through friendly spaces is legal; ending there was rejected by path preflight.
@@ -269,7 +261,7 @@ const ports: ResolverPorts<Combatant[]> = {
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
       }
     }
-    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:actorFor(state,r.actorId)?inheritedActionOptions(actorFor(state,r.actorId)!):[],facts};
+    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:actorFor(state,r.actorId)?[...inheritedActionOptions(actorFor(state,r.actorId)!),...combatConditionOptions(actorFor(state,r.actorId)!,r.targetIds.length===1?r.targetIds[0]:undefined)]:[],facts};
   },
   contribute: (_state, _d, context, phase) => contributeActionTraits(context, phase),
   validate: (state, action) => {
