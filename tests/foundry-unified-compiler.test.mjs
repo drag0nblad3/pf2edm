@@ -424,3 +424,19 @@ test('potential same-parent duplicate grants are not emitted as compatible hando
  assert.equal(entry.status,'blocked');
  assert.ok(entry.issues.some(x=>x.code==='possible-duplicate-grant-target'));
 });
+
+test('grant draft delta publishes newly referenced and removed terminal target entries',()=>{
+ const stamped=rules=>{
+  const a=fixture(rules);
+  a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+  return compileArchive(a);
+ };
+ const before=stamped([flat]),after=stamped([flat,grant]);
+ assert.equal(before.grantReview.length,0);
+ assert.equal(after.summary.grantReviewDetails.compatibleDocumentsWithOperations,1);
+ assert.equal(after.summary.grantReviewDetails.compatibleTerminalDocuments,1);
+ assert.deepEqual(compilerDelta(before,after).affected,['feats:owner','feats:target']);
+ assert.equal(compilerDelta(before,after).grantReview.length,2);
+ assert.deepEqual(compilerDelta(after,before).removedGrantReview,['feats:owner','feats:target']);
+ assert.deepEqual(compilerDelta(after,before).affected,['feats:owner','feats:target']);
+});
