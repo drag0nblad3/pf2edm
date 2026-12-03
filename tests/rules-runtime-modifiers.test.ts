@@ -1,3 +1,5 @@
+import { expandGrantGraph,type GrantSource } from '../src/lib/rules/imports/grantGraph';
+import { inheritedClassGrants } from '../src/lib/rules/imports/actionGrants';
 import { collectActionGrants,hasActionGrant,inheritedActionOptions } from '../src/lib/rules/imports/actionGrants';
 import { resolveScopedModifier } from '../src/lib/rules/imports/scopedModifiers';
 import type { Combatant,WeaponAttack } from '../src/types/pf2e';
@@ -56,3 +58,26 @@ assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').total
 assert.equal(collectActionGrants({...combatant,feats:[grant('Attack of Opportunity')],hasReactiveStrike:true}).filter(g=>g.actionId==='reaction:reactive-strike').length,1);
 assert.notEqual(collectActionGrants(combatant)[0].occurrenceId,collectActionGrants({...combatant,id:'other'})[0].occurrenceId);
 console.log('Acquired action grants and scoped imported conditional modifiers passed.');
+
+const empty={id:'class-pc',side:'pc' as const,level:1,feats:[],hasReactiveStrike:false,hasNimbleDodge:false,hasShieldBlock:false};
+const fighter={...empty,className:'Fighter'};
+assert.deepEqual(collectActionGrants(fighter).map(g=>g.actionId).sort(),['reaction:reactive-strike','reaction:shield-block']);
+assert.equal(collectActionGrants(fighter).find(g=>g.actionId==='reaction:reactive-strike')?.provenance,'class-progression');
+assert.ok(inheritedClassGrants(fighter).grants.some(g=>g.paths.some(p=>p.join('/')==='classes:8zn3cD6GSmoo1LW4/class-features:hmShTfPOcTaKgbf4/actions:KAVf7AmRnbCAHrkT')));
+assert.equal(collectActionGrants({...fighter,hasReactiveStrike:true,hasShieldBlock:true,feats:[grant('Shield Block')]}).length,2);
+assert.deepEqual(collectActionGrants({...empty,className:'Monk'}).map(g=>g.actionId),['activity:flurry-of-blows']);
+assert.deepEqual(collectActionGrants({...empty,className:'Champion'}).map(g=>g.actionId),['reaction:shield-block']);
+assert.equal(collectActionGrants({...fighter,side:'enemy' as const}).length,0);
+assert.equal(collectActionGrants({...fighter,className:'Fighter Dedication'}).length,0);
+assert.equal(collectActionGrants({...fighter,className:'Wizard'}).length,0);
+assert.equal(collectActionGrants({...fighter,level:0}).length,0);
+const node=(id:string,grants:GrantSource['grants']=[]):GrantSource=>({id,name:id,kind:'feat',source:{id,name:id,kind:'feat'},grants});
+const graph=[node('root',[{id:'late',targetId:'middle',minLevel:2}]),node('middle',[{id:'next',targetId:'leaf',minLevel:1}]),node('leaf')];
+assert.deepEqual(expandGrantGraph('hero',[{sourceId:'root',level:1}],graph).grants.map(g=>g.sourceId),['root']);
+const expanded=expandGrantGraph('hero',[{sourceId:'root',level:2},{sourceId:'leaf',level:2}],graph);
+assert.deepEqual(expanded.grants.find(g=>g.sourceId==='leaf')?.rootIds,['leaf','root']);
+assert.equal(expanded.grants.filter(g=>g.sourceId==='leaf').length,1);
+assert.equal(expandGrantGraph('hero',[],graph).grants.length,0);
+const cycle=[node('a',[{id:'ab',targetId:'b',minLevel:1}]),node('b',[{id:'ba',targetId:'a',minLevel:1},{id:'missing',targetId:'c',minLevel:1}])];
+assert.deepEqual(expandGrantGraph('hero',[{sourceId:'a',level:1}],cycle).issues.map(i=>i.code),['grant-cycle','grant-target-missing']);
+console.log('Level-gated transitive class grants, lifecycle, deduplication and cycle checks passed.');
