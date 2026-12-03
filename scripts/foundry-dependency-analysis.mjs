@@ -93,7 +93,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
   for(const id of seen){const r=rootOf(id);if(r)roots.set(r.id,r);}
   impact.push({need,directDocuments:new Set(ids).size,affectedDocuments:seen.size,affectedRoots:roots.size,lowRoots:[...roots.values()].filter(d=>d.low).length});
  }
- return {exactDependencyEdges:edges.filter(e=>e.status==='exact-source'&&docs.has(e.targetId)).length,reviewedNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='reviewed-name'&&docs.has(e.targetId)).length,pinnedDependencyEdges:edges.length-potential.length,reviewOrBlockedEdges:sorted(potential),
+ return {exactDependencyEdges:edges.filter(e=>e.status==='exact-source'&&docs.has(e.targetId)).length,reviewedNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='reviewed-name'&&docs.has(e.targetId)).length,upstreamCompiledNameDependencyEdges:edges.filter(e=>e.identity?.disposition==='upstream-compiled-name'&&docs.has(e.targetId)).length,pinnedDependencyEdges:edges.length-potential.length,reviewOrBlockedEdges:sorted(potential),
   potentialDependencyCycles:cycles,localChoiceConsumers:choiceConsumers.sort((a,b)=>cmp(a.consumerId,b.consumerId)),
   duplicateChoiceFlags:duplicateChoiceFlags.sort((a,b)=>cmp(a.sourceId+':'+a.flag,b.sourceId+':'+b.flag)),
   localOptionConsumers:optionConsumers.sort((a,b)=>cmp(a.consumerId+':'+a.option,b.consumerId+':'+b.option)),
