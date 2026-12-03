@@ -27,7 +27,7 @@ function targetShape(e,doc,docs){
  const {fingerprint,...fields}=proof;
  if(!hash(fingerprint)||rawDigest(fields)!==fingerprint)return null;
  if(identity==='exact-id'&&e.status!=='exact-source'||identity!=='exact-id'&&e.status!=='name-review')return null;
- if(identity==='reviewed-name'&&!lit(e.identity.reviewEvidence))return null;
+ if(identity==='reviewed-name'&&(typeof e.identity.reviewEvidence!=='string'||!e.identity.reviewEvidence.trim()))return null;
  if(identity==='upstream-compiled-name'&&(e.identity.upstream?.evidenceFingerprint!==fingerprint||
     e.identity.upstream?.upstreamRevision!==doc.revision))return null;
  return {documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:e.id,identity};
@@ -65,11 +65,11 @@ const choicesOf=(doc,rows,byEdge,docs)=>{
 };
 export function buildGrantReviewIndex(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),byEdge=new Map(dependencies.map(e=>[e.id,e]));
- const rowsByDoc=new Map(),out=[];
+ const rowsByDoc=new Map(),out=[],candidateTargets=new Set(dependencies.filter(e=>['grant','choice'].includes(e.kind)&&identityKinds.has(e.identity?.disposition)&&rootKind(docs.get(e.targetId))).map(e=>e.targetId));
  for(const r of occurrences){const list=rowsByDoc.get(r.sourceId)??[];list.push(r);rowsByDoc.set(r.sourceId,list);}
  for(const doc of documents){
   const rows=rowsByDoc.get(doc.id)??[],active=rows.filter(r=>r.stages.translation!=='disabled');
-  if(!active.some(r=>['GrantItem','ChoiceSet'].includes(r.key)))continue;
+  if(!active.some(r=>['GrantItem','ChoiceSet'].includes(r.key))&&!candidateTargets.has(doc.id)&&!doc.dependencyIds.some(id=>['progression','additional-progression','nested-progression'].includes(byEdge.get(id)?.kind)))continue;
   const issues=[],edges=[];
   if(!rootKind(doc))issues.push({code:'unsupported-grant-document-kind'});
   const {choices,issues:choiceIssues}=choicesOf(doc,active,byEdge,docs);issues.push(...choiceIssues);
@@ -101,6 +101,8 @@ export function buildGrantReviewIndex(documents,occurrences,dependencies){
   const otherDependencyIds=doc.dependencyIds.filter(id=>!referenceIds.has(id)&&!edges.some(e=>e.target.choiceOccurrenceId&&id===e.occurrenceId+'/ref:'+JSON.stringify(['uuid']))).sort(cmp);
   const progression=otherDependencyIds.filter(id=>['progression','additional-progression','nested-progression'].includes(byEdge.get(id)?.kind));
   if(progression.length)issues.push({code:'progression-contract-requires-source-path',dependencyIds:progression});
+  const otherRelationships=otherDependencyIds.filter(id=>byEdge.get(id)?.kind!=='progression'&&id.startsWith(doc.id+'/relationship:')&&!progression.includes(id));
+  if(otherRelationships.length)issues.push({code:'unreviewed-non-rule-relationships',dependencyIds:otherRelationships});
   out.push({id:doc.id,revision:doc.revision,fingerprint:doc.sourceFingerprint,
    status:issues.length?'blocked':'grant-shape-review',choices,edges,issues,
    occurrenceIds:[...doc.occurrenceIds],dependencyIds:[...doc.dependencyIds],
