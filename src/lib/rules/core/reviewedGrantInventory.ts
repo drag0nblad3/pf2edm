@@ -88,7 +88,7 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
   if(!root||root.revision!==stamp.revision||root.fingerprint!==stamp.fingerprint){
    fail('stale-grant-root',a.documentId,'Exact acquired document stamp required');continue;
   }
-  const rootChoices=choices.filter(c=>c.acquisitionId===a.instanceId);
+  const rootChoices=choices.filter(c=>c.ownerId===ownerId&&c.acquisitionId===a.instanceId);
   const resolved=new Map<string,ReviewedGrantTarget|undefined>();
   const graph=new Map<string,GrantSource>();
   const queue=[root.source.id];
@@ -163,6 +163,8 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
    }
   }catch(e){fail('grant-expansion-failed',a.documentId,e instanceof Error?e.message:String(e));}
  }
+ if(choices.some(c=>c.ownerId===ownerId&&!activeRoots.some(r=>r.acquisition.instanceId===c.acquisitionId&&r.acquisition.documentId===c.documentId)))
+  fail('orphan-grant-choice',ownerId,'Choice has no active reviewed acquisition');
  if(issues.length)return reject();
  return {issues,grants:[...acquired].sort(([a],[b])=>a.localeCompare(b)).map(([id,{doc,paths}])=>({
    acquisition:{ownerId,instanceId:JSON.stringify(['reviewed-grant',ownerId,id]),documentId:id,kind:'grant',activation:'active'} as RuntimeSource,
