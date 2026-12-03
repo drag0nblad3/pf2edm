@@ -1,3 +1,5 @@
+import { combatActionRestrictions, combatConditionOptions, projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
+import { canOfferReaction } from '../src/lib/playerRules';
 import { planGroundMovement } from '../src/lib/rules/integration/groundMovement';
 import { computeReachableCells, buildTileMap } from '../src/lib/combatEngine';
 import type { CombatEncounterData, GridTile } from '../src/types/pf2e';
@@ -135,3 +137,25 @@ const route=computeReachableCells({...mover,zFt:10},corridor.encounter,corridor.
 assert.deepEqual(route?.path,['0,0','1,0','2,0','3,0']);
 assert.equal(route?.dropFt,10);
 console.log('Ground movement integration passed.');
+
+const scoped={...base,conditions:[{name:'Grabbed' as const,sourceId:'grappler'},{name:'Off-Guard' as const,vsId:'observer'}]};
+assert.equal(projectCombatConditions(scoped)[0].sourceId,'grappler');
+assert.deepEqual(combatConditionOptions(scoped),['self:condition:grabbed','self:condition:immobilized','self:condition:off-guard']);
+const observerOnly={...base,conditions:[{name:'Off-Guard' as const,vsId:'observer'}]};
+assert.deepEqual(combatConditionOptions(observerOnly),[]);
+assert.deepEqual(combatConditionOptions(observerOnly,'observer'),['self:condition:off-guard']);
+assert.deepEqual(combatConditionOptions(observerOnly,'other'),[]);
+assert.ok(combatActionRestrictions(scoped,{id:'stride',traits:['move']}).some(r=>r.condition==='immobilized'));
+assert.equal(combatActionRestrictions(scoped,{id:'strike',traits:['attack']}).length,0);
+const restrained={...foe,conditions:[{name:'Restrained' as const}]};
+assert.ok(combatActionRestrictions(restrained,{id:'strike',traits:['attack']}).some(r=>r.condition==='restrained'));
+assert.equal(combatActionRestrictions(restrained,{id:'escape',traits:['attack']}).length,0);
+assert.equal(reactiveStrikeCandidates(subject,subject,[restrained],'departure',()=>true).length,0);
+assert.equal(reactiveStrikeCandidates(subject,subject,[{...foe,conditions:[{name:'Grabbed'}]}],'departure',()=>true).length,1);
+assert.equal(canOfferReaction({...base,conditions:[{name:'Petrified'}]}),false);
+for(const name of ['Grabbed','Restrained','Immobilized','Prone','Stunned','Petrified'] as const){
+ const blocked=initialCombatantSnapshot([{...mover,conditions:[{name}]}]);
+ assert.equal(planGroundMovement(blocked.state,'hero','stride',1,0,geometry).route,'rejected',name);
+ assert.equal(executeBasicAction(blocked,step,0,geometry),blocked,name);
+}
+console.log('Shared inherited condition restrictions, scoped options and reaction eligibility passed.');
