@@ -652,6 +652,8 @@ export interface EnemyKnowledge {
 }
 
 export interface Combatant extends CreatureSourceFields {
+  /** Construct Armor remains broken even if HP is restored. */
+  constructArmorBroken?:boolean;
   ignoreImportedResistances?:boolean;
   manualReview?:string[];
   id: string;

@@ -109,8 +109,9 @@ export function getEnemyKnowledge(c: Combatant): EnemyKnowledge {
 }
 
 export function getEnemyTypeKey(c: Combatant): string {
-  if (c.sourceEnemyId) return c.sourceEnemyId;
-  return c.name.replace(/\s+#?\d+$/, '').trim().toLowerCase();
+  const key=c.sourceEnemyId || c.name.replace(/\s+#?\d+$/, '').trim().toLowerCase();
+  // Broken armor has a different AC; never share its deductions with intact armor.
+  return c.constructArmorBroken ? key+'|armor-broken' : key;
 }
 
 // ==================== Numeric Bound Deduction Math ====================
@@ -573,10 +574,14 @@ function buildTrueAnswer(
         const actionStr = typeof ab.actions === 'number' ? `${ab.actions}◆` : ab.actions;
         notes.push(`${ab.name} (${actionStr}): ${ab.description}`);
       }
-      const text =
-        notes.length > 0
-          ? notes.join(' · ')
-          : 'No unusual supernatural abilities or Reactive Strike — relies on standard martial Strikes.';
+      const knownNames=new Set((target.abilities??[]).map(a=>a.name.toLowerCase()));
+      if(target.hasReactiveStrike){knownNames.add('reactive strike');knownNames.add('attack of opportunity');}
+      for(const ab of target.referenceAbilities??[]){
+        if(knownNames.has(ab.name.toLowerCase()))continue;
+        notes.push(`${ab.name} (${ab.actions??ab.action}): ${ab.text||'See published reference.'} [Published reference]`);
+        knownNames.add(ab.name.toLowerCase());
+      }
+      const text = notes.length ? notes.join(' · ') : 'No special abilities are recorded in this statblock.';
       return {
         text,
         applyIntel: (intel) => ({
@@ -586,6 +591,7 @@ function buildTrueAnswer(
             new Set([
               ...intel.observedAbilities,
               ...(target.abilities ?? []).map((a) => a.name),
+              ...(target.referenceAbilities ?? []).map((a) => a.name),
               ...(target.hasReactiveStrike ? ['Reactive Strike'] : []),
             ])
           ),
@@ -618,7 +624,7 @@ function buildTrueAnswer(
 
     case 'attacks_tactics': {
       const wList = target.weapons.map((w) => {
-        const rangeStr = w.isRanged ? `${w.rangeIncrementFt ?? 30} ft ranged` : `${w.reachFt} ft melee`;
+        const rangeStr = w.isRanged ? (w.maxRangeFt!==undefined?`${w.maxRangeFt} ft maximum`:w.rangeIncrementFt!==undefined?`${w.rangeIncrementFt} ft range increment`:'ranged (range unrecorded)') : `${w.reachFt} ft melee`;
         return `${w.name} (${w.damageType}, ${rangeStr})`;
       });
       const roleLabel: Record<string, string> = {
@@ -629,7 +635,7 @@ function buildTrueAnswer(
       };
       const tacticText = target.tactics ? roleLabel[target.tactics] : 'fights opportunistically';
       return {
-        text: `Armed with ${wList.join(', ') || 'improvised strikes'}; typically ${tacticText}.`,
+        text: `Armed with ${wList.join(', ') || 'no automated Strikes; review published abilities'}; typically ${tacticText}.`,
         applyIntel: (intel) => ({
           ...intel,
           observedWeapons: Array.from(
