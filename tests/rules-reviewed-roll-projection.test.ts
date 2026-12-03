@@ -41,7 +41,7 @@ const root:ReviewedStandaloneRoot={source,revision,fingerprint,reviewId:'fixture
  {...inventory[2],disposition:'native-owned',evidence:'fixture native-owned review',handoffs:[]},
  {...inventory[3],disposition:'disabled',evidence:'fixture disabled review',handoffs:[]},
 ]};
-const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Skill',level:1,slot:'Skill 1',summary:'fixture'};
+const feat:ImportedFeat={id:'feat-fixture-1',name:'Fixture',category:'Skill',level:1,slot:'Skill 1',summary:'fixture',ruleStatus:'custom'};
 const approved={documentId:docId,revision,fingerprint,ownerId:'sheet',acquisitionId:'acquisition:1',selectionKey:featSelectionKey(feat)};
 const linked=attachReviewedFeatSource(feat,approved.acquisitionId,approved);
 const actor={id:'hero',sourceCharacterId:'sheet',side:'pc',level:1,x:0,y:0,zFt:0,currentHp:20,maxHp:20,conditions:[],
