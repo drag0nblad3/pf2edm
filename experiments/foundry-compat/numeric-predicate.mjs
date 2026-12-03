@@ -74,7 +74,8 @@ export function lowerNumericPredicate(raw,{options=new Map(),domains=new Map()}=
      // Preserve literal equality for native translation; it must not reference
      // the synthetic namespace directly, including via numeric equality.
      if(op==='eq'){
-       if(Array.isArray(v)&&v.some(x=>typeof x==='string'&&x.startsWith(prefix)))
+       if(Array.isArray(v)&&(v.some(x=>typeof x==='string'&&x.startsWith(prefix))||
+          typeof v[0]==='string'&&typeof v[1]==='number'&&(v[0]+':'+v[1]).startsWith(prefix)))
          fail('reserved-option','Reserved equality operand');
        return {eq:v};
      }
