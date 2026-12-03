@@ -108,3 +108,19 @@ test('upstream non-rule reference paths are inventoried separately from rule edg
  assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').uniqueRoots,1);
  assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').lowRoots,1);
 });
+
+test('declared relationship census requires exact paths, kinds and targets even if totals are adjusted',()=>{
+ const f=fixture(),source='classes:c',target='feats:f';
+ const edge={sourceId:source,path:['system','items','first','items','nested','uuid'],kind:'nested-progression',reference:'Compendium.pf2e.feats.Item.f'};
+ const id=source+'/relationship:'+JSON.stringify(edge.path);
+ f.archive.additionalReferencePaths=[edge];
+ f.report.summary.relationshipCounts={'nested-progression':1};
+ f.report.dependencies.push({...edge,id,status:'exact-source',targetId:target,upstreamNameField:true});
+ f.report.documents[0].dependencyIds.push(id);f.report.summary.dependencies++;
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ f.report.dependencies.at(-1).kind='grant';
+ assert.ok(has(audit(f),'dependency-mismatch'));
+ f.report.dependencies.pop();f.report.documents[0].dependencyIds.pop();f.report.summary.dependencies--;
+ f.report.summary.relationshipCounts={};
+ assert.ok(has(audit(f),'missing-dependency'));assert.ok(has(audit(f),'relationship-summary-mismatch'));
+});
