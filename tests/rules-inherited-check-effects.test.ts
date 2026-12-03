@@ -229,3 +229,54 @@ const voidWarp={...legacy,name:'Void Warp',conditionApplied:{name:'Enfeebled' as
 assert.equal(resolveSpellSaveOutcome(voidWarp,'failure',[],outcomeContext).conditions.length,0);
 assert.equal(resolveSpellSaveOutcome(voidWarp,'criticalFailure',[],outcomeContext).conditions[0].expiresOnId,'caster');
 console.log('Explicit spell outcomes: non-basic scaling, per-degree conditions, rank values, independent expiry, persistent riders, validation and legacy parity passed.');
+
+
+import {isImmuneToSpell,applySpellSaveImmunity,validateSpellImmunity} from '../src/lib/rules/integration/spellImmunity';
+import {grantTemporaryImmunity,hasTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
+import {tickConditionDurations} from '../src/lib/combatEngine';
+import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
+import type {SpellSaveImmunity} from '../src/types/pf2e';
+const immunityRule:SpellSaveImmunity={sourceId:'test:published-family',scope:'same-caster',degrees:['success','criticalSuccess'],duration:{kind:'turns',actor:'target',boundary:'end',remaining:2}};
+const immuneSpell={...outcomeSpell,saveImmunity:immunityRule};
+const immuneTarget={...pc,id:'immune-target'};
+assert.equal(validateSpellImmunity(immuneSpell),undefined);
+assert.equal(applySpellSaveImmunity(immuneTarget,immuneSpell,'failure','caster','enc'),immuneTarget);
+const immune=applySpellSaveImmunity(immuneTarget,immuneSpell,'success','caster','enc');
+assert.equal(isImmuneToSpell(immune,immuneSpell,'caster','enc'),true);
+assert.equal(isImmuneToSpell(immune,immuneSpell,'other-caster','enc'),false);
+assert.equal(isImmuneToSpell(immune,{...immuneSpell,rank:5,id:'heightened'},'caster','enc'),true);
+assert.equal(isImmuneToSpell(immune,{...immuneSpell,saveImmunity:{...immunityRule,sourceId:'other-family'}},'caster','enc'),false);
+assert.equal(applySpellSaveImmunity(immune,immuneSpell,'criticalSuccess','caster','enc'),immune);
+assert.equal(isImmuneToSpell({...immune,id:'other-target'},immuneSpell,'caster','enc'),false);
+assert.equal(isImmuneToSpell(JSON.parse(JSON.stringify(immune)),immuneSpell,'caster','enc'),true);
+let immunityState=tickConditionDurations([immune],['caster'],'end').combatants[0];
+assert.equal(isImmuneToSpell(immunityState,immuneSpell,'caster','enc'),true);
+immunityState=tickConditionDurations([immunityState],['immune-target'],'end').combatants[0];
+assert.equal(isImmuneToSpell(immunityState,immuneSpell,'caster','enc'),true);
+immunityState=tickConditionDurations([immunityState],['immune-target'],'end').combatants[0];
+assert.equal(isImmuneToSpell(immunityState,immuneSpell,'caster','enc'),false);
+const globalSpell={...immuneSpell,saveImmunity:{...immunityRule,scope:'all-casters' as const,duration:{kind:'encounter' as const}}};
+const globalImmune=applySpellSaveImmunity(immuneTarget,globalSpell,'success','caster','enc');
+assert.equal(isImmuneToSpell(globalImmune,globalSpell,'other-caster','enc'),true);
+assert.equal(isImmuneToSpell(globalImmune,globalSpell,'caster','other-enc'),false);
+assert.equal(advanceScopedEffects(globalImmune.sourceScopedEffects??[],{kind:'encounter-end',encounterId:'enc'}).active.length,0);
+const elapsedBinding={sourceId:'test:elapsed',scope:'all-casters' as const};
+const timed=grantTemporaryImmunity([],elapsedBinding,'target','caster',{kind:'elapsed',expiresAtSeconds:60},{nowSeconds:0});
+assert.equal(hasTemporaryImmunity(timed,elapsedBinding,'target','other',{nowSeconds:59}),true);
+assert.equal(hasTemporaryImmunity(timed,elapsedBinding,'target','other',{nowSeconds:60}),false);
+assert.equal(hasTemporaryImmunity(timed,elapsedBinding,'target','other'),false);
+assert.deepEqual(grantTemporaryImmunity(timed,elapsedBinding,'target','caster',{kind:'elapsed',expiresAtSeconds:120},{nowSeconds:20}),timed);
+assert.throws(()=>grantTemporaryImmunity([],elapsedBinding,'target','caster',{kind:'elapsed',expiresAtSeconds:60}));
+assert.equal(immuneTarget.sourceScopedEffects,undefined);
+for(const invalid of [
+ {...immunityRule,sourceId:''},
+ {...immunityRule,scope:'unknown'},
+ {...immunityRule,degrees:[]},
+ {...immunityRule,degrees:['success','success']},
+ {...immunityRule,duration:{kind:'turns',actor:'caster',boundary:'end',remaining:0}},
+ {...immunityRule,duration:{kind:'elapsed',seconds:60}},
+]){
+ assert.ok(validateSpellImmunity({...immuneSpell,saveImmunity:invalid as SpellSaveImmunity}));
+}
+assert.ok(validateSpellImmunity({...immuneSpell,isSpellAttack:true}));
+console.log('Temporary spell immunity: caster scope, canonical family, independent target clocks, checkpoint round-trip, elapsed expiry and malformed definitions passed.');
