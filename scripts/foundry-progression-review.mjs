@@ -1,0 +1,122 @@
+// Structured class and ancestry data, plus explicit progression source entries.
+// This is source review evidence, not a character builder or progression engine.
+import {createHash} from 'node:crypto';
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
+const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const lit=x=>typeof x==='string'&&x.trim()===x&&x.length>0&&!/[{}@]/.test(x);
+const rank=x=>Number.isSafeInteger(x)&&x>=0&&x<=4;
+const level=x=>Number.isSafeInteger(x)&&x>=0&&x<=20;
+const rankKeys=['fortitude','reflex','will'];
+const attackKeys=['unarmed','simple','martial','advanced'];
+const defenseKeys=['unarmored','light','medium','heavy'];
+const scheduleKeys=['ancestryFeatLevels','classFeatLevels','generalFeatLevels','skillFeatLevels','skillIncreaseLevels'];
+const fields=(s,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(s,k)).map(k=>[k,s[k]]));
+export function collectProgressionSource(record){
+ const s=record.system??{},kind=record.type;
+ if(record.parentId||!['class','ancestry','heritage','background'].includes(kind))return null;
+ // Store the exact progression objects, including unrecognized fields.
+ // Exclude descriptions and unrelated item fields from this compact inventory.
+ const progression=obj(s.items)?Object.entries(s.items).sort(([a],[b])=>cmp(a,b)).map(([key,item])=>({key,item,fingerprint:digest(item)})):[];
+ const base=kind==='class'?fields(s,['hp','perception','savingThrows','attacks','defenses','spellcasting','trainedSkills','keyAbility',...scheduleKeys]):
+  kind==='ancestry'?fields(s,['hp','speed','size','reach','vision','boosts','flaws','languages','additionalLanguages']):{};
+ return {kind,base,progression,itemsShape:s.items===undefined?'absent':obj(s.items)?'object':'malformed'};
+}
+function classBase(raw){
+ const issues=[],ranks={};
+ if(!Number.isSafeInteger(raw.hp)||raw.hp<=0)issues.push('invalid-class-hp');
+ if(rank(raw.perception))ranks.perception=raw.perception;else issues.push('invalid-class-perception');
+ for(const k of rankKeys)if(rank(raw.savingThrows?.[k]))ranks[k]=raw.savingThrows[k];else issues.push('invalid-class-save:'+k);
+ const weaponRanks={},armorRanks={};
+ for(const k of attackKeys)if(rank(raw.attacks?.[k]))weaponRanks[k]=raw.attacks[k];else issues.push('invalid-class-attack:'+k);
+ for(const k of defenseKeys)if(rank(raw.defenses?.[k]))armorRanks[k]=raw.defenses[k];else issues.push('invalid-class-defense:'+k);
+ // Optional other weapon training is not one of the generic attack categories.
+ const other=raw.attacks?.other;
+ if(other!==undefined&&(!obj(other)||typeof other.name!=='string'||!rank(other.rank)))issues.push('invalid-class-other-attack');
+ const schedules={};
+ for(const k of scheduleKeys){
+  const v=raw[k];if(v===undefined)continue;
+  if(Array.isArray(v)&&v.every(n=>level(n)&&n>=1)&&new Set(v).size===v.length)schedules[k]=[...v];
+  else issues.push('invalid-class-schedule:'+k);
+ }
+ return {status:issues.length?'blocked':'structured-base-review',hpPerLevel:raw.hp??null,
+  rankEncoding:'foundry-0-to-4',ranks,weaponRanks,armorRanks,
+  ...(other!==undefined?{otherAttack:other}:{}),schedules,issues};
+}
+const identityKinds=new Set(['exact-id','reviewed-name','upstream-compiled-name']);
+function stampedTarget(e,source,target){
+ const proof=e?.identity?.evidence,identity=e?.identity?.disposition;
+ if(!proof||!target||target.parentId||target.revision!==source.revision||
+    !identityKinds.has(identity)||proof.revision!==source.revision||proof.edgeId!==e.id||
+    proof.sourceId!==source.id||proof.targetId!==target.id||proof.reference!==e.reference||
+    proof.originalStatus!==e.status||!hash(source.archiveFingerprint)||!hash(target.archiveFingerprint)||
+    proof.sourceFingerprint!==source.archiveFingerprint||proof.targetFingerprint!==target.archiveFingerprint||
+    !hash(source.sourceFingerprint)||!hash(target.sourceFingerprint))return null;
+ const {fingerprint,...body}=proof;
+ if(!hash(fingerprint)||createHash('sha256').update(JSON.stringify(body)).digest('hex')!==fingerprint)return null;
+ if(identity==='exact-id'&&e.status!=='exact-source'||identity!=='exact-id'&&e.status!=='name-review')return null;
+ if(identity==='reviewed-name'&&(typeof e.identity.reviewEvidence!=='string'||!e.identity.reviewEvidence.trim()))return null;
+ if(identity==='upstream-compiled-name'&&(e.identity.upstream?.evidenceFingerprint!==fingerprint||e.identity.upstream?.upstreamRevision!==source.revision))return null;
+ return {documentId:target.id,fingerprint:target.sourceFingerprint,referenceId:e.id,identity};
+}
+export function buildProgressionReviewIndex(documents,occurrences,dependencies,sourceRecords,grantReview,derivedReview){
+ const docs=new Map(documents.map(d=>[d.id,d])),byEdge=new Map(dependencies.map(e=>[e.id,e]));
+ const rows=new Map();for(const r of occurrences){const list=rows.get(r.sourceId)??[];list.push(r);rows.set(r.sourceId,list);}
+ const grantById=new Map(grantReview.map(d=>[d.id,d])),derivedById=new Map(derivedReview.map(d=>[d.id,d]));
+ const out=[];
+ for(const [id,raw] of [...sourceRecords].sort(([a],[b])=>cmp(a,b))){
+  const doc=docs.get(id);
+  if(!doc||doc.parentId||doc.type!==raw.kind)throw Error('Progression source inventory mismatch: '+id);
+  const issues=[],progression=[];
+  if(raw.itemsShape==='malformed')issues.push({code:'malformed-progression-items'});
+  for(const entry of raw.progression){
+   const e=byEdge.get(id+'/progression:'+entry.key),item=entry.item;
+   const targetDoc=docs.get(e?.targetId);
+   const local=[];
+   if(!obj(item)||!lit(entry.key)||!lit(item?.uuid)||!level(item?.level))local.push('invalid-progression-entry');
+   if(!e||e.sourceId!==id||e.kind!=='progression'||e.reference!==(typeof item?.uuid==='string'?item.uuid:null)||e.level!==(item?.level??null)||
+      JSON.stringify(e.path)!==JSON.stringify(['system','items',entry.key])||entry.fingerprint!==digest(item))local.push('progression-reference-mismatch');
+   const target=stampedTarget(e,doc,targetDoc);
+   if(!target)local.push('unresolved-progression-target');
+   if(obj(item)&&Object.keys(item).some(k=>!['img','name','level','uuid'].includes(k)))local.push('unhandled-progression-fields');
+   // Do not assume a level or name means a class feature is mechanically granted.
+   if(targetDoc&&targetDoc.type!=='feat')local.push('unsupported-progression-target-kind');
+   const targetRows=rows.get(targetDoc?.id)??[];
+   const active=targetRows.filter(r=>r.stages.translation!=='disabled');
+   const entryReview={referenceId:e?.id??id+'/progression:'+entry.key,sourcePath:['system','items',entry.key],
+    rawFingerprint:entry.fingerprint,raw:item,level:level(item?.level)?item.level:null,target:target??null,
+    status:local.length?'blocked':'progression-shape-review',issues:local,
+    targetReview:targetDoc?{occurrenceIds:[...targetDoc.occurrenceIds],dependencyIds:[...targetDoc.dependencyIds],
+     activeRuleFamilies:[...new Set(active.map(r=>r.key))].sort(cmp),
+     evidence:active.length?'declarative-rules-present':'no-active-rule-elements',
+     grantDraftStatus:grantById.get(targetDoc.id)?.status??null,derivedDraftStatus:derivedById.get(targetDoc.id)?.status??null}:null};
+   progression.push(entryReview);
+  }
+  const inventoried=new Set(progression.map(p=>p.referenceId));
+  const otherDependencyIds=doc.dependencyIds.filter(id=>!inventoried.has(id));
+  const base=raw.kind==='class'?classBase(raw.base):null;
+  const count=progression.filter(p=>p.status==='progression-shape-review').length;
+  out.push({id,revision:doc.revision,fingerprint:doc.sourceFingerprint,kind:raw.kind,
+   status:issues.length||base?.status==='blocked'||count!==progression.length?'blocked':'progression-shape-review',
+   baseSource:raw.base,baseFingerprint:digest(raw.base),classBase:base,progression,issues,
+   otherDependencyIds,occurrenceIds:[...doc.occurrenceIds],inventoryComplete:false,
+   reviewRequired:['source-progression-path-contract','eligibility-and-acquisition','feature-mechanics','source-prose','native-baseline-and-overlap']});
+ }
+ return out;
+}
+export function summarizeProgressionReview(entries){
+ const byKind={};
+ for(const d of entries){
+  const g=byKind[d.kind]??{documents:0,shapeCompatible:0,baseShapeCompatible:0,edges:0,edgeShapeCompatible:0,lowEdges:0,lowEdgeShapeCompatible:0,lowTargetsWithoutActiveRules:0};
+  g.documents++;g.shapeCompatible+=Number(d.status==='progression-shape-review');g.baseShapeCompatible+=Number(d.classBase?.status==='structured-base-review');
+  for(const e of d.progression){
+   g.edges++;g.edgeShapeCompatible+=Number(e.status==='progression-shape-review');
+   if(e.level!==null&&e.level<=5){g.lowEdges++;g.lowEdgeShapeCompatible+=Number(e.status==='progression-shape-review');
+    g.lowTargetsWithoutActiveRules+=Number(e.targetReview?.evidence==='no-active-rule-elements');}
+  }
+  byKind[d.kind]=g;
+ }
+ return byKind;
+}
