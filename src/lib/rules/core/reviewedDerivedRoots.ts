@@ -86,7 +86,7 @@ export function bindReviewedDerivedRoots(ownerId:string,stamps:readonly StampedR
   }
   for(const row of root.rows){
    if(row.disposition==='choice'||row.disposition==='disabled'||row.disposition==='native-owned')continue;
-   if(!('binding'in row)){fail('invalid-derived-disposition',row.id,'Unsupported occurrence disposition');continue;}
+   if(!Object.hasOwn(row,'binding')){fail('invalid-derived-disposition',row.id,'Unsupported occurrence disposition');continue;}
    const {path,...binding}=row.binding;
    let resolved:string|undefined;
    if('literal'in path)resolved=path.literal;
