@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import type {ImportedFeat,WeaponAttack} from '../../src/types/pf2e';
+import type {ImportedFeat,WeaponAttack,ConditionInstance} from '../../src/types/pf2e';
 import {projectFreshFistTraits,resolveRunicWeaponFloors} from '../../src/lib/rules/imports/foundryEquipment';
-import {effectiveRunicWeapon} from '../../src/lib/playerRules';
+import {effectiveRunicWeapon,projectRunicWeapons} from '../../src/lib/playerRules';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../../src/lib/pf2eBuilderData';
 import {maneuverWeaponItemModifier} from '../../src/lib/rules/imports/wornItemModifiers';
 const feat:ImportedFeat={id:'iron-fists',name:'Iron Fists',category:'Ancestry',level:1,summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:'Pathfinder Player Core'};
@@ -49,3 +49,14 @@ assert.equal(resolveRunicWeaponFloors({...weapon,potency:undefined},3,0,'transla
 const unarmed={...weapon,traits:['Unarmed']};
 assert.equal(effectiveRunicWeapon(unarmed,9,'translated',{ownerId:'hero',weaponId:weapon.id}),unarmed);
 console.log(JSON.stringify({scope:'Iron Fists per-item traits and selected Runic Weapon source rank upgrades',builderCases,cases}));
+
+const second={...weapon,id:'other-sword'};
+const active={id:'hero',weapons:[weapon,second,unarmed],conditions:[{name:'Runic Weapon',weaponId:weapon.id,value:6},{name:'Runic Weapon',weaponId:weapon.id,value:1}] as ConditionInstance[]};
+const result=projectRunicWeapons(active,'translated');
+assert.equal(result[0].potency,2);assert.equal(result[0].damageDice,3);
+assert.equal(result[1],second);assert.equal(result[2],unarmed);
+assert.deepEqual(projectRunicWeapons(active,'native'),result);
+assert.deepEqual(projectRunicWeapons({...active,conditions:[]},'translated'),active.weapons);
+assert.deepEqual(projectRunicWeapons({...active,conditions:[{name:'Runic Weapon',weaponId:'absent',value:9}]},'translated'),active.weapons);
+assert.equal(active.weapons[0].potency,0);assert.equal(active.weapons[0].damageDice,1);
+console.log('Active effect target identity, overlapping ranks and removal restore the original weapon bases.');
