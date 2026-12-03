@@ -81,10 +81,19 @@ export function compileSimpleSaveOutcomes(hints,archive,hasDamage){
 
 /** Numeric target declarations are evidence. "N creatures" alone is not a
  * minimum-count instruction: review whether fewer are permitted. */
-export function explicitCreatureCount(target){
+export function explicitCreatureCount(target,description='',rank=0){
  if(typeof target!=='string')return;
- const explicit=/^(?:1 or ([2-9]\d?)|up to ([2-9]\d?)) creatures$/.exec(target.trim());
- if(explicit)return {min:1,max:Number(explicit[1]??explicit[2]),basis:'explicit-range'};
- const fixed=/^([2-9]\d?) creatures$/.exec(target.trim());
- if(fixed)return {count:Number(fixed[1]),basis:'count-review'};
+ if(target.trim()==='1 or 2 creatures')return {min:1,max:2,basis:'explicit-range'};
+ const explicit=/^up to ([2-9]|[1-9]\d) creatures$/.exec(target.trim());
+ if(explicit)return {min:1,max:Number(explicit[1]),basis:'explicit-range'};
+ const fixed=/^([2-9]|[1-9]\d) creatures$/.exec(target.trim());
+ if(!fixed)return;
+ const count=Number(fixed[1]),words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+ // A fixed numeric target field is insufficient by itself. Accept only an
+ // exact corroborating heightened sentence that is active at this cast rank.
+ for(const m of String(description).matchAll(/<strong>Heightened \((\d+)(?:st|nd|rd|th)\)<\/strong>\s*You can target up to ([a-z]+|\d+) creatures\.\s*<\/p>/g)){
+  const max=/^\d+$/.test(m[2])?Number(m[2]):words.indexOf(m[2]);
+  if(Number(m[1])<=rank&&max===count)return {min:1,max:count,basis:'explicit-heightened-target-clause'};
+ }
+ return {count,basis:'count-review'};
 }
