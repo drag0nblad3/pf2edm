@@ -23,7 +23,7 @@ export function compileDamageDice(rule,{selectors=new Map(),selectedSelector,opt
  let count;
  try{count=compileValue(rule.diceNumber??0);}catch(e){if(!e.code)throw e;return reject('value:'+e.code);}
  if(typeof rule.diceNumber==='number'&&(!Number.isSafeInteger(rule.diceNumber)||rule.diceNumber<0||rule.diceNumber>64))return reject('invalid-count');
- const p=translatePredicate(rule.predicate??[],options);
+ const p=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],options);
  if(p.status!=='candidate')return reject('predicate:'+p.code);
  return {status:'candidate',selector:selectedSelector,count,dieSize:rule.dieSize??null,damageType:rule.damageType??null,
   category:rule.category??(rule.damageType==='bleed'?'persistent':'ordinary'),critical:rule.critical??null,predicate:p.predicate};
