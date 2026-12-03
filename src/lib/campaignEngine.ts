@@ -25,7 +25,7 @@ import { rescaleCompanionToLevel } from './pf2eCompanions';
 import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from './pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from './pathbuilderParser';
 import { evaluateDegreeOfSuccess, rollD20 } from './pf2eRules';
-import { applyClassSpellRules } from './spellcasting';
+import { advanceKnownDivineFont, applyClassSpellRules } from './spellcasting';
 import { applyFamiliarAbilities } from './dailyResources';
 
 export const DEFAULT_STARTING_TREASURY_GP = 24;
@@ -556,7 +556,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       }
     }
 
-    return {
+    const ordinary = {
       ...sc,
       attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
       spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
@@ -566,6 +566,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       fontSlots: undefined,
       batterySlotRank: undefined,
     };
+    return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
   });
 
   if (unlockedSpellRankNote) {
