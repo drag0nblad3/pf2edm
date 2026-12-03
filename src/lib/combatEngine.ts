@@ -215,7 +215,7 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
  * The optional action binds only reviewed contextual feat occurrences. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
-  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
+  extra: readonly (NumericModifier & {type:'status'|'circumstance'|'untyped'})[] = [], action?: ContextualFeatAction,
 ) {
   const base = c.skills[skill] ?? 0;
   const candidates = [...combatConditionCandidates(c, skillPenaltyTag(skill)), ...extra];
