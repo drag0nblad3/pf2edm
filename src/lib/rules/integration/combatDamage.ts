@@ -2,6 +2,7 @@ import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import {resolveDyingProfile} from '../imports/foundryDyingProfile';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
@@ -78,7 +79,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         const currentDying = getConditionValue(c, 'Dying');
         // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
         const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-        const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
+        const deathAt = resolveDyingProfile(c,currentDying,getConditionValue(c,'Doomed')).deathAt;
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
