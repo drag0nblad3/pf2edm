@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:AbgHCPWOKULeXrJ2",
+      "name": "Sly Striker",
+      "type": "feat",
+      "file": "feats/class/rogue/level-8/sly-striker.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "category": "precision",
+            "diceNumber": "ternary(gte(@actor.level,14),ternary(gte(@actor.flags.system.sneakAttackDamage.number,3),2,1),1)",
+            "dieSize": "d6",
+            "key": "DamageDice",
+            "predicate": [
+              "item:tag:sneak-attack",
+              {
+                "not": "target:condition:off-guard"
+              }
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:JvTSfyCkG70bmY7f",
+      "name": "Bloody Blows",
+      "type": "feat",
+      "file": "feats/ancestry/orc/level-5/bloody-blows.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "critical": true,
+            "damageType": "bleed",
+            "diceNumber": 1,
+            "dieSize": "d4",
+            "key": "DamageDice",
+            "predicate": [
+              {
+                "not": "nonlethal"
+              }
+            ],
+            "selector": "unarmed-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:Mq6wjHaaqBnfScYe",
+      "name": "Pack Attack",
+      "type": "feat",
+      "file": "feats/archetype/werecreature/pack-attack.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Howl of the Wild"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "domain": "damage",
+            "key": "RollOption",
+            "option": "pack-attack",
+            "toggleable": true
+          },
+          {
+            "category": "precision",
+            "diceNumber": 1,
+            "dieSize": "d4",
+            "key": "DamageDice",
+            "predicate": [
+              "pack-attack"
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:PFcg6OHheNy2dnoo",
+      "name": "Artery Map",
+      "type": "feat",
+      "file": "feats/archetype/lepidstadt-surgeon/artery-map.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Lost Omens Rival Academies"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "category": "persistent",
+            "damageType": "bleed",
+            "diceNumber": 1,
+            "dieSize": "match(when(lte(@actor.system.skills.medicine.rank, 3), \"d6\"), when(gte(@actor.system.skills.medicine.rank, 4), \"d10\"))",
+            "key": "DamageDice",
+            "predicate": [
+              "target:condition:off-guard",
+              "item:group:knife"
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:hYu6XxARNJYdf8Qe",
+      "name": "Scalpel's Point",
+      "type": "feat",
+      "file": "feats/class/investigator/level-4/scalpels-point.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "critical": true,
+            "damageType": "bleed",
+            "diceNumber": 1,
+            "dieSize": "d6",
+            "key": "DamageDice",
+            "predicate": [
+              "check:substitution:devise-a-stratagem",
+              {
+                "or": [
+                  "item:damage:type:piercing",
+                  "item:damage:type:slashing"
+                ]
+              }
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:oaqkhZ6c0Dbk78wi",
+      "name": "Envenomed Edge",
+      "type": "feat",
+      "file": "feats/ancestry/tripkee/level-13/envenomed-edge.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "category": "persistent",
+            "critical": true,
+            "damageType": "poison",
+            "diceNumber": 1,
+            "dieSize": "d4",
+            "key": "DamageDice",
+            "predicate": [
+              {
+                "or": [
+                  "item:damage:type:slashing",
+                  "item:damage:type:piercing"
+                ]
+              }
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:pr7e8xzrl8OLp6U9",
+      "name": "Coating of Slime",
+      "type": "feat",
+      "file": "feats/ancestry/fleshwarp/level-9/coating-of-slime.json",
+      "parentId": null,
+      "publication": {
+        "license": "OGL",
+        "remaster": false,
+        "title": "Pathfinder Lost Omens Ancestry Guide"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "category": "persistent",
+            "critical": true,
+            "damageType": "acid",
+            "diceNumber": 1,
+            "dieSize": "d4",
+            "key": "DamageDice",
+            "predicate": [
+              "unarmed"
+            ],
+            "selector": "strike-damage"
+          }
+        ]
+      }
+    }
+  ]
+}
