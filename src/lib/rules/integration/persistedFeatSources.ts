@@ -1,4 +1,4 @@
-import type { FeatSourceLink, ImportedFeat } from '../../../types/pf2e';
+import type { CharacterSheet, FeatSourceLink, ImportedFeat } from '../../../types/pf2e';
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeSource } from '../core/runtimeOwnership';
 import type { SourceInventory } from './actorSourceInventory';
@@ -67,11 +67,11 @@ export function collectPersistedFeatSources(owner:{id:string;sourceCharacterId?:
   }
   return {sources:issues.length?[]:sources,issues};
 }
-/** Preserve an exact existing link across a trusted sheet rebuild/re-import.
- * Changed or removed choices lose the link and require review. Do not copy
- * caller-supplied links from an untrusted imported character. */
-export function reconcileFeatSourceLinks(previous:readonly ImportedFeat[],incoming:readonly ImportedFeat[],
-  approved:readonly ReviewedFeatAcquisition[],ownerId:string):ImportedFeat[]{
+/** Preserve old structurally valid link hints when no trusted catalog is
+ * available at the rebuild boundary. They are NOT acquisition evidence:
+ * collectPersistedFeatSources must independently verify each one. Incoming
+ * links are always stripped, and changed/ambiguous selections lose hints. */
+export function carryFeatSourceHints(previous:readonly ImportedFeat[],incoming:readonly ImportedFeat[]):ImportedFeat[]{
   const ids=previous.flatMap(f=>validLink(f.sourceLink)?[f.sourceLink.acquisitionId]:[]);
   return incoming.map(feat=>{
     const {sourceLink:_untrusted,...plain}=feat;
@@ -79,11 +79,46 @@ export function reconcileFeatSourceLinks(previous:readonly ImportedFeat[],incomi
     const candidates=previous.filter(f=>featSelectionKey(f)===key);
     if(candidates.length!==1||incoming.filter(f=>featSelectionKey(f)===key).length!==1)return plain;
     const link=candidates[0].sourceLink;
-    if(!verified(link,plain,ownerId,approved)||ids.filter(id=>id===link.acquisitionId).length!==1)return plain;
+    if(!validLink(link)||link.selectionKey!==key||ids.filter(id=>id===link.acquisitionId).length!==1)return plain;
     return {...plain,sourceLink:{...link}};
   });
 }
-
+/** Revalidate hints immediately when trusted acquisition evidence is available. */
+export function reconcileFeatSourceLinks(previous:readonly ImportedFeat[],incoming:readonly ImportedFeat[],
+  approved:readonly ReviewedFeatAcquisition[],ownerId:string):ImportedFeat[]{
+  return carryFeatSourceHints(previous,incoming).map(feat=>{
+    if(verified(feat.sourceLink,feat,ownerId,approved))return feat;
+    const {sourceLink:_unverified,...plain}=feat;return plain;
+  });
+}
+/** Trusted review service for a completed native builder/import sheet.
+ * Every supplied approval must target exactly one existing selection. No
+ * selection, level, rule or other native sheet field is modified. */
+export function applyReviewedFeatAcquisitions(sheet:CharacterSheet,approved:readonly ReviewedFeatAcquisition[]):
+  {readonly ok:true;readonly sheet:CharacterSheet}|{readonly ok:false;readonly issues:readonly RuleIssue[]}{
+  const issues:RuleIssue[]=[];
+  const fail=(id:string,message:string)=>issues.push({code:'invalid-feat-acquisition-review',ruleId:id,message});
+  const ownerReviews=approved.filter(a=>a.ownerId===sheet.id);
+  const keys=new Set<string>(),ids=new Set<string>();
+  const replacements=new Map<string,ImportedFeat>();
+  for(const review of ownerReviews){
+    if(!validSource(review)||!text(review.acquisitionId)||!text(review.selectionKey)||keys.has(review.selectionKey)||ids.has(review.acquisitionId)){
+      fail(review.documentId,'Duplicate or malformed acquisition review');continue;
+    }
+    keys.add(review.selectionKey);ids.add(review.acquisitionId);
+    const matches=sheet.feats.filter(f=>featSelectionKey(f)===review.selectionKey);
+    if(matches.length!==1){fail(review.documentId,'Exact unique completed sheet selection required');continue;}
+    const feat=matches[0];
+    if(feat.sourceLink&&!verified(feat.sourceLink,feat,sheet.id,[review])){
+      fail(review.documentId,'Existing acquisition link conflicts with review');continue;
+    }
+    replacements.set(review.selectionKey,feat.sourceLink?feat:attachReviewedFeatSource(feat,review.acquisitionId,review));
+  }
+  if(issues.length)return {ok:false,issues};
+  const next={...sheet,feats:sheet.feats.map(f=>replacements.get(featSelectionKey(f))??f)};
+  const check=collectPersistedFeatSources(next,ownerReviews);
+  return check.issues.length?{ok:false,issues:check.issues}:{ok:true,sheet:next};
+}
 /** Connect exact saved acquisitions to the reviewed-root handoff stamp.
  * Neither the source fingerprint nor the acquisition link alone suffices. */
 export function collectStampedFeatSources(owner:{id:string;sourceCharacterId?:string;feats?:readonly ImportedFeat[]},
