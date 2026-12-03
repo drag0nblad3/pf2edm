@@ -12,7 +12,9 @@ const key=s=>typeof s==='string'&&/^[a-zA-Z0-9:_-]+$/.test(s)?s:'(dynamic or inv
 const top=(m,n=25)=>Object.fromEntries(Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,n));
 export function probeRollOption(rule){
  const d=rule.domain??'all',p=hypotheticalOptions(rule.predicate);
- const compile=r=>compileRollOption(r,{domains:new Map([[d,d]]),options:new Map([[r.option,r.option]]),predicateOptions:p});
+ const bindings=new Map([[rule.option,rule.option]]);
+ if(Array.isArray(rule.suboptions))for(const sub of rule.suboptions)if(typeof sub?.value==='string')bindings.set(rule.option+':'+sub.value,rule.option+':'+sub.value);
+ const compile=r=>compileRollOption(r,{domains:new Map([[d,d]]),options:bindings,predicateOptions:p,allowDisplayMetadata:true});
  const initial=compile(rule);let result=initial;
  if(initial.code==='predicate:unsupported-comparison'){
    const n=numericDomains(rule.predicate);
@@ -21,7 +23,7 @@ export function probeRollOption(rule){
  return {initial,result};
 }
 export function createRollOptionCensus(){
- const stats={occurrences:0,candidates:0,numericRecovered:0,toggles:0,constantCandidates:0,toggleCandidates:0,
+ const stats={occurrences:0,candidates:0,numericRecovered:0,toggles:0,constantCandidates:0,toggleCandidates:0,suboptionCandidates:0,displayMetadataCandidates:0,
    fields:Object.create(null),domains:Object.create(null),blockers:Object.create(null),options:Object.create(null),phase:Object.create(null)};
  const roots=new Set(),lowRoots=new Set();
  function observe(r){
@@ -34,6 +36,8 @@ export function createRollOptionCensus(){
      if(p.result.status!=='candidate'){inc(stats.blockers,p.result.code??p.result.status);continue;}
      stats.candidates++;if(p.initial.status!=='candidate')stats.numericRecovered++;
      if(p.result.toggleable)stats.toggleCandidates++;else stats.constantCandidates++;
+     if(p.result.suboptions.length)stats.suboptionCandidates++;
+     if(Object.keys(p.result.display).length)stats.displayMetadataCandidates++;
      inc(stats.options,key(rule.option));
      if(!r.parentId){
        roots.add(r.id);
