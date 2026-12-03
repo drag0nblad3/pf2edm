@@ -28,6 +28,7 @@ import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/inte
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
+import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
 import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
@@ -1462,11 +1463,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants((prev) => {
       const target = prev.find((c) => c.id === targetId);
       if (!target) return prev;
-      const sharedPartnerId =
-        target.companionKind === 'eidolon'
-          ? target.masterCombatantId
-          : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
-
       spawnFloat(target.x, target.y, `+${amount} HP`, 'heal');
       spawnVfx(
         {
@@ -1480,23 +1476,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         },
         820
       );
-      return prev.map((c) => {
-        if (c.id !== targetId && c.id !== sharedPartnerId) return c;
-        // The dead stay dead; healing doesn't revive.
-        if (c.defeated) return c;
-        const wasDying = hasCondition(c, 'Dying');
-        let nextCond = c.conditions;
-        if (wasDying) {
-          nextCond = removeCondition(nextCond, 'Dying');
-          const wounded = getConditionValue(c, 'Wounded') + 1;
-          nextCond = addOrUpdateCondition(nextCond, { name: 'Wounded', value: wounded });
-        }
-        // Drained lowers maximum HP by level × drained value.
-        const maxHp = Math.max(1, c.maxHp - c.level * getConditionValue(c, 'Drained'));
-        const nextHp = Math.min(maxHp, c.currentHp + amount);
-        if (nextHp > 0) nextCond = removeCondition(nextCond, 'Unconscious');
-        return { ...c, currentHp: nextHp, conditions: nextCond };
-      });
+      return applyCombatHealing(prev,targetId,amount).state;
     });
     playSfx('heal');
   };
