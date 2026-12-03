@@ -1,6 +1,6 @@
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
-import { physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
@@ -56,7 +56,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     let nextConditions = [...c.conditions];
     if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      if (!(target.immunities??[]).includes(p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
+      if (!damageTypeImmunity(target,p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
     }
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
