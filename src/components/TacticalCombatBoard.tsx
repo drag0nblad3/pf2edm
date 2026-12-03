@@ -595,8 +595,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     ]);
   };
 
-  const previewRaiseShield = activeCombatant && !pendingReaction && !pendingHeroReroll && battleOutcome === 'active'
-    ? previewBasicAction(combatantSnapshot, shieldRequest('preview:shield', activeCombatant.id)) : null;
+  const previewRaiseShield = useMemo(() => activeCombatant?.shield && !pendingReaction && !pendingHeroReroll && battleOutcome === 'active'
+    ? previewBasicAction(combatantSnapshot, shieldRequest('preview:shield', activeCombatant.id)) : null,
+    [activeCombatant, pendingReaction, pendingHeroReroll, battleOutcome, combatantSnapshot]);
   const canRaiseShield = previewRaiseShield?.route === 'resolver' && previewRaiseShield.result.allowed;
   const raiseShield = () => {
     if (!activeCombatant || !canRaiseShield) return;
