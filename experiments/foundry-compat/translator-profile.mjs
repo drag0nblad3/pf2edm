@@ -119,7 +119,7 @@ export function profile(records,revision,translate=translateRule){
   groups:[...groups.values()].sort((a,b)=>cmp(JSON.stringify([a.pack,a.type,a.band]),JSON.stringify([b.pack,b.type,b.band])))};
 }
 
-export function readProfile(directory){
+export function readProfile(directory,translate=translateRule){
  const m=JSON.parse(fs.readFileSync(path.join(directory,'manifest.json'),'utf8'));
  if(m.schemaVersion!==1||m.upstream!=='foundryvtt/pf2e'||!Array.isArray(m.packs))throw Error('Invalid archive manifest');
  const seenPacks=new Set(),seenShards=new Set();
@@ -138,7 +138,7 @@ export function readProfile(directory){
      if(count!==p.rootDocuments)throw Error('Pack count mismatch '+p.pack);
    }
  }
- const result=profile(records(),m.revision);
+ const result=profile(records(),m.revision,translate);
  if(seenPacks.size!==m.totals.packs||result.totals.roots!==m.totals.rootDocuments||
  result.totals.documents!==m.totals.documents||result.totals.occurrences!==m.totals.ruleElements||
  Object.keys(result.familyOccurrences).length!==Object.keys(m.ruleKeys).length||
