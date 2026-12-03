@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
 import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { tickConditionDurations } from '../src/lib/combatEngine';
+import { computeMAP, evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
 const base = { id:'hero', name:'Hero', side:'pc', actionsRemaining:3, reactionAvailable:true, conditions:[],
   shieldHeld:true, shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},
   quickTemperAvailable:true, quickenedAction:true } as unknown as Combatant;
@@ -51,4 +52,11 @@ const shared=executeBasicAction(eidolon,request,0);
 assert.equal(shared.state[1].actionsRemaining,2);
 assert.equal(shared.state[0].conditions.length,1);
 assert.equal(shared.state[1].conditions.length,0);
+// Live legacy callers must use canonical trait and numerical semantics.
+assert.equal(computeMAP(1,['Agile']),-4);
+assert.equal(computeMAP(1,['not-agile']),-5);
+assert.equal(computeMAP(2,['agile'],true),-4);
+assert.equal(computeMAP(2,[],true),-6);
+assert.equal(evaluateDegreeOfSuccess(20,5,15),'failure');
+assert.equal(evaluateDegreeOfSuccess(1,25,15),'success');
 console.log('Production basic-action pilot checks passed.');
