@@ -56,6 +56,14 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  const p=s.pending;
  if(p){
    checkState(p.workingState,expectedMonsterRoots);
+   // No current pending action grants or changes an encounter creature root.
+   // Reject a stamp appearing/disappearing between committed and working state.
+   for(const working of p.workingState){
+     const committed=s.state.find(c=>c.id===working.id);
+     if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
+       (!committed||Boolean(working.monsterSaveRoot)!==Boolean(committed.monsterSaveRoot)))
+       throw Error('Monster save root changed during pending transaction');
+   }
    if(p.rulesetVersion!==COMBAT_RULESET_VERSION||!p.request||!string(p.request.id)||ids.has(p.request.id)||!string(p.windowId)||
       !Array.isArray(p.choices)||!p.choices.length||!Array.isArray(p.decisions)||p.decisions.some(d=>d.windowId===p.windowId)||
       !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
