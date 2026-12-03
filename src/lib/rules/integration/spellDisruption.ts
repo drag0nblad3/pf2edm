@@ -1,0 +1,36 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
+import {projectCombatConditions} from './combatConditionProjection';
+import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
+
+type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>;
+const normalized=(traits?:readonly string[])=>[...new Set((traits??[]).map(t=>t.trim().toLowerCase()).filter(Boolean))];
+/** Preserve explicit legacy missing-trait policy at the caller; never infer
+ * auditory, mental, visual or manipulate from a spell name or damage. */
+export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=false):string[]{
+ const traits=normalized(spell.traits);
+ if(spell.traits===undefined&&assumeManipulateWhenUnknown)traits.push('manipulate');
+ if(spell.isSpellAttack&&!traits.includes('attack'))traits.push('attack');
+ return traits;
+}
+/** Call after action and casting resource debit, before spell effects. The
+ * shared flat-check rule chooses the highest DC for the same consequence. */
+export function spellDisruptionRequirement(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,assumeManipulateWhenUnknown=false){
+ return actionDisruption(projectCombatConditions(caster),{id:spell.id,traits:spellActionTraits(spell,assumeManipulateWhenUnknown),castsSpell:true});
+}
+export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,roll:DieRoller,assumeManipulateWhenUnknown=false){
+ const requirement=spellDisruptionRequirement(caster,spell,assumeManipulateWhenUnknown);
+ if(!requirement)return {success:true,natural:null,dc:null,sources:[] as readonly string[]};
+ return {...resolveFlatCheck(requirement.dc,roll),sources:requirement.sources};
+}
+/** Only definite immunity to the currently supported incoming effect traits.
+ * Damage-type defenses and source-specific immunity have separate owners. */
+export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>,spell:SpellTraits):string[]{
+ const traits=normalized(spell.traits);
+ const senses=sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:traits});
+ const result:string[]=[];
+ if(traits.includes('mental')&&normalized(target.immunities).includes('mental'))result.push('mental');
+ if(senses.auditoryImmune)result.push('auditory');
+ if(senses.visualImmune)result.push('visual');
+ return result;
+}
