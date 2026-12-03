@@ -16,7 +16,7 @@ export type CombatContextInput = {
 };
 const saves = ['fortitude','reflex','will'];
 const skills = ['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
-const conditionNames = ['blinded','clumsy','confused','dazzled','deafened','doomed','drained','dying','encumbered','enfeebled','fascinated','fatigued','fleeing','frightened','grabbed','immobilized','off-guard','paralyzed','petrified','prone','restrained','sickened','slowed','stunned','stupefied','unconscious','wounded'];
+const conditionNames = ['blinded','clumsy','confused','dazzled','deafened','doomed','drained','dying','encumbered','enfeebled','fascinated','fatigued','fleeing','frightened','grabbed','immobilized','paralyzed','petrified','prone','restrained','sickened','slowed','stunned','stupefied','unconscious','wounded'];
 const literal = /^[a-z][a-z0-9-]*$/;
 const validTraits = (traits:readonly TraitRef[]) => traits.every(t=>literal.test(t.id)&&(t.parameter===undefined||typeof t.parameter==='string'||typeof t.parameter==='number'&&Number.isFinite(t.parameter)));
 function selectorsFor(roll:RuleRollScope):string[]|undefined {
@@ -81,7 +81,7 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     if(matches.length!==1)return fail('Unknown or duplicate acting weapon');
     const weapon=matches[0];
     // Native attack fields, not guessed from trait strings or inventory names.
-    setOption('item:melee',!weapon.isRanged);setOption('item:ranged',weapon.isRanged);
+    if(typeof weapon.isRanged==='boolean'){setOption('item:melee',!weapon.isRanged);setOption('item:ranged',weapon.isRanged);}
     if(Array.isArray(weapon.traits)){
       // Exact literal agile is already a native check. Parameterized or
       // unknown traits are not treated as a complete weapon trait domain.
