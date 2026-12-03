@@ -4,7 +4,8 @@ import {initializeCombatants} from '../src/lib/combatEngine';
 import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {saveEncounterCheckpoint,loadEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {saveFixtureCheckpoint,loadFixtureCheckpoint} from './integration-checkpoint-authority';
 import type {CombatEncounterData,CharacterSheet} from '../src/types/pf2e';
 
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf')!;
@@ -44,14 +45,14 @@ for(const level of [1,2,3,4,5]){
  const identity=encounterCheckpointIdentity('agent-d','fixture','none',[pc],[]);
  const checkpoint:EncounterCheckpoint={version:1,identity,snapshot:result.snapshot,ownerId:hero.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
  const key='fixture:'+level;
- assert.equal(loadEncounterCheckpoint(storage,key,identity).status,'empty');
- saveEncounterCheckpoint(storage,key,checkpoint);
- const loaded=loadEncounterCheckpoint(storage,key,identity);
+ assert.equal(loadFixtureCheckpoint(storage,key,identity,[restored],encounter,[]).status,'empty');
+ saveFixtureCheckpoint(storage,key,checkpoint,[restored],encounter,[]);
+ const loaded=loadFixtureCheckpoint(storage,key,identity,[restored],encounter,[]);
  assert.equal(loaded.status,'loaded');
  if(loaded.status!=='loaded')throw Error('Expected saved encounter');
  assert.deepEqual(loaded.value,JSON.parse(JSON.stringify(checkpoint)));
  const duplicate=dispatchCombatAction(loaded.value.snapshot,move,0,geometry,new SeededRandom(99));
  assert.deepEqual(duplicate.snapshot,loaded.value.snapshot);
- assert.equal(loadEncounterCheckpoint(storage,key,identity+'-wrong').status,'invalid');
+ assert.equal(loadFixtureCheckpoint(storage,key,identity+'-wrong',[restored],encounter,[]).status,'invalid');
 }
 console.log('Agent D builder/equipment/bestiary/encounter/checkpoint integration fixtures: levels 1–5.');
