@@ -682,3 +682,27 @@ assert.equal(mentalCast.status,'completed');
 assert.equal(mentalCast.snapshot.state[0].actionsRemaining,1);
 assert.equal(mentalCast.snapshot.state[1].currentHp,20);
 console.log('Atomic direct save spell pilot: debit, completion, disruption, replay, stale revision, unsupported window and immunity passed.');
+
+
+import {canRouteDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+assert.equal(canRouteDirectSaveSpell(spellInitial,spellRequest,spellGeometry,directSpell),true);
+assert.equal(canRouteDirectSaveSpell(spellInitial,spellRequest,spellGeometry,{...directSpell,rangeFt:120}),false);
+assert.equal(canRouteDirectSaveSpell(spellTransaction.snapshot,spellRequest,spellGeometry,directSpell),false);
+const specialSpell={...directSpell,name:'Harm'};
+const specialHero={...spellHero,spellcasters:[{...directCaster,spells:[specialSpell]}]};
+const specialState=initialCombatantSnapshot([specialHero,saveEnemy]);
+const specialRequest=directSaveSpellRequest('special',{...spellSelection,optionKey:buildCastOptions(specialHero)[0].key},saveEnemy.id);
+assert.equal(canRouteDirectSaveSpell(specialState,specialRequest,spellGeometry,specialSpell),false);
+const linkedTarget={...saveEnemy,masterCombatantId:'enemy-master'};
+assert.equal(canRouteDirectSaveSpell(initialCombatantSnapshot([spellHero,linkedTarget]),spellRequest,spellGeometry,directSpell),false);
+assert.equal(canRouteDirectSaveSpell(initialCombatantSnapshot([spellHero,{...saveEnemy,hasReactiveStrike:true,reactionAvailable:true}]),spellRequest,spellGeometry,directSpell),false);
+const castReceipt=spellTransaction.snapshot.receipts[0];
+const saveEvent=castReceipt.events.find(e=>e.type==='check.degree')!;
+assert.equal(saveEvent.data.degree,'criticalFailure');
+assert.equal(saveEvent.data.natural,undefined);
+assert.equal(saveEvent.data.dc,undefined);
+assert.equal(saveEvent.data.rawDegree,undefined);
+assert.ok(castReceipt.events.some(e=>e.type==='condition.apply'&&e.data.condition==='Frightened'&&e.data.value===2));
+assert.equal(spellTransaction.snapshot.state[1].intel?.saves.reflex.max,15);
+assert.equal(mentalCast.snapshot.receipts[0].events.some(e=>e.data.immune===true),true);
+console.log('Live direct-save ownership: current spell identity, special and reaction exclusion, hidden intel, public receipt presentation passed.');
