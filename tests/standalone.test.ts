@@ -39,3 +39,22 @@ restoreDeviceBackup(backup,restored);
 assert.deepEqual(JSON.parse(restored.getItem(SLOT_KEY)!),store); assert.deepEqual(JSON.parse(restored.getItem(progressKey)!),progress); assert.equal(restored.getItem('unrelated'),'keep');
 assert.throws(()=>parseDeviceBackup(JSON.stringify({...backup,format:'wayfinder-device-backup-v1',progress:{bad:progress}})));
 console.log('Standalone regression tests passed.');
+
+
+// In-flight encounter saves are part of the same atomic device backup.
+const combatCampaign={...campaign,sessions:[{...campaign.sessions[0],nodes:{start:{id:'start',type:'combat',encounter:{id:'enc-1'}}}}]} as unknown as CampaignState;
+const combatStore={activeCampaignId:combatCampaign.id,campaigns:[combatCampaign]};
+const combatKey=progressKey+':combat:start:v1';
+const combatSave={version:1,identity:JSON.stringify([combatKey,'enc-1','none',[['hero',2]],[]]),snapshot:{revision:0,state:[{id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,currentHp:7,maxHp:20,tempHp:2,actionsRemaining:3,attacksThisTurn:0,conditions:[],weapons:[],reactionAvailable:true}],receipts:[]},
+ ownerId:'hero',round:2,sequence:5,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+const combatStorage=memoryStorage();
+combatStorage.setItem(progressKey,JSON.stringify(progress));
+combatStorage.setItem(combatKey,JSON.stringify(combatSave));
+const combatBackup=parseDeviceBackup(buildDeviceBackup(combatStore,combatStorage));
+assert.deepEqual(combatBackup.progress[combatKey],combatSave);
+const combatRestored=memoryStorage();
+restoreDeviceBackup(combatBackup,combatRestored);
+assert.deepEqual(JSON.parse(combatRestored.getItem(combatKey)!),combatSave);
+assert.throws(()=>parseDeviceBackup(JSON.stringify({format:'wayfinder-device-backup-v1',...combatBackup,progress:{[combatKey]:combatSave}})));
+assert.throws(()=>parseDeviceBackup(JSON.stringify({format:'wayfinder-device-backup-v1',...combatBackup,progress:{[progressKey]:progress,[combatKey]:{...combatSave,identity:'[]'}}})));
+console.log('Device backup preserves and validates scoped encounter checkpoints.');
