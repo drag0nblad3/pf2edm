@@ -25,6 +25,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import {resolveFreshBuilderDerived,isCannyAcumen,type CannyAcumenChoice} from './rules/imports/foundryBuilderDerived';
 import {resolveFreshBuilderSkills,type BuilderSkillChoices} from './rules/imports/foundryBuilderSkills';
+import {projectFreshFistTraits} from './rules/imports/foundryEquipment';
 import type {FoundryRiderMode} from './rules/imports/foundryPilotMode';
 
 export interface AncestryOption {
@@ -1032,7 +1033,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,foundr
       reachFt: item.reachFt,
       reload: item.reload,
       loaded: true,
-      traits: item.traits,
+      traits: projectFreshFistTraits(item.traits,item.id,{ancestry:anc.name,level:lvl,feats},foundryMode).traits,
     };
   };
 
