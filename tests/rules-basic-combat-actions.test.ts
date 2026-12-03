@@ -19,7 +19,7 @@ assert.equal(done.state[0].quickTemperAvailable,false);
 assert.equal(done.state[0].reactionAvailable,true);
 assert.equal(done.receipts.length,1);
 assert.ok(done.receipts[0].changes.some(c=>c.type==='shield.raise'));
-assert.deepEqual(done.state[0].conditions,[{name:'Shield Raised',durationRounds:1,expiresOnId:'hero',expiresAt:'start'}]);
+assert.deepEqual(done.state[0].conditions,[{name:'Shield Raised',durationRounds:1,expiresOnId:'hero',expiresAt:'start',value:undefined}]);
 assert.equal(executeBasicAction(done,request,0),done);
 assert.equal(executeBasicAction(done,shieldRequest('duplicate','hero'),1),done);
 const unrelated=tickConditionDurations(done.state,['enemy'],'start');
