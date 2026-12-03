@@ -52,7 +52,12 @@
             "property": "pd-recovery-dc",
             "value": 10
           }
-        ]
+        ],
+        "ancestry": {
+          "name": "Goblin",
+          "slug": "goblin",
+          "uuid": "Compendium.pf2e.ancestries.Item.sQfjTMDaZbT9DThq"
+        }
       }
     },
     {
@@ -73,7 +78,12 @@
             "type": "cold",
             "value": "max(1,floor(@actor.level/2))"
           }
-        ]
+        ],
+        "ancestry": {
+          "name": "Goblin",
+          "slug": "goblin",
+          "uuid": "Compendium.pf2e.ancestries.Item.sQfjTMDaZbT9DThq"
+        }
       }
     },
     {
@@ -107,7 +117,12 @@
             "type": "poison",
             "value": "max(1,floor(@actor.level/2))"
           }
-        ]
+        ],
+        "ancestry": {
+          "name": "Dwarf",
+          "slug": "dwarf",
+          "uuid": "Compendium.pf2e.ancestries.Item.BYj5ZvlXZdpaEgA6"
+        }
       }
     },
     {
@@ -128,7 +143,12 @@
             "type": "cold",
             "value": "max(1,floor(@actor.level/2))"
           }
-        ]
+        ],
+        "ancestry": {
+          "name": "Elf",
+          "slug": "elf",
+          "uuid": "Compendium.pf2e.ancestries.Item.PgKmsA2aKdbLU6O0"
+        }
       }
     },
     {
@@ -149,7 +169,12 @@
             "type": "fire",
             "value": "max(1,floor(@actor.level/2))"
           }
-        ]
+        ],
+        "ancestry": {
+          "name": "Elf",
+          "slug": "elf",
+          "uuid": "Compendium.pf2e.ancestries.Item.PgKmsA2aKdbLU6O0"
+        }
       }
     }
   ]
