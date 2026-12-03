@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "heritages:MTTU2t7x6TjvUDnE",
+      "name": "Hold-Scarred Orc",
+      "type": "heritage",
+      "file": "heritages/orc/hold-scarred-orc.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Orc",
+          "slug": "orc",
+          "uuid": "Compendium.pf2e.ancestries.Item.lSGWXjcbOa6O5fTx"
+        },
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "override",
+            "path": "system.attributes.ancestryhp",
+            "value": 12
+          },
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Diehard"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:hOPOyyt7qZXYYCOU",
+      "name": "Nine Lives Catfolk",
+      "type": "heritage",
+      "file": "heritages/catfolk/nine-lives-catfolk.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core 2"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Catfolk",
+          "slug": "catfolk",
+          "uuid": "Compendium.pf2e.ancestries.Item.972EkpJOPv9KkQIW"
+        },
+        "rules": [
+          {
+            "key": "GrantItem",
+            "uuid": "Compendium.pf2e.feats-srd.Item.Diehard"
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "subtract",
+            "path": "system.attributes.dying.recoveryDC",
+            "predicate": [
+              "self:condition:dying"
+            ],
+            "value": "@actor.conditions.dying.badge.value"
+          }
+        ]
+      }
+    },
+    {
+      "id": "heritages:32oX6hHUY6K8N70Q",
+      "name": "Charhide Goblin",
+      "type": "heritage",
+      "file": "heritages/goblin/charhide-goblin.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "ancestry": {
+          "name": "Goblin",
+          "slug": "goblin",
+          "uuid": "Compendium.pf2e.ancestries.Item.sQfjTMDaZbT9DThq"
+        },
+        "rules": [
+          {
+            "key": "Resistance",
+            "type": "fire",
+            "value": "max(1,floor(@actor.level/2))"
+          },
+          {
+            "itemType": "condition",
+            "key": "ItemAlteration",
+            "mode": "downgrade",
+            "predicate": [
+              "item:damage:type:fire"
+            ],
+            "property": "pd-recovery-dc",
+            "value": 10
+          }
+        ]
+      }
+    }
+  ]
+}
