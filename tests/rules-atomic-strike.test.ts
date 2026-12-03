@@ -753,3 +753,48 @@ forged.snapshot.state[0].compiledEffects.modifiers[0].recipientId=liveEnemy.id;
 assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),identity));
 assert.equal(validateLiveCompiledEffects(buffed.compiledEffects!,buffed.id,new Set([buffed.id])), 'Invalid live group clock or source');
 console.log('Live compiled effects: recipient persistence, actual checks, shared stacking, caster-bound expiry, checkpoint and tamper rejection passed.');
+
+
+import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+const effectVariant={actions:2 as const,targetType:'singleAlly' as const,rangeFt:30,compiledEffect:liveDefinition};
+const effectSpell:SpellEntry={...directSpell,id:'test:effect',name:'Synthetic Blessing',traits:['manipulate','concentrate'],damageFormula:undefined,damageType:undefined,saveType:undefined,saveOutcomes:undefined,targetType:'singleAlly',rankProfiles:[{rank:1,mode:'fixed',variants:[effectVariant]}]};
+const effectCaster={...liveHero,spellcasters:[{...directCaster,spells:[effectSpell]}]};
+const effectAlly={...liveEnemy,id:'effect-ally',side:'pc' as const,hasReactiveStrike:false};
+const effectSnapshot=initialCombatantSnapshot([effectCaster,effectAlly]);
+const effectSelection={...spellSelection,optionKey:buildCastOptions(effectCaster)[0].key};
+const effectRequest=compiledEffectSpellRequest('effect-cast:1',effectSelection,effectAlly.id);
+const noEffectRoll={next:()=>{throw Error('No check expected');}};
+assert.equal(previewCompiledEffectSpell(effectSnapshot,effectRequest,spellGeometry).allowed,true);
+const effectResult=executeCompiledEffectSpell(effectSnapshot,effectRequest,0,spellGeometry,noEffectRoll);
+assert.equal(effectResult.status,'completed',JSON.stringify(effectResult));
+assert.equal(effectResult.snapshot.state[0].actionsRemaining,1);
+assert.equal(effectResult.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(effectResult.snapshot.state[0].compiledEffects,undefined);
+assert.equal(effectResult.snapshot.state[1].compiledEffects?.groups.length,1);
+assert.equal(resolveEffectSave(effectResult.snapshot.state[1],'fortitude').total,4);
+assert.equal(effectResult.snapshot.receipts[0].changes.filter(c=>c.type==='spell.compiled-effect').length,1);
+assert.equal(executeCompiledEffectSpell(effectResult.snapshot,effectRequest,0,spellGeometry,noEffectRoll).status,'replayed');
+assert.equal(executeCompiledEffectSpell(effectSnapshot,effectRequest,1,spellGeometry,noEffectRoll).status,'rejected');
+const disruptedEffect=executeCompiledEffectSpell(initialCombatantSnapshot([{...effectCaster,conditions:[{name:'Stupefied',value:2}]},effectAlly]),effectRequest,0,spellGeometry,{next:()=>.1});
+assert.equal(disruptedEffect.status,'disrupted');
+assert.equal(disruptedEffect.snapshot.state[0].actionsRemaining,1);
+assert.equal(disruptedEffect.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+assert.equal(disruptedEffect.snapshot.state[1].compiledEffects,undefined);
+for(const badState of [
+ [{...effectCaster,actionsRemaining:1},effectAlly],
+ [effectCaster,{...effectAlly,side:'enemy' as const}],
+ [effectCaster,{...effectAlly,x:7,y:7}],
+ [effectCaster,effectAlly,{...liveEnemy,hasReactiveStrike:true,reactionAvailable:true}],
+]){
+ const initial=initialCombatantSnapshot(badState);
+ const result=executeCompiledEffectSpell(initial,effectRequest,0,spellGeometry,noEffectRoll);
+ assert.equal(result.status,'rejected');
+ assert.equal(result.snapshot,initial);
+}
+const selfSpell:SpellEntry={...effectSpell,targetType:'self',rangeFt:0,rankProfiles:[{rank:1,mode:'fixed',variants:[{...effectVariant,targetType:'self',rangeFt:0}]}]};
+const selfCaster={...effectCaster,spellcasters:[{...directCaster,spells:[selfSpell]}]};
+const selfRequest=compiledEffectSpellRequest('self:1',{...effectSelection,optionKey:buildCastOptions(selfCaster)[0].key},selfCaster.id);
+const selfResult=executeCompiledEffectSpell(initialCombatantSnapshot([selfCaster]),selfRequest,0,spellGeometry,noEffectRoll);
+assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
+assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
+console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
