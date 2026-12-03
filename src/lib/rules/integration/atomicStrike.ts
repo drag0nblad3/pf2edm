@@ -1,6 +1,6 @@
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus,addOrUpdateCondition } from '../../combatEngine';
+import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus } from '../../combatEngine';
 import { canOfferReaction,consumeGuidance,guidanceBonus,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
@@ -67,8 +67,8 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  if(change.type==='strike.check'){
    let next=state.map(c=>{
      if(c.id===change.entityId)return {...c,conditions:removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),
-       targetsAttackedThisTurn:[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])],
-       ...(c.side==='enemy'?{lastStrikeHit:d.hit===true&&d.ordinary===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
+       targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
+       ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
      if(c.id===d.targetId)return {...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId))};
      return c;
    });
