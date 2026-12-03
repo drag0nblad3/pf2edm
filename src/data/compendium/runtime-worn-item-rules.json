@@ -3,6 +3,22 @@
   "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "records": [
     {
+      "id": "equipment:0BpLj6rmLsC8LMbd",
+      "name": "Shacklebreaker (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #222: Hellbreakers",
+      "file": "equipment/shacklebreaker-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:0GOHTXBxs6H6ARBz",
       "name": "Healer's Gloves (Greater)",
       "usage": "worngloves",
@@ -125,6 +141,22 @@
         {
           "index": 0,
           "selector": "arcana",
+          "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:38O6OrDAFq8K6buR",
+      "name": "Dragon Pearl (Draconic Codex)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Draconic Codex",
+      "file": "equipment/dragon-pearl-draconic-codex.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "intimidation",
           "value": 2
         }
       ],
@@ -259,6 +291,22 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:64mxKuxc9k98FkUi",
+      "name": "Fire-Jump Ring",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/fire-jump-ring.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:6MswPHUwvqPLtN5H",
       "name": "Specialist's Ring (Evocation)",
       "usage": "worn",
@@ -337,6 +385,22 @@
         }
       ],
       "unhandled": 3
+    },
+    {
+      "id": "equipment:7TnsMvO8tbvKjzzg",
+      "name": "Cloak of Social Graces (Greater)",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/cloak-of-social-graces-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 2
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:7utuH8VJjKEzKtNw",
@@ -595,6 +659,22 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:DdxmBp8ULtLESATE",
+      "name": "Shacklebreaker",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #222: Hellbreakers",
+      "file": "equipment/shacklebreaker.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "thievery",
+          "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:Dk7cs7rj82ORgxFg",
       "name": "Commandant's Scabbard",
       "usage": "worn",
@@ -737,6 +817,22 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:GWaTch1J0tPjoi8s",
+      "name": "Cultist Cowl (Greater)",
+      "usage": "worncloak",
+      "invested": false,
+      "publication": "Pathfinder #200: Seven Dooms for Sandpoint",
+      "file": "equipment/cultist-cowl-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "religion",
+          "value": 2
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:H44rJpMzx6JyoKoa",
@@ -1235,6 +1331,43 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:RgftC5CQWI57S2RD",
+      "name": "Cloak of Social Graces",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/cloak-of-social-graces.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 1
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:Rr7dAVnfpnnQPAWh",
+      "name": "Sash of Prowess",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/sash-of-prowess.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 2
+        },
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
       "id": "equipment:RtQwbPiJs2FRyfNE",
       "name": "Specialist's Ring",
       "usage": "worn",
@@ -1313,6 +1446,22 @@
         }
       ],
       "unhandled": 1
+    },
+    {
+      "id": "equipment:W4BRklZIp5c3Nv77",
+      "name": "Cloak of Social Graces (Major)",
+      "usage": "worncloak",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens High Seas",
+      "file": "equipment/cloak-of-social-graces-major.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "diplomacy",
+          "value": 3
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:WOiCJSS2MicKCMVs",
@@ -1425,6 +1574,22 @@
         }
       ],
       "unhandled": 5
+    },
+    {
+      "id": "equipment:Ysc1veyg9sluzVfe",
+      "name": "Secretmonger's Mask",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Feybound",
+      "file": "equipment/magic-equipment/secretmongers-mask.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "deception",
+          "value": 1
+        }
+      ],
+      "unhandled": 0
     },
     {
       "id": "equipment:Z5xNCrAN3TgdFTOV",
@@ -1601,6 +1766,22 @@
         }
       ],
       "unhandled": 0
+    },
+    {
+      "id": "equipment:bqUAjBYBI3Avb1hf",
+      "name": "Cultist Cowl",
+      "usage": "worncloak",
+      "invested": false,
+      "publication": "Pathfinder #200: Seven Dooms for Sandpoint",
+      "file": "equipment/cultist-cowl.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "religion",
+          "value": 1
+        }
+      ],
+      "unhandled": 1
     },
     {
       "id": "equipment:br4eClrcGeLTL6Ba",
@@ -2451,6 +2632,22 @@
       "unhandled": 0
     },
     {
+      "id": "equipment:uKB9FBAoAsj46UgA",
+      "name": "Cultist Cowl (Major)",
+      "usage": "worncloak",
+      "invested": false,
+      "publication": "Pathfinder #200: Seven Dooms for Sandpoint",
+      "file": "equipment/cultist-cowl-major.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "religion",
+          "value": 3
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:uiJAR3jQbQHhiP3Q",
       "name": "Charlatan's Cape",
       "usage": "worncloak",
@@ -2462,6 +2659,27 @@
           "index": 0,
           "selector": "deception",
           "value": 2
+        }
+      ],
+      "unhandled": 0
+    },
+    {
+      "id": "equipment:uj09q6x8wPAZcMs9",
+      "name": "Sash of Prowess (Greater)",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder Player Core 2",
+      "file": "equipment/sash-of-prowess-greater.json",
+      "modifiers": [
+        {
+          "index": 0,
+          "selector": "athletics",
+          "value": 3
+        },
+        {
+          "index": 0,
+          "selector": "acrobatics",
+          "value": 3
         }
       ],
       "unhandled": 0
