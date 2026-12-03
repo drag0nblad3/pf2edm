@@ -146,6 +146,7 @@ import { groupDamage, physicalDamage, reduceDamagePackets, supportedAdditionalDa
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
 import { basicDamage, scaleBasicPackets, vitalSpellMode } from '../lib/spellEffects';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
+import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, expendSlot, heightenSpell, slotSummary } from '../lib/spellcasting';
 import { spendStaffCharges, spendVial } from '../lib/dailyResources';
@@ -1512,9 +1513,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
     );
     if (!aider) return { value: 0 };
-    const mod = skill
+    const base = skill
       ? getEffectiveSkill(aider, skill)
       : Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee');
+    const mod = resolveContextualFeatCheck(aider,'aid',skill??'attack',base).total;
     const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
     const aidNat = rollD20();
     const aidDeg = evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15);
@@ -2149,7 +2151,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const swash=activeCombatant.className?.toLowerCase()==='swashbuckler';
-        const acro = getEffectiveSkill(activeCombatant,'acrobatics')+guidanceBonus(activeCombatant.conditions)+(swash?stylishBonus(activeCombatant.level):0);
+        const acro = resolveContextualFeatCheck(activeCombatant,'tumble-through','acrobatics',getEffectiveSkill(activeCombatant,'acrobatics'),[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}]).total;
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
         const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
@@ -2187,7 +2189,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = getEffectiveSkill(activeCombatant,'athletics')+guidanceBonus(activeCombatant.conditions);
+      const ath = resolveContextualFeatCheck(activeCombatant,'climb','athletics',getEffectiveSkill(activeCombatant,'athletics'),[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
@@ -3746,8 +3748,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
         : 15 + activeCombatant.level;
 
-      const ath = getEffectiveSkill(activeCombatant, 'athletics');
-      const acr = getEffectiveSkill(activeCombatant, 'acrobatics');
+      const ath = resolveContextualFeatCheck(activeCombatant,'escape','athletics',getEffectiveSkill(activeCombatant,'athletics')).total;
+      const acr = resolveContextualFeatCheck(activeCombatant,'escape','acrobatics',getEffectiveSkill(activeCombatant,'acrobatics')).total;
       const bestBase = Math.max(ath, acr);
       const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
       // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.

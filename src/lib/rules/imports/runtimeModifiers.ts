@@ -1,11 +1,12 @@
-import type { ImportedFeat } from '../../../types/pf2e';
+import type { ImportedFeat,SkillKey } from '../../../types/pf2e';
 import type { RuleContext,RuleModifier,RuleIssue } from '../core/contracts';
 import { isPredicate,matchesPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { translateRule } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
+import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 
-export type RuntimeSelector='initiative'|'land-speed';
+export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack';
 export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
 export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
@@ -20,6 +21,11 @@ export interface SelectorBinding {
  /** Explicitly complete context options only; unknown options fail closed. */
  options:ReadonlyMap<string,string>;
  activeOptions:readonly string[];
+ /** Trusted adapter: exact source selectors that describe this one check. */
+ sourceSelectors?:readonly string[];
+ /** Optional reviewed occurrence allowlist; sibling mechanics remain visible in the raw catalog. */
+ ruleIds?:ReadonlySet<string>;
+ allowDisplayLabel?:boolean;
 }
 export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[]}
 export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sourceCatalog:FeatRuleCatalog=catalog):RuntimeModifierCollection{
@@ -27,6 +33,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
  const issue=(code:string,ruleId:string,message:string)=>issues.push({code,ruleId,message});
  if(sourceCatalog.schemaVersion!==1||sourceCatalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(sourceCatalog.revision))throw Error('Unverified rule catalog');
  const uniqueSources=new Set<string>(),seenGrants=new Set<string>();
+ const selected=binding.sourceSelectors?new Map(binding.sourceSelectors.map(s=>[s,binding.selector])):selectors;
  for(const feat of owner.feats??[]){
    const records=sourceCatalog.records.filter(r=>exactIdentity(feat,r));
    if(!records.length)continue;
@@ -37,9 +44,10 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
    if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
    if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
    for(const [index,raw] of r.system.rules.entries()){
-     const rawSelector=raw.selector;
-     if(rawSelector!==binding.selector&&!(Array.isArray(rawSelector)&&rawSelector.includes(binding.selector)))continue;
-     const translated=translateRule(r,raw,index,{selectors,options:binding.options});
+     if(binding.ruleIds&&!binding.ruleIds.has(r.id+'/rule:'+index))continue;
+     const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
+     if(!rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector))continue;
+     const translated=translateRule(r,raw,index,{selectors:selected,options:binding.options,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
      const m=translated.modifier as RuleModifier;
@@ -63,6 +71,40 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
-export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[]){
- return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options:new Map(),activeOptions:[]},base,existing);
+export type InitiativeStatistic='perception'|'stealth';
+const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...catalog.records,...contextualCatalog.records].map(r=>[r.id,r])).values()]};
+export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
+ // Both Foundry spellings describe the base statistic used for initiative.
+ // Do not infer a complete option domain if the caller cannot establish it.
+ const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
+ return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
+}
+
+export type ContextualFeatAction='climb'|'tumble-through'|'escape'|'aid';
+const reviewedCheckRules=new Set([
+ 'feats:1XuytsxHDUMgyVH1/rule:1', // Climbing Tail
+ 'feats:AlhyF8LCW011w9kq/rule:0', // Bouncy Goblin
+ 'feats:aZIdjtIYlLtJJP3g/rule:1', // Amorphous Aspect: skill-based Escape
+ 'feats:Hf57bgbPJMkPqsfq/rule:0', // It Takes a Village
+ 'feats:lwLcUHQMOqfaNND4/rule:0', // Cooperative Nature
+]);
+/** These reviewed action-specific bonuses are not included in ordinary sheet
+ * skill modifiers. Bind only the executing check, not all its sibling domains. */
+export function resolveContextualFeatCheck(owner:FeatOwner,action:ContextualFeatAction,selector:SkillKey|'attack',base:number,existing:readonly NumericModifier[]=[]){
+ const actions:ContextualFeatAction[]=['climb','tumble-through','escape','aid'];
+ const options=new Map(actions.map(a=>['action:'+a,'action:'+a]));
+ return resolveInheritedStatistic(owner,{
+   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],
+   sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
+   ruleIds:reviewedCheckRules,allowDisplayLabel:true
+ },base,existing,contextualCatalog);
+}
+/** Eye of Ozem is also a Scout improvement for other party members. */
+export function hasImprovedScout(owner:FeatOwner):boolean {
+ return collectFeatModifiers(owner,{
+   selector:'initiative',baseIncludesFeatModifiers:false,
+   options:new Map([['perception','initiative:perception'],['check:statistic:base:perception','initiative:perception']]),
+   activeOptions:['initiative:perception'],sourceSelectors:['initiative'],
+   ruleIds:new Set(['feats:FVDozRTuCQQzD97D/rule:0'])
+ },contextualCatalog).modifiers.length>0;
 }
