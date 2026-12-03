@@ -558,8 +558,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const actor=resolverPending.workingState.find(c=>c.id===resolverPending.request.actorId);
     const type=resolverOffer.actionId==='reaction:nimble-dodge'?'nimble_dodge':resolverOffer.actionId==='reaction:shield-block'?'shield_block':'reactive_strike';
     const label=type==='nimble_dodge'?'Nimble Dodge':type==='shield_block'?'Shield Block':'Reactive Strike';
+    const incoming=resolverPending.events.find(e=>e.id===resolverOffer.eventId)?.data.amount;
     return {type,reactorId:resolverOffer.reactorId,triggerActorId:resolverPending.request.actorId,
-      triggerActionLabel:(reactor?.name??'Creature')+' — '+label+' against '+(actor?.name??'the acting creature')+(type==='reactive_strike'&&actor?' at ('+actor.x+', '+actor.y+')':'')};
+      triggerActionLabel:(reactor?.name??'Creature')+' — '+label+' against '+(actor?.name??'the acting creature')+(type==='reactive_strike'&&actor?' at ('+actor.x+', '+actor.y+')':'')+(type==='shield_block'&&typeof incoming==='number'?' — '+incoming+' incoming damage':'')};
   },[resolverPending,resolverOffer,reactionQueue]);
   const setPendingReaction=(reaction:PendingReaction|null)=>setReactionQueue(prev=>reaction?[...prev,reaction]:prev.slice(1));
   const [pendingHeroReroll, setPendingHeroReroll] = useState<PendingHeroReroll | null>(null);
@@ -644,7 +645,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const dispatchPilot=(request:ReturnType<typeof moveRequest>,geometry:{encounter:CombatEncounterData;tileMap:typeof tileMap;strike?:StrikeGeometry})=>{
     const expectedRevision=combatantSnapshot.revision;
     const seed=Math.floor(Math.random()*0x100000000);
-    setCombatantSnapshot(previous=>dispatchCombatAction(previous,request,expectedRevision,geometry,new SeededRandom(seed)).snapshot);
+    setCombatantSnapshot(previous=>{const next=dispatchCombatAction(previous,request,expectedRevision,geometry,new SeededRandom(seed)).snapshot;return next.revision===previous.revision?previous:next;});
   };
   // Ownership is classified before dispatch, never after a failed execution.
   const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
@@ -4775,7 +4776,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const decision={id:resolverPending.windowId+':decision',transactionId:resolverPending.request.id,windowId:resolverPending.windowId,choiceId:accept?resolverOffer.id:null};
       const geometry={encounter,tileMap,strike:strikeGeometry()};
       const expectedRevision=combatantSnapshot.revision;
-      setCombatantSnapshot(previous=>resumeCombatAction(previous,decision,expectedRevision,geometry,new SeededRandom(0)).snapshot);
+      setCombatantSnapshot(previous=>{const next=resumeCombatAction(previous,decision,expectedRevision,geometry,new SeededRandom(0)).snapshot;return next.revision===previous.revision?previous:next;});
       return;
     }
     if (!pendingReaction) return;
