@@ -31,6 +31,8 @@ export interface StrikeRiderContext {
 export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],scope:StrikeRiderContext){
  const issues:RuleIssue[]=[],riders:StrikeDamageRider[]=[];
  if(catalog.schemaVersion!==1||catalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(catalog.revision))throw Error('Unverified rider catalog');
+ const owned=catalog.records.filter(record=>record.type==='feat'&&!record.parentId&&record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')));
+ if(!owned.length)return {riders,issues};
  const traits=new Set(weapon.traits.map(norm)),unarmed=traits.has('unarmed');
  const options=new Map<string,string>(),active:string[]=[];
  const bind=(key:string,value:boolean)=>{options.set(key,key);if(value)active.push(key);};
@@ -44,14 +46,12 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  bind('check:substitution:devise-a-stratagem',devisedForTarget(owner,target.id)!==undefined);
  const thrown=[...traits].some(t=>/^thrown(?: |-|$)/.test(t));
  bind('item:tag:sneak-attack',owner.sneakAttackDice>0&&(traits.has('agile')||traits.has('finesse')||weapon.isRanged&&!thrown));
- if(scope.tileMap){
+ if(scope.tileMap&&owned.some(r=>r.id==='feats:Mq6wjHaaqBnfScYe')){
    const map=scope.tileMap;
    const allies=combatants.filter(c=>c.id!==owner.id&&c.id!==target.id&&(c.side==='enemy')===(owner.side==='enemy')&&!c.defeated&&!cannotAct(c)&&!checkLineAndCover(c.x,c.y,target.x,target.y,map).blocked&&c.weapons.some(w=>!w.isRanged&&weaponReady(c,w)&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt)<=w.reachFt));
    bind('pack-attack',new Set(allies.map(c=>c.id)).size>=2);
  }
- for(const record of catalog.records){
-   if(record.type!=='feat'||record.parentId||record.system.actionType.value!=='passive'||!['ORC','OGL'].includes(record.publication.license))continue;
-   if(!owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')))continue;
+ for(const record of owned){
    const source:RuleSource={id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file};
    for(const [i,rule] of record.system.rules.entries()){
      const occurrence=record.id+'/rule:'+i;
@@ -85,7 +85,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
  * riders double with the hit. Persistent formulas are deferred to turn-end
  * and use the existing doubled-dice convention on critical hits. */
 export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],critical:boolean,roll:(sides:number)=>number){
- let precision=0,ordinary=0;
+ let precision=0;
  const packets:{amount:number;type:string;precision?:number}[]=[],persistent:DamageComponent[]=[],notes:string[]=[];
  for(const r of riders){
    if(r.criticalOnly&&!critical)continue;
@@ -103,5 +103,5 @@ export function settleStrikeDamageRiders(riders:readonly StrikeDamageRider[],cri
    else packets.push({amount,type:r.type});
    notes.push(r.source.name+': +'+amount+' '+(r.category==='precision'?'precision':r.type));
  }
- return {precision,ordinary,packets,persistent,notes};
+ return {precision,packets,persistent,notes};
 }
