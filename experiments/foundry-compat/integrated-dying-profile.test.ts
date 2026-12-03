@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import type {Combatant,ImportedFeat,ConditionInstance} from '../../src/types/pf2e';
+import {resolveDyingProfile} from '../../src/lib/rules/imports/foundryDyingProfile';
+import {applyCombatDamage} from '../../src/lib/rules/integration/combatDamage';
+import {playerRecoveryDC} from '../../src/lib/playerRules';
+const feat=(name:string,extra:Partial<ImportedFeat>={}):ImportedFeat=>({id:name,name,category:'General',level:1,summary:'',actions:'passive',sourceBook:'Pathfinder Player Core',...extra});
+const tough=feat('Toughness'),diehard=feat('Diehard');
+const hero={id:'hero',name:'Hero',side:'pc',currentHp:0,maxHp:20,tempHp:0,actionsRemaining:0,reactionAvailable:true,initiative:10,conditions:[],defeated:false} as unknown as Combatant;
+let cases=0;
+for(const feats of [[],[tough],[diehard],[tough,diehard],[tough,tough,diehard,diehard]])for(let dying=0;dying<=5;dying++)for(let doomed=0;doomed<=5;doomed++){
+ const a={...hero,feats},hasTough=feats.includes(tough),hasDiehard=feats.includes(diehard);
+ const native=resolveDyingProfile(a,dying,doomed,'native'),pilot=resolveDyingProfile(a,dying,doomed,'translated');
+ assert.equal(native.recoveryDC,playerRecoveryDC(dying,hasTough));
+ assert.equal(pilot.recoveryDC,native.recoveryDC);
+ assert.equal(pilot.deathAt,Math.max(1,(hasDiehard?5:4)-doomed));
+ assert.equal(pilot.translated,Number(hasTough)+Number(hasDiehard));
+ assert.deepEqual(pilot.issues,[]);
+ cases++;
+}
+assert.equal(resolveDyingProfile({...hero,feats:[feat('Diehard',{sourceBook:'Homebrew'})]},3,0,'translated').deathAt,4);
+assert.equal(resolveDyingProfile({...hero,feats:[feat('Diehard',{actions:'reaction'})]},3,0,'translated').deathAt,4);
+assert.equal(resolveDyingProfile({...hero,feats:[feat('Toughness',{sourceBook:'Homebrew'})]},3,0,'translated').recoveryDC,12);
+assert.equal(resolveDyingProfile({...hero,feats:[feat('Toughness',{sourceBook:'Homebrew'})]},3,0,'translated').issues[0]?.code,'foundry-dying-pilot-fallback');
+function withMode<T>(search:string,fn:()=>T):T{
+ const old=Object.getOwnPropertyDescriptor(globalThis,'window');
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{location:{search}}});
+ try{return fn();}finally{if(old)Object.defineProperty(globalThis,'window',old);else Reflect.deleteProperty(globalThis,'window');}
+}
+let damageCases=0;
+for(const hasDiehard of [false,true])for(const doomed of [0,1,2])for(const critical of [false,true])for(let dying=1;dying<=3;dying++){
+ const conditions:ConditionInstance[]=[{name:'Dying',value:dying},{name:'Unconscious'},...(doomed?[{name:'Doomed' as const,value:doomed}]:[])];
+ const a={...hero,conditions,feats:hasDiehard?[diehard]:[]};
+ const result=withMode('?foundryRules=1',()=>applyCombatDamage([a],{targetId:a.id,rawDamage:1,damageType:'slashing',isCrit:critical},a.id,()=>{throw Error('Unexpected die');})).state[0];
+ // At zero HP the existing damage transition still records incoming HP damage.
+ const threshold=Math.max(1,(hasDiehard?5:4)-doomed);
+ const next=dying+(critical?2:1);
+ assert.equal(result.defeated,next>=threshold,JSON.stringify({dying,doomed,critical,hasDiehard,result}));
+ assert.equal(result.conditions.find(c=>c.name==='Dying')?.value,Math.min(threshold,next));
+ assert.equal(a.conditions[0].value,dying);
+ damageCases++;
+}
+console.log(JSON.stringify({scope:'Toughness recovery and Diehard derived damage threshold',cases,damageCases}));
