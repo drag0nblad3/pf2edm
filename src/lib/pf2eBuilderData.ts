@@ -20,7 +20,7 @@ import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
@@ -910,13 +910,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
   };
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
+  const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
-    if (name === 'Shield Block' && cls.name !== 'Cleric') continue;
-    if (cls.name === 'Cleric' && name === 'Shield Block' && !draft.subclassName.toLowerCase().includes('warpriest')) continue;
+    if (name === 'Shield Block') continue;
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
+  if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
