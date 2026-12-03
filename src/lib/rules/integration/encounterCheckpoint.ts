@@ -4,7 +4,7 @@ import { validateEvents, validateRevision } from '../core/transactions';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
-export const COMBAT_RULESET_VERSION='combatant-pilot-v6';
+export const COMBAT_RULESET_VERSION='combatant-pilot-v7';
 export interface EncounterCheckpoint {
  version:1; identity:string; snapshot:RuleSnapshot<Combatant[]>;
  ownerId:string; round:number; sequence:number; presentedReceipts:number;
