@@ -1,0 +1,19 @@
+// This is a guarded compatibility check in disposable CI checkout only.
+// Main may change adjacent board imports while retaining the exact recovery
+// call sites. Fail on changed semantics, never replace the entire main file.
+import fs from 'node:fs';
+const file=process.argv[2];
+if(!file)throw Error('Expected disposable board file');
+let text=fs.readFileSync(file,'utf8');
+const edits=[
+ ["import { resolveContextualFeatCheck }","import {resolveDyingProfile} from '../lib/rules/imports/foundryDyingProfile';\nimport { resolveContextualFeatCheck }"],
+ [",playerRecoveryDC,stylishBonus",",stylishBonus"],
+ ["    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);","    const dyingProfile=resolveDyingProfile(activeCombatant,dyingVal,getConditionValue(activeCombatant,'Doomed'));\n    const dc = dyingProfile.recoveryDC;"],
+ ["Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'))","dyingProfile.deathAt"]
+];
+for(const [before,after] of edits){
+ if(text.split(before).length!==2)throw Error('Main recovery call site changed: '+before);
+ text=text.replace(before,after);
+}
+fs.writeFileSync(file,text);
+console.log('Applied only the four reviewed recovery call-site edits');
