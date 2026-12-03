@@ -1,0 +1,9 @@
+# Agent A — direct class Shield Block acquisition
+
+The reviewed class graph now includes all eight direct level-one Shield Block roots in the pinned archive: Fighter, Champion, Druid, Guardian, Inventor, Runesmith, Commander and Exemplar. The class progression edges point to class-features:eZNCckLzbH3GyncH; its reviewed GrantItem resolves to feats:jM72TjJ965jocBV8. The exact archive edge census checks completeness independently of display labels. Existing Monk and Reactive Strike paths remain intact.
+
+The shared graph now supplies direct ownership to native character construction and Pathbuilder import/reslice, rather than deriving class acquisition from the currently equipped shield. The existing action collector deduplicates the feat, inherited feature and legacy capability flag into a single action occurrence. No reaction execution or shield damage calculations change. Equipment, raised status, physical damage and reaction availability remain existing trigger/legality responsibilities.
+
+The five newer direct source classes beyond Fighter, Champion and Druid are tested through imports, not claimed to be fully supported native builder classes. Warpriest is a conditional doctrine grant, not a direct class edge; its existing behavior remains, and authoritative subclass acquisition is a separate review. Legacy manually recorded flags and feats are retained. No automatic migration or general compiled provider registration is added.
+
+New regressions cover eight roots, level bounds, import/reslice, encounter initialization, ownership removal, duplicate sources, and native builder acquisition with and without an equipped shield. The dedicated workflow runs the independent class grant audit and existing reaction-trigger suite. CI is required before merge; no local execution claimed. Reconcile shared builder/parser changes with #140 and #142.
