@@ -840,6 +840,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const [dtSkill, setDtSkill] = useState<SkillKey>(trainedSkills[0]?.key ?? 'crafting');
   const [dtTaskLevel, setDtTaskLevel] = useState<number>(Math.max(0, selectedDtPc?.level ?? 1));
+  const downtimeDays = campaign.sessions.find((s) => s.sessionNumber === latestSessionNum)?.downtimeDays ?? 8;
   const [dtDays, setDtDays] = useState<number>(8);
   const [lastEarnResult, setLastEarnResult] = useState<EarnIncomeResult | null>(null);
 
@@ -867,7 +868,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   const handleRunEarnIncome = () => {
     if (!selectedDtPc || alreadyDidDowntime) return;
-    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, dtDays);
+    const res = onEarnIncome(selectedDtPc.id, activeSkillKey, dtTaskLevel, Math.min(dtDays, downtimeDays));
     if (res) setLastEarnResult(res);
   };
 
@@ -1017,7 +1018,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
               <span>Grand Lodge Downtime · Earn Income</span>
             </h3>
             <p className="text-xs text-[#9CA3AF]">
-              Each agent may spend up to 8 Pathfinder Society downtime days after each completed expedition earning coin for the Campaign Treasury.
+              Each agent has {downtimeDays} downtime days after this expedition. Use this window for paid work, equipment, rune transfers, recovery and personal plans.
             </p>
           </div>
         </div>
@@ -1077,11 +1078,11 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           <label className="space-y-1">
             <span className="text-[#9CA3AF] block">Downtime Days</span>
             <select
-              value={dtDays}
+              value={Math.min(dtDays, downtimeDays)}
               onChange={(e) => setDtDays(Number(e.target.value))}
               className="w-full px-2.5 py-2 min-h-[38px] rounded-md bg-[#11141B] border border-white/15 text-[#F3F4F6] tabular-nums"
             >
-              {[1, 2, 4, 6, 8].map((d) => (
+              {Array.from({ length: downtimeDays }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>
                   {d} {d === 1 ? 'Day' : 'Days'}
                 </option>

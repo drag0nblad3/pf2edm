@@ -732,8 +732,9 @@ export default function App() {
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc) return null;
-    const afterSessionNumber = campaign.completedSessions.length;
-    if (pc.downtimeCompletedSession === afterSessionNumber) return null;
+    const afterSessionNumber = Math.max(0, ...campaign.completedSessions.map((record) => record.sessionNumber));
+    const availableDays = campaign.sessions.find((s) => s.sessionNumber === afterSessionNumber)?.downtimeDays ?? 8;
+    if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !(pc.skills[skill]?.profRank > 0)) return null;
 
     const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
     updateActiveCampaign((prev) => ({

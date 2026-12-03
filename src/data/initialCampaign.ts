@@ -395,7 +395,7 @@ const RAW_SPARRING_YARD_ENCOUNTER: CombatEncounterData = {
   title: 'Grand Lodge Swords-School Sparring Trial',
   subtitle: '24×32 Courtyard Flip-Mat · Bright Sunlit Arena, Raised Ring & Bleachers',
   severity: 'Low',
-  xpReward: 60,
+  xpReward: 40,
   description:
     'Sunlight pours over the ivy-draped walls of the Grand Lodge training yard. Master of Swords Marcos Farabellus blows a brass whistle from the gallery as a padded training automaton and a Swords-School archer take positions for your squad’s opening Confirmation readiness trial.',
   gridWidth: 24,
@@ -509,7 +509,7 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   title: 'Confirmation Trial: The Sunken Starstone Antechamber',
   subtitle: '26×15 Landscape Vault · Stepped Circular Dais, Carved Pillars & 4 Wall Sconces',
   severity: 'Moderate',
-  xpReward: 80,
+  xpReward: 75,
   description:
     'Beneath ruined Siege Tower Seven outside Absalom’s northern walls, four iron wall sconces and a pulsing Starstone sigil cast pools of flickering amber light across a wide subterranean chamber. Four massive carved pillars throw long wedges of shadow toward the collapsed corner rubble while an Aspis Consortium crew battles to control the awakened Azlanti clockwork guardian.',
   gridWidth: 26,
@@ -790,8 +790,8 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
   id: 'enc-puddles-docks-smugglers',
   title: 'Dusk Warehouse at the Puddles Docks',
   subtitle: '24×32 Night Flip-Mat · Harbor Water, Pier Lanterns & Stacked Cargo Terraces',
-  severity: 'Moderate',
-  xpReward: 80,
+  severity: 'Low',
+  xpReward: 60,
   description:
     'Salt fog clings to the sagging timber pier of Absalom’s half-flooded Puddles district. Three hanging pier lanterns carve amber pools out of the night, throwing sharp shadows behind the western brick warehouse and the northeast timber crane while Aspis smugglers load brass-bound crates beside the dark harbor slip.',
   gridWidth: 24,
@@ -1034,8 +1034,8 @@ const RAW_CAIRNLANDS_CAUSEWAY_ENCOUNTER: CombatEncounterData = {
   isAmbush: true,
   title: 'Ambush on the Cairnlands Causeway',
   subtitle: '26×15 Dusk Causeway · Broken Siege Walls, Bridge Parapets & Camp Braziers',
-  severity: 'Moderate',
-  xpReward: 80,
+  severity: 'Low',
+  xpReward: 60,
   description:
     'Half a mile north of Absalom’s gate, the old cobblestone road narrows across a stone gully flanked by shattered Chelish siege walls. Iron camp braziers flare orange in the gathering twilight as an Aspis waylay crew leaps from behind overturned supply carts to cut off your march toward Siege Tower Seven.',
   gridWidth: 26,
@@ -1326,8 +1326,8 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
   id: 'enc-azlanti-resonance-sanctum',
   title: 'Climax: The Azlanti Resonance Sanctum',
   subtitle: '26×15 Deep Sanctum · Glowing Astrolabe Dais, 4 Crystal Pylons & Flooded Alcoves',
-  severity: 'Severe',
-  xpReward: 120,
+  severity: 'Moderate',
+  xpReward: 85,
   description:
     'Far beneath Siege Tower Seven, four luminous cyan pylons hum around a gleaming brass-and-marble astrolabe dais. Aspis Field Factor Korvyn has tethered an Overcharged Azlanti Resonance Construct directly to the central relay—stop his extraction before the ancient Starstone conduit shatters!',
   gridWidth: 26,
@@ -1607,6 +1607,9 @@ export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
   schemaVersion: 13,
   sessionNumber: 1,
+  advancementXp: 500,
+  downtimeDays: 4,
+  alternateRoutes: [{"fromNodeId":"node-cairnlands-road-ambush-conv","defaultTargetId":"node-cairnlands-road-combat","targetNodeId":"node-cairnlands-approach","requiresFlag":"s1_causeway_bypassed","label":"Take the concealed route to Siege Tower Seven"}],
   title: 'The Absalom Confirmation',
   subtitle: 'Full 3-Act Pathfinder Expedition · 4–5 Combats, Absalom Outfitter, Exploration & ~500 XP',
   golarionRegion: 'Grand Lodge, Absalom & The Cairnlands (Isle of Kortos)',
@@ -3241,6 +3244,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           speakerRole: 'Consortium Roadblock',
           text: '“Hold it right there, Pathfinder pups! Factor Korvyn paid good gold to keep Tower Seven quiet until midnight. Drop those pretty bronze compasses on the cobblestones and walk back to Absalom—or leave your boots in the ditch!”',
           options: [
+            { id: 'cw-bypass', label: 'Signal the squad into the old drainage ravine (Survival DC 15)', skill: 'survival', dc: 15, setsFlag: 's1_causeway_bypassed', concludesConversation: true, outcomes: { success: 'An old siege trench screens your squad from the roadblock. You slip past without engaging.', failure: 'The trench has collapsed. The captain spots you and orders the attack.' } },
             {
               id: 'cw-spot-flank',
               topicTag: 'Counter-Ambush',
@@ -3313,7 +3317,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       location: 'Siege Tower Seven, The Cairnlands',
       backdropUrl: sunkenVaultMap,
       narration:
-        'Beyond the cleared causeway, ivy-choked Siege Tower Seven looms against the twilight sky. Fresh iron pry-marks scar an ancient Azlanti hatchway set into the cellar foundation, and rhythmic metallic clangs echo up through the stone—accompanied by a low, vibrating hum that makes every Wayfinder on your belts shiver softly. Use 10-Minute Recovery if needed, scout the perimeter carefully (sweeping the shadowed walls may reveal hidden approaches), and then descend into the cellar.',
+        'Beyond the causeway, ivy-choked Siege Tower Seven looms against the twilight sky. Fresh iron pry-marks scar an ancient Azlanti hatchway set into the cellar foundation, and rhythmic metallic clangs echo up through the stone—accompanied by a low, vibrating hum that makes every Wayfinder on your belts shiver softly. Use 10-Minute Recovery if needed, scout the perimeter carefully (sweeping the shadowed walls may reveal hidden approaches), and then descend into the cellar.',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 1,
       minHotspotsHint: 'Investigate the wagon ruts or search the outer perimeter around Siege Tower Seven before descending.',
@@ -3624,6 +3628,8 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       minHotspotsRequired: 1,
       minHotspotsHint: 'Inspect at least 1 feature in the Calibration Gallery before breaching the Resonance Sanctum.',
       hotspots: [
+        {"id":"hs-s1-ward-prayer","label":"Read the ancient warding invocation","description":"Read the ancient warding invocation","skill":"religion","dc":16,"setFlagOnSuccess":"s1_ward_recorded","outcomes":{"success":"You identify a protective invocation and record its relationship to the mechanism.","failure":"The invocation is too incomplete."}},
+        {"id":"hs-s1-grounding","label":"Ground the surging conduits","description":"Ground the surging conduits","skill":"crafting","dc":15,"setFlagOnSuccess":"sanctum_pylons_stabilized","outcomes":{"success":"You ground the live feed; the construct loses its physical resistance.","failure":"The grounding clamp twists free."}},
         {
           id: 'hs-sanctum-pylons',
           label: 'Rebalance the Harmonic Pylon Shunt (Arcana / Crafting)',

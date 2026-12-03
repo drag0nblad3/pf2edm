@@ -179,7 +179,7 @@ export function runEarnIncomeCheck(
   afterSessionNumber: number
 ): EarnIncomeResult {
   const clampedLevel = Math.max(0, Math.min(7, taskLevel));
-  const clampedDays = Math.max(1, Math.min(8, days));
+  const clampedDays = Math.max(1, Math.min(14, Math.floor(days)));
   const skillData = pc.skills[skill];
   const prof: ProficiencyRank = skillData?.profRank ?? 0;
   const modifier = skillData?.modifier ?? 0;
