@@ -1,3 +1,5 @@
+import {resolveRunicWeaponFloors} from './rules/imports/foundryEquipment';
+import type {FoundryRiderMode} from './rules/imports/foundryPilotMode';
 import { sneakAttackWeaponEligible } from './rules/integration/sneakAttack';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import { combatActionRestrictions } from './rules/integration/combatConditionProjection';
@@ -31,10 +33,11 @@ export function weaponPotency(w:WeaponAttack):number {
 export function runicWeaponEligible(w:WeaponAttack):boolean{
  return !w.traits.some(t=>t.toLowerCase()==='unarmed')&&!/^(fist|unarmed attack)$/i.test(w.name);
 }
-export function effectiveRunicWeapon(w:WeaponAttack,rank:number):WeaponAttack{
+export function effectiveRunicWeapon(w:WeaponAttack,rank:number,mode?:FoundryRiderMode,selection?:{ownerId:string;weaponId:string}):WeaponAttack{
  if(!runicWeaponEligible(w))return w;
- const potency=rank>=9?3:rank>=6?2:1, dice=potency+1, existing=weaponPotency(w);
- return {...w,potency:Math.max(existing,potency),attackBonus:w.attackBonus+Math.max(0,potency-existing),damageDice:Math.max(w.damageDice,dice)};
+ const existing=weaponPotency(w);
+ const result=resolveRunicWeaponFloors(w,rank,existing,mode,selection);
+ return {...w,potency:result.potency,attackBonus:w.attackBonus+Math.max(0,result.potency-existing),damageDice:result.damageDice};
 }
 
 export type PlayerActionKind='ordinary'|'stride'|'strike';
