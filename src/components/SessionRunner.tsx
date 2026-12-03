@@ -598,6 +598,17 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         downtimeProgress,
       };
       localStorage.setItem(sessionProgressKey(campaign.id, session.id), JSON.stringify(payload));
+      // Remove completed/abandoned node checkpoints only after the new
+      // parent session progress has actually been written successfully.
+      const combatPrefix=sessionProgressKey(campaign.id,session.id)+':combat:';
+      const currentKey=combatPrefix+encodeURIComponent(currentNodeId)+':v'+(session.schemaVersion??0);
+      const obsolete:string[]=[];
+      for(let i=0;i<localStorage.length;i++){
+        const key=localStorage.key(i);
+        if(key&&key.startsWith(combatPrefix)&&key!==currentKey)obsolete.push(key);
+      }
+      for(const key of obsolete)localStorage.removeItem(key);
+
     } catch {
       // ignore storage quota errors
     }
@@ -2739,6 +2750,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         >
           <TacticalCombatBoard
             key={currentNode.id}
+            checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
             encounter={currentNode.encounter}
             party={party.map((p) => {
               const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
