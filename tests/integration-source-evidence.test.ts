@@ -383,7 +383,8 @@ for(const record of spells.records.filter(s=>!s.area&&!s.focus)){
    const defender={...target,saves:{...target.saves,[record.saveType]:17-10+[-10,-1,0,10][i]}};
    const initial=initialCombatantSnapshot([hero,defender]);
    const request=directSaveSpellRequest('published:'+record.id+':'+rank+':'+degree,selection,defender.id);
-   assert.ok(previewDirectSaveSpell(initial,request,geometry).allowed,record.name+' rank '+rank);
+   const preview=previewDirectSaveSpell(initial,request,geometry);
+   assert.ok(preview.allowed,record.name+' rank '+rank+' '+JSON.stringify(preview)+' '+JSON.stringify({hero:{id:hero.id,x:hero.x,y:hero.y,conditions:hero.conditions,actions:hero.actionsRemaining},defender:{id:defender.id,x:defender.x,y:defender.y,conditions:defender.conditions},selection,options:buildCastOptions(hero)}));
    let rolls=0;
    const result=executeDirectSaveSpell(initial,request,0,geometry,{next:()=>rolls++===0?.46:0});
    assert.equal(result.status,'completed',record.name+' '+JSON.stringify(result));
