@@ -1,3 +1,4 @@
+import { resolveInitiativeModifier } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
@@ -1062,12 +1063,15 @@ export function initializeEncounterWithExploration(
     let initCircBonus = hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
+    // The sheet carries final Perception/skill modifiers, not initiative's
+    // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
+    const initiative=(base:number,circ:number)=>resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}]).total;
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
 
     if (activity === 'Avoid Notice') {
       initBaseMod = pc.skills?.stealth?.modifier ?? pc.perception;
-      rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
+      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus);
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
         pcName: pc.name,
@@ -1085,7 +1089,7 @@ export function initializeEncounterWithExploration(
             ? ownStealth.modifier
             : (ownStealth?.modifier ?? 0) + pc.level;
         const totalCirc = Math.max(initCircBonus, followCirc);
-        rolledInitTotal = rollD20() + effectiveStealth + totalCirc;
+        rolledInitTotal = rollD20() + initiative(effectiveStealth,totalCirc);
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,
@@ -1098,7 +1102,7 @@ export function initializeEncounterWithExploration(
         });
       } else {
         // No ally is an expert in Stealth using Avoid Notice: Follow the Expert grants nothing.
-        rolledInitTotal = rollD20() + pc.perception + initCircBonus;
+        rolledInitTotal = rollD20() + initiative(pc.perception,initCircBonus);
         explorationLogs.push({
           actorName: pc.name,
           summary: 'Exploration · Follow the Expert (no expert to follow)',
@@ -1106,7 +1110,7 @@ export function initializeEncounterWithExploration(
         });
       }
     } else {
-      rolledInitTotal = rollD20() + initBaseMod + initCircBonus;
+      rolledInitTotal = rollD20() + initiative(initBaseMod,initCircBonus);
     }
 
     // Defend: start with Shield Raised (or Taking Cover if adjacent to cover without shield)
