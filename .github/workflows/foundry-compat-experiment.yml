@@ -6,6 +6,7 @@ on:
       - 'experiments/foundry-compat/**'
       - 'src/lib/rules/imports/foundryPilotMode.ts'
       - 'src/lib/rules/imports/strikeDamageRiders.ts'
+      - 'src/lib/rules/imports/strikeFeatModifiers.ts'
       - 'src/lib/rules/integration/strikeDamage.ts'
       - '.github/workflows/foundry-compat-experiment.yml'
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-integrated-strike.txt"
+          bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-integrated-modifiers.txt"
+          bun tests/rules-strike-planning.test.ts
       - name: Profile full committed source archive
         run: |
           set -euo pipefail
@@ -117,6 +120,7 @@ jobs:
             ${{ runner.temp }}/foundry-additional-families-summary.txt
             ${{ runner.temp }}/foundry-strike-shadow.txt
             ${{ runner.temp }}/foundry-integrated-strike.txt
+            ${{ runner.temp }}/foundry-integrated-modifiers.txt
             ${{ runner.temp }}/foundry-roll-options.json
             ${{ runner.temp }}/foundry-roll-options-summary.txt
           if-no-files-found: error
@@ -155,7 +159,7 @@ jobs:
       - name: Apply reviewed integration diff to disposable main checkout
         run: |
           set -euo pipefail
-          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/integration/strikeDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
+          git -C experiment diff 81369f8b0870c43c848de3b553b0a0cbb21c5354 HEAD -- src/lib/rules/imports/foundryPilotMode.ts src/lib/rules/imports/strikeDamageRiders.ts src/lib/rules/imports/strikeFeatModifiers.ts src/lib/rules/integration/strikeDamage.ts > "$RUNNER_TEMP/foundry-integration.patch"
           test -s "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply --check "$RUNNER_TEMP/foundry-integration.patch"
           git -C current-main apply "$RUNNER_TEMP/foundry-integration.patch"
@@ -164,6 +168,8 @@ jobs:
         run: |
           set -euo pipefail
           bun experiments/foundry-compat/integrated-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-strike.txt"
+          bun experiments/foundry-compat/integrated-strike-modifiers.test.ts | tee "$RUNNER_TEMP/foundry-main-integrated-modifiers.txt"
+          bun tests/rules-strike-planning.test.ts
       - uses: actions/upload-artifact@v4
         with:
           name: foundry-current-main-parity
@@ -171,6 +177,7 @@ jobs:
             ${{ runner.temp }}/foundry-main-revision.txt
             ${{ runner.temp }}/foundry-main-strike-shadow.txt
             ${{ runner.temp }}/foundry-main-integrated-strike.txt
+            ${{ runner.temp }}/foundry-main-integrated-modifiers.txt
           if-no-files-found: error
           retention-days: 7
 
