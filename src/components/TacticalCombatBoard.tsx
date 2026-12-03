@@ -153,6 +153,7 @@ import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeCondi
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
+import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -519,7 +520,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [vulnerabilityChoice,setVulnerabilityChoice]=useState<{actorId:string;targetId:string;choices:ReturnType<typeof vulnerabilityChoices>}|null>(null);
   const [medicineChoice,setMedicineChoice]=useState<{actorId:string;targetId:string;feat:ImportedFeat}|null>(null);
   const [runicTargetId,setRunicTargetId]=useState<string|null>(null);
-  const [multiSpellTargetId,setMultiSpellTargetId]=useState<string|null>(null);
+  const [multiSpellTargetIds,setMultiSpellTargetIds]=useState<string[]>([]);
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
@@ -2334,7 +2335,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     setMoveMode('none');
-    setRunicTargetId(null);setMultiSpellTargetId(null);
+    setRunicTargetId(null);setMultiSpellTargetIds([]);
     setPendingSpellCast({ spell, actionCost: cost });
     setSpellHoverTile(null);
 
@@ -2378,7 +2379,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;secondTargetId?:string|null}
+    selection?: {weaponId?:string;targetIds?:readonly string[]}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if (!canPay(activeCombatant,cost)) return;
@@ -2458,13 +2459,28 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!selection?.weaponId){setRunicTargetId(chosenTarget.id);return;}
       if(!chosenTarget.weapons.some(w=>w.id===selection.weaponId&&runicWeaponEligible(w)))return;
     }
-    const electricArc=lowerSpellName==='electric arc';
-    if(electricArc&&chosenTarget&&selection?.secondTargetId===undefined){setMultiSpellTargetId(chosenTarget.id);return;}
-    if(electricArc&&selection?.secondTargetId){const second=combatants.find(c=>c.id===selection.secondTargetId&&c.id!==chosenTarget?.id&&!c.defeated&&c.side==='enemy'&&validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);if(!second)return;}
+    const targetCountIssue=validateSpellTargetCount(spell);
+    if(targetCountIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:targetCountIssue});return;}
+    const countRule=spell.manualOnly?undefined:spellTargetCount(spell);
+    let selectedTargets:Combatant[]|undefined;
+    if(countRule){
+      if(selection?.targetIds===undefined){
+        if(!chosenTarget)return;
+        const nextIds=multiSpellTargetIds.includes(chosenTarget.id)?multiSpellTargetIds.filter(id=>id!==chosenTarget.id):[...multiSpellTargetIds,chosenTarget.id];
+        const partial=resolveSpellTargetSelection(activeCombatant,spell,nextIds,combatants,effectiveRange,encounter,tileMap,true);
+        if(partial.ok)setMultiSpellTargetIds(nextIds);
+        else pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+partial.reason});
+        return;
+      }
+      const confirmed=resolveSpellTargetSelection(activeCombatant,spell,selection.targetIds,combatants,effectiveRange,encounter,tileMap);
+      if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
+      selectedTargets=confirmed.targets;
+      if(selectedTargets[0]?.id!==chosenTarget?.id)return;
+    }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
-    setRunicTargetId(null);setMultiSpellTargetId(null);
+    setRunicTargetId(null);setMultiSpellTargetIds([]);
 
     // Commit the current resource plan. Legacy direct spell entry points
     // retain their compatibility behavior until all callers use option IDs.
@@ -2817,7 +2833,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }else if(spell.targetType==='multiEnemy'){
       const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
         validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
-      targets=electricArc?[...targets,...others.filter(c=>c.id===selection?.secondTargetId)].slice(0,2):[...targets,...others].slice(0,2);
+      targets=selectedTargets??[...targets,...others].slice(0,2);
     }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
@@ -4461,7 +4477,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
     setPendingHeroReroll(null);
     setReachSpellActive(false);
-    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetId(null);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
+    setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
@@ -6003,7 +6019,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       type="button"
                       onClick={() => {
                         setPendingSpellCast(null);
-                        setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetId(null);castChoiceRef.current=null;
+                        setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);castChoiceRef.current=null;
                       }}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-[#F3F4F6] shrink-0 cursor-pointer"
                     >
@@ -6011,7 +6027,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     </button>
                   </div>
                   {runicTargetId&&(()=>{const target=combatants.find(c=>c.id===runicTargetId);return target?<div className="flex flex-wrap gap-1 text-xs text-[#86EFAC]">Choose {target.name}'s weapon: {target.weapons.filter(runicWeaponEligible).map(w=><button key={w.id} type="button" className="px-2 py-1 rounded border border-[#62C38E]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,target,{x:target.x,y:target.y},{weaponId:w.id})}>{w.name}</button>)}</div>:null;})()}
-                  {multiSpellTargetId&&(()=>{const first=combatants.find(c=>c.id===multiSpellTargetId);return first?<div className="flex flex-wrap gap-1 text-xs text-[#FDE68A]">First: {first.name}. Choose optional second: <button type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:null})}>Only {first.name}</button>{spellTargetingInfo.validTargets.filter(c=>c.id!==first.id).map(c=><button key={c.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{secondTargetId:c.id})}>{c.name}</button>)}</div>:null;})()}
+                  {(()=>{const countRule=spellTargetCount(pendingSpellCast.spell);if(!countRule)return null;
+                    const first=combatants.find(c=>c.id===multiSpellTargetIds[0]);
+                    const confirmed=resolveSpellTargetSelection(activeCombatant,pendingSpellCast.spell,multiSpellTargetIds,combatants,spellTargetingInfo.effectiveRangeFt,encounter,tileMap);
+                    return <div className="flex flex-wrap gap-1 text-xs text-[#FDE68A] items-center">
+                      <span>Choose {countRule.min===countRule.max?countRule.max:countRule.min+'–'+countRule.max} targets ({multiSpellTargetIds.length} selected).</span>
+                      {multiSpellTargetIds.map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>prev.filter(x=>x!==id))}>{combatants.find(c=>c.id===id)?.name??id} ×</button>)}
+                      <button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>
+                    </div>;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                       {spellTargetingInfo.validTargets.map((t) => (
@@ -6022,7 +6045,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y })
                           }
                           className={`px-2.5 py-1 min-h-[30px] rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer ${
-                            spellTargetingInfo.mode === 'ally'
+                            multiSpellTargetIds.includes(t.id)
+                              ? 'bg-[#F5C563] text-[#11141B] border-[#F5C563]'
+                              : spellTargetingInfo.mode === 'ally'
                               ? 'bg-[#62C38E]/20 hover:bg-[#62C38E] hover:text-[#11141B] border-[#62C38E]/60 text-[#86EFAC]'
                               : 'bg-[#D4A24C]/25 hover:bg-[#F5C563] hover:text-[#11141B] border-[#F5C563]/65 text-[#FDE68A]'
                           }`}
