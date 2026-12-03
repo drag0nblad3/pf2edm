@@ -1,3 +1,7 @@
+import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
+import { getTileElevationFt, tileKey } from '../../combatEngine';
+import { reactiveStrikeCandidates } from './legacyReactiveStrike';
+import { checkLineAndCover } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
@@ -106,7 +110,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
     const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:
       {...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===actor.id))});
     if(actor.side!=='enemy')return moved;
-    const distance=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,x,y,zFt);
+    const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
   }
   return state.map(c => {
@@ -148,27 +152,50 @@ effects.register({
       events:[],trace:[{phase:'effect',ruleId:invocation.effect.id,outcome:'applied',detail:'Removed Prone',source:standSource}]};
   },
 });
-effects.register({
-  type:'ground.move',
-  validate:(_state,invocation)=>invocation.action.context.facts['movement.route']==='resolver'?[]:
-    [{code:'unsupported-movement',ruleId:invocation.effect.id,message:'Movement route is not resolver-owned'}],
-  begin:(_state,invocation)=>{
-    const {context,definition}=invocation.action;
-    if(context.facts['movement.route']!=='resolver')throw Error('Movement route unavailable');
-    const f=context.facts;
-    const path=f['movement.path'];
-    if(!Array.isArray(path)||path.length<2)throw Error('Missing movement path');
-    const events:import('../core/contracts').RuleEvent[]=[];
-    for(let i=1;i<path.length;i++){
-      for(const [type,key] of [['movement.leave',path[i-1]],['movement.enter',path[i]]] as const)
-        events.push({id:invocation.occurrenceId+':'+i+':'+type,type,transactionId:context.instance!.rootId,actorId:context.actorId,actionId:context.actionId,targetIds:[],data:{square:key}});
-    }
-    return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:context.actorId,type:'ground.move',source:definition.source,
-      data:{x:f['movement.x'],y:f['movement.y'],zFt:f['movement.z'],fromX:f['movement.fromX'],fromY:f['movement.fromY'],cost:f['movement.cost']}}],
-      events,trace:[{phase:'effect',ruleId:invocation.effect.id,outcome:'applied',detail:'Ground movement committed',source:definition.source}]};
-  },
-});
 function createResolver(geometry?:GroundGeometry){
+const localEffects=new EffectRegistry<Combatant[]>();
+// Share non-movement handlers with the existing registry through its ports.
+// The separate movement registry is geometry-scoped, not a second state owner.
+localEffects.register(createMovementWindowHandler<Combatant[]>({
+  path:(_state,invocation)=>{
+    const f=invocation.action.context.facts,raw=f['movement.path'],cost=f['movement.cost'];
+    if(!geometry||f['movement.route']!=='resolver'||!Array.isArray(raw)||typeof cost!=='number')return null;
+    const points:MovementPoint[]=[];
+    for(const key of raw){
+      if(typeof key!=='string')return null;
+      const [x,y]=key.split(',').map(Number);
+      points.push({x,y,zFt:getTileElevationFt(x,y,geometry.tileMap)});
+    }
+    return {points,cost,suppressReactions:f['movement.suppressReactions']===true};
+  },
+  position:(state,id)=>actorFor(state,id),
+  canContinue:(state,invocation,next)=>{
+    const actor=actorFor(state,invocation.action.context.actorId);
+    if(!actor||!geometry||cannotAct(actor)||actor.conditions.some(c=>['Prone','Stunned','Immobilized','Grabbed','Restrained'].includes(c.name)))return false;
+    const tile=geometry.tileMap.get(tileKey(next.x,next.y));
+    if(tile?.terrain==='wall'||tile?.terrain==='hazard')return false;
+    // Passing through friendly spaces is legal; ending there was rejected by path preflight.
+    return !state.some(c=>!c.defeated&&c.id!==actor.id&&(c.side==='enemy')!==(actor.side==='enemy')&&c.x===next.x&&c.y===next.y);
+  },
+  move:(_state,invocation,from,to,index,path)=>[{
+    id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
+    data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost},
+  }],
+  candidates:(state,action,event)=>{
+    const actor=actorFor(state,action.context.actorId);
+    if(!actor||!geometry)return [];
+    // Until a production pure Strike provider is connected, threatened routes
+    // remain legacy-owned. Unexpected eligibility fails closed, not silently skipped.
+    const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+    if(candidates.length)throw Error('Reactive Strike execution not migrated');
+    return [];
+  },
+  beginReaction:()=>{throw Error('Reactive Strike execution not migrated');},
+  resumeReaction:()=>{throw Error('Reactive Strike continuation not migrated');},
+  mutate,
+}));
+const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
+const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -178,7 +205,7 @@ const ports: ResolverPorts<Combatant[]> = {
         const plan=planGroundMovement(state,r.actorId,d.id===STEP?'step':'stride',x,y,geometry);
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
-          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path});
+          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
       }
     }
     return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:d.traits,options:[],facts};
@@ -203,11 +230,13 @@ const ports: ResolverPorts<Combatant[]> = {
     ];
   },
   mutate,
-  ...effects.ports(mutate),
+  effectSupport:(state,action)=>(isMovement(action)?movement:ordinary).effectSupport!(state,action),
+  resolvePhased:(state,action,random)=>(isMovement(action)?movement:ordinary).resolvePhased!(state,action,random),
+  resumeResolution:(state,action,continuation,decision,random)=>(isMovement(action)?movement:ordinary).resumeResolution!(state,action,continuation,decision,random),
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
-return new ActionResolver(registry, ports, 'combatant-pilot-v2');
+return new ActionResolver(registry, ports, 'combatant-pilot-v3');
 }
 const resolver=createResolver();
 const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const]]);

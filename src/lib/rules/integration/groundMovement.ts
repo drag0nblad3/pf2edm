@@ -4,7 +4,7 @@ import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 export type GroundMoveMode='step'|'stride';
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile> }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
-  route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];
+  route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
 };
 /** Classify BEFORE dispatch. Only hazard-free ground moves without an eligible
  * intervening reaction are migrated. Never retry a resolver rejection as legacy. */
@@ -28,5 +28,5 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
         return {route:'legacy',reason:'Path requires reaction handling'};
     }
   }
-  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path};
+  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions:mode==='step'||!!mobility};
 }
