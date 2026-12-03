@@ -87,7 +87,7 @@ function references(raw,archive,id){
  const refs=[];
  if(!object(raw))return refs;
  const add=(value,at,kind)=>{
-  refs.push({id:id+'/ref:'+JSON.stringify(at),kind,path:at,reference:typeof value==='string'?value:null,...resolveReference(value,archive)});
+  refs.push({id:id+'/ref:'+JSON.stringify(at),kind,path:at,upstreamNameField:typeof value==='string'&&value.startsWith('Compendium.'),reference:typeof value==='string'?value:null,...resolveReference(value,archive)});
  };
  const walk=(v,at)=>{
   if(Array.isArray(v)){v.forEach((x,i)=>walk(x,[...at,i]));return;}
@@ -186,7 +186,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   for(const [progression,item] of Object.entries(r?.system.items??{}).sort(([a],[b])=>cmp(a,b))){
    if(!['class','ancestry','heritage','background'].includes(meta.type)||meta.parentId)continue;
    const id=meta.id+'/progression:'+progression;
-   edges.push({id,kind:'progression',path:['system','items',progression],reference:typeof item?.uuid==='string'?item.uuid:null,level:item?.level??null,...resolveReference(item?.uuid,archive)});
+   edges.push({id,kind:'progression',path:['system','items',progression],upstreamNameField:['class','ancestry','background'].includes(meta.type),reference:typeof item?.uuid==='string'?item.uuid:null,level:item?.level??null,...resolveReference(item?.uuid,archive)});
   }
   const sp=spellDocs.get(meta.id),ef=effectDocs.get(meta.id);
   for(const link of sp?.effectLinks??[]){
