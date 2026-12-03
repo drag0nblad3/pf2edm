@@ -297,11 +297,12 @@ test('conditional numeric syntax is preserved for review but cannot enter native
  const source='2 + ternary(gte(@actor.level,7),3,ternary(lt(@actor.level,3),1,2))';
  const parsed=parseContextualNumber(source,{reviewConditionals:true});
  assert.equal(parsed.status,'review-expression');
- assert.equal(parsed.nativeGrammar,'unsupported-conditional');
+ assert.equal(parsed.nativeGrammar,'native-ternary');
  assert.deepEqual(parsed.requiredReferences,['@actor.level']);
  assert.equal(parsed.expression.args[1].reviewFunction,'ternary');
  assert.deepEqual(parsed.expression.args[1].args[0],{comparison:'gte',args:[{reference:'@actor.level'},{constant:7}]});
- assert.equal(bindContextualNumber(source,new Map([['@actor.level','level']])).status,'blocked');
+ assert.equal(bindContextualNumber(source,new Map([['@actor.level','level']])).status,'native-shape-review');
+ assert.equal(bindContextualNumber(source,new Map()).code,'unmapped-contextual-reference');
  const match=parseContextualNumber('match(when(eq(@item.level,10),70),when(gte(@item.level,8),60),40)',{reviewConditionals:true});
  assert.equal(match.expression.explicitFallback,true);
  assert.equal(match.expression.args[1].reviewFunction,'when');
@@ -315,11 +316,15 @@ test('conditional numeric syntax is preserved for review but cannot enter native
  const r=compileArchive(fixture([{...flat,value:source}]));
  const doc=r.documents[0],row=r.occurrences[0];
  assert.equal(row.reviewOperation.status,'lowered-review');
- assert.ok(row.reviewOperation.capabilityNeeds.includes('conditional-value-runtime-contract'));
+ assert.ok(row.reviewOperation.capabilityNeeds.includes('eager-conditional-fact-completeness'));
  assert.deepEqual(r.summary.conditionalValueCounts.FlatModifier,{occurrences:1,lowered:1});
  const handoff=buildNativeHandoff(doc,row,revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
  selectors:new Map([['initiative',['initiative']]]),options:new Map(),rollSelector:'initiative',contextualFacts:new Map([['@actor.level','level']])});
- assert.equal(handoff.code,'conditional-value-runtime-contract');
+ assert.equal(handoff.status,'native-shape-review');
+ assert.deepEqual(handoff.modifier.value,{op:'add',args:[{constant:2},{op:'ternary',test:{operator:'gte',args:[{fact:'level'},{constant:7}]},args:[{constant:3},{op:'ternary',test:{operator:'lt',args:[{fact:'level'},{constant:3}]},args:[{constant:1},{constant:2}]}]}]});
+ assert.equal(bindContextualNumber('match(when(eq(@item.level,10),70),40)',new Map([['@item.level','rank']])).code,'conditional-value-runtime-contract');
+ assert.equal(bindContextualNumber('ternary(ne(@actor.level,2),1,2)',new Map([['@actor.level','level']])).code,'conditional-value-runtime-contract');
+ assert.equal(bindContextualNumber('ternary(eq(@actor.level,2),1,@target.level)',new Map([['@actor.level','level']])).code,'unmapped-contextual-reference');
  assert.equal(r.summary.executable,0);
 });
 test('mutation diagnostics distinguish typed literal shapes, flags, and unknown properties without mapping',()=>{
