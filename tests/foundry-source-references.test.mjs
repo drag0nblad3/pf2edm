@@ -57,3 +57,20 @@ test('grant audit separates resolution, disabled, dynamic and missing target; ne
   assert.equal(result.reasons['dynamic-reference'],1);
   assert.equal(result.reasons['target-not-in-snapshot'],1);
 });
+
+test('pinned source-name UUIDs are exact, collection-scoped and ambiguity-safe',()=>{
+ const snapshot=fixture();
+ snapshot.records[1].name='Exact Feat (Level 1)';
+ snapshot.records[2].name='Exact Feat (Level 1)';
+ const name='Compendium.pf2e.feats-srd.Item.Exact Feat (Level 1)';
+ const index=buildSourceReferenceIndex(snapshot,map,{allowSourceNames:true});
+ assert.equal(resolveSourceReference(index,name).id,'feats:target');
+ assert.equal(resolveSourceReference(index,'Compendium.pf2e.equipment-srd.Item.Exact Feat (Level 1)').id,'equipment:target');
+ assert.equal(resolveSourceReference(index,name.toLowerCase()).status,'unresolved');
+ assert.equal(resolveSourceReference(index,'Compendium.pf2e.feats-srd.Item.Exact Feat').status,'unresolved');
+ assert.equal(resolveSourceReference(buildSourceReferenceIndex(snapshot,map),name).status,'unresolved');
+ assert.equal(resolveSourceReference(index,'Compendium.pf2e.monster-core.Actor.actor.Item.target').id,'monsters:actor/item:target');
+ const duplicate=make('feats','other','feat',[],{name:'Exact Feat (Level 1)'});
+ assert.equal(resolveSourceReference(buildSourceReferenceIndex({...snapshot,records:[...snapshot.records,duplicate]},map,{allowSourceNames:true}),name).code,'ambiguous-source-name');
+ assert.equal(resolveSourceReference(index,'Compendium.pf2e.feats-srd.Item.{item|name}').code,'dynamic-reference');
+});
