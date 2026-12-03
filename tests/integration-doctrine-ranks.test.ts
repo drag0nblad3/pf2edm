@@ -43,7 +43,8 @@ for(const level of [1,2,3,4,5])for(const subclassName of ['Warpriest','Cloistere
   const sheet=buildCharacterSheetFromDraft(draft);
   assert.equal(sheet.saves.fortitude,sheet.attributes.con+level+fort);
   assert.equal(sheet.ac,10+Math.min(sheet.attributes.dex,armor.dexCap)+armor.acBonus+(expectedRank?level+expectedRank:0)+(level>=5?1:0));
-  const sword=sheet.weapons.find(w=>w.name==='Longsword')!;
+  const sword=sheet.weapons.find(w=>w.id==='wpn-b-longsword');
+  assert.ok(sword,'Stable weapon ID must survive potency and striking display prefixes');
   assert.equal(sword.attackBonus,sheet.attributes.str+(martial?level+martial:0)+(level>=2?1:0));
   const actor=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
   assert.equal(actor.saves.fortitude,sheet.saves.fortitude);
