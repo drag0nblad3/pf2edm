@@ -36,6 +36,7 @@ import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import {foundryRiderMode} from '../lib/rules/imports/foundryPilotMode';
+import {resolveFreshBuilderSkills,skillSources,skillChoiceLabels,builderSkillSourceForFeat,isStandardSkill,type BuilderSkillSource} from '../lib/rules/imports/foundryBuilderSkills';
 import {cannyAcumenChoices,isCannyAcumen,isCannyAcumenChoice} from '../lib/rules/imports/foundryBuilderDerived';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
@@ -116,6 +117,26 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
+  const skillPilot=foundryRiderMode()==='translated';
+  const skillChoiceProjection=useMemo(()=>{
+    if(!skillPilot)return undefined;
+    const native=buildCharacterSheetFromDraft(draft,'native');
+    const ranks=Object.fromEntries(ALL_SKILLS.map(s=>[s.key,native.skills[s.key].profRank])) as Record<SkillKey,typeof native.skills[SkillKey]['profRank']>;
+    return resolveFreshBuilderSkills(ranks,{ancestry:native.ancestry,heritage:native.heritage,level:native.level,intelligence:native.attributes.int,feats:native.feats,choices:draft.builderSkillChoices},'translated');
+  },[draft,skillPilot]);
+  const requiredSkillSources=skillPilot?skillSources.filter(key=>key==='skilledHuman'?livePreview.heritage.toLowerCase()==='skilled human':livePreview.feats.some(f=>builderSkillSourceForFeat(f.name)===key)):[];
+  const setSkillChoice=(key:BuilderSkillSource,index:number,value:string)=>{
+    setDraft(prev=>{
+      const choices={...prev.builderSkillChoices};
+      if(key==='naturalSkill'){
+        const next=[...(choices.naturalSkill??[])];
+        if(isStandardSkill(value))next[index]=value;else delete next[index];
+        choices.naturalSkill=next;
+      }else choices[key]=isStandardSkill(value)?value:undefined;
+      return {...prev,builderSkillChoices:choices};
+    });
+    setFeatError(null);
+  };
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
 
@@ -158,6 +179,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ...prev,
       ancestryName: anc.name,
       heritageName: anc.heritages[0].name,
+      builderSkillChoices: {...prev.builderSkillChoices,skilledHuman:undefined,naturalSkill:undefined},
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -219,6 +241,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
         ...prev,
         selectedFeats: nextFeats,
         ...(isCannyAcumen(featName)&&exists?{cannyAcumenChoice:undefined}:{}),
+        ...(exists&&builderSkillSourceForFeat(featName)?{builderSkillChoices:{...prev.builderSkillChoices,[builderSkillSourceForFeat(featName)!]:undefined}}:{}),
         attachCompanion: shouldEnableComp ? true : prev.attachCompanion,
         companionKind:
           shouldEnableComp && featName.toLowerCase().includes('familiar')
@@ -288,6 +311,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const needsCannyChoice=foundryRiderMode()==='translated'&&draft.selectedFeats.some(isCannyAcumen);
   const handleFinish = () => {
+    const unresolvedSkill=requiredSkillSources.find(key=>!skillChoiceProjection?.applied[key]);
+    if(unresolvedSkill){setFeatError(skillChoiceLabels[unresolvedSkill]+': select eligible skill choices before creating the character.');return;}
     if(needsCannyChoice&&!isCannyAcumenChoice(draft.cannyAcumenChoice)){setFeatError('Canny Acumen: choose Fortitude, Reflex, Will, or Perception.');return;}
     if(needsCannyChoice&&!livePreview.feats.some(f=>isCannyAcumen(f.name)&&f.extra===draft.cannyAcumenChoice)){setFeatError('Canny Acumen: the selected proficiency could not be verified.');return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
@@ -401,7 +426,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value,builderSkillChoices:{...draft.builderSkillChoices,skilledHuman:undefined} })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -807,6 +832,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   </div>
                 )}
 
+                {requiredSkillSources.map(key=>(
+                  <div key={key} className="space-y-1 text-xs text-[#E5B85C]">
+                    {skillChoiceLabels[key]} — choose {key==='naturalSkill'?'two skills':'a skill'}
+                    {Array.from({length:key==='naturalSkill'?2:1},(_,index)=>{
+                      const selected=key==='naturalSkill'?draft.builderSkillChoices?.naturalSkill?.[index]:draft.builderSkillChoices?.[key];
+                      const other=key==='naturalSkill'?draft.builderSkillChoices?.naturalSkill?.[1-index]:undefined;
+                      const allowed=skillChoiceProjection?.eligible[key]??[];
+                      return <select key={index} aria-label={skillChoiceLabels[key]+' skill '+(index+1)} value={selected??''} onChange={e=>setSkillChoice(key,index,e.target.value)} className="block w-full rounded-md bg-[#1A1F2B] border border-white/20 px-3 py-2 text-[#F3F4F6]">
+                        <option value="">Choose a skill</option>
+                        {ALL_SKILLS.filter(s=>allowed.includes(s.key)&&s.key!==other||s.key===selected).map(s=><option key={s.key} value={s.key} disabled={!allowed.includes(s.key)||s.key===other}>{s.label}</option>)}
+                      </select>;
+                    })}
+                    {!skillChoiceProjection?.applied[key]&&<span className="block text-[#9CA3AF]">Select eligible skills; choices cannot duplicate training from other sources.</span>}
+                  </div>
+                ))}
                 {needsCannyChoice && (
                   <label className="block text-xs text-[#E5B85C] space-y-1">
                     Canny Acumen proficiency
