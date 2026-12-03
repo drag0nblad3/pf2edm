@@ -1,8 +1,9 @@
+import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 export type GroundMoveMode='step'|'stride';
-export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile> }
+export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
 };
@@ -24,8 +25,13 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
-      if(reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked).length)
-        return {route:'legacy',reason:'Path requires reaction handling'};
+      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked);
+      if(candidates.length){
+        if(!geometry.strike)return {route:'legacy',reason:'Path requires reaction handling'};
+        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);
+        if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
+          return {route:'legacy',reason:'Path requires unsupported reaction handling'};
+      }
     }
   }
   return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions:mode==='step'||!!mobility};

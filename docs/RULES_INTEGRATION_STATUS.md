@@ -63,3 +63,8 @@ Main contains #39 and #40 (Raise a Shield, Stand, shared action payment/recovery
 5. Resolve AI/simulator #8/#10 and share commands, RNG and fixture parity. Finish E baseline activities and F supported Foundry rules, then bulk low-level migration and legacy removal.
 
 The app is not a fully inherited PF2e rules engine. It is a mixed-owner migration. Runtime integration coverage is action-level, not inferred from library test counts. Do not enable resolver-to-legacy fallback after rejection, pending or disruption.
+
+
+## Atomic Strike pilot checkpoint
+
+PR #44 merged with numerical, integrated and full PWA checks passing; superseded #42/#43 closed after comparing file contents. The new pilot branch uses the existing A/H snapshot/gateway and E movement scheduler, not a competing store. `combatActionDebit` is now used by the board and basic action resolver; ordinary Strike advances MAP once, and the opt-in reactive Strike provider debits one reaction with zero MAP advancement. The shared Strike effects produce JSON deltas; recovery dice are captured in the damage delta and are not rolled twice. The headless integration fixture uses the real Combatant, weapon, check, damage and initiative path. Unsupported weapon traits, critical specialization, on-hit effects, ranged/reload, Hero Point/Aid/defensive decisions and forced actions are explicitly rejected. Threatened movement remains legacy-owned for the live board (no opt-in Strike geometry supplied). Do not switch live ownership until the pending decision UI, stable turn-owner identity, explicit RNG, interrupted receipt presentation and save/restore path are integrated. The remaining original audit queue is unchanged.
