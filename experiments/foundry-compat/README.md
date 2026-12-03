@@ -100,3 +100,42 @@ Most common candidate selector occurrences: saving-throw 1,778; AC 722; percepti
 Low-level roots with only one *observed* gap (including embedded elements): ActiveEffectLike 321, GrantItem 240, ItemAlteration 147, FlatModifier unhandled field 132, authoritative mappings 110, Aura 93, TempHP 93, DamageDice 77, Resistance 77. These are opportunities, not estimates of newly automated content; existing partial native implementations are deliberately not credited, and external references/prose/edition identity can introduce more gaps.
 
 Decision: do not replace the native engine. Test narrow typed lifecycle/context adapters and audit extra FlatModifier fields before general numeric predicates or direct upstream code extraction. The low-level gap counts also favor typed ActiveEffectLike and GrantItem adapters; coordinate with other agents rather than duplicate those subsystems.
+
+## Batch 3 — actual modifier-field gaps and numeric comparison lowering
+
+Rechecked main: nine commits ahead of the original baseline at the time of inspection, including spell-check integration. No merge into the experiment or main; maintain separation and recheck before any proposed adoption.
+
+### Modifier field census
+
+Run `node experiments/foundry-compat/run-field-audit.mjs data/pf2e-source /tmp/foundry-fields.json`.
+
+Verified [run 47097918134](https://github.com/drag0nblad3/pf2edm/actions/runs/47097918134): 18 tests passed, all 8,046 FlatModifier occurrences assessed. Normalizing exact explicit neutral schema defaults (not meaningful fields) recovered **zero** additional candidates and caused zero regressions. None of those explicit defaults occurred in this snapshot. Do not pursue this as a high-value production change.
+
+| Extra field | Occurrences (overlap possible) |
+| --- | ---: |
+| slug | 764 |
+| damageType | 229 |
+| hideIfDisabled | 182 |
+| removeAfterRoll | 108 |
+| damageCategory | 106 |
+| critical | 43 |
+| fromEquipment | 16 |
+| tags | 15 |
+| requiresEquipped | 9 |
+| ability | 8 |
+
+631 have slug as their sole extra field; 120 have damageType alone, 100 hideIfDisabled alone, 85 removeAfterRoll alone. These are field-pattern counts, not additional translation or automation counts. Dynamic values, predicates and lifecycle may still block them. Unexpected fields such as phase and requireInvestment remain blockers, not guessed aliases.
+
+Pinned upstream [StatisticModifier constructor](https://github.com/foundryvtt/pf2e/blob/7d3884d3ef447afbb4434ec4d0802cceaa615ac7/src/module/actor/modifiers.ts#L539-L555) deduplicates by slug before calculating the total, preferring a later entry when the existing one is disabled or when absolute value is larger. Its push/unshift paths differ. Therefore slug is NOT just display metadata and must not be dropped; it also participates in modifier adjustment options. Native occurrence identity is not the same as slug identity. Preserve both; assess canonical default slugs (including localization), assembly ordering, pre-dedup enabled state, adjustment timing, and ties before routing deduplicated contributions to native stacking. Native typed stack totals already exist; a blanket change to their tie policy could affect effect consumption or trace attribution. The experiment does not implement slug deduplication in the runtime.
+
+### Numeric predicate prototype
+
+`numeric-predicate.mjs` lowers a reviewed subset of gt/gte/lt/lte comparisons into native option predicates, without a second boolean evaluator or a new production contract. It requires a caller-supplied complete numeric domain (including a known empty set when appropriate). Following pinned upstream, a match requires at least one left value to satisfy the comparison against every right value; known empty sides yield false. Missing domains, unknown syntax, dynamic/regex operands, reserved synthetic option collisions and nonfinite values fail closed even under negation and short-circuiting branches. Only safe literal domain names and canonical decimal constants are accepted. Never infer a complete domain from the mere absence of a roll option.
+
+The synthetic option namespace is experimental and must be isolated from existing active options. Evaluate each lowered predicate with its own synthetic options; do not combine independently generated token lists. An eventual native integration should instead establish typed domain facts or unique occurrence-scoped identity in the shared resolver, confirm context authority, and validate all ordinary option mappings. No live gameplay, persisted data, or imported source is modified.
+
+Verified [run 47098067225](https://github.com/drag0nblad3/pf2edm/actions/runs/47098067225): all 22 tests passed, both full archive scans completed. Numeric tests cover multi-valued and known-empty domains, four operators, native boolean composition and equality, missing/malformed input, and namespace collisions. Tests use a small independent native-predicate test oracle; no running Foundry VTT differential test or native game execution has yet been performed. The earlier scan identified 162 numeric-comparison first blockers; actual incremental recovery is unmeasured. CI subsequently hardened with explicit shell pipefail and missing-artifact errors.
+
+### Next decision
+
+Prioritize a scoped modifier slug/adjustment identity adapter and a measured numeric-domain binding inventory. Damage typing and one-shot removal must be coordinated with shared damage/effect owners. Do not mistake a shape adapter for source activation or authorize arbitrary paths/formulas. The evidence continues to favor translating into the existing resolver instead of importing Foundry's document lifecycle.
