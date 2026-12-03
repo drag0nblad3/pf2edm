@@ -29,7 +29,7 @@ test('phase and domain isolation, and unsupported rule shapes',()=>{
  assert.deepEqual([...projectRollOptions(base,[c],scope).domains.get('damage')],[]);
  assert.deepEqual([...projectCheckOptions(new Set(),new Set(['damage']),[c],scope).options],['active']);
  assert.deepEqual([...projectCheckOptions(new Set(),new Set(['all']),[c],scope).options],[]);
- for(const r of [raw('active',{count:true}),raw('active',{suboptions:[]}),raw('active',{toggleable:'totm'}),raw('{item|slug}'),raw('active',{domain:'unknown'}),raw('active',{predicate:null}),raw('active',{removeAfterRoll:true})])
+ for(const r of [raw('active',{count:true}),raw('active',{suboptions:{config:'unknown'}}),raw('active',{toggleable:'totm'}),raw('{item|slug}'),raw('active',{domain:'unknown'}),raw('active',{predicate:null}),raw('active',{removeAfterRoll:true})])
    assert.equal(compileRollOption(r,ctx).status,'unsupported');
  assert.throws(()=>projectRollOptions(base,[{...c,ownerId:'other'}],scope),/Unverified/);
 });
@@ -41,4 +41,20 @@ test('before-roll false value removes token from the combined check set across d
  assert.deepEqual([...result.options],[]);
  assert.deepEqual([...base],['active']);
  assert.throws(()=>projectRollOptions(new Map([['damage',base]]),[c],{...scope,phase:'beforeRoll'}),/Invalid option projection/);
+});
+
+test('literal suboptions preserve prepared base and selected full option with verified state',()=>{
+ const r=raw('active',{toggleable:true,alwaysActive:true,label:'Choose mode',placement:'actions',suboptions:[{label:'One',value:'one'},{label:'Two',value:'two'}]});
+ const bindings={...ctx,allowDisplayMetadata:true,options:new Map([...ctx.options,['active:one','mode:one'],['active:two','mode:two']])};
+ const c={...compileRollOption(r,bindings),id:'a',ownerId:'pc'};
+ assert.equal(c.status,'candidate');assert.equal(c.display.label,'Choose mode');
+ const selection={ownerId:'pc',ruleInstanceId:'a',confirmed:true,value:false,selection:'two'};
+ const confirmed={...scope,toggleFor:()=>selection};
+ assert.deepEqual([...projectRollOptions(new Map([['damage',new Set()]]),[c],confirmed).domains.get('damage')],['active','mode:two']);
+ assert.deepEqual([...projectCheckOptions(new Set(),new Set(['damage']),[c],confirmed).options],['mode:two']);
+ assert.throws(()=>projectCheckOptions(new Set(),new Set(['damage']),[c],{...confirmed,toggleFor:()=>({...selection,selection:'invalid'})}),/Unverified suboption/);
+ assert.equal(compileRollOption(r,{...bindings,allowDisplayMetadata:false}).status,'unsupported');
+ assert.equal(compileRollOption({...r,mergeable:true},bindings).status,'unsupported');
+ assert.equal(compileRollOption({...r,suboptions:[{label:'One',value:'one',predicate:['active']}]},bindings).status,'unsupported');
+ assert.equal(compileRollOption(r,{...bindings,options:ctx.options}).status,'unsupported');
 });
