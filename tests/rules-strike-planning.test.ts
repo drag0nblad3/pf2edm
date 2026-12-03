@@ -135,3 +135,13 @@ assert.equal(inheritedForce.modifierIssues.length,0);
 const bonusDice=planStrikeDamage(tribal,{...target,traits:['undead']},twoDice,state,1,false,false,false,{extraDice:1},die);
 assert.equal(bonusDice.baseDmg,17); // 3 + three rolled dice + two actual weapon dice
 console.log('Inherited Strike damage: source identity, creature predicates, weapon dice, typed stacking and critical timing passed.');
+
+const brute={...actor,feats:[acquired('Fearsome Brute')],skillRanks:{intimidation:4 as const}};
+const frightenedTarget={...target,conditions:[{name:'Frightened' as const,value:2}]};
+const bruteDamage=(a:Combatant,t:Combatant=frightenedTarget)=>planStrikeDamage(a,t,weapon,[a,t],1,false,false,false,undefined,die).baseDmg;
+assert.equal(bruteDamage(brute),11);
+assert.equal(bruteDamage({...brute,skillRanks:{intimidation:6}}),13);
+assert.equal(bruteDamage({...brute,skillRanks:{intimidation:8}}),13);
+assert.equal(bruteDamage({...brute,skillRanks:undefined}),11);
+assert.equal(bruteDamage(brute,target),7);
+assert.equal(bruteDamage(actor),7);
