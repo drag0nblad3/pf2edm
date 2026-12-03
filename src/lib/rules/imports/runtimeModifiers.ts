@@ -4,6 +4,7 @@ import { isPredicate,matchesPredicate } from '../core/predicates';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { translateRule } from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
+import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 
 export type RuntimeSelector='initiative'|'land-speed'|SkillKey|'perception'|'attack';
 export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
@@ -70,6 +71,11 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
 /** Initiative is rolled afresh from Perception or another skill, so its own
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
-export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[]){
- return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options:new Map(),activeOptions:[]},base,existing);
+export type InitiativeStatistic='perception'|'stealth';
+const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...catalog.records,...contextualCatalog.records].map(r=>[r.id,r])).values()]};
+export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
+ // Both Foundry spellings describe the base statistic used for initiative.
+ // Do not infer a complete option domain if the caller cannot establish it.
+ const options=statistic?new Map([['perception','initiative:perception'],['stealth','initiative:stealth'],['check:statistic:base:perception','initiative:perception'],['check:statistic:base:stealth','initiative:stealth']]):new Map<string,string>();
+ return resolveInheritedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,existing,initiativeCatalog);
 }
