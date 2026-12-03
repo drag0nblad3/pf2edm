@@ -201,7 +201,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [ruleResultsText, setRuleResultsText] = useState('');
   const [resolveNote, setResolveNote] = useState<string | null>(null);
 
-  // Portrait Studio State (AI Portrait + Local Upload + Direct URL Import)
+  // Portrait Studio State (Offline Token Request + Local Upload + Direct URL Import)
   const [portraitNote, setPortraitNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [showPortraitUrlBox, setShowPortraitUrlBox] = useState(false);
   const [portraitUrlDraft, setPortraitUrlDraft] = useState('');
