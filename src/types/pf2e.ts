@@ -1,3 +1,4 @@
+import type { CompiledEffectState } from '../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../lib/rules/effects/sourceScopedEffects';
 
 export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -767,6 +768,8 @@ export interface Combatant {
   id: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
+  /** Recipient-owned, exact compiled effect occurrences in encounter state. */
+  compiledEffects?: CompiledEffectState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
   manualReview?: string[];
