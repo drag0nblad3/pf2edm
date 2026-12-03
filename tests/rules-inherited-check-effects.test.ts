@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { Combatant, ImportedFeat, SaveKey } from '../src/types/pf2e';
 import { resolveContextualFeatCheck,type FeatOwner } from '../src/lib/rules/imports/runtimeModifiers';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree,inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../src/lib/rules/imports/inheritedCheckEffects';
-import { resolveEffectSave,getEffectiveSave,applySaveFeatures } from '../src/lib/combatEngine';
+import { resolveEffectSave,getEffectiveSave,applySaveFeatures,resolveRolledEffectSave } from '../src/lib/combatEngine';
 import { stackModifiers } from '../src/lib/rules/resolution/modifiers';
 import catalog from '../src/data/compendium/runtime-check-feat-rules.json';
 const owner=(...names:string[]):FeatOwner=>({id:'hero',feats:names.map((name,i)=>{
@@ -65,3 +65,16 @@ assert.equal(inheritedActionCheckDegree(wrongBook,'escape','athletics','success'
 const noFeats={...pc,feats:[] as ImportedFeat[]};
 assert.equal(resolveEffectSave(noFeats,'will',['emotion']).total,5);
 console.log('Inherited check effects: save traits, scope, stacking, degrees, Aid and Escape passed.');
+
+// Non-spell adapters pass explicit ability traits; unknown traits do not
+// grant a bonus or improve a degree. Static save DCs remain untouched.
+const monsterFear=resolveRolledEffectSave(pc,'will',10,16,['fear','emotion']);
+assert.equal(monsterFear.total,6);
+assert.equal(monsterFear.rawDegree,'success');
+assert.equal(monsterFear.degree,'criticalSuccess');
+assert.equal(monsterFear.rollTotal,16);
+assert.equal(resolveRolledEffectSave(pc,'will',10,16).degree,'failure');
+assert.equal(resolveRolledEffectSave(pc,'will',10,16,['fire']).degree,'failure');
+assert.equal(resolveRolledEffectSave(pc,'will',10,16,[' EMOTION '],[{source:'cover',type:'circumstance',value:2}]).total,7);
+assert.equal(resolveRolledEffectSave({...pc,hasBravery:true},'will',11,16,['fear']).degree,'criticalSuccess');
+assert.equal(getEffectiveSave(pc,'will'),5);
