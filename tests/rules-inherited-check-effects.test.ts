@@ -78,3 +78,57 @@ assert.equal(resolveRolledEffectSave(pc,'will',10,16,['fire']).degree,'failure')
 assert.equal(resolveRolledEffectSave(pc,'will',10,16,[' EMOTION '],[{source:'cover',type:'circumstance',value:2}]).total,7);
 assert.equal(resolveRolledEffectSave({...pc,hasBravery:true},'will',11,16,['fear']).degree,'criticalSuccess');
 assert.equal(getEffectiveSave(pc,'will'),5);
+
+
+import {effectiveSpellRank,spellIncapacitationApplies,applySpellIncapacitation,resolveSpellSave,resolveSpellAttackModifier,resolveSpellAttackRoll,resolveSpellDC} from '../src/lib/rules/integration/spellChecks';
+const rankOne={rank:1,traits:['incapacitation']};
+assert.equal(effectiveSpellRank(rankOne,10),1);
+assert.equal(effectiveSpellRank({rank:0,isCantrip:true},5),3);
+assert.equal(effectiveSpellRank({rank:1,isFocus:true},5),3);
+assert.equal(effectiveSpellRank({rank:4,isFocus:true},5),4);
+assert.equal(spellIncapacitationApplies(rankOne,10,2),false);
+assert.equal(spellIncapacitationApplies(rankOne,10,3),true);
+assert.equal(spellIncapacitationApplies({...rankOne,rank:2},10,3),false);
+assert.equal(spellIncapacitationApplies({rank:0,traits:[' INCAPACITATION ']},5,6),false);
+assert.equal(spellIncapacitationApplies({rank:0,traits:['incapacitation']},5,7),true);
+assert.equal(spellIncapacitationApplies({rank:1,traits:['not-incapacitation']},5,7),false);
+assert.equal(spellIncapacitationApplies({rank:1},5,7),false);
+for(const [initial,save,attack] of [
+ ['criticalFailure','failure','criticalFailure'],
+ ['failure','success','criticalFailure'],
+ ['success','criticalSuccess','failure'],
+ ['criticalSuccess','criticalSuccess','success'],
+] as const){
+ assert.equal(applySpellIncapacitation(rankOne,1,3,'save',initial).degree,save);
+ assert.equal(applySpellIncapacitation(rankOne,1,3,'attack',initial).degree,attack);
+}
+const spellTarget={...pc,level:3};
+const spellCaster={id:'caster',level:1,attacksThisTurn:1,conditions:[]} as unknown as Combatant;
+const spellSave=resolveSpellSave(spellCaster,spellTarget,rankOne,'will',10,16);
+assert.equal(spellSave.rawDegree,'failure');
+assert.equal(spellSave.preIncapacitationDegree,'failure');
+assert.equal(spellSave.degree,'success');
+assert.equal(resolveSpellSave(spellCaster,{...spellTarget,level:2},rankOne,'will',10,16).degree,'failure');
+const inherited=resolveSpellSave(spellCaster,spellTarget,{...rankOne,traits:['emotion','incapacitation']},'will',10,16);
+assert.equal(inherited.rawDegree,'success');
+assert.equal(inherited.preIncapacitationDegree,'criticalSuccess');
+assert.equal(inherited.degree,'criticalSuccess');
+const attackCaster={...spellCaster,conditions:[
+ {name:'Prone' as const},{name:'Frightened' as const,value:1},{name:'Sickened' as const,value:2},
+ {name:'Blessed' as const},{name:'Guidance' as const},{name:'Guidance Armed' as const},
+]};
+const attack=resolveSpellAttackModifier(attackCaster,12,{onOwnTurn:true,guidance:true});
+assert.equal(attack.total,4); // 12 -5 MAP -2 status +1 status -2 circumstance
+assert.equal(attack.mapPenalty,-5);
+assert.equal(attack.trace.filter(t=>t.applied&&t.modifier.type==='status'&&t.modifier.value>0).length,1);
+assert.equal(resolveSpellAttackModifier(attackCaster,12,{onOwnTurn:true,guidance:true,ignoreCircumstancePenalties:true}).total,6);
+assert.equal(resolveSpellAttackModifier(attackCaster,12,{onOwnTurn:false}).mapPenalty,0);
+assert.equal(resolveSpellAttackModifier(attackCaster,12,{onOwnTurn:true,previousAttacks:2}).mapPenalty,-10);
+assert.equal(resolveSpellDC(attackCaster,20).total,18);
+const rawAttack=resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},spellTarget,rankOne,10,10,20,{onOwnTurn:true});
+assert.equal(rawAttack.rawDegree,'success');
+assert.equal(rawAttack.degree,'failure');
+assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},{level:2},rankOne,10,10,20,{onOwnTurn:true}).degree,'success');
+assert.equal(resolveSpellAttackRoll({...spellCaster,attacksThisTurn:0},spellTarget,rankOne,10,20,20,{onOwnTurn:true}).degree,'success');
+assert.equal(spellCaster.attacksThisTurn,1);
+console.log('Shared spell checks: rank, Incapacitation thresholds, raw degrees, saves, typed attack modifiers, MAP and DCs passed.');
