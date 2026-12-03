@@ -32,7 +32,7 @@ assert.equal(monsterSaves.revision,archive.manifest.revision);
 for(const c of [wornSaves,checkFeats,contextualFeats])assert.equal(c.revision,archive.manifest.revision);
 const sources=new Map(archive.rules.map(({record})=>[record.id,record]));
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Agent D source evidence'});
-const encounter={id:'source-evidence',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]} as unknown as CombatEncounterData;
+const encounter:CombatEncounterData={id:'source-evidence',title:'Source evidence fixture',subtitle:'Verification only',description:'Native integration regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
 const spawn=(pc:CharacterSheet)=>initializeCombatants([JSON.parse(JSON.stringify(pc))],encounter,[]).find(c=>c.side==='pc')!;
 const check=(actor:Combatant,selector:string,extra:Parameters<typeof resolveCombatSkillCheck>[2]=[])=>selector==='perception'?resolveCombatPerceptionCheck(actor,{},extra):resolveCombatSkillCheck(actor,selector as SkillKey,extra);
 const evidence=new Map<string,{id:string;compiled:string[];runtimeBound:string[];executable:string[]}>();
@@ -139,7 +139,7 @@ for(const record of monsterSaves.records){
  const stat=instantiateCreature({compendiumId:record.parentId,id:'monster:'+record.id,spawnX:7,spawnY:7});
  const actual=initializeCombatants([base],{...encounter,enemies:[stat]},[]).find(c=>c.side==='enemy')!;
  assert.ok(actual,record.id);
- const matches=actual.abilities.filter(a=>a.publishedSaveSourceId===record.id);
+ const matches=(actual.abilities??[]).filter(a=>a.publishedSaveSourceId===record.id);
  assert.equal(matches.length,1,record.id+' instantiated source');
  const owned=matches[0],actor={...actual,conditions:[],abilities:[owned]};
  const predicate=record.rule.predicate as Term[];
@@ -293,7 +293,7 @@ for(const record of [...checkFeats.records,...contextualFeats.records]){
  assert.ok(raw,record.id);
  assert.equal(raw.name,record.name);assert.equal(raw.file,record.file);assert.deepEqual(raw.publication,record.publication);
  assert.deepEqual(raw.system.rules,record.system.rules);
- const feat={id:'fixture:'+record.id,name:record.name,sourceBook:record.publication.title,actions:'passive' as const,level:1,category:'Ancestry' as const,summary:''};
+ const feat={id:'fixture:'+record.id,name:record.name,sourceBook:record.publication.title,actions:'passive' as const,level:1,category:'Ancestry' as const,summary:'',ruleStatus:'resolved' as const};
  // This tests acquisition projection with explicitly supplied imported feat
  // metadata, not legal character-builder ancestry/class prerequisites.
  const actor=spawn({...base,feats:[feat],hasBravery:false}),without=spawn({...base,feats:[],hasBravery:false}),wrongBook=spawn({...base,feats:[{...feat,sourceBook:'fixture homebrew'}],hasBravery:false}),active=spawn({...base,feats:[{...feat,actions:2}],hasBravery:false}),noBook=spawn({...base,feats:[{...feat,sourceBook:undefined}],hasBravery:false});
