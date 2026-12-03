@@ -46,3 +46,36 @@ A candidate is a syntactically lowerable FlatModifier only. This does not imply 
 6. Compare full source graph and emitted outcomes against Foundry and RAW with fixture provenance and counterexamples. No production integration until app CI and regression tests pass, coverage is measured, and the experimental branch is reviewed.
 
 No package dependencies, build settings, gameplay, generated compendiums, or runtime engine files changed. No upstream service is needed for normal PF2EDM builds. Keep this branch separate until a go/no-go decision.
+
+## Batch 2 — reuse the existing native translator and complete archive
+
+This supersedes the earlier assumption that a new upstream download is needed. Main at the experiment baseline already includes:
+- PR #54 full source archive at data/pf2e-source/manifest.json: 95 packs, 29,977 roots, 123,624 total documents including embedded copies, 36,033 rule occurrences, 173 exclusions. These are manifest totals, not independently verified in this environment.
+- PR #68 scripts/foundry-rules-priority.mjs: existing root/level/family census. Do not duplicate it as a separate production inventory.
+- PRs #31, #34, #52, #70, #75: native source references, predicate contract, translator, scoped modifier bindings and damage riders. The production translator already handles logical predicates including XOR/IFF/implication and literal equality. Numeric ordering predicates are not supported. Native modifiers already implement typed stacking. Do not introduce a second predicate or modifier execution engine.
+- Current upstream top five counts: FlatModifier 8,046; RollOption 5,129; ActiveEffectLike 3,113; ItemAlteration 2,753; DamageDice 2,364. These total 21,405/36,033 occurrences (59.4%); many are embedded, and prose is not included.
+
+The first batch shape audit is retained as an independent conservative baseline, not a replacement for the native translator. Its narrow seven-record snapshot was deliberately biased and must not be extrapolated.
+
+### Native translator profile
+
+```sh
+node --test experiments/foundry-compat/*.test.mjs tests/foundry-rule-preflight.test.mjs
+node experiments/foundry-compat/translator-profile.mjs data/pf2e-source /tmp/foundry-translator-profile.json
+```
+
+The new profiler uses the actual production translateRule function. It provides hypothetical literal selector/option identity mappings to isolate syntax limits, probes the real owner and a synthetic passive feat owner only for diagnostic purposes, and distinguishes:
+- mapping-review: a literal shape accepted by the existing translator assuming mappings, **not** verified bindings;
+- lifecycle-and-mapping-review: the same shape would pass with a different owner lifecycle, which is not authorization;
+- shape-blocked: unsupported fields, dynamic values, numeric comparisons, invalid selectors or other current translator restrictions;
+- disabled: ignored source rule.
+
+It verifies shard byte lengths, hashes, line counts, pack counts, aggregate and family counts. It ranks candidate selector and option occurrences and reports low-level roots with a single observed gap after including embedded child mechanics. These counts are not fully automated content, unique across editions, or a claim that every source dependency is known. Prose, external grants, active effects, actual option completeness, slug deduplication, damage timing and base-stat provenance still need review. Non-FlatModifier keys remain conservatively treated as gaps in this probe even when a native slice exists. No hypothetical mappings are emitted into the game.
+
+A push-only GitHub Actions workflow is restricted to this exact branch and experimental paths. It runs tests, scans the checked-in archive, and retains only derived profile/report data, not source descriptions or raw compendiums. No new dependencies or upstream network fetch are required by the profiler. The local environment still cannot clone GitHub; workflow results must be inspected before declaring tests or the corpus scan passed.
+
+### Next gates after the report
+- Prioritize the most prevalent actual blockers, including selector alias coverage and numeric-ordering predicates, by low-level root opportunity.
+- Compare numeric predicates against upstream multi-valued option semantics and native context completeness, not simple scalar comparisons.
+- Review source-specific owner lifecycle and existing approved bindings before expanding them. Preserve existing audited gameplay, no automatic bonus progression, no runtime changes during this experiment.
+- Only pursue direct extraction of upstream code if it demonstrates a meaningful incremental advantage over the existing native implementation.
