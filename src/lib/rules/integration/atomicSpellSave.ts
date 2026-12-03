@@ -18,6 +18,8 @@ import {rollSpellDamagePackets} from '../../spellEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
+import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
+import {equalJson} from '../core/predicates';
 
 const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
@@ -42,6 +44,11 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  if(!caster||!target||caster.side!=='pc'||target.side!=='enemy'||target.defeated||caster.id===target.id||state.filter(c=>c.id===targetId).length!==1)return 'Invalid hostile target';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||spell.ruleStatus==='resolved'||spell.targetType!=='singleEnemy'||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.targetCount||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
+ // Retain all name-owned special handlers until explicitly migrated.
+ const name=spell.name.toLowerCase();
+ if(['heal','harm','lay on hands','heal animal','shield','guidance','bless','bane','sure strike','true strike','runic weapon','magic weapon','force barrage','magic missile','force bolt','soothe','hydraulic push'].includes(name)||name.includes('eidolon'))return 'Special spell handler not migrated';
+ if(spell.rangeFt<=0||spell.traits.some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported spell action or range';
+ if(target.masterCombatantId||target.companionKind||state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'))return 'Linked target not migrated';
  const definitionIssue=validateSpellSaveOutcomes(spell,caster.level)??validateSpellImmunity(spell);
  if(definitionIssue)return definitionIssue;
  const sc=caster.spellcasters?.[casterIndex];
@@ -60,7 +67,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const outcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId});
  const amount=outcome.packets.reduce((s,p)=>s+p.amount,0);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{targetId,rawDamage:amount,damageType:spell.damageType??'force',isCrit:degree==='criticalFailure',extra:{packets:outcome.packets,persistent:outcome.persistent,attackerId:casterId,magical:true}},g.turnOwnerId,roll):{state:[...state],damage:0,hpDamage:0};
- return {...result,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,degree,casterId,g.encounter.id):c)};
+ return {...result,outcome,state:result.state.map(c=>c.id===targetId?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,degree,casterId,g.encounter.id):c)};
 }
 /** Headless guarded pilot. The current board is still the legacy owner;
  * unsupported reaction and special-handler paths must not dispatch here. */
@@ -97,7 +104,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          return n;
        });
        if(tape.length)throw Error('Unused recovery dice');
-       return result.state;
+       const target=actorFor(state,change.entityId)!;
+       const save=spell.saveType!;
+       const bound=deduceSaveModFromHiddenSave(Number(change.data.dc),change.data.rawDegree as DegreeOfSuccess,Number(change.data.saveDelta));
+       return bound.min===undefined&&bound.max===undefined?result.state:updateCombatantsWithEnemyIntel(result.state,target.id,intel=>({...intel,saves:{...intel.saves,[save]:mergeBound(intel.saves[save],bound)}}));
      }
      throw Error('Unknown spell state change');
    },
@@ -110,7 +120,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
      const caster=actorFor(state,request.actorId)!,target=actorFor(state,request.targetIds[0])!,roll=dieRollerFromRandom(random);
      const immune=spellEffectImmunity(target,spell);
-     if(immune.length||isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {changes:[],events:[],trace:[{phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource}]};
+     if(immune.length||isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {changes:[],events:[event('immune','check.after',{immune:true})],trace:[{phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource}]};
      const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
      const events:RuleEvent[]=[];
      if(visibility.flatCheckDC){
@@ -123,8 +133,10 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const base=rollSpellDamagePackets(spell,f=>rollFormula(f,roll).total);
      const recoveryDice:number[]=[];
      const preview=settle(state,spell,caster.id,target.id,result.degree,base,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
-     const change:StateChange={id:request.id+':outcome',type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,basePackets:json(base),recoveryDice}};
-     events.push(event('save','check.degree',{subjectId:target.id,natural,dc,degree:result.degree,rawDegree:result.rawDegree}),event('damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage}));
+     const change:StateChange={id:request.id+':outcome',type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[spell.saveType],basePackets:json(base),recoveryDice}};
+     events.push(event('save','check.degree',{subjectId:target.id,degree:result.degree}));
+     if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(event('damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage}));
+     for(const [i,condition] of preview.outcome.conditions.entries())events.push(event('condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
      return {changes:[change],events,trace:[]};
    }
  };
@@ -135,4 +147,14 @@ export function previewDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,reques
 }
 export function executeDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,expectedRevision:number,g:StrikeGeometry,random:RandomSource){
  return createPilot(snapshot,request,g).execute(snapshot,request,expectedRevision,random);
+}
+
+/** Classify ownership before any transaction or legacy effects. The board
+ * supplies an already selected materialized definition, not a new authority. */
+export function canRouteDirectSaveSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell:SpellEntry):boolean{
+ const selection=selectionFor(request);
+ if(!selection)return false;
+ const plan=planSpellCastDebit(snapshot.state,selection);
+ if(!plan.ok||!equalJson(json(plan.spell),json(expectedSpell)))return false;
+ return previewDirectSaveSpell(snapshot,request,g).allowed;
 }
