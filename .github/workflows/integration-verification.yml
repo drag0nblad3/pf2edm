@@ -144,6 +144,17 @@ jobs:
           git merge --no-edit 4d7031e57cf366072fb4a20b9adeb6f9527e3c1a
       - name: Independent worn source and checkpoint census
         run: bun tests/integration-worn-ownership-review.test.mjs
+      - name: Recompute broad native evidence using original acquisition authority
+        run: |
+          bun tests/integration-verification-journey.test.ts
+          bun tests/integration-class-grants.test.ts
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/repaired-source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Repaired source census still has ownership gaps"); console.log("No previously observed monster/worn ownership gaps in stacked candidate evidence.")' "$RUNNER_TEMP/repaired-source-evidence.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-repaired-source-evidence
+          path: ${{ runner.temp }}/repaired-source-evidence.json
+          if-no-files-found: error
 
   published-cast-reconciliation:
     runs-on: ubuntu-latest
