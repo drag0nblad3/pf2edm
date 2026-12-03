@@ -77,7 +77,7 @@ test('real pinned spell and effect archive compiles complete source census',()=>
  assert.ok(report.summary.lowRankFullDraftSpells>0);
  assert.ok(report.summary.spellsWithEffectLinks>0);
  const quench=report.spells.find(s=>s.id==='spells:02J0rDTk37KN2sjt');
- assert.equal(quench.rows.find(r=>r.rank===4).damage[0].formula,'4d8');
+ assert.equal(quench.rows.find(r=>r.rank===4).damage[0].formula,'8d8');
  assert.ok(quench.rows[0].blockers.includes('ongoing-lifecycle'));
  const cry=report.spells.find(s=>s.id==='spells:0H1ozccQGGFLUwFI');
  const heightenedCry=cry.rows.find(r=>r.overlayId==='azfSYp1fUjbQR6RN'&&r.rank===cry.baseRank+1);
