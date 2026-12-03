@@ -49,6 +49,11 @@ import tokenVeiledAdeptFullbody from '../assets/images/token_veiled_adept_179626
 import tokenGlassChoirGolemFullbody from '../assets/images/token_glass_choir_golem_1796263550390.jpg';
 import tokenPlanarFiendFullbody from '../assets/images/token_planar_fiend_1796263549609.jpg';
 import tokenStarstoneDrakeFullbody from '../assets/images/token_starstone_drake_1796263551174.jpg';
+import tokenGoblinRaiderFullbody from '../assets/images/token_goblin_raider_1796266461989.jpg';
+import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_1796266462310.jpg';
+import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.jpg';
+import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.jpg';
+import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
@@ -138,6 +143,11 @@ export const FULLBODY_TOKEN_ASSETS = {
   glassChoirGolem: tokenGlassChoirGolemFullbody,
   planarFiend: tokenPlanarFiendFullbody,
   starstoneDrake: tokenStarstoneDrakeFullbody,
+  goblinRaider: tokenGoblinRaiderFullbody,
+  orcBrute: tokenOrcBruteFullbody,
+  giantSpider: tokenGiantSpiderFullbody,
+  arcaneElemental: tokenArcaneElementalFullbody,
+  feyStalker: tokenFeyStalkerFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -515,6 +525,74 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('mold')
   ) {
     return tokenSewerOozeFullbody;
+  }
+  if (
+    hay.includes('elemental') ||
+    hay.includes('mephit') ||
+    hay.includes('genie') ||
+    hay.includes('efreet') ||
+    hay.includes('djinni') ||
+    hay.includes('salamander') ||
+    hay.includes('magma') ||
+    hay.includes('living flame') ||
+    hay.includes('tempest spirit')
+  ) {
+    return tokenArcaneElementalFullbody;
+  }
+  if (
+    hay.includes('fey') ||
+    /\bhag(s)?\b/.test(hay) ||
+    hay.includes('redcap') ||
+    hay.includes('spriggan') ||
+    hay.includes('dryad') ||
+    hay.includes('leshy') ||
+    hay.includes('treant') ||
+    hay.includes('arboreal') ||
+    hay.includes('shambler') ||
+    /\bplant(s)?\b/.test(hay) ||
+    hay.includes('briar') ||
+    hay.includes('bogeyman')
+  ) {
+    return tokenFeyStalkerFullbody;
+  }
+  if (
+    hay.includes('goblin') ||
+    hay.includes('kobold') ||
+    hay.includes('gremlin') ||
+    hay.includes('mitflit') ||
+    hay.includes('xulgath') ||
+    hay.includes('boggard')
+  ) {
+    return tokenGoblinRaiderFullbody;
+  }
+  if (
+    /\borc(s)?\b/.test(hay) ||
+    hay.includes('ogre') ||
+    hay.includes('troll') ||
+    (hay.includes('giant') && !hay.includes('giant rat') && !hay.includes('giant spider')) ||
+    hay.includes('hobgoblin') ||
+    hay.includes('bugbear') ||
+    hay.includes('gnoll') ||
+    hay.includes('kholo') ||
+    hay.includes('minotaur') ||
+    hay.includes('ettin') ||
+    hay.includes('berserker')
+  ) {
+    return tokenOrcBruteFullbody;
+  }
+  if (
+    hay.includes('spider') ||
+    hay.includes('arachnid') ||
+    hay.includes('scorpion') ||
+    hay.includes('centipede') ||
+    hay.includes('ettercap') ||
+    hay.includes('web lurker') ||
+    hay.includes('drider') ||
+    hay.includes('beetle') ||
+    hay.includes('wasp') ||
+    hay.includes('insect')
+  ) {
+    return tokenGiantSpiderFullbody;
   }
   if (hay.includes('rat') || hay.includes('vermin') || hay.includes('rodent') || hay.includes('skitter')) {
     return tokenGiantRatFullbody;
