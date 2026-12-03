@@ -46,6 +46,7 @@ jobs:
         run: |
           bun tests/integration-verification-journey.test.ts
           bun tests/integration-class-grants.test.ts
+          bun tests/integration-class-statistics.test.ts "$RUNNER_TEMP/class-statistics.json"
       - name: Context, source identity, stacking and degree boundaries
         if: ${{ !cancelled() }}
         run: |
@@ -66,6 +67,12 @@ jobs:
           bun tests/bestiary-runtime.test.ts
           bun tests/equipment-compendium.test.ts
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: class-statistics
+          path: ${{ runner.temp }}/class-statistics.json
+          if-no-files-found: error
+
   compiler-reconciliation:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -81,7 +88,7 @@ jobs:
       - name: Isolated Agent B compiler snapshot (no source overlay)
         uses: actions/checkout@v4
         with:
-          ref: dc43490a1449106b0802e55100b125c61744992b
+          ref: 5b62cd44bed233f61e82807ba6dd1720ed608a6f
           path: compiler-snapshot
           persist-credentials: false
       - name: Generate pinned compiler report
