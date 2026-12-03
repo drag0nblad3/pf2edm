@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {loadArchive,catalogSources} from '../scripts/foundry-content-automation.mjs';
+import {compileArchive,compilerDelta} from '../scripts/foundry-unified-compiler.mjs';
+
+const revision='a'.repeat(40);
+const flat={key:'FlatModifier',selector:'initiative',type:'circumstance',value:2};
+const grant={key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.target'};
+const fixture=(rules=[flat,grant],targetName='Target')=>{
+ const meta=(id,name)=>({id:'feats:'+id,sourceId:id,name,pack:'feats',type:'feat',parentId:null,priorityLevel:1,level:1,publication:{remaster:true},file:id+'.json'});
+ const owner=meta('owner','Owner'),target=meta('target',targetName);
+ const record={...owner,system:{actionType:{value:'passive'},rules}};
+ const archive={manifest:{revision,totals:{ruleElements:rules.length}},docs:new Map([[owner.id,owner],[target.id,target]]),collections:new Map([['pf2e.feats-srd','feats']]),nameIndex:new Map([[JSON.stringify(['feats',targetName]),[target]]]),rules:[{meta:owner,record}],spellSources:[],spellEffectSources:[]};
+ return archive;
+};
+test('existing translation, exact grant, stages and provenance remain separate',()=>{
+ const report=compileArchive(fixture());
+ assert.equal(report.summary.documents,2);
+ assert.equal(report.summary.occurrences,2);
+ const [a,b]=report.occurrences;
+ assert.equal(a.stages.translation,'translated-candidate');
+ assert.equal(b.stages.translation,'blocked');
+ assert.equal(report.dependencies[0].targetId,'feats:target');
+ assert.equal(report.dependencies[0].status,'exact-source');
+ assert.equal(report.documents[0].stages.translation,'partial');
+ assert.equal(report.definitions.length,1);
+ for(const x of [...report.documents,...report.occurrences,...report.definitions])assert.deepEqual([x.stages.runtimeBound,x.stages.executable,x.stages.verified],[false,false,false]);
+});
+test('priority family shapes are preserved, not prematurely executable',()=>{
+ const rules=[
+  {key:'RollOption',option:'self:stance',toggleable:true},
+  {key:'ActiveEffectLike',mode:'add',path:'system.attributes.hp.max',value:2},
+  {key:'ItemAlteration',mode:'override',property:'damage-dice-faces',value:6},
+  {key:'DamageDice',selector:'strike-damage',diceNumber:1,dieSize:'d6'},
+  {key:'Aura',effects:[{uuid:grant.uuid}]},
+  {key:'ChoiceSet',choices:[{value:grant.uuid,label:'Target'}]},
+  {key:'FlatModifier',selector:'initiative',value:1,predicate:[{not:'unknown'}]},
+  {key:'FlatModifier',selector:'initiative',value:1,predicate:[{gte:['foo',2]}]},
+  null,{key:'FlatModifier',ignored:true}
+ ];
+ const report=compileArchive(fixture(rules));
+ assert.equal(report.occurrences.length,rules.length);
+ assert.equal(report.occurrences[0].syntax.option,'self:stance');
+ assert.equal(report.occurrences[1].syntax.path,'system.attributes.hp.max');
+ assert.equal(report.occurrences[2].syntax.property,'damage-dice-faces');
+ assert.deepEqual(report.occurrences[3].syntax.selectors,['strike-damage']);
+ assert.equal(report.dependencies.filter(x=>x.kind==='aura').length,1);
+ assert.equal(report.dependencies.filter(x=>x.kind==='choice').length,1);
+ assert.deepEqual(report.occurrences[6].syntax.predicate.requiredOptions,['unknown']);
+ assert.equal(report.occurrences[6].stages.translation,'blocked');
+ assert.equal(report.occurrences[7].syntax.predicate.code,'unsupported-comparison');
+ assert.equal(report.occurrences[8].syntax.code,'malformed-rule');
+ assert.equal(report.occurrences[9].stages.translation,'disabled');
+ assert.equal(report.summary.verified,0);
+});
+test('name review and unresolved references are never treated as exact',()=>{
+ const report=compileArchive(fixture([{...grant,uuid:'Compendium.pf2e.feats-srd.Item.Target'},{...grant,uuid:'Compendium.pf2e.feats-srd.Item.missing'}]));
+ assert.equal(report.dependencies[0].status,'name-review');
+ assert.equal(report.dependencies[1].status,'blocked');
+ assert.ok(report.documents[0].blockers.includes('dependency-name-review'));
+ assert.ok(report.documents[0].blockers.includes('dependency-target-not-in-snapshot'));
+});
+test('determinism and dependency-aware incremental publication',()=>{
+ const before=compileArchive(fixture());
+ const same=compileArchive(fixture(),{previous:JSON.parse(JSON.stringify(before))});
+ assert.deepEqual(same,before);
+ assert.deepEqual(compilerDelta(before,same).affected,[]);
+ const after=compileArchive(fixture([flat,grant],'Renamed'),{previous:before});
+ assert.deepEqual(compilerDelta(before,after).affected,['feats:owner','feats:target']);
+ const noGrant=compileArchive(fixture([flat]));
+ const d=compilerDelta(before,noGrant);
+ assert.deepEqual(d.affected,['feats:owner']);
+ assert.equal(d.dependencies.length,0);
+ const malicious=structuredClone(before);
+ malicious.occurrences[0].syntax={status:'disabled'};
+ assert.deepEqual(compileArchive(fixture(),{previous:malicious}),before);
+});
+test('census and stale translator revisions fail closed',()=>{
+ const a=fixture();
+ a.manifest.totals.ruleElements=3;
+ assert.throws(()=>compileArchive(a),/census mismatch/);
+ assert.throws(()=>compileArchive(fixture(),{automation:{revision:'stale'}}),/revision mismatch/);
+});
+test('full pinned archive coverage and deterministic incremental publication',{skip:process.env.FOUNDRY_FULL_ARCHIVE!=='1'},()=>{
+ const root=fileURLToPath(new URL('../',import.meta.url));
+ const archive=loadArchive(path.join(root,'data/pf2e-source'));
+ const report=compileArchive(archive,{catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
+ assert.equal(report.summary.documents,archive.manifest.totals.documents);
+ assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
+ assert.equal(report.summary.verified,0);
+ assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
+ assert.equal(report.definitions.some(x=>x.stages.executable),false);
+ assert.deepEqual(compilerDelta(report,report).affected,[]);
+ console.log(JSON.stringify({summary:report.summary,priorities:report.priorities.slice(0,25)},null,2));
+});
