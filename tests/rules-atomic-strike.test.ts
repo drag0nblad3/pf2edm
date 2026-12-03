@@ -596,3 +596,10 @@ assert.equal(aimOne.receipts[0].status,'completed');
 assert.equal(aimOne.state[0].actionsRemaining,2);
 assert.equal(aimOne.state[0].heldWeaponHands?.aim,1);
 console.log('Grip Interact and Release costs, reaction suppression, and disruption passed.');
+
+const inheritedMonk={...monk,className:'Monk',feats:[]};
+const inheritedFlurry=dispatchCombatAction(initialCombatantSnapshot([inheritedMonk,armoredEnemy]),pairedActivityRequest('inherited-flurry','flurry-of-blows','hero','enemy',['fist','fist']),0,outcomeGeometry,new SeededRandom(42));
+assert.ok(inheritedFlurry.route.route==='resolver'&&inheritedFlurry.route.result.status==='completed',JSON.stringify(inheritedFlurry.route));
+assert.equal(inheritedFlurry.snapshot.state[0].actionsRemaining,2);
+assert.equal(inheritedFlurry.snapshot.state[0].attacksThisTurn,2);
+console.log('Class-granted Flurry executes without a duplicate imported feat.');
