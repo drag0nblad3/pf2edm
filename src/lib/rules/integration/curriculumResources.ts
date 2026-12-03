@@ -65,3 +65,29 @@ export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:st
  if(!slots||slots.filter(s=>s.curriculum).length!==1||slots.some(s=>s.curriculum&&s.expended))return sc;
  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:slots.map(s=>s.curriculum?{...s,spellName:name}:s)}};
 }
+
+/** Bulk prep controls must preserve spent slots and tags. A curriculum choice
+ * never draws from the ordinary list and is never silently filled. */
+export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,name:string|null):SpellcasterProfile{
+ if(!curriculumShapeValid(sc))return sc;
+ const slot=sc.preparedSlots?.[rank]?.[index];
+ if(!slot||slot.font||slot.expended)return sc;
+ if(slot.curriculum)return prepareCurriculumSpell(sc,rank,name);
+ return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map((s,i)=>i===index?{...s,spellName:name}:s)}};
+}
+export function clearUnspentPreparations(sc:SpellcasterProfile):SpellcasterProfile{
+ if(!curriculumShapeValid(sc))return sc;
+ return {...sc,preparedSlots:Object.fromEntries(Object.entries(sc.preparedSlots??{}).map(([r,slots])=>[
+  r,slots.map(s=>s.font||s.expended?s:{...s,spellName:null})
+ ]))};
+}
+export function fillUnspentOrdinaryPreparations(sc:SpellcasterProfile):SpellcasterProfile{
+ if(!curriculumShapeValid(sc))return sc;
+ const known=sc.spells.filter(s=>!s.isCantrip&&!s.isFocus&&s.rank>0);
+ const slots=Object.fromEntries(Object.entries(sc.preparedSlots??{}).map(([r,list])=>{
+  const rank=Number(r),at=known.filter(s=>s.rank===rank),lower=known.filter(s=>s.rank<rank).sort((a,b)=>b.rank-a.rank);
+  const pool=at.length?at:lower;let i=0;
+  return [r,list.map(s=>s.font||s.curriculum||s.expended||s.spellName||!pool.length?s:{...s,spellName:pool[i++%pool.length].name})];
+ }));
+ return {...sc,preparedSlots:slots};
+}
