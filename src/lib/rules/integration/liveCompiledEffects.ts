@@ -1,0 +1,63 @@
+import type {Combatant} from '../../../types/pf2e';
+import {activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,emptyCompiledEffects,validateCompiledEffect,type CompiledEffectDefinition,type CompiledEffectState} from '../effects/compiledEffects';
+import {validateEffectGroups} from '../effects/effectGroups';
+import type {NumericModifier} from '../resolution/modifiers';
+
+const liveSelectors=new Set(['ac','attack','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+/** No item, untyped or proficiency changes until base provenance is known;
+ * no conditions until legacy condition ownership is unified. */
+export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
+ const issue=validateCompiledEffect(def);
+ if(issue)return issue;
+ if(def.duration.kind!=='origin-start-or-elapsed')return 'Only finite origin-start durations are migrated';
+ if(def.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type)||!m.selectors.every(s=>liveSelectors.has(s))))return 'Unsupported live effect member';
+}
+/** Validate checkpoint state as a closed set of exact group/member bindings.
+ * The recipient owns persistence, the origin owns expiration. */
+export function validateLiveCompiledEffects(state:CompiledEffectState,recipientId:string,actorIds:ReadonlySet<string>):string|undefined{
+ try{
+  if(!state||!Array.isArray(state.groups)||!Array.isArray(state.modifiers)||!Array.isArray(state.conditions)||state.conditions.length)return 'Unsupported compiled effect state';
+  const issue=validateEffectGroups(state.groups);
+  if(issue)return issue;
+  const seen=new Set<string>(),sources=new Set<string>();
+  for(const g of state.groups){
+   if(!actorIds.has(g.ownerId)||g.duration.kind!=='turns'||g.duration.actorId!==g.ownerId||g.duration.boundary!=='start'||!g.members.length||sources.has(g.sourceId))return 'Invalid live group clock or source';
+   sources.add(g.sourceId);
+   for(const link of g.members){
+    if(link.kind!=='modifier'||link.entityId!==recipientId||seen.has(link.occurrenceId))return 'Invalid live group membership';
+    const matches=state.modifiers.filter(m=>m.id===link.occurrenceId);
+    if(matches.length!==1)return 'Missing or duplicate modifier';
+    const m=matches[0];
+    if(m.groupId!==g.id||m.recipientId!==recipientId||m.source.id!==g.sourceId||m.id!==JSON.stringify([g.id,recipientId,m.member.id]))return 'Invalid modifier identity';
+    if(liveCompiledEffectIssue({source:m.source,duration:{kind:'origin-start-or-elapsed',rounds:g.duration.remaining,seconds:g.duration.remaining*6},members:[m.member]}))return 'Invalid live modifier';
+    seen.add(m.id);
+   }
+  }
+  if(seen.size!==state.modifiers.length)return 'Orphan compiled modifier';
+ }catch{return 'Malformed compiled effect state';}
+}
+/** Pure private transition for an authorized spell/effect application. The
+ * transaction owner still owes resource payment, targeting and interruption.
+ * Do not call after a legacy handler applied the same source. */
+export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string}):Combatant[]{
+ const issue=liveCompiledEffectIssue(definition);
+ if(issue)throw Error(issue);
+ const ids=new Set(actors.map(a=>a.id));
+ if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
+ const origin=actors.find(a=>a.id===application.originId)!,recipient=actors.find(a=>a.id===application.recipientId)!;
+ if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId)throw Error('Unsupported activation recipient or origin');
+ const state=recipient.compiledEffects??emptyCompiledEffects();
+ const invalid=validateLiveCompiledEffects(state,recipient.id,ids);
+ if(invalid)throw Error(invalid);
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn'}});
+ return actors.map(a=>a.id===recipient.id?{...a,compiledEffects:next}:a);
+}
+export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[]):NumericModifier[]{
+ return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits):[];
+}
+export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
+ if(!actor.compiledEffects||boundary!=='start')return actor;
+ let state=actor.compiledEffects;
+ for(const actorId of new Set(ownerIds))state=advanceCompiledEffects(state,{kind:'turn',actorId,boundary}).state;
+ return {...actor,compiledEffects:state.groups.length?state:undefined};
+}
