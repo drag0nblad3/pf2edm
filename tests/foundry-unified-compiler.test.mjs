@@ -96,6 +96,9 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  const archive=loadArchive(path.join(root,'data/pf2e-source'));
  const report=compileArchive(archive,{catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
  assert.equal(report.summary.documents,archive.manifest.totals.documents);
+ assert.equal(report.progressionReview.reduce((n,d)=>n+d.progression.length,0),report.dependencies.filter(e=>e.kind==='progression').length);
+ assert.equal(report.progressionReview.filter(d=>d.kind==='class').length,[...archive.docs.values()].filter(d=>!d.parentId&&d.type==='class').length);
+ assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
  assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
  assert.equal(report.summary.verified,0);
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
@@ -538,7 +541,7 @@ test('class source review retains starting ranks, exact progression paths, and u
   hp:8,perception:1,savingThrows:{fortitude:1,reflex:2,will:1},
   attacks:{unarmed:1,simple:1,martial:1,advanced:0,other:{name:'',rank:0}},
   defenses:{unarmored:1,light:1,medium:0,heavy:0},
-  ancestryFeatLevels:[1,5,9,13,17],classFeatLevels:[1,2,4,6],
+  ancestryFeatLevels:{value:[1,5,9,13,17]},classFeatLevels:{value:[1,2,4,6]},
   items:{feature:{uuid:grant.uuid,level:3,name:'Feature'},later:{uuid:grant.uuid,level:9,name:'Feature'}}
  });
  a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
