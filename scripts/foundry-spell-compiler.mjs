@@ -163,23 +163,53 @@ export function descriptionHints(html){
  const references=[],rolls=[],outcomes=[],actions=[];
  const heading=/<strong>\s*(Critical Success|Success|Critical Failure|Failure)\s*<\/strong>/gi;
  const sections=[...html.matchAll(heading)].map(m=>({degree:m[1].toLowerCase().replace(/ /g,'-'),index:m.index}));
- const scope=index=>sections.filter(s=>s.index<=index).at(-1)?.degree??null;
+ const scope=index=>{
+  const section=sections.filter(s=>s.index<=index).at(-1);
+  if(!section||/<hr\b/i.test(html.slice(section.index,index)))return null;
+  return section.degree;
+ };
  for(const m of html.matchAll(/@UUID\[([^\]]+)\](?:\{([^}]+)\})?/g))references.push({reference:m[1],label:m[2]??null,outcome:scope(m.index)});
- for(const m of html.matchAll(/@(Damage|Check|Template)\[([^\]]*(?:\[[^\]]*\][^\]]*)*)\]/g))rolls.push({kind:m[1],expression:m[2],outcome:scope(m.index)});
+ // Nested damage categories use brackets, e.g. 2d6[fire]. Balance
+ // brackets explicitly instead of splitting a macro at its first ']'.
+ for(const m of html.matchAll(/@(Damage|Check|Template)\[/g)){
+  const start=m.index+m[0].length;let depth=1,end=start;
+  for(;end<html.length&&end-start<4096;end++){
+   if(html[end]==='[')depth++;
+   else if(html[end]===']'&&--depth===0)break;
+   // decrement only on close brackets (the else-if short circuits).
+   if(html[end]==='<'&&depth>0)break;
+  }
+  if(depth===0)rolls.push({kind:m[1],expression:html.slice(start,end),outcome:scope(m.index)});
+ }
  for(const m of html.matchAll(/\[\[\/act\s+([^\]]+)\]\]/g))actions.push({expression:m[1],outcome:scope(m.index)});
  for(let i=0;i<sections.length;i++){
   const section=sections[i],end=sections[i+1]?.index??html.length;
-  outcomes.push({degree:section.degree,html:html.slice(section.index,end)});
+  const body=html.slice(section.index,end).split(/<hr\b[^>]*>/i)[0];
+  outcomes.push({degree:section.degree,html:body});
  }
  return {references,rolls,outcomes,actions};
 }
 function resolvedRefs(hints,archive){return hints.references.map(r=>({...r,...resolveReference(r.reference,archive)}));}
+function ruleReferences(rules,archive){
+ const refs=[];
+ const walk=(value,at)=>{
+  if(Array.isArray(value)){value.forEach((v,i)=>walk(v,[...at,i]));return;}
+  if(!object(value))return;
+  for(const [key,child] of Object.entries(value)){
+   if(['uuid','itemUuid','effectUuid'].includes(key)&&typeof child==='string'){
+    refs.push({path:[...at,key],reference:child,...resolveReference(child,archive)});
+   }else walk(child,[...at,key]);
+  }
+ };
+ walk(rules??[],[]);
+ return refs;
+}
 export function buildSpellReport(archive){
  const effects=[],bySpell=new Map(),effectById=new Map();
  for(const e of archive.spellEffectSources){
   const hints=descriptionHints(e.system.description?.value),references=resolvedRefs(hints,archive);
   const entry={id:e.id,name:e.name,sourceFile:e.file,publication:e.publication,level:rankOf(e)??null,duration:e.system.duration??null,badge:e.system.badge??null,
-   rules:(e.system.rules??[]).map((raw,index)=>({id:e.id+'/rule:'+index,index,raw})),references,sourceFingerprint:hash(e)};
+   rules:(e.system.rules??[]).map((raw,index)=>({id:e.id+'/rule:'+index,index,raw})),references,ruleReferences:ruleReferences(e.system.rules,archive),sourceFingerprint:hash(e)};
   effects.push(entry);effectById.set(e.id,entry);
   // Only link reverse references in the explicit Granted by paragraph.
   const granted=/^\s*<p>\s*Granted by\b[^<]*<\/p>/i.exec(e.system.description?.value??'')?.[0]??'';
@@ -194,8 +224,9 @@ export function buildSpellReport(archive){
  for(const r of archive.spellSources){
   const s=r.system,baseRank=rankOf(r),low=int(baseRank,1,3);
   const hints=descriptionHints(s.description?.value),references=resolvedRefs(hints,archive);
-  const effectLinks=[...(bySpell.get(r.id)??[]),...references.filter(ref=>effectById.has(ref.targetId)).map(ref=>({effectId:ref.targetId,direction:'spell-reference',reference:ref.reference,match:ref.status,outcome:ref.outcome}))];
-  const linked=[...new Set(effectLinks.map(x=>x.effectId))].sort(cmp);
+  const ruleRefs=ruleReferences(s.rules,archive);
+  const effectLinks=[...(bySpell.get(r.id)??[]),...references.filter(ref=>effectById.has(ref.targetId)).map(ref=>({effectId:ref.targetId,direction:'spell-reference',reference:ref.reference,match:ref.status,outcome:ref.outcome})),
+    ...ruleRefs.filter(ref=>effectById.has(ref.targetId)).map(ref=>({effectId:ref.targetId,direction:'spell-rule-reference',reference:ref.reference,match:ref.status,path:ref.path}))];
   const overlayIds=object(s.overlays)?Object.keys(s.overlays).sort(cmp):[];
   const rows=[],baseBlockers=new Set();
   if(!int(baseRank,1,10))baseBlockers.add('invalid-base-rank');
@@ -205,6 +236,11 @@ export function buildSpellReport(archive){
     const row={rank,overlayId,sourceName:overlayId?s.overlays[overlayId].name??r.name:r.name,
      area:system.area??null,range:system.range?.value??null,target:system.target?.value??null,time:system.time?.value??null,traits:system.traits?.value??null,
      defense:system.defense??null,duration:system.duration??null,damage,...result};
+    if(system.description?.value!==s.description?.value){
+     const variantHints=descriptionHints(system.description?.value);
+     row.descriptionHints={...variantHints,references:resolvedRefs(variantHints,archive)};
+     for(const ref of row.descriptionHints.references)if(effectById.has(ref.targetId))effectLinks.push({effectId:ref.targetId,direction:'rank-mode-reference',reference:ref.reference,match:ref.status,outcome:ref.outcome,rank,overlayId});
+    }
     rows.push(row);
     for(const b of result.blockers)if(rank<=3)baseBlockers.add(b);
    }catch(e){rows.push({rank,overlayId,blockers:[String(e.message)]});if(rank<=3)baseBlockers.add(String(e.message));}
@@ -213,10 +249,11 @@ export function buildSpellReport(archive){
   // A source with overlays may present conditional variants at equal cost.
   // Do not silently choose a mode or certify it based on its action number.
   const full=!overlayIds.length&&rows.length===11-baseRank&&rows.every(row=>row.variant);
+  const linked=[...new Set(effectLinks.map(x=>x.effectId))].sort(cmp);
   const fingerprint=hash([r,linked.map(id=>effectById.get(id).sourceFingerprint)]);
   spells.push({id:r.id,name:r.name,sourceFile:r.file,publication:r.publication,baseRank,low,sourceFingerprint:fingerprint,
    original:{traits:s.traits,area:s.area,range:s.range,target:s.target,time:s.time,duration:s.duration,defense:s.defense,damage:s.damage,heightening:s.heightening,overlays:s.overlays,rules:s.rules,requirements:s.requirements,cost:s.cost,counteraction:s.counteraction},
-   references,effectLinks,hints:{rolls:hints.rolls,actions:hints.actions,outcomes:hints.outcomes},rows,
+   references,ruleReferences:ruleRefs,effectLinks,hints:{rolls:hints.rolls,actions:hints.actions,outcomes:hints.outcomes},rows,
    reviewRequired:['RAW secondary outcomes and triggers','target restrictions and alternative modes','linked effects and lifetimes','complete runtime path and source identity'],
    ...(full?{draftRankProfiles:rows.map(row=>({rank:row.rank,mode:'fixed',variants:[row.variant]}))}:{})});
   summary.spells++;if(low)summary.lowRankSpells++;
