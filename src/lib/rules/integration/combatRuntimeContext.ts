@@ -56,7 +56,12 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   };
   setTraits('action',input.actionTraits);
   setTraits('effect',input.effectTraits);
-  if(subject.traits?.every(t=>literal.test(t)))setTraits('creature',subject.traits.map(id=>({id})));
+  // Imported creature trait lists may be partial. Positive facts are observed,
+  // but a missing trait is not authoritative absence.
+  if(subject.traits?.every(t=>literal.test(t))){
+    traits.creature=subject.traits.map(id=>({id}));
+    for(const t of subject.traits)setOption('creature:trait:'+t,true);
+  }
   if(Number.isSafeInteger(subject.level)&&subject.level>=-1)facts['self:level']=subject.level;
   if(Number.isSafeInteger(subject.currentHp)&&subject.currentHp>=0)facts['self:hp:current']=subject.currentHp;
   if(Number.isSafeInteger(subject.maxHp)&&subject.maxHp>0)facts['self:hp:max']=subject.maxHp;
@@ -72,7 +77,6 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     for(const name of conditionNames){
       const key='self:condition:'+name;
       if(roll.opposingId!==undefined||!subject.conditions.some(c=>c.vsId!==undefined))setOption(key,active.has(key));
-      else if(active.has(key))setOption(key,true);
     }
   }
   if(input.weaponId!==undefined){
