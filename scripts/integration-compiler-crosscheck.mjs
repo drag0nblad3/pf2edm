@@ -334,12 +334,8 @@ export function crosscheckUnifiedReport(archive,report){
  return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'Independent review-only completeness and source fidelity check; not gameplay or RAW certification',
   totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{expectedPaths:expectedRelationships.size,representedPaths:expectedRelationships.size-additionalRows.length,summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},progressionCoverage,handoffCoverage,issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const [input,out]=process.argv.slice(2);
- if(!input||!out||process.argv.length!==4)throw Error('Usage: node scripts/integration-compiler-crosscheck.mjs <unified-report.json> <new-check-report.json>');
- const root=fileURLToPath(new URL('../',import.meta.url)),dest=path.resolve(out);
- if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
- const archiveRoot=path.join(root,'data/pf2e-source'),archive=loadArchive(archiveRoot);
+export function loadIndependentArchive(archiveRoot){
+ const archive=loadArchive(archiveRoot);
  // Re-read and hash the full archived records independently of compiler
  // metadata. No raw source leaves the job. This also works on pre-B main.
  const fingerprints=new Map(),extraPaths=[],progressionSources=new Map(),suppressionSources=new Map();
@@ -351,6 +347,14 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  }
  if(fingerprints.size!==archive.docs.size)throw Error('Independent fingerprint census mismatch');
  archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;archive.progressionSources=progressionSources;archive.suppressionSources=suppressionSources;
+ return archive;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [input,out]=process.argv.slice(2);
+ if(!input||!out||process.argv.length!==4)throw Error('Usage: node scripts/integration-compiler-crosscheck.mjs <unified-report.json> <new-check-report.json>');
+ const root=fileURLToPath(new URL('../',import.meta.url)),dest=path.resolve(out);
+ if(['src','data'].some(d=>dest.startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');
+ const archive=loadIndependentArchive(path.join(root,'data/pf2e-source'));
  const result=crosscheckUnifiedReport(archive,JSON.parse(fs.readFileSync(input,'utf8')));
  fs.writeFileSync(dest,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({...result,additionalReferenceCoverage:{summary:result.additionalReferenceCoverage.summary,unrepresentedPaths:result.additionalReferenceCoverage.unrepresentedPaths.length},issues:result.issues.slice(0,20)},null,2));
