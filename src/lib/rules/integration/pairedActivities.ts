@@ -1,0 +1,134 @@
+import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
+import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
+import { applyChanges } from '../core/transactions';
+import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
+import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
+import { canDualWield,combineStrikePackets,weaponReady } from '../../playerRules';
+import { cannotAct,hasCondition } from '../../combatEngine';
+import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
+import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
+
+export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown'] as const;
+export type PairedActivityId=typeof pairedActivityIds[number];
+export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
+const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
+export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'?2:1;
+export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice';
+export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
+ const actionId=pairedActionId(id),source={id:actionId,kind:'feat' as const,name:title(id)};
+ return {id:actionId,source,automation:'automated',traits:{action:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
+   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:1,max:1,kind:'creature'},
+   effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}}]};
+}
+const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.toLowerCase()==='unarmed');
+const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
+const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
+/** All choices are checked against the saved actor and exact feature grant.
+ * This version covers same-target paired attacks; distinct-target Flurry
+ * remains a separate selection variant, not silently redirected. */
+export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry):string[]{
+ const a=find(state,actorId),t=find(state,targetId);
+ if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
+ if(!(a.feats??[]).some(f=>f.name.trim().toLowerCase()===title(id).toLowerCase()))return ['Required feat or class feature unavailable'];
+ if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Actor cannot use this attack activity'];
+ if(pairedActivityFlourish(id)&&a.flourishUsed)return ['Flourish already used'];
+ if(weaponIds.length!==2)return ['Two Strike weapon selections required'];
+ const first=a.weapons.find(w=>w.id===weaponIds[0]),second=a.weapons.find(w=>w.id===weaponIds[1]);
+ if(!first||!second||!weaponReady(a,first)||!weaponReady(a,second))return ['Selected weapons not ready'];
+ if(id==='double-slice'||id==='twin-takedown'){
+   if(first.id===second.id||!canDualWield(first)||!canDualWield(second)||!a.heldWeaponHands||a.heldWeaponHands[first.id]!==1||a.heldWeaponHands[second.id]!==1||a.shieldHeld)return ['Requires a distinct melee weapon in each hand'];
+ }
+ if(id==='flurry-of-blows'&&(!unarmed(first)||!unarmed(second)||first.isRanged||second.isRanged))return ['Flurry requires unarmed attacks'];
+ if(id==='hunted-shot'&&(!first.isRanged||first.reload!==0||first.id!==second.id))return ['Hunted Shot requires one reload-0 ranged weapon'];
+ if((id==='hunted-shot'||id==='twin-takedown')&&a.huntedPreyId!==t.id)return ['Target must be hunted prey'];
+ for(const w of [first,second]){
+   const issues=strikePilotIssues(state,a.id,t.id,w.id,geometry,'subordinate',0);
+   if(issues.length)return issues;
+ }
+ // Some critical specializations have immediate or choice-dependent effects
+ // whose timing relative to combined damage must be authored separately.
+ if(a.hasCritSpecialization)return ['Paired critical specialization timing not migrated'];
+ return [];
+}
+type ActivityState=ReturnType<typeof createActivity>;
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];child?:{id:string;continuation:Json}};
+export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
+ const windows=createStrikeWindows(geometry);
+ const selections=(invocation:EffectInvocation)=>{
+   const id=invocation.effect.data.activity as PairedActivityId,f=invocation.action.context.facts;
+   return {id,actorId:invocation.action.context.actorId,targetId:invocation.action.context.targetIds[0],weapons:Array.isArray(f['activity.weapons'])?f['activity.weapons'].map(String):[]};
+ };
+ const validate=(state:readonly Combatant[],invocation:EffectInvocation):RuleIssue[]=>{
+   const s=selections(invocation);
+   if(!pairedActivityIds.includes(s.id))return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:'Unsupported paired activity'}];
+   return pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
+ };
+ function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
+   const parent=invocation.action.context.instance!;
+   if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity)throw Error('Activity continuation identity mismatch');
+   let working=[...state];
+   const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
+   const seen=new Set<string>();
+   const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
+     working=applyChanges(working,r.changes??[],applyStrikeChange,seen);
+     changes.push(...(r.changes??[]));events.push(...(r.events??[]));trace.push(...(r.trace??[]));
+   };
+   const delta=(id:string,type:string,data:StateChange['data'])=>append({changes:[{id,type,entityId:saved.actorId,source:invocation.action.definition.source,data}],events:[],trace:[]});
+   const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
+   const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
+     append(r);
+     if(r.status==='pending'){
+       saved.child={id:childId,continuation:r.continuation};
+       return {...r,changes,events,trace,continuation:json(saved)};
+     }
+     if(r.collected)saved.hits.push(r.collected);
+     const done=finishActivityStep(saved.activity,saved.activity.revision,childId,r.status==='disrupted'?'disrupted':'completed',1,r.status==='disrupted');
+     saved.activity=done.activity;delete saved.child;map(done.applyMapAdvance);
+   };
+   if(response){
+     if(!saved.child||!saved.activity.active)throw Error('Missing active child');
+     const r=windows.resume(working,invocation.action,saved.child.continuation,response,random);
+     const pending=settleChild(r,saved.child.id);
+     if(pending)return pending;
+   }else if(pairedActivityFlourish(saved.id)){
+     delta(parent.id+':flourish','strike.flourish',{});
+   }
+   while(saved.activity.status==='running'){
+     const actor=find(working,saved.actorId),target=find(working,saved.targetId),index=saved.activity.index;
+     const weapon=actor?.weapons.find(w=>w.id===saved.weapons[index]);
+     if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0).length){
+       const interrupted=interruptActivity(saved.activity,saved.activity.revision);
+       saved.activity=interrupted.activity;map(interrupted.applyMapAdvance);break;
+     }
+     const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
+     const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
+     const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1&&!weapon.traits.some(t=>t.toLowerCase()==='agile')?-2:0,collectDamage:true}},random);
+     const pending=settleChild(r,child.id);
+     if(pending)return pending;
+   }
+   if(saved.hits.length){
+     const first=saved.hits[0];
+     const plan:PendingStrikeDamage={...first,packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical)};
+     const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
+     events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
+     append(finishStrikeDamage(working,parent,plan,random));
+   }
+   return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+ }
+ return {type:'activity.paired-strikes',validate,
+   begin(state,invocation,random){
+     const s=selections(invocation),parent=invocation.action.context.instance!;
+     // Parent has paid. No second validation of the ordinary resource cost.
+     if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
+     const plan=buildBaselineActivityPlan(s.id,()=>STRIKE);
+     const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[]};
+     return run(state,invocation,saved,random);
+   },
+   resume(state,invocation,value,decision,random){
+     const saved=structuredClone(value) as unknown as Saved;
+     if(saved?.kind!=='paired-activity-v1')throw Error('Invalid paired activity continuation');
+     return run(state,invocation,saved,random,decision);
+   }};
+}
