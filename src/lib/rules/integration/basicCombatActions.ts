@@ -1,3 +1,4 @@
+import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
@@ -55,6 +56,7 @@ registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',tr
  costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
 for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefinition(id));
+for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -103,6 +105,7 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type==='equipment.change')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
@@ -155,6 +158,7 @@ effects.register({
 });
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
+localEffects.register(createEquipmentHandler(geometry));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
 if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.strike));
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
@@ -235,7 +239,7 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
   mutate,
 }));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -244,6 +248,10 @@ const ports: ResolverPorts<Combatant[]> = {
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
+    }
+    if(equipmentActionIds.some(id=>id===d.id)){
+      if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
+      if(r.choices?.kind==='weapon'&&typeof r.choices.weaponId==='string'){facts['equipment.kind']='weapon';facts['equipment.weaponId']=r.choices.weaponId;}
     }
     if(d.id===STRIKE){
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
@@ -295,7 +303,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const)]);
+const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -333,4 +341,8 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
 
 export function pairedActivityRequest(id:string,activity:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[]):ActionRequest{
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds]}};
+}
+
+export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
+ return {id,actorId,actionId,targetIds:[],choices:{...selection}};
 }
