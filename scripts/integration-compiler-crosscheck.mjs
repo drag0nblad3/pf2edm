@@ -13,6 +13,27 @@ const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest
 const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const unique=xs=>[...new Set(xs)].sort(cmp);
+/** The pinned Foundry pack conversion also visits several non-rule fields.
+ * These are separate coverage opportunities, not missing declared rule edges.
+ * The checker retains paths/IDs only; no prose is emitted. */
+export function additionalReferencePaths(record){
+ const result=[],s=record.system??{};
+ const add=(at,value,kind)=>{if(typeof value==='string'&&value.startsWith('Compendium.'))result.push({sourceId:record.id,path:at,reference:value,kind});};
+ if(record.type==='feat'&&Array.isArray(s.subfeatures?.suppressedFeatures))
+  s.subfeatures.suppressedFeatures.forEach((value,i)=>add(['system','subfeatures','suppressedFeatures',i],value,'suppressed-feature'));
+ if(['feat','action'].includes(record.type)&&s.selfEffect)
+  add(['system','selfEffect','uuid'],s.selfEffect.uuid,'self-effect');
+ if(['ancestry','background','class','kit'].includes(record.type)&&object(s.items)){
+  for(const [k,item] of Object.entries(s.items)){
+   // Top-level root class/ancestry/background progression is already audited.
+   if(record.type==='kit'||record.parentId)add(['system','items',k,'uuid'],item?.uuid,'additional-progression');
+   if(object(item?.items))for(const [j,sub] of Object.entries(item.items))add(['system','items',k,'items',j,'uuid'],sub?.uuid,'nested-progression');
+  }
+ }
+ if(record.type==='deity'&&object(s.spells))
+  for(const [k,value] of Object.entries(s.spells))add(['system','spells',k],value,'deity-spell');
+ return result;
+}
 export function crosscheckUnifiedReport(archive,report){
  if(report.schemaVersion!==1||report.revision!==archive.manifest.revision||!hex(report.compiler))throw Error('Compiler report schema, revision or identity mismatch');
  const issues=[];
@@ -29,8 +50,8 @@ export function crosscheckUnifiedReport(archive,report){
  const identityCounts={},identityRoots=new Map(),namePackCounts=new Map();
  const archiveFingerprints=archive.documentFingerprints;
  const packByCollection=new Map((archive.manifest.packs??[]).map(p=>[p.collection,p]));
- const names=new Map();
- for(const m of archive.docs.values())if(!m.parentId){const key=JSON.stringify([m.pack,m.name]);const list=names.get(key)??[];list.push(m);names.set(key,list);}
+ const names=new Map(),duplicateNamePacks=new Set();
+ for(const m of archive.docs.values())if(!m.parentId){const key=JSON.stringify([m.pack,m.name]);const list=names.get(key)??[];list.push(m);names.set(key,list);if(list.length>1)duplicateNamePacks.add(m.pack);}
  const recordIdentity=(kind,id)=>{identityCounts[kind]=(identityCounts[kind]??0)+1;let m=archive.docs.get(id);while(m?.parentId)m=archive.docs.get(m.parentId);if(m){const set=identityRoots.get(kind)??new Set();set.add(m.id);identityRoots.set(kind,set);}};
  const addEdge=(id,sourceId,kind,at,value,ruleId=null)=>{
   const resolved=resolveReference(value,archive);
@@ -98,7 +119,11 @@ export function crosscheckUnifiedReport(archive,report){
   if(identity.upstream!==undefined||disposition==='upstream-compiled-name'){
    const expectedUpstream=eligible?{method:'pinned-foundry-pack-name-to-id',upstreamRevision:archive.manifest.revision,upstreamFile:'build/lib/compendium-pack.ts',compiledUuid:'Compendium.'+match[1]+'.Item.'+target.sourceId,evidenceFingerprint:identity.evidence?.fingerprint}:null;
    if(!eligible||!eq(identity.upstream,expectedUpstream))issue('upstream-conversion-mismatch',id,'Not justified by exact pack and source path');
-   if(eligible)namePackCounts.set(pack.pack,(namePackCounts.get(pack.pack)??0)+1);
+   if(eligible){
+    namePackCounts.set(pack.pack,(namePackCounts.get(pack.pack)??0)+1);
+    if(duplicateNamePacks.has(pack.pack))issue('upstream-pack-duplicate-name',id,'Upstream pack constructor rejects duplicate names in the target pack');
+    if(e.reference.replace(match[2],target.sourceId)!==expectedUpstream.compiledUuid)issue('upstream-uuid-replacement-mismatch',id,'Pinned build string replacement would differ from proposed UUID');
+   }
   }
  }
  for(const [id,e] of edges){
@@ -154,8 +179,25 @@ export function crosscheckUnifiedReport(archive,report){
  for(const [id,doc] of docs)if((doc.occurrenceIds??[]).some(x=>rows.get(x)?.translations?.length)&&!defs.has(id))issue('missing-definition',id,'Translated candidates absent from review index');
  const s=report.summary??{};
  for(const [k,actual] of Object.entries({documents:docs.size,occurrences:rows.size,dependencies:edges.size,reviewDefinitions:defs.size,runtimeBound:0,executable:0,verified:0}))if(s[k]!==actual)issue('summary-mismatch',k,String(actual));
+ const additionalRows=[],additionalSummary=new Map();
+ for(const edge of archive.additionalReferencePaths??[]){
+  const meta=archive.docs.get(edge.sourceId);
+  if(!meta)throw Error('Unknown additional reference owner: '+edge.sourceId);
+  let root=meta;while(root.parentId)root=archive.docs.get(root.parentId);
+  const status=resolveReference(edge.reference,archive);
+  // Compiler may represent the relationship through an explicit identical
+  // source path; do not count it as missing simply because the kind differs.
+  const represented=(bySource.get(edge.sourceId)??[]).some(id=>eq(edges.get(id).path,edge.path)&&edges.get(id).reference===edge.reference);
+  if(represented)continue;
+  const row={...edge,rootId:root.id,status:status.status,targetId:status.targetId??null};
+  additionalRows.push(row);
+  const item=additionalSummary.get(edge.kind)??{kind:edge.kind,paths:0,roots:new Set(),lowRoots:new Set(),statusCounts:{}};
+  item.paths++;item.roots.add(root.id);
+  if(['ancestry','heritage','class'].includes(root.type)||Number.isInteger(root.level)&&root.level<=(root.type==='spell'?3:5))item.lowRoots.add(root.id);
+  item.statusCounts[status.status]=(item.statusCounts[status.status]??0)+1;additionalSummary.set(edge.kind,item);
+ }
  return {schemaVersion:1,revision:report.revision,compiler:report.compiler,scope:'Independent review-only completeness and source fidelity check; not gameplay or RAW certification',
-  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
+  totals:{archiveDocuments:archive.docs.size,archiveOccurrences:expectedRows.size,requiredReferencePaths:expectedEdges.size,reportedDependencies:edges.size,reviewDefinitions:defs.size},referenceIdentity:{counts:identityCounts,uniqueRoots:Object.fromEntries([...identityRoots].sort(([a],[b])=>cmp(a,b)).map(([k,v])=>[k,v.size])),convertedByPack:Object.fromEntries([...namePackCounts].sort(([a],[b])=>cmp(a,b)))},additionalReferenceCoverage:{summary:[...additionalSummary.values()].map(({roots,lowRoots,...x})=>({...x,uniqueRoots:roots.size,lowRoots:lowRoots.size})).sort((a,b)=>cmp(a.kind,b.kind)),unrepresentedPaths:additionalRows.sort((a,b)=>cmp(a.sourceId,b.sourceId)||cmp(JSON.stringify(a.path),JSON.stringify(b.path)))},issueCount:issues.length,issues:issues.sort((a,b)=>cmp(a.id,b.id)||cmp(a.code,b.code)||cmp(a.detail,b.detail))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [input,out]=process.argv.slice(2);
@@ -165,17 +207,17 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const archiveRoot=path.join(root,'data/pf2e-source'),archive=loadArchive(archiveRoot);
  // Re-read and hash the full archived records independently of compiler
  // metadata. No raw source leaves the job. This also works on pre-B main.
- const fingerprints=new Map();
- const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));for(const child of r.items??[])visit(child);};
+ const fingerprints=new Map(),extraPaths=[];
+ const visit=r=>{if(fingerprints.has(r.id)||!archive.docs.has(r.id))throw Error('Unexpected archive identity: '+r.id);fingerprints.set(r.id,hashRaw(r));extraPaths.push(...additionalReferencePaths(r));for(const child of r.items??[])visit(child);};
  for(const p of archive.manifest.packs)for(const f of p.source.files){
   const bytes=fs.readFileSync(path.join(archiveRoot,f.file));
   if(createHash('sha256').update(bytes).digest('hex')!==f.sha256)throw Error('Archive checksum differs: '+f.file);
   for(const line of bytes.toString('utf8').trim().split('\n'))if(line)visit(JSON.parse(line));
  }
  if(fingerprints.size!==archive.docs.size)throw Error('Independent fingerprint census mismatch');
- archive.documentFingerprints=fingerprints;archive.integrityVerified=true;
+ archive.documentFingerprints=fingerprints;archive.integrityVerified=true;archive.additionalReferencePaths=extraPaths;
  const result=crosscheckUnifiedReport(archive,JSON.parse(fs.readFileSync(input,'utf8')));
  fs.writeFileSync(dest,JSON.stringify(result,null,2)+'\n',{flag:'wx'});
- console.log(JSON.stringify({...result,issues:result.issues.slice(0,20)},null,2));
+ console.log(JSON.stringify({...result,additionalReferenceCoverage:{summary:result.additionalReferenceCoverage.summary,unrepresentedPaths:result.additionalReferenceCoverage.unrepresentedPaths.length},issues:result.issues.slice(0,20)},null,2));
  if(result.issueCount)process.exitCode=1;
 }
