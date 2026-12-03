@@ -126,6 +126,14 @@ export interface SpellSaveOutcome {
 }
 export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
 
+/** Reviewed temporary immunity to an effect family after specific save degrees. */
+export interface SpellSaveImmunity {
+  sourceId:string;
+  scope:'all-casters'|'same-caster';
+  degrees:DegreeOfSuccess[];
+  duration: {kind:'turns'; actor:'caster'|'target'; boundary:'start'|'end'; remaining:number} | {kind:'encounter'};
+}
+
 export interface SpellEntry {
   id: string;
   name: string;
@@ -158,6 +166,8 @@ export interface SpellEntry {
   persistentDamage?: { formula: string; type: string };
   /** Reviewed explicit four-degree table, replacing legacy generic save effects. */
   saveOutcomes?: SpellSaveOutcomes;
+  /** Encounter-local only; elapsed-time windows require a campaign clock. */
+  saveImmunity?: SpellSaveImmunity;
   conditionApplied?: {
     name: ConditionName;
     value?: number;
