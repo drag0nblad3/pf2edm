@@ -5,6 +5,7 @@ import {foundryRiderMode,type FoundryRiderMode} from './foundryPilotMode';
 import catalog from '../../../data/compendium/runtime-unarmed-strike-rules.json';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bindings=[
+ {id:'heritages:WaCn0mcivFv1omNK',ancestry:'kobold',heritage:'strongjaw kobold',label:'PF2E.Weapon.Base.jaws',name:'Jaws',baseType:'jaws'},
  {id:'heritages:a6F2WjYU8D0suT8T',ancestry:'goblin',heritage:'razortooth goblin',label:'PF2E.Weapon.Base.jaws',name:'Jaws',slug:'razortooth-jaws',baseType:'jaws'},
  {id:'heritages:bLhIBwqdjTiVJ5qm',ancestry:'catfolk',heritage:'clawed catfolk',label:'PF2E.Weapon.Base.claw',name:'Claw',baseType:'claw'},
  {id:'heritages:2cii5ZkBsJ4DYdd2',ancestry:'leshy',heritage:'cactus leshy',label:'PF2E.BattleForm.Attack.Spine',name:'Spine'},
