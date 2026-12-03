@@ -18,6 +18,7 @@ import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { pendingCombatPrompt, combatPromptDecision } from '../lib/rules/integration/combatPrompt';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
+import {canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
@@ -784,6 +785,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:a.name,side:a.side,action:'Damage',detail:t.name+' takes '+amount+' damage.'});
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:'Hit '+t.name,highlightValue:'-'+amount+' HP',detail:t.name+' takes '+amount+' damage.',tone:'hit'});
         }
+      }
+      if(receipt.request.actionId.startsWith('spell:direct-save:')){
+        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const save=receipt.events.find(e=>e.type==='check.degree');
+        const damage=receipt.events.find(e=>e.type==='damage.after');
+        const degree=save?.data.degree as DegreeOfSuccess|undefined;
+        const amount=Number(damage?.data.amount??0);
+        const conditions=receipt.events.filter(e=>e.type==='condition.apply').map(e=>String(e.data.condition)+(e.data.value===undefined?'':' '+e.data.value));
+        const immune=receipt.events.some(e=>e.data.immune===true);
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':immune?'Target immune.':degree
+          ?(target?.name??'Target')+': '+degreeLabel(degree)+(damage?' · '+amount+' damage':'')+(conditions.length?' · '+conditions.join(', '):'')
+          :'Targeting flat check failed.';
+        if(target&&receipt.status==='completed'){
+          if(damage)spawnFloat(target.x,target.y,'-'+amount,degree==='criticalFailure'?'crit':'hit');
+          for(const condition of conditions)spawnFloat(target.x,target.y,condition,'condition');
+          if(immune||!degree)spawnFloat(target.x,target.y,immune?'IMMUNE':'MISS','miss');
+          spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+          focusActionAndReturn([actor,target],900);
+        }
+        playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
+        pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
+        showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':degree?degreeLabel(degree):immune?'Immune':'Missed',detail,tone:receipt.status==='disrupted'||immune||!degree?'info':'hit'});
+        continue;
       }
       if(receipt.request.actionId==='basic:raise-shield'&&receipt.status==='completed')
         pushLog({actorName:actor.name,side:actor.side,action:'Raise Shield (1◆)',detail:'+'+(actor.shield?.acBonus??0)+' circumstance AC.'});
@@ -2384,6 +2409,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     selection?: {weaponId?:string;targetIds?:readonly string[]}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
+    if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
     if (!canPay(activeCombatant,cost)) return;
     const castChoice=castChoiceRef.current;
     const castPlan=castChoice?planCastExecution(activeCombatant,{...castChoice,actionCost:cost}):null;
@@ -2492,6 +2518,30 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
       selectedTargets=confirmed.targets;
       if(selectedTargets[0]?.id!==chosenTarget?.id)return;
+    }
+    // Classify ownership before any costs, rolls or UI effects. Unsupported
+    // spells retain the existing legacy route; a dispatched transaction
+    // that rejects never falls back to a second execution.
+    if(castChoice&&castPlan?.ok&&chosenTarget&&!reachSpellActive&&!selection?.weaponId&&!selection?.targetIds){
+      const geometry=boardStrikeGeometry().strike;
+      const request=directSaveSpellRequest('board:spell:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id);
+      if(geometry&&canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){
+        ++pilotSequence.current;
+        const expected=combatantSnapshot.revision;
+        const result=executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+        if(result.status!=='completed'&&result.status!=='disrupted'){
+          pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});
+          return;
+        }
+        pilotBusyRef.current=true;
+        pilotOwnerRef.current=turnOwner?.id;
+        setPilotError('');
+        setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+        castChoiceRef.current=null;
+        setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);
+        setReachSpellActive(false);
+        return;
+      }
     }
     // Clear targeting mode once validated
     setPendingSpellCast(null);
