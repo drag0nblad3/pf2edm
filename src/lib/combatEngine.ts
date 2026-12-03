@@ -1,3 +1,4 @@
+import { advanceDuration } from './rules/effects/durations';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -163,9 +164,11 @@ export function tickConditionDurations(
         continue;
       }
       changed = true;
-      const left = cond.durationRounds - 1;
-      if (left <= 0) expired.push({ combatantId: c.id, name: cond.name });
-      else conds.push({ ...cond, durationRounds: left });
+      const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
+        { kind: 'turn', actorId: clockId, boundary: phase });
+      if (!remaining) expired.push({ combatantId: c.id, name: cond.name });
+      else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
+      else throw Error('Unexpected turn duration');
     }
     return changed ? { ...c, conditions: conds } : c;
   });

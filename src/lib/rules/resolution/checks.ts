@@ -1,8 +1,14 @@
 import type { DegreeOfSuccess } from '../../../types/pf2e';
-import { evaluateDegreeOfSuccess, computeMAP } from '../../pf2eRules';
 import { stackModifiers, type NumericModifier } from './modifiers';
 
 const degrees: readonly DegreeOfSuccess[] = ['criticalFailure', 'failure', 'success', 'criticalSuccess'];
+/** Shared degree thresholds; the legacy entry point delegates here as well. */
+export function evaluateCheckDegree(natural: number, total: number, dc: number): DegreeOfSuccess {
+  let step = total >= dc + 10 ? 3 : total >= dc ? 2 : total <= dc - 10 ? 0 : 1;
+  if (natural === 20) step = Math.min(3, step + 1);
+  else if (natural === 1) step = Math.max(0, step - 1);
+  return degrees[step];
+}
 export type DieRoller = (sides: number) => number;
 export function checkedDie(roll: DieRoller, sides: number): number {
   if (!Number.isSafeInteger(sides) || sides < 2) throw new RangeError('Invalid die size');
@@ -58,7 +64,7 @@ function prepareCheck(input: CheckInput) {
 
 function finishCheck(input: CheckInput, prepared: ReturnType<typeof prepareCheck>, natural: number) {
   const total = natural + prepared.modifier;
-  const initialDegree = evaluateDegreeOfSuccess(natural, total, input.dc);
+  const initialDegree = evaluateCheckDegree(natural, total, input.dc);
   return { ...prepared, natural, total, dc: input.dc, initialDegree,
     ...applyDegreeAdjustments(initialDegree, input.degreeAdjustments) };
 }
@@ -96,11 +102,13 @@ export interface MAPInput {
   flurry?: 'none' | 'edge' | 'masterful';
 }
 /** Caller owns turn history, delayed MAP activities, and special exceptions.
- * Reuse legacy correct low-level values with a canonical trait flag, not substring parsing.
+ * Use a canonical trait flag, not substring parsing.
  */
 export function multipleAttackPenalty(input: MAPInput): number {
   if (!Number.isSafeInteger(input.previousAttacks) || input.previousAttacks < 0) throw new RangeError('Invalid attack count');
   if (!input.onOwnTurn || input.previousAttacks === 0) return 0;
   if (input.flurry === 'masterful') return input.previousAttacks === 1 ? (input.agile ? -1 : -2) : (input.agile ? -2 : -4);
-  return computeMAP(input.previousAttacks, input.agile ? ['agile'] : [], input.flurry === 'edge');
+  const first = input.previousAttacks === 1;
+  if (input.flurry === 'edge') return first ? (input.agile ? -2 : -3) : (input.agile ? -4 : -6);
+  return first ? (input.agile ? -4 : -5) : (input.agile ? -8 : -10);
 }
