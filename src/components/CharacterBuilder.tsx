@@ -1099,7 +1099,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                           companionKind: k,
                           companionSubtype:
                             k === 'eidolon'
-                              ? EIDOLON_PRESETS[0].subtype
+                              ? prev.subclassName
                               : k === 'animal_companion'
                               ? ANIMAL_COMPANION_PRESETS[0].subtype
                               : 'Familiar',
@@ -1108,13 +1108,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
                       <option value="animal_companion">Animal Companion</option>
-                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
                     {draft.companionKind !== 'familiar' && (
                       <select
-                        value={draft.companionSubtype}
+                        value={draft.companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
+                        disabled={draft.companionKind === 'eidolon'}
                         onChange={(e) => {
                           const sub = e.target.value;
                           const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === sub);
