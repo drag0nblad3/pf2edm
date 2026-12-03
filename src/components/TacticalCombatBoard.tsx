@@ -1583,6 +1583,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
     const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
 
+    const devised=devisedForTarget(attacker,target.id);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
 
     // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
