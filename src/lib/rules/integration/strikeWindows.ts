@@ -6,7 +6,7 @@ import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct } from '../../combatEngine';
 import { canOfferReaction } from '../../playerRules';
-import { physicalDamage,reduceDamagePackets } from '../../damagePackets';
+import { physicalDamage,resolveDamagePackets } from '../../damagePackets';
 import { resolveShieldBlock } from '../resolution/damage';
 import { STRIKE,strikeSource,resolvePilotStrike,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage } from './atomicStrike';
 
@@ -58,7 +58,11 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!plan)return {status:'finished',changes:result.changes,events,trace:[]};
- const trigger=event(input,'damage.before',{window:'damage',packets:json(plan.packets),critical:plan.critical,amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
+ const defender=target(result.state,plan.targetId)!;
+ const attacker=target(result.state,plan.attackerId);
+ const exploit=attacker?.exploitedVulnerability?.targetId===defender.id?attacker.exploitedVulnerability:undefined;
+ const mitigated=resolveDamagePackets(defender,plan.packets,exploit);
+ const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total});
  if(defensiveCandidates(result.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
  const done=finishStrikeDamage(result.state,input.instance,plan,random);
  return {status:'finished',changes:[...result.changes,...done.changes],events:[...events,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)],trace:[]};
@@ -86,10 +90,9 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='targeting'&&trigger.data.window==='targeting')return rollPhase(state,phase.input,geometry,random,accepted,phase.reactionPaid);
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const plan=phase.plan;
- // This pilot permits blocking only when IWR cannot alter the packet. See
- // strikePilotIssues; complex IWR/Shield Block ordering remains legacy-owned.
- const packets=accepted?reduceDamagePackets(plan.packets,t.shield!.hardness,true):plan.packets;
- const done=finishStrikeDamage(state,phase.input.instance,{...plan,packets},random);
+ // Keep the original packets; settlement recomputes deterministic IWR once
+ // and applies the approved hardness afterwards. Do not mitigate reduced packets again.
+ const done=finishStrikeDamage(state,phase.input.instance,{...plan,...(accepted?{blockHardness:t.shield!.hardness}:{})},random);
  return {status:'finished',changes:done.changes,events:done.events.map(e=>phase.input.parentEventId?{...e,parentEventId:phase.input.parentEventId}:e),trace:[]};
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
