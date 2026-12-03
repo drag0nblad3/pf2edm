@@ -1,0 +1,34 @@
+name: Foundry compatibility experiment
+on:
+  push:
+    branches: ['experiment/foundry-rules-compatibility']
+    paths:
+      - 'experiments/foundry-compat/**'
+      - '.github/workflows/foundry-compat-experiment.yml'
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run experimental and existing translator regression tests
+        run: node --test experiments/foundry-compat/*.test.mjs tests/foundry-rule-preflight.test.mjs
+      - name: Profile full committed source archive
+        run: |
+          node experiments/foundry-compat/translator-profile.mjs data/pf2e-source "$RUNNER_TEMP/foundry-profile.json" | tee "$RUNNER_TEMP/foundry-summary.txt"
+          printf '\n### Experimental translator profile (not automation coverage)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain derived counts only
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundry-translator-profile
+          path: |
+            ${{ runner.temp }}/foundry-profile.json
+            ${{ runner.temp }}/foundry-summary.txt
+          retention-days: 7
