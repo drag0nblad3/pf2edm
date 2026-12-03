@@ -112,12 +112,12 @@ export function projectReviewedGrantInventory(ownerId:string,level:number,roots:
     for(const choice of doc.choices){
      const selected=rootChoices.find(c=>c.occurrenceId===choice.occurrenceId);
      if(!occurrence(choice.occurrenceId,id)||!hash(choice.rawFingerprint)||!Array.isArray(choice.alternatives)||!choice.alternatives.length||
-       choice.alternatives.some(v=>!scalar(v.value)||v.target!==undefined&&!validTarget(v.target))||
-       new Set(choice.alternatives.map(v=>JSON.stringify(v.value))).size!==choice.alternatives.length||
+       choice.alternatives.some((v:ReviewedChoiceDefinition['alternatives'][number])=>!scalar(v.value)||v.target!==undefined&&!validTarget(v.target))||
+       new Set(choice.alternatives.map((v:ReviewedChoiceDefinition['alternatives'][number])=>JSON.stringify(v.value))).size!==choice.alternatives.length||
        !selected||selected.documentId!==id||selected.rawFingerprint!==choice.rawFingerprint){
       fail('invalid-grant-choice',choice.occurrenceId,'Exact reviewed choice definition and decision required');continue;
      }
-     const match=choice.alternatives.find(v=>v.value===selected.value);
+     const match=choice.alternatives.find((v:ReviewedChoiceDefinition['alternatives'][number])=>v.value===selected.value);
      if(!match){fail('invalid-grant-choice-value',choice.occurrenceId,'Selection is not an explicit alternative');continue;}
      resolved.set(choice.occurrenceId,match.target);
     }
