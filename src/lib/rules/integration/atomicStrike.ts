@@ -5,7 +5,7 @@ import { criticalSpecializationSupported, planCriticalSpecialization } from './c
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
+import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta,projectRunicWeapons } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import {resolveDyingProfile} from '../imports/foundryDyingProfile';
@@ -26,6 +26,8 @@ export interface StrikeGeometry {
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
  outcomeWindows?:boolean;
+ /** Explicit opt-in for temporary weapon projection in atomic resolution. */
+ runicWeapons?:true;
 }
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
@@ -35,6 +37,7 @@ export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false):string[]{
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(a.side==='pc'&&a.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weaponId)&&!geometry.runicWeapons)return ['Temporary weapon projection not enabled'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary');
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
@@ -156,7 +159,11 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid);
  if(issues.length)throw Error(issues.join('; '));
- const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const baseAttacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!;
+ // Keep the effective weapon snapshot in the check plan only. All deltas
+ // are applied to the unprojected inventory, including reload and replay.
+ const attacker=geometry.runicWeapons&&baseAttacker.side==='pc'?{...baseAttacker,weapons:projectRunicWeapons(baseAttacker,'translated')}:baseAttacker;
+ const weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
