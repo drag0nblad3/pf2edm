@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {buildGeneralFeatSourceReview} from './foundry-general-feat-source-review.mjs';
+import {buildFleetSourceReview} from './foundry-fleet-source-review.mjs';
 import {buildStructuredClassReview} from './foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from './foundry-subclass-resource-review.mjs';
 import {compileArchive} from './foundry-unified-compiler.mjs';
@@ -89,6 +90,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  handoff.structuredClassReview=buildStructuredClassReview(root,archive,report);
  const compact=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
  handoff.generalFeatSources=buildGeneralFeatSourceReview(root,archive,report,compact);
+ handoff.fleetSourceReview=buildFleetSourceReview(root,archive,report,compact);
  const args=process.argv.slice(2);
  if(args.length){
   if(args.length!==2||args[0]!=='--out')throw Error('Usage: node scripts/foundry-class-feature-handoff.mjs [--out /tmp/report.json]');
@@ -96,5 +98,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   if(parent===repo||parent.startsWith(repo+path.sep))throw Error('Review output must be outside repository');
   fs.writeFileSync(output,JSON.stringify(handoff,null,2)+'\n',{flag:'wx'});
  }
- console.log(JSON.stringify({...handoff.summary,subclassResources:handoff.subclassResources.summary,generalFeatSources:handoff.generalFeatSources.summary,structuredClassReview:handoff.structuredClassReview.summary}));
+ console.log(JSON.stringify({...handoff.summary,subclassResources:handoff.subclassResources.summary,generalFeatSources:handoff.generalFeatSources.summary,structuredClassReview:handoff.structuredClassReview.summary,fleetSourceReview:{source:handoff.fleetSourceReview.source,printing:handoff.fleetSourceReview.printing,occurrences:handoff.fleetSourceReview.occurrences,readiness:handoff.fleetSourceReview.readiness}}));
 }
