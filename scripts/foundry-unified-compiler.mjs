@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {loadArchive,buildAutomationReport,resolveReference,catalogSources} from './foundry-content-automation.mjs';
 import {buildSpellReport} from './foundry-spell-compiler.mjs';
 import {buildEffectReport} from './foundry-effect-compiler.mjs';
+import {collectAdditionalSourceReferences,relationshipCapability} from './foundry-source-relationships.mjs';
 import {makeReferenceReviewer,pinnedTarget} from './foundry-reference-review.mjs';
 import {lowerReviewOperation} from './foundry-review-operations.mjs';
 import {analyzeDependencies} from './foundry-dependency-analysis.mjs';
@@ -22,7 +23,7 @@ export const SCHEMA=1;
 // Include implementation files in cache identity so a translator update cannot
 // accidentally reuse an older syntax artifact. No archive/runtime code evaluation.
 const compilerIdentity=()=>digest([
- 'foundry-unified-compiler.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
+ 'foundry-unified-compiler.mjs','foundry-source-relationships.mjs','foundry-contextual-number.mjs','foundry-reference-review.mjs','foundry-native-handoff.mjs','foundry-review-operations.mjs','foundry-dependency-analysis.mjs','foundry-content-automation.mjs','foundry-spell-compiler.mjs',
  'foundry-effect-compiler.mjs','foundry-effect-rank-values.mjs','foundry-spell-outcome-translation.mjs',
  '../src/lib/rules/imports/foundryTranslation.mjs'
 ].map(p=>fs.readFileSync(new URL(p,import.meta.url),'utf8')));
@@ -189,6 +190,13 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    const id=meta.id+'/progression:'+progression;
    edges.push({id,kind:'progression',path:['system','items',progression],upstreamNameField:['class','ancestry','background'].includes(meta.type),reference:typeof item?.uuid==='string'?item.uuid:null,level:item?.level??null,...resolveReference(item?.uuid,archive)});
   }
+  // Separate non-rule relationship paths from the rule occurrence census.
+  // Real archives collect these while visiting every root and embedded document.
+  const relationships=archive.sourceRelationships?.get(meta.id)??(r?collectAdditionalSourceReferences(r):[]);
+  for(const relation of relationships){
+   const id=meta.id+'/relationship:'+JSON.stringify(relation.path);
+   edges.push({id,...relation,capabilityNeeds:[relationshipCapability[relation.kind]],...resolveReference(relation.reference,archive)});
+  }
   const sp=spellDocs.get(meta.id),ef=effectDocs.get(meta.id);
   for(const link of sp?.effectLinks??[]){
    const id=meta.id+'/spell-link:'+digest(link);
@@ -198,7 +206,10 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
   for(const edge of edges)if(!pinnedTarget(edge)){
    const reason='dependency-'+(edge.reason??edge.status);blockers.add(reason);addGap(reason,'dependency',meta,false);
   }
-  if(edges.some(x=>['grant','progression','choice','aura','spell-effect-link'].includes(x.kind))){
+  for(const capability of sorted(edges.flatMap(x=>x.capabilityNeeds??[]))){
+   const reason='dependency-'+capability+'-not-certified';blockers.add(reason);addGap(reason,'dependency',meta,false);
+  }
+  if(edges.some(x=>['grant','progression','choice','aura','spell-effect-link','additional-progression','nested-progression'].includes(x.kind))){
    blockers.add('dependency-lifecycle-not-certified');addGap('dependency-lifecycle-not-certified','dependency',meta,false);
   }
   for(const reason of ef?.blockers??[]){blockers.add(reason);addGap(reason,'effect',meta,false);}
@@ -236,7 +247,9 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  const portableDefinitions=documents.filter(d=>portableBySource.has(d.id)).map(d=>({id:d.id,sourceFingerprint:d.sourceFingerprint,revision,operationIds:portableBySource.get(d.id),inventoryComplete:false,stage:'review-only'}));
  const referenceDispositions={};
  for(const edge of dependencies){const key=edge.identity.disposition;referenceDispositions[key]=(referenceDispositions[key]??0)+1;}
- const summary={referenceDispositions,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const relationshipCounts={};
+ for(const edge of dependencies)if(Object.hasOwn(relationshipCapability,edge.kind))relationshipCounts[edge.kind]=(relationshipCounts[edge.kind]??0)+1;
+ const summary={referenceDispositions,relationshipCounts,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
