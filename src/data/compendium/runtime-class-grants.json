@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "nodes": [
+    {
+      "id": "classes:8zn3cD6GSmoo1LW4",
+      "name": "Fighter",
+      "kind": "class",
+      "source": {
+        "id": "classes:8zn3cD6GSmoo1LW4",
+        "kind": "class",
+        "name": "Fighter",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/fighter.json"
+      },
+      "grants": [
+        {
+          "id": "classes:8zn3cD6GSmoo1LW4/item:EYY9w",
+          "targetId": "class-features:hmShTfPOcTaKgbf4",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Reactive Strike"
+        },
+        {
+          "id": "classes:8zn3cD6GSmoo1LW4/item:e1e4m",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:YPxpk9JbMnKjbNLc",
+      "name": "Monk",
+      "kind": "class",
+      "source": {
+        "id": "classes:YPxpk9JbMnKjbNLc",
+        "kind": "class",
+        "name": "Monk",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/monk.json"
+      },
+      "grants": [
+        {
+          "id": "classes:YPxpk9JbMnKjbNLc/item:c8q3r",
+          "targetId": "class-features:NLHHHiAcdnZ5ohc2",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Flurry of Blows"
+        }
+      ]
+    },
+    {
+      "id": "classes:x8iwnpdLbfcoZkHA",
+      "name": "Champion",
+      "kind": "class",
+      "source": {
+        "id": "classes:x8iwnpdLbfcoZkHA",
+        "kind": "class",
+        "name": "Champion",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/champion.json"
+      },
+      "grants": [
+        {
+          "id": "classes:x8iwnpdLbfcoZkHA/item:THFFj",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "class-features:NLHHHiAcdnZ5ohc2",
+      "name": "Flurry of Blows",
+      "kind": "feat",
+      "source": {
+        "id": "class-features:NLHHHiAcdnZ5ohc2",
+        "kind": "feat",
+        "name": "Flurry of Blows",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:class-features/flurry-of-blows.json"
+      },
+      "grants": []
+    },
+    {
+      "id": "class-features:eZNCckLzbH3GyncH",
+      "name": "Shield Block",
+      "kind": "feat",
+      "source": {
+        "id": "class-features:eZNCckLzbH3GyncH",
+        "kind": "feat",
+        "name": "Shield Block",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:class-features/shield-block.json"
+      },
+      "grants": [
+        {
+          "id": "class-features:eZNCckLzbH3GyncH/rule:0",
+          "targetId": "feats:jM72TjJ965jocBV8",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.feats-srd.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "class-features:hmShTfPOcTaKgbf4",
+      "name": "Reactive Strike",
+      "kind": "feat",
+      "source": {
+        "id": "class-features:hmShTfPOcTaKgbf4",
+        "kind": "feat",
+        "name": "Reactive Strike",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:class-features/reactive-strike.json"
+      },
+      "grants": [
+        {
+          "id": "class-features:hmShTfPOcTaKgbf4/rule:0",
+          "targetId": "actions:KAVf7AmRnbCAHrkT",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.actionspf2e.Item.Reactive Strike"
+        }
+      ]
+    },
+    {
+      "id": "actions:KAVf7AmRnbCAHrkT",
+      "name": "Reactive Strike",
+      "kind": "action",
+      "source": {
+        "id": "actions:KAVf7AmRnbCAHrkT",
+        "kind": "action",
+        "name": "Reactive Strike",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:actions/class/shared/reactive-strike.json"
+      },
+      "grants": []
+    },
+    {
+      "id": "feats:jM72TjJ965jocBV8",
+      "name": "Shield Block",
+      "kind": "feat",
+      "source": {
+        "id": "feats:jM72TjJ965jocBV8",
+        "kind": "feat",
+        "name": "Shield Block",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:feats/general/level-1/shield-block.json"
+      },
+      "grants": []
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { expandGrantGraph, type GrantSource } from './grantGraph';
+import classCatalog from '../../../data/compendium/runtime-class-grants.json';
 import type { Combatant, ImportedFeat } from '../../../types/pf2e';
 import type { RuleSource } from '../core/contracts';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
@@ -19,19 +21,33 @@ const bindings=[
  {id:'reaction:reactive-shield',names:['Reactive Shield']},
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
-type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>;
-export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'};
+type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;
+export type ActionGrant={actionId:GrantedActionId;ownerId:string;source:RuleSource;occurrenceId:string;provenance:'acquired-feat'|'legacy-capability'|'class-progression'};
+const classTargets:Partial<Record<GrantedActionId,string>>={
+ 'activity:flurry-of-blows':'class-features:NLHHHiAcdnZ5ohc2',
+ 'reaction:shield-block':'feats:jM72TjJ965jocBV8',
+ 'reaction:reactive-strike':'actions:KAVf7AmRnbCAHrkT',
+};
+// A source action is represented by a basic executable action, not a new
+// SourceKind in the engine-neutral contract.
+const classNodes:GrantSource[]=classCatalog.nodes.map(n=>({...n,kind:n.kind as GrantSource['kind'],source:{...n.source,kind:n.kind==='action'?'basic':n.kind as 'class'|'feat',edition:n.source.edition as 'remaster'|'legacy'}}));
+export function inheritedClassGrants(actor:GrantOwner){
+ const root=actor.side==='pc'&&actor.className&&classNodes.find(n=>n.kind==='class'&&canonical(n.name)===canonical(actor.className!));
+ return expandGrantGraph(actor.id,root&&typeof actor.level==='number'?[{sourceId:root.id,level:actor.level}]:[],classNodes);
+}
 const canonical=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function collectActionGrants(actor:GrantOwner):ActionGrant[]{
  const grants:ActionGrant[]=[];
+ const expanded=inheritedClassGrants(actor).grants;
  for(const binding of bindings){
    const feat=actor.feats?.find(f=>binding.names.some(n=>canonical(n)===canonical(f.name)));
    const flag='flag' in binding&&actor[binding.flag]===true;
-   if(!feat&&!flag)continue;
+   const inherited=expanded.find(g=>g.sourceId===classTargets[binding.id]);
+   if(!feat&&!flag&&!inherited)continue;
    const record=feat&&catalog.records.find(r=>canonical(r.name)===canonical(feat.name)&&(!feat.sourceBook||feat.sourceBook===r.publication.title));
-   const source:RuleSource=record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
+   const source:RuleSource=inherited?inherited.source:record?{id:record.id,kind:'feat',name:record.name,edition:record.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file}:
     {id:feat?.id??'legacy:'+binding.id,kind:'feat',name:feat?.name??binding.names[0]};
-   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:feat?'acquired-feat':'legacy-capability'});
+   grants.push({actionId:binding.id,ownerId:actor.id,source,occurrenceId:JSON.stringify([actor.id,binding.id,source.id]),provenance:inherited?'class-progression':feat?'acquired-feat':'legacy-capability'});
  }
  return grants;
 }
