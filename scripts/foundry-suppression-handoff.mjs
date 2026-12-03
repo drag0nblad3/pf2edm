@@ -5,7 +5,7 @@ const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const hash=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const feat=d=>d&&!d.parentId&&d.type==='feat'&&d.id.startsWith('feats:');
 export function collectSuppressionSource(record){
- if(!feat(record)||!Object.hasOwn(record.system?.subfeatures??{},'suppressedFeatures'))return undefined;
+ if(record.type!=='feat'||!Object.hasOwn(record.system?.subfeatures??{},'suppressedFeatures'))return undefined;
  return {value:record.system.subfeatures.suppressedFeatures};
 }
 export function buildSuppressionReviewIndex(documents,dependencies,sources){
@@ -27,9 +27,9 @@ export function buildSuppressionReviewIndex(documents,dependencies,sources){
   if(Array.isArray(value))for(const [i,reference] of value.entries()){
    const path=['system','subfeatures','suppressedFeatures',i],relationshipId=id+'/relationship:'+JSON.stringify(path);
    const e=byEdge.get(relationshipId);
-   const target=e?.kind==='suppressed-feature'&&e.sourceId===id&&e.reference===reference&&
+   const target=feat(d)&&e?.kind==='suppressed-feature'&&e.sourceId===id&&e.reference===reference&&
     JSON.stringify(e.path)===JSON.stringify(path)&&feat(docs.get(e.targetId))?targetShape(e,d,docs):null;
-   if(!target){issues.push({relationshipId,code:'unresolved-suppression-target'});continue;}
+   if(!target){issues.push({relationshipId,code:!feat(d)||e?.targetId&&!feat(docs.get(e.targetId))?'unsupported-suppression-source-scope':'unresolved-suppression-target'});continue;}
    if(target.documentId===id||seen.has(target.documentId))issues.push({relationshipId,code:'self-or-duplicate-suppression-target'});
    seen.add(target.documentId);consumed.add(relationshipId);
    relationships.push({relationshipId,target});
