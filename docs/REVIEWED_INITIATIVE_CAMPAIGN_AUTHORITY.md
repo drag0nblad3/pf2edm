@@ -9,3 +9,7 @@ This branch is a production-wiring candidate, not live until independently revie
 ## Browser gate
 
 Dedicated headless campaign authority run 47215948016 passed actual creation, JSON roundtrip, native compiled settlement and rejection/removal lifecycle; typecheck passed. Add a separate Chromium browser-builder job using the existing PWA workflow's build and local server pattern. The new script selects an actual level-three exact general feat through CharacterBuilder, clicks Create Agent, checks the independent journal saved by the production App callback, reloads and checks the persisted journal and visible character. It does not inject a sourceLink or journal, and does not claim browser combat coverage; the engine settlement is tested separately. Browser job and fresh combined checks still required before merge.
+
+## Post-imported-weapon reconciliation
+
+The 618d830e candidate passed all eleven workflows, including Chromium actual builder creation/reload and headless compiled settlement (run 47217586335). #143 is merged. #146 merged at c69ab60c after nine green workflows; exact authority callback/type additions were reapplied without replacing the imported weapon changes. Added explicit malformed persisted roster/feat/choice element rejection, duplicate roster and party identity checks, and a mixed party fixture distinguishing actual reviewed acquisition from a name-only native feat. Fresh CI is required for this revised candidate. Independent D review is still requested, and browser combat has not been exercised. No activation merge yet.
