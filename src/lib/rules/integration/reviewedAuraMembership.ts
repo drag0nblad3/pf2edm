@@ -15,6 +15,8 @@ export interface ReviewedAuraDefinition{
  readonly rawFingerprint:string;
  readonly reviewId:string;
  readonly radiusFt:number;
+ /** Explicit reviewed native policy for this narrow geometry/lifecycle slice. */
+ readonly policy:'native-creature-sides-active-combatants';
  readonly effects:readonly {
   readonly target:ReviewedGrantTarget;
   readonly affects:'all'|'allies'|'enemies';
@@ -34,7 +36,8 @@ export interface AuraMembershipIntent{
  readonly originId:string;
  readonly recipientId:string;
  readonly target:ReviewedGrantTarget;
- /** A native child application identity, not a new condition/modifier ID. */
+ /** A stable reversible membership link, NOT a cast/transaction replay ID.
+  * The child adapter must own the matching actual effect occurrence. */
  readonly member:EffectMember;
 }
 export interface AuraMembershipPlan{
@@ -67,7 +70,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  const a=source.acquisition,o=d.occurrence;
  const index=/^system\.rules\.(0|[1-9][0-9]*)$/.exec(o.path)?.[1];
  if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
-  !index||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
+  !index||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
   source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
   a.activation!=='active'||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
@@ -79,8 +82,9 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
   return reject('unsupported-aura-review','Exact reviewed source, literal radius and enter-only removable effect dependencies required');
  }
  if(validateEffectGroups(groups))return reject('invalid-aura-groups','Invalid native effect group inventory');
- if(new Set(actors.map(c=>c.id)).size!==actors.length||
-  actors.some(c=>!text(c.id)||!['pc','ally','enemy'].includes(c.side)||![c.x,c.y,c.zFt].every(Number.isFinite)||
+ if(!Number.isSafeInteger(encounter.gridWidth)||!Number.isSafeInteger(encounter.gridHeight)||encounter.gridWidth<=0||encounter.gridHeight<=0||
+  new Set(actors.map(c=>c.id)).size!==actors.length||
+  actors.some(c=>!text(c.id)||typeof c.defeated!=='boolean'||!['pc','ally','enemy'].includes(c.side)||![c.x,c.y,c.zFt].every(Number.isFinite)||
    !Number.isSafeInteger(c.x)||!Number.isSafeInteger(c.y)||c.x<0||c.y<0||c.x>=encounter.gridWidth||c.y>=encounter.gridHeight))
   return reject('invalid-aura-geometry','Complete actor identities, sides and in-bounds positions required');
  const origin=actors.find(c=>c.id===application.originId);
@@ -102,6 +106,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
   const point=validateSpellPoint(origin,recipient,d.radiusFt,encounter,tileMap);
+  if(!point.ok&&point.reason==='invalid-point')return reject('invalid-aura-geometry','Native distance/point unavailable');
   if(point.ok)desired.set(intent.member.occurrenceId,intent);
  }
  const current=new Map<string,AuraMembershipIntent>();
