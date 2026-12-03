@@ -21,7 +21,7 @@ for(const level of [1,2,3,4,5]){
  const sc=hero.spellcasters?.[0];assert.ok(sc);
  assert.equal(sc.fontSlots,fontCount);
  const font=sc.preparedSlots?.[rank]?.filter(s=>s.font);assert.equal(font?.length,fontCount);
- const option=buildCastOptions(hero).find(o=>o.preparedPool==='divine-font'&&o.defaultRank===rank);assert.ok(option);
+ const option=buildCastOptions(hero).find(o=>Reflect.get(o,'preparedPool')==='divine-font'&&o.defaultRank===rank);assert.ok(option);
  assert.equal(option.remaining,fontCount);
  const initial=JSON.stringify(hero);
  for(const selection of [{actorId:'foreign',optionKey:option.key,rank},{actorId:hero.id,optionKey:'missing-option',rank},{actorId:hero.id,optionKey:option.key,rank:rank+1},{actorId:hero.id,optionKey:option.key,rank:NaN}]){
