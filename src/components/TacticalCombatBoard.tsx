@@ -23,6 +23,7 @@ import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import {rollObservedAttackNatural} from '../lib/rules/imports/foundryAttackFortune';
+import {foundryRiderMode} from '../lib/rules/imports/foundryPilotMode';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
@@ -670,12 +671,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatantSnapshot(previous=>executeBasicAction(previous,request,expectedRevision));
   };
   // Ownership is classified before dispatch, never after a failed execution.
-  // Aura and Runic Weapon are still render projections. Do not route a
-  // transaction through raw state when it would miss a dynamic modifier.
+  // Auras still require the legacy render projection. Runic Weapon uses an
+  // explicit opt-in atomic projection of the selected weapon snapshot.
   const boardStrikeGeometry=():GroundGeometry=>{
     const base={encounter,tileMap};
-    if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true}};
+    const runicWeapons=foundryRiderMode()==='translated';
+    if(!turnOwner||storedCombatants.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura'].includes(k.name)||(!runicWeapons&&k.name==='Runic Weapon'))))return base;
+    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,...(runicWeapons?{runicWeapons:true as const}:{})}};
   };
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
