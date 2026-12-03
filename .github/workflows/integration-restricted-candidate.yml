@@ -4,6 +4,8 @@ on:
     branches: [integration/agent-d-verification]
     paths:
       - 'scripts/integration-restricted-source-review.mjs'
+      - 'tests/integration-restricted-checkpoint.test.ts'
+      - 'tests/integration-checkpoint-authority.ts'
       - '.github/workflows/integration-restricted-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -20,16 +22,21 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/checkout@v4
         with:
-          ref: 2e8237fbbda316df756c8b8960ee0a6e62b517e2
+          ref: 71c7d30c1d491488502c18e88dcf76af4b3a49e4
           path: restricted-candidate
           persist-credentials: false
       - name: Independently verify exact class links and source inventory
         run: |
-          test "$(git -C restricted-candidate rev-parse HEAD)" = "2e8237fbbda316df756c8b8960ee0a6e62b517e2"
-          node scripts/integration-restricted-source-review.mjs restricted-candidate/src/data/compendium/reviewed-restricted-spell-sources.json 2e8237fbbda316df756c8b8960ee0a6e62b517e2 "$RUNNER_TEMP/restricted-source-review.json"
+          test "$(git -C restricted-candidate rev-parse HEAD)" = "71c7d30c1d491488502c18e88dcf76af4b3a49e4"
+          node scripts/integration-restricted-source-review.mjs restricted-candidate/src/data/compendium/reviewed-restricted-spell-sources.json 71c7d30c1d491488502c18e88dcf76af4b3a49e4 "$RUNNER_TEMP/restricted-source-review.json"
       - name: Candidate native restricted resource regression (not main evidence)
         working-directory: restricted-candidate
         run: bun tests/rules-restricted-spell-pools.test.ts
+      - name: Independent resource preflight and checkpoint persistence
+        run: |
+          cp tests/integration-restricted-checkpoint.test.ts tests/integration-checkpoint-authority.ts restricted-candidate/tests/
+          cd restricted-candidate
+          bun tests/integration-restricted-checkpoint.test.ts
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
