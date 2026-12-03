@@ -118,3 +118,20 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+
+  worn-ownership-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Disposable merge of Agent A worn acquisition candidate
+        run: |
+          git config user.name 'Integration verification CI'
+          git config user.email 'integration-ci@users.noreply.github.com'
+          git merge --no-edit 28292d592d626073db5f55d5afc760bff19a7f38
+      - name: Independent worn source and checkpoint census
+        run: bun tests/integration-worn-ownership-review.test.mjs
