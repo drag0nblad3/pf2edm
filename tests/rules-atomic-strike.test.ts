@@ -115,7 +115,24 @@ assert.equal(unblockedHero.shield!.currentHp,100);
 assert.equal(unblockedHero.reactionAvailable,true);
 assert.deepEqual(resumeCombatAction(blocked.snapshot,blockResponse,blockPending.snapshot.revision,defensiveGeometry,new SeededRandom(4)).snapshot,blocked.snapshot);
 const defenseConflict=initialCombatantSnapshot([enemy,{...blocker,resistances:[{type:'physical',value:2}]}]);
-assert.equal(dispatchCombatAction(defenseConflict,blockRequest,0,defensiveGeometry,new SeededRandom(42)).snapshot.revision,0);
+const resisted=dispatchCombatAction(defenseConflict,blockRequest,0,defensiveGeometry,new SeededRandom(42));
+assert.ok(resisted.snapshot.pending,JSON.stringify(resisted.route));
+const resistedDecision={id:'resisted-block',transactionId:blockRequest.id,windowId:resisted.snapshot.pending!.windowId,choiceId:resisted.snapshot.pending!.choices[0].id};
+const resistedBlock=resumeCombatAction(resisted.snapshot,resistedDecision,resisted.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+const resistedHero=resistedBlock.snapshot.state.find(c=>c.id==='hero')!;
+assert.equal(resistedHero.currentHp,blockedHero.currentHp+2);
+assert.equal(resistedHero.shield!.currentHp,resistedHero.currentHp);
+const immuneInit=initialCombatantSnapshot([enemy,{...blocker,immunities:['slashing']}]);
+const immuneStrike=dispatchCombatAction(immuneInit,blockRequest,0,defensiveGeometry,new SeededRandom(42));
+assert.equal(immuneStrike.snapshot.pending,undefined);
+assert.equal(immuneStrike.snapshot.state.find(c=>c.id==='hero')!.currentHp,100);
+assert.equal(immuneStrike.snapshot.state.find(c=>c.id==='hero')!.reactionAvailable,true);
+const weakInit=initialCombatantSnapshot([enemy,{...blocker,weaknesses:[{type:'slashing',value:3}]}]);
+const weakPending=dispatchCombatAction(weakInit,blockRequest,0,defensiveGeometry,new SeededRandom(42));
+assert.ok(weakPending.snapshot.pending);
+const weakBlock=resumeCombatAction(weakPending.snapshot,{id:'weak-block',transactionId:blockRequest.id,windowId:weakPending.snapshot.pending!.windowId,choiceId:weakPending.snapshot.pending!.choices[0].id},weakPending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+assert.equal(weakBlock.snapshot.state.find(c=>c.id==='hero')!.currentHp,blockedHero.currentHp-3);
+assert.equal(weakBlock.snapshot.state.find(c=>c.id==='hero')!.shield!.currentHp,blockedHero.shield!.currentHp-3);
 
 // Actual nested shield reaction during a movement-triggered Strike.
 const nestedGeometry={...geometry,strike:{...geometry.strike,defensiveWindows:true}};
