@@ -34,7 +34,8 @@ function run(owner:Owner,base:FreshDerivedSnapshot,evidence:ReviewedDerivedEvide
  if(choices.issues.length)return reject(choices.issues);
  const bound=bindReviewedDerivedRoots(owner.id,acquired.sources,choices.choices,evidence.roots);
  if(bound.issues.length)return reject(bound.issues);
- return projectOwnedDerived(base,scope(owner),bound.rows,{allowReviewedReplacement});
+ const result=projectOwnedDerived(base,scope(owner),bound.rows,{allowReviewedReplacement});
+ return result.issues.length?result:{...result,nativeOwnedOccurrenceIds:[...bound.nativeOwnedOccurrenceIds,...result.nativeOwnedOccurrenceIds].sort()};
 }
 /** The caller must provide the actual completed fresh native draft and sheet,
  * not an imported or saved final-stat sheet. No mutations are committed.
