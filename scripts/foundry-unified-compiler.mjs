@@ -254,8 +254,9 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  for(const edge of dependencies){const key=edge.identity.disposition;referenceDispositions[key]=(referenceDispositions[key]??0)+1;}
  const relationshipCounts={};
  for(const edge of dependencies)if(Object.hasOwn(relationshipCapability,edge.kind))relationshipCounts[edge.kind]=(relationshipCounts[edge.kind]??0)+1;
- const conditionalValueCounts={};
- for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>x.nativeGrammar==='unsupported-conditional')){const g=conditionalValueCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');conditionalValueCounts[row.key]=g;}
+ const conditionalValueCounts={},nativeTernaryCounts={};
+ for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>['unsupported-conditional','native-ternary'].includes(x.nativeGrammar))){const g=conditionalValueCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');conditionalValueCounts[row.key]=g;}
+ for(const row of occurrences)if(Object.values(row.reviewOperation?.operation?.contextualNumbers??{}).some(x=>x.nativeGrammar==='native-ternary')){const g=nativeTernaryCounts[row.key]??{occurrences:0,lowered:0};g.occurrences++;g.lowered+=Number(row.reviewOperation.status==='lowered-review');nativeTernaryCounts[row.key]=g;}
  const grantReviewCounts={},grantReviewDetails={directGrantEdges:0,choiceGrantEdges:0,choiceDefinitions:0,compatibleDirectGrantEdges:0,compatibleChoiceGrantEdges:0,compatibleChoiceDefinitions:0,compatibleDocumentsWithOperations:0,compatibleTerminalDocuments:0};
  for(const d of grantReview){
   grantReviewCounts[d.status]=(grantReviewCounts[d.status]??0)+1;
@@ -266,7 +267,7 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
    grantReviewDetails[d.edges.length||d.choices.length?'compatibleDocumentsWithOperations':'compatibleTerminalDocuments']++;
   }
  }
- const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,grantReviewCounts,grantReviewDetails,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ const summary={referenceDispositions,relationshipCounts,conditionalValueCounts,nativeTernaryCounts,grantReviewCounts,grantReviewDetails,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
