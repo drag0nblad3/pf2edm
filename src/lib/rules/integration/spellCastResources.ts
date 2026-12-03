@@ -1,6 +1,7 @@
 import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
+import {resolveCastVariant} from './spellCastVariants';
 
 export interface CastSelection {actorId:string;optionKey:string;rank:number}
 type Actor=CasterLike&{id:string};
@@ -46,4 +47,16 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    if(cost>0)resources.daily=spendStaffCharges(actor.daily,cost);
  }
  return {ok:true,option,spell,resources};
+}
+
+
+export interface CastExecutionSelection extends CastSelection {actionCost:1|2|3}
+/** Materialize both rank and action-count choice against the same snapshot.
+ * A rejected variant never returns a resource debit plan. */
+export function planCastExecution(actor:Actor,selection:CastExecutionSelection){
+ const plan=planCastResources(actor,selection);
+ if(!plan.ok)return plan;
+ const variant=resolveCastVariant(plan.spell,selection.actionCost,actor.level);
+ if(!variant.ok)return variant;
+ return {...plan,spell:variant.spell};
 }
