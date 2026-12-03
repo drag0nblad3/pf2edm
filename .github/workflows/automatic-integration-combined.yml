@@ -32,10 +32,10 @@ jobs:
           git config user.email 'integration-ci@users.noreply.github.com'
           for sha in \
             6797c7c711599e44b0755d97274a13d8efda255b \
-            73eb53f4c4ac064e5bf741034083ef7d39b949a5 \
-            d77792590b893c55a857b3e07900e2832656f67f \
-            000beab0876d67006fdf03b9bd6220686240c40e \
-            18061ad911b19bffeef886436c78585345609c10
+            89cde2969a27e385a151a983ce22acaebb8df85f \
+            0f16a5dbc994cfbe8e1e2783e5e106a20fb7b5a1 \
+            0aeab2c9f6d9726350d67efbec6890a862db5dc0 \
+            c59ce2b83b67efe807d3a814db31e773ca2b37f2
           do
             git cat-file -e "$sha^{commit}"
             git merge --no-edit "$sha" || { git status --short; exit 1; }
