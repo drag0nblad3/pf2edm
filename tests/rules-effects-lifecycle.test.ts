@@ -263,3 +263,62 @@ assert.equal(staleRankExecution.ok,false);
 assert.equal('resources' in staleRankExecution,false);
 assert.deepEqual(variantCasterProfile.slotsUsed,{});
 console.log('Live cast execution plan: selected variant, slot debit, stale rank and unsupported action cost passed.');
+
+
+import {resolveSpellRankProfile,materializeSpellRankProfile} from '../src/lib/rules/integration/spellRankProfiles';
+import {heightenSpell} from '../src/lib/spellcasting';
+const rankProfileSpell:SpellEntry={...variantSpell,rank:2,castVariants:undefined,rankProfiles:[
+ {rank:2,mode:'fixed',variants:[{actions:2,targetType:'singleEnemy',rangeFt:30,saveType:'reflex',damageFormula:'2d6',damageType:'fire',saveOutcomes:variantOutcomes}]},
+ {rank:3,mode:'variable',variants:[
+  {actions:1,targetType:'singleAlly',rangeFt:5,healFormula:'3d8'},
+  {actions:3,targetType:'aoeBurst',rangeFt:60,areaRadiusFt:20,saveType:'reflex',damageFormula:'6d6',damageType:'fire',saveOutcomes:variantOutcomes}
+ ]},
+ {rank:4,mode:'fixed',variants:[{actions:2,targetType:'multiEnemy',targetCount:{min:2,max:4,pairwiseWithinFt:15},rangeFt:90,saveType:'will',saveOutcomes:variantOutcomes}]}
+]};
+const rankTwo=materializeSpellRankProfile(rankProfileSpell,2);
+assert.equal(rankTwo.actions,2);
+assert.equal(rankTwo.damageFormula,'2d6');
+assert.equal(rankTwo.castVariants,undefined);
+const rankThree=heightenSpell(rankTwo,3);
+assert.equal(rankThree.actions,'variable');
+assert.deepEqual(availableCastCosts(rankThree,5),[1,3]);
+assert.equal(rankThree.castVariants?.rank,3);
+const rankThreeBurst=resolveCastVariant(rankThree,3,5);
+assert.ok(rankThreeBurst.ok);
+if(rankThreeBurst.ok){
+ assert.equal(rankThreeBurst.spell.areaRadiusFt,20);
+ assert.equal(rankThreeBurst.spell.damageFormula,'6d6');
+ assert.equal(rankThreeBurst.spell.healFormula,undefined);
+}
+const rankFour=heightenSpell(rankThree,4);
+assert.equal(rankFour.saveType,'will');
+assert.equal(rankFour.damageFormula,undefined);
+assert.equal(rankFour.areaRadiusFt,undefined);
+assert.equal(rankFour.healFormula,undefined);
+assert.deepEqual(rankFour.targetCount,{min:2,max:4,pairwiseWithinFt:15});
+assert.equal(rankFour.id,rankProfileSpell.id);
+assert.equal(rankFour.rankProfiles,rankProfileSpell.rankProfiles);
+const missingRank=heightenSpell(rankFour,5);
+assert.deepEqual(availableCastCosts(missingRank,9),[]);
+assert.equal(resolveSpellRankProfile(rankFour,5).ok,false);
+assert.equal(heightenSpell(missingRank,2).damageFormula,'2d6');
+assert.equal(resolveSpellRankProfile({...rankProfileSpell,rankProfiles:[...rankProfileSpell.rankProfiles!,rankProfileSpell.rankProfiles![0]]},2).ok,false);
+assert.equal(resolveSpellRankProfile({...rankProfileSpell,rankProfiles:[...rankProfileSpell.rankProfiles!,{rank:5,mode:'fixed',variants:[]}]},2).ok,false);
+assert.equal(rankProfileSpell.damageFormula,'1d6');
+const rankProfileCaster={...variantCaster,spellcasters:[{...variantCasterProfile,spells:[rankProfileSpell],signatureSpells:[rankProfileSpell.name],slotsMax:{2:1,3:1,4:1,5:1}}]};
+const rankProfileOption=buildCastOptions(rankProfileCaster)[0];
+const higherRankPlan=planCastExecution(rankProfileCaster,{actorId:rankProfileCaster.id,optionKey:rankProfileOption.key,rank:3,actionCost:3});
+assert.ok(higherRankPlan.ok);
+if(higherRankPlan.ok){
+ assert.equal(higherRankPlan.spell.damageFormula,'6d6');
+ assert.equal(higherRankPlan.resources.spellcasters?.[0].slotsUsed[3],1);
+}
+const absentRankPlan=planCastExecution(rankProfileCaster,{actorId:rankProfileCaster.id,optionKey:rankProfileOption.key,rank:5,actionCost:2});
+assert.equal(absentRankPlan.ok,false);
+assert.equal('resources' in absentRankPlan,false);
+const autoRankCantrip={...rankProfileSpell,rank:0,isCantrip:true};
+const cantripProjection=materializeSpellRankProfile(autoRankCantrip,4);
+assert.equal(cantripProjection.rank,0);
+assert.equal(cantripProjection.rangeFt,90);
+assert.deepEqual(availableCastCosts(cantripProjection,7),[2]);
+console.log('Reviewed rank profiles: fixed and variable costs, complete replacement, auto-heightening projection, exact ranks, resource planning and fail-closed missing rows passed.');
