@@ -1,3 +1,5 @@
+import {rollObservedAttackNatural} from '../imports/foundryAttackFortune';
+import type {FoundryRiderMode} from '../imports/foundryPilotMode';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
@@ -26,13 +28,13 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
 }
 /** Explicit RNG. A previously devised natural result consumes no additional
  * die; Sure Strike rolls two only when no devised result is supplied. */
-export function rollStrikeCheck(attacker:Combatant,targetId:string,bonus:number,ac:number,roll:DieRoller){
+export function rollStrikeCheck(attacker:Combatant,targetId:string,bonus:number,ac:number,roll:DieRoller,foundryMode?:FoundryRiderMode){
  const devised=devisedForTarget(attacker,targetId);
  let nat:number,rollNote:string;
  if(devised!==undefined){nat=checkedDie(()=>devised,20);rollNote='Devised='+nat;}
  else{
-  nat=checkedDie(roll,20);rollNote='d20='+nat;
-  if(hasCondition(attacker,'Sure Strike')){const first=nat,second=checkedDie(roll,20);nat=Math.max(first,second);rollNote='Sure Strike max('+first+','+second+')';}
+  const result=rollObservedAttackNatural(attacker.id,hasCondition(attacker,'Sure Strike'),roll,foundryMode);
+  nat=result.natural;rollNote=result.dice.length===2?'Sure Strike max('+result.dice[0]+','+result.dice[1]+')':'d20='+nat;
  }
  const total=nat+bonus;
  return {nat,rollNote,total,degree:evaluateCheckDegree(nat,total,ac)};
