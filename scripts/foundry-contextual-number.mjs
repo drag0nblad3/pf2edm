@@ -87,14 +87,19 @@ export function parseContextualNumber(raw,{reviewConditionals=false}={}){
   // Left-associative chains can exceed depth despite shallow parsing.
   const check=(x,depth=0)=>{if(depth>16)fail('expression-budget');for(const a of x.args??[])check(a,depth+1);};
   check(expression);
-  return {status:'review-expression',expression,requiredReferences:[...refs].sort(),...(conditional?{nativeGrammar:'unsupported-conditional'}:{})};
+  const supported=x=>{
+   if(x.reviewFunction)return x.reviewFunction==='ternary'&&x.args.length===3&&['gt','gte','lt','lte','eq'].includes(x.args[0].comparison)&&x.args[0].args.every(supported)&&x.args.slice(1).every(supported);
+   return !x.comparison&&(x.args??[]).every(supported);
+  };
+  return {status:'review-expression',expression,requiredReferences:[...refs].sort(),...(conditional?{nativeGrammar:supported(expression)?'native-ternary':'unsupported-conditional'}:{})};
  }catch(e){if(!e.code)throw e;return {status:'blocked',code:e.code};}
 }
 export function bindContextualNumber(raw,referenceFacts){
  if(!(referenceFacts instanceof Map))return {status:'blocked',code:'explicit-fact-map-required'};
- const parsed=parseContextualNumber(raw);
+ const parsed=parseContextualNumber(raw,{reviewConditionals:true});
  if(parsed.status==='blocked')return parsed;
+ if(parsed.nativeGrammar==='unsupported-conditional')return {status:'blocked',code:'conditional-value-runtime-contract'};
  if(parsed.requiredReferences.some(ref=>!validFact(referenceFacts.get(ref))))return {status:'blocked',code:'unmapped-contextual-reference'};
- const bind=x=>Object.hasOwn(x,'reference')?{fact:referenceFacts.get(x.reference)}:x.args?{op:x.op,args:x.args.map(bind)}:x;
+ const bind=x=>Object.hasOwn(x,'reference')?{fact:referenceFacts.get(x.reference)}:x.reviewFunction==='ternary'?{op:'ternary',test:{operator:x.args[0].comparison,args:x.args[0].args.map(bind)},args:x.args.slice(1).map(bind)}:x.args?{op:x.op,args:x.args.map(bind)}:x;
  return {status:'native-shape-review',expression:bind(parsed.expression),requiredReferences:parsed.requiredReferences};
 }
