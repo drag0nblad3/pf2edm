@@ -216,11 +216,11 @@ export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: S
   }
   // Normalize ordinary slots first, so adding the restricted pool cannot
   // accidentally turn a new ordinary slot into a Font slot.
-  const base = ensurePreparedSlots({ ...ordinary, preparedSlots, fontSlots: undefined });
+  const base = ensurePreparedSlots({ ...ordinary, preparedSlots, fontSlots: undefined, fontAcquisition: undefined });
   const fontName = previous.fontSpell === 'heal' ? 'Heal' : 'Harm';
   const nextSlots = { ...base.preparedSlots, [top]: [...(base.preparedSlots?.[top] ?? []),
     ...Array.from({ length: count }, (_, i): PreparedSlot => ({ spellName: fontName, expended: i < used, font: true }))] };
-  return { ...base, fontSpell: previous.fontSpell, fontSlots: count,
+  return { ...base, fontSpell: previous.fontSpell, fontAcquisition: previous.fontAcquisition, fontSlots: count,
     slotsMax: { ...base.slotsMax, [top]: base.slotsMax[top] + count },
     preparedSlots: nextSlots, slotsUsed: usedFromPrepared(nextSlots) };
 }
