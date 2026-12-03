@@ -99,6 +99,8 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  const report=compileArchive(archive,{catalogs:catalogSources(path.join(root,'src/data/compendium'),archive.manifest.revision)});
  assert.equal(report.summary.documents,archive.manifest.totals.documents);
  assert.equal(report.progressionReview.reduce((n,d)=>n+d.progression.length,0),report.dependencies.filter(e=>e.kind==='progression').length);
+ assert.equal(Object.values(report.summary.suppressionReferenceScope).reduce((n,v)=>n+v,0),report.dependencies.filter(e=>e.kind==='suppressed-feature').length);
+ assert.ok(report.itemReview.some(d=>d.id==='spell-effects:GnWkI3T3LYRlm3X8'&&d.status==='runic-root-shape-review'));
  assert.equal(report.progressionReview.filter(d=>d.kind==='class').length,[...archive.docs.values()].filter(d=>!d.parentId&&d.type==='class').length);
  assert.ok(report.progressionReview.filter(d=>d.kind==='class').every(d=>d.classBase.status==='structured-base-review'));
  assert.equal(report.summary.occurrences,archive.manifest.totals.ruleElements);
@@ -666,4 +668,18 @@ test('suppression handoff preserves exact non-rule paths and terminal inventory,
  assert.ok(bad[0].issues.some(x=>x.code==='unresolved-suppression-target'));
  assert.equal(buildSuppressionHandoff(doc,bad[0],{sourceFingerprint:doc.sourceFingerprint}).status,'blocked');
  assert.equal(r.summary.executable,0);
+});
+
+test('suppression source scope stays distinct from pinned identity and empty inventory',()=>{
+ const a=fixture([flat]);
+ const record=a.rules[0].record;
+ record.system.subfeatures={suppressedFeatures:[grant.uuid]};
+ const target=a.docs.get('feats:target');
+ target.type='feat';target.parentId='feats:owner';
+ a.documentFingerprints=new Map([['feats:owner','a'.repeat(64)],['feats:target','b'.repeat(64)]]);
+ const r=compileArchive(a),entry=r.suppressionReview[0];
+ assert.equal(entry.status,'blocked');
+ assert.equal(entry.relationships.length,0);
+ assert.ok(entry.issues.some(x=>x.code==='unsupported-suppression-source-scope'));
+ assert.equal(r.summary.suppressionReviewEdges,0);
 });
