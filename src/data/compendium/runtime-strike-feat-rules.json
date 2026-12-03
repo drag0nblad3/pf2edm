@@ -5,40 +5,18 @@
   "records": [
     {
       "id": "feats:L7fhh2RTCq4FlVSN",
-      "pack": "feats",
-      "file": "feats/ancestry/strix/level-1/strix-defender.json",
-      "sourceId": "L7fhh2RTCq4FlVSN",
-      "parentId": null,
       "name": "Strix Defender",
       "type": "feat",
-      "license": "ORC",
+      "file": "feats/ancestry/strix/level-1/strix-defender.json",
+      "parentId": null,
       "publication": {
         "license": "ORC",
         "remaster": true,
         "title": "Pathfinder Lost Omens Cheliax, Infernal Inheritance"
       },
-      "sourceIdReference": null,
       "system": {
         "actionType": {
           "value": "passive"
-        },
-        "actions": {
-          "value": null
-        },
-        "category": "ancestry",
-        "description": {
-          "value": "<p>Your ancestral feud with humans gives you experience dealing with vicious foes, and your vengeance knows no bounds. You gain a +1 circumstance bonus to Intimidation, Perception, and Survival checks against humans, as well as on damage rolls against humans with weapons and unarmed attacks. However, your hatred of humans is immediately obvious, giving you a -2 circumstance penalty to Diplomacy checks against them and usually starting their attitude one step worse towards you.</p>"
-        },
-        "level": {
-          "value": 1
-        },
-        "prerequisites": {
-          "value": []
-        },
-        "publication": {
-          "license": "ORC",
-          "remaster": true,
-          "title": "Pathfinder Lost Omens Cheliax, Infernal Inheritance"
         },
         "rules": [
           {
@@ -78,51 +56,23 @@
             "type": "circumstance",
             "value": 1
           }
-        ],
-        "traits": {
-          "rarity": "common",
-          "value": [
-            "strix"
-          ]
-        }
+        ]
       }
     },
     {
       "id": "feats:UFn85K7uDsZj5Hep",
-      "pack": "feats",
-      "file": "feats/ancestry/dwarf/level-1/mountain-strategy.json",
-      "sourceId": "UFn85K7uDsZj5Hep",
-      "parentId": null,
       "name": "Mountain Strategy",
       "type": "feat",
-      "license": "ORC",
+      "file": "feats/ancestry/dwarf/level-1/mountain-strategy.json",
+      "parentId": null,
       "publication": {
         "license": "ORC",
         "remaster": true,
         "title": "Pathfinder Player Core"
       },
-      "sourceIdReference": null,
       "system": {
         "actionType": {
           "value": "passive"
-        },
-        "actions": {
-          "value": null
-        },
-        "category": "ancestry",
-        "description": {
-          "value": "<p>Dwarves have a long history fighting common foes, and you've mastered the ancient tactics to better face these enemies. You gain a +1 circumstance bonus to damage with weapons and unarmed attacks against creatures with the giant, goblin, hryngar, or orc trait. If your attack would deal more than one weapon die of damage (as is common at higher levels than 1st), the bonus is equal to the number of weapon dice or unarmed attack dice.</p>\n<p>In addition, if any creature critically succeeds at an attack against you and deals damage to you, you gain your bonus to damage against that creature for 1 minute regardless of whether it has one of the listed traits.</p>\n<p>@UUID[Compendium.pf2e.feat-effects.Item.Effect: Mountain Strategy (Critically Hit)]</p><hr /><p><strong>Special</strong> Your GM can add appropriate creature traits to the ancestral foes list if your character is from a community that commonly fights other types of enemies.</p>"
-        },
-        "level": {
-          "value": 1
-        },
-        "prerequisites": {
-          "value": []
-        },
-        "publication": {
-          "license": "ORC",
-          "remaster": true,
-          "title": "Pathfinder Player Core"
         },
         "rules": [
           {
@@ -156,51 +106,23 @@
             "type": "circumstance",
             "value": "@weapon.system.damage.dice"
           }
-        ],
-        "traits": {
-          "rarity": "common",
-          "value": [
-            "dwarf"
-          ]
-        }
+        ]
       }
     },
     {
       "id": "feats:ZOJsLNziWQ7Ri3x9",
-      "pack": "feats",
-      "file": "feats/ancestry/versatile-heritages/dhampir/undead-slayer.json",
-      "sourceId": "ZOJsLNziWQ7Ri3x9",
-      "parentId": null,
       "name": "Undead Slayer",
       "type": "feat",
-      "license": "ORC",
+      "file": "feats/ancestry/versatile-heritages/dhampir/undead-slayer.json",
+      "parentId": null,
       "publication": {
         "license": "ORC",
         "remaster": true,
         "title": "Pathfinder Player Core 2"
       },
-      "sourceIdReference": null,
       "system": {
         "actionType": {
           "value": "passive"
-        },
-        "actions": {
-          "value": null
-        },
-        "category": "ancestry",
-        "description": {
-          "value": "<p>Your knowledge of your own not-quite-living anatomy, combined with your experience in combat, helps you take down undead foes with ease. Against undead creatures, you gain a circumstance bonus to damage with weapon and unarmed Strikes equal to the number of weapon damage dice for the Strike. This bonus increases to double the number of weapon damage dice if your target has the vampire trait.</p>"
-        },
-        "level": {
-          "value": 5
-        },
-        "prerequisites": {
-          "value": []
-        },
-        "publication": {
-          "license": "ORC",
-          "remaster": true,
-          "title": "Pathfinder Player Core 2"
         },
         "rules": [
           {
@@ -235,51 +157,23 @@
             "option": "target:trait:vampire",
             "toggleable": "totm"
           }
-        ],
-        "traits": {
-          "rarity": "common",
-          "value": [
-            "dhampir"
-          ]
-        }
+        ]
       }
     },
     {
       "id": "feats:ng9H9flz4H6agiiV",
-      "pack": "feats",
-      "file": "feats/ancestry/elf/level-1/demonbane-warrior.json",
-      "sourceId": "ng9H9flz4H6agiiV",
-      "parentId": null,
       "name": "Demonbane Warrior",
       "type": "feat",
-      "license": "OGL",
+      "file": "feats/ancestry/elf/level-1/demonbane-warrior.json",
+      "parentId": null,
       "publication": {
         "license": "OGL",
         "remaster": false,
         "title": "Pathfinder Lost Omens The Mwangi Expanse"
       },
-      "sourceIdReference": null,
       "system": {
         "actionType": {
           "value": "passive"
-        },
-        "actions": {
-          "value": null
-        },
-        "category": "ancestry",
-        "description": {
-          "value": "<p>You gain a +1 circumstance bonus to damage with weapons and unarmed attacks against demons. If your attack would deal more than one weapon die of damage (as is common at higher levels than 1st), the bonus is equal to the number of weapon dice or unarmed attack dice. If your actions force a demon to take damage from its sin vulnerability, increase that damage by 2.</p>"
-        },
-        "level": {
-          "value": 1
-        },
-        "prerequisites": {
-          "value": []
-        },
-        "publication": {
-          "license": "OGL",
-          "remaster": false,
-          "title": "Pathfinder Lost Omens The Mwangi Expanse"
         },
         "rules": [
           {
@@ -303,13 +197,51 @@
             "text": "PF2E.SpecificRule.Elf.DemonbaneWarrior.Note",
             "title": "{item|name}"
           }
-        ],
-        "traits": {
-          "rarity": "common",
-          "value": [
-            "elf"
-          ]
-        }
+        ]
+      }
+    },
+    {
+      "id": "feats:1k3H7cnARIzAVCsm",
+      "name": "Fearsome Brute",
+      "type": "feat",
+      "file": "feats/class/fighter/level-10/fearsome-brute.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "predicate": [
+              "target:condition:frightened"
+            ],
+            "selector": "strike-damage",
+            "slug": "fearsome-brute",
+            "type": "circumstance",
+            "value": "2 * @target.conditions.frightened.badge.value"
+          },
+          {
+            "key": "AdjustModifier",
+            "mode": "multiply",
+            "predicate": [
+              {
+                "gte": [
+                  "skill:intimidation:rank",
+                  3
+                ]
+              }
+            ],
+            "selector": "strike-damage",
+            "slug": "fearsome-brute",
+            "value": 1.5
+          }
+        ]
       }
     }
   ]
