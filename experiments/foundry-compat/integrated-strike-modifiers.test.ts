@@ -4,7 +4,7 @@ import {inheritedStrikeDamage,recordMountainRetaliation} from '../../src/lib/rul
 import {planStrikeDamage} from '../../src/lib/rules/integration/strikeDamage';
 import {stackModifiers} from '../../src/lib/rules/resolution/modifiers';
 import catalog from '../../src/data/compendium/runtime-strike-feat-rules.json';
-const weapon={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as WeaponAttack;
+const weapon={id:'sword',name:'Sword',attackBonus:9,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
 const hero={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,level:10,actionsRemaining:3,currentHp:40,maxHp:40,tempHp:0,conditions:[],weapons:[weapon],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:true,defeated:false} as unknown as Combatant;
 const target={...hero,id:'target',side:'enemy' as const,x:1};
 const feat=(r:typeof catalog.records[number])=>({id:r.id,name:r.name,level:1,category:'Class',summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:r.publication.title}) as ImportedFeat;
