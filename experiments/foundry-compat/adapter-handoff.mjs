@@ -55,9 +55,33 @@ export function buildHandoff(config,readCatalog,exists){
   });
   return {id,name:r.name,type:r.type,file:r.file,sourceHash:digest(project(r)),catalogs:[...cs].sort(cmp),rules,mapped:rules.filter(x=>x.evidence==='experimental-path-reference').length,unmapped:rules.filter(x=>x.evidence==='unmapped-sibling').length,wholeEntryVerified:false};
  });
+ const dependencies=[],seenEdges=new Set();
+ for(const edge of config.dependencies??[]){
+  const origin=occurrences.get(edge.occurrence);
+  assert.ok(origin&&typeof edge.nativeBinding==='string'&&edge.nativeBinding.length,'Unbound dependency source');
+  assert.ok(['grant','requires-occurrence'].includes(edge.kind),'Unknown dependency kind');
+  if(edge.kind==='grant'){
+   assert.equal(origin.family,'GrantItem');
+   assert.ok(records.has(edge.target),'Missing grant target');
+  }else{
+   const target=occurrences.get(edge.target);
+   assert.ok(target&&target.id!==origin.id&&target.sourceId===origin.sourceId,'Invalid sibling dependency');
+  }
+  const key=JSON.stringify([edge.occurrence,edge.kind,edge.target]);assert.ok(!seenEdges.has(key),'Duplicate dependency');seenEdges.add(key);
+  dependencies.push({occurrence:edge.occurrence,target:edge.target,kind:edge.kind,nativeBinding:edge.nativeBinding,evidence:'reviewed-pilot-reference'});
+ }
+ for(const origin of occurrences.values())if(origin.family==='GrantItem')assert.equal(dependencies.filter(e=>e.occurrence===origin.id&&e.kind==='grant').length,1,'Missing exact grant dependency');
+ // Reject cycles in the mapped sibling graph; grant source verification is
+ // independently performed by the existing acquired/heritage grant audits.
+ const remaining=new Set(occurrences.keys());
+ while(remaining.size){
+  const leaves=[...remaining].filter(id=>!dependencies.some(e=>e.kind==='requires-occurrence'&&e.occurrence===id&&remaining.has(e.target)));
+  assert.ok(leaves.length,'Cyclic sibling dependencies');leaves.forEach(id=>remaining.delete(id));
+ }
+ dependencies.sort((a,b)=>cmp(JSON.stringify(a),JSON.stringify(b)));
  const byCapability={};
  for(const x of occurrences.values())byCapability[x.capability]=(byCapability[x.capability]??0)+1;
- return {schemaVersion:1,revision:config.revision,purpose:'migration input only; no runtime registration or stage promotion',summary:{sources:sources.length,mappedOccurrences:occurrences.size,unmappedOccurrences:sources.reduce((n,s)=>n+s.unmapped,0),zeroRuleSources:sources.filter(s=>!s.rules.length).length,capabilities:Object.keys(byCapability).length,byCapability:canonical(byCapability)},sources};
+ return {schemaVersion:1,revision:config.revision,purpose:'migration input only; no runtime registration or stage promotion',summary:{sources:sources.length,mappedOccurrences:occurrences.size,unmappedOccurrences:sources.reduce((n,s)=>n+s.unmapped,0),zeroRuleSources:sources.filter(s=>!s.rules.length).length,capabilities:Object.keys(byCapability).length,dependencies:dependencies.length,byCapability:canonical(byCapability)},sources,dependencies};
 }
 export function verifyHandoffArchive(directory,handoff){
  const expected=new Map(handoff.sources.map(s=>[s.id,s]));
