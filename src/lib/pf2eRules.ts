@@ -126,7 +126,7 @@ export function rollD20(): number {
   return rollDie(20);
 }
 
-export function rollFormula(formula: string): { total: number; rolls: number[]; bonus: number } {
+export function rollFormula(formula: string, die: (sides:number)=>number = rollDie): { total: number; rolls: number[]; bonus: number } {
   const clean = formula.replace(/\s+/g, '').toLowerCase();
   // Full additive formulas (e.g. 1d12+1d4 or 2d6+3), not parseInt's partial prefix.
   if (!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)) return {total:0,rolls:[],bonus:0};
@@ -138,7 +138,7 @@ export function rollFormula(formula: string): { total: number; rolls: number[]; 
     if(!m){const n=sign*Number(token);bonus+=n;total+=n;continue;}
     hasDice=true;
     const count=Math.min(100,Number(m[1]||1)),sides=Math.max(2,Math.min(1000,Number(m[2])));
-    for(let i=0;i<count;i++){const n=sign*rollDie(sides);rolls.push(n);total+=n;}
+    for(let i=0;i<count;i++){const n=sign*die(sides);rolls.push(n);total+=n;}
   }
   return {total:hasDice?Math.max(1,total):total,rolls,bonus};
 }
