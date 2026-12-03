@@ -7,6 +7,7 @@ import catalog from '../../../data/compendium/runtime-damage-defense-rules.json'
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const reviewedHeritages=[
+ {id:'heritages:5CqsBKCZuGON53Hk',ancestry:'dwarf',heritage:'forge dwarf',index:0,type:'fire',siblings:1},
  {id:'heritages:32oX6hHUY6K8N70Q',ancestry:'goblin',heritage:'charhide goblin',index:0,type:'fire',siblings:2},
  {id:'heritages:gQyPU441J3rGt8mD',ancestry:'goblin',heritage:'snow goblin',index:0,type:'cold',siblings:1},
  {id:'heritages:UV2sABrTC5teOXTE',ancestry:'dwarf',heritage:'strong-blooded dwarf',index:1,type:'poison',siblings:2},
