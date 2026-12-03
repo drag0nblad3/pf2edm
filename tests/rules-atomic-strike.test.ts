@@ -706,3 +706,50 @@ assert.ok(castReceipt.events.some(e=>e.type==='condition.apply'&&e.data.conditio
 assert.equal(spellTransaction.snapshot.state[1].intel?.saves.reflex.max,15);
 assert.equal(mentalCast.snapshot.receipts[0].events.some(e=>e.data.immune===true),true);
 console.log('Live direct-save ownership: current spell identity, special and reaction exclusion, hidden intel, public receipt presentation passed.');
+
+
+import {applyLiveCompiledEffect,validateLiveCompiledEffects,liveCompiledEffectIssue} from '../src/lib/rules/integration/liveCompiledEffects';
+import type {CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {getEffectiveAC,getEffectiveAttackBonus,resolveEffectSave,resolveEffectiveSave,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC,tickConditionDurations} from '../src/lib/combatEngine';
+import {resolveSpellAttackModifier} from '../src/lib/rules/integration/spellChecks';
+const liveDefinition:CompiledEffectDefinition={source:{id:'spell-effects:live-fixture',kind:'spell',name:'Test Blessing',origin:'fixture'},duration:{kind:'origin-start-or-elapsed',seconds:12,rounds:2},members:[
+ {id:'spell-effects:live-fixture/rule:0',kind:'modifier',selectors:['attack','ac','athletics','perception','fortitude'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false},
+ {id:'spell-effects:live-fixture/rule:1',kind:'modifier',selectors:['will'],type:'circumstance',value:1,predicate:{option:'effect:trait:fear'},requiresEffectTraits:true}
+]};
+const liveHero={...hero,saves:{fortitude:5,reflex:4,will:3},skills:{athletics:7},perception:6};
+const liveEnemy={...enemy,saves:{fortitude:2,reflex:2,will:2},skills:{athletics:1},perception:2};
+const liveApp={id:'live:test',originId:liveEnemy.id,recipientId:liveHero.id,encounterId:'encounter',turnOwnerId:liveEnemy.id};
+const liveInitial=[liveHero,liveEnemy];
+const liveState=applyLiveCompiledEffect(liveInitial,liveDefinition,liveApp);
+assert.equal(liveInitial[0].compiledEffects,undefined);
+assert.equal(liveState[1],liveEnemy);
+const buffed=liveState[0];
+assert.equal(resolveEffectSave(buffed,'fortitude').total,resolveEffectSave(liveHero,'fortitude').total+2);
+assert.equal(resolveEffectSave(buffed,'will',['fear']).total,resolveEffectSave(liveHero,'will',['fear']).total+1);
+assert.equal(resolveEffectSave(buffed,'will').total,resolveEffectSave(liveHero,'will').total);
+assert.equal(resolveEffectiveSave(buffed,'fortitude').total,resolveEffectiveSave(liveHero,'fortitude').total);
+assert.equal(resolveCombatSkillCheck(buffed,'athletics').total,resolveCombatSkillCheck(liveHero,'athletics').total+2);
+assert.equal(resolveCombatPerceptionCheck(buffed,{}).total,resolveCombatPerceptionCheck(liveHero,{}).total+2);
+assert.equal(resolveCombatPerceptionDC(buffed).dc,resolveCombatPerceptionDC(liveHero).dc);
+assert.equal(getEffectiveAttackBonus(buffed,sword,null).bonus,getEffectiveAttackBonus(liveHero,sword,null).bonus+2);
+assert.equal(getEffectiveAC(buffed,null,liveState,tileMap).ac,getEffectiveAC(liveHero,null,liveInitial,tileMap).ac+2);
+assert.equal(resolveSpellAttackModifier(buffed,7,{onOwnTurn:true}).total,resolveSpellAttackModifier(liveHero,7,{onOwnTurn:true}).total+2);
+assert.equal(resolveEffectSave(buffed,'fortitude',undefined,[{source:'stronger',type:'status',value:3}]).total,resolveEffectSave(liveHero,'fortitude').total+3);
+assert.throws(()=>applyLiveCompiledEffect(liveState,liveDefinition,{...liveApp,id:'second'}));
+assert.throws(()=>applyLiveCompiledEffect(liveInitial,liveDefinition,{...liveApp,turnOwnerId:liveHero.id}));
+assert.ok(liveCompiledEffectIssue({...liveDefinition,members:[{...liveDefinition.members[0],type:'item'} as CompiledEffectDefinition['members'][number]]}));
+let liveTick=tickConditionDurations(liveState,[liveHero.id],'start').combatants;
+assert.equal(liveTick[0].compiledEffects?.groups[0].duration.kind,'turns');
+liveTick=tickConditionDurations(liveTick,[liveEnemy.id],'start').combatants;
+assert.equal(resolveEffectSave(liveTick[0],'fortitude').total,resolveEffectSave(liveHero,'fortitude').total+2);
+liveTick=tickConditionDurations(liveTick,[liveEnemy.id],'start').combatants;
+assert.equal(liveTick[0].compiledEffects,undefined);
+assert.equal(resolveEffectSave(liveTick[0],'fortitude').total,resolveEffectSave(liveHero,'fortitude').total);
+const liveCheckpoint={...checkpoint,snapshot:initialCombatantSnapshot(liveState),ownerId:liveEnemy.id,presentedReceipts:0};
+const liveDecoded=decodeEncounterCheckpoint(JSON.stringify(liveCheckpoint),identity);
+assert.deepEqual(liveDecoded.snapshot.state[0].compiledEffects,buffed.compiledEffects);
+const forged=JSON.parse(JSON.stringify(liveCheckpoint));
+forged.snapshot.state[0].compiledEffects.modifiers[0].recipientId=liveEnemy.id;
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(forged),identity));
+assert.equal(validateLiveCompiledEffects(buffed.compiledEffects!,buffed.id,new Set([buffed.id])), 'Invalid live group clock or source');
+console.log('Live compiled effects: recipient persistence, actual checks, shared stacking, caster-bound expiry, checkpoint and tamper rejection passed.');
