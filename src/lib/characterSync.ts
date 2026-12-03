@@ -69,6 +69,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     externalRuleRequests: old.externalRuleRequests,
     ...preserveArmorRuneStatistics(old,next),
     equipment: old.equipment,
+    wornItemRules:old.wornItemRules,
     consumables: old.consumables,
     // Keep owned weapon identities and shield, update stats only for matching planned weapons.
     weapons: old.weapons.map(w => {

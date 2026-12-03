@@ -1146,6 +1146,7 @@ export function parsePathbuilderJson(
     specials,
     languages,
     equipment,
+    passiveItemBase:'pathbuilder-skill-perception-v1',
     consumables,
     heroPoints: 1,
     hasReactiveStrike,

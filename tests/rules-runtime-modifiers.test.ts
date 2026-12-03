@@ -75,3 +75,27 @@ assert.deepEqual(preserveArmorRuneStatistics(prior,plan),{ac:25,armorPotency:0,a
 assert.equal(preserveArmorRuneStatistics({...prior,armorPotency:undefined},plan).ac,18);
 assert.deepEqual(preserveArmorRuneStatistics({...prior,armorResilient:undefined},plan).saves,prior.saves);
 console.log('Explicit rune provenance, no level grants, and campaign ownership passed.');
+
+import { ownedWornItemSources,setWornItemRule,resolveWornItemModifier,projectWornItemStatistics } from '../src/lib/rules/imports/wornItemModifiers';
+const wornPc={equipment:['Demon Mask','Healer\'s Gloves','Healer\'s Gloves (Greater)'],passiveItemBase:'pathbuilder-skill-perception-v1',perception:6,skills:{medicine:{modifier:5,profRank:2}}} as unknown as CharacterSheet;
+const worn=ownedWornItemSources(wornPc);
+const mask=worn.find(x=>x.name==='Demon Mask')!;
+const gloves=worn.find(x=>x.name==="Healer's Gloves")!;
+const greater=worn.find(x=>x.name==="Healer's Gloves (Greater)")!;
+assert.ok(mask&&gloves&&greater);
+assert.equal(resolveWornItemModifier(wornPc,'medicine',5).total,5);
+const equipped=setWornItemRule(setWornItemRule(wornPc,gloves.id,true),mask.id,true);
+assert.equal(resolveWornItemModifier(equipped,'medicine',5).total,6);
+assert.equal(resolveWornItemModifier(equipped,'intimidation',5).total,6);
+const upgraded=setWornItemRule(equipped,greater.id,true);
+assert.equal(resolveWornItemModifier(upgraded,'medicine',5).total,7);
+assert.equal(upgraded.wornItemRules?.some(x=>x.sourceId===gloves.id),false);
+assert.equal(resolveWornItemModifier(upgraded,'medicine',5,[{source:'other item',type:'item',value:3}]).total,8);
+assert.equal(resolveWornItemModifier({...upgraded,equipment:[]},'medicine',5).total,5);
+assert.equal(resolveWornItemModifier({...upgraded,passiveItemBase:undefined},'medicine',5).total,5);
+assert.equal(resolveWornItemModifier({...upgraded,wornItemRules:[{sourceId:greater.id,invested:false}]},'medicine',5).total,5);
+const projected=projectWornItemStatistics(upgraded);
+assert.equal(projected.skills.medicine.modifier,7);
+assert.equal(projectWornItemStatistics(projected).skills.medicine.modifier,7);
+assert.equal(upgraded.skills.medicine.modifier,5);
+console.log('Worn item ownership, explicit activation, investment, slots, stacking and nonmutating projection passed.');
