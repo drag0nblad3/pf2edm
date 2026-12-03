@@ -34,10 +34,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
  for(const m of d.members){
   if(!m||!validId(m.id)||!m.id.startsWith(d.source.id+'/rule:'))return 'Invalid occurrence identity';
   if(m.kind==='modifier'){
-   if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every(s=>concrete.has(s))||
+   if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
-   if(m.requiresEffectTraits?!m.selectors.every(s=>['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
+   if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='condition'){
    if(!simpleConditions.has(m.name)||!validId(m.conditionSourceId)||!m.conditionSourceId.startsWith('conditions:')||!validId(m.reference)||!['exact-source','name-review'].includes(m.match))return 'Invalid condition member';
   }else return 'Unknown member kind';
