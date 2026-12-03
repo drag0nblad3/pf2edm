@@ -13,6 +13,7 @@ import {
   SpellEntry,
   SpellcasterProfile,
   WeaponAttack,
+  WeaponGroup,
 } from '../types/pf2e';
 import {
   classifyImportedFeat,
@@ -32,6 +33,9 @@ import {
   getArchetypeSlotsForRankAtLevel,
   getFreeArchetypeSlotCount,
   getClassProgressionProfile,
+  getClassWeaponRank,
+  isFighterWeaponGroup,
+  type WeaponProficiencyCategory,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
@@ -43,11 +47,14 @@ import {
   getWeaponSpecializationBonus,
 } from './pf2eClassProgression';
 import { ALL_SKILLS } from './pf2eRules';
+import { searchEquipment } from './equipmentCompendium';
 import { FULLBODY_TOKEN_ASSETS } from '../data/tokenAssets';
 import { createExtendedIconics } from '../data/iconicCharacters';
 
 export interface PathbuilderParseOptions {
   targetLevel?: number;
+  /** Explicit user confirmation, not inferred from exported equipment or display names. */
+  fighterWeaponGroup?: WeaponGroup;
   autoSyncLevel?: boolean;
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
@@ -55,6 +62,22 @@ export interface PathbuilderParseOptions {
   freeArchetype?: boolean;
 }
 
+const reviewedWeaponClasses = new Set(['fighter','cleric','rogue','wizard','ranger','barbarian','bard','champion','druid','monk','sorcerer','summoner','magus','swashbuckler','investigator','thaumaturge','witch','kineticist']);
+function weaponCategory(value: unknown): WeaponProficiencyCategory | undefined {
+  return value === 'simple' || value === 'martial' || value === 'advanced' || value === 'unarmed' ? value : undefined;
+}
+// Exact base name, with agreement across all matching records. A heuristic
+// display group may still be shown, but never authorizes selected mastery.
+function importedWeaponGroup(raw: Record<string, unknown>, category: WeaponProficiencyCategory): WeaponGroup | undefined {
+  const name = typeof raw.name === 'string' ? raw.name.trim().toLowerCase() : '';
+  if (category === 'unarmed' && (name === 'fist' || name === 'unarmed strike')) return 'brawling';
+  if (!name) return undefined;
+  const matches = searchEquipment({query:name,type:'weapon',maxLevel:0}).filter(x=>x.n.trim().toLowerCase()===name && x.category===category);
+  const groups = new Set(matches.map(x=>x.group));
+  if (groups.size !== 1) return undefined;
+  const group = [...groups][0];
+  return isFighterWeaponGroup(group) ? group : undefined;
+}
 const FREE_ARCHETYPE_SLOT_RE = /free\s*archetype/i;
 
 function isDedicationName(name: string): boolean {
@@ -355,6 +378,8 @@ export function parsePathbuilderJson(
   const className = String(build.class ?? 'Fighter');
   const classLower = className.toLowerCase();
   const profile = getClassProgressionProfile(className);
+  const confirmedFighterGroup = classLower === 'fighter' && sourceLevel >= 5 && isFighterWeaponGroup(options?.fighterWeaponGroup)
+    ? options.fighterWeaponGroup : undefined;
   const ancestry = String(build.ancestry ?? 'Human');
   const heritage = String(build.heritage ?? 'Versatile Human');
 
@@ -637,6 +662,36 @@ export function parsePathbuilderJson(
   // Weapons (with groups, scaled potency/striking/property runes, reload, traits)
   const isThiefRacket = classLower === 'rogue' && allFeatureLower.some((t) => t.includes('thief'));
   const weapons: WeaponAttack[] = [];
+  const rankForWeapon = (category: WeaponProficiencyCategory | undefined, group: WeaponGroup | undefined, importedRank: ProficiencyRank, label: string): ProficiencyRank => {
+    if (!category || !reviewedWeaponClasses.has(classLower)) {
+      if (isSlicedDown) report.needsAdjudication.push(label + ': weapon proficiency progression is not source-bound; retained legacy reslice.');
+      return isSlicedDown ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, importedRank) : importedRank;
+    }
+    // Never recalculate opaque source-level attack totals. Category rank is
+    // not a selected group rank, so only a confirmed choice and exact group
+    // may authorize the reviewed group increment when reconstructing.
+    const baseAtSource = getClassWeaponRank(className,sourceLevel,category,group??'other');
+    if (!isSlicedDown) {
+      // Explicit exported attack/damage totals still take precedence below.
+      // This only corrects reconstruction when a total is not exported.
+      if (classLower === 'fighter' && group && confirmedFighterGroup === group && importedRank >= baseAtSource) {
+        return Math.max(importedRank,getClassWeaponRank(className,sourceLevel,category,group,confirmedFighterGroup)) as ProficiencyRank;
+      }
+      return importedRank;
+    }
+    const baseAtTarget = getClassWeaponRank(className,level,category,group??'other');
+    if (importedRank > baseAtSource && !(confirmedFighterGroup && group === confirmedFighterGroup)) {
+      report.needsAdjudication.push(label + ': imported rank exceeds reviewed class baseline; acquisition timing of additional proficiency is unknown.');
+    }
+    if (classLower === 'fighter' && level >= 5 && (!confirmedFighterGroup || !group)) {
+      report.needsAdjudication.push(label + ': Fighter weapon group not independently confirmed; reslice uses category baseline only.');
+    }
+    const cappedBase = Math.min(baseAtTarget, importedRank) as ProficiencyRank;
+    if (classLower === 'fighter' && group && confirmedFighterGroup === group && importedRank >= baseAtSource) {
+      return getClassWeaponRank(className,level,category,group,confirmedFighterGroup);
+    }
+    return cappedBase;
+  };
   if (Array.isArray(build.weapons)) {
     build.weapons.forEach((w, idx) => {
       if (!w || typeof w !== 'object') return;
@@ -647,11 +702,18 @@ export function parsePathbuilderJson(
       const rawPot = typeof rw.pot === 'number' ? rw.pot : 0;
       const rawDiceCount = strikingDiceCount(rw.str);
       const dieSides = parseDieNumber(rw.die ?? 'd6');
-      const profKey = String(rw.prof ?? 'martial').toLowerCase();
-      const finalWpnProf = normalizeProf(rawProfs[profKey] ?? rawProfs.martial ?? rawProfs.simple ?? 2);
-      const profRank = isSlicedDown
-        ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, finalWpnProf)
-        : finalWpnProf;
+      const profKey = String(rw.prof ?? '').trim().toLowerCase();
+      const category = weaponCategory(profKey);
+      const exactGroup = category ? importedWeaponGroup(rw,category) : undefined;
+      const explicitRank = rawProfs[profKey];
+      // Preserve existing source-level fallback for incomplete legacy imports.
+      // For reviewed category reslices do not borrow another category's rank.
+      const fallback = isSlicedDown && category && reviewedWeaponClasses.has(classLower)
+        ? getClassWeaponRank(className,sourceLevel,category,exactGroup??'other')
+        : rawProfs.martial ?? rawProfs.simple ?? 2;
+      if (isSlicedDown && category && typeof explicitRank !== 'number') report.needsAdjudication.push(rawName + ': missing explicit imported category rank; using reviewed class baseline where supported.');
+      const finalWpnProf = normalizeProf(explicitRank ?? fallback);
+      const profRank = rankForWeapon(category,exactGroup,finalWpnProf,rawName);
 
       const pot = isSlicedDown ? Math.min(rawPot, getMaxWeaponPotencyAtLevel(level)) : rawPot;
       const diceCount = isSlicedDown ? Math.min(rawDiceCount, getMaxStrikingDiceAtLevel(level)) : rawDiceCount;
@@ -700,7 +762,7 @@ export function parsePathbuilderJson(
       weapons.push({
         id: `wpn-${idx}-${baseCleanName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         name: displayName,
-        group: inferWeaponGroup(baseCleanName),
+        group: exactGroup ?? inferWeaponGroup(baseCleanName),
         attackBonus,
         potency:pot,
         striking:explicitRuneTier(diceCount-1),
@@ -722,9 +784,7 @@ export function parsePathbuilderJson(
 
   if (weapons.length === 0) {
     const unarmedFinal = normalizeProf(rawProfs.unarmed ?? 2);
-    const unarmedRank = isSlicedDown
-      ? computeProfAtLevel(profile.startProf.weapon, profile.weaponBumpLevels, level, unarmedFinal)
-      : unarmedFinal;
+    const unarmedRank = rankForWeapon('unarmed','brawling',unarmedFinal,'Fist');
     weapons.push({
       id: 'wpn-fist',
       name: 'Fist',
@@ -1109,6 +1169,7 @@ export function parsePathbuilderJson(
       rawBuild: build,
       sourceLevel,
       autoSyncLevel: options?.autoSyncLevel ?? isSlicedDown,
+      fighterWeaponGroup: confirmedFighterGroup,
     },
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
@@ -1116,6 +1177,7 @@ export function parsePathbuilderJson(
     heritage,
     background: String(build.background ?? 'Field Commissioned'),
     className,
+    fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
@@ -1193,7 +1255,7 @@ export function sliceCharacterFromBlueprint(
       backgroundSummary: existing.backgroundSummary,
       personalHooks: existing.personalHooks,
     },
-    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false }
+    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup }
   );
 
   // Preserve custom companion portraits if names match
