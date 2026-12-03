@@ -48,3 +48,18 @@ Wave 1 foundations are landed. Wave 2 compatibility is not complete; Wave 3 live
 - Campaign rules edition is explicit, independent of imported source edition (including Flourish per-turn vs per-round).
 - Preserve existing audited low-level features, no automatic rune progression, offline play and bundled source fidelity.
 - For each migration verify live player, AI and simulator commands from the same snapshot and seeded random stream, plus rejected paths, interrupted actions, reaction resume, legacy saves and persistence handoff.
+
+
+## Reassessment after production pilots (2026-12-02)
+
+Main contains #39 and #40 (Raise a Shield, Stand, shared action payment/recovery, degree/MAP arithmetic, duration/speed and Reactive Strike eligibility). #41 adds ordinary Step/Stride with path validation; #42 adds per-square continuation and test reaction execution. Both are still awaiting full app validation at this checkpoint. Do not equate fixture reaction execution with live Strike. Current damage extraction branch moves post-reaction HP/conditions/initiative and intel into a pure shared operation, delegates temp HP and recovery flat check to C, and preserves legacy mitigation pending a supported-defense projection.
+
+### Revised priority
+
+1. Gate #41/#42 and this extraction with full typecheck, focused regression and app build. Keep the 21 original audit PRs as a distinct merge backlog; resolve semantic overlap before importing enemy/skill/class content wholesale.
+2. Extract a pure attack operation from executeStrike: weapon/mode, range/visibility, scoped attack modifiers, fixed RNG, degree, damage packets and feature exceptions. Reuse the shared damage transition, rather than introducing a second HP executor. Migrate simple melee and expand only with coverage of every claimed case.
+3. Connect the real Strike provider to movement windows; use explicit pending/decision/disruption publication through H. Move presentation out of React updater callbacks; store turn owner/initiative, pending state and RNG with combatants before enabling any resumable production reaction. Then connect Shield Block, Nimble Dodge, Reactive Shield.
+4. Migrate legacy IWR into C only after source-specific resistance/weakness/precision and exploit-vulnerability parity; preserve unresolved conditional defenses as explicit unsupported cases. Integrate D source-instance condition/HP lifecycle and actual save migration. Preserve existing combat-end persistence.
+5. Resolve AI/simulator #8/#10 and share commands, RNG and fixture parity. Finish E baseline activities and F supported Foundry rules, then bulk low-level migration and legacy removal.
+
+The app is not a fully inherited PF2e rules engine. It is a mixed-owner migration. Runtime integration coverage is action-level, not inferred from library test counts. Do not enable resolver-to-legacy fallback after rejection, pending or disruption.
