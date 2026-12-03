@@ -32,10 +32,10 @@ jobs:
           git config user.email 'integration-ci@users.noreply.github.com'
           for sha in \
             6797c7c711599e44b0755d97274a13d8efda255b \
-            89cde2969a27e385a151a983ce22acaebb8df85f \
-            0f16a5dbc994cfbe8e1e2783e5e106a20fb7b5a1 \
-            0aeab2c9f6d9726350d67efbec6890a862db5dc0 \
-            c59ce2b83b67efe807d3a814db31e773ca2b37f2
+            8d82314a2e23a0a632fbb4b0bb1932e68a7b9b83 \
+            dc43490a1449106b0802e55100b125c61744992b \
+            75d801492776d5ca91f9408f19f9955c2f9931fa \
+            ebffd4cce1b2680973c28d533e7f7ebb7a8694e6
           do
             git cat-file -e "$sha^{commit}"
             git merge --no-edit "$sha" || { git status --short; exit 1; }
@@ -53,6 +53,8 @@ jobs:
           bun tests/rules-runtime-ownership.test.ts
           bun tests/rules-automatic-context-adapters.test.ts
           bun tests/rules-contextual-source-binding.test.ts
+          bun tests/rules-reviewed-grants.test.ts
+          PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
           bun tests/rules-core.test.ts
           node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs
       - name: Native transactions and evidence regression
@@ -63,6 +65,8 @@ jobs:
           bun tests/rules-effects-lifecycle.test.ts
           bun tests/bestiary-runtime.test.ts
           bun tests/integration-verification-journey.test.ts
+          bun tests/integration-class-grants.test.ts
+          bun tests/damage-packets.test.ts
           node --test tests/integration-verification.test.mjs tests/integration-compiler-crosscheck.test.mjs
       - name: Independent full archive comparison on combined checkout
         run: |
@@ -74,5 +78,20 @@ jobs:
         run: bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
       - name: Application type check and build
         run: |
+          bun run lint
+          bun run build
+      - name: Merge stacked ownership repairs in disposable checkout
+        if: ${{ !cancelled() && success() }}
+        run: |
+          set -euo pipefail
+          git merge --no-edit f5a6d2e9a7f6627deeb7e9c23886ae6953303262 || { git status --short; exit 1; }
+          git merge --no-edit 4d7031e57cf366072fb4a20b9adeb6f9527e3c1a || { git status --short; exit 1; }
+      - name: Independently verify ownership candidates with combined action and runtime code
+        run: |
+          bun tests/integration-monster-ownership-review.test.mjs
+          bun tests/integration-worn-ownership-review.test.mjs
+          bun tests/bestiary-runtime.test.ts
+          bun tests/rules-runtime-modifiers.test.ts
+          bun tests/rules-atomic-strike.test.ts
           bun run lint
           bun run build
