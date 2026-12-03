@@ -21,6 +21,7 @@ import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -731,6 +732,8 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Explicit archive source selections occupying an actual general-feat slot. */
+  reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
@@ -916,6 +919,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
+  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
@@ -924,7 +929,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = slotAudit.assigned.get(index);
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if(kind==='general'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -1181,6 +1187,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     className: cls.name,
     subclass: draft.subclassName,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
+    generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
     xp: 0,
     faction: draft.faction,
