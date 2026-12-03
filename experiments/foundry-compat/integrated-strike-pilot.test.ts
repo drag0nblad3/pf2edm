@@ -27,6 +27,8 @@ for(const record of catalog.records){
    assert.deepEqual(translated.issues,native.issues);
    assert.equal(translated.pilot.translated,native.riders.length);
    assert.equal(translated.pilot.fallback,0);
+   assert.equal(translated.pilot.packAttack,record.name==='Pack Attack'?'translated':'inactive');
+   if(record.name==='Pack Attack')assert.equal(translated.riders.length,Number(countAlliesWithMeleeReach(owner,target,combatants,tiles)>=2));
    const nativePlan=planStrikeDamage(owner,target,w,combatants,1,critical,offGuard,false,{tileMap:tiles,foundryMode:'native'},s=>Math.min(s,4));
    const translatedPlan=planStrikeDamage(owner,target,w,combatants,1,critical,offGuard,false,{tileMap:tiles,foundryMode:'translated'},s=>Math.min(s,4));
    const {foundryPilot:legacyTrace,foundryModifierPilot:legacyModifierTrace,...legacyResult}=nativePlan;
@@ -54,3 +56,11 @@ assert.equal(legacy.riders.length,1);assert.deepEqual(fallback.riders,legacy.rid
 assert.equal(fallback.pilot.fallback,1);assert.equal(fallback.pilot.translated,0);
 assert.equal(fallback.issues[0]?.code,'foundry-pilot-fallback');
 console.log('Opt-in mode, fallback and native default verified');
+
+const pack=catalog.records.find(r=>r.name==='Pack Attack')!;
+const packOwner={...hero,feats:[{id:pack.id,name:pack.name,level:1,category:'Archetype',summary:'',ruleStatus:'resolved',actions:'passive',sourceBook:pack.publication.title} as ImportedFeat]};
+const unknownGeometry=collectStrikeDamageRiders(packOwner,target,weapon,[packOwner,target,ally1,ally2],{critical:false,offGuard:false,foundryMode:'translated'});
+assert.equal(unknownGeometry.pilot.packAttack,'inactive');assert.equal(unknownGeometry.riders.length,0);
+const deadAlly={...ally2,defeated:true};
+const inactivePack=collectStrikeDamageRiders(packOwner,target,weapon,[packOwner,target,ally1,deadAlly],{critical:false,offGuard:false,tileMap:tiles,foundryMode:'translated'});
+assert.equal(inactivePack.pilot.packAttack,'translated');assert.equal(inactivePack.riders.length,0);
