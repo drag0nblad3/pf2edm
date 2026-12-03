@@ -1,0 +1,75 @@
+name: Automatic integration combined checkout
+on:
+  push:
+    branches: [integration/automatic-content-foundation]
+  pull_request:
+    paths:
+      - '.github/workflows/automatic-integration-combined.yml'
+      - 'tests/automatic-integration-handoff.test.mjs'
+      - 'docs/automatic-content-integration.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: automatic-integration-combined-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge pinned agent snapshots in disposable checkout only
+        run: |
+          set -euo pipefail
+          git config user.name 'Automatic integration CI'
+          git config user.email 'integration-ci@users.noreply.github.com'
+          for sha in \
+            6797c7c711599e44b0755d97274a13d8efda255b \
+            73eb53f4c4ac064e5bf741034083ef7d39b949a5 \
+            d77792590b893c55a857b3e07900e2832656f67f \
+            000beab0876d67006fdf03b9bd6220686240c40e \
+            18061ad911b19bffeef886436c78585345609c10
+          do
+            git cat-file -e "$sha^{commit}"
+            git merge --no-edit "$sha" || { git status --short; exit 1; }
+          done
+          git log -1 --format='%H %s'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Shared interfaces and synthetic handoff
+        run: |
+          bun tests/automatic-integration-gate.test.ts
+          bun tests/automatic-integration-handoff.test.mjs
+          bun tests/rules-runtime-ownership.test.ts
+          bun tests/rules-automatic-context-adapters.test.ts
+          bun tests/rules-contextual-source-binding.test.ts
+          bun tests/rules-core.test.ts
+          node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs
+      - name: Native transactions and evidence regression
+        run: |
+          bun tests/rules-atomic-strike.test.ts
+          bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-runtime-modifiers.test.ts
+          bun tests/rules-effects-lifecycle.test.ts
+          bun tests/bestiary-runtime.test.ts
+          bun tests/integration-verification-journey.test.ts
+          node --test tests/integration-verification.test.mjs tests/integration-compiler-crosscheck.test.mjs
+      - name: Independent full archive comparison on combined checkout
+        run: |
+          node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+          node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/compiler-crosscheck.json"
+      - name: Native source evidence (diagnostic, no coverage promotion)
+        run: bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+      - name: Application type check and build
+        run: |
+          bun run lint
+          bun run build
