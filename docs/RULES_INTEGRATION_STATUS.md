@@ -149,3 +149,5 @@ PR #57 merged with both validation workflows green. Draw, Stow and reload-1 now 
 
 ### Manipulate windows follow-up
 The first integrated test run passed but PWA type checking caught an incomplete weapon fixture assertion; corrected. Supported threatened Draw/Stow/reload-1 now suspend before applying equipment deltas using E's reaction driver and the existing nested Strike phase runner. Critical success disrupts Manipulate independently of damage and remains recorded across defensive windows. Declines preserve reactions; post-window state is revalidated and Grabbed's check uses recorded RNG. Unsupported reactor variants remain explicitly legacy-routed at preflight, and multi-action reload remains out of scope. The equipment receipt reports disruption without assuming the cause was a flat check.
+
+Additional regression: a critical Reactive Strike suspends at nested Shield Block, round-trips through JSON, and still disrupts Draw after Shield Block is resolved. Pending UI labels now derive from the registered basic or activity ID instead of mislabeling Draw/Stow/Reload as Strike.
