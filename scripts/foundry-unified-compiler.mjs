@@ -282,10 +282,12 @@ export function compileArchive(archive,{previous=null,catalogs,automation,spells
  for(const packet of grantClosure)grantClosureCounts[packet.status]=(grantClosureCounts[packet.status]??0)+1;
  const derivedReviewCounts={},derivedSlots={};
  for(const d of derivedReview){derivedReviewCounts[d.status]=(derivedReviewCounts[d.status]??0)+1;for(const c of d.candidates)for(const slot of new Set(c.slots))derivedSlots[slot]=(derivedSlots[slot]??0)+1;}
- const itemReviewCounts={},itemPropertyCounts={},suppressionReviewCounts={};
+ const itemReviewCounts={},itemPropertyCounts={},suppressionReviewCounts={},suppressionIssues={},suppressionReferenceScope={};
  for(const d of itemReview){itemReviewCounts[d.status]=(itemReviewCounts[d.status]??0)+1;for(const c of d.candidates)itemPropertyCounts[c.nativeProperty]=(itemPropertyCounts[c.nativeProperty]??0)+1;}
- for(const d of suppressionReview)suppressionReviewCounts[d.status]=(suppressionReviewCounts[d.status]??0)+1;
- const summary={itemReviewCounts,itemPropertyCounts,suppressionReviewCounts,suppressionReviewEdges:suppressionReview.reduce((n,d)=>n+d.relationships.length,0),progressionReviewCounts:summarizeProgressionReview(progressionReview),grantClosureCounts,derivedReviewCounts,derivedSlots,referenceDispositions,relationshipCounts,conditionalValueCounts,nativeTernaryCounts,grantReviewCounts,grantReviewDetails,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
+ for(const d of suppressionReview){suppressionReviewCounts[d.status]=(suppressionReviewCounts[d.status]??0)+1;for(const i of d.issues)suppressionIssues[i.code]=(suppressionIssues[i.code]??0)+1;}
+ const docsById=new Map(documents.map(d=>[d.id,d]));
+ for(const edge of dependencies.filter(e=>e.kind==='suppressed-feature')){const source=docsById.get(edge.sourceId),target=docsById.get(edge.targetId);const key=JSON.stringify([source?.pack??null,target?.pack??null,edge.identity?.disposition??null]);suppressionReferenceScope[key]=(suppressionReferenceScope[key]??0)+1;}
+ const summary={itemReviewCounts,itemPropertyCounts,suppressionReviewCounts,suppressionIssues,suppressionReferenceScope,suppressionReviewEdges:suppressionReview.reduce((n,d)=>n+d.relationships.length,0),progressionReviewCounts:summarizeProgressionReview(progressionReview),grantClosureCounts,derivedReviewCounts,derivedSlots,referenceDispositions,relationshipCounts,conditionalValueCounts,nativeTernaryCounts,grantReviewCounts,grantReviewDetails,reviewOperationCounts,portableDefinitions:portableDefinitions.length,documents:documents.length,occurrences:occurrences.length,dependencies:dependencies.length,reviewDefinitions:definitions.length,
   occurrenceStages:{},documentStages:{},runtimeBound:0,executable:0,verified:0};
  for(const [items,counts] of [[occurrences,summary.occurrenceStages],[documents,summary.documentStages]])for(const x of items)counts[x.stages.translation]=(counts[x.stages.translation]??0)+1;
  const byFamily=new Map();
