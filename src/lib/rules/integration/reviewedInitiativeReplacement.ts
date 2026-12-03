@@ -81,3 +81,33 @@ export function planReviewedInitiativeReplacement(sheet:CharacterSheet,observati
    retained,candidate,modifierTotal:replacement.total,total:observation.die+replacement.total,
    trace:replacement.stacked.trace};
 }
+
+/** Explicitly supplied by a trusted application caller, never read from a
+ * CharacterSheet, checkpoint, URL flag or raw compiler report. Until a
+ * production acquisition authority and reviewed registry exist, only
+ * controlled integration tests supply this input. */
+export interface ReviewedInitiativeAuthority {
+ readonly characterId:string;
+ readonly approvals:readonly ReviewedFeatAcquisition[];
+ readonly root:ReviewedStandaloneRoot;
+}
+export type InitiativeSelection=
+ | {readonly provider:'native';readonly total:number;readonly trace:NativeInitiativeObservation['result']['trace'];readonly rejected?:string}
+ | {readonly provider:'reviewed-compiled';readonly total:number;readonly trace:NativeInitiativeObservation['result']['trace'];readonly replacedOccurrence:string;readonly compiledOccurrence:string};
+
+/** Choose a single settlement trace in the original roll path. Native
+ * candidates are evaluated for comparison, not separately applied. Invalid
+ * or absent review leaves the established native provider unchanged. */
+export function selectReviewedInitiative(sheet:CharacterSheet,observation:NativeInitiativeObservation,
+ authority:readonly ReviewedInitiativeAuthority[]=[]):InitiativeSelection{
+ const native=(rejected?:string):InitiativeSelection=>({provider:'native',total:observation.total,
+   trace:observation.result.trace,...(rejected?{rejected}:{})});
+ const matches=authority.filter(a=>a.characterId===sheet.id);
+ if(!matches.length)return native();
+ if(matches.length!==1)return native('ambiguous-initiative-authority');
+ const {approvals,root}=matches[0];
+ const plan=planReviewedInitiativeReplacement(sheet,observation,approvals,root);
+ if(!plan.ok)return native(plan.reason);
+ return {provider:'reviewed-compiled',total:plan.total,trace:plan.trace,
+   replacedOccurrence:plan.nativeOccurrence,compiledOccurrence:plan.compiledOccurrence};
+}

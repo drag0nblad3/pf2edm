@@ -110,6 +110,33 @@ try{
   assert.equal(plan.candidate.value,2);
   assert.equal(plan.trace.filter(t=>t.modifier.source===plan.nativeOccurrence).length,0);
   assert.equal(plan.trace.filter(t=>t.modifier.source===plan.compiledOccurrence).length,1);
+  // Exercise explicit trusted-call activation of the same reusable port
+  // inside the native encounter initializer. No production caller supplies
+  // this authority yet. Final initiative and sorting use this selection.
+  assert.equal(init.initiativeSettlements[0].selection.provider,'native');
+  const authority={characterId:sheet.id,approvals:[approved],root:alternate};
+  const activated=initializeEncounterWithExploration(party,encounter,flags,'none',[authority]);
+  const settlement=activated.initiativeSettlements.find(x=>x.characterId===sheet.id).selection;
+  assert.equal(settlement.provider,'reviewed-compiled');
+  assert.equal(settlement.total,hero.initiative);
+  assert.equal(activated.combatants.find(a=>a.id===hero.id).initiative,settlement.total);
+  assert.equal(settlement.replacedOccurrence,plan.nativeOccurrence);
+  assert.equal(settlement.compiledOccurrence,plan.compiledOccurrence);
+  assert.equal(settlement.trace.filter(t=>t.modifier.source===plan.nativeOccurrence).length,0);
+  assert.equal(settlement.trace.filter(t=>t.modifier.source===plan.compiledOccurrence).length,1);
+  assert.deepEqual(activated.combatants.map(a=>[a.id,a.initiative]),init.combatants.map(a=>[a.id,a.initiative]));
+  // The real checkpoint contains the settled combatants, not trusted review
+  // inputs. Reload must preserve initiative without reroll or reapplication.
+  const loaded=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:initialCombatantSnapshot(activated.combatants)}),identity,expectedMonsterSaveRoots(encounter.enemies,flags),expectedWornSaveAcquisitions(party)).snapshot.state;
+  assert.equal(loaded.find(a=>a.id===hero.id).initiative,settlement.total);
+  const fallback=(authorities,reason)=>{const x=initializeEncounterWithExploration(party,encounter,flags,'none',authorities);
+    const s=x.initiativeSettlements[0].selection;assert.equal(s.provider,'native');assert.equal(s.rejected,reason);
+    assert.equal(s.total,hero.initiative);assert.deepEqual(s.trace,native.trace);};
+  fallback([authority,authority],'ambiguous-initiative-authority');
+  fallback([{...authority,approvals:[]}],'invalid-acquisition');
+  fallback([{...authority,characterId:'foreign'}],undefined);
+  fallback([{...authority,root:{...alternate,rows:[{...alternate.rows[0],handoffs:[{...handoff,modifier:{...handoff.modifier,value:1}}]}]}}],'native-candidate-parity');
+
   const reject=(o=observation,r=alternate,approvals=[approved],owner=party[0])=>assert.equal(planReviewedInitiativeReplacement(owner,o,approvals,r).ok,false);
   reject({...observation,characterId:'foreign'});
   reject({...observation,total:observation.total+1});
@@ -134,4 +161,4 @@ const removed=preserveCampaignCharacterState(sheet,{...bare,id:sheet.id});
 assert.equal(collectStampedFeatSources(removed,[approved]).sources.length,0);
 assert.ok(collectStampedFeatSources(sheet,[{...approved,fingerprint:'0'.repeat(64)}]).issues.length);
 assert.equal(doc.stages.verified,false);
-console.log('Actual builder, native encounter initiative and authoritative checkpoint: '+cases+' cases; acquisition hint retention/removal and shadow parity. Fixture approval only; no new live activation or general-slot legality certification.');
+console.log('Actual builder, native encounter initiative and authoritative checkpoint: '+cases+' cases; acquisition hint retention/removal and shadow parity. Explicit fixture-authorized settlement and rejected-authority native fallback; no production caller or general-slot legality certification.');

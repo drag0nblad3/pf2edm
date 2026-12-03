@@ -12,6 +12,7 @@ import { combatActionRestrictions, projectCombatConditions } from './rules/integ
 import { effectiveConditions,conditionModifiers } from './rules/effects/conditions';
 import { sensoryConsequences } from './rules/effects/conditionChecks';
 import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from './rules/imports/runtimeModifiers';
+import {selectReviewedInitiative,type ReviewedInitiativeAuthority,type InitiativeSelection} from './rules/integration/reviewedInitiativeReplacement';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
@@ -985,6 +986,7 @@ export function findOpenTileNear(
 export interface EncounterInitResult {
   combatants: Combatant[];
   initiativeObservations: NativeInitiativeObservation[];
+  initiativeSettlements: Array<{characterId:string;combatantId:string;selection:InitiativeSelection}>;
   explorationLogs: Array<{ actorName: string; summary: string; detail: string }>;
   extraLightSources: MapLightSource[];
 }
@@ -1025,7 +1027,8 @@ export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
   worldFlags: string[],
-  subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
+  subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
+  reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = []
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
@@ -1037,6 +1040,7 @@ export function initializeEncounterWithExploration(
   const explorationLogs: Array<{ actorName: string; summary: string; detail: string }> = [];
   const extraLightSources: MapLightSource[] = [];
   const initiativeObservations: NativeInitiativeObservation[] = [];
+  const initiativeSettlements: EncounterInitResult['initiativeSettlements'] = [];
 
   const bonusInit = encounter.flagEffects?.some(
     (f) => f.effectType === 'pc_bonus_initiative' && flagSet.has(f.flag)
@@ -1094,8 +1098,11 @@ export function initializeEncounterWithExploration(
       const die=rollD20();
       const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
       const total=die+result.total;
-      initiativeObservations.push({characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result});
-      return total;
+      const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
+      initiativeObservations.push(observation);
+      const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
+      initiativeSettlements.push({characterId:pc.id,combatantId:observation.combatantId,selection});
+      return selection.total;
     };
     let initBaseMod = pc.perception;
     let rolledInitTotal: number;
@@ -1614,7 +1621,7 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
-  return { combatants, explorationLogs, extraLightSources, initiativeObservations };
+  return { combatants, explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(
