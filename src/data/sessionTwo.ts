@@ -15,6 +15,7 @@ import mapAbsalomDistrictsHub from '../assets/images/map_absalom_districts_hub_1
 
 const precipiceAlleyMap = FUTURE_SESSION_BATTLEMAPS.precipiceAlleyMap;
 const precipiceTownhouseMap = FUTURE_SESSION_BATTLEMAPS.precipiceTownhouseMap;
+const absalomFloodedCellarMap = FUTURE_SESSION_BATTLEMAPS.absalomFloodedCellarMap;
 
 /**
  * 24x32 (3:4 portrait) Precipice Quarter Broken Angel Fountain & Night Alley Flip-Mat.
@@ -1096,7 +1097,7 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 5,
+  schemaVersion: 6,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,
@@ -2336,7 +2337,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       type: 'conversation',
       title: 'The Dying Flame & The Debt-Bonds',
       location: 'House Vaelen · Flooded Cellar Sanctum',
-      backdropUrl: precipiceTownhouseMap,
+      backdropUrl: absalomFloodedCellarMap,
       npcId: 'npc-vaelen-spirit',
       introNarration:
         'The storm outside softens to a gentle patter against the shattered roof. In the quiet flooded vault, two choices rest literally in your hands: the flickering **Emerald Lantern** tethering old Archivist Vaelen’s spirit above the First Age circle, and the waterproof leather case stuffed with **Puddles debt-bonds**—including Tomas Fenwick’s and **Lira Korr’s**—stamped with a half-moon lantern and Alkenstar pyrite wax.',
