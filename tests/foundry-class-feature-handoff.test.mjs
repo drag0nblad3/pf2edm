@@ -8,6 +8,7 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
 import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape,classSuppressionReview} from '../scripts/foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from '../scripts/foundry-subclass-resource-review.mjs';
+import {reviewConditionalGrants} from '../scripts/foundry-class-conditional-grants.mjs';
 import {buildClassGrantGraph,literalClassGrantShape} from '../scripts/foundry-class-grant-graph.mjs';
 import {buildClassFeatureHandoff} from '../scripts/foundry-class-feature-handoff.mjs';
 test('pinned class feature handoff on actual licensed archive',()=>{
@@ -69,6 +70,15 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  for(const n of structured.grantGraph.nodes)for(const e of n.edges){
   const actual=r.dependencies.find(d=>d.id===e.id);
   assert.equal(actual.kind,'grant');assert.equal(actual.sourceId,n.source.id);assert.equal(actual.targetId,e.target.id);
+ }
+ assert.ok(structured.conditionalGrants.summary.sources>0);
+ assert.deepEqual([structured.conditionalGrants.summary.runtimeBound,structured.conditionalGrants.summary.executable,structured.conditionalGrants.summary.verified],[0,0,0]);
+ for(const record of structured.conditionalGrants.records){
+  assert.equal(record.inventoryComplete,false);
+  for(const edge of [...record.conditionalGrants.flatMap(x=>x.target?[x.target]:[]),...record.choices.flatMap(x=>x.alternatives.flatMap(a=>a.target?[a.target]:[]))]){
+   const actual=r.dependencies.find(d=>d.id===edge.id);
+   assert.equal(actual.sourceId,record.source.id);assert.equal(actual.targetId,edge.target.id);
+  }
  }
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
@@ -193,4 +203,28 @@ test('cross-pack feat closure traverses only explicit reviewed feat targets and 
  const closure=graph.closures[0];assert.deepEqual(closure.documentIds,[a,b]);assert.equal(closure.edgeIds.length,1);assert.equal(closure.boundaryEdgeIds.length,1);
  assert.equal(closure.status,'blocked');assert.ok(closure.issues.some(x=>x.code==='typed-external-grant-review-required'&&x.targetId===c));
  assert.equal(graph.inventoryComplete,false);
+});
+
+test('conditional grant source review keeps explicit alternatives and producer requirements separate',()=>{
+ const id='class-features:a',a='Compendium.test.Item.A',b='Compendium.test.Item.B';
+ const choice={key:'ChoiceSet',flag:'school',choices:[{value:a,label:'A'},b]};
+ const consumer={key:'GrantItem',uuid:'{item|flags.system.rulesSelections.school}'};
+ const conditional={key:'GrantItem',uuid:a,predicate:['class:wizard']};
+ const rules=[choice,consumer,conditional];
+ const run=rules=>reviewConditionalGrants([id],{stamp:id=>({id}),ruleList:()=>rules,
+  occurrence:(id,i)=>({id:id+'/rule:'+i,rawFingerprint:'fixture'}),
+  dependency:id=>({id,kind:id.includes('choices')?'choice':'grant',targetId:id.includes('1]')?'feats:b':'feats:a'}),
+  typedTarget:(id,source,target,path)=>({id,source:{id:source},target:{id:target},path}),
+  predicateEvidence:(id,i,p)=>p===undefined?{status:'absent'}:Array.isArray(p)?{status:'syntax-only',requiredOptions:p}:{status:'blocked'}});
+ const packet=run(rules),r=packet.records[0];
+ assert.equal(r.choices[0].status,'explicit-choice-source-review');
+ assert.equal(r.consumers[0].status,'explicit-choice-grant-source-review');
+ assert.deepEqual(r.consumers[0].alternativeTargetIds,['feats:a','feats:b']);
+ assert.equal(r.conditionalGrants[0].status,'conditional-literal-source-review');
+ assert.deepEqual(r.conditionalGrants[0].predicate.requiredOptions,['class:wizard']);
+ assert.equal(run([choice,consumer,{...choice}]).records[0].consumers[0].status,'blocked');
+ assert.equal(run([consumer,choice]).records[0].consumers[0].status,'blocked');
+ assert.equal(run([{...choice,choices:[a,a]},consumer]).records[0].consumers[0].status,'blocked');
+ assert.equal(run([{...conditional,reevaluateOnUpdate:true}]).records[0].conditionalGrants[0].status,'blocked');
+ assert.equal(packet.inventoryComplete,false);
 });
