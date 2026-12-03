@@ -48,6 +48,35 @@
           }
         ]
       }
+    },
+    {
+      "id": "spell-effects:fpGDAz2v5PG0zUSl",
+      "name": "Spell Effect: Sure Strike",
+      "type": "effect",
+      "file": "spell-effects/spell-effect-sure-strike.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "rules": [
+          {
+            "keep": "higher",
+            "key": "RollTwice",
+            "selector": "attack-roll"
+          },
+          {
+            "key": "AdjustModifier",
+            "predicate": [
+              "penalty:type:circumstance"
+            ],
+            "selector": "attack-roll",
+            "suppress": true
+          }
+        ]
+      }
     }
   ]
 }
