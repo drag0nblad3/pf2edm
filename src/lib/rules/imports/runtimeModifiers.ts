@@ -7,7 +7,7 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 export type RuntimeSelector='initiative'|'land-speed';
 export type FeatOwner={id:string;feats?:readonly Pick<ImportedFeat,'id'|'name'|'level'|'actions'|'sourceBook'>[]};
-type SourceRecord=typeof catalog.records[number];
+export interface SourceRecord {id:string;name:string;type:string;file:string;parentId:string|null;publication:{title:string;license:string;remaster:boolean};system:{actionType:{value:string};rules:readonly Record<string,unknown>[]}}
 export type FeatRuleCatalog={schemaVersion:number;upstream:string;revision:string;records:readonly SourceRecord[]};
 const canonical=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const exactIdentity=(f:Pick<ImportedFeat,'name'|'sourceBook'>,r:SourceRecord)=>canonical(f.name)===canonical(r.name)&&(!f.sourceBook||f.sourceBook===r.publication.title);
@@ -37,12 +37,12 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
    if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
    if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
    for(const [index,raw] of r.system.rules.entries()){
-     const rawSelector=(raw as {selector?:unknown}).selector;
+     const rawSelector=raw.selector;
      if(rawSelector!==binding.selector&&!(Array.isArray(rawSelector)&&rawSelector.includes(binding.selector)))continue;
      const translated=translateRule(r,raw,index,{selectors,options:binding.options});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'){issue(translated.code??'unsupported',translated.id,translated.message??'Unsupported rule');continue;}
-     const m=translated.modifier;
+     const m=translated.modifier as RuleModifier;
      if(binding.baseIncludesFeatModifiers){issue('base-already-modified',m.id,'Imported statistic may already contain this feat modifier');continue;}
      if(!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
      modifiers.push({...m,id:JSON.stringify([owner.id,r.id,index]),source:{...m.source,origin:'foundryvtt/pf2e@'+sourceCatalog.revision+':'+r.file}});
