@@ -57,7 +57,8 @@ import {
   ANIMAL_COMPANION_PRESETS,
   EIDOLON_PRESETS,
   createAnimalCompanion,
-  createEidolon,
+  acquireNativeEidolon,
+  canAcquireNativeEidolon,
   createFamiliar,
 } from '../lib/pf2eCompanions';
 import {
@@ -521,7 +522,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     if (!selected) return;
     const created =
       compKind === 'eidolon'
-        ? createEidolon(compSubtype, selected.level, selected.maxHp, compName)
+        ? acquireNativeEidolon(selected.className, compSubtype, selected.level, selected.maxHp, selected.companions, compName)
         : compKind === 'familiar'
         ? createFamiliar(selected.level, selected.ac, compName.trim() || 'Pip')
         : createAnimalCompanion(compSubtype, selected.level, {
@@ -529,6 +530,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             isMature: compMature,
             isMount: compMount,
           });
+    if (!created) return;
     onUpdateCharacter({
       ...selected,
       companions: [...(selected.companions ?? []), created],
@@ -1668,7 +1670,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
                       <option value="animal_companion">Animal Companion</option>
-                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="eidolon" disabled={!canAcquireNativeEidolon(selected.className, selected.companions)}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
@@ -1722,6 +1724,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
                   <button
                     type="button"
+                    disabled={compKind === 'eidolon' && !canAcquireNativeEidolon(selected.className, selected.companions)}
                     onClick={handleAddCompanion}
                     className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
                   >
