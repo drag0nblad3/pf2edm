@@ -1,3 +1,4 @@
+import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
@@ -703,7 +704,10 @@ export function computeReachableCells(
 
   const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
   // Encumbered: -10 ft Speed (minimum 5 ft).
-  const speed = Math.max(5, (customSpeedFt ?? actor.speedFt)+(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0) - (hasCondition(actor, 'Encumbered') ? 10 : 0) - getConditionValue(actor,'Chilling Spray'));
+  const baseSpeed = customSpeedFt ?? actor.speedFt;
+  const speed = adjustedSpeed(baseSpeed, (actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0)
+    - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
+  if(speed===0 || hasCondition(actor,'Prone') || hasCondition(actor,'Stunned'))return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
