@@ -15,7 +15,6 @@ const saves=['saving-throw','fortitude','reflex','will'];
 const saveTraits=['emotion','fear','plant','poison','wood','air','electricity','inhaled'];
 const wornTraits=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion'];
 const actions=['climb','tumble-through','escape','aid'];
-const identity=r=>r.name.trim().toLowerCase().replace(/\s+/g,' ');
 const optionsFor=xs=>new Map(xs.map(x=>[x,x]));
 const traitOptions=xs=>optionsFor(xs.flatMap(x=>[x,'item:trait:'+x]));
 const initiativeOptions=optionsFor(['perception','stealth','check:statistic:base:perception','check:statistic:base:stealth']);
@@ -41,14 +40,14 @@ function readFile(root,f){
 export function loadArchive(root){
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
  if(manifest.upstream!=='foundryvtt/pf2e'||manifest.schemaVersion!==1||! /^[0-9a-f]{40}$/.test(manifest.revision)||!Array.isArray(manifest.packs))throw Error('Invalid pinned archive');
- const docs=new Map(),collections=new Map(),roots=[],rules=[];
+ const docs=new Map(),collections=new Map(),roots=[],rules=[],nameIndex=new Map();
  const visit=(r,p,parent=null,inheritedLevel=null)=>{
   if(!object(r)||!literal(r.id)||!literal(r.sourceId)||typeof r.name!=='string'||r.pack!==p.pack||r.parentId!==parent||!object(r.system)||!['ORC','OGL'].includes(r.license)||docs.has(r.id))throw Error('Invalid/duplicate archived document: '+r?.id);
   if(r.id!==(parent?parent+'/item:'+r.sourceId:p.pack+':'+r.sourceId))throw Error('Source identity mismatch: '+r.id);
   const level=levelOf(r),priorityLevel=parent?inheritedLevel:level;
   const meta={id:r.id,sourceId:r.sourceId,name:r.name,pack:r.pack,type:r.type,publication:r.publication,parentId:parent,level,priorityLevel,file:r.file};
   docs.set(r.id,meta);
-  if(!parent)roots.push(meta);
+  if(!parent){roots.push(meta);const key=json([p.pack,r.name]);const matches=nameIndex.get(key)??[];matches.push(meta);nameIndex.set(key,matches);}
   if(r.system.rules!==undefined&&!Array.isArray(r.system.rules))throw Error('Malformed rule list '+r.id);
   if(r.system.rules?.length||!parent&&object(r.system.items)&&['class','ancestry','heritage','background'].includes(r.type))rules.push({record:r,meta});
   for(const child of r.items??[])visit(child,p,r.id,priorityLevel);
@@ -64,7 +63,7 @@ export function loadArchive(root){
  }
  const ruleCount=rules.reduce((n,x)=>n+(x.record.system.rules?.length??0),0);
  if(rootCount!==manifest.totals.rootDocuments||docs.size!==manifest.totals.documents||ruleCount!==manifest.totals.ruleElements||collections.size!==manifest.totals.packs)throw Error('Archive census mismatch');
- return {manifest,docs,collections,roots,rules};
+ return {manifest,docs,collections,roots,rules,nameIndex};
 }
 
 /** Exact UUIDs resolve by collection + source ID. Name references are only
@@ -77,7 +76,7 @@ export function resolveReference(reference,archive){
  if(!pack)return {status:'blocked',reason:'unknown-collection'};
  const exact=archive.docs.get(pack+':'+match[2]);
  if(exact&&!exact.parentId)return {status:'exact-source',targetId:exact.id};
- const possible=archive.roots.filter(r=>r.pack===pack&&r.name===match[2]);
+ const possible=archive.nameIndex.get(json([pack,match[2]]))??[];
  return possible.length===1?{status:'name-review',targetId:possible[0].id}:
   {status:'blocked',reason:possible.length?'ambiguous-reference':'target-not-in-snapshot',...(possible.length?{candidateIds:possible.map(x=>x.id).sort(cmp)}:{})};
 }
@@ -130,7 +129,7 @@ function catalogSources(runtimeRoot,revision){
   if(data.revision!==revision)continue;
   for(const r of Array.isArray(data.records)?data.records:[]){
    if(typeof r.id==='string')sources.add(r.id);
-   for(const m of [...(r.modifiers??[]),...(r.saveModifiers??[])])if(typeof r.id==='string'&&Number.isSafeInteger(m.index))occurrences.add(r.id+'/rule:'+m.index);
+   for(const m of ['runtime-worn-item-rules.json','runtime-worn-save-rules.json'].includes(file)?[...(r.modifiers??[]),...(r.saveModifiers??[])]:[])if(typeof r.id==='string'&&Number.isSafeInteger(m.index))occurrences.add(r.id+'/rule:'+m.index);
   }
   for(const n of Array.isArray(data.nodes)?data.nodes:[])if(typeof n.id==='string')sources.add(n.id);
  }
