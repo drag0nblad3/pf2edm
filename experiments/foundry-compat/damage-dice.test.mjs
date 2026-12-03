@@ -22,7 +22,7 @@ test('deferred dice require facts and authoritative base when omitted',()=>{
  assert.equal(materializeDamageDice(bleed,base).category,'persistent');
 });
 test('unknown selectors, alterations, dynamic types and unsupported predicate fail closed',()=>{
- for(const r of [{...rule,override:{upgrade:true}},{...rule,damageType:'{item|type}'},{...rule,critical:1},{...rule,selector:['strike-damage','strike-damage']},{...rule,category:'unknown'},{...rule,predicate:[{not:'unknown'}]},{...rule,diceNumber:-1}])
+ for(const r of [{...rule,override:{upgrade:true}},{...rule,damageType:'{item|type}'},{...rule,critical:1},{...rule,selector:['strike-damage','strike-damage']},{...rule,category:'unknown'},{...rule,predicate:null},{...rule,predicate:[{not:'unknown'}]},{...rule,diceNumber:-1}])
   assert.equal(compileDamageDice(r,ctx).status,'unsupported');
  assert.equal(compileDamageDice(rule,{...ctx,selectedSelector:'other'}).code,'unbound-selector');
 });
