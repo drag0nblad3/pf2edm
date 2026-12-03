@@ -227,7 +227,7 @@ const fortuneStrike=dispatchCombatAction(initialCombatantSnapshot([fortuneHero,e
 assert.equal(fortuneStrike.snapshot.pending,undefined);
 assert.equal(fortuneStrike.snapshot.state.find(c=>c.id==='hero')?.heroPoints,2);
 
-const reactiveHero={...blocker,conditions:[],feats:[{name:'Reactive Shield'}]} as Combatant;
+const reactiveHero={...blocker,conditions:[],feats:[{name:'Reactive Shield'}]} as unknown as Combatant;
 const reactiveGeometry={...defensiveGeometry,strike:{...defensiveGeometry.strike,outcomeWindows:true}};
 const reactiveInit=initialCombatantSnapshot([lowAttack,reactiveHero]);
 const reactiveRequest=strikeRequest('reactive-shield','enemy','hero','sword');
