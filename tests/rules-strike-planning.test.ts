@@ -145,3 +145,9 @@ assert.equal(bruteDamage({...brute,skillRanks:{intimidation:8}}),13);
 assert.equal(bruteDamage({...brute,skillRanks:undefined}),11);
 assert.equal(bruteDamage(brute,target),7);
 assert.equal(bruteDamage(actor),7);
+
+// Printed Strike persistent components apply on an ordinary hit and scale
+// on a crit; independently declared critical-only riders are not doubled.
+const burningWeapon={...weapon,damageComponents:[{formula:'1d8+3',type:'slashing'},{formula:'1d4+2',type:'fire',category:'persistent'}]};
+assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,false,false,false,undefined,die).persistentOnHit,[{formula:'1d4+2',type:'fire',category:'persistent'}]);
+assert.deepEqual(planStrikeDamage(actor,target,burningWeapon,state,1,true,false,false,undefined,die).persistentOnHit,[{formula:'2d4+4',type:'fire',category:'persistent'}]);

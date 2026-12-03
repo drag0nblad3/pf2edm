@@ -15,14 +15,22 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']};
+/** Shared damage-type matching for direct and persistent damage. */
+export function damageTypeMatches(defense:string,type:string):boolean{
+ const d=canonicalDamageType(defense),t=canonicalDamageType(type);
+ return d===t||d==='all'||d==='all-damage'||d==='physical'&&physicalDamage(t);
+}
+export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'>,type:string):string|undefined{
+ return (target.immunities??[]).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
+}
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'}){
  const weaknesses:NonNullable<Combatant['weaknesses']>=[],resistances:NonNullable<Combatant['resistances']>=[],immunities:string[]=[];
  const mitigatedPackets:DamagePacket[]=[];
  let total=0,appliedExploit=false;
  for(const p of groupDamage(packets)){
   let amount=p.amount,precision=p.precision??0;
-  const matches=(type:string)=>{const t=canonicalDamageType(type);return t===p.type||t==='all'||t==='all-damage'||(t==='physical'&&physicalDamage(p.type))};
-  const immune=(target.immunities??[]).find(matches)??(target.voidHealing&&p.type==='void'?'void':undefined);
+  const matches=(type:string)=>damageTypeMatches(type,p.type);
+  const immune=damageTypeImmunity(target,p.type);
   if(immune){immunities.push(immune);continue;}
   if(precision&&(target.hasPrecisionImmunity||target.immunities?.includes('precision'))){amount-=precision;precision=0;immunities.push('precision');}
   if(amount<=0)continue;

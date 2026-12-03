@@ -1,3 +1,4 @@
+import { parseDamageFormula } from './rules/resolution/damageFormula';
 import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
@@ -127,18 +128,13 @@ export function rollD20(): number {
 }
 
 export function rollFormula(formula: string, die: (sides:number)=>number = rollDie): { total: number; rolls: number[]; bonus: number } {
-  const clean = formula.replace(/\s+/g, '').toLowerCase();
-  // Full additive formulas (e.g. 1d12+1d4 or 2d6+3), not parseInt's partial prefix.
-  if (!/^[+-]?(?:\d*d\d+|\d+)(?:[+-](?:\d*d\d+|\d+))*$/.test(clean)) return {total:0,rolls:[],bonus:0};
+  const terms=parseDamageFormula(formula);
+  if(!terms)return {total:0,rolls:[],bonus:0};
   const rolls:number[]=[];let bonus=0,total=0,hasDice=false;
-  for(const term of clean.match(/[+-]?[^+-]+/g)??[]){
-    const sign=term.startsWith('-')?-1:1;
-    const token=term.replace(/^[+-]/,'');
-    const m=/^(\d*)d(\d+)$/.exec(token);
-    if(!m){const n=sign*Number(token);bonus+=n;total+=n;continue;}
+  for(const term of terms){
+    if(term.kind==='flat'){bonus+=term.value;total+=term.value;continue;}
     hasDice=true;
-    const count=Math.min(100,Number(m[1]||1)),sides=Math.max(2,Math.min(1000,Number(m[2])));
-    for(let i=0;i<count;i++){const n=sign*die(sides);rolls.push(n);total+=n;}
+    for(let i=0;i<term.count;i++){const n=term.sign*die(term.sides);rolls.push(n);total+=n;}
   }
   return {total:hasDice?Math.max(1,total):total,rolls,bonus};
 }
