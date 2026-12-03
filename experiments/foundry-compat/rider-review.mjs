@@ -4,6 +4,7 @@ import {readProfile} from './translator-profile.mjs';
 import {translateRule} from '../../src/lib/rules/imports/foundryTranslation.mjs';
 import {compileDamageDice} from './damage-dice.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const nativeKeys=['unarmed','nonlethal','target:condition:off-guard','item:group:knife','item:damage:type:piercing','item:damage:type:slashing','check:substitution:devise-a-stratagem','item:tag:sneak-attack','pack-attack'];
@@ -29,9 +30,17 @@ export function readRiderReview(directory,existingIds){
  return {schemaVersion:1,revision:verified.revision,scope:'review queue only, no automation claim; check non-rule mechanics and existing native coverage',count:rows.length,rows};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const args=process.argv.slice(2);if(args.length!==3)throw Error('Usage: node experiments/foundry-compat/rider-review.mjs <archive-dir> <existing-catalog> <new-report.json>');
+ const args=process.argv.slice(2);if(args.length!==3&&args.length!==4)throw Error('Usage: node experiments/foundry-compat/rider-review.mjs <archive-dir> <existing-catalog> <new-report.json> [strategic-source-catalog]');
  const catalog=JSON.parse(readFileSync(args[1],'utf8'));
  const r=readRiderReview(args[0],new Set(catalog.records.map(r=>r.id)));
  if(r.revision!==catalog.revision)throw Error('Review revision mismatch');
+ if(args[3]){
+   const pinned=JSON.parse(readFileSync(args[3],'utf8'));
+   assert.equal(pinned.revision,r.revision);
+   const record=pinned.record,reviewed=r.rows.find(row=>row.id===record.id);
+   assert.ok(reviewed,'Strategic Strike missing from verified archive review');
+   assert.deepEqual({id:record.id,name:record.name,file:record.file,publication:record.publication,rule:record.system.rules[0]},
+     {id:reviewed.id,name:reviewed.name,file:reviewed.file,publication:reviewed.publication,rule:reviewed.rule});
+ }
  writeFileSync(args[2],JSON.stringify(r,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(r,null,2));
 }
