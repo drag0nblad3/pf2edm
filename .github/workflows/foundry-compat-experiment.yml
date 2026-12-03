@@ -80,6 +80,13 @@ jobs:
           printf '\n### Additional family opportunities (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/foundry-additional-families-summary.txt" >> "$GITHUB_STEP_SUMMARY"
           printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Profile scoped literal roll options
+        run: |
+          set -euo pipefail
+          node experiments/foundry-compat/roll-option-audit.mjs data/pf2e-source "$RUNNER_TEMP/foundry-roll-options.json" | tee "$RUNNER_TEMP/foundry-roll-options-summary.txt"
+          printf '\n### Roll option opportunities (diagnostic)\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/foundry-roll-options-summary.txt" >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
       - name: Retain derived counts only
         uses: actions/upload-artifact@v4
         with:
@@ -102,5 +109,7 @@ jobs:
             ${{ runner.temp }}/foundry-additional-families.json
             ${{ runner.temp }}/foundry-additional-families-summary.txt
             ${{ runner.temp }}/foundry-strike-shadow.txt
+            ${{ runner.temp }}/foundry-roll-options.json
+            ${{ runner.temp }}/foundry-roll-options-summary.txt
           if-no-files-found: error
           retention-days: 7
