@@ -17,6 +17,7 @@ const inBounds=(p:Point,encounter:CombatEncounterData)=>Number.isSafeInteger(p.x
 export function validateSpellPoint(caster:Point,point:Point,rangeFt:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>){
  if(!inBounds(point,encounter)||!inBounds(caster,encounter)||!Number.isFinite(rangeFt)||rangeFt<0)return {ok:false as const,reason:'invalid-point' as const};
  const distance=getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt??getTileElevationFt(caster.x,caster.y,tileMap),point.x,point.y,point.zFt??getTileElevationFt(point.x,point.y,tileMap));
+ if(!Number.isFinite(distance))return {ok:false as const,reason:'invalid-point' as const};
  if(distance>rangeFt)return {ok:false as const,reason:'out-of-range' as const,distance};
  if(tileMap.get(tileKey(point.x,point.y))?.terrain==='wall'||checkLineAndCover(caster.x,caster.y,point.x,point.y,tileMap).blocked)return {ok:false as const,reason:'blocked' as const,distance};
  return {ok:true as const,distance};
