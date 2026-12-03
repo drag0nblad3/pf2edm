@@ -2,6 +2,8 @@ import type {Combatant,WeaponAttack,GridTile,DamageComponent} from '../../../typ
 import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {translatePredicate} from './foundryTranslation.mjs';
+import {compileDamageDice,materializeDamageDice} from '../../../../experiments/foundry-compat/damage-dice.mjs';
+import {foundryRiderMode,type FoundryRiderMode} from './foundryPilotMode';
 import type {FeatRuleCatalog} from './runtimeModifiers';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {sneakAttackWeaponEligible} from '../integration/sneakAttack';
@@ -26,14 +28,18 @@ export interface StrikeDamageRider {
 }
 export interface StrikeRiderContext {
  critical:boolean;offGuard:boolean;
+ /** Branch-local opt-in; default preserves existing behavior. */
+ foundryMode?:FoundryRiderMode;
  /** Map is required to establish actual ally reach and line of effect. */
  tileMap?:Map<string,GridTile>;
 }
 export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],scope:StrikeRiderContext){
  const issues:RuleIssue[]=[],riders:StrikeDamageRider[]=[];
+ const mode=foundryRiderMode(scope.foundryMode);
+ const pilot={mode,translated:0,fallback:0};
  if(catalog.schemaVersion!==1||catalog.upstream!=='foundryvtt/pf2e'||!/^[0-9a-f]{40}$/.test(catalog.revision))throw Error('Unverified rider catalog');
  const owned=catalog.records.filter(record=>record.type==='feat'&&!record.parentId&&record.system.actionType.value==='passive'&&['ORC','OGL'].includes(record.publication.license)&&owner.feats?.some(f=>norm(f.name)===norm(record.name)&&(!f.sourceBook||f.sourceBook===record.publication.title)&&(f.actions===undefined||f.actions==='passive')));
- if(!owned.length)return {riders,issues};
+ if(!owned.length)return {riders,issues,pilot};
  const traits=new Set(weapon.traits.map(norm)),unarmed=traits.has('unarmed');
  const options=new Map<string,string>(),active:string[]=[];
  const bind=(key:string,value:boolean)=>{options.set(key,key);if(value)active.push(key);};
@@ -62,6 +68,33 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      if(translated.status!=='candidate'||!isPredicate(translated.predicate)){issue('unbound-rider-predicate','Missing or unsupported damage rider context');continue;}
      const ctx:RuleContext={actorId:owner.id,targetIds:[target.id],source,actionId:'basic:strike',traits:{},options:active,facts:{}};
      if(!matchesPredicate(translated.predicate,ctx))continue;
+     // The source, selector, activation, and predicate were already checked
+     // by the native collector. Only translate the reviewed additive payload.
+     // Ineligible rules never reach this path. No second rider is appended.
+     if(mode==='translated'){
+       try{
+         if(catalog.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7')throw Error('Unreviewed catalog revision');
+         const selectedSelector='strike-damage';
+         const selectors=new Map([['strike-damage',selectedSelector],...(unarmed?[['unarmed-damage',selectedSelector] as [string,string]]:[])]);
+         const candidate=compileDamageDice(rule,{selectors,selectedSelector,options});
+         if(candidate.status!=='candidate')throw Error(candidate.code??'Unsupported translation');
+         // Only established actor values, no generic property traversal or
+         // inferred rank. Missing facts trigger the unchanged legacy fallback.
+         const facts=new Map<string,number>();
+         if(Number.isSafeInteger(owner.level))facts.set('@actor.level',owner.level);
+         if(Number.isSafeInteger(owner.sneakAttackDice)&&owner.sneakAttackDice>=0)facts.set('@actor.flags.system.sneakAttackDamage.number',owner.sneakAttackDice);
+         const rank=owner.skillRanks?.medicine;
+         if(rank!==undefined&&[0,2,4,6,8].includes(rank))facts.set('@actor.system.skills.medicine.rank',rank/2);
+         const translated=materializeDamageDice(candidate,{id:JSON.stringify([owner.id,occurrence]),sourceId:record.id,facts,base:{type:weapon.damageType,dieSize:'d'+weapon.damageDie},applicable:true});
+         if(!translated||translated.count>4||translated.category==='splash'||translated.criticalPolicy==='never-double')throw Error('Outside reviewed native rider subset');
+         riders.push({id:translated.id,source,count:translated.count,sides:translated.sides,type:translated.type,category:translated.category as StrikeDamageRider['category'],criticalOnly:translated.criticalPolicy==='critical-only'});
+         pilot.translated++;
+         continue;
+       }catch(error){
+         pilot.fallback++;
+         issue('foundry-pilot-fallback',error instanceof Error?error.message:'Translation failed');
+       }
+     }
      let count=rule.diceNumber,die=rule.dieSize;
      // Only reviewed bounded expressions; no runtime evaluation of source code.
      if(record.id==='feats:AbgHCPWOKULeXrJ2'&&count==='ternary(gte(@actor.level,14),ternary(gte(@actor.flags.system.sneakAttackDamage.number,3),2,1),1)')
@@ -77,7 +110,7 @@ export function collectStrikeDamageRiders(owner:Combatant,target:Combatant,weapo
      riders.push({id:JSON.stringify([owner.id,occurrence]),source,count,sides,type,category:category as StrikeDamageRider['category'],criticalOnly:rule.critical===true});
    }
  }
- return {riders,issues};
+ return {riders,issues,pilot};
 }
 /** A critical-only rider is added after doubling; ordinary and precision
  * riders double with the hit. Persistent formulas are deferred to turn-end
