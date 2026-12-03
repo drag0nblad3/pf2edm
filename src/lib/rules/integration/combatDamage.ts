@@ -1,0 +1,169 @@
+import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
+import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
+import { resolveDamagePackets } from '../../damagePackets';
+import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
+import { absorbTemporaryHP } from '../resolution/damage';
+import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
+
+export interface CombatDamageInput {
+ targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean};
+}
+export interface DamageTransition {
+ state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
+ mitigation?:ReturnType<typeof resolveDamagePackets>;
+ initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
+}
+/** Pure post-reaction damage transition. The caller supplies the current turn
+ * owner and explicit dice. Preserve existing packet mitigation and linked HP
+ * semantics; this is not yet the new IWR or reaction executor. */
+export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller):DamageTransition{
+ const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
+ const target=prev.find(c=>c.id===targetId);
+ if(!target)return {state:prev,damage:0,hpDamage:0};
+  // Identify Summoner <-> Eidolon Shared HP Pool partner
+  const sharedPartnerId =
+    target.companionKind === 'eidolon'
+      ? target.masterCombatantId
+      : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
+
+  const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
+  const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
+  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
+  const dmg = result.total;
+  const triggeredWeaknesses = result.weaknesses;
+  const triggeredResistances = result.resistances;
+  const triggeredImmunities = result.immunities;
+
+  const absorbed=absorbTemporaryHP(dmg,target.currentHp,target.tempHp);
+  const remDmg=absorbed.hpDamage;
+  const newTemp=absorbed.temporaryHP;
+  const wouldDrop=absorbed.hp;
+  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&target.hasFerocity&&target.reactionAvailable&&!cannotAct(target)&&getConditionValue(target,'Wounded')<3;
+  const newHp=ferocity?1:wouldDrop;
+
+  // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
+  let newlyDyingPcId: string | null = null;
+  let newlyDyingPcName = '';
+
+  let updatedList = prev.map((c) => {
+    if (c.id !== targetId && c.id !== sharedPartnerId) return c;
+    let nextConditions = [...c.conditions];
+    if(ferocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(c.id===targetId) for(const p of extra?.persistent ?? []) {
+      if (!(target.immunities??[]).includes(p.type)) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type});
+    }
+    let defeated = c.defeated;
+    let nextActions = c.actionsRemaining;
+
+    // Damage can snap a creature out of confusion (DC 11 flat check).
+    if (remDmg > 0 && hasCondition(c, 'Confused') && c.id === targetId && newHp > 0) {
+      if (resolveFlatCheck(11,roll).success) nextConditions = removeCondition(nextConditions, 'Confused');
+    }
+
+    if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
+      if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
+        defeated = true;
+      } else if (c.companionKind === 'eidolon') {
+        // Eidolon unmanifests when shared HP hits 0
+        defeated = true;
+      } else {
+        const wasDying = hasCondition(c, 'Dying');
+        const wounded = getConditionValue(c, 'Wounded');
+        const currentDying = getConditionValue(c, 'Dying');
+        // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
+        const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
+        const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
+        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
+        nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
+        nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
+        nextActions = 0;
+        if (newDying >= deathAt) {
+          defeated = true;
+        } else if (!wasDying && !c.masterCombatantId) {
+          newlyDyingPcId = c.id;
+          newlyDyingPcName = c.name;
+        }
+      }
+    }
+
+    return {
+      ...c,
+      tempHp: newHp===0&&c.rageTempHp?0:newTemp,
+      rageTempHp:newHp>0&&c.rageTempHp,
+      rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
+      kineticAuraActive:newHp===0?false:c.kineticAuraActive,
+      currentHp: newHp,
+      reactionAvailable: ferocity&&c.id===targetId?false:c.reactionAvailable,
+      actionsRemaining: nextActions,
+      conditions: nextConditions,
+      defeated,
+    };
+  });
+
+  // PF2e Remastered RAW: Move newly Dying PC's initiative slot directly BEFORE the turn owner!
+  let initiativeShift: DamageTransition['initiativeShift'];
+  if (newlyDyingPcId) {
+    const curIdx = prev.findIndex(c=>c.id===turnOwnerId);
+    const currentOwner = updatedList[curIdx];
+    if (currentOwner && currentOwner.id !== newlyDyingPcId) {
+      const dyingPcObj = updatedList.find((x) => x.id === newlyDyingPcId);
+      if (dyingPcObj) {
+        const withoutDying = updatedList.filter((x) => x.id !== newlyDyingPcId);
+        const ownerNewIdx = withoutDying.findIndex((x) => x.id === currentOwner.id);
+        if (ownerNewIdx >= 0) {
+          const shiftedDying = { ...dyingPcObj, initiative: currentOwner.initiative };
+          withoutDying.splice(ownerNewIdx, 0, shiftedDying);
+          updatedList = withoutDying;
+          initiativeShift={ownerIndex:ownerNewIdx+1,actorId:dyingPcObj.id,actorName:newlyDyingPcName,detail:`${newlyDyingPcName} fell Dying and moves in Initiative directly before ${currentOwner.name} (PF2e RAW).`};
+        }
+      }
+    }
+  }
+
+  // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
+  if (target.side === 'enemy') {
+    const becameDefeated = newHp === 0;
+    updatedList = updateCombatantsWithEnemyIntel(
+      updatedList,
+      target.id,
+      (intel) => {
+        const knownWeaknesses = [...intel.knownWeaknesses];
+        for (const w of triggeredWeaknesses) {
+          const idx = knownWeaknesses.findIndex((kw) => kw.type.toLowerCase() === w.type.toLowerCase());
+          if (idx >= 0) knownWeaknesses[idx] = { type: w.type, value: w.value, exact: true };
+          else knownWeaknesses.push({ type: w.type, value: w.value, exact: true });
+        }
+        const knownResistances = [...intel.knownResistances];
+        for (const r of triggeredResistances) {
+          const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
+          if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
+          else knownResistances.push({ type: r.type, value: r.value, exact: true });
+        }
+        const knownImmunities = Array.from(new Set([...intel.knownImmunities, ...triggeredImmunities]));
+        return {
+          ...intel,
+          knownWeaknesses,
+          knownResistances,
+          knownImmunities,
+        };
+      },
+      (intel) => {
+        const nextDamageTaken = intel.damageTaken + remDmg;
+        const nextMaxHp = becameDefeated
+          ? mergeBound(intel.maxHp, { max: Math.max(1, nextDamageTaken) })
+          : nextDamageTaken > 0
+          ? mergeBound(intel.maxHp, { min: nextDamageTaken + 1 })
+          : intel.maxHp;
+        return {
+          ...intel,
+          damageTaken: nextDamageTaken,
+          maxHp: nextMaxHp,
+        };
+      }
+    );
+  }
+
+
+ return {state:updatedList,damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift};
+}
