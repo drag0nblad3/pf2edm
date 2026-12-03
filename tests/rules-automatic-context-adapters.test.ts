@@ -62,9 +62,12 @@ assert.deepEqual(worn.sources.map(s=>s.activation),['active','inactive']);
 assert.equal(worn.sources[0].itemInstanceId,undefined);
 assert.equal(collectWornRuleSources(hero,'save',['equipment:cloak']).sources[0].activation,'unknown');
 assert.equal(collectWornRuleSources({...hero,wornSkillState:{sourceIds:[],included:{}}},'skill-perception',['equipment:cloak']).sources[0].activation,'inactive');
-const itemBinding=[{documentId:'equipment:cloak',requiresInvestment:true}];
-assert.equal(collectConfirmedSheetItems({id:'sheet',wornItemRules:[{sourceId:'equipment:cloak',invested:false}]},itemBinding).sources[0].activation,'inactive');
-assert.equal(collectConfirmedSheetItems({id:'sheet',wornItemRules:[{sourceId:'equipment:cloak',invested:true}]},itemBinding).sources[0].activation,'active');
+const cloakId='equipment:0HvjITehMdaFYUkb';
+const itemBinding=[cloakId];
+const sheet={id:'sheet',equipment:['Cloak of Illusions'],passiveItemBase:'pathbuilder-skill-perception-v1' as const};
+assert.equal(collectConfirmedSheetItems({...sheet,wornItemRules:[{sourceId:cloakId,invested:false}]},itemBinding).issues[0].code,'native-worn-activation');
+assert.equal(collectConfirmedSheetItems({...sheet,wornItemRules:[{sourceId:cloakId,invested:true}]},itemBinding).sources[0].activation,'active');
+assert.equal(collectConfirmedSheetItems({...sheet,equipment:[],wornItemRules:[{sourceId:cloakId,invested:true}]},itemBinding).issues[0].code,'native-worn-activation');
 
 const producer=(option:string,path:string,predicate?:OwnedRollOption['predicate']):OwnedRollOption=>({
  occurrence:{source,revision:'pinned',path},acquisition:acquisitions.sources[0],option,selectors:['attack-roll'],
