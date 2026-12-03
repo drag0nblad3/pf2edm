@@ -5,8 +5,8 @@ import { FULLBODY_TOKEN_ASSETS, NPC_GENERATED_PORTRAITS } from './tokenAssets';
  * Multi-Act Pathfinder Society Grand Campaign Roadmap for "Chronicles of the Starstone Echoes" (Levels 2–20).
  * 7 Acts · 26 Chapters (18 Main-Story Chapters + 8 Side Stories), building slowly from Absalom
  * Confirmation initiates at Level 2 to two Level 20 capstone sessions beneath the Starstone.
- * Chapters 1–2 are wired to built-in Session modules; Chapters 3–26 automatically bind
- * when matching SessionModule JSON files are imported into the campaign.
+ * Chapters 1–4 are wired to built-in Session modules; Chapters 5–26 automatically bind
+ * when matching SessionModule JSON files are imported or built from the roadmap.
  */
 export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
   {
@@ -64,6 +64,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
           'Uses leads from Factor Korvyn’s interrogation and any unvisited Puddles Dock or Precipice Courier threads.',
           'Identifies a coastal salvage vessel operating out of Diobel.',
         ],
+        linkedSessionId: 'session-03-alkenstar-ledger',
       },
       {
         chapterNumber: 4,
@@ -79,6 +80,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Earns Dalen Korr’s lasting loyalty and reveals the outer boundary of an ancient harmonic ring.',
         ],
+        linkedSessionId: 'session-04-wolves-of-the-cairnlands',
       },
     ],
   },
@@ -909,6 +911,254 @@ export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
     npcUpdates: [
       { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Quietly relieved that the squad rescued his sister Lira’s debt-bond.' },
     ],
+  },
+
+  // ---- Session 3: The Alkenstar Ledger ----
+  s3_watch_warrant: {
+    flag: 's3_watch_warrant',
+    title: 'Absalom Watch Raid Warrant',
+    category: 'faction',
+    summary: 'Secured official Absalom Watch backing for the raid on Aspis Transfer House Four.',
+    rippleEffect: 'Watch marshals seal the outer Puddles canals so Overseer Vexen cannot smuggle crates out by barge.',
+    npcUpdates: [
+      { npcId: 'npc-ambrus-valsin', newAttitude: 'Helpful', note: 'Commended the squad’s clean coordination with Absalom’s legal authorities.' },
+    ],
+  },
+  s3_foundry_blueprints: {
+    flag: 's3_foundry_blueprints',
+    title: 'Seized Pyrite Foundry Schematics',
+    category: 'combat',
+    summary: 'Raided the Clockwork Quarter workshop and captured Alkenstar mainspring and vault schematics.',
+    rippleEffect: 'Reveals how the Split-Astrolabe cabal is refitting First Age clockwork constructs in Absalom.',
+  },
+  s3_floorplan_secured: {
+    flag: 's3_floorplan_secured',
+    title: 'Mapped Transfer House Four',
+    category: 'intel',
+    summary: 'Earned the trust of Puddles dockfolk to chart Transfer House Four’s smuggler pier and upper mezzanine.',
+    rippleEffect: 'Puddles barge-pilots and dockmasters regard your squad as reliable protectors of the waterfront.',
+  },
+  s3_courier_caught: {
+    flag: 's3_courier_caught',
+    title: 'Intercepted the Pyrite Canal Runner',
+    category: 'intel',
+    summary: 'Ran down Overseer Vexen’s pyrite courier across the Puddles canals before the warning reached the pier.',
+    rippleEffect: 'Denied reinforcements to Transfer House Four and captured cipher keys to the Alkenstar ledger.',
+  },
+  s3_vault_cipher_known: {
+    flag: 's3_vault_cipher_known',
+    title: 'Cracked the Alkenstar Pyrite Cipher',
+    category: 'intel',
+    summary: 'Decoded the double-entry pyrite bookkeeping linking Alkenstar gunworks bullion to Absalom drops.',
+    rippleEffect: 'Accelerates Grand Archive audits and confirms an unnamed Alkenstar broker financing the cabal.',
+    npcUpdates: [
+      { npcId: 'npc-tessa-vane', newAttitude: 'Helpful', note: 'Impressed by the squad’s archival cipher work on the Alkenstar accounts.' },
+    ],
+  },
+  s3_pier_cleared: {
+    flag: 's3_pier_cleared',
+    title: 'Cleared the Puddles Smuggler Pier',
+    category: 'combat',
+    summary: 'Defeated the Aspis pier captain and skiff gunners guarding Transfer House Four’s canal approach.',
+    rippleEffect: 'Cuts off the Consortium’s midnight barge deliveries inside Absalom harbor.',
+  },
+  s3_warehouse_cleared: {
+    flag: 's3_warehouse_cleared',
+    title: 'Breached Transfer House Four',
+    category: 'combat',
+    summary: 'Broke through the Aspis transfer captain and ledger arcanist holding the main warehouse floor.',
+    rippleEffect: 'Shatters the Consortium’s front operations in the Puddles district.',
+  },
+  s3_vault_climax_won: {
+    flag: 's3_vault_climax_won',
+    title: 'Toppled Split-Astrolabe Overseer Vexen',
+    category: 'combat',
+    summary: 'Defeated Overseer Vexen and the iron vault’s clockwork warden before the Alkenstar Ledger could be burned.',
+    rippleEffect: 'Exposes the hidden Split-Astrolabe cabal operating behind the Aspis Consortium.',
+  },
+  s3_vexen_captured: {
+    flag: 's3_vexen_captured',
+    title: 'Delivered Overseer Vexen to Skyreach',
+    category: 'faction',
+    summary: 'Brought Split-Astrolabe Overseer Vexen back to the Grand Lodge in manacles for Decemvirate questioning.',
+    rippleEffect: 'Pathfinder intelligence extracts leads on both the Cairnlands survey stakes and Alkenstar brokers.',
+    npcUpdates: [
+      { npcId: 'npc-ambrus-valsin', newAttitude: 'Helpful', note: 'Secured a high-value Split-Astrolabe prisoner for Grand Lodge interrogation.' },
+    ],
+  },
+  s3_vexen_to_watch: {
+    flag: 's3_vexen_to_watch',
+    title: 'Handed Overseer Vexen to Absalom Watch',
+    category: 'faction',
+    summary: 'Turned Overseer Vexen over to Absalom Watch marshals to answer publicly for Puddles extortion and arson.',
+    rippleEffect: 'Earns lasting civic goodwill in Absalom’s harbor districts and strengthens Watch cooperation.',
+  },
+  s3_ledger_intact: {
+    flag: 's3_ledger_intact',
+    title: 'Recovered the Alkenstar Ledger Intact',
+    category: 'relic',
+    summary: 'Saved the pyrite-wax Alkenstar Ledger from the vault brazier and delivered it to the Grand Archive.',
+    rippleEffect: 'Names the coastal salvage brig "Gilded Barnacle" in Diobel and the Cairnlands brass survey shipments.',
+    npcUpdates: [
+      { npcId: 'npc-tessa-vane', newAttitude: 'Helpful', note: 'Entrusted with the preserved Alkenstar Ledger in the Scrolls Wing.' },
+    ],
+  },
+  s3_cairnlands_stakes_spotted: {
+    flag: 's3_cairnlands_stakes_spotted',
+    title: 'Traced the Cairnlands Brass Stakes',
+    category: 'intel',
+    summary: 'Spotted six brass survey stake shipments bound for the Northern Cairnlands Watch-Road inside the ledger.',
+    rippleEffect: 'Directly alerts Scout Dalen Korr ahead of Session 4: Wolves of the Cairnlands.',
+  },
+  s3_diobel_ship_named: {
+    flag: 's3_diobel_ship_named',
+    title: 'Identified the Salvage Brig "Gilded Barnacle"',
+    category: 'intel',
+    summary: 'Uncovered harbor manifests naming the Diobel salvage brig hauling an Azlanti tuning prism.',
+    rippleEffect: 'Calisro Benarry tracks the vessel’s anchorage to launch Act II: Shadows Over Diobel.',
+    npcUpdates: [
+      {
+        npcId: 'npc-calisro',
+        newAttitude: 'Friendly',
+        note: 'Tracking the Gilded Barnacle out of Diobel based on the squad’s Puddles ledger intel.',
+        addNpcIfMissing: {
+          id: 'npc-calisro',
+          name: 'Venture-Captain Calisro Benarry',
+          role: 'Horizon Hunters Faction Leader',
+          faction: 'Horizon Hunters',
+          attitude: 'Friendly',
+          summary: 'Bold half-orc mariner tracking Aspis salvage traffic between Absalom’s Puddles and Diobel.',
+          portraitUrl: NPC_GENERATED_PORTRAITS.calisroBenarry,
+        },
+      },
+    ],
+  },
+  s3_alkenstar_broker_traced: {
+    flag: 's3_alkenstar_broker_traced',
+    title: 'Tracked Pyrite Bullion to Alkenstar',
+    category: 'intel',
+    summary: 'Linked Transfer House Four’s bullion bars to an anonymous split-astrolabe financier inside Alkenstar.',
+    rippleEffect: 'Seeds the Mana Wastes financial trail that drives Act III of the campaign.',
+  },
+
+  // ---- Session 4: Wolves of the Cairnlands ----
+  s4_hound_weakness_known: {
+    flag: 's4_hound_weakness_known',
+    title: 'Diagnosed Siege-Hound Relay Coils',
+    category: 'intel',
+    summary: 'Identified exposed Alkenstar copper relay coils inside the corrupted siege-hounds.',
+    rippleEffect: 'Confirmed electricity strikes overload their mainsprings across the Cairnlands.',
+  },
+  s4_raider_camp_cleared: {
+    flag: 's4_raider_camp_cleared',
+    title: 'Cleared the Bonekeep Raider Outpost',
+    category: 'combat',
+    summary: 'Defeated the Cairnlands raider chief and Aspis sapper hoarding stolen pilgrim goods at the north tower.',
+    rippleEffect: 'Strips the Watch-Fort garrison of local scavenger scouts and recovers Horizon Hunters medical gear.',
+  },
+  s4_ambush_timing_known: {
+    flag: 's4_ambush_timing_known',
+    title: 'Learned the Caravan Ambush Window',
+    category: 'intel',
+    summary: 'Won Caravan Master Halrik’s trust at Milepost Six to intercept the Bonekeep road ambush in time.',
+    rippleEffect: 'Absalom merchant caravans remember the squad’s swift protection on the northern road.',
+  },
+  s4_caravan_guild_ally: {
+    flag: 's4_caravan_guild_ally',
+    title: 'Backed by the Kortos Caravan Factors',
+    category: 'alliance',
+    summary: 'Earned Caravan Master Halrik’s lasting gratitude and merchant-guild introductions across the Isle of Kortos.',
+    rippleEffect: 'Opens friendly contacts and trade doors along the overland road to Diobel in Act II.',
+  },
+  s4_bastion_breach_mapped: {
+    flag: 's4_bastion_breach_mapped',
+    title: 'Tracker Ysra’s Watch-Fort Breach',
+    category: 'intel',
+    summary: 'Charted the crumbled northern breach in the Watch-Fort bastion with Cairnlands Tracker Ysra.',
+    rippleEffect: 'Let the squad hit the Aspis demolitionist line before their deadfall charges could trigger.',
+  },
+  s4_relay_hound_caught: {
+    flag: 's4_relay_hound_caught',
+    title: 'Captured the Brass Relay-Hound',
+    category: 'intel',
+    summary: 'Ran down a clockwork pack-runner across Bonekeep Ridge and pried loose its azimuth cylinder.',
+    rippleEffect: 'Cut off the Watch-Fort’s perimeter warning and revealed the outer Absalom harmonic geometry.',
+  },
+  s4_ring_mapped: {
+    flag: 's4_ring_mapped',
+    title: 'Mapped the Outer Cairnlands Harmonic Ring',
+    category: 'relic',
+    summary: 'Decoded the First Age brass stake azimuths revealing seven resonance stakes encircling Absalom.',
+    rippleEffect: 'Gives the Grand Archive crucial triangulation data for every Starstone relay in Acts II–VII.',
+  },
+  s4_caravan_ambush_cleared: {
+    flag: 's4_caravan_ambush_cleared',
+    title: 'Saved the Bonekeep Pilgrim Caravan',
+    category: 'combat',
+    summary: 'Destroyed the corrupted siege-hounds and raider outrider attacking the overturned pilgrim wagon.',
+    rippleEffect: 'Reopens the Northern Watch-Road to safe pilgrim and merchant travel.',
+  },
+  s4_watchfort_breach_cleared: {
+    flag: 's4_watchfort_breach_cleared',
+    title: 'Shattered the Watch-Fort Demolitionists',
+    category: 'combat',
+    summary: 'Overcame the Aspis field demolitionist, siege-hound, and spotter holding the ruined bastion.',
+    rippleEffect: 'Cleared the path straight into the Watch-Fort’s glowing First Age survey plaza.',
+  },
+  s4_stake_climax_won: {
+    flag: 's4_stake_climax_won',
+    title: 'Felled the Overclocked Alpha Siege-Hound',
+    category: 'combat',
+    summary: 'Destroyed the Split-Astrolabe cabal’s overclocked Alpha Siege-Hound and captured their field surveyor.',
+    rippleEffect: 'Ends the Cairnlands siege-hound terror and secures the Act I finale victory.',
+  },
+  s4_stake_preserved: {
+    flag: 's4_stake_preserved',
+    title: 'Extracted the Brass Survey Stake Intact',
+    category: 'relic',
+    summary: 'Carefully disarmed and hauled the First Age Brass Survey Stake intact to the Grand Archive.',
+    rippleEffect: 'Archivist Tessa Vane and Master Sorrina can reverse-engineer the cabal’s harmonic tuning.',
+    npcUpdates: [
+      { npcId: 'npc-tessa-vane', newAttitude: 'Helpful', note: 'Thrilled to study the intact Cairnlands First Age survey stake.' },
+    ],
+  },
+  s4_stake_shattered: {
+    flag: 's4_stake_shattered',
+    title: 'Shattered the Cairnlands Survey Stake',
+    category: 'relic',
+    summary: 'Smashed the Watch-Fort survey stake’s quartz heart on the spot so the cabal could never retune it.',
+    rippleEffect: 'Permanently breaks the northern node of the Split-Astrolabe circuit around Absalom.',
+  },
+  s4_stake_sealed: {
+    flag: 's4_stake_sealed',
+    title: 'Lead-Sealed the Watch-Fort Survey Stake',
+    category: 'faction',
+    summary: 'Bound the humming brass stake under Vigilant Seal containment and Horizon Hunters perimeter watch.',
+    rippleEffect: 'Silences the relay safely while preserving its historic First Age azimuth markers in situ.',
+  },
+  s4_dalen_loyal: {
+    flag: 's4_dalen_loyal',
+    title: 'Scout Dalen Korr’s Trail-Oath',
+    category: 'alliance',
+    summary: 'Won Scout Dalen Korr’s lasting loyalty across the Bonekeep Watch-Road.',
+    rippleEffect: 'Dalen’s Horizon Hunters guard Absalom’s northern flank while your squad sails west to Diobel.',
+    npcUpdates: [
+      { npcId: 'npc-dalen', newAttitude: 'Helpful', note: 'Swore a Horizon Hunters trail-oath after clearing the Bonekeep Watch-Road together.' },
+    ],
+  },
+  s4_diobel_manifest_confirmed: {
+    flag: 's4_diobel_manifest_confirmed',
+    title: 'Confirmed the Diobel Tuning Prism Trail',
+    category: 'intel',
+    summary: 'Captured Split-Astrolabe field orders confirming the "Gilded Barnacle" sails from Diobel with an Azlanti tuning prism.',
+    rippleEffect: 'Launches Act II: Ports of the Starstone Isle with Venture-Captain Calisro Benarry.',
+  },
+  s4_act1_complete: {
+    flag: 's4_act1_complete',
+    title: 'Act I Complete: Veterans of Absalom & the Cairnlands',
+    category: 'faction',
+    summary: 'Completed all four chapters of Act I and earned Decemvirate authorization for coastal operations.',
+    rippleEffect: 'Your squad sails west to Diobel at Level 5 as seasoned Pathfinder field agents.',
   },
 };
 
