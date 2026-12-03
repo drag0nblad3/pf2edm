@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileRollOption,projectRollOptions} from './roll-options.mjs';
+import {compileRollOption,projectRollOptions,projectCheckOptions} from './roll-options.mjs';
 import {matchesPredicate} from '../../src/lib/rules/core/predicates.ts';
 const ctx={domains:new Map([['all','all'],['damage','damage']]),options:new Map([['active','active'],['second','second']]),predicateOptions:new Map([['active','active']])};
 const raw=(option,extra={})=>({key:'RollOption',option,domain:'damage',...extra});
@@ -27,9 +27,18 @@ test('toggle state must be confirmed for the exact owner and occurrence',()=>{
 test('phase and domain isolation, and unsupported rule shapes',()=>{
  const c=compile('a',raw('active',{phase:'afterDerived'})),base=new Map([['damage',new Set()]]);
  assert.deepEqual([...projectRollOptions(base,[c],scope).domains.get('damage')],[]);
- assert.deepEqual([...projectRollOptions(base,[c],{...scope,phase:'beforeRoll'}).domains.get('damage')],['active']);
- assert.deepEqual([...projectRollOptions(new Map([['all',new Set()]]),[c],{...scope,phase:'beforeRoll'}).domains.get('all')],[]);
+ assert.deepEqual([...projectCheckOptions(new Set(),new Set(['damage']),[c],scope).options],['active']);
+ assert.deepEqual([...projectCheckOptions(new Set(),new Set(['all']),[c],scope).options],[]);
  for(const r of [raw('active',{count:true}),raw('active',{suboptions:[]}),raw('active',{toggleable:'totm'}),raw('{item|slug}'),raw('active',{domain:'unknown'}),raw('active',{predicate:null}),raw('active',{removeAfterRoll:true})])
    assert.equal(compileRollOption(r,ctx).status,'unsupported');
  assert.throws(()=>projectRollOptions(base,[{...c,ownerId:'other'}],scope),/Unverified/);
+});
+
+test('before-roll false value removes token from the combined check set across domains',()=>{
+ const c=compile('a',raw('active',{value:false,phase:'afterDerived'}));
+ const base=new Set(['active']);
+ const result=projectCheckOptions(base,new Set(['damage','all']),[c],scope);
+ assert.deepEqual([...result.options],[]);
+ assert.deepEqual([...base],['active']);
+ assert.throws(()=>projectRollOptions(new Map([['damage',base]]),[c],{...scope,phase:'beforeRoll'}),/Invalid option projection/);
 });
