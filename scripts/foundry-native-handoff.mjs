@@ -32,6 +32,7 @@ export function buildNativeHandoff(document,row,revision,binding){
   // by A's generic modifier projection. Do not silently discard them.
   if(!Object.keys(raw).every(k=>['key','selector','type','value','predicate','ignored','label'].includes(k))||
    !types.has(raw.type??'untyped')||typeof raw.value==='number'&&(!Number.isSafeInteger(raw.value)||!raw.value)||!['number','string'].includes(typeof raw.value))return reject('modifier-fields');
+  if(row.reviewOperation.operation?.contextualNumbers?.value?.nativeGrammar==='unsupported-conditional')return reject('conditional-value-runtime-contract');
   let value=raw.value;
   if(typeof value==='string'){
    const bound=bindContextualNumber(value,binding.contextualFacts);
