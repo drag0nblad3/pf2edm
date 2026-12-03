@@ -87,7 +87,7 @@ export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:
  return {type:'activity.quick-draw',validate,
    begin(state,i,random){
      if(validate(state,i).length)throw Error('Quick Draw unavailable');
-     const plan=buildBaselineActivityPlan('quick-draw',action=>action==='interact'?'basic:draw':STRIKE);
+     const plan=buildBaselineActivityPlan('quick-draw',(action:string)=>action==='interact'?'basic:draw':STRIKE);
      return run(state,i,{kind:'quick-draw-v1',activity:createActivity(plan,i.action.context.instance!.id),...select(i)},random);
    },
    resume(state,i,value,decision,random){
