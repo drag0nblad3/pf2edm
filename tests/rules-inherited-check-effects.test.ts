@@ -281,3 +281,52 @@ for(const invalid of [
 }
 assert.ok(validateSpellImmunity({...immuneSpell,isSpellAttack:true}));
 console.log('Temporary spell immunity: caster scope, canonical family, independent target clocks, checkpoint round-trip, elapsed expiry and malformed definitions passed.');
+
+
+import {resolveSpellArea,spellAreaTargets,validateSpellPoint,spellAreaShape} from '../src/lib/rules/integration/spellTargeting';
+import type {CombatEncounterData,GridTile} from '../src/types/pf2e';
+const geometryBoard={gridWidth:12,gridHeight:12} as CombatEncounterData;
+const geometryCaster={id:'caster',x:2,y:2,zFt:0,defeated:false};
+const openGeometry=new Map<string,GridTile>();
+const burstSpell={targetType:'aoeBurst' as const,rangeFt:30,areaRadiusFt:10};
+const coneSpell={targetType:'aoeCone' as const,rangeFt:15,areaRadiusFt:15};
+const lineSpell={targetType:'aoeLine' as const,rangeFt:15};
+const emanationSpell={targetType:'emanation' as const,rangeFt:15};
+const burst=resolveSpellArea(burstSpell,geometryCaster,{x:4,y:2},30,geometryBoard,openGeometry)!;
+assert.ok(burst);
+assert.deepEqual(burst.origin,{x:4,y:2});
+assert.ok(burst.cells.has('4,2'));
+assert.ok(burst.cells.has('2,2'));
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:11,y:2},30,geometryBoard,openGeometry),undefined);
+const walls=new Map<string,GridTile>([['3,2',{x:3,y:2,terrain:'wall'}]]);
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:4,y:2},30,geometryBoard,walls),undefined);
+assert.equal(resolveSpellArea(burstSpell,geometryCaster,{x:3,y:2},30,geometryBoard,walls),undefined);
+const cone=resolveSpellArea(coneSpell,geometryCaster,{x:11,y:2},15,geometryBoard,openGeometry)!;
+assert.ok(cone.cells.has('3,2'));
+assert.ok(!cone.cells.has('6,2'));
+assert.ok(!cone.cells.has('2,2'));
+assert.equal(resolveSpellArea(coneSpell,geometryCaster,geometryCaster,15,geometryBoard,openGeometry),undefined);
+assert.equal(resolveSpellArea(coneSpell,geometryCaster,{x:-1,y:2},15,geometryBoard,openGeometry),undefined);
+const line=resolveSpellArea(lineSpell,geometryCaster,{x:11,y:2},15,geometryBoard,openGeometry)!;
+assert.ok(line.cells.has('5,2'));
+assert.ok(!line.cells.has('6,2'));
+assert.equal(resolveSpellArea(lineSpell,geometryCaster,{x:11,y:2},15,geometryBoard,walls)!.cells.size,0);
+const emanation=resolveSpellArea(emanationSpell,geometryCaster,undefined,15,geometryBoard,openGeometry)!;
+assert.equal(emanation.cells.has('2,2'),false);
+const inclusive=resolveSpellArea(emanationSpell,geometryCaster,undefined,15,geometryBoard,openGeometry,true)!;
+assert.equal(inclusive.cells.has('2,2'),true);
+const areaActors=[
+ geometryCaster,
+ {id:'friend',x:4,y:2,defeated:false},
+ {id:'enemy',x:5,y:2,defeated:false},
+ {id:'defeated',x:4,y:2,defeated:true},
+ {id:'outside',x:10,y:10,defeated:false},
+];
+assert.deepEqual(spellAreaTargets(burst,[...areaActors,areaActors[1]],'caster').map(a=>a.id),['caster','friend','enemy']);
+assert.deepEqual(spellAreaTargets(inclusive,areaActors,'caster',true).map(a=>a.id),['caster','friend','enemy']);
+assert.deepEqual(spellAreaTargets(inclusive,areaActors,'caster').map(a=>a.id),['friend','enemy']);
+assert.equal(validateSpellPoint(geometryCaster,{x:4,y:2},30,geometryBoard,walls).ok,false);
+assert.equal(validateSpellPoint(geometryCaster,{x:2,y:2,zFt:40},30,geometryBoard,openGeometry).ok,false);
+assert.equal(validateSpellPoint(geometryCaster,{x:2.5,y:2},30,geometryBoard,openGeometry).ok,false);
+assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
+console.log('Shared spell targeting: range, blocked burst origin, directional aim, emanation, friendly fire, duplicate targets and elevation passed.');
