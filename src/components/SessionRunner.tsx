@@ -58,7 +58,9 @@ import {
   takeShortRest,
   treatWoundsCooldown,
 } from '../lib/restTracking';
-import { refreshSlots, slotSummary } from '../lib/spellcasting';
+import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
+import { planCastResources } from '../lib/rules/integration/spellCastResources';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
@@ -778,6 +780,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     }
     const target = session.nodes[targetId];
     if (!target) return;
+    if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
+      if (explorationLock(currentNode, hotspotResults)) return;
+      const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
+      if (flags.length) addFlagsAndSeeds(flags, []);
+    }
 
     // Award PF2e Remastered Accomplishment XP when completing milestone exploration/conversation scenes
     if (currentNodeId === 'node-valsin-oath' && targetId !== 'node-arrival-absalom') {
@@ -1216,19 +1223,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   // ---------- Exploration Node Handlers ----------
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
-    const actor = hs ? resolveSkillActor(hs.skill) : undefined;
-    if (!hs || !actor || hotspotResults[hsId]) return;
+    const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
+    const actor = check?.actor ?? activePc;
+    if (!hs || hs.utilitySpell || !actor || hotspotResults[hsId]) return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
     let resultText = hs.outcomes.success;
     let succeeded = true;
 
-    if (hs.skill && hs.dc) {
-      const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
+    if (check) {
+      const mod = check.modifier;
       if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, hs.dc);
+        const secretRoll = rollSecretCheck(mod, check.dc);
         const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${hs.skill}: ${formatSecretRollText(secretRoll)}${
+        const gmLine = `${actor.name} · ${check.label}: ${formatSecretRollText(secretRoll)}${
           degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
         }`;
         setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
@@ -1241,7 +1249,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           hs.outcomes.success;
       } else {
         const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, hs.dc);
+        const deg = evaluateDegreeOfSuccess(nat, nat + mod, check.dc);
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -1249,7 +1257,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
           hs.outcomes.failure ||
           hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${hs.skill} vs DC ${hs.dc}, ${degreeLabel(deg)}): ${narrative}`;
+        resultText = `${actor.name} rolled ${nat + mod} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
       }
     }
 
@@ -1269,13 +1277,38 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       playSfx('miss');
     }
 
-    setHotspotResults((prev) => {
-      const next = { ...prev, [hsId]: resultText };
-      if (hs.exclusiveGroup) for (const other of scene.hotspots) {
-        if (other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && !next[other.id]) next[other.id] = 'Unavailable: the party already committed to another approach.';
-      }
-      return next;
-    });
+    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
+  };
+
+  const utilityActor = (pc: CharacterSheet) => ({
+    ...pc, spellcasters: partyCasters[pc.id] ?? pc.spellcasters,
+    focusPointsCurrent: partyFocus[pc.id] ?? pc.focusPointsCurrent, daily: partyDaily[pc.id] ?? pc.daily,
+  });
+  const utilityChoices = (hs: ExplorationScene['hotspots'][number]) => {
+    const spec = hs.utilitySpell;
+    if (!spec || (spec.maxTargets !== undefined && party.length > spec.maxTargets)) return [];
+    return party.flatMap(pc => buildCastOptions(utilityActor(pc)).flatMap(option => {
+      if (!option.usable || !spec.names.some(name => name.toLowerCase() === option.spell.name.toLowerCase()) ||
+        (option.kind === 'innate' && option.spell.innateUsesPerDay === undefined)) return [];
+      const rank = option.defaultRank ?? option.spell.rank;
+      if (rank < spec.minRank) return [];
+      return [{ pc, option, rank }];
+    }));
+  };
+  const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
+    const hs = scene.hotspots.find(h => h.id === hsId);
+    if (!hs?.utilitySpell || hotspotResults[hsId] ||
+      (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id]))) return;
+    const choice = utilityChoices(hs).find(c => c.pc.id === pcId && c.option.key === optionKey && c.rank === rank);
+    if (!choice) return;
+    const plan = planCastResources(utilityActor(choice.pc), { actorId: pcId, optionKey, rank });
+    if (!plan.ok) return;
+    if (plan.resources.spellcasters) setPartyCasters(prev => ({ ...prev, [pcId]: plan.resources.spellcasters! }));
+    if (plan.resources.focusPointsCurrent !== undefined) setPartyFocus(prev => ({ ...prev, [pcId]: plan.resources.focusPointsCurrent! }));
+    if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
+    if (hs.utilitySpell.minutes) setRestClock(clock => advanceMinutes(clock, hs.utilitySpell!.minutes!));
+    addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
+    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, `${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`));
   };
 
   // ---------- Hub Lead Launch ----------
@@ -2098,11 +2131,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           {currentNode.mapConfig && activePc && (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const lockReason =
-              reqHotspots > 0 && resolvedHere < reqHotspots
-                ? currentNode.minHotspotsHint ||
-                  `Investigate at least ${reqHotspots} location(s) here before proceeding (${resolvedHere}/${reqHotspots} complete).`
-                : null;
+            const lockReason = explorationLock(currentNode, hotspotResults);
             return (
               <ExplorationMapBoard
                 key={currentNode.id}
@@ -2222,6 +2251,21 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             )}
           </div>
 
+          {currentNode.hotspots.some(h => h.utilitySpell) && (
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 space-y-2">
+              <h3 className="text-sm font-semibold text-[#E5B85C]">Magical approaches</h3>
+              {currentNode.hotspots.filter(h => h.utilitySpell).map(h => (
+                <div key={h.id} className="rounded bg-[#11141B] p-2 space-y-1.5 text-xs">
+                  <p className="text-[#F3F4F6] font-semibold">{h.label}</p><p className="text-[#9CA3AF]">{h.description}</p>
+                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]">{hotspotResults[h.id]}</p> : utilityChoices(h).length ? (
+                    <div className="flex flex-wrap gap-1">{utilityChoices(h).map(({pc,option,rank}) => (
+                      <button key={pc.id+option.key+rank} type="button" onClick={() => handleUtilitySpell(currentNode,h.id,pc.id,option.key,rank)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] font-semibold">{pc.name} · {option.spell.name}{option.kind === 'cantrip' ? ' (cantrip)' : ` (rank ${rank})`}</button>
+                    ))}</div>
+                  ) : <p className="text-[#9CA3AF]">No eligible prepared or available spell; use the ordinary approaches.</p>}
+                </div>
+              ))}
+            </div>
+          )}
           {/* Classic Hotspot List (when scene has no spatial map) + Always-Available Continue Bar */}
           {!currentNode.mapConfig ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
@@ -2255,19 +2299,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </div>
 
               <div className="space-y-2">
-                {currentNode.hotspots.map((hs) => {
+                {currentNode.hotspots.filter(hs => !hs.utilitySpell).map((hs) => {
                   const res = hotspotResults[hs.id];
-                  const actor = resolveSkillActor(hs.skill);
-                  const mod = hs.skill && actor ? actor.skills?.[hs.skill]?.modifier ?? 0 : 0;
+                  const check = resolveExplorationCheck(hs, party, selectedPcId);
+                  const actor = check?.actor ?? activePc;
+                  const mod = check?.modifier ?? 0;
                   return (
                     <div
                       key={hs.id}
                       {...longPressProps(() => ({
                         title: hs.label,
-                        subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
-                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
+                        subtitle: hs.skill ? `${(check?.label ?? hs.skill).toUpperCase()} Investigation` : 'Scene Hotspot',
+                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${(check?.dc ?? hs.dc)}`}` : undefined,
                         accent: res ? 'green' : 'gold',
-                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${hs.dc ?? '—'}`, dmOnly: true }] : undefined,
+                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${(check?.dc ?? hs.dc) ?? '—'}`, dmOnly: true }] : undefined,
                         sections: [
                           { heading: 'Description', body: hs.description },
                           ...(res ? [{ heading: 'Findings', body: res }] : []),
@@ -2287,9 +2332,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >
                             {hs.skill
-                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
+                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
-                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {hs.dc}]</span>}
+                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
                           </button>
                         )}
                       </div>
@@ -2311,7 +2356,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               {(() => {
                 const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
                 const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-                const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+                const locked = Boolean(explorationLock(currentNode, hotspotResults));
                 return (
                   <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                     {locked ? (
@@ -2338,7 +2383,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           ) : (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+            const locked = Boolean(explorationLock(currentNode, hotspotResults));
             return (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {locked ? (

@@ -1291,6 +1291,9 @@ export interface ConversationScene {
 export interface ExplorationHotspot {
   /** Mutually exclusive alternative approaches to one obstacle. */
   exclusiveGroup?: string;
+  alternateLore?: { names: string[]; dc: number };
+  /** Authored scene-specific uses of spells, with ordinary resource accounting. */
+  utilitySpell?: { names: string[]; minRank: number; maxTargets?: number; minutes?: number };
   id: string;
   label: string;
   description: string;
@@ -1311,6 +1314,8 @@ export interface ExplorationHotspot {
 export interface ExplorationScene {
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
+  requiredAttemptGroups?: string[];
+  derivedFlags?: { requiresAll: string[]; setsFlag: string }[];
   id: string;
   type: 'exploration';
   title: string;

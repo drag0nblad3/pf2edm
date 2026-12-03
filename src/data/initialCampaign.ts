@@ -1684,6 +1684,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       hotspots: [
         {
           id: 'hs-wall-of-names',
+          alternateLore: { names: ["Pathfinder Society","Absalom"], dc: 13 },
           label: 'Walk Along the Wall of Names',
           description:
             'A sweeping black-marble monument engraved with the names of Pathfinders lost across Azlant, Osirion, the Mwangi Expanse, and beyond.',
@@ -3324,6 +3325,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       hotspots: [
         {
           id: 'hs-tower-tracks',
+          alternateLore: { names: ["Cairnlands","Scouting"], dc: 13 },
           label: 'Read the Bootprints & Wagon Ruts',
           description: 'Assess how many intruders went down into Tower Seven’s cellar.',
           skill: 'survival',
@@ -3626,28 +3628,35 @@ export const INITIAL_SESSION_ONE: SessionModule = {
         'A winding marble stair descends from the Sunken Antechamber into a narrow circular gallery lined with humming glass conduits and overturned Aspis worktables. Through the gilded archway ahead glows the central Resonance Sanctum where Factor Korvyn is overloading an Azlanti crystal construct. Before breaching the final chamber, inspect the calibration consoles, Korvyn’s field desk, and the ancient maintenance alcove (and use 10-Minute Recovery if anyone is still bruised).',
       allowExplorationActivityPick: true,
       minHotspotsRequired: 2,
-      minHotspotsHint: 'Inspect at least 2 features in the Calibration Gallery before breaching the Resonance Sanctum.',
+      requiredAttemptGroups: ['s1-calibration-read', 's1-calibration-ground'],
+      derivedFlags: [{ requiresAll: ['s1_calibration_read', 's1_calibration_grounded'], setsFlag: 'sanctum_pylons_stabilized' }],
+      minHotspotsHint: 'Attempt both calibration stages (read the sequence and ground the circuit) before breaching the Sanctum.',
       hotspots: [
-        {"id":"hs-s1-ward-prayer","label":"Read the ancient warding invocation","description":"Read the ancient warding invocation","skill":"religion","dc":16,"setFlagOnSuccess":"s1_ward_recorded","outcomes":{"success":"You identify a protective invocation and record its relationship to the mechanism.","failure":"The invocation is too incomplete."}},
-        {"id":"hs-s1-grounding","label":"Ground the surging conduits","description":"Ground the surging conduits","skill":"crafting","dc":15,"setFlagOnSuccess":"sanctum_pylons_stabilized","outcomes":{"success":"You ground the live feed; the construct loses its physical resistance.","failure":"The grounding clamp twists free."}},
+        {"id":"hs-s1-light","label":"Illuminate the engraved instruction plate","description":"Illuminate a dark recess to read its ordinary, non-magical markings.","utilitySpell":{"names":["Light"],"minRank":0,"minutes":0},"setFlagOnSuccess":"s1_calibration_plate_seen","outcomes":{"success":"The light reveals the engraved sequence labels and an old repair notation."}},
+        { id: 'hs-s1-ground-thievery', label: 'Isolate the pressure release latch', description: 'Open the mechanical bleed valve without touching its live conduit.', skill: 'thievery', dc: 16, exclusiveGroup: 's1-calibration-ground', setFlagOnSuccess: 's1_calibration_grounded', outcomes: { success: 'You open the mechanical bleed valve. With the correct glyph sequence the shielding will fail.', failure: 'The valve seizes; the shielding remains active.' } },
+        {"id":"hs-s1-ward-prayer","exclusiveGroup":"s1-calibration-read","label":"Read the ancient warding invocation","description":"Read the ancient warding invocation","skill":"religion","dc":16,"setFlagOnSuccess":"s1_calibration_read","outcomes":{"success":"You identify a protective invocation and record its relationship to the mechanism.","failure":"The invocation is too incomplete."}},
+        {"id":"hs-s1-grounding","exclusiveGroup":"s1-calibration-ground","label":"Ground the surging conduits","description":"Ground the surging conduits","skill":"crafting","dc":15,"setFlagOnSuccess":"s1_calibration_grounded","outcomes":{"success":"You ground the live feed. A correctly read sequence will now strip the construct’s shielding.","failure":"The grounding clamp twists free."}},
         {
           id: 'hs-sanctum-pylons',
-          label: 'Rebalance the Harmonic Pylon Shunt (Arcana / Crafting)',
+          exclusiveGroup: 's1-calibration-read',
+          alternateLore: { names: ['Azlanti', 'Engineering'], dc: 13 },
+          label: 'Read the Harmonic Pylon Sequence (Arcana / Lore)',
           description: 'Bleed off excess charge from the crystal power conduits feeding the Resonance Sanctum ahead.',
           skill: 'arcana',
           dc: 15,
-          setFlagOnSuccess: 'sanctum_pylons_stabilized',
+          setFlagOnSuccess: 's1_calibration_read',
           outcomes: {
             criticalSuccess:
-              'You align three rotating brass rings in perfect First Age cadence! Blue arcs subside down the hall—the Overcharged Resonance Construct ahead loses its physical resistance!',
+              'You decipher the First Age cadence. A grounded circuit can now disable the construct’s shield.',
             success:
-              'You vent the surge cleanly through the grounding conduit, stripping the Resonance Construct’s physical shielding!',
+              'The glyph order is clear; ground the circuit to disable the shielding.',
             failure:
               'Sparks snap back across your gauntlets as the brass shunt locks stubbornly in place.',
           },
         },
         {
           id: 'hs-korvyn-ledger',
+          alternateLore: { names: ["Mercantile","Accounting","Underworld"], dc: 13 },
           label: 'Examine Korvyn’s Open Field Ledger',
           description: 'Skim the wax-stamped manifests and cipher notes left on the Aspis worktable.',
           skill: 'society',
