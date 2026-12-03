@@ -1,0 +1,59 @@
+name: Compiler runtime baseline regression
+on:
+  push:
+    branches: [main, integration/reviewed-compiler-runtime-baseline]
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/types/pf2e.ts'
+      - 'src/lib/characterSync.ts'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/integration-compiler-crosscheck.mjs'
+      - 'tests/automatic-integration-*.mjs'
+      - 'tests/automatic-integration-gate.test.ts'
+      - '.github/workflows/compiler-runtime-baseline.yml'
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/types/pf2e.ts'
+      - 'scripts/foundry-*.mjs'
+      - '.github/workflows/compiler-runtime-baseline.yml'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Exact checked-out compiler/runtime contract
+        run: |
+          bun test tests/automatic-integration-gate.test.ts
+          bun tests/automatic-integration-handoff.test.mjs
+          bun tests/rules-runtime-ownership.test.ts
+          bun tests/rules-automatic-context-adapters.test.ts
+          bun tests/rules-contextual-source-binding.test.ts
+          bun tests/rules-reviewed-grants.test.ts
+          PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
+          bun tests/rules-core.test.ts
+          node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
+      - name: Independent archive reconciliation and published-source shadow
+        run: |
+          node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+          node scripts/integration-compiler-crosscheck.mjs "$RUNNER_TEMP/unified.json" "$RUNNER_TEMP/crosscheck.json"
+          bun tests/automatic-integration-published-shadow.test.mjs "$RUNNER_TEMP/unified.json"
+      - name: Existing native ownership and transactions
+        run: |
+          bun tests/integration-monster-ownership-review.test.mjs
+          bun tests/integration-worn-ownership-review.test.mjs
+          bun tests/rules-inherited-check-effects.test.ts
+          bun tests/rules-runtime-modifiers.test.ts
+          bun tests/rules-atomic-strike.test.ts
+          bun run lint
+          bun run build

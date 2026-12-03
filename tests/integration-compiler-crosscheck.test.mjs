@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createHash} from 'node:crypto';
+import {crosscheckUnifiedReport,additionalReferencePaths} from '../scripts/integration-compiler-crosscheck.mjs';
+const revision='fixture',sha='a'.repeat(64);
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+const hash=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
+const stage=translation=>({translation,runtimeBound:false,executable:false,verified:false});
+function fixture(){
+ const target={id:'feats:f',sourceId:'f',parentId:null,type:'feat',pack:'feats',file:'feat.json',name:'Feat',level:1};
+ const meta={id:'classes:c',sourceId:'c',parentId:null,type:'class',pack:'classes',file:'class.json',name:'Class',level:null};
+ const uuid='Compendium.pf2e.feats.Item.f';
+ const raw={key:'GrantItem',uuid},disabled={key:'RollOption',ignored:true,option:'x'};
+ const rowId=meta.id+'/rule:0',disabledId=meta.id+'/rule:1',edgeId=rowId+'/ref:'+JSON.stringify(['uuid']),progId=meta.id+'/progression:first';
+ const archive={manifest:{revision},docs:new Map([[meta.id,meta],[target.id,target]]),collections:new Map([['pf2e.feats','feats']]),nameIndex:new Map(),rules:[{record:{...meta,system:{rules:[raw,disabled],items:{first:{uuid,level:1}}}}}]};
+ const edges=[{id:edgeId,sourceId:meta.id,kind:'grant',path:['uuid'],reference:uuid,status:'exact-source',targetId:target.id},{id:progId,sourceId:meta.id,kind:'progression',path:['system','items','first'],reference:uuid,status:'exact-source',targetId:target.id}];
+ const translations=[{adapter:'fixture',binding:'review-only'}];
+ const docs=[{...meta,sourceFingerprint:sha,stages:stage('translated-candidate'),occurrenceIds:[rowId,disabledId],dependencyIds:[edgeId,progId]},{...target,sourceFingerprint:sha,stages:stage('no-rule-evidence'),occurrenceIds:[],dependencyIds:[]}];
+ const report={schemaVersion:1,revision,compiler:sha,documents:docs,occurrences:[{id:rowId,sourceId:meta.id,index:0,key:raw.key,raw:structuredClone(raw),rawFingerprint:hash(raw),stages:stage('translated-candidate'),translations,dependencyIds:[edgeId],blockers:['runtime-contract-not-certified']},{id:disabledId,sourceId:meta.id,index:1,key:disabled.key,raw:structuredClone(disabled),rawFingerprint:hash(disabled),stages:stage('disabled'),translations:[],dependencyIds:[],blockers:[]}],dependencies:edges,definitions:[{id:meta.id,sourceFingerprint:sha,stages:stage('translated-candidate'),rules:[{id:rowId,translations:structuredClone(translations)}]}],summary:{documents:2,occurrences:2,dependencies:2,reviewDefinitions:1,runtimeBound:0,executable:0,verified:0}};
+ return {archive,report};
+}
+const audit=f=>crosscheckUnifiedReport(f.archive,f.report);
+const has=(r,code)=>r.issues.some(i=>i.code===code);
+test('independent crosscheck covers roots, disabled rules, exact grant and progression',()=>{
+ const f=fixture(),r=audit(f);
+ assert.equal(r.issueCount,0,JSON.stringify(r.issues));
+ assert.equal(r.totals.archiveDocuments,2);
+ assert.equal(r.totals.requiredReferencePaths,2);
+});
+test('omitted source document, occurrence or dependency cannot be hidden by adjusting totals',()=>{
+ const f=fixture();
+ f.report.documents.pop();f.report.summary.documents--;
+ f.report.occurrences.pop();f.report.summary.occurrences--;
+ const edge=f.report.dependencies.shift();f.report.summary.dependencies--;
+ f.report.documents[0].dependencyIds=f.report.documents[0].dependencyIds.filter(id=>id!==edge.id);
+ f.report.occurrences[0].dependencyIds=[];
+ const r=audit(f);
+ for(const code of ['missing-document','missing-occurrence','missing-dependency','occurrence-dependency-mismatch'])assert.ok(has(r,code),code);
+});
+test('source mutation, invented readiness, invalid exact targets and silent disable are detected',()=>{
+ const f=fixture();
+ f.report.occurrences[0].raw.uuid='different';
+ f.report.occurrences[0].rawFingerprint=hash(f.report.occurrences[0].raw);
+ f.report.occurrences[0].stages.executable=true;
+ f.report.occurrences[1].stages.translation='blocked';
+ f.report.dependencies[0].targetId='unknown';
+ const r=audit(f);
+ for(const code of ['occurrence-mismatch','raw-fingerprint-mismatch','unearned-readiness','disabled-mismatch','invalid-exact-target','dependency-mismatch'])assert.ok(has(r,code),code);
+});
+test('review definition cannot change translation or bypass identity',()=>{
+ const f=fixture();
+ f.report.definitions[0].sourceFingerprint='b'.repeat(64);
+ f.report.definitions[0].rules[0].translations[0].binding='different';
+ const r=audit(f);
+ assert.ok(has(r,'definition-identity-mismatch'));
+ assert.ok(has(r,'definition-translation-mismatch'));
+ f.report.definitions=[];f.report.summary.reviewDefinitions=0;
+ assert.ok(has(audit(f),'missing-definition'));
+});
+test('revision mismatch fails closed and duplicate identities are reported',()=>{
+ const f=fixture();f.report.revision='wrong';
+ assert.throws(()=>audit(f),/revision/);
+ f.report.revision=revision;f.report.occurrences.push(f.report.occurrences[0]);
+ assert.ok(has(audit(f),'duplicate-or-invalid-occurrence'));
+});
+
+test('independent upstream identity adjudication checks the full source and target stamp and exact pack eligibility',()=>{
+ const f=fixture(),rev='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+ const hashRaw=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+ const oldTarget=f.archive.docs.get('feats:f'),target={...oldTarget,id:'feats:1234567890AbCdEf',sourceId:'1234567890AbCdEf'};
+ const source=f.archive.docs.get('classes:c'),raw=f.archive.rules[0].record;
+ const ref='Compendium.pf2e.feats.Item.Feat';
+ raw.system.rules[0].uuid=ref;raw.system.items.first.uuid=ref;
+ f.archive.docs.delete(oldTarget.id);f.archive.docs.set(target.id,target);
+ f.archive.nameIndex=new Map([[JSON.stringify(['feats','Feat']),[target]]]);
+ f.archive.manifest={revision:rev,upstream:'foundryvtt/pf2e',packs:[{pack:'feats',collection:'pf2e.feats',type:'Item',exclusions:0,rejects:{count:0},inputFiles:1,rootDocuments:1,source:{count:1}}]};
+ f.archive.integrityVerified=true;f.archive.documentFingerprints=new Map([[source.id,hashRaw(raw)],[target.id,hashRaw(target)]]);
+ f.report.revision=rev;
+ f.report.documents[1]={...f.report.documents[1],...target};
+ f.report.occurrences[0].raw=structuredClone(raw.system.rules[0]);f.report.occurrences[0].rawFingerprint=hash(raw.system.rules[0]);
+ for(const edge of f.report.dependencies){
+  edge.reference=ref;edge.targetId=target.id;edge.status='name-review';edge.upstreamNameField=true;
+  const stamp={revision:rev,edgeId:edge.id,sourceId:source.id,sourceFingerprint:f.archive.documentFingerprints.get(source.id),reference:ref,targetId:target.id,targetFingerprint:f.archive.documentFingerprints.get(target.id),originalStatus:'name-review'};
+  edge.identity={disposition:'upstream-compiled-name',evidence:{...stamp,fingerprint:hashRaw(stamp)},upstream:{method:'pinned-foundry-pack-name-to-id',upstreamRevision:rev,upstreamFile:'build/lib/compendium-pack.ts',compiledUuid:'Compendium.pf2e.feats.Item.'+target.sourceId,evidenceFingerprint:hashRaw(stamp)}};
+ }
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ assert.equal(audit(f).referenceIdentity.counts['upstream-compiled-name'],2);
+ f.report.dependencies[0].identity.evidence.targetFingerprint='b'.repeat(64);
+ assert.ok(has(audit(f),'reference-evidence-mismatch'));
+ f.report.dependencies[0].identity.disposition='reviewed-name';
+ assert.ok(has(audit(f),'unapproved-manual-reference'));
+ f.archive.manifest.packs[0].exclusions=1;
+ assert.ok(has(audit(f),'upstream-conversion-mismatch'));
+});
+
+test('upstream non-rule reference paths are inventoried separately from rule edges',()=>{
+ const f=fixture(),source=f.archive.docs.get('classes:c'),target=f.archive.docs.get('feats:f'),ref='Compendium.pf2e.feats.Item.f';
+ const data={...source,system:{items:{x:{uuid:ref,items:{a:{uuid:ref}}}}}};
+ const extras=additionalReferencePaths(data);
+ assert.equal(extras.length,1);assert.equal(extras[0].kind,'nested-progression');
+ assert.deepEqual(extras[0].path,['system','items','x','items','a','uuid']);
+ const feat=additionalReferencePaths({...target,system:{subfeatures:{suppressedFeatures:[ref]},selfEffect:{uuid:ref}}});
+ assert.equal(feat.length,2);
+ f.archive.additionalReferencePaths=[...extras,...feat];
+ const result=audit(f);
+ assert.equal(result.issueCount,0);
+ assert.equal(result.additionalReferenceCoverage.unrepresentedPaths.length,3);
+ assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').uniqueRoots,1);
+ assert.equal(result.additionalReferenceCoverage.summary.find(x=>x.kind==='nested-progression').lowRoots,1);
+});
+
+test('declared relationship census requires exact paths, kinds and targets even if totals are adjusted',()=>{
+ const f=fixture(),source='classes:c',target='feats:f';
+ const edge={sourceId:source,path:['system','items','first','items','nested','uuid'],kind:'nested-progression',reference:'Compendium.pf2e.feats.Item.f'};
+ const id=source+'/relationship:'+JSON.stringify(edge.path);
+ f.archive.additionalReferencePaths=[edge];
+ f.report.summary.relationshipCounts={'nested-progression':1};
+ f.report.dependencies.push({...edge,id,status:'exact-source',targetId:target,upstreamNameField:true});
+ f.report.documents[0].dependencyIds.push(id);f.report.summary.dependencies++;
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ f.report.dependencies.at(-1).kind='grant';
+ assert.ok(has(audit(f),'dependency-mismatch'));
+ f.report.dependencies.pop();f.report.documents[0].dependencyIds.pop();f.report.summary.dependencies--;
+ f.report.summary.relationshipCounts={};
+ assert.ok(has(audit(f),'missing-dependency'));assert.ok(has(audit(f),'relationship-summary-mismatch'));
+});
