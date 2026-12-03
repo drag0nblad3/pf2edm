@@ -69,3 +69,7 @@ assert.equal(collectPersistedFeatSources({id:'combatant',sourceCharacterId:'reci
 assert.equal(collectPersistedFeatSources({id:'recipient',feats:[{...linked,sourceLink:{...linked.sourceLink!,acquisitionId:'forged'}}]},[approved]).issues[0].code,'stale-feat-source');
 assert.throws(()=>attachReviewedFeatSource({...feat,extra:'changed'},'acquisition:1',approved));
 assert.equal(reconcileFeatSourceLinks([linked],[feat],[approved],'other')[0].sourceLink,undefined);
+
+const decimalPredicate=translatePredicate([{gt:['target:distance','14.5']}],new Map(),new Map([['target:distance','target:distance']]));
+assert.equal(decimalPredicate.status,'candidate');
+assert.equal(matchesPredicate(decimalPredicate.predicate as Predicate,ctx),true);
