@@ -1,3 +1,4 @@
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
@@ -599,8 +600,7 @@ export function parsePathbuilderJson(
     classLower === 'fighter' ||
     allFeatureLower.some((t) => t.includes('reactive strike') || t.includes('attack of opportunity'));
   const hasShieldBlock =
-    classLower === 'fighter' ||
-    classLower === 'champion' ||
+    classGrantsShieldBlock(className,level) ||
     allFeatureLower.some((t) => t.includes('shield block'));
   const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
   const hasChampionsReaction =
