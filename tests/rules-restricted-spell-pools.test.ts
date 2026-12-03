@@ -8,6 +8,10 @@ import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathb
 import {installReviewedCurriculum,prepareCurriculumSpell,curriculumChoices,editPreparedSlot,clearUnspentPreparations,fillUnspentOrdinaryPreparations,curriculumProgressionValid} from '../src/lib/rules/integration/curriculumResources';
 import {bindReviewedFontChoice,editLegacyFontChoice} from '../src/lib/rules/integration/fontChoice';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
+import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
 const encounter:CombatEncounterData={id:'font-fixture',title:'Font resource fixture',subtitle:'Regression only',description:'Restricted pool regression',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]};
@@ -261,4 +265,42 @@ for(const level of [1,2,3,4,5]){
  assert.equal(refreshSlots(next).preparedSlots?.[1].find(s=>s.curriculum)?.expended,false);
  const bad={...next,slotsMax:{...next.slotsMax,1:next.slotsMax[1]+1}};
  assert.equal(buildCastOptions({level:leveled.level,spellcasters:[bad]}).length,0);
+}
+
+for(const className of ['Wizard','Cleric'] as const){
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft(className,1));
+ const ordinary=ensurePreparedSlots({...base.spellcasters[0],spells:className==='Wizard'?
+  [resolveSpellEntry('Force Barrage',1,'arcane',1)]:base.spellcasters[0].spells});
+ const choice={schoolId:'class-features:E4GZDMn4DYk6qSEV',revision,ownerId:base.id};
+ const font={deityId:'deities:QRkcFciCOmFoxF1B',revision,ownerId:base.id,choice:'harm' as const};
+ const installed=className==='Wizard'?installReviewedCurriculum(ordinary,1,choice,base.id,a=>a===choice):
+  bindReviewedFontChoice(ordinary,1,base.id,font,a=>a===font);
+ assert.ok(installed);
+ const profile=className==='Wizard'?prepareCurriculumSpell(installed,1,'Force Barrage'):installed;
+ const sheet={...base,spellcasters:[profile]};
+ const initial=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
+ const expected:RestrictedSpellAuthority=new Map([[initial.id,new Map([[0,JSON.parse(JSON.stringify(profile))]])]]);
+ const worn=expectedWornSaveAcquisitions([sheet]);
+ const identity=encounterCheckpointIdentity('restricted-fixture',encounter.id,'none',[sheet],[]);
+ const checkpoint=(actor:typeof initial):EncounterCheckpoint=>({version:1,identity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
+ const decode=(actor:typeof initial,authority:RestrictedSpellAuthority=expected)=>
+  decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,undefined,worn,authority);
+ assert.throws(()=>decode(initial,new Map()),/Restricted spell acquisition/);
+ assert.doesNotThrow(()=>decode(initial));
+ const pool=className==='Wizard'?'curriculum':'divine-font';
+ const option=buildCastOptions(initial).find(o=>o.preparedPool===pool&&o.usable)!;
+ assert.ok(option);
+ const cast=planCastResources(initial,{actorId:initial.id,optionKey:option.key,rank:1});
+ assert.ok(cast.ok&&cast.resources.spellcasters);
+ const spent={...initial,spellcasters:cast.resources.spellcasters};
+ assert.doesNotThrow(()=>decode(spent));
+ const foreign={...profile,...(profile.curriculum?{curriculum:{...profile.curriculum,ownerId:'foreign'}}:
+  {fontAcquisition:{...profile.fontAcquisition!,ownerId:'foreign'}})};
+ assert.equal(buildCastOptions({id:base.id,level:1,spellcasters:[foreign]}).length,0);
+ assert.throws(()=>decode({...initial,spellcasters:[foreign]}),/Restricted spell acquisition/);
+ assert.throws(()=>decode({...initial,spellcasters:[ordinary]}),/Restricted spell acquisition/);
+ const altered={...profile,preparedSlots:{...profile.preparedSlots,1:profile.preparedSlots![1].map(s=>s.font||s.curriculum?{...s,spellName:'Command'}:s)}};
+ assert.throws(()=>decode({...initial,spellcasters:[altered]}),/Restricted spell acquisition/);
+ const initiallySpent:RestrictedSpellAuthority=new Map([[initial.id,new Map([[0,cast.resources.spellcasters[0]]])]]);
+ assert.throws(()=>decode(initial,initiallySpent),/Restricted spell acquisition/);
 }
