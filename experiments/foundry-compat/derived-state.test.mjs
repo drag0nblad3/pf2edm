@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileDerived,resolveDerived} from './derived-state.mjs';
+import {compileDerived,resolveDerived,flankThresholdAllows} from './derived-state.mjs';
 const path='system.attributes.test.value';
 const bindings=new Map([[path,{slot:'test',phases:['applyAEs'],modes:['multiply','add','subtract','upgrade','downgrade','override']}]]);
 const rule=(mode,value,extra={})=>({key:'ActiveEffectLike',path,mode,value,...extra});
@@ -64,4 +64,22 @@ test('rank changes convert Foundry 0–4 to native 0/2/4/6/8 exactly once',()=>{
  const dynamic={...compileDerived({...r,value:'@item.rank'},b),id:'d'};
  assert.throws(()=>resolveDerived(base,[dynamic],{...ctx,factsFor:()=>new Map([['@item.rank',5]])}),/Invalid Foundry rank/);
  assert.throws(()=>resolveDerived(base,[c,{...c,id:'i',kind:'integer'}],ctx),/Conflicting slot kinds/);
+});
+
+test('off-guard threshold is boolean or level; zero is not false',()=>{
+ const p='system.attributes.flanking.offGuardable';
+ const b=new Map([[p,{slot:'threshold',kind:'flank-threshold',phases:['applyAEs'],modes:['override']}]]);
+ const r={key:'ActiveEffectLike',path:p,mode:'override',value:'@actor.level'};
+ const c={...compileDerived(r,b),id:'a'};
+ const ctx={phase:'applyAEs',factsFor:()=>new Map([['@actor.level',5]]),matches:()=>true};
+ const base=new Map([['threshold',true]]);
+ const v=resolveDerived(base,[c],ctx).values.get('threshold');
+ assert.equal(v,5);assert.equal(flankThresholdAllows(v,5),false);assert.equal(flankThresholdAllows(v,6),true);
+ assert.equal(flankThresholdAllows(0,1),true);
+ assert.equal(flankThresholdAllows(false,20),false);
+ assert.equal(flankThresholdAllows(true,0),true);
+ assert.throws(()=>flankThresholdAllows(5,undefined),/Unknown/);
+ const no={...compileDerived({...r,value:false},b),id:'no'};
+ assert.equal(resolveDerived(base,[no],ctx).values.get('threshold'),false);
+ assert.equal(resolveDerived(base,[],ctx).values.get('threshold'),true);
 });
