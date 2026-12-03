@@ -1,6 +1,7 @@
 import { liveWeaponTraitProfile } from './weaponHistory';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import type {FoundryRiderMode} from '../imports/foundryPilotMode';
+import {resolveStrategicStrikeDice} from '../imports/foundryStrategicStrike';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
@@ -10,7 +11,7 @@ import { sneakAttackWeaponEligible } from './sneakAttack';
 import { monsterStrikeRiders } from '../../monsterRules';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
-import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
+import { rageDamageProfile, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 
@@ -70,7 +71,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
       precisionDmg += formula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
-    if(useInt)precisionDmg+=formula(`${strategicDice(attacker.level)}d6`).total;
+    const strategic=resolveStrategicStrikeDice(attacker,target,weapon,useInt,options?.foundryMode);
+    if(strategic.count>0)precisionDmg+=formula(`${strategic.count}d6`).total;
     if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
     if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
@@ -184,5 +186,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:inheritedRiders.pilot,foundryModifierPilot:inherited.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,foundryPilot:{...inheritedRiders.pilot,strategicStrike:strategic.mode},foundryModifierPilot:inherited.pilot,modifierIssues:[...inherited.issues,...inheritedRiders.issues,...(strategic.issue?[strategic.issue]:[])]};
 }
