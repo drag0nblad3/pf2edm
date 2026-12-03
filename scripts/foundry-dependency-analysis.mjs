@@ -1,4 +1,5 @@
 // Static dependency analysis. Never traverses the graph to activate items.
+import {pinnedTarget} from './foundry-reference-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const sorted=x=>[...new Set(x)].sort(cmp);
 const push=(map,key,value)=>{const xs=map.get(key)??[];xs.push(value);map.set(key,xs);};
@@ -29,7 +30,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
  const docs=new Map(documents.map(d=>[d.id,d])),adj=new Map(),reverse=new Map(),potential=[];
  const edges=dependencies.filter(e=>['grant','progression','choice','aura','spell-effect-link'].includes(e.kind));
  for(const e of edges){
-  if(e.status!=='exact-source'||!docs.has(e.targetId)){potential.push(e.id);continue;}
+  if(!pinnedTarget(e)||!docs.has(e.targetId)){potential.push(e.id);continue;}
   push(adj,e.sourceId,e.targetId);push(reverse,e.targetId,e.sourceId);
  }
  const cycles=components(sorted([...adj.keys(),...reverse.keys()]),adj,reverse);
@@ -50,7 +51,7 @@ export function analyzeDependencies(documents,occurrences,dependencies){
    // scope or default flag names. A matched flag is not a selected value.
    const raw=row.raw;
    if(row.key==='GrantItem'&&typeof raw?.uuid==='string'){
-    const match=/^\{item\|flags\.pf2e\.rulesSelections\.([A-Za-z0-9_-]+)\}$/.exec(raw.uuid);
+    const match=/^\{item\|flags\.(?:pf2e|system)\.rulesSelections\.([A-Za-z0-9_-]+)\}$/.exec(raw.uuid);
     if(match){
      const producerIds=sorted(x.choices.get(match[1])??[]);
      choiceConsumers.push({sourceId,consumerId:row.id,flag:match[1],producerIds,status:producerIds.length===1?'local-provider-review':producerIds.length?'ambiguous-provider':'missing-provider'});
