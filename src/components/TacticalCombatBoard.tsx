@@ -1657,12 +1657,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       bonus += 1;
       extraAtkNotes.push('+1 Sweep');
     }
-    // Volley X: -2 when the target is within X ft.
-    const volley = weapon.traits.map((t) => t.toLowerCase().match(/volley\s*(\d+)/)).find(Boolean);
-    if (volley && !hasSureStrike && dist <= Number(volley[1])) {
-      bonus -= 2;
-      extraAtkNotes.push('-2 Volley');
-    }
     // A ranged attack provokes Reactive Strike from foes that have the attacker in reach.
     if (weapon.isRanged && (options?.actionCost ?? 1) > 0) {
       triggerReactiveStrikes(attacker, attacker, 'ranged attack','ranged');
