@@ -105,7 +105,19 @@ const tag=(v:string)=>v.replace(/^item:trait:/,'');
 const terms=(p:Term)=>typeof p==='string'?[tag(p)]:p.or.map(tag);
 const appliesTo=(predicate:Term[],traits:string[])=>predicate.every(p=>terms(p).some(t=>traits.includes(t)));
 const monsterIds=new Set<string>();
-const ownershipGaps:string[]=[];
+const ownershipGaps:string[]=[],monsterCheckpointGaps:string[]=[];
+const checkpointIdentity=encounterCheckpointIdentity('agent-d','ownership-repro','none',[base],[]);
+function checkpointRoundTrip(actor:Combatant,alter?:(c:Combatant)=>Combatant):Combatant|undefined{
+ const checkpoint:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:initialCombatantSnapshot([actor]),ownerId:actor.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const restored=decodeEncounterCheckpoint(JSON.stringify(checkpoint),checkpointIdentity);
+ assert.deepEqual(restored.snapshot.state[0],JSON.parse(JSON.stringify(actor)),'untampered checkpoint must load');
+ if(!alter)return restored.snapshot.state[0];
+ const mutated={...restored,snapshot:{...restored.snapshot,state:[alter(restored.snapshot.state[0])]}};
+ // A future decoder may correctly reject corrupted ownership. Do not grant
+ // scope credit from this branch; the positive path above must still load.
+ try{return decodeEncounterCheckpoint(JSON.stringify(mutated),checkpointIdentity).snapshot.state[0];}
+ catch{return undefined;}
+}
 const wolf=searchCreatures({query:'wolf'}).find(c=>c.name==='Wolf')!;
 assert.ok(wolf);
 const foreignStat=instantiateCreature({compendiumId:wolf.id,id:'foreign-owner',spawnX:7,spawnY:7});
@@ -173,12 +185,14 @@ for(const record of monsterSaves.records){
  const selected=record.rule.selector==='saving-throw'?'fortitude':record.rule.selector as 'fortitude'|'reflex'|'will';
  const copied={...foreign,conditions:[],abilities:[owned]};
  if(resolveRolledEffectSave(copied,selected,10,20,positive).trace.some(t=>t.modifier.source===id))ownershipGaps.push(id);
+ const restoredForeign=checkpointRoundTrip({...foreign,conditions:[]},c=>({...c,abilities:[owned]}));
+ if(restoredForeign&&resolveRolledEffectSave(restoredForeign,selected,10,20,positive).trace.some(t=>t.modifier.source===id))monsterCheckpointGaps.push(id);
  evidence.set(id,{id,compiled:['src/data/compendium/runtime-monster-save-rules.json#'+record.id],runtimeBound:['instantiateCreature -> initializeCombatants -> exact embedded ability source'],executable:['tests/integration-source-evidence.test.ts#'+id+' rolled-save selector and positive/negative trait contexts']});
  scopedChecks.push({id:record.id,scope:'monster-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:record.file,ruleIds:[id]});
 }
 assert.ok(monsterIds.size>0);
 console.log('Native monster save evidence: '+monsterIds.size+' exact embedded rules, '+savesTested+' rolled save contexts.');
-console.log('Cross-parent copied source ID diagnostic: '+ownershipGaps.length+' affected rules (not full source ownership verification).');
+console.log('Cross-parent copied source ID diagnostic: '+ownershipGaps.length+' affected rules; '+monsterCheckpointGaps.length+' survive checkpoint decoding (not full source ownership verification).');
 
 // Exhaustive truth tables over each reviewed rule's small positive predicate domain.
 // The oracle is independent of the native predicate translator.
@@ -203,7 +217,7 @@ const typedSubtotal=(mods:readonly {type:string;value:number}[])=>[...new Set(mo
  return total+Math.max(0,...values)+Math.min(0,...values);
 },0);
 let wornSaveContexts=0;
-const wornSaveOwnershipGaps=new Set<string>();
+const wornSaveOwnershipGaps=new Set<string>(),wornCheckpointGaps=new Set<string>();
 for(const item of wornSaves.records){
  const raw=sources.get(item.id);
  assert.ok(raw,item.id);
@@ -255,7 +269,14 @@ for(const item of wornSaves.records){
     // be mistaken for an acquired item. Record current adapter boundary.
     const forged={...rejected[0],wornSaveState:{resilient:tier,sourceIds:[item.id]}};
     for(const t of resolveRolledEffectSave(forged,save,10,baseStat+10,traits).trace){
-     if(t.modifier.source.startsWith(item.id+'/rule:'))wornSaveOwnershipGaps.add(item.id+'/rule:'+item.saveModifiers.find(m=>t.modifier.source.startsWith(item.id+'/rule:'+m.index))!.index);
+     if(t.modifier.source.startsWith(item.id+'/rule:')){
+      const id=item.id+'/rule:'+item.saveModifiers.find(m=>t.modifier.source.startsWith(item.id+'/rule:'+m.index))!.index;
+      wornSaveOwnershipGaps.add(id);
+      if(!wornCheckpointGaps.has(id)){
+       const restored=checkpointRoundTrip(rejected[0],c=>({...c,wornSaveState:{resilient:tier,sourceIds:[item.id]}}));
+       if(restored&&resolveRolledEffectSave(restored,save,10,baseStat+10,traits).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/')))wornCheckpointGaps.add(id);
+      }
+     }
     }
    }
   }
@@ -263,7 +284,7 @@ for(const item of wornSaves.records){
  for(const id of ids)addEvidence(id,'src/data/compendium/runtime-worn-save-rules.json#'+id,'native worn save state / resilient baseline projection','native rolled saves: selector, trait truth table, rune tiers, stack, source rejection');
  scopedChecks.push({id:item.id,scope:'worn-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:item.file,ruleIds:[...ids].sort()});
 }
-console.log('Native worn save evidence: '+wornSaves.records.length+' sources, '+wornSaveContexts+' trait/save/rune contexts; copied state ownership gaps: '+wornSaveOwnershipGaps.size);
+console.log('Native worn save evidence: '+wornSaves.records.length+' sources, '+wornSaveContexts+' trait/save/rune contexts; copied state ownership gaps: '+wornSaveOwnershipGaps.size+'; '+wornCheckpointGaps.size+' survive checkpoint decoding');
 const degreeOrder=['criticalFailure','failure','success','criticalSuccess'] as const;
 const featIdentityGaps=new Set<string>();
 let featSaveContexts=0,actionContexts=0;
@@ -443,7 +464,7 @@ console.log('Published direct-save spell transaction evidence: '+castContexts+' 
 
 const commit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(execFileSync('git',['status','--porcelain','--untracked-files=no'],{cwd:root,encoding:'utf8'}).trim(),'','Evidence requires clean tracked sources');
-const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],blockedScopes,observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
+const artifact={schemaVersion:1,revision:archive.manifest.revision,commit,entries:[],rules:[...evidence.values()].sort((a,b)=>a.id.localeCompare(b.id)),handlers:[],blockedScopes,observations:[...(ownershipGaps.length?[{code:'monster-copied-source-id',scope:'monster-effect-save-resolution',ruleIds:ownershipGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied exact ability source ID accepted on an unrelated instantiated creature; owner-root identity not independently checked by the save adapter.'}]:[]),...(monsterCheckpointGaps.length?[{code:'monster-checkpoint-foreign-source-id',scope:'monster-effect-save-resolution',ruleIds:monsterCheckpointGaps.sort(),test:'tests/integration-source-evidence.test.ts',detail:'Foreign embedded monster ability source survives native checkpoint decode and contributes to a rolled save.'}]:[]),...(wornSaveOwnershipGaps.size?[{code:'worn-copied-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornSaveOwnershipGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Copied persisted worn save source ID is accepted on a combatant without the corresponding equipped item.'}]:[]),...(wornCheckpointGaps.size?[{code:'worn-checkpoint-unowned-source-id',scope:'worn-effect-save-resolution',ruleIds:[...wornCheckpointGaps].sort(),test:'tests/integration-source-evidence.test.ts',detail:'Unowned worn item projection survives native checkpoint decode and contributes to a rolled save.'}]:[])],scopedChecks:scopedChecks.sort((a,b)=>a.id.localeCompare(b.id)||a.scope.localeCompare(b.scope))};
 const out=process.argv[2];
 if(out)writeFileSync(out,JSON.stringify(artifact,null,2)+'\n',{flag:'wx'});
 console.log('Source evidence emitted only after all scoped native assertions passed; no whole-entry or RAW certification.');
