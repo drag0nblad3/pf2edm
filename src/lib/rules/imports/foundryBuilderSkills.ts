@@ -45,7 +45,7 @@ export function resolveFreshBuilderSkills(base:Ranks,owner:Owner,explicit?:Found
      for(const [index,flag] of spec.flags.entries()){
        const choiceRule=record.system.rules[2*index],rule=record.system.rules[2*index+1],skill=selected[index] as SkillKey;
        const config=choiceRule.choices;
-       if(choiceRule.key!=='ChoiceSet'||choiceRule.flag!==flag||!config||config.config!=='skills'||JSON.stringify(config.predicate??[])!==JSON.stringify(spec.requiresUntrained?['skill:{choice|value}:rank:0']:[])||Object.keys(config).some(k=>!['config','predicate'].includes(k)))throw Error('Unverified choice configuration');
+       if(choiceRule.key!=='ChoiceSet'||choiceRule.flag!==flag||!config||config.config!=='skills'||JSON.stringify('predicate' in config?config.predicate??[]:[])!==JSON.stringify(spec.requiresUntrained?['skill:{choice|value}:rank:0']:[])||Object.keys(config).some(k=>!['config','predicate'].includes(k)))throw Error('Unverified choice configuration');
        const c=compileSelectedSkill(rule,bindings,new Map(),{ownerId:'builder-draft',sourceInstanceId:instance,flag,choice:{ownerId:'builder-draft',sourceInstanceId:instance,flag,value:skill,confirmed:true},allowedSkills:new Set(allowed)});
        if(c.status!=='candidate'||!('predicate' in c)||!isPredicate(c.predicate))throw Error('Unsupported selected skill rule');
        const ctx:RuleContext={actorId:'builder-draft',targetIds:[],source:{id:record.id,name:record.name,kind:key==='skilledHuman'?'ancestry':'feat',edition:'remaster',origin:'foundryvtt/pf2e@'+revision+':'+record.file},actionId:'builder:skills',traits:{},options:[],facts:{}};
