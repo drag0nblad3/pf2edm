@@ -35,6 +35,32 @@ for(const altered of [{...sheet,id:'other'},{...sheet,source:'pathbuilder'},{...
  reject(loaded,[altered]);
 }
 reject({...loaded,roster:[]},[]);
+reject({...loaded,roster:[sheet,sheet]});
+reject(loaded,[sheet,sheet]);
+reject({...loaded,roster:[sheet,null]});
+reject(loaded,[sheet,null]);
+for(const malformed of [
+ {...sheet,feats:[...sheet.feats,null]},
+ {...sheet,feats:[...sheet.feats,{}]},
+ {...sheet,generalFeatSourceChoices:[null]},
+ {...sheet,generalFeatSourceChoices:[{}]},
+]){
+ reject({...loaded,roster:[malformed]});
+ reject(loaded,[malformed]);
+}
+// A separate name-only character may use its native modifier, but it
+// never inherits a reviewed acquisition merely by sharing a display name.
+const second=buildReviewedPilotCharacter({...draft,reviewedGeneralChoices:[],selectedFeats:['Incredible Initiative']});
+assert.equal(second.ok,true);
+const other=second.sheet;assert.notEqual(other.id,sheet.id);
+const two={...loaded,roster:[sheet,other]};
+assert.deepEqual(campaignInitiativeAuthority(two,two.roster).map(a=>a.characterId),[sheet.id]);
+try{
+ Math.random=()=>0.45;
+ const mixed=initializeEncounterWithExploration(two.roster,encounter,[],'none',campaignInitiativeAuthority(two,two.roster));
+ assert.equal(mixed.initiativeSettlements.find(s=>s.characterId===sheet.id).selection.provider,'reviewed-compiled');
+ assert.equal(mixed.initiativeSettlements.find(s=>s.characterId===other.id).selection.provider,'native');
+}finally{Math.random=rng;}
 const removed={...loaded,roster:[]};
 const pruned={...removed,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(removed)};
 reject({...pruned,roster:[sheet]}); // removing and readding the old hint cannot resurrect authority

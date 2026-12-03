@@ -23,12 +23,17 @@ const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&
 function validRecord(record:unknown,campaign:CampaignScope):record is CampaignGeneralAcquisition{
  if(!object(record)||record.version!==1||record.campaignId!==campaign.id||typeof record.characterId!=='string'||
     !Array.isArray(record.approvals)||!record.approvals.length||record.approvals.length>GENERAL_PILOT_SOURCES.length)return false;
+ if(!Array.isArray(campaign.roster)||campaign.roster.some(c=>!object(c)))return false;
  const owners=campaign.roster.filter(c=>c.id===record.characterId);
  if(owners.length!==1)return false;
  const sheet=owners[0];
  if(sheet.source!=='builder'||sheet.className!==record.className||sheet.ancestry!==record.ancestry||
    sheet.heritage!==record.heritage||!Number.isSafeInteger(sheet.level)||sheet.level<1||sheet.level>20||
    !Array.isArray(sheet.generalFeatSourceChoices)||!Array.isArray(sheet.feats))return false;
+ // Persisted JSON is untyped at this boundary; reject malformed elements
+ // before the typed source-inventory collector can dereference them.
+ if(sheet.generalFeatSourceChoices.some(c=>!object(c)||typeof c.documentId!=='string'||typeof c.slotLabel!=='string'||typeof c.revision!=='string')||
+    sheet.feats.some(f=>!object(f)||typeof f.id!=='string'||typeof f.name!=='string'))return false;
  const choices=sheet.generalFeatSourceChoices;
  const slots=generalFeatSlots({level:sheet.level,ancestryName:sheet.ancestry,heritageName:sheet.heritage,selectedFeats:[]});
  const seenSlots=new Set<string>(),seenDocuments=new Set<string>();
@@ -84,6 +89,7 @@ export function recordGeneralCreation(campaign:CampaignScope,sheet:CharacterShee
  * and the current actual roster. The reviewed root is code-owned, never
  * supplied by a save, import, journal entry or raw compiler report. */
 export function campaignInitiativeAuthority(campaign:CampaignScope,party:readonly CharacterSheet[]):ReviewedInitiativeAuthority[]{
+ if(!Array.isArray(party)||party.some(p=>!object(p)))return [];
  const current=validCampaignGeneralAcquisitions(campaign);
  return current.filter(r=>r.approvals.some(a=>a.documentId===INITIATIVE_PILOT_ROOT.source.id)&&
    party.filter(p=>p.id===r.characterId).length===1&&
