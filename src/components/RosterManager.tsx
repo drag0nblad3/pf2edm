@@ -1456,13 +1456,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 <details className="rounded border border-white/10 p-2 text-xs">
                   <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0})</summary>
                   {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
-                    <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Bonuses apply to skills and Perception in encounters; other item effects remain manual. Reconfirm investment each day.</p>
+                    <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
                       <input type="checkbox" checked={selected.wornItemRules?.some(x=>x.sourceId===item.id)??false} onChange={event=>onUpdateCharacter(setWornItemRule(selected,item.id,event.target.checked))}/>
-                      <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{item.modifiers.map(m=>formatMod(m.value)+' '+m.selector).join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
+                      <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{[...item.modifiers.map(m=>formatMod(m.value)+' '+m.selector),...(item.saveModifiers??[]).map(m=>formatMod(m.value)+' '+m.type+' '+m.selectors.join('/')+(m.predicate.length?' (conditional)':''))].join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
                     </label>)}
                     {!ownedWornItemSources(selected).length&&<p className="mt-2 text-[#9CA3AF]">No supported owned worn items found.</p>}
                     <p className="mt-2">Encounter Perception: {formatMod(resolveWornItemModifier(selected,'perception',selected.perception).total)}</p>
+                    {selected.passiveSaveBase!=='pathbuilder-resilient-v1'&&<p className="mt-2 text-[#9CA3AF]">Save bonus provenance unknown; reimport a verified build with explicit armor rune data to enable worn save bonuses.</p>}
                   </>}
                 </details>
 
