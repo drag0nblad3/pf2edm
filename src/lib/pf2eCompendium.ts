@@ -445,6 +445,11 @@ export function resolveSpellEntry(
     return { ...base, actions: 2, targetType: 'aoeCone', rangeFt: 60, areaRadiusFt: 60, saveType: 'reflex', damageFormula: `${effRank * 2 + 2}d6`, damageType: 'cold', description: `60-ft cone of bitter cold dealing ${effRank * 2 + 2}d6 cold damage (basic Reflex).` };
   }
   if (norm === 'noise blast' || norm === 'sound burst') {
+    // Prefer the source-reviewed remaster table; retain the existing legacy alias fallback.
+    if (compendiumHit) {
+      const reviewed = spellFromCompendium(compendiumHit, base, effRank);
+      if (reviewed.saveOutcomes) return reviewed;
+    }
     return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 10, saveType: 'fortitude', damageFormula: `${effRank + 1}d10`, damageType: 'sonic', description: `10-ft burst dealing ${effRank + 1}d10 sonic damage (basic Fortitude).` };
   }
   if (norm === 'thunderstrike') {
