@@ -6,9 +6,19 @@ const fail = (code, message) => { throw Object.assign(new Error(message), {code}
 
 // Explicit mapping is required even for negation. Unknown roll options cannot be
 // treated as false and then accidentally become true in NOT/NOR/implication.
-export function translatePredicate(raw, options = new Map()) {
+export function translatePredicate(raw, options = new Map(), numericFacts = new Map()) {
   try {
     if (!Array.isArray(raw)) fail('malformed-predicate','Expected a predicate array');
+    if (!(options instanceof Map) || !(numericFacts instanceof Map)) fail('malformed-context','Expected explicit option and numeric fact maps');
+    const decimal = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/;
+    const numericOperand = value => {
+      if (typeof value === 'number' && Number.isFinite(value)) return {constant:value};
+      if (typeof value === 'string' && decimal.test(value) && Number.isFinite(Number(value))) return {constant:Number(value)};
+      if (!literal(value) || !/^[a-z][a-z0-9:_-]*$/.test(value)) fail('unsupported-comparison-operand','Nonliteral numeric operand');
+      const fact=numericFacts.get(value);
+      if (!literal(fact)) fail('unmapped-numeric-domain','No verified numeric fact binding for '+value);
+      return {fact};
+    };
     let count = 0;
     const option = key => {
       if (!literal(key)) fail('dynamic-option','Nonliteral roll option: '+String(key));
@@ -36,8 +46,11 @@ export function translatePredicate(raw, options = new Map()) {
         if (typeof right === 'number' && Number.isFinite(right)) return option(left+':'+right);
         fail('unsupported-comparison','Dynamic or invalid eq operand');
       }
-      if (['gt','gte','lt','lte'].includes(op))
-        fail('unsupported-comparison','Numeric option comparisons require A-core contract support: '+op);
+      if (['gt','gte','lt','lte'].includes(op)) {
+        if (!numericFacts.size) fail('unsupported-comparison','Numeric option comparisons require explicit authoritative bindings: '+op);
+        if (!Array.isArray(operand) || operand.length!==2 || typeof operand[0]!=='string') fail('malformed-predicate','Invalid numeric comparison operands');
+        return {numeric:{operator:op,left:numericOperand(operand[0]),right:numericOperand(operand[1])}};
+      }
       if (!['and','or','nand','nor','xor','iff'].includes(op))
         fail('unknown-predicate-operator','Unsupported predicate operator: '+op);
       if (!Array.isArray(operand)) fail('malformed-predicate','Expected array for '+op);
@@ -109,7 +122,7 @@ export function translateRule(record, rule, index, context = {}) {
     ? selectors.some(s=>context.selectors?.get(s)===context.selectedSelector)?context.selectedSelector:undefined
     : context.selectors?.get(selectors[0]);
   if (!literal(selector)) return reject('unmapped-selector','No verified mapping for '+selectors[0]);
-  const translated = translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],context.options);
+  const translated = translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],context.options,context.numericFacts);
   if (translated.status !== 'candidate') return reject(translated.code,translated.message);
   const source = {id:record.id,kind:'feat',name:record.name,
     edition:record.publication?.remaster===true?'remaster':'legacy',
