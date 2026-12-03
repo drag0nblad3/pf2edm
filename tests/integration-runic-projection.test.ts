@@ -39,12 +39,12 @@ for(const level of [1,3,5]){
  // is constructed here, not cast; verify only duration and base ownership.
  const affected:Combatant={...target,conditions:[...target.conditions,{name:'Runic Weapon',weaponId:weapon.id,value:1,durationRounds:10,expiresOnId:caster.id,expiresAt:'start'}]};
  const baseWeapons=JSON.parse(JSON.stringify(target.weapons));
- let state=actors.map(a=>a.id===target.id?affected:a);
+ let state:Combatant[]=actors.map(a=>a.id===target.id?affected:a);
  const identity=encounterCheckpointIdentity('d-runic',encounter.id,'none',party,[]);
  for(let remaining=10;remaining>0;remaining--){
   for(const [owner,phase] of [[target.id,'start'],[caster.id,'end']] as const){
    const ignored=tickConditionDurations(state,[owner],phase);
-   const c=ignored.combatants.find(a=>a.id===target.id)!;
+   const c:Combatant=ignored.combatants.find(a=>a.id===target.id)!;
    assert.equal(c.conditions.find(k=>k.name==='Runic Weapon')?.durationRounds,remaining);
    clocks++;
   }
@@ -52,13 +52,13 @@ for(const level of [1,3,5]){
   saveFixtureCheckpoint(storage,'d-runic',cp,party,encounter,[]);
   const loaded=loadFixtureCheckpoint(storage,'d-runic',identity,party,encounter,[]);assert.equal(loaded.status,'loaded');
   if(loaded.status!=='loaded')throw Error('Expected checkpoint');
-  const restored=loaded.value.snapshot.state.find(a=>a.id===target.id)!;
+  const restored:Combatant=loaded.value.snapshot.state.find(a=>a.id===target.id)!;
   assert.deepEqual(restored.weapons,baseWeapons);
   assert.equal(restored.conditions.find(k=>k.name==='Runic Weapon')?.weaponId,weapon.id);
   assert.equal(restored.conditions.find(k=>k.name==='Runic Weapon')?.durationRounds,remaining);checkpoints++;
   const advanced=tickConditionDurations([...loaded.value.snapshot.state],[caster.id],'start');
   state=advanced.combatants;
-  const c=state.find(a=>a.id===target.id)!;
+  const c:Combatant=state.find(a=>a.id===target.id)!;
   assert.deepEqual(c.weapons,baseWeapons);
   assert.equal(c.conditions.find(k=>k.name==='Runic Weapon')?.durationRounds,remaining===1?undefined:remaining-1);
   assert.equal(advanced.expired.filter(e=>e.combatantId===target.id&&e.name==='Runic Weapon').length,remaining===1?1:0);clocks++;
