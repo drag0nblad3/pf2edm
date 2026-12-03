@@ -152,6 +152,7 @@ import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpell
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
+import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
@@ -2479,15 +2480,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       )
     );
     // Only manipulate spells provoke Reactive Strike (legacy entries without traits retain prior behavior).
-    const isManipulate = !spell.traits || spell.traits.includes('manipulate');
-    if (isManipulate) triggerReactiveStrikes(activeCombatant, activeCombatant, `casting ${spell.name}`,'manipulate');
-    // Grabbed: manipulate actions need a DC 5 flat check; on a failure the spell is lost (slot and actions spent).
-    if (isManipulate && hasCondition(activeCombatant, 'Grabbed')) {
-      const flat = rollD20();
-      if (flat < 5) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Grabbed: flat check ${flat} vs DC 5 failed, so the spell is lost.` });
-        return;
-      }
+    const isManipulate=spellActionTraits(spell,true).includes('manipulate');
+    if(isManipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
+    const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20(),true);
+    if(!disruption.success){
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});
+      return;
     }
 
     if (spell.manualOnly) {
@@ -2879,6 +2877,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Spell attacks are attacks: multiple attack penalty, status penalties/bonuses, and concealment flat checks apply.
       const sure=hasCondition(activeCombatant,'Sure Strike');
       spendActions(activeCombatant.id,0,1);
+      const immunities=spellEffectImmunity(primaryTarget,spell);
+      if(immunities.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
       if (spellVis.flatCheckDC > 0 && !sure) {
         const flat = rollD20();
@@ -2990,8 +2990,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = preparedArea?.origin ?? activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const mental=(spell.traits??[]).includes('mental');
-      if(mental&&foe.immunities?.includes('mental')){summaryParts.push(foe.name+': immune');continue;}
+      const immunities=spellEffectImmunity(foe,spell);
+      if(immunities.length){summaryParts.push(foe.name+': immune ('+immunities.join(', ')+')');continue;}
+      // Area effects do not target a concealed/hidden creature individually.
+      if(!isArea){
+        const visibility=getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
+        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
+      }
       const nat = rollD20();
       const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus}]);
       if (deg === 'criticalFailure') hadCritFail = true;
@@ -5069,16 +5074,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const spell=ab.spell;
             const target=combatants.find(c=>c.id===decision.targetId);
             if(!target)return;
-            const manipulate=spell.traits?.includes('manipulate');
+            const manipulate=spellActionTraits(spell).includes('manipulate');
             if(manipulate)triggerReactiveStrikes(activeCombatant,activeCombatant,'casting '+spell.name,'manipulate');
-            if(manipulate&&hasCondition(activeCombatant,'Grabbed')&&rollD20()<5){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:'Grabbed flat check failed.'});return;}
+            const disruption=rollSpellDisruption(activeCombatant,spell,()=>rollD20());
+            if(!disruption.success){pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:disruption.sources.join(', ')+': flat check '+(disruption.natural??'automatic failure')+' vs DC '+disruption.dc+' failed; spell lost.'});return;}
             const candidates=spell.targetType==='multiEnemy'?[target,...combatants.filter(c=>c.side==='pc'&&!c.defeated&&c.id!==target.id&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked)].slice(0,2):[target];
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
             for(const pc of candidates){
               if(isImmuneToSpell(pc,spell,activeCombatant.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
-              if(pc.immunities?.includes('mental')&&spell.traits?.includes('mental')){notes.push(pc.name+' immune');continue;}
+              const immunities=spellEffectImmunity(pc,spell);
+              if(immunities.length){notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
               const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
               if(vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
               const nat=rollD20();
