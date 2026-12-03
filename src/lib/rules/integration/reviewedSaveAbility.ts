@@ -110,7 +110,7 @@ function settle(state:readonly Combatant[],d:ReviewedSaveAbility,r:ActionRequest
 }
 /** Headless native transaction adapter, for trusted reviewed catalog entries
  * only. No board dispatch, AI selection or production catalog registration. */
-export function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry){
+function createReviewedSaveAbilityResolver(d:ReviewedSaveAbility,r:ActionRequest,g:StrikeGeometry){
  d=structuredClone(d);
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
