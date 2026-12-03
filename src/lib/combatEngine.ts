@@ -7,7 +7,7 @@ import { stackModifiers, type NumericModifier } from './rules/resolution/modifie
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from './rules/integration/combatConditionProjection';
 import { effectiveConditions } from './rules/effects/conditions';
-import { resolveInitiativeModifier,hasImprovedScout,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
+import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
 import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
@@ -209,9 +209,24 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
   return 'skill';
 }
 
-/** A skill check modifier with status penalties applied. */
+/** One typed stack for an actual encounter skill check. The sheet statistic
+ * already includes its projected worn-item contribution; do not supply item
+ * or proficiency bonuses until that base has explicit decomposition.
+ * The optional action binds only reviewed contextual feat occurrences. */
+export function resolveCombatSkillCheck(
+  c: Combatant, skill: SkillKey,
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
+) {
+  const base = c.skills[skill] ?? 0;
+  const candidates = [...combatConditionCandidates(c, skillPenaltyTag(skill)), ...extra];
+  if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
+  const result = stackModifiers(candidates);
+  return { base, total: base + result.total, trace: result.trace, issues: [] };
+}
+
+/** Compatibility numeric accessor; the same conditions feed actual checks. */
 export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
-  return (c.skills[skill] ?? 0) - statusPenalty(c, skillPenaltyTag(skill));
+  return resolveCombatSkillCheck(c, skill).total;
 }
 
 export function getEffectivePerception(c: Combatant): number {
