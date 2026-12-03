@@ -40,3 +40,16 @@ test('rule hashes reflect mechanics not JSON key insertion order',()=>{
  const changed={...reorder,system:{rules:[{value:2,selector:'attack',key:'FlatModifier'},record.system.rules[1]]}};
  assert.notEqual(build(config,()=>({...catalog,records:[changed]})).sources[0].rules[0].ruleHash,rule.ruleHash);
 });
+
+test('handoff rejects missing grant targets and cyclic or foreign sibling requirements',()=>{
+ const grant={...record,system:{rules:[{key:'GrantItem',uuid:'Compendium.pf2e.feats-srd.Item.Empty'}]}};
+ const grantCatalog={...catalog,records:[grant,catalog.records[1]]};
+ const edge={occurrence:'feats:example/rule:0',target:'feats:empty',kind:'grant',nativeBinding:'basic:test'};
+ assert.throws(()=>build(config,()=>grantCatalog),/Missing exact grant dependency/);
+ assert.equal(build({...config,dependencies:[edge]},()=>grantCatalog).summary.dependencies,1);
+ assert.throws(()=>build({...config,dependencies:[{...edge,target:'missing'}]},()=>grantCatalog),/Missing grant target/);
+ const both={...config,groups:[{...g,records:{'feats:example':[0,1]}}]};
+ const sibling={occurrence:'feats:example/rule:0',target:'feats:example/rule:1',kind:'requires-occurrence',nativeBinding:'check.modifier'};
+ assert.throws(()=>build({...both,dependencies:[sibling,{...sibling,occurrence:sibling.target,target:sibling.occurrence}]}),/Cyclic sibling dependencies/);
+ assert.throws(()=>build({...both,dependencies:[{...sibling,target:'feats:unknown/rule:0'}]}),/Invalid sibling dependency/);
+});
