@@ -82,6 +82,12 @@ function inspect(actor:Combatant,expected:Map<string,string[][]>){
  }
  return inherited.map(g=>g.occurrenceId).sort();
 }
+// Independent completeness census for direct Shield Block acquisition.
+// Resolve the actual raw archive edge, not the reviewed graph's own labels.
+const directShieldRoots=archive.rules.filter(({record})=>record.type==='class'&&record.publication.remaster&&Object.values(record.system.items??{}).some((edge:any)=>edge.level===1&&resolveReference(edge.uuid,archive).targetId==='class-features:eZNCckLzbH3GyncH')).map(({record})=>record.id).sort();
+const reviewedShieldRoots=catalog.nodes.filter(n=>n.kind==='class'&&n.grants.some(g=>g.targetId==='class-features:eZNCckLzbH3GyncH')).map(n=>n.id).sort();
+assert.deepEqual(reviewedShieldRoots,directShieldRoots);
+assert.equal(directShieldRoots.length,8);
 let builds=0,positive=0,negative=0;
 const reviewedClasses=catalog.nodes.filter(n=>n.kind==='class');
 const missingNativeClassRoots=new Set<string>();

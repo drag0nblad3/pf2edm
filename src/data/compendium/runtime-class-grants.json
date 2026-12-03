@@ -146,6 +146,126 @@
         "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:feats/general/level-1/shield-block.json"
       },
       "grants": []
+    },
+    {
+      "id": "classes:1L7geK3aoosye3Xj",
+      "name": "Guardian",
+      "kind": "class",
+      "source": {
+        "id": "classes:1L7geK3aoosye3Xj",
+        "kind": "class",
+        "name": "Guardian",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/guardian.json"
+      },
+      "grants": [
+        {
+          "id": "classes:1L7geK3aoosye3Xj/item:imvIA",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:30qVs46dVNflgQNx",
+      "name": "Inventor",
+      "kind": "class",
+      "source": {
+        "id": "classes:30qVs46dVNflgQNx",
+        "kind": "class",
+        "name": "Inventor",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/inventor.json"
+      },
+      "grants": [
+        {
+          "id": "classes:30qVs46dVNflgQNx/item:havjj",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:5RK0O6eiijmC7NmA",
+      "name": "Runesmith",
+      "kind": "class",
+      "source": {
+        "id": "classes:5RK0O6eiijmC7NmA",
+        "kind": "class",
+        "name": "Runesmith",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/runesmith.json"
+      },
+      "grants": [
+        {
+          "id": "classes:5RK0O6eiijmC7NmA/item:obb4T",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:7s57JDCaiYYCAdFx",
+      "name": "Druid",
+      "kind": "class",
+      "source": {
+        "id": "classes:7s57JDCaiYYCAdFx",
+        "kind": "class",
+        "name": "Druid",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/druid.json"
+      },
+      "grants": [
+        {
+          "id": "classes:7s57JDCaiYYCAdFx/item:ixkp9",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:Oyee5Ds9uwYLEkD0",
+      "name": "Commander",
+      "kind": "class",
+      "source": {
+        "id": "classes:Oyee5Ds9uwYLEkD0",
+        "kind": "class",
+        "name": "Commander",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/commander.json"
+      },
+      "grants": [
+        {
+          "id": "classes:Oyee5Ds9uwYLEkD0/item:wiw7F",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
+    },
+    {
+      "id": "classes:vZ0jL7pwthV2pm4A",
+      "name": "Exemplar",
+      "kind": "class",
+      "source": {
+        "id": "classes:vZ0jL7pwthV2pm4A",
+        "kind": "class",
+        "name": "Exemplar",
+        "edition": "remaster",
+        "origin": "foundryvtt/pf2e@7d3884d3ef447afbb4434ec4d0802cceaa615ac7:classes/exemplar.json"
+      },
+      "grants": [
+        {
+          "id": "classes:vZ0jL7pwthV2pm4A/item:0Y2AR",
+          "targetId": "class-features:eZNCckLzbH3GyncH",
+          "minLevel": 1,
+          "reference": "Compendium.pf2e.classfeatures.Item.Shield Block"
+        }
+      ]
     }
   ]
 }
