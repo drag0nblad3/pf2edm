@@ -48,6 +48,7 @@ import {
 } from '../types/pf2e';
 import {
   RestClock,
+  advanceMinutes,
   formatClock,
   formatDuration,
   logTreatWounds,
@@ -57,7 +58,9 @@ import {
   takeShortRest,
   treatWoundsCooldown,
 } from '../lib/restTracking';
-import { refreshSlots, slotSummary } from '../lib/spellcasting';
+import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
+import { planCastResources } from '../lib/rules/integration/spellCastResources';
+import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
@@ -205,6 +208,8 @@ const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
 
 interface SavedSessionProgress {
   schemaVersion?: number;
+  trialActiveMs?: number;
+  trialTimingPartial?: boolean;
   currentNodeId: string;
   visitedNodes: string[];
   visitedLeadIds: string[];
@@ -374,6 +379,44 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
   const { dmMode } = useDmMode();
+
+  // Local timing for the session-length trial. Count foreground activity, not
+  // background time or more than two minutes of inactivity. Persist with progress.
+  const [trialActiveMs, setTrialActiveMs] = useState(() => Math.max(0, savedProgress?.trialActiveMs ?? 0));
+  const [trialTimingPartial, setTrialTimingPartial] = useState(() => savedProgress?.trialTimingPartial ?? Boolean(savedProgress && savedProgress.trialActiveMs === undefined));
+  const trialClock = useRef({ tick: performance.now(), activity: performance.now(), visible: document.visibilityState === 'visible' });
+  useEffect(() => {
+    const clock = trialClock.current;
+    clock.tick = clock.activity = performance.now();
+    clock.visible = document.visibilityState === 'visible';
+    const sample = () => {
+      const now = performance.now();
+      const elapsed = clock.visible ? Math.max(0, Math.min(now, clock.activity + 120000) - clock.tick) : 0;
+      clock.tick = now;
+      // Bound the sample to avoid charging for a suspended process.
+      if (elapsed > 0) setTrialActiveMs(prev => prev + Math.min(elapsed, 20000));
+    };
+    const activity = () => { const now = performance.now(); if (now - clock.activity > 120000) sample(); clock.activity = now; };
+    const visibility = () => {
+      sample();
+      clock.visible = document.visibilityState === 'visible';
+      if (clock.visible) clock.activity = performance.now();
+    };
+    const timer = window.setInterval(sample, 15000);
+    window.addEventListener('pointerdown', activity, {passive:true});
+    window.addEventListener('keydown', activity);
+    window.addEventListener('wheel', activity, {passive:true});
+    window.addEventListener('touchstart', activity, {passive:true});
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pointerdown', activity);
+      window.removeEventListener('keydown', activity);
+      window.removeEventListener('wheel', activity);
+      window.removeEventListener('touchstart', activity);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
 
   const [currentNodeId, setCurrentNodeId] = useState<string>(
     () => savedProgress?.currentNodeId ?? session.startNodeId
@@ -565,6 +608,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     try {
       const payload: SavedSessionProgress = {
         schemaVersion: session.schemaVersion ?? 0,
+        trialActiveMs,
+        trialTimingPartial,
         currentNodeId,
         visitedNodes,
         visitedLeadIds,
@@ -616,6 +661,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     campaign.id,
     session.id,
     session.schemaVersion,
+    trialActiveMs,
+    trialTimingPartial,
     currentNodeId,
     visitedNodes,
     visitedLeadIds,
@@ -651,6 +698,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
+    setTrialActiveMs(0);
+    setTrialTimingPartial(false);
+    trialClock.current.tick = trialClock.current.activity = performance.now();
     const startNode = session.nodes[session.startNodeId];
     setCurrentNodeId(session.startNodeId);
     setVisitedNodes([session.startNodeId]);
@@ -766,9 +816,22 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       ? 'elite'
       : 'none';
 
+  const routeFor = (targetId: string) => session.alternateRoutes?.find(
+    (route) => route.fromNodeId === currentNodeId && route.defaultTargetId === targetId && sessionFlags.includes(route.requiresFlag)
+  );
   const navigateToNode = (targetId: string) => {
+    const alternate = routeFor(targetId);
+    if (alternate && session.nodes[alternate.targetNodeId]) {
+      targetId = alternate.targetNodeId;
+      awardXp({ id: `xp-route-${alternate.requiresFlag}`, label: alternate.label, xp: 80, category: 'accomplishment' });
+    }
     const target = session.nodes[targetId];
     if (!target) return;
+    if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
+      if (explorationLock(currentNode, hotspotResults)) return;
+      const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
+      if (flags.length) addFlagsAndSeeds(flags, []);
+    }
 
     // Award PF2e Remastered Accomplishment XP when completing milestone exploration/conversation scenes
     if (currentNodeId === 'node-valsin-oath' && targetId !== 'node-arrival-absalom') {
@@ -841,6 +904,104 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
         xp: 30,
         category: 'accomplishment',
       });
+    } else if (currentNodeId === 'node-s3-evidence-room' && targetId === 'node-s3-briefing') {
+      awardXp({
+        id: 'xp-s3-evidence-room',
+        label: 'Skyreach Pyrite-Seal Evidence Audit (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-briefing' && targetId === 'node-s3-puddles-hub') {
+      awardXp({
+        id: 'xp-s3-briefing',
+        label: 'Valsin’s Puddles Raid Briefing (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-archive-cipher' && targetId === 'node-s3-puddles-hub') {
+      awardXp({
+        id: 'xp-s3-archive-cipher',
+        label: 'Alkenstar Pyrite Cipher Decoded (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-puddles-hub' && targetId === 'node-s3-pier-ambush') {
+      awardXp({
+        id: 'xp-s3-pier-approach',
+        label: 'Transfer House Four Pier Approach (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-transfer-approach' && targetId === 'node-s3-warehouse-breach') {
+      awardXp({
+        id: 'xp-s3-transfer-approach',
+        label: 'Transfer House Four Perimeter Recon (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-ledger-parley' && targetId !== 'node-s3-ledger-parley') {
+      awardXp({
+        id: 'xp-s3-ledger-parley',
+        label: 'Overseer Vexen & Alkenstar Ledger Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s3-downtime' && targetId === 'node-s3-debrief') {
+      awardXp({
+        id: 'xp-s3-chronicle-closed',
+        label: 'Alkenstar Ledger Delivered to Grand Archive (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-horizon-prep' && targetId === 'node-s4-dalen-briefing') {
+      awardXp({
+        id: 'xp-s4-horizon-prep',
+        label: 'North Gate Wreckage & Track Inspection (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-dalen-briefing' && (targetId === 'node-s4-cairn-hub' || targetId === 'node-s4-overland-travel')) {
+      awardXp({
+        id: 'xp-s4-dalen-briefing',
+        label: 'Dalen Korr’s Cairnlands Commission (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-stake-study' && targetId === 'node-s4-cairn-hub') {
+      awardXp({
+        id: 'xp-s4-stake-study',
+        label: 'First Age Brass Survey Shard Decoded (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-cairn-hub' && (targetId === 'node-s4-caravan-ambush' || targetId === 'node-s4-caravan-rescue')) {
+      awardXp({
+        id: 'xp-s4-caravan-intercept',
+        label: 'Bonekeep Watch-Road Caravan Intercept (Moderate)',
+        xp: 30,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-watchfort-approach' && targetId === 'node-s4-watchfort-breach') {
+      awardXp({
+        id: 'xp-s4-watchfort-approach',
+        label: 'Bonekeep Watch-Fort Ridge Recon (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-stake-resolution' && targetId !== 'node-s4-stake-resolution') {
+      awardXp({
+        id: 'xp-s4-stake-resolution',
+        label: 'First Age Brass Survey Stake Neutralized (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
+    } else if (currentNodeId === 'node-s4-downtime' && targetId === 'node-s4-debrief') {
+      awardXp({
+        id: 'xp-s4-act1-closed',
+        label: 'Act I Complete: Cairnlands Watch-Road Secured (Major)',
+        xp: 80,
+        category: 'accomplishment',
+      });
     } else if (session.sessionNumber > 1 && currentNode) {
       if (currentNode.type === 'exploration' && targetId === currentNode.nextNodeId) {
         awardXp({
@@ -859,6 +1020,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       }
     }
 
+    if (target.type === 'exploration' && target.travelMinutes && !visitedNodes.includes(targetId)) {
+      setRestClock((clock) => advanceMinutes(clock, target.travelMinutes!));
+    }
     setCurrentNodeId(targetId);
     setVisitedNodes((prev) => (prev.includes(targetId) ? prev : [...prev, targetId]));
     setShowRecoveryBar(false);
@@ -1106,18 +1270,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   // ---------- Exploration Node Handlers ----------
   const handleInspectHotspot = (scene: ExplorationScene, hsId: string) => {
     const hs = scene.hotspots.find((h) => h.id === hsId);
-    const actor = hs ? resolveSkillActor(hs.skill) : undefined;
-    if (!hs || !actor || hotspotResults[hsId]) return;
+    const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
+    const actor = check?.actor ?? activePc;
+    if (!hs || hs.utilitySpell || !actor || hotspotResults[hsId]) return;
+    if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
     let resultText = hs.outcomes.success;
     let succeeded = true;
 
-    if (hs.skill && hs.dc) {
-      const mod = actor.skills?.[hs.skill]?.modifier ?? 0;
+    if (check) {
+      const mod = check.modifier;
       if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, hs.dc);
+        const secretRoll = rollSecretCheck(mod, check.dc);
         const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${hs.skill}: ${formatSecretRollText(secretRoll)}${
+        const gmLine = `${actor.name} · ${check.label}: ${formatSecretRollText(secretRoll)}${
           degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
         }`;
         setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
@@ -1130,7 +1296,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           hs.outcomes.success;
       } else {
         const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, hs.dc);
+        const deg = evaluateDegreeOfSuccess(nat, nat + mod, check.dc);
         succeeded = deg === 'success' || deg === 'criticalSuccess';
         const narrative =
           (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
@@ -1138,7 +1304,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
           hs.outcomes.failure ||
           hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${hs.skill} vs DC ${hs.dc}, ${degreeLabel(deg)}): ${narrative}`;
+        resultText = `${actor.name} rolled ${nat + mod} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
       }
     }
 
@@ -1158,7 +1324,38 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       playSfx('miss');
     }
 
-    setHotspotResults((prev) => ({ ...prev, [hsId]: resultText }));
+    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
+  };
+
+  const utilityActor = (pc: CharacterSheet) => ({
+    ...pc, spellcasters: partyCasters[pc.id] ?? pc.spellcasters,
+    focusPointsCurrent: partyFocus[pc.id] ?? pc.focusPointsCurrent, daily: partyDaily[pc.id] ?? pc.daily,
+  });
+  const utilityChoices = (hs: ExplorationScene['hotspots'][number]) => {
+    const spec = hs.utilitySpell;
+    if (!spec || (spec.maxTargets !== undefined && party.length > spec.maxTargets)) return [];
+    return party.flatMap(pc => buildCastOptions(utilityActor(pc)).flatMap(option => {
+      if (!option.usable || !spec.names.some(name => name.toLowerCase() === option.spell.name.toLowerCase()) ||
+        (option.kind === 'innate' && option.spell.innateUsesPerDay === undefined)) return [];
+      const rank = option.defaultRank ?? option.spell.rank;
+      if (rank < spec.minRank) return [];
+      return [{ pc, option, rank }];
+    }));
+  };
+  const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
+    const hs = scene.hotspots.find(h => h.id === hsId);
+    if (!hs?.utilitySpell || hotspotResults[hsId] ||
+      (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id]))) return;
+    const choice = utilityChoices(hs).find(c => c.pc.id === pcId && c.option.key === optionKey && c.rank === rank);
+    if (!choice) return;
+    const plan = planCastResources(utilityActor(choice.pc), { actorId: pcId, optionKey, rank });
+    if (!plan.ok) return;
+    if (plan.resources.spellcasters) setPartyCasters(prev => ({ ...prev, [pcId]: plan.resources.spellcasters! }));
+    if (plan.resources.focusPointsCurrent !== undefined) setPartyFocus(prev => ({ ...prev, [pcId]: plan.resources.focusPointsCurrent! }));
+    if (plan.resources.daily) setPartyDaily(prev => ({ ...prev, [pcId]: plan.resources.daily! }));
+    if (hs.utilitySpell.minutes) setRestClock(clock => advanceMinutes(clock, hs.utilitySpell!.minutes!));
+    addFlagsAndSeeds(hs.setFlagOnSuccess ? [hs.setFlagOnSuccess] : [], hs.noticesSeedId ? [hs.noticesSeedId] : []);
+    setHotspotResults(prev => commitHotspotResult(scene, prev, hs, `${choice.pc.name} casts ${plan.spell.name}: ${hs.outcomes.success}`));
   };
 
   // ---------- Hub Lead Launch ----------
@@ -1292,7 +1489,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     const allSeedIds = session.foreshadowingSeeds.map((s) => s.id);
     const missedSeeds = allSeedIds.filter((id) => !noticedSeeds.includes(id));
 
-    const earnedXpFinal = totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward;
+    const earnedXpFinal = session.advancementXp ?? (totalEarnedXp > 0 ? totalEarnedXp : debrief.xpAward);
 
     const perCharacterDeltas: PerCharacterSessionDelta[] = party.map((pc) => {
       const nextXp = pc.xp + earnedXpFinal;
@@ -1302,7 +1499,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       const bought = (purchasedConsumablesByPc[pc.id] ?? []).map((b) => `${b.name} (Purchased)`);
       const used = consumablesUsedByPc[pc.id] ?? [];
       const ties: string[] = [];
-      if (sessionFlags.includes('valsin_impressed') || session.sessionNumber === 1) {
+      if (
+        sessionFlags.includes('valsin_impressed') ||
+        sessionFlags.includes('s3_vexen_captured') ||
+        sessionFlags.includes('s3_watch_warrant') ||
+        session.sessionNumber === 1
+      ) {
         ties.push('Venture-Captain Ambrus Valsin (Friendly)');
       }
       if (sessionFlags.includes('masters_tactics_boon') || sessionFlags.includes('sparring_trial_won')) {
@@ -1311,13 +1513,26 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       if (sessionFlags.includes('kreighton_bypass_rubbing')) {
         ties.push('Master Kreighton Shaine (Friendly)');
       }
-      if (sessionFlags.includes('tessa_vault_key') || sessionFlags.includes('tessa_scholar_bond') || sessionFlags.includes('s2_cellar_climax_won')) {
+      if (
+        sessionFlags.includes('tessa_vault_key') ||
+        sessionFlags.includes('tessa_scholar_bond') ||
+        sessionFlags.includes('s2_cellar_climax_won') ||
+        sessionFlags.includes('s3_ledger_intact') ||
+        sessionFlags.includes('s3_vault_cipher_known') ||
+        sessionFlags.includes('s4_stake_preserved')
+      ) {
         ties.push('Archivist Tessa Vane (Friendly)');
       }
-      if (sessionFlags.includes('secret_stair_discovered') || sessionFlags.includes('s2_bonds_burned') || sessionFlags.includes('s2_bonds_split') || sessionFlags.includes('s2_lantern_key_gained')) {
+      if (
+        sessionFlags.includes('secret_stair_discovered') ||
+        sessionFlags.includes('s2_bonds_burned') ||
+        sessionFlags.includes('s2_bonds_split') ||
+        sessionFlags.includes('s2_lantern_key_gained') ||
+        sessionFlags.includes('s4_dalen_loyal')
+      ) {
         ties.push('Scout Dalen Korr (Helpful)');
       }
-      if (sessionFlags.includes('s2_calisro_ally')) {
+      if (sessionFlags.includes('s2_calisro_ally') || sessionFlags.includes('s3_diobel_ship_named') || sessionFlags.includes('s4_act1_complete')) {
         ties.push('Venture-Captain Calisro Benarry (Friendly)');
       }
       if (sessionFlags.includes('s2_lantern_ward_known')) {
@@ -1325,6 +1540,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       }
       if (sessionFlags.includes('s2_milo_forgiven') || sessionFlags.includes('s2_milo_tribunal') || sessionFlags.includes('s2_milo_spotter')) {
         ties.push('Courier Milo Fenwick (Grateful)');
+      }
+      if (sessionFlags.includes('s3_floorplan_secured')) {
+        ties.push('Puddles Dockfolk & Barge-Pilots (Friendly)');
+      }
+      if (sessionFlags.includes('s4_caravan_guild_ally') || sessionFlags.includes('s4_caravan_ambush_cleared')) {
+        ties.push('Kortos Pilgrim Caravan Guild (Grateful)');
       }
 
       return {
@@ -1347,6 +1568,14 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       sessionNumber: session.sessionNumber,
       title: session.title,
       completedAt: new Date().toISOString(),
+      trialMetrics: {
+        schemaVersion: session.schemaVersion ?? 0,
+        activeSeconds: Math.round(trialActiveMs / 1000),
+        timingPartial: trialTimingPartial,
+        earnedXp: totalEarnedXp,
+        combatsCompleted: xpLedger.filter(entry => entry.category === 'combat').length,
+        bypassesCompleted: xpLedger.filter(entry => entry.id.startsWith('xp-route-')).length,
+      },
       partyIds: party.map((p) => p.id),
       partyNames: party.map((p) => p.name),
       visitedNodes,
@@ -1407,11 +1636,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             {...longPressProps(() => ({
               title: 'Expedition XP Progress',
               subtitle: 'PF2e Remastered Advancement',
-              badge: `${totalEarnedXp} / 500 XP`,
+              badge: `${totalEarnedXp} / ${session.advancementXp ?? 500} XP`,
               accent: 'gold',
               stats: [
                 { label: 'Earned', value: `${totalEarnedXp} XP` },
-                { label: 'Target', value: '500 XP' },
+                { label: 'Target', value: `${session.advancementXp ?? 500} XP` },
                 { label: 'Entries', value: `${xpLedger.length}` },
               ],
               sections: [
@@ -1429,7 +1658,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             title="View PF2e Remastered XP breakdown earned so far"
           >
             <Award className="w-3 h-3 shrink-0" />
-            <span>{totalEarnedXp}/500</span>
+            <span>{totalEarnedXp}/{session.advancementXp ?? 500}</span>
           </button>
           {canAccessOutfitter && (
             <button
@@ -1526,7 +1755,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </p>
             </div>
             <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-              {totalEarnedXp} / 500 XP
+              {totalEarnedXp} / {session.advancementXp ?? 500} XP
             </span>
           </div>
           {xpLedger.length === 0 ? (
@@ -1957,11 +2186,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           {currentNode.mapConfig && activePc && (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const lockReason =
-              reqHotspots > 0 && resolvedHere < reqHotspots
-                ? currentNode.minHotspotsHint ||
-                  `Investigate at least ${reqHotspots} location(s) here before proceeding (${resolvedHere}/${reqHotspots} complete).`
-                : null;
+            const lockReason = explorationLock(currentNode, hotspotResults);
             return (
               <ExplorationMapBoard
                 key={currentNode.id}
@@ -2081,6 +2306,21 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             )}
           </div>
 
+          {currentNode.hotspots.some(h => h.utilitySpell) && (
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 space-y-2">
+              <h3 className="text-sm font-semibold text-[#E5B85C]">Magical approaches</h3>
+              {currentNode.hotspots.filter(h => h.utilitySpell).map(h => (
+                <div key={h.id} className="rounded bg-[#11141B] p-2 space-y-1.5 text-xs">
+                  <p className="text-[#F3F4F6] font-semibold">{h.label}</p><p className="text-[#9CA3AF]">{h.description}</p>
+                  {hotspotResults[h.id] ? <p className="text-[#E5B85C]">{hotspotResults[h.id]}</p> : utilityChoices(h).length ? (
+                    <div className="flex flex-wrap gap-1">{utilityChoices(h).map(({pc,option,rank}) => (
+                      <button key={pc.id+option.key+rank} type="button" onClick={() => handleUtilitySpell(currentNode,h.id,pc.id,option.key,rank)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] font-semibold">{pc.name} · {option.spell.name}{option.kind === 'cantrip' ? ' (cantrip)' : ` (rank ${rank})`}</button>
+                    ))}</div>
+                  ) : <p className="text-[#9CA3AF]">No eligible prepared or available spell; use the ordinary approaches.</p>}
+                </div>
+              ))}
+            </div>
+          )}
           {/* Classic Hotspot List (when scene has no spatial map) + Always-Available Continue Bar */}
           {!currentNode.mapConfig ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
@@ -2114,19 +2354,20 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </div>
 
               <div className="space-y-2">
-                {currentNode.hotspots.map((hs) => {
+                {currentNode.hotspots.filter(hs => !hs.utilitySpell).map((hs) => {
                   const res = hotspotResults[hs.id];
-                  const actor = resolveSkillActor(hs.skill);
-                  const mod = hs.skill && actor ? actor.skills?.[hs.skill]?.modifier ?? 0 : 0;
+                  const check = resolveExplorationCheck(hs, party, selectedPcId);
+                  const actor = check?.actor ?? activePc;
+                  const mod = check?.modifier ?? 0;
                   return (
                     <div
                       key={hs.id}
                       {...longPressProps(() => ({
                         title: hs.label,
-                        subtitle: hs.skill ? `${hs.skill.toUpperCase()} Investigation` : 'Scene Hotspot',
-                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${hs.dc}`}` : undefined,
+                        subtitle: hs.skill ? `${(check?.label ?? hs.skill).toUpperCase()} Investigation` : 'Scene Hotspot',
+                        badge: hs.skill ? `${formatMod(mod)}${hs.isSecret ? ' (Secret)' : ` vs DC ${(check?.dc ?? hs.dc)}`}` : undefined,
                         accent: res ? 'green' : 'gold',
-                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${hs.dc ?? '—'}`, dmOnly: true }] : undefined,
+                        stats: hs.isSecret ? [{ label: 'True DC', value: `DC ${(check?.dc ?? hs.dc) ?? '—'}`, dmOnly: true }] : undefined,
                         sections: [
                           { heading: 'Description', body: hs.description },
                           ...(res ? [{ heading: 'Findings', body: res }] : []),
@@ -2146,9 +2387,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                             className="px-3 py-1.5 min-h-[36px] rounded-md bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] border border-[#D4A24C]/45 text-xs font-semibold text-[#E5B85C] shrink-0 cursor-pointer"
                           >
                             {hs.skill
-                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${hs.dc}`})`
+                              ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
-                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {hs.dc}]</span>}
+                            {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
                           </button>
                         )}
                       </div>
@@ -2170,7 +2411,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               {(() => {
                 const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
                 const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-                const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+                const locked = Boolean(explorationLock(currentNode, hotspotResults));
                 return (
                   <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                     {locked ? (
@@ -2187,7 +2428,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => navigateToNode(currentNode.nextNodeId)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold"
                     >
-                      <span>{currentNode.nextLabel || 'Continue'}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -2197,7 +2438,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
           ) : (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const locked = reqHotspots > 0 && resolvedHere < reqHotspots;
+            const locked = Boolean(explorationLock(currentNode, hotspotResults));
             return (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {locked ? (
@@ -2214,7 +2455,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   onClick={() => navigateToNode(currentNode.nextNodeId)}
                   className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] disabled:cursor-not-allowed text-[#11141B] text-sm font-semibold whitespace-nowrap cursor-pointer"
                 >
-                  <span>{currentNode.nextLabel || 'Continue'}</span>
+                  <span>{routeFor(currentNode.nextNodeId)?.label ?? (currentNode.nextLabel || 'Continue')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -2676,7 +2917,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       onClick={() => navigateToNode(currentNode.nextNodeId!)}
                       className="inline-flex items-center gap-2 px-4 py-2 min-h-[38px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold cursor-pointer"
                     >
-                      <span>Proceed to {session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}</span>
+                      <span>{routeFor(currentNode.nextNodeId)?.label ?? `Proceed to ${session.nodes[currentNode.nextNodeId]?.title ?? 'Next Scene'}`}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   )}
@@ -2701,13 +2942,15 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds(res.flagsEarned, res.noticedSeeds);
+              const isMajorSubsystem =
+                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
               awardXp({
                 id:
                   currentNode.id === 'node-teahouse-influence'
                     ? 'xp-lead-teahouse'
                     : `xp-influence-${currentNode.id}`,
-                label: `${currentNode.title} (Moderate)`,
-                xp: 30,
+                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
+                xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
               navigateToNode(currentNode.nextNodeId);
@@ -2730,10 +2973,12 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             onComplete={(res) => {
               setPartyHeroPoints((prev) => ({ ...prev, ...res.heroPointsByPc }));
               addFlagsAndSeeds([res.flagEarned], []);
+              const isMajorSubsystem =
+                currentNode.id.startsWith('node-s3-') || currentNode.id.startsWith('node-s4-');
               awardXp({
                 id: `xp-chase-${currentNode.id}`,
-                label: `${currentNode.title} (Moderate)`,
-                xp: 30,
+                label: `${currentNode.title} (${isMajorSubsystem ? 'Major' : 'Moderate'})`,
+                xp: isMajorSubsystem ? 80 : 30,
                 category: 'accomplishment',
               });
               navigateToNode(currentNode.nextNodeId);
@@ -2806,13 +3051,11 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 }));
               }
               if (payload.victory) {
-                const extraReinforcementXp =
-                  currentNode.id === 'node-vault-combat' && !sessionFlags.includes('courier_intercepted')
-                    ? 20
-                    : 0;
+                // Conditional creatures already belong to the encounter roster.
+                const extraReinforcementXp = 0;
                 // XP comes from each creature's level against the party's level (after Weak/Elite adjustments).
                 const partyLevel = Math.round(avgLevel);
-                const creatureXpTotal = currentNode.encounter.enemies.reduce(
+                const creatureXpTotal = currentNode.encounter.enemies.filter((enemy) => !enemy.conditionalFlag || sessionFlags.includes(enemy.conditionalFlag) === (enemy.spawnOnlyIfFlag !== false)).reduce(
                   (sum, e) => sum + creatureXp(applySubtierTemplate(e, subtierTemplate).level, partyLevel),
                   0
                 );
@@ -2903,6 +3146,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               </div>
               <h2 className="font-display text-2xl font-bold text-[#F3F4F6]">{currentNode.title}</h2>
               <p className="text-sm text-[#D1D5DB] leading-relaxed whitespace-pre-line">{currentNode.baseSummary}</p>
+              <p className="text-xs text-[#9CA3AF]">Session-length trial: {Math.round(trialActiveMs / 60000)} min active foreground time{trialTimingPartial ? ' (partial timing)' : ''} · {totalEarnedXp} earned XP · {xpLedger.filter(e => e.category === 'combat').length} completed combats · {xpLedger.filter(e => e.id.startsWith('xp-route-')).length} bypassed encounters. Time excludes background and prolonged inactivity; Lodge time is not included.</p>
             </div>
 
             {/* PF2e Remastered Earned XP Ledger Breakdown */}
@@ -2914,7 +3158,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                     <span>PF2e Remastered XP Earned This Session</span>
                   </h3>
                   <span className="font-mono tabular-nums text-sm font-bold text-[#62C38E]">
-                    Total: +{totalEarnedXp} XP per Agent
+                    Encounter & accomplishment XP: {totalEarnedXp}; advancement: +{session.advancementXp ?? totalEarnedXp} XP per Agent
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
@@ -3091,7 +3335,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 <div className="rounded-xl bg-[#1F2636] border border-[#D4A24C]/50 p-4 space-y-3">
                   <p className="text-xs md:text-sm text-[#D1D5DB]">{currentNode.nextArcTeaser}</p>
                   <div className="flex flex-wrap gap-2.5">
-                    {nextSessionInfo && (
+                    {nextSessionInfo && !session.downtimeDays && (
                       <button
                         type="button"
                         onClick={() => {
@@ -3134,7 +3378,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       }`}
                     >
                       <Compass className="w-4 h-4" />
-                      <span>Record Chronicle &amp; Return to Lodge</span>
+                      <span>{session.downtimeDays ? `Record Chronicle · ${session.downtimeDays} days at the Lodge` : 'Record Chronicle & Return to Lodge'}</span>
                     </button>
                     <button
                       type="button"
@@ -3151,7 +3395,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                   </div>
                   {nextSessionInfo && (
                     <p className="text-[11px] text-[#9CA3AF]">
-                      Continuing saves this chronicle and launches Session {nextSessionInfo.sessionNumber} directly in-app—no file upload required. Return to Lodge instead if you want to spend downtime or visit the Rune Forge first.
+                      {session.downtimeDays ? `The next expedition leaves after ${session.downtimeDays} days of leave. Return to the Lodge to spend them on training, work, preparations or personal projects; you may depart without spending every day.` : `Continuing saves this chronicle and launches Session ${nextSessionInfo.sessionNumber} directly in-app. Return to the Lodge for downtime or the Rune Forge first.`}
                     </p>
                   )}
                 </div>

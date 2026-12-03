@@ -1,3 +1,4 @@
+import { DOWNTIME_PROJECTS, DowntimeProject, getDowntimeBudget } from './lib/campaignDowntime';
 import React, { useEffect, useState } from 'react';
 import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib/deviceBackup';
 import { rebaseSavedAssets } from './lib/assetPaths';
@@ -17,6 +18,8 @@ import {
 } from './types/pf2e';
 import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
 import { INITIAL_SESSION_TWO } from './data/sessionTwo';
+import { INITIAL_SESSION_THREE } from './data/sessionThree';
+import { INITIAL_SESSION_FOUR } from './data/sessionFour';
 import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
 import {
   applyPf2eLevelUp,
@@ -133,16 +136,18 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
   let activeSessionId =
     !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
 
-  // Automatically bundle or upgrade built-in Session 2 for existing saved campaigns
-  // (never overwrites a custom imported Session 2 or a resumable mid-session run).
-  const existingS2 = upgradedSessions.find((s) => s.sessionNumber === 2);
-  if (!existingS2) {
-    upgradedSessions = [...upgradedSessions, INITIAL_SESSION_TWO];
-  } else if (existingS2.authoredBy === 'builtin') {
-    const s2Resumable = hasResumableProgress(existingS2);
-    if (!s2Resumable && (existingS2.schemaVersion ?? 0) < (INITIAL_SESSION_TWO.schemaVersion ?? 1)) {
-      upgradedSessions = upgradedSessions.map((s) => (s.id === existingS2.id ? INITIAL_SESSION_TWO : s));
-      if (activeSessionId === existingS2.id) activeSessionId = INITIAL_SESSION_TWO.id;
+  // Automatically bundle or upgrade built-in Sessions 2–4 for existing saved campaigns
+  // (never overwrites a custom imported session or a resumable mid-session run).
+  for (const builtinSession of [INITIAL_SESSION_TWO, INITIAL_SESSION_THREE, INITIAL_SESSION_FOUR]) {
+    const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
+    if (!existing) {
+      upgradedSessions = [...upgradedSessions, builtinSession];
+    } else if (existing.authoredBy === 'builtin') {
+      const isResumable = hasResumableProgress(existing);
+      if (!isResumable && (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
+        upgradedSessions = upgradedSessions.map((s) => (s.id === existing.id ? builtinSession : s));
+        if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
+      }
     }
   }
 
@@ -331,6 +336,7 @@ export default function App() {
         focusPointsCurrent: pc.focusPointsMax,
         sessionsPlayed: [],
         downtimeCompletedSession: undefined,
+        downtimeUsage: undefined,
       }));
       nextActiveIds = [...campaign.activePartyIds];
     }
@@ -728,19 +734,37 @@ export default function App() {
   ): EarnIncomeResult | null => {
     const pc = campaign.roster.find((c) => c.id === pcId);
     if (!pc) return null;
-    const afterSessionNumber = campaign.completedSessions.length;
-    if (pc.downtimeCompletedSession === afterSessionNumber) return null;
+    const { sessionNumber: afterSessionNumber, remaining: availableDays, used } = getDowntimeBudget(campaign, pc);
+    if (afterSessionNumber === 0 || pc.downtimeCompletedSession === afterSessionNumber || !Number.isInteger(days) || days < 1 || days > availableDays || !(pc.skills[skill]?.profRank > 0)) return null;
 
     const result = runEarnIncomeCheck(pc, skill, taskLevel, days, afterSessionNumber);
     updateActiveCampaign((prev) => ({
       ...prev,
       treasuryGp: Math.round(((prev.treasuryGp ?? 24) + result.totalGp) * 100) / 100,
       roster: prev.roster.map((c) =>
-        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber } : c
+        c.id === pcId ? { ...c, downtimeCompletedSession: afterSessionNumber, downtimeUsage: { sessionNumber: afterSessionNumber, days: used + days } } : c
       ),
       downtimeLog: [result.record, ...(prev.downtimeLog ?? [])].slice(0, 40),
     }));
     return result;
+  };
+
+  const handleRecordDowntimeProject = (pcId: string, kind: DowntimeProject, days: number, description: string): boolean => {
+    const pc = campaign.roster.find(c => c.id === pcId);
+    if (!pc || !DOWNTIME_PROJECTS.includes(kind) || !description.trim() || !Number.isInteger(days) || days < 1 || days > getDowntimeBudget(campaign, pc).remaining) return false;
+    updateActiveCampaign(prev => {
+      const current = prev.roster.find(c => c.id === pcId);
+      if (!current) return prev;
+      const budget = getDowntimeBudget(prev, current);
+      if (days > budget.remaining) return prev;
+      const entry: DowntimeActivityRecord = {
+        id: `project-${Date.now()}-${pcId}`, timestamp: new Date().toISOString(), afterSessionNumber: budget.sessionNumber,
+        characterId: pcId, characterName: current.name, activityType: 'downtime_project', daysSpent: days,
+        summary: `${current.name} reserved ${days}d for ${kind}: ${description.trim().slice(0, 240)} (GM adjudication required).`
+      };
+      return { ...prev, roster: prev.roster.map(c => c.id === pcId ? { ...c, downtimeUsage: { sessionNumber: budget.sessionNumber, days: budget.used + days } } : c), downtimeLog: [entry, ...(prev.downtimeLog ?? [])].slice(0, 40) };
+    });
+    return true;
   };
 
   const handleLevelUpCharacter = (pcId: string) => {
@@ -908,6 +932,7 @@ export default function App() {
               onImportNextSession={handleImportNextSession}
               onGoToRoster={() => setActiveView('roster')}
               onEarnIncome={handleEarnIncome}
+              onRecordDowntimeProject={handleRecordDowntimeProject}
               onLevelUpCharacter={handleLevelUpCharacter}
               onBuyLodgeSupply={handleBuyLodgeSupply}
               onSellVaultItem={handleSellVaultItem}

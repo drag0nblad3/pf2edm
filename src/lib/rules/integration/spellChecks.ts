@@ -1,6 +1,7 @@
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {resolveRolledEffectSave} from '../../combatEngine';
 import {guidanceBonus} from '../../playerRules';
+import {liveCompiledModifiers} from './liveCompiledEffects';
 import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
 import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
@@ -50,6 +51,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
    ...combatStatusCandidates(caster,'attack'),
+   ...liveCompiledModifiers(caster,'attack'),
    {source:'guidance',type:'status',value:context.guidance?guidanceBonus(caster.conditions):0},
    {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
    ...(context.extra??[]),
