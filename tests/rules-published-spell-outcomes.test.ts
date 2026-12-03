@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {lookupCompendiumSpell,spellFromCompendium} from '../src/lib/pf2eRulesCompendium';
+import {heightenSpell} from '../src/lib/spellcasting';
+import {rollSpellDamagePackets} from '../src/lib/spellEffects';
+import {resolveSpellSaveOutcome,validateSpellSaveOutcomes} from '../src/lib/rules/integration/spellSaveOutcomes';
+import catalog from '../src/data/compendium/runtime-spell-save-rules.json';
+import manifest from '../data/pf2e-source/manifest.json';
+import type {SpellEntry} from '../src/types/pf2e';
+
+const archive=new Map(readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').trim().split('\n').map(line=>{const x=JSON.parse(line);return [x.id,x] as const;}));
+assert.equal(catalog.revision,manifest.revision);
+assert.equal(catalog.records.length,4);
+assert.equal(new Set(catalog.records.map(r=>r.id)).size,4);
+const context={casterId:'caster',targetId:'target',casterLevel:20};
+const degrees=['criticalSuccess','success','failure','criticalFailure'] as const;
+for(const source of catalog.records){
+ const archived=archive.get(source.id);
+ assert.ok(archived);
+ assert.equal(archived.file,source.file);
+ assert.equal(archived.name,source.name);
+ assert.deepEqual(archived.publication,source.publication);
+ assert.equal(archived.system.level.value,source.baseRank);
+ assert.equal(archived.system.defense.save.statistic,source.saveType);
+ for(let rank=source.baseRank;rank<=10;rank++){
+  const sp=resolveSpellEntry(source.name,source.baseRank,'arcane',rank*2,source.focus);
+  const cast=source.focus?sp:heightenSpell(sp,rank);
+  assert.equal(cast.rank,rank,source.name);
+  assert.equal(cast.manualOnly,false,source.name);
+  assert.equal(cast.sourceBook,source.publication.title);
+  assert.equal(cast.saveType,source.saveType);
+  assert.equal(cast.rangeFt,source.rangeFt);
+  assert.equal(validateSpellSaveOutcomes(cast,rank*2),undefined);
+  const packets=rollSpellDamagePackets(cast,()=>8);
+  for(const [i,d] of degrees.entries()){
+   const result=resolveSpellSaveOutcome(cast,d,packets,context);
+   assert.equal(result.explicit,true);
+   assert.deepEqual(result.packets.map(p=>p.amount),i===0?[]:packets.map(()=>[0,4,8,16][i]));
+  }
+ }
+}
+const ignite=(rank:number)=>heightenSpell(resolveSpellEntry('Ignite Fireworks',2,'arcane',3),rank);
+for(const [rank,count] of [[2,1],[3,1],[4,2],[5,2],[6,3],[10,5]]){
+ const sp=ignite(rank);
+ assert.deepEqual(sp.damageComponents,[{formula:count+'d8',type:'fire'},{formula:count+'d8',type:'sonic'}]);
+ for(const [degree,duration] of [['success',1],['failure',3],['criticalFailure',10]] as const){
+  const result=resolveSpellSaveOutcome(sp,degree,[],context);
+  assert.deepEqual(result.conditions,[{name:'Dazzled',durationRounds:duration,expiresOnId:'caster',expiresAt:'start'}]);
+  assert.deepEqual(result.persistent,degree==='criticalFailure'?[{formula:count+'d4',type:'fire'}]:[]);
+ }
+}
+const spray=resolveSpellEntry('Spray of Stars',1,'focus',7,true);
+assert.equal(spray.damageFormula,'5d4');
+assert.equal(spray.areaRadiusFt,15);
+assert.equal(spray.targetType,'aoeCone');
+assert.deepEqual(resolveSpellSaveOutcome(spray,'criticalFailure',[],context).persistent,[]);
+const sand=heightenSpell(resolveSpellEntry('Glass Sand',3,'arcane',5),6);
+assert.equal(sand.damageFormula,'10d6');
+assert.equal(sand.areaRadiusFt,60);
+assert.deepEqual(resolveSpellSaveOutcome(sand,'failure',[],context).persistent,[{formula:'1',type:'bleed'}]);
+assert.deepEqual(resolveSpellSaveOutcome(sand,'criticalFailure',[],context).persistent,[{formula:'2',type:'bleed'}]);
+const despair=heightenSpell(resolveSpellEntry('Agonizing Despair',3,'occult',5),5);
+assert.equal(despair.damageFormula,'8d6');
+for(const [i,d] of degrees.entries()){
+ const result=resolveSpellSaveOutcome(despair,d,[],context);
+ assert.deepEqual(result.conditions,i===0?[]:[{name:'Frightened',value:i}]);
+}
+const base=ignite(2);
+base.saveOutcomes!.criticalFailure.conditions[0].durationRounds=99;
+assert.equal(ignite(2).saveOutcomes!.criticalFailure.conditions[0].durationRounds,10);
+const hit=lookupCompendiumSpell('Ignite Fireworks')!;
+const meta:Pick<SpellEntry,'id'|'name'|'rank'|'tradition'|'isFocus'|'isCantrip'|'isInnate'>={id:'custom',name:hit.n,rank:2,tradition:'arcane',isFocus:false};
+for(const changed of [{...hit,src:'Different source'},{...hit,rm:0},{...hit,a:'3'},{...hit,ar:{t:'burst',v:20}}]){
+ const rejected=spellFromCompendium(changed,meta,2);
+ assert.equal(rejected.saveOutcomes,undefined);
+ assert.equal(rejected.manualOnly,true);
+}
+assert.equal(spellFromCompendium(hit,{...meta,name:'Ignite Fireworks (custom)'},2).saveOutcomes,undefined);
+assert.equal(resolveSpellEntry('Befuddle',1,'arcane',1).manualOnly,true);
+assert.equal(resolveSpellEntry('Fireball',3,'arcane',5).saveOutcomes,undefined);
+console.log('Published spell outcome catalog: exact source identity, all ranks, all degrees, packet types, duration clocks, persistent riders, refresh isolation and rejection passed.');

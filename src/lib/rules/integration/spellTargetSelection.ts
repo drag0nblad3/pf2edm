@@ -1,0 +1,43 @@
+import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
+import {getPf2eDistanceFt3D} from '../../combatEngine';
+import {validateSpellPoint} from './spellTargeting';
+
+type TargetRuleSource=Pick<SpellEntry,'name'|'targetType'|'targetCount'|'isSpellAttack'>;
+const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
+export function validateSpellTargetCount(spell:TargetRuleSource):string|undefined{
+ const rule:unknown=spell.targetCount;
+ if(rule===undefined)return;
+ if(spell.targetType!=='multiEnemy'||spell.isSpellAttack)return 'Target count requires a supported multi-target save or effect spell';
+ if(!rule||typeof rule!=='object'||Array.isArray(rule))return 'Invalid target count';
+ const r=rule as Record<string,unknown>;
+ if(!Object.keys(r).every(k=>['min','max','pairwiseWithinFt'].includes(k))||
+   !positive(r.min)||!positive(r.max)||r.min>r.max||
+   (r.pairwiseWithinFt!==undefined&&!positive(r.pairwiseWithinFt)))return 'Invalid target count';
+}
+/** Explicit count at actual cast rank. Preserve the already-reviewed Electric
+ * Arc interaction as a compatibility binding; no generic prose parsing. */
+export function spellTargetCount(spell:TargetRuleSource):SpellTargetCount|undefined{
+ if(validateSpellTargetCount(spell))return;
+ return spell.targetCount??(spell.name.toLowerCase()==='electric arc'&&spell.targetType==='multiEnemy'?{min:1,max:2}:undefined);
+}
+type Actor=Pick<Combatant,'id'|'side'|'x'|'y'|'zFt'|'defeated'>;
+type SelectionResult<T>= {ok:true;targets:T[]}|{ok:false;reason:'invalid-rule'|'invalid-count'|'duplicate-target'|'invalid-target'|'out-of-range'|'blocked'|'invalid-point'|'separation'};
+/** No implicit target substitutions. Partial selections use the same geometry
+ * and constraints; only the minimum count is deferred until confirmation. */
+export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:TargetRuleSource,requestedIds:readonly string[],actors:readonly T[],rangeFt:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,partial=false):SelectionResult<T>{
+ const rule=spellTargetCount(spell);
+ if(!rule||validateSpellTargetCount(spell))return {ok:false,reason:'invalid-rule'};
+ if(requestedIds.length>rule.max||(!partial&&requestedIds.length<rule.min))return {ok:false,reason:'invalid-count'};
+ if(new Set(requestedIds).size!==requestedIds.length)return {ok:false,reason:'duplicate-target'};
+ const targets:T[]=[];
+ for(const id of requestedIds){
+   const matches=actors.filter(a=>a.id===id);
+   const target=matches[0];
+   if(matches.length!==1||!target||target.defeated||target.id===caster.id||(caster.side==='enemy'?target.side==='enemy':target.side!=='enemy'))return {ok:false,reason:'invalid-target'};
+   const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
+   if(!point.ok)return {ok:false,reason:point.reason};
+   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>getPf2eDistanceFt3D(t.x,t.y,t.zFt,target.x,target.y,target.zFt)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
+   targets.push(target);
+ }
+ return {ok:true,targets};
+}

@@ -1,4 +1,4 @@
-import { advanceEffects,type EffectDuration,type DurationEvent } from './durations';
+import { advanceEffects,isValidEffectDuration,type EffectDuration,type DurationEvent } from './durations';
 
 /** Stored on the effect owner. Source identity, target identity and option
  * are separate: two actors can mark the same creature independently. */
@@ -19,18 +19,7 @@ function validScope(scope:Scope):boolean{
  return !!scope&&[scope.ownerId,scope.sourceId,scope.targetId,scope.option].every(nonempty);
 }
 /** Runtime validation also protects projections from malformed old snapshots. */
-export function isValidScopedDuration(duration:unknown):duration is EffectDuration{
- if(!duration||typeof duration!=='object')return false;
- const d=duration as Record<string,unknown>;
- switch(d.kind){
-  case 'until-removed':return true;
-  case 'turns':return nonempty(d.actorId)&&(d.boundary==='start'||d.boundary==='end')&&typeof d.remaining==='number'&&Number.isSafeInteger(d.remaining)&&d.remaining>0;
-  case 'elapsed':return typeof d.expiresAtSeconds==='number'&&Number.isFinite(d.expiresAtSeconds)&&d.expiresAtSeconds>=0;
-  case 'encounter':return nonempty(d.encounterId);
-  case 'daily-preparations':return nonempty(d.actorId);
-  default:return false;
- }
-}
+export const isValidScopedDuration=isValidEffectDuration;
 export function isValidScopedEffect(effect:SourceScopedEffect):boolean{
  return validScope(effect)&&effect.id===scopedEffectId(effect)&&isValidScopedDuration(effect.duration);
 }
