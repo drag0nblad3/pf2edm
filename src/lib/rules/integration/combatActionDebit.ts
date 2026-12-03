@@ -1,0 +1,39 @@
+import type { Combatant } from '../../../types/pf2e';
+import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
+
+export interface CombatActionDebit {
+ actorId:string;ownerId:string;regularCost:number;useQuickened:boolean;useTandem:boolean;mapIds:readonly string[];
+ cost:number;addAttacks:number;
+}
+/** A single payment plan for legacy and resolver commands. MAP advances for
+ * the shared mount/eidolon group, but only when the caller authorizes it. */
+export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary'):CombatActionDebit|null{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
+ const ownerId=actor.companionKind==='eidolon'?actor.masterCombatantId:actor.id;
+ const owner=state.find(c=>c.id===ownerId);
+ if(!owner)return null;
+ const paid=playerActionPayment(owner.actionsRemaining,actor.side==='pc'&&!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind);
+ if(!paid)return null;
+ const mapIds=new Set([actor.id]);
+ if(actor.companionKind==='eidolon'&&actor.masterCombatantId)mapIds.add(actor.masterCombatantId);
+ else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
+ const mounted=actor.mountedOnId??actor.mountedRiderId;
+ if(mounted)mapIds.add(mounted);
+ return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks};
+}
+export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatActionDebit):Combatant[]{
+ const owner=state.find(c=>c.id===debit.ownerId);
+ if(!owner||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
+ return state.map(c=>{
+  let next=c;
+  if(c.id===debit.actorId){
+   if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
+   if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
+   if(debit.cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
+  }
+  if(c.id===debit.ownerId&&debit.regularCost>0)next={...next,actionsRemaining:next.actionsRemaining-debit.regularCost};
+  if(debit.addAttacks>0&&debit.mapIds.includes(c.id))next={...next,attacksThisTurn:next.attacksThisTurn+debit.addAttacks};
+  return next;
+ });
+}
