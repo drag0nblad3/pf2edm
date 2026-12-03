@@ -11,6 +11,8 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from './tokenAssets';
 
+import { instantiateCreature } from '../lib/bestiary';
+import tempWolfGullyMap from '../assets/images/TEMP-act1-s4-wolf-gully.svg';
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
 import chaseAlleyArt from '../assets/images/absalom_alley_chase_1796053626831.jpg';
 import mapCairnlandsTowerSeven from '../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
@@ -368,7 +370,7 @@ const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
   severity: 'Moderate',
   xpReward: 80,
   description:
-    'A pilgrim supply wagon lies splintered across the Watch-Road, its canvas torn and barrels spilled. Two brass-plated clockwork siege-hounds snap crimson harmonic arcs between their jaws as a Cairnlands outrider directs them to encircle the cowering drivers!',
+    'A pilgrim supply wagon lies splintered across the Watch-Road, its canvas torn and barrels spilled. A brass-plated clockwork siege-hound snaps crimson harmonic arcs between its jaws as a Cairnlands outrider directs them to encircle the cowering drivers!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
@@ -1026,6 +1028,27 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
   ],
 };
 
+const RAW_WOLF_GULLY_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-s4-wolf-gully',
+  title: 'The Displaced Wolf Pack',
+  subtitle: 'Moderate · 80 XP · TEMPORARY tactical map and wolf portraits',
+  severity: 'Moderate',
+  xpReward: 80,
+  description: 'Three frightened wolves, driven out of their territory by the brass survey resonance, defend the only pass. The pack is dangerous when cornered, but the party can avoid fighting through a successful prior wildlife approach.',
+  gridWidth: 18,
+  gridHeight: 16,
+  ambientLight: 'bright',
+  backgroundMapUrl: tempWolfGullyMap,
+  terrainTiles: [{"x":3,"y":3,"terrain":"cover","label":"Boulder or dense scrub"},{"x":3,"y":4,"terrain":"cover","label":"Boulder or dense scrub"},{"x":4,"y":3,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":4,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":5,"terrain":"cover","label":"Boulder or dense scrub"},{"x":15,"y":5,"terrain":"cover","label":"Boulder or dense scrub"},{"x":3,"y":11,"terrain":"cover","label":"Boulder or dense scrub"},{"x":4,"y":11,"terrain":"cover","label":"Boulder or dense scrub"},{"x":13,"y":10,"terrain":"cover","label":"Boulder or dense scrub"},{"x":14,"y":10,"terrain":"cover","label":"Boulder or dense scrub"},{"x":6,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":7,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":8,"y":5,"terrain":"difficult","label":"Loose scree"},{"x":6,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":7,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":8,"y":6,"terrain":"difficult","label":"Loose scree"},{"x":10,"y":10,"terrain":"difficult","label":"Loose scree"},{"x":11,"y":10,"terrain":"difficult","label":"Loose scree"},{"x":10,"y":11,"terrain":"difficult","label":"Loose scree"},{"x":11,"y":11,"terrain":"difficult","label":"Loose scree"},{"x":0,"y":0,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":15,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":1,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":14,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":2,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":13,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":3,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":12,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":0,"y":4,"terrain":"wall","label":"Rock face","blocksLight":true},{"x":17,"y":11,"terrain":"wall","label":"Rock face","blocksLight":true}],
+  pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
+  enemies: [
+    instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'s4-gully-dire-1',spawnX:6,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'s4-gully-dire-2',spawnX:12,spawnY:3,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:BN5Lb6IsQ9Wyu3rL',id:'s4-gully-wolf',spawnX:9,spawnY:8,template:'elite',portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff}),
+  ],
+};
+export const WOLF_GULLY_ENCOUNTER = prepareEncounterTokens(RAW_WOLF_GULLY_ENCOUNTER).encounter;
+
 export const RAIDER_CAMP_ENCOUNTER = prepareEncounterTokens(RAW_RAIDER_CAMP_ENCOUNTER).encounter;
 export const CARAVAN_AMBUSH_ENCOUNTER = prepareEncounterTokens(RAW_CARAVAN_AMBUSH_ENCOUNTER).encounter;
 export const WATCHFORT_BREACH_ENCOUNTER = prepareEncounterTokens(RAW_WATCHFORT_BREACH_ENCOUNTER).encounter;
@@ -1063,11 +1086,11 @@ const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOUR: SessionModule = {
   id: 'session-04-wolves-of-the-cairnlands',
-  schemaVersion: 3,
+  schemaVersion: 4,
   sessionNumber: 4,
   advancementXp: 1000,
   downtimeDays: 12,
-  alternateRoutes: [{"fromNodeId":"node-s4-watchfort-approach","defaultTargetId":"node-s4-watchfort-breach","targetNodeId":"node-s4-stake-climax","requiresFlag":"s4_bastion_bypassed","label":"Pass the disabled bastion and reach the survey stake"}, {"fromNodeId":"node-s4-caravan-rescue","defaultTargetId":"node-s4-caravan-ambush","targetNodeId":"node-s4-watchfort-approach","requiresFlag":"s4_caravan_evacuated","label":"Escort the survivors to Dalen and advance to the fort"}],
+  alternateRoutes: [{"fromNodeId":"node-s4-watchfort-approach","defaultTargetId":"node-s4-watchfort-breach","targetNodeId":"node-s4-stake-climax","requiresFlag":"s4_bastion_bypassed","label":"Pass the disabled bastion and reach the survey stake"},{"fromNodeId":"node-s4-caravan-rescue","defaultTargetId":"node-s4-caravan-ambush","targetNodeId":"node-s4-watchfort-approach","requiresFlag":"s4_caravan_evacuated","label":"Escort the survivors to Dalen and advance to the fort"},{"fromNodeId":"node-s4-wolf-approach","defaultTargetId":"node-s4-wolf-gully","targetNodeId":"node-s4-cairn-hub","requiresFlag":"s4_wolf_pack_avoided","label":"Leave the displaced pack unharmed and reach the patrol area"}],
   title: 'Wolves of the Cairnlands',
   subtitle: 'Act I Finale · Field Commission · Level 4 → Level 5',
   golarionRegion: 'The Cairnlands · Northern Watch-Road',
@@ -1284,8 +1307,24 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
         { id: 'hs-s4-travel-crossing', label: 'Rig a safe ravine crossing', description: 'A fallen stone arch and loose shale threaten the pack trail.', skill: 'athletics', dc: 19, setFlagOnSuccess: 's4_quiet_staging', outcomes: { success: 'You rig a crossing that avoids the noisy road and identify a quiet approach to the fort.', failure: 'You take the main trail rather than risk a fall.' } },
         { id: 'hs-s4-travel-herbal', label: 'Gather and prepare emergency dressings', description: 'Check the wounded teamsters’ supplies before the patrol.', skill: 'medicine', dc: 18, setFlagOnSuccess: 's4_pilgrims_triaged', outcomes: { success: 'You prepare clean dressings and organize the teamsters for evacuation.', failure: 'The available materials are too contaminated.' } },
       ],
-      nextNodeId: 'node-s4-cairn-hub',
+      nextNodeId: 'node-s4-wolf-approach',
       nextLabel: 'Reach the Watch-Road patrol area',
+    },
+    'node-s4-wolf-approach': {
+      id:'node-s4-wolf-approach', type:'exploration', title:'The Displaced Pack',
+      location:'Cairnlands · Sheltered shale gully', backdropUrl:tempWolfGullyMap,
+      narration:'Real wolves have been driven from the watch-road by the clockwork beasts. Their defensive posture tells you they are protecting an escape route. Choose one approach to avoid fighting them; a failed attempt leaves a dangerous confrontation.',
+      hotspots:[
+        {id:'hs-s4-wolf-nature',label:'Read the pack’s signals and give it an escape lane',description:'Keep weapons lowered and guide the group away from the wolves’ retreat.',skill:'nature',dc:19,exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'The wolves retreat along the unblocked slope; nobody is harmed.',failure:'The pack interprets the movement as a threat.'}},
+        {id:'hs-s4-wolf-survival',label:'Lead the squad around the windward ridge',description:'Trace a safe route outside the pack’s defensive territory.',skill:'survival',dc:20,alternateLore:{names:['Scouting','Cairnlands'],dc:18},exclusiveGroup:'s4-wolf-route',setFlagOnSuccess:'s4_wolf_pack_avoided',outcomes:{success:'Your route leaves the wolves’ shelter untouched and reaches the far road.',failure:'The ridge collapses into scree; the pack closes the pass.'}},
+      ],
+      nextNodeId:'node-s4-wolf-gully', nextLabel:'Defend the party against the pack',
+    },
+    'node-s4-wolf-gully': {
+      id:'node-s4-wolf-gully',type:'combat',title:'The Displaced Wolf Pack',
+      location:'Cairnlands · Sheltered shale gully',encounter:WOLF_GULLY_ENCOUNTER,
+      victoryFlag:'s4_wolf_pack_defeated',victoryNarration:'The pack is no longer blocking the path. You mark the disturbed territory for the local guides and continue toward the Watch-Road patrol area.',
+      allowPostCombatRecovery:true,nextNodeId:'node-s4-cairn-hub',
     },
     'node-s4-cairn-hub': {
       id: 'node-s4-cairn-hub',
@@ -1705,7 +1744,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       encounter: CARAVAN_AMBUSH_ENCOUNTER,
       victoryFlag: 's4_caravan_ambush_cleared',
       victoryNarration:
-        'Both corrupted siege-hounds collapse in showers of brass springs and blue sparks, and the raider outrider falls beside the cobblestones. The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
+        'The corrupted siege-hound collapses in a shower of brass springs and blue sparks, and the raider outrider falls beside the cobblestones. The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-watchfort-approach',
     },
@@ -1817,8 +1856,8 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       introNarration:
         'Scout Dalen Korr vaults the low parapet as silence settles across the Watch-Fort—save for the steady golden hum of the six-foot First Age brass stake driven into the flagstones. Beside the fallen surveyor’s pack lies a wax-sealed shipping bill addressed to the salvage brig "Gilded Barnacle" docked in Diobel.',
       startTurnId: 'turn-s4-res-open',
-      returnNodeId: 'node-s4-downtime',
-      nextNodeId: 'node-s4-downtime',
+      returnNodeId: 'node-s4-field-restoration',
+      nextNodeId: 'node-s4-field-restoration',
       turns: {
         'turn-s4-res-open': {
           id: 'turn-s4-res-open',
@@ -1921,6 +1960,38 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       },
     },
 
+    'node-s4-field-restoration': {
+      id:'node-s4-field-restoration',type:'exploration',title:'Silence Across the Watch-Road',
+      location:'Cairnlands · Damaged survey perimeter',backdropUrl:tempWolfGullyMap,
+      narration:'With the alpha defeated and the stake dealt with, displaced wildlife and scattered pilgrims still face the aftermath. Attempt at least two tasks to secure the road and collect independent evidence of the survey network.',
+      minHotspotsRequired:2,
+      hotspots:[
+        {id:'hs-s4-restoration-trail',label:'Mark safe routes around abandoned devices',description:'Identify unstable terrain and mark a passage for wagons.',skill:'survival',dc:19,setFlagOnSuccess:'s4_safe_road_marked',outcomes:{success:'The guide’s markers keep future caravans clear of the damaged perimeter.',failure:'Dalen sends a second survey party to finish the markings.'}},
+        {id:'hs-s4-restoration-animals',label:'Find a route back to the animals’ grazing territory',description:'Track displaced wildlife away from the harmonic residue.',skill:'nature',dc:19,setFlagOnSuccess:'s4_wildlife_corridor',outcomes:{success:'The guides can reopen a safe wildlife corridor.',failure:'The remaining animals are too scattered to track.'}},
+        {id:'hs-s4-restoration-ward',label:'Survey the inert relay housings',description:'Record the pattern of surviving First Age housings without restarting them.',skill:'religion',dc:20,alternateLore:{names:['Azlanti','Engineering'],dc:18},setFlagOnSuccess:'s4_diobel_manifest_confirmed',outcomes:{success:'The devices carry the same survey coordinates as the Diobel shipping bill.',failure:'The markings are too weathered for certainty.'}},
+        {id:'hs-s4-restoration-aid',label:'Assess the wounded travelers',description:'Prepare a record of injuries and the supplies each wagon needs.',skill:'medicine',dc:18,setFlagOnSuccess:'s4_pilgrims_triaged',outcomes:{success:'The wounded receive priority transport and the guides have an accurate supply list.',failure:'The Lodge medics must complete the assessment.'}},
+      ],
+      nextNodeId:'node-s4-relief-council',nextLabel:'Meet the road relief council',
+    },
+    'node-s4-relief-council': {
+      id:'node-s4-relief-council',type:'influence',title:'Reopening the Bonekeep Road',
+      location:'Cairnlands · Relief camp',backdropUrl:tempWolfGullyMap,
+      narration:'Dalen’s scouts and a relief coordinator must decide when to reopen the road. Across three rounds, earn support for an evacuation plan and long-term protection of the damaged Cairnlands. Failure leaves the road closed longer, but the captured survey evidence still returns to the Lodge.',
+      totalRounds:3,
+      npcs:[
+        {id:'inf-s4-relief-coordinator',name:'Relief Coordinator Nera Voss',role:'Pilgrim supply organizer',appearance:'A sunburned organizer with a battered medical case and wagon inventory.',portraitUrl:NPC_GENERATED_PORTRAITS.tessaVane,perceptionDC:19,willDC:19,
+          discoverySkills:[{skill:'medicine',dc:18,reveals:'Nera needs a medically safe evacuation schedule.'},{skill:'society',dc:19,reveals:'Her supply agreement depends on caravan guild approval.'}],
+          influenceSkills:[{skill:'medicine',dc:18,note:'Prioritize the wounded.'},{skill:'society',dc:19,note:'Work out a fair supply agreement.'},{skill:'performance',dc:19,note:'Communicate the evacuation plan clearly to frightened families.'}],
+          biases:['Values practical help over speeches.'],weaknesses:['Cannot afford another lost wagon.'],resistances:['Rejects coercion of the wounded.'],
+          thresholds:[{points:2,rewardTitle:'Relief schedule',rewardDescription:'The relief team adopts your evacuation schedule.',setsFlag:'s4_relief_plan'},{points:4,rewardTitle:'Caravan guild backing',rewardDescription:'The organizers vouch for the Society with the caravan guild.',setsFlag:'s4_caravan_guild_ally'}]},
+        {id:'inf-s4-road-warden',name:'Road Warden Torren',role:'Cairnlands trail keeper',appearance:'A weathered warden with a rolled route map and a collection of stone markers.',portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,perceptionDC:19,willDC:19,
+          discoverySkills:[{skill:'nature',dc:19,reveals:'Torren wants the wildlife routes restored.'},{skill:'survival',dc:18,reveals:'The main road is unstable even without the raiders.'}],
+          influenceSkills:[{skill:'nature',dc:19,note:'Plan an undisturbed wildlife corridor.'},{skill:'survival',dc:19,note:'Demonstrate a safe wagon route.'},{skill:'crafting',dc:20,note:'Assess which damaged structures can be safely repaired.'}],
+          biases:['Respects people who know the terrain.'],weaknesses:['Wants a lasting fix rather than one cleared patrol.'],resistances:['Distrusts quick commercial reopening.'],
+          thresholds:[{points:2,rewardTitle:'Safe road markers',rewardDescription:'The warden adopts the marked safe route.',setsFlag:'s4_safe_road_marked'},{points:4,rewardTitle:'Wildlife corridor',rewardDescription:'The warden sets aside a protected route for displaced animals.',setsFlag:'s4_wildlife_corridor'}]},
+      ],
+      nextNodeId:'node-s4-downtime',
+    },
     'node-s4-downtime': {
       id: 'node-s4-downtime',
       type: 'downtime',
