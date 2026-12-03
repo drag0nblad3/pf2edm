@@ -490,33 +490,24 @@ export function getEffectiveAC(
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
   opts?: { ranged?: boolean; area?: boolean; extraCircumstanceAC?:number }
-): { ac: number; isOffGuard: boolean; coverBonus: number; breakdown: string[]; circumstanceBonus:number } {
-  let ac = target.ac;
-  const breakdown: string[] = [`Base ${target.ac}`];
-
-  const statusPen = Math.max(statusPenalty(target, 'ac'),getConditionValue(target,'Lay on Hands Penalty'));
-  ac+=Math.max(getConditionValue(target,'Lay on Hands AC'),hasCondition(target,'Reinforced')?1:0);
-  if (statusPen > 0) {
-    ac -= statusPen;
-    breakdown.push(`-${statusPen} Status`);
-  }
-
-  const { offGuard: isOffGuard, flanked } = isOffGuardAgainst(target, attacker, allCombatants);
-
-  if (isOffGuard) {
-    ac -= 2;
-    breakdown.push(flanked ? '-2 Off-Guard (Flanked)' : '-2 Off-Guard');
-  }
-
-  let circBonus = opts?.extraCircumstanceAC??0;
-  const shield = target.shield;
-  if (hasCondition(target, 'Shield Raised') && shield && target.shieldHeld!==false && !isShieldBroken(shield)) {
-    circBonus = Math.max(circBonus, shield.acBonus);
-  } else if (hasCondition(target, 'Shield Raised') && !shield) {
-    // Legacy spell effect.
-    circBonus = Math.max(circBonus, 1);
-  }
-  if(hasCondition(target,'Magic Shield'))circBonus=Math.max(circBonus,1);
+) {
+  const {offGuard:isOffGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants);
+  // Geometry and legacy effect adapters contribute candidates; C owns the
+  // sign-specific typed stacking. Do not count inherited Off-Guard twice.
+  const candidates:NumericModifier[]=[
+    ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
+    {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
+    {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
+    {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
+    {source:flanked?'Off-Guard (Flanked)':'Off-Guard',type:'circumstance',value:isOffGuard?-2:0},
+    {source:'Defensive reaction',type:'circumstance',value:opts?.extraCircumstanceAC??0},
+  ];
+  const shield=target.shield;
+  if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
+    candidates.push({source:'Raised shield',type:'circumstance',value:shield.acBonus});
+  else if(hasCondition(target,'Shield Raised')&&!shield)
+    candidates.push({source:'Legacy shield spell',type:'circumstance',value:1});
+  if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
@@ -530,15 +521,12 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
-  if (coverBonus > 0) {
-    circBonus = Math.max(circBonus, coverBonus);
-  }
-  if (circBonus > 0) {
-    ac += circBonus;
-    breakdown.push(`+${circBonus} Circ`);
-  }
-
-  return { ac, isOffGuard, coverBonus, breakdown, circumstanceBonus:circBonus };
+  if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
+  const resolved=stackModifiers(candidates);
+  const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
+  const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
+  const breakdown=[`Base ${target.ac}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
+  return {ac:target.ac+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */
@@ -595,8 +583,20 @@ export function getEffectiveAttackBonus(
 }
 
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will'): number {
-  return c.saves[save] - statusPenalty(c, save)+(hasCondition(c,'Reinforced')?1:0);
+  return resolveEffectiveSave(c,save).total;
 }
+
+/** The base save already includes sheet/item/proficiency statistics; add only
+ * current encounter effects and explicitly provided situational candidates. */
+export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[]){
+ const resolved=stackModifiers([
+   ...combatConditionCandidates(c,save),
+   {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
+   ...extra,
+ ]);
+ return {base:c.saves[save],total:c.saves[save]+resolved.total,trace:resolved.trace};
+}
+
 
 /**
  * Dijkstra reachability supporting:
