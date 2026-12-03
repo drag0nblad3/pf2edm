@@ -124,3 +124,69 @@ test('declared relationship census requires exact paths, kinds and targets even 
  f.report.summary.relationshipCounts={};
  assert.ok(has(audit(f),'missing-dependency'));assert.ok(has(audit(f),'relationship-summary-mismatch'));
 });
+
+test('progression review cannot alter class rank encoding, level gates or target rule inventory',()=>{
+ const f=fixture(),id='classes:c',raw=f.archive.rules[0].record;
+ const base={hp:10,perception:2,savingThrows:{fortitude:2,reflex:2,will:1},attacks:{unarmed:2,simple:2,martial:2,advanced:1},defenses:{unarmored:1,light:1,medium:1,heavy:1},skillIncreaseLevels:{value:[3,5]}};
+ Object.assign(raw.system,base);
+ f.archive.progressionSources=new Map([[id,raw]]);
+ const item=raw.system.items.first,edge=f.report.dependencies[1];edge.level=1;
+ const review={id,kind:'class',revision,fingerprint:sha,inventoryComplete:false,baseSource:structuredClone(base),baseFingerprint:hash(base),classBase:{status:'structured-base-review',hpPerLevel:10,rankEncoding:'foundry-0-to-4',ranks:{perception:2,...base.savingThrows},weaponRanks:structuredClone(base.attacks),armorRanks:structuredClone(base.defenses),schedules:{skillIncreaseLevels:[3,5]},issues:[]},occurrenceIds:[...f.report.documents[0].occurrenceIds],otherDependencyIds:[f.report.dependencies[0].id],progression:[{referenceId:edge.id,sourcePath:['system','items','first'],raw:structuredClone(item),rawFingerprint:hash(item),level:1,target:null,status:'blocked',issues:['unresolved-progression-target'],targetReview:{occurrenceIds:[],dependencyIds:[],activeRuleFamilies:[],evidence:'no-active-rule-elements',grantDraftStatus:null,derivedDraftStatus:null}}]};
+ f.report.progressionReview=[review];
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ assert.equal(audit(f).progressionCoverage.lowClassEdges,1);
+ review.classBase.ranks.will=4;
+ assert.ok(has(audit(f),'progression-class-rank-mismatch'));
+ review.progression[0].level=5;
+ assert.ok(has(audit(f),'progression-path-mismatch'));
+ review.progression[0].targetReview.activeRuleFamilies=['FlatModifier'];
+ assert.ok(has(audit(f),'progression-target-inventory-mismatch'));
+ review.inventoryComplete=true;
+ assert.ok(has(audit(f),'progression-base-mismatch'));
+ review.progression=[];
+ assert.ok(has(audit(f),'progression-edge-inventory'));
+ f.report.progressionReview=[];
+ assert.ok(has(audit(f),'missing-progression-review'));
+});
+
+test('item review inventory cannot alter property, operand, source priority or hide unresolved siblings',()=>{
+ const f=fixture(),id='feats:f',doc=f.report.documents[1],raw={key:'ItemAlteration',itemType:'armor',property:'dex-cap',mode:'add',value:1,priority:10},unsupported={key:'ItemAlteration',itemId:'dynamic',property:'description',mode:'override',value:'text'};
+ const occurrence=(r,index)=>({id:id+'/rule:'+index,sourceId:id,index,key:r.key,raw:structuredClone(r),rawFingerprint:hash(r),stages:stage('blocked'),translations:[],dependencyIds:[],blockers:['review-only']});
+ const a=occurrence(raw,0),z=occurrence(unsupported,1);
+ f.archive.rules.push({record:{...f.archive.docs.get(id),system:{rules:[raw,unsupported]}}});
+ f.report.occurrences.push(a,z);f.report.summary.occurrences+=2;doc.occurrenceIds=[a.id,z.id];
+ const candidate={id:a.id,rawFingerprint:a.rawFingerprint,sourceProperty:'dex-cap',nativeProperty:'dex-cap',itemType:'armor',mode:'add',value:1,sourcePriority:10,selection:'reviewed-physical-instance-required'};
+ f.report.itemReview=[{id,revision,fingerprint:sha,status:'partial-item-review',inventory:doc.occurrenceIds.map((key,i)=>({id:key,rawFingerprint:[a,z][i].rawFingerprint})),candidates:[candidate],runic:null,issues:[{occurrenceId:z.id,code:'unsupported'}],siblingIds:[z.id],dependencyIds:[],inventoryComplete:false}];
+ f.report.summary.itemReviewCounts={'partial-item-review':1};f.report.summary.itemPropertyCounts={'dex-cap':1};
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ candidate.value=2;assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.value=1;
+ candidate.nativeProperty='speed-penalty';assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.nativeProperty='dex-cap';
+ candidate.sourcePriority=20;assert.ok(has(audit(f),'item-candidate-fidelity'));candidate.sourcePriority=10;
+ f.report.itemReview[0].issues=[];assert.ok(has(audit(f),'item-review-unresolved-inventory'));
+ f.report.itemReview[0].inventoryComplete=true;assert.ok(has(audit(f),'item-review-identity'));
+ f.report.itemReview=[];assert.ok(has(audit(f),'missing-item-review'));
+});
+
+test('suppression terminal inventory is not optional and cannot certify itself',()=>{
+ const f=fixture(),id='feats:f';
+ f.archive.suppressionSources=new Map([[id,[]]]);
+ f.report.suppressionReview=[{id,revision,fingerprint:sha,status:'suppression-shape-review',relationships:[],issues:[],rawInventory:[],inventoryComplete:false}];
+ Object.assign(f.report.summary,{suppressionReviewCounts:{'suppression-shape-review':1},suppressionIssues:{},suppressionReviewEdges:0});
+ assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
+ f.report.suppressionReview[0].relationships=[{relationshipId:'invented',target:{documentId:'classes:c'}}];
+ assert.ok(has(audit(f),'suppression-target-inventory'));
+ f.report.suppressionReview[0].inventoryComplete=true;
+ assert.ok(has(audit(f),'suppression-review-identity'));
+ f.report.suppressionReview=[];assert.ok(has(audit(f),'suppression-root-inventory'));
+});
+
+test('documents with no rule occurrences still require the independent archive stamp when declared',()=>{
+ const f=fixture(),doc=f.report.documents[1];
+ f.archive.documentFingerprints=new Map([[doc.id,'b'.repeat(64)]]);
+ // Legacy fixture lacks identity mode on purpose; test the document stamp
+ // separately from the expected missing edge identity diagnostics.
+ doc.revision=revision;doc.archiveFingerprint='c'.repeat(64);
+ assert.ok(has(audit(f),'document-archive-stamp-mismatch'));
+ doc.archiveFingerprint='b'.repeat(64);
+ assert.ok(!has(audit(f),'document-archive-stamp-mismatch'));
+});
