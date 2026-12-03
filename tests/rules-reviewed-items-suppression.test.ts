@@ -93,7 +93,7 @@ if(dir){
    assert.ok(r.property==='runes-potency'||r.property==='runes-striking');
    return {id:rec.id+'/rule:'+(i+1),rawFingerprint:digest(r),property:r.property,priority:140,order:i,value};
   })};
- const base={id:'sword',name:'Sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0} as WeaponAttack;
+ const base={id:'sword',name:'Sword',group:'sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0} satisfies WeaponAttack;
  const second={...base,id:'second'};
  const apply=(rank:number,weaponId=base.id,originId='caster'):ReviewedRunicApplication=>({applicationId:JSON.stringify([rank,weaponId,originId]),ownerId,originId,weaponId,rank,documentId:'spell-effects:GnWkI3T3LYRlm3X8',revision:root.revision,fingerprint:root.fingerprint});
  const condition=(a:ReviewedRunicApplication):ConditionInstance=>({name:'Runic Weapon',sourceId:a.originId,weaponId:a.weaponId,value:a.rank,durationRounds:10});
