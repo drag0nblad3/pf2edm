@@ -25,6 +25,7 @@ export function compileDerived(rule,bindings,options=new Map()){
  if(!['integer','boolean','rank'].includes(kind))return reject('unsupported-slot-kind');
  if(kind==='boolean'&&(rule.mode!=='override'||typeof rule.value!=='boolean'))return reject('invalid-boolean-change');
  if(kind==='rank'&&!['upgrade','downgrade','override'].includes(rule.mode))return reject('invalid-rank-mode');
+ if(kind==='rank'&&typeof rule.value==='number'&&(!Number.isInteger(rule.value)||rule.value<0||rule.value>4))return reject('invalid-rank-value');
  let value;
  try{value=kind==='boolean'?{references:[],evaluate:()=>rule.value}:compileValue(rule.value);}catch(e){if(!e.code)throw e;return reject('value:'+e.code);}
  const pred=translatePredicate(Object.hasOwn(rule,'predicate')?rule.predicate:[],options);
@@ -34,7 +35,7 @@ export function compileDerived(rule,bindings,options=new Map()){
 export function resolveDerived(base,contributions,{phase,factsFor,matches}){
  if(!(base instanceof Map)||!phases.has(phase)||!Array.isArray(contributions)||typeof matches!=='function'||typeof factsFor!=='function')
    throw Error('Invalid derived state input');
- const result=new Map(base),seen=new Set(),trace=[];
+ const result=new Map(base),seen=new Set(),slotKinds=new Map(),trace=[];
  for(const [slot,value] of result)if(typeof slot!=='string'||!(Number.isSafeInteger(value)||typeof value==='boolean'))throw Error('Invalid base slot');
  for(const c of contributions){
    if(c?.status!=='candidate'||typeof c.id!=='string'||!c.id||seen.has(c.id)||c.phase!==phase||
@@ -42,6 +43,8 @@ export function resolveDerived(base,contributions,{phase,factsFor,matches}){
      throw Error('Unverified contribution');
    const kind=c.kind??'integer',baseValue=result.get(c.slot);
    if(kind==='boolean'?typeof baseValue!=='boolean'||c.mode!=='override':kind==='rank'? ![0,2,4,6,8].includes(baseValue)||!['upgrade','downgrade','override'].includes(c.mode):kind!=='integer'||!Number.isSafeInteger(baseValue))throw Error('Slot type mismatch');
+   if(slotKinds.has(c.slot)&&slotKinds.get(c.slot)!==kind)throw Error('Conflicting slot kinds');
+   slotKinds.set(c.slot,kind);
    seen.add(c.id);
  }
  // Stable ties preserve caller's reviewed assembly order.
