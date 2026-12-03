@@ -1,3 +1,4 @@
+import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
 import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
@@ -1326,46 +1327,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const spendActions = (actorId: string, cost: number, addAttacks = 0, kind:PlayerActionKind='ordinary',preserveSpellshape=false) => {
     if(cost>0&&!preserveSpellshape&&actorId===activeCombatant?.id)setReachSpellActive(false);
-    setCombatants((prev) => {
-      const actor = prev.find((c) => c.id === actorId);
-      if (!actor) return prev;
-
-      const isEidolon = actor.companionKind === 'eidolon';
-      const eidolonMasterId = isEidolon ? actor.masterCombatantId : undefined;
-      const linkedEidolonId = !isEidolon
-        ? prev.find((x) => x.masterCombatantId === actor.id && x.companionKind === 'eidolon')?.id
-        : undefined;
-      const mountedPartnerId = actor.mountedOnId ?? actor.mountedRiderId;
-
-      // Consume Act Together +1 Tandem Bonus Action if available on a 1-action activity
-      const actionPoolOwnerId = isEidolon && eidolonMasterId ? eidolonMasterId : actor.id;
-      const regular=prev.find(c=>c.id===actionPoolOwnerId)?.actionsRemaining??0;
-      const payment=actor.side==='pc'?playerActionPayment(regular,!!actor.quickenedAction,!!actor.tandemBonusAction,cost,kind):{regularCost:cost,useQuickened:false,useTandem:false};
-      if(!payment)return prev;
-      const {useTandem,regularCost:poolCost,useQuickened}=payment;
-
-      return prev.map((c) => {
-        let next = c;
-        if (c.id === actor.id && useTandem) {
-          next = { ...next, tandemBonusAction: false };
-        }
-        if(c.id===actor.id&&useQuickened)next={...next,quickenedAction:false};
-        if(c.id===actor.id&&cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
-        if (c.id === actionPoolOwnerId && poolCost > 0) {
-          next = { ...next, actionsRemaining: Math.max(0, next.actionsRemaining - poolCost) };
-        }
-        if (addAttacks > 0) {
-          const sharesMap =
-            c.id === actor.id ||
-            (eidolonMasterId && c.id === eidolonMasterId) ||
-            (linkedEidolonId && c.id === linkedEidolonId) ||
-            (mountedPartnerId && c.id === mountedPartnerId);
-          if (sharesMap) {
-            next = { ...next, attacksThisTurn: next.attacksThisTurn + addAttacks };
-          }
-        }
-        return next;
-      });
+    setCombatants(prev=>{
+      const debit=planCombatActionDebit(prev,actorId,cost,addAttacks,kind);
+      return debit?applyCombatActionDebit(prev,debit):prev;
     });
   };
 
