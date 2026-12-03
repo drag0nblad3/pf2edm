@@ -798,3 +798,364 @@ const selfResult=executeCompiledEffectSpell(initialCombatantSnapshot([selfCaster
 assert.equal(selfResult.status,'completed',JSON.stringify(selfResult));
 assert.equal(selfResult.snapshot.state[0].compiledEffects?.groups.length,1);
 console.log('Atomic reviewed effect casts: ranked binding, exact debit, self/ally targeting, disruption, replay and rejection passed.');
+
+
+import {validateExplicitSaveOutcomes,resolveExplicitSaveOutcome} from '../src/lib/rules/integration/spellSaveOutcomes';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+const composedTable={
+ criticalSuccess:{damageMultiplier:0,conditions:[]},
+ success:{damageMultiplier:0.5,conditions:[]},
+ failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
+ criticalFailure:{damageMultiplier:2,conditions:[{name:'Frightened',value:2}]}
+};
+const compositionContext={originId:liveEnemy.id,targetId:liveHero.id};
+const baseCompositionPackets=[{amount:3,type:'fire'}];
+assert.equal(validateExplicitSaveOutcomes(composedTable),undefined);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'criticalSuccess',baseCompositionPackets,compositionContext).packets.length,0);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'success',baseCompositionPackets,compositionContext).packets[0].amount,1);
+const composedOutcome=resolveExplicitSaveOutcome(composedTable,'failure',baseCompositionPackets,compositionContext);
+assert.deepEqual(composedOutcome.conditions,[{name:'Frightened',value:1,durationRounds:1,expiresAt:'start',expiresOnId:liveEnemy.id}]);
+assert.equal(resolveExplicitSaveOutcome(composedTable,'criticalFailure',baseCompositionPackets,compositionContext).packets[0].amount,6);
+assert.equal(baseCompositionPackets[0].amount,3);
+const rankTable={...composedTable,criticalFailure:{damageMultiplier:0,conditions:[{name:'Frightened',valuePerRank:1}]}};
+assert.ok(validateExplicitSaveOutcomes(rankTable));
+assert.ok(validateExplicitSaveOutcomes(rankTable,11));
+assert.equal(resolveExplicitSaveOutcome(rankTable,'criticalFailure',[],{...compositionContext,rank:3}).conditions[0].value,3);
+assert.throws(()=>resolveExplicitSaveOutcome(rankTable,'success',[],compositionContext));
+assert.ok(validateExplicitSaveOutcomes({...composedTable,success:{damageMultiplier:0,conditions:[],unsupported:true}}));
+const {criticalFailure:omittedOutcome,...incompleteTable}=composedTable;
+assert.ok(validateExplicitSaveOutcomes(incompleteTable));
+const settlementContext={...compositionContext,turnOwnerId:liveEnemy.id,fallbackDamageType:'fire',criticalDamage:false,magical:false};
+const compositionInitial=[{...liveHero,currentHp:20,maxHp:20,conditions:[],tempHp:0},liveEnemy];
+const compositionBefore=JSON.stringify(compositionInitial);
+const composedResult=settleSaveOutcome(compositionInitial,composedOutcome,settlementContext,()=>{throw Error('No recovery die expected');});
+assert.equal(composedResult.state.find(c=>c.id===liveHero.id)?.currentHp,17);
+assert.ok(composedResult.state.find(c=>c.id===liveHero.id)?.conditions.some(c=>c.name==='Frightened'&&c.value===1));
+assert.equal(JSON.stringify(compositionInitial),compositionBefore);
+assert.throws(()=>settleSaveOutcome(compositionInitial,composedOutcome,{...settlementContext,targetId:'missing'},()=>1));
+assert.throws(()=>settleSaveOutcome([...compositionInitial,compositionInitial[0]],composedOutcome,settlementContext,()=>1));
+console.log('Shared save composition: non-spell origin, all degrees, rank gate, pure native settlement and identity rejection passed.');
+
+import {composeSaveBatch,type SaveBatchPorts} from '../src/lib/rules/integration/saveOutcomeBatch';
+import type {DegreeOfSuccess,DamagePacket} from '../src/types/pf2e';
+const thirdSaveTarget={...compositionInitial[0],id:'third-save-target',name:'Third save target'};
+const batchActors=[...compositionInitial,thirdSaveTarget];
+const batchBefore=JSON.stringify(batchActors);
+let sharedDamageRolls=0,saveChecks=0,settlementCalls=0;
+const batchPorts:SaveBatchPorts<{degree:DegreeOfSuccess},string,{state:Combatant[]}>={
+ check:(snapshot,origin,target,recipient,roll)=>{
+   assert.equal(origin.id,liveEnemy.id);
+   assert.equal(snapshot.find(a=>a.id===liveHero.id)?.currentHp,20);
+   saveChecks++;
+   assert.equal(roll(20),10);
+   return {kind:'resolved',check:{degree:recipient.coverBonus===2?'success':'failure'}};
+ },
+ rollDamage:roll=>{sharedDamageRolls++;return [{type:'fire',amount:roll(6)}];},
+ settle:(working,recipient,check,base,roll)=>{
+   settlementCalls++;
+   if(settlementCalls===2)assert.equal(working.find(a=>a.id===liveHero.id)?.currentHp,15);
+   const outcome=resolveExplicitSaveOutcome(composedTable,check.degree,base,{originId:liveEnemy.id,targetId:recipient.id});
+   // Mutation of a recipient-local copy must not change the next packet.
+   base[0].amount=99;
+   return settleSaveOutcome(working,outcome,{...settlementContext,targetId:recipient.id},roll);
+ }
+};
+const batchPlan=[{id:liveHero.id,coverBonus:0},{id:thirdSaveTarget.id,coverBonus:2}];
+const batchDice=[10,5,10];
+const batchResult=composeSaveBatch(batchActors,liveEnemy.id,batchPlan,batchPorts,()=>batchDice.shift()!);
+assert.equal(batchDice.length,0);
+assert.equal(sharedDamageRolls,1);
+assert.equal(saveChecks,2);
+assert.equal(settlementCalls,2);
+assert.equal(batchResult.state.find(a=>a.id===liveHero.id)?.currentHp,15);
+assert.equal(batchResult.state.find(a=>a.id===thirdSaveTarget.id)?.currentHp,18);
+assert.equal(batchResult.basePackets?.[0].amount,5);
+assert.equal(batchResult.entries[0].kind==='resolved'&&batchResult.entries[0].basePackets[0].amount,5);
+assert.equal(JSON.stringify(batchActors),batchBefore);
+const skippedBatch=composeSaveBatch(batchActors,liveEnemy.id,batchPlan,{...batchPorts,check:()=>({kind:'skipped',detail:'immune'})},()=>{throw Error('All immune batch must not roll');});
+assert.equal(skippedBatch.basePackets,undefined);
+assert.equal(skippedBatch.entries.every(e=>e.kind==='skipped'),true);
+assert.deepEqual(skippedBatch.state,batchActors);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],batchPlan[0]],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[batchPlan[0],{id:'missing',coverBonus:0}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+assert.throws(()=>composeSaveBatch(batchActors,liveEnemy.id,[{id:liveHero.id,coverBonus:1}],batchPorts,()=>{throw Error('Invalid plan must not roll');}),/Invalid save batch recipients/);
+console.log('Shared save batch: one damage roll, pre-effect checks, sequential settlement, isolated packets, immune skips and preflight passed.');
+
+import {reviewedSaveAbilityIssue,reviewedSaveAbilityRequest,previewReviewedSaveAbility,executeReviewedSaveAbility,type ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
+const nativeSaveAbility={name:'Synthetic Breath',actions:2 as const,type:'manual' as const,description:'Synthetic mechanics fixture',traits:['fire'],saveType:'reflex' as const,dc:17};
+const reviewedAbility:ReviewedSaveAbility={id:'fixture:monster:breath',source:{id:'fixture:monster:breath',kind:'creature',name:'Synthetic Breath',origin:'fixture archive'},revision:'fixture-rev',fingerprint:'fixture-fingerprint',creatureId:'fixture-monster',nativeAbility:nativeSaveAbility,review:'complete',frequency:'unlimited',actions:2,traits:['fire'],save:'reflex',dc:17,magical:false,target:{kind:'single-hostile',rangeFt:30},damage:[{formula:'1d6',type:'fire'}],outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[{name:'Frightened',value:1}]},criticalFailure:{damageMultiplier:2,conditions:[{name:'Frightened',value:2}]}}};
+const abilityOrigin={...liveEnemy,sourceEnemyId:'fixture-monster',abilities:[nativeSaveAbility],actionsRemaining:3};
+const abilityRecipient={...compositionInitial[0],saves:{fortitude:3,reflex:3,will:3}};
+const abilitySnapshot=initialCombatantSnapshot([abilityOrigin,abilityRecipient]);
+const abilityGeometry={...spellGeometry,turnOwnerId:abilityOrigin.id};
+const abilityRequest=reviewedSaveAbilityRequest('monster-save-1',abilityOrigin.id,reviewedAbility.id,{kind:'direct',targetId:abilityRecipient.id});
+assert.equal(reviewedSaveAbilityIssue(reviewedAbility),undefined);
+assert.ok(previewReviewedSaveAbility(abilitySnapshot,reviewedAbility,abilityRequest,abilityGeometry).allowed);
+let abilityRolls=0;
+const abilityResult=executeReviewedSaveAbility(abilitySnapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{abilityRolls++;return .2;}});
+assert.equal(abilityResult.status,'completed',JSON.stringify(abilityResult));
+assert.equal(abilityRolls,2);
+assert.equal(abilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
+assert.ok(abilityResult.snapshot.state.find(a=>a.id===abilityRecipient.id)!.currentHp<20);
+assert.equal(abilitySnapshot.state[0].actionsRemaining,3);
+assert.equal(abilitySnapshot.state[1].currentHp,20);
+const abilityReplay=executeReviewedSaveAbility(abilityResult.snapshot,reviewedAbility,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Replay must not roll');}});
+assert.equal(abilityReplay.status,'replayed');
+for(const [candidate,snapshot] of [
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,sourceEnemyId:'other'},abilityRecipient])],
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,abilities:[nativeSaveAbility,nativeSaveAbility]},abilityRecipient])],
+ [reviewedAbility,initialCombatantSnapshot([{...abilityOrigin,actionsRemaining:1},abilityRecipient])],
+ [{...reviewedAbility,frequency:'once-per-round'} as unknown as ReviewedSaveAbility,abilitySnapshot],
+ [{...reviewedAbility,traits:['attack']},abilitySnapshot]
+] as [ReviewedSaveAbility,typeof abilitySnapshot][]){
+ const rejectedAbility=executeReviewedSaveAbility(snapshot,candidate,abilityRequest,0,abilityGeometry,{next:()=>{throw Error('Rejected ability must not roll');}});
+ assert.equal(rejectedAbility.status,'rejected');
+ assert.equal(rejectedAbility.snapshot,snapshot);
+}
+const areaAbility:ReviewedSaveAbility={...reviewedAbility,target:{kind:'area',shape:'burst',rangeFt:30,sizeFt:10,includeOrigin:false}};
+const areaRecipient={...abilityRecipient,id:'second-area-recipient',x:2,y:0};
+const areaSnapshot=initialCombatantSnapshot([abilityOrigin,abilityRecipient,areaRecipient]);
+const areaRequest=reviewedSaveAbilityRequest('monster-area-1',abilityOrigin.id,areaAbility.id,{kind:'area',aim:{x:0,y:0}});
+let areaAbilityRolls=0;
+const areaAbilityResult=executeReviewedSaveAbility(areaSnapshot,areaAbility,areaRequest,0,abilityGeometry,{next:()=>{areaAbilityRolls++;return .2;}});
+assert.equal(areaAbilityResult.status,'completed',JSON.stringify(areaAbilityResult));
+assert.equal(areaAbilityRolls,3);
+assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.currentHp,20);
+assert.equal(areaAbilityResult.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
+assert.ok(areaAbilityResult.snapshot.state.find(a=>a.id===areaRecipient.id)!.currentHp<20);
+console.log('Reviewed nonspell ability: source binding, ordinary debit, native save, replay, fail-closed frequency and shared area damage passed.');
+
+import {abilityResourceIssue,spendAbilityResource,validateAbilityResourceState,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
+const roundFrequency:AbilityFrequency={kind:'scope',scope:'round',limit:1};
+const encounterFrequency:AbilityFrequency={kind:'scope',scope:'encounter',limit:2};
+const frequencyGeometry={...abilityGeometry,encounter:{...abilityGeometry.encounter,id:'frequency-fixture'},round:1,actorTurnIndex:5};
+const roundAbility:ReviewedSaveAbility={...reviewedAbility,frequency:roundFrequency};
+const freqRequest=reviewedSaveAbilityRequest('limited-1',abilityOrigin.id,roundAbility.id,{kind:'direct',targetId:abilityRecipient.id});
+const freqResult=executeReviewedSaveAbility(abilitySnapshot,roundAbility,freqRequest,0,frequencyGeometry,{next:()=>.2});
+assert.equal(freqResult.status,'completed');
+const used=freqResult.snapshot.state.find(a=>a.id===abilityOrigin.id)!;
+assert.equal(validateAbilityResourceState(used.abilityResources,used.id),undefined);
+const replenished=initialCombatantSnapshot(freqResult.snapshot.state.map(a=>a.id===used.id?{...a,actionsRemaining:3}:a));
+const freqRequest2={...freqRequest,id:'limited-2'};
+assert.equal(previewReviewedSaveAbility(replenished,roundAbility,freqRequest2,frequencyGeometry).allowed,false);
+assert.equal(previewReviewedSaveAbility(replenished,roundAbility,freqRequest2,{...frequencyGeometry,round:2}).allowed,true);
+assert.equal(previewReviewedSaveAbility(replenished,reviewedAbility,freqRequest2,frequencyGeometry).allowed,false);
+assert.equal(executeReviewedSaveAbility(freqResult.snapshot,roundAbility,freqRequest,0,frequencyGeometry,{next:()=>{throw Error('No repeat spend');}}).status,'replayed');
+const resourceClock={encounterId:'frequency-fixture',round:1,actorTurnIndex:5};
+const encounterLedger=spendAbilityResource(undefined,used.id,'encounter-ability',encounterFrequency,resourceClock);
+const encounterLedger2=spendAbilityResource(encounterLedger,used.id,'encounter-ability',encounterFrequency,{...resourceClock,round:2});
+assert.ok(abilityResourceIssue(encounterLedger2,used.id,'encounter-ability',encounterFrequency,{...resourceClock,round:3}));
+const rechargeFrequency:AbilityFrequency={kind:'recharge',delay:{kind:'die',sides:4}};
+const rechargeAbility:ReviewedSaveAbility={...reviewedAbility,frequency:rechargeFrequency};
+assert.equal(previewReviewedSaveAbility(abilitySnapshot,rechargeAbility,freqRequest,{...frequencyGeometry,actorTurnIndex:undefined}).allowed,false);
+let rechargeDice=0;
+const rechargeResult=executeReviewedSaveAbility(abilitySnapshot,rechargeAbility,{...freqRequest,id:'recharge-1'},0,frequencyGeometry,{next:()=>{rechargeDice++;return .5;}});
+assert.equal(rechargeResult.status,'completed');
+assert.equal(rechargeDice,3);
+const rechargeOrigin=rechargeResult.snapshot.state.find(a=>a.id===used.id)!;
+assert.equal(rechargeOrigin.abilityResources?.entries[0].timers[0].readyTurn,8);
+assert.ok(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,round:20,actorTurnIndex:7}));
+assert.equal(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,round:20,actorTurnIndex:8}),undefined);
+assert.ok(abilityResourceIssue(rechargeOrigin.abilityResources,used.id,rechargeAbility.id,rechargeFrequency,{...resourceClock,actorTurnIndex:4}));
+const resourceCheckpoint={...checkpoint,snapshot:initialCombatantSnapshot(freqResult.snapshot.state),ownerId:used.id,presentedReceipts:0};
+assert.deepEqual(decodeEncounterCheckpoint(JSON.stringify(resourceCheckpoint),identity).snapshot.state.find(a=>a.id===used.id)?.abilityResources,used.abilityResources);
+const invalidResourceCheckpoint=JSON.parse(JSON.stringify(resourceCheckpoint));
+invalidResourceCheckpoint.snapshot.state.find((a:Combatant)=>a.id===used.id).abilityResources.ownerId='forged-owner';
+assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(invalidResourceCheckpoint),identity));
+console.log('Ability resources: round/encounter limits, actor-turn recharge, replay, policy binding and checkpoint validation passed.');
+
+const fixedRecharge:AbilityFrequency={kind:'recharge',delay:{kind:'fixed',rounds:2}};
+const fixedLedger=spendAbilityResource(undefined,used.id,'fixed-recharge',fixedRecharge,resourceClock,2);
+assert.ok(abilityResourceIssue(fixedLedger,used.id,'fixed-recharge',fixedRecharge,{...resourceClock,actorTurnIndex:6}));
+assert.equal(abilityResourceIssue(fixedLedger,used.id,'fixed-recharge',fixedRecharge,{...resourceClock,actorTurnIndex:7}),undefined);
+assert.throws(()=>spendAbilityResource(undefined,used.id,'fixed-recharge',fixedRecharge,resourceClock,1));
+const disruptNative={...nativeSaveAbility,traits:['fire','auditory']};
+const disruptAbility:ReviewedSaveAbility={...roundAbility,traits:['fire','auditory'],nativeAbility:disruptNative};
+const disruptState=initialCombatantSnapshot([{...abilityOrigin,abilities:[disruptNative],conditions:[{name:'Deafened'}]},abilityRecipient]);
+const disruptionRequest={...freqRequest,id:'limited-disruption'};
+const disruptedAbility=executeReviewedSaveAbility(disruptState,disruptAbility,disruptionRequest,0,frequencyGeometry,{next:()=>0});
+assert.equal(disruptedAbility.status,'disrupted');
+assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.actionsRemaining,1);
+assert.equal(disruptedAbility.snapshot.state.find(a=>a.id===abilityRecipient.id)?.currentHp,20);
+assert.ok(abilityResourceIssue(disruptedAbility.snapshot.state.find(a=>a.id===abilityOrigin.id)?.abilityResources,abilityOrigin.id,disruptAbility.id,roundFrequency,resourceClock));
+console.log('Fixed recharge validation and disrupted limited-use attempt passed.');
+
+import {planRecipientEffects,replayRecipientEffects,recipientEffectCompositionIssue,type RecipientEffectStep} from '../src/lib/rules/integration/recipientEffectComposition';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+const sequenceContext={...compositionContext,transactionId:'mixed-composition',encounterId:'fixture-encounter',turnOwnerId:liveEnemy.id};
+const sequenceEffect:CompiledEffectDefinition={source:{id:'spell-effects:sequence-fixture',kind:'spell',name:'Synthetic sequence effect',origin:'fixture'},duration:{kind:'origin-start-or-elapsed',seconds:6,rounds:1},members:[{id:'spell-effects:sequence-fixture/rule:0',kind:'modifier',selectors:['will'],type:'status',value:-1,predicate:{all:[]},requiresEffectTraits:false}]};
+const sequenceSteps:RecipientEffectStep[]=[
+ {id:'damage-and-condition',kind:'save-outcome',table:composedTable,degree:'failure',basePackets:[{type:'fire',amount:5}],fallbackDamageType:'fire',magical:false},
+ {id:'healing',kind:'heal',amount:2},
+ {id:'effect',kind:'compiled-effect',definition:sequenceEffect}
+];
+const sequenceBefore=JSON.stringify(compositionInitial);
+const sequenceResult=planRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,()=>{throw Error('Unexpected die');});
+const sequenceTarget=sequenceResult.state.find(a=>a.id===liveHero.id)!;
+assert.equal(sequenceTarget.currentHp,17);
+assert.ok(sequenceTarget.conditions.some(c=>c.name==='Frightened'));
+assert.equal(liveCompiledModifiers(sequenceTarget,'will')[0].value,-1);
+assert.deepEqual(sequenceResult.receipts.map(r=>r.kind),['save-outcome','heal','compiled-effect']);
+assert.equal(JSON.stringify(compositionInitial),sequenceBefore);
+assert.deepEqual(replayRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,sequenceResult.dice).state,sequenceResult.state);
+assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(sequenceTarget,[liveEnemy.id],'start'),'will').length,0);
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'bad',kind:'heal',amount:1}]));
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'duplicate-effect',kind:'compiled-effect',definition:sequenceEffect}]));
+assert.ok(recipientEffectCompositionIssue(compositionInitial,sequenceContext,[...sequenceSteps,{id:'broken',kind:'compiled-effect',definition:{...sequenceEffect,duration:{kind:'encounter'}}}]));
+assert.ok(recipientEffectCompositionIssue(sequenceResult.state,sequenceContext,sequenceSteps));
+assert.throws(()=>replayRecipientEffects(compositionInitial,sequenceContext,sequenceSteps,[{sides:20,value:1}]),/Unused composition/);
+assert.throws(()=>planRecipientEffects(compositionInitial,sequenceContext,[...sequenceSteps,{id:'bad',kind:'heal',amount:-1}],()=>{throw Error('Invalid plan must not roll');}),/Invalid or duplicate healing/);
+console.log('Reviewed recipient effect sequence: native damage/condition/healing/group settlement, replay, expiry and fail-closed preflight passed.');
+
+import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {heightenSpell} from '../src/lib/spellcasting';
+const publishedDespair=resolveSpellEntry('Agonizing Despair',3,'occult',5);
+assert.equal(publishedDespair.ruleStatus,'resolved');
+assert.equal(reviewedAtomicDirectSaveSource(publishedDespair),'spells:nplNt08TvokZUxtR');
+assert.equal(reviewedAtomicDirectSaveSource(heightenSpell(publishedDespair,5)),'spells:nplNt08TvokZUxtR');
+assert.equal(reviewedAtomicDirectSaveSource({...publishedDespair,damageFormula:'1d4'}),undefined);
+assert.equal(reviewedAtomicDirectSaveSource({...publishedDespair,sourceBook:'Other source'}),undefined);
+assert.equal(reviewedAtomicDirectSaveSource({...publishedDespair,conditionApplied:{name:'Prone'}}),undefined);
+assert.equal(reviewedAtomicDirectSaveSource({...publishedDespair,manualOnly:true}),undefined);
+assert.equal(reviewedAtomicDirectSaveSource({...directSpell,ruleStatus:'resolved'}),undefined);
+const publishedHero={...spellHero,level:5,spellcasters:[{...directCaster,tradition:'occult' as const,slotsMax:{3:1},slotsUsed:{},spells:[publishedDespair]}]};
+const publishedTarget={...saveEnemy,currentHp:100,maxHp:100,conditions:[]};
+const publishedInitial=initialCombatantSnapshot([publishedHero,publishedTarget]);
+const publishedOption=buildCastOptions(publishedHero)[0];
+const publishedSelection={actorId:publishedHero.id,optionKey:publishedOption.key,rank:3,actionCost:2 as const};
+const publishedRequest=directSaveSpellRequest('published-despair',publishedSelection,publishedTarget.id);
+assert.equal(canRouteDirectSaveSpell(publishedInitial,publishedRequest,spellGeometry,publishedOption.spell),true,JSON.stringify(previewDirectSaveSpell(publishedInitial,publishedRequest,spellGeometry)));
+assert.equal(canRouteDirectSaveSpell(publishedInitial,publishedRequest,spellGeometry,{...publishedOption.spell,damageFormula:'1d4'}),false);
+for(const [natural,degree,damage,frightened] of [[1,'criticalFailure',24,3],[10,'failure',12,2],[17,'success',6,1],[20,'criticalSuccess',0,0]] as const){
+ let n=0;
+ const result=executeDirectSaveSpell(publishedInitial,publishedRequest,0,spellGeometry,{next:()=>n++===0?(natural-.5)/20:2.5/6});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state.find(a=>a.id===publishedTarget.id)?.currentHp,100-damage);
+ assert.equal(result.snapshot.state.find(a=>a.id===publishedTarget.id)?.conditions.find(c=>c.name==='Frightened')?.value??0,frightened);
+ assert.equal(result.snapshot.state.find(a=>a.id===publishedHero.id)?.actionsRemaining,1);
+ assert.equal(result.snapshot.state.find(a=>a.id===publishedHero.id)?.spellcasters?.[0].slotsUsed[3],1);
+ assert.ok(result.snapshot.receipts[0].events.some(e=>e.type==='check.degree'&&e.data.degree===degree));
+ assert.ok(result.snapshot.receipts[0].changes.some(c=>c.type==='spell.save-outcome'&&c.source.id==='spells:nplNt08TvokZUxtR'));
+ const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:result.snapshot,presentedReceipts:0,ownerId:publishedHero.id}),identity).snapshot;
+ const replay=executeDirectSaveSpell(restored,publishedRequest,0,spellGeometry,{next:()=>{throw Error('Published replay must not roll');}});
+ assert.equal(replay.status,'replayed');
+}
+const despairInterrupted=initialCombatantSnapshot([{...publishedHero,conditions:[{name:'Stupefied',value:2}]},publishedTarget]);
+const despairDisrupted=executeDirectSaveSpell(despairInterrupted,publishedRequest,0,spellGeometry,{next:()=>0});
+assert.equal(despairDisrupted.status,'disrupted');
+assert.equal(despairDisrupted.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+assert.equal(despairDisrupted.snapshot.state[1].currentHp,100);
+const resolvedUnknown={...directSpell,ruleStatus:'resolved' as const};
+const resolvedUnknownHero={...spellHero,spellcasters:[{...directCaster,spells:[resolvedUnknown]}]};
+const resolvedUnknownState=initialCombatantSnapshot([resolvedUnknownHero,saveEnemy]);
+const resolvedUnknownRequest=directSaveSpellRequest('resolved-unknown',{...spellSelection,optionKey:buildCastOptions(resolvedUnknownHero)[0].key},saveEnemy.id);
+assert.equal(canRouteDirectSaveSpell(resolvedUnknownState,resolvedUnknownRequest,spellGeometry,resolvedUnknown),false);
+assert.equal(executeDirectSaveSpell(resolvedUnknownState,resolvedUnknownRequest,0,spellGeometry,{next:()=>{throw Error('Rejected spell must not roll');}}).status,'rejected');
+console.log('Published Agonizing Despair direct route: exact source, heightening, four outcomes, slot debit, checkpoint replay, disruption and fallback rejection passed.');
+
+for(const [name,rank,archiveId,condition,tradition] of [
+ ['Enfeeble',1,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Enfeeble',2,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Enfeeble',3,'spells:J7Y7tl0bbdz7TcCc','Enfeebled','arcane'],
+ ['Stupefy',2,'spells:CQb8HtQ1BPeZmu9h','Stupefied','occult'],
+ ['Stupefy',3,'spells:CQb8HtQ1BPeZmu9h','Stupefied','occult']
+] as const){
+ const spell=resolveSpellEntry(name,rank,tradition,5);
+ assert.equal(reviewedAtomicDirectSaveSource(spell),archiveId,name+' '+rank);
+ assert.equal(reviewedAtomicDirectSaveSource({...spell,saveOutcomes:{...spell.saveOutcomes!,success:{damageMultiplier:0,conditions:[]}}}),undefined);
+ const caster={...spellHero,level:5,spellcasters:[{...directCaster,tradition,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const target={...publishedTarget};
+ const initial=initialCombatantSnapshot([caster,target]);
+ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank,actionCost:2 as const};
+ const request=directSaveSpellRequest('published:'+name+':'+rank,selection,target.id);
+ assert.ok(canRouteDirectSaveSpell(initial,request,spellGeometry,buildCastOptions(caster)[0].spell),JSON.stringify(previewDirectSaveSpell(initial,request,spellGeometry)));
+ for(const [natural,value,rounds] of [[1,3,10],[10,2,10],[17,1,1],[20,0,0]] as const){
+   let count=0;
+   const result=executeDirectSaveSpell(initial,request,0,spellGeometry,{next:()=>{count++;return (natural-.5)/20;}});
+   assert.equal(result.status,'completed',JSON.stringify(result));
+   assert.equal(count,1);
+   const victim=result.snapshot.state.find(a=>a.id===target.id)!;
+   const status=victim.conditions.find(c=>c.name===condition);
+   assert.equal(status?.value??0,value);
+   assert.equal(status?.durationRounds??0,rounds);
+   if(value){assert.equal(status?.expiresOnId,caster.id);assert.equal(status?.expiresAt,'start');}
+   assert.equal(victim.currentHp,100);
+   assert.equal(result.snapshot.state[0].actionsRemaining,1);
+   assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+   const restored=decodeEncounterCheckpoint(JSON.stringify({...checkpoint,snapshot:result.snapshot,presentedReceipts:0,ownerId:caster.id}),identity).snapshot;
+   assert.equal(executeDirectSaveSpell(restored,request,0,spellGeometry,{next:()=>{throw Error('Replay must not roll');}}).status,'replayed');
+ }
+ assert.equal(reviewedAtomicDirectSaveSource(heightenSpell(spell,4)),undefined);
+}
+console.log('Published Enfeeble 1–3 and Stupefy 2–3: exact admission, all degrees, durations, debit and checkpoint replay passed.');
+
+import {activateCompiledEffect,emptyCompiledEffects,settleCompiledEffectAction,advanceCompiledEffects} from '../src/lib/rules/effects/compiledEffects';
+import {previewEffectLifecycleAction,executeEffectLifecycleAction,effectLifecycleRequest} from '../src/lib/rules/integration/atomicEffectAction';
+import {validateCompiledActionState} from '../src/lib/rules/integration/liveCompiledEffects';
+const sustainedDef:CompiledEffectDefinition={...sequenceEffect,duration:{kind:'sustained',maximumSeconds:60}};
+const sustainActivation={id:'sustain-application',originId:liveHero.id,recipientId:liveHero.id,clock:{kind:'combat' as const,encounterId:'fixture',turnOwnerId:liveHero.id,phase:'during-turn' as const,nowSeconds:100}};
+const sustainActive=activateCompiledEffect(emptyCompiledEffects(),sustainedDef,sustainActivation);
+assert.throws(()=>activateCompiledEffect(emptyCompiledEffects(),sustainedDef,{...sustainActivation,clock:{...sustainActivation.clock,nowSeconds:undefined}}));
+const sustainNext=advanceCompiledEffects(sustainActive,{kind:'turn',actorId:liveHero.id,boundary:'end'}).state;
+const sustainActors=initialCombatantSnapshot([{...liveHero,compiledEffects:sustainNext,actionsRemaining:3},liveEnemy]);
+assert.equal(validateCompiledActionState(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])),undefined);
+assert.ok(validateLiveCompiledEffects(sustainNext,liveHero.id,new Set([liveHero.id,liveEnemy.id])));
+const sustainBinding={effectId:sustainActivation.id,ownerId:liveHero.id,recipientId:liveHero.id,sourceId:sustainedDef.source.id,dismissActors:[liveHero.id]};
+const sustainRequest=effectLifecycleRequest('sustain-action',liveHero.id,'sustain',liveHero.id,sustainActivation.id);
+const sustainClock={turnOwnerId:liveHero.id,nowSeconds:106};
+assert.ok(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock).allowed);
+const sustainResult=executeEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Sustain must not roll');}});
+assert.equal(sustainResult.status,'completed');
+assert.equal(sustainResult.snapshot.state[0].actionsRemaining,2);
+assert.deepEqual(sustainResult.snapshot.state[0].compiledEffects?.groups[0].duration,{kind:'sustained',actorId:liveHero.id,remaining:2,expiresAtSeconds:160});
+assert.equal(executeEffectLifecycleAction(sustainResult.snapshot,sustainRequest,sustainBinding,sustainClock,0,{next:()=>{throw Error('Replay');}}).status,'replayed');
+assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,{...sustainBinding,sourceId:'foreign'},sustainClock).allowed,false);
+assert.equal(previewEffectLifecycleAction(sustainActors,sustainRequest,sustainBinding,{...sustainClock,nowSeconds:160}).allowed,false);
+const dismissRequest=effectLifecycleRequest('dismiss-action',liveHero.id,'dismiss',liveHero.id,sustainActivation.id);
+const dismissResult=executeEffectLifecycleAction(sustainResult.snapshot,dismissRequest,sustainBinding,sustainClock,1,{next:()=>{throw Error('Dismiss must not roll');}});
+assert.equal(dismissResult.status,'completed');
+assert.equal(dismissResult.snapshot.state[0].actionsRemaining,1);
+assert.equal(dismissResult.snapshot.state[0].compiledEffects,undefined);
+const disruptedSustain=settleCompiledEffectAction(sustainNext,{effectId:sustainActivation.id,actorId:liveHero.id,action:'sustain',outcome:'disrupted',nowSeconds:106,duringOwnerTurn:true},sustainBinding);
+assert.ok(disruptedSustain.ok);
+if(disruptedSustain.ok){assert.equal(disruptedSustain.state.groups.length,0);assert.equal(disruptedSustain.state.modifiers.length,0);}
+console.log('Headless compiled Sustain/Dismiss: explicit clock, native debit, exact source, replay, expiry and cleanup passed.');
+
+import {bindPostResolutionEvent,selectReviewedFollowUp,type ReviewedFollowUp} from '../src/lib/rules/integration/postResolutionEvents';
+import type {ActionInstance,RuleEvent} from '../src/lib/rules/core/contracts';
+const childAttackEvent=doubleEvents.find(e=>e.type==='check.after'&&e.data.kind==='attack')!;
+assert.ok(childAttackEvent.instance);
+const childAttackBinding={instance:childAttackEvent.instance!,recipientId:childAttackEvent.targetIds[0],kind:'attack-result' as const};
+const childAttackScope=bindPostResolutionEvent(childAttackEvent,childAttackBinding);
+assert.ok(childAttackScope&&childAttackScope.kind==='attack-result');
+if(childAttackScope&&childAttackScope.kind==='attack-result'){
+ const attackFollow:ReviewedFollowUp={sourceId:'fixture-feature',occurrenceId:'feature-acquisition',ownerId:childAttackScope.instance.actorId,ownerRole:'origin',actionId:childAttackScope.instance.actionId,allowedModes:['subordinate'],trigger:{kind:'attack-result',degrees:[childAttackScope.degree]}};
+ const key=selectReviewedFollowUp(childAttackScope,attackFollow,new Set());
+ assert.ok(key);
+ assert.equal(selectReviewedFollowUp(childAttackScope,attackFollow,new Set([key!])),undefined);
+ assert.equal(selectReviewedFollowUp(childAttackScope,{...attackFollow,ownerId:'foreign'},new Set()),undefined);
+ assert.equal(selectReviewedFollowUp(childAttackScope,{...attackFollow,allowedModes:['ordinary']},new Set()),undefined);
+ assert.notEqual(selectReviewedFollowUp(childAttackScope,{...attackFollow,occurrenceId:'other-acquisition'},new Set()),key);
+}
+assert.equal(bindPostResolutionEvent({...childAttackEvent,instance:undefined},childAttackBinding),undefined);
+assert.equal(bindPostResolutionEvent({...childAttackEvent,targetIds:[...childAttackEvent.targetIds,'other']},childAttackBinding),undefined);
+const eventCast=executeDirectSaveSpell(publishedInitial,publishedRequest,0,spellGeometry,{next:()=>.45});
+assert.equal(eventCast.status,'completed');
+const castSaveEvent=eventCast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')!;
+const castInstance:ActionInstance={id:publishedRequest.id,rootId:publishedRequest.id,actionId:publishedRequest.actionId,actorId:publishedRequest.actorId,mode:'ordinary'};
+const castScope=bindPostResolutionEvent(castSaveEvent,{instance:castInstance,recipientId:publishedTarget.id,kind:'save-result'});
+assert.ok(castScope&&castScope.kind==='save-result');
+assert.equal(bindPostResolutionEvent(castSaveEvent,{instance:castInstance,recipientId:publishedTarget.id,kind:'attack-result'}),undefined);
+const damageEvent:RuleEvent={id:'damage-fixture',transactionId:castInstance.rootId,actorId:castInstance.actorId,actionId:castInstance.actionId,type:'damage.after',targetIds:[publishedTarget.id],data:{amount:5,hpLost:0}};
+const damageBinding={instance:castInstance,recipientId:publishedTarget.id,kind:'damage-result' as const,damageWitness:{beforeHp:10,afterHp:10}};
+const damageScope=bindPostResolutionEvent(damageEvent,damageBinding);
+assert.ok(damageScope&&damageScope.kind==='damage-result');
+if(damageScope&&damageScope.kind==='damage-result'){
+ const damageFollow:ReviewedFollowUp={sourceId:'fixture-damage',occurrenceId:'acquired-damage',ownerId:publishedTarget.id,ownerRole:'recipient',actionId:castInstance.actionId,allowedModes:['ordinary'],trigger:{kind:'damage-result',measure:'damage',minimum:1}};
+ assert.ok(selectReviewedFollowUp(damageScope,damageFollow,new Set()));
+ assert.equal(selectReviewedFollowUp(damageScope,{...damageFollow,trigger:{kind:'damage-result',measure:'hp-lost',minimum:1}},new Set()),undefined);
+}
+assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:{beforeHp:10,afterHp:9}}),undefined);
+assert.equal(bindPostResolutionEvent(damageEvent,{...damageBinding,damageWitness:undefined}),undefined);
+console.log('Post-resolution binding: actual child attack and spell save events, scoped ownership, replay key and damage witness passed.');

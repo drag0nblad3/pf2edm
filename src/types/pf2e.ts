@@ -808,6 +808,8 @@ export interface Combatant {
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
   compiledEffects?: CompiledEffectState;
+  /** Optional encounter-local reviewed action use history. */
+  abilityResources?: import('../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
   monsterSaveRoot?: MonsterSaveRoot;

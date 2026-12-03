@@ -1,0 +1,93 @@
+import {recordUse,advanceRecharge,rechargeReady,commitRecharge,type UseRecord,type RechargeTimer} from '../resolution/resources';
+import type {DieRoller} from '../resolution/checks';
+
+/** Only explicitly reviewed encounter-local policies. No minute/day
+ * approximation and no inferred mapping from a creature description. */
+export type AbilityFrequency='unlimited'|{kind:'scope';scope:'round'|'encounter';limit:number}|{kind:'recharge';delay:{kind:'fixed';rounds:number}|{kind:'die';sides:4|6|8|10|12}};
+export interface AbilityClock {encounterId:string;round:number;actorTurnIndex?:number}
+export interface AbilityResourceEntry {key:string;policy:Exclude<AbilityFrequency,'unlimited'>;uses:UseRecord[];timers:RechargeTimer[];lastRound:number;lastActorTurn?:number}
+export interface AbilityResourceState {ownerId:string;encounterId:string;entries:AbilityResourceEntry[]}
+const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const exact=(v:Record<string,unknown>,keys:readonly string[])=>Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
+const nonnegative=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+const id=(v:unknown):v is string=>typeof v==='string'&&v.trim()===v&&v.length>0;
+export function validAbilityFrequency(v:unknown):v is AbilityFrequency {
+ if(v==='unlimited')return true;
+ if(!object(v))return false;
+ if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter')&&positive(v.limit)&&v.limit<=100;
+ if(v.kind!=='recharge'||!exact(v,['kind','delay'])||!object(v.delay))return false;
+ return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=100:
+  v.delay.kind==='die'&&exact(v.delay,['kind','sides'])&&[4,6,8,10,12].includes(Number(v.delay.sides))&&typeof v.delay.sides==='number';
+}
+const scopeId=(encounterId:string,scope:'round'|'encounter',round:number)=>JSON.stringify(scope==='round'?[encounterId,scope,round]:[encounterId,scope]);
+const samePolicy=(a:AbilityFrequency,b:AbilityFrequency)=>a==='unlimited'||b==='unlimited'?a===b:a.kind==='scope'?b.kind==='scope'&&a.scope===b.scope&&a.limit===b.limit:b.kind==='recharge'&&(a.delay.kind==='fixed'?b.delay.kind==='fixed'&&a.delay.rounds===b.delay.rounds:b.delay.kind==='die'&&a.delay.sides===b.delay.sides);
+export function validateAbilityResourceState(v:unknown,ownerId:string):string|undefined{
+ if(!object(v)||!exact(v,['ownerId','encounterId','entries'])||v.ownerId!==ownerId||!id(ownerId)||!id(v.encounterId)||!Array.isArray(v.entries))return 'Malformed ability resources';
+ const seen=new Set<string>();
+ for(const e of v.entries){
+   if(!object(e)||!id(e.key)||seen.has(e.key)||!positive(e.lastRound)||!validAbilityFrequency(e.policy)||e.policy==='unlimited'||!Array.isArray(e.uses)||!Array.isArray(e.timers))return 'Malformed ability resource entry';
+   seen.add(e.key);
+   if(e.policy.kind==='scope'){
+     if(!exact(e,['key','policy','uses','timers','lastRound'])||e.timers.length||!e.uses.length||e.uses.length>e.policy.limit)return 'Invalid scoped resource state';
+     const token=scopeId(v.encounterId,e.policy.scope,e.lastRound);
+     if(e.uses.some(u=>!object(u)||!exact(u,['key','timeSeconds','scopeId'])||u.key!==e.key||u.timeSeconds!==0||u.scopeId!==token))return 'Invalid scope use record';
+   }else{
+     if(!exact(e,['key','policy','uses','timers','lastRound','lastActorTurn'])||!nonnegative(e.lastActorTurn)||e.uses.length||e.timers.length!==1)return 'Invalid recharge state';
+     const timer=e.timers[0],max=e.policy.delay.kind==='fixed'?e.policy.delay.rounds:e.policy.delay.sides;
+     if(!object(timer)||!exact(timer,['key','readyTurn'])||timer.key!==e.key||!positive(timer.readyTurn)||timer.readyTurn<=e.lastActorTurn||timer.readyTurn-e.lastActorTurn>max||e.policy.delay.kind==='fixed'&&timer.readyTurn-e.lastActorTurn!==max)return 'Invalid recharge timer';
+   }
+ }
+}
+function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock):{entry?:AbilityResourceEntry;issue?:string}{
+ if(!id(ownerId)||!id(key)||!validAbilityFrequency(policy)||!id(clock.encounterId)||!positive(clock.round))return {issue:'Invalid ability resource binding'};
+ if(state){
+   const issue=validateAbilityResourceState(state,ownerId);
+   if(issue)return {issue};
+   if(state.encounterId!==clock.encounterId)return {issue:'Encounter resource clock mismatch'};
+ }
+ const entry=state?.entries.find(e=>e.key===key);
+ if(entry&&(!samePolicy(entry.policy,policy)||clock.round<entry.lastRound))return {issue:'Changed policy or reversed encounter clock'};
+ if(policy==='unlimited')return {};
+ if(policy.kind==='scope'){
+   const token=scopeId(clock.encounterId,policy.scope,clock.round);
+   const result=recordUse(entry?.uses??[],key,{kind:'scope',limit:policy.limit,scopeId:token},0);
+   if(!result.ok)return {issue:result.reason};
+ }else{
+   const turn=clock.actorTurnIndex;
+   if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-100||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
+   if(!rechargeReady(advanceRecharge(entry?.timers??[],turn),key))return {issue:'Ability is recharging'};
+ }
+ return {entry};
+}
+export function abilityResourceIssue(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock):string|undefined{
+ return checkedEntry(state,ownerId,key,policy,clock).issue;
+}
+/** Roll delay once after ordinary costs are accepted, even if subsequent
+ * start disruption prevents the effect. The mutation replays this exact delay. */
+export function rollAbilityRecharge(policy:AbilityFrequency,roll:DieRoller):number|undefined{
+ if(policy==='unlimited'||policy.kind!=='recharge')return undefined;
+ const n=policy.delay.kind==='fixed'?policy.delay.rounds:roll(policy.delay.sides);
+ const maximum=policy.delay.kind==='fixed'?policy.delay.rounds:policy.delay.sides;
+ if(!positive(n)||n>maximum||policy.delay.kind==='fixed'&&n!==maximum)throw Error('Invalid recharge roll');
+ return n;
+}
+export function spendAbilityResource(state:AbilityResourceState|undefined,ownerId:string,key:string,policy:AbilityFrequency,clock:AbilityClock,delay?:number):AbilityResourceState|undefined{
+ const checked=checkedEntry(state,ownerId,key,policy,clock);
+ if(checked.issue)throw Error(checked.issue);
+ if(policy==='unlimited'){if(delay!==undefined)throw Error('Unexpected delay');return state;}
+ let next:AbilityResourceEntry;
+ if(policy.kind==='scope'){
+   if(delay!==undefined)throw Error('Unexpected delay');
+   const token=scopeId(clock.encounterId,policy.scope,clock.round);
+   const history=(checked.entry?.uses??[]).filter(u=>u.scopeId===token);
+   const result=recordUse(history,key,{kind:'scope',limit:policy.limit,scopeId:token},0);
+   if(!result.ok)throw Error(result.reason);
+   next={key,policy:structuredClone(policy),uses:result.history,timers:[],lastRound:clock.round};
+ }else{
+   const max=policy.delay.kind==='fixed'?policy.delay.rounds:policy.delay.sides;
+   if(!positive(delay)||delay>max||policy.delay.kind==='fixed'&&delay!==max)throw Error('Invalid recorded recharge delay');
+   next={key,policy:structuredClone(policy),uses:[],timers:commitRecharge(checked.entry?.timers??[],key,clock.actorTurnIndex!,delay),lastRound:clock.round,lastActorTurn:clock.actorTurnIndex!};
+ }
+ return {ownerId,encounterId:clock.encounterId,entries:[...(state?.entries??[]).filter(e=>e.key!==key),next]};
+}
