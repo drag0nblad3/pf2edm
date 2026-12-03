@@ -48,7 +48,8 @@ export function removeScopedSource(effects:readonly SourceScopedEffect[],ownerId
  return effects.filter(e=>e.ownerId!==ownerId||e.sourceId!==sourceId);
 }
 export function advanceScopedEffects(effects:readonly SourceScopedEffect[],event:DurationEvent){
- return advanceEffects(effects,event);
+ const valid=effects.filter(isValidScopedEffect);
+ return {...advanceEffects(valid,event),invalid:effects.filter(e=>!isValidScopedEffect(e))};
 }
 
 
