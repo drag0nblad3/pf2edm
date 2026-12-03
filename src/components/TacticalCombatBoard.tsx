@@ -1200,10 +1200,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if (mode === 'ally' && c.side !== 'pc') return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
-      const d = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, c.x, c.y, c.zFt);
-      if (d > effectiveRangeFt) return false;
-      const los = checkLineAndCover(activeCombatant.x, activeCombatant.y, c.x, c.y, tileMap);
-      return !los.blocked;
+      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
     });
 
     const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
@@ -2425,6 +2422,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if(!ordinaryArea){
+      if(chosenTarget&&(!combatants.some(c=>c.id===chosenTarget.id&&!c.defeated&&c.x===chosenTarget.x&&c.y===chosenTarget.y&&c.zFt===chosenTarget.zFt)))return;
+      if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
       const directional=areaShape==='cone'||areaShape==='line';
       const point=chosenTarget??(!directional?chosenTile:null);
       if(point&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
@@ -2444,7 +2443,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const electricArc=lowerSpellName==='electric arc';
     if(electricArc&&chosenTarget&&selection?.secondTargetId===undefined){setMultiSpellTargetId(chosenTarget.id);return;}
-    if(electricArc&&selection?.secondTargetId){const second=spellTargetingInfo.validTargets.find(c=>c.id===selection.secondTargetId&&c.id!==chosenTarget?.id);if(!second)return;}
+    if(electricArc&&selection?.secondTargetId){const second=combatants.find(c=>c.id===selection.secondTargetId&&c.id!==chosenTarget?.id&&!c.defeated&&c.side==='enemy'&&validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);if(!second)return;}
     // Clear targeting mode once validated
     setPendingSpellCast(null);
     setSpellHoverTile(null);
