@@ -98,7 +98,7 @@ test('full pinned archive coverage and deterministic incremental publication',{s
  assert.equal(new Set(report.occurrences.map(x=>x.id)).size,report.occurrences.length);
  assert.equal(report.definitions.some(x=>x.stages.executable),false);
  assert.deepEqual(compilerDelta(report,report).affected,[]);
- console.log(JSON.stringify({summary:report.summary,capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
+ console.log(JSON.stringify({summary:report.summary,mutationPriorities:report.mutationReview.families.slice(0,15),capabilityImpact:report.dependencyAnalysis.capabilityImpact,graphCounts:{cycles:report.dependencyAnalysis.potentialDependencyCycles.length,choiceConsumers:report.dependencyAnalysis.localChoiceConsumers.length,optionCycles:report.dependencyAnalysis.localOptionCycles.length},priorities:report.priorities.slice(0,10)},null,2));
 });
 
 
@@ -289,4 +289,68 @@ test('non-rule relationships retain exact source paths and distinct review seman
  assert.equal(report.dependencyAnalysis.potentialDependencyCycles.length,0);
  assert.ok(report.dependencyAnalysis.capabilityImpact.some(x=>x.need==='deity-spell-eligibility'&&x.affectedRoots===2));
  assert.equal(report.summary.executable,0);
+});
+
+test('conditional numeric syntax is preserved for review but cannot enter native grammar',()=>{
+ const source='2 + ternary(gte(@actor.level,7),3,ternary(lt(@actor.level,3),1,2))';
+ const parsed=parseContextualNumber(source,{reviewConditionals:true});
+ assert.equal(parsed.status,'review-expression');
+ assert.equal(parsed.nativeGrammar,'unsupported-conditional');
+ assert.deepEqual(parsed.requiredReferences,['@actor.level']);
+ assert.equal(parsed.expression.args[1].reviewFunction,'ternary');
+ assert.deepEqual(parsed.expression.args[1].args[0],{comparison:'gte',args:[{reference:'@actor.level'},{constant:7}]});
+ assert.equal(bindContextualNumber(source,new Map([['@actor.level','level']])).status,'blocked');
+ const match=parseContextualNumber('match(when(eq(@item.level,10),70),when(gte(@item.level,8),60),40)',{reviewConditionals:true});
+ assert.equal(match.expression.explicitFallback,true);
+ assert.equal(match.expression.args[1].reviewFunction,'when');
+ const noFallback=parseContextualNumber('match(when(btwn(@item.level,2,3),1))',{reviewConditionals:true});
+ assert.equal(noFallback.expression.explicitFallback,false);
+ assert.equal(noFallback.expression.args[0].args[0].comparison,'btwn');
+ assert.equal(parseContextualNumber('clamp(ceil(@item.level/2),1,4)',{reviewConditionals:true}).expression.reviewFunction,'clamp');
+ for(const bad of ['ternary(1,2,3)','ternary(gte(@actor.level,2),1)','match(1,2)','match(when(eq(@actor.level,1),2),)','match(when(eq(@actor.level,1),2),3,4)','when(eq(1,2),3)','clamp(1,2)','ternary(gte(@actor.constructor.level,2),1,2)']){
+  assert.equal(parseContextualNumber(bad,{reviewConditionals:true}).status,'blocked',bad);
+ }
+ const r=compileArchive(fixture([{...flat,value:source}]));
+ const doc=r.documents[0],row=r.occurrences[0];
+ assert.equal(row.reviewOperation.status,'lowered-review');
+ assert.ok(row.reviewOperation.capabilityNeeds.includes('conditional-value-runtime-contract'));
+ assert.deepEqual(r.summary.conditionalValueCounts.FlatModifier,{occurrences:1,lowered:1});
+ const handoff=buildNativeHandoff(doc,row,revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
+ selectors:new Map([['initiative',['initiative']]]),options:new Map(),rollSelector:'initiative',contextualFacts:new Map([['@actor.level','level']])});
+ assert.equal(handoff.code,'conditional-value-runtime-contract');
+ assert.equal(r.summary.executable,0);
+});
+test('mutation diagnostics distinguish typed literal shapes, flags, and unknown properties without mapping',()=>{
+ const rules=[
+ {key:'ActiveEffectLike',path:'system.skills.deception.rank',mode:'upgrade',value:2},
+ {key:'ActiveEffectLike',path:'system.skills.performance.rank',mode:'upgrade',value:3},
+ {key:'ActiveEffectLike',path:'system.skills.deception.rank',mode:'upgrade',value:5},
+ {key:'ActiveEffectLike',path:'system.attributes.flanking.canFlank',mode:'override',value:false},
+ {key:'ActiveEffectLike',path:'flags.system.example',mode:'override',value:1},
+ {key:'ActiveEffectLike',path:'system.__proto__.x',mode:'override',value:1},
+ {key:'ItemAlteration',property:'traits',itemType:'weapon',mode:'add',value:'agile'},
+ {key:'ItemAlteration',property:'unknown',itemType:'weapon',mode:'add',value:1},
+ {key:'ItemAlteration',property:'traits',itemType:'weapon',mode:'add',value:'agile',ignored:true}
+ ];
+ const r=compileArchive(fixture(rules));
+ const skills=r.mutationReview.families.find(x=>x.family==='skill-proficiency');
+ assert.equal(skills.occurrences,3);assert.equal(skills.literalShapeReview,2);assert.equal(skills.lowRoots,1);
+ assert.equal(r.occurrences[2].mutationReview.mappingStatus,'mapping-required');
+ assert.equal(r.occurrences[3].mutationReview.expectedShape,'boolean');
+ assert.equal(r.occurrences[4].mutationReview.family,'source-specific-flags');
+ assert.equal(r.occurrences[5].mutationReview.family,'dynamic-or-invalid-path');
+ assert.equal(r.occurrences[6].mutationReview.family,'item-traits');
+ assert.equal(r.occurrences[6].mutationReview.mappingStatus,'mapping-required');
+ assert.equal(r.occurrences[7].mutationReview.family,'unmapped-item-property');
+ assert.equal(r.occurrences[8].mutationReview,undefined);
+ assert.equal(r.summary.executable,0);
+ assert.deepEqual(compilerDelta(r,r).affected,[]);
+});
+test('Agent A corrected decimal predicate strings retain literal comparison threshold',()=>{
+ const r=compileArchive(fixture([{...flat,predicate:[{gte:['target:distance','2.5']}]}]));
+ const doc=r.documents[0],row=r.occurrences[0];
+ const out=buildNativeHandoff(doc,row,revision,{sourceFingerprint:doc.sourceFingerprint,rawFingerprint:row.rawFingerprint,
+ selectors:new Map([['initiative',['initiative']]]),options:new Map(),numericFacts:new Map([['target:distance','distance']]),rollSelector:'initiative'});
+ assert.equal(out.status,'native-shape-review');
+ assert.deepEqual(out.modifier.predicate,{all:[{numeric:{operator:'gte',left:{fact:'distance'},right:{constant:2.5}}}]});
 });
