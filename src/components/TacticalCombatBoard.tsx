@@ -2451,7 +2451,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     const targetCountIssue=validateSpellTargetCount(spell);
     if(targetCountIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:targetCountIssue});return;}
-    const countRule=spellTargetCount(spell);
+    const countRule=spell.manualOnly?undefined:spellTargetCount(spell);
     let selectedTargets:Combatant[]|undefined;
     if(countRule){
       if(selection?.targetIds===undefined){
@@ -6035,7 +6035,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, t, { x: t.x, y: t.y })
                           }
                           className={`px-2.5 py-1 min-h-[30px] rounded text-[11px] font-semibold border whitespace-nowrap shrink-0 cursor-pointer ${
-                            spellTargetingInfo.mode === 'ally'
+                            multiSpellTargetIds.includes(t.id)
+                              ? 'bg-[#F5C563] text-[#11141B] border-[#F5C563]'
+                              : spellTargetingInfo.mode === 'ally'
                               ? 'bg-[#62C38E]/20 hover:bg-[#62C38E] hover:text-[#11141B] border-[#62C38E]/60 text-[#86EFAC]'
                               : 'bg-[#D4A24C]/25 hover:bg-[#F5C563] hover:text-[#11141B] border-[#F5C563]/65 text-[#FDE68A]'
                           }`}
