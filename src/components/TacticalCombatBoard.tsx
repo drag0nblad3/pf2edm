@@ -13,12 +13,15 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import { expectedWornSaveAcquisitions } from '../lib/rules/imports/wornItemModifiers';
+import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
 import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
 import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
 import { pendingCombatPrompt, combatPromptDecision } from '../lib/rules/integration/combatPrompt';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
@@ -476,9 +479,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
+  const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
+  const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
   const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -786,6 +791,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           showResultBanner({actorName:a.name,actionName:event.instance?.mode==='reaction'?'Reactive Strike':'Strike',headline:'Hit '+t.name,highlightValue:'-'+amount+' HP',detail:t.name+' takes '+amount+' damage.',tone:'hit'});
         }
       }
+      if(receipt.request.actionId.startsWith('spell:compiled-effect:')){
+        const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
+        const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
+        const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':receipt.events.some(e=>e.data.immune===true)?'Target immune.':'Targeting flat check failed.';
+        if(applied&&target){
+          spawnFloat(target.x,target.y,String(applied.data.effectName),'condition');
+          spawnVfx({kind:'spell_bolt',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
+          focusActionAndReturn([actor,target],900);
+        }
+        playSfx(applied?'hit':'miss');
+        pushLog({actorName:actor.name,side:actor.side,action:name,detail});
+        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':'No effect',detail,tone:applied?'hit':'info'});
+        continue;
+      }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
         const name=receipt.changes.find(c=>c.type==='spell.debit')?.source.name??'Cast a Spell';
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
@@ -861,9 +881,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
       presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value);setCheckpointWarning('');}
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
-  },[checkpointKey,checkpointIdentity,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
+  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -2518,6 +2538,26 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
       selectedTargets=confirmed.targets;
       if(selectedTargets[0]?.id!==chosenTarget?.id)return;
+    }
+    // A reviewed effect binding is exclusive. Unsupported circumstances
+    // must never execute its legacy spell branch or spend a second time.
+    if(spell.compiledEffect!==undefined){
+      const geometry=boardStrikeGeometry().strike;
+      const recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
+      if(!castChoice||!castPlan?.ok||!recipient||!geometry||reachSpellActive||selection?.weaponId||selection?.targetIds){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
+      }
+      const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
+      const expected=combatantSnapshot.revision;
+      const result=executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)),spell);
+      if(result.status!=='completed'&&result.status!=='disrupted'){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Effect cast not committed.'});
+        return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+      return;
     }
     // Classify ownership before any costs, rolls or UI effects. Unsupported
     // spells retain the existing legacy route; a dispatched transaction

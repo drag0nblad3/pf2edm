@@ -238,6 +238,8 @@ export function heightenSpell(spell: SpellEntry, rank: number): SpellEntry {
     healFormula: spell.healFormula ? h.healFormula ?? spell.healFormula : spell.healFormula,
     persistentDamage: spell.persistentDamage ? h.persistentDamage ?? spell.persistentDamage : spell.persistentDamage,
     damageComponents: h.damageComponents??spell.damageComponents,
+    // Reviewed outcome tables can have rank-specific persistent riders.
+    saveOutcomes: spell.ruleStatus==='custom' ? spell.saveOutcomes : h.saveOutcomes??spell.saveOutcomes,
     areaRadiusFt: spell.areaRadiusFt,
   };
 }
