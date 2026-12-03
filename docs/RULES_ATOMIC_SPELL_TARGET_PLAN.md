@@ -1,0 +1,7 @@
+# Atomic save target planning
+
+The pure planAtomicSaveTargets adapter consumes the exact current caster, materialized spell, board and target choice. Direct casts specify explicit distinct target IDs; multi-target casts require reviewed target counts or the existing Electric Arc compatibility rule. Area casts specify a legal aim coordinate, not a client-supplied list of affected creatures. Emanations accept no aim. Existing geometry determines all affected creatures including friendly fire and caster exposure when appropriate. The plan records each actual recipient and its Reflex cover from the origin. Duplicate actor identities, invalid counts, blocked origins and unsupported geometry fail closed. Empty areas can be valid.
+
+This does not authorize a cast, spend resources, roll saves, resolve immunity or mutate HP. The future transaction must validate all recipient capabilities before paying, roll shared damage once, resolve each target independently, and apply all changes through the ActionResolver. Linked HP, reaction windows and condition lifecycles remain explicit capability gates. Existing live area and monster routes are unchanged; no new content is marked automated.
+
+Regression fixtures in tests/rules-inherited-check-effects.test.ts cover direct and multiple targets, separation and duplicate identity, actual area recipient sets, cover, friendly fire, caster inclusion, empty areas and blocked geometry. Counteract remains deferred.
