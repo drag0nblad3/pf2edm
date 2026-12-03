@@ -24,8 +24,9 @@ export type RecipientEffectReceipt=
  | {id:string;kind:'compiled-effect';applicationId:string;sourceId:string};
 const id=(x:unknown):x is string=>typeof x==='string'&&x.trim()===x&&x.length>0;
 const count=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
-const record=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
-const fields=(x:Record<string,unknown>,required:string[],optional:string[]=[])=>required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
+const record=(x:unknown):boolean=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const fields=(x:object,required:string[],optional:string[]=[])=>required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
+const serializable=(x:unknown):boolean=>isJson(x);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
 const degrees=new Set(['criticalSuccess','success','failure','criticalFailure']);
 /** Validate the full sequence before the first die. No implicit ordering,
@@ -48,7 +49,7 @@ export function recipientEffectCompositionIssue(state:readonly Combatant[],conte
    for(const g of target.compiledEffects.groups)sources.add(g.sourceId);
  }
  for(const step of steps){
-   if(!record(step)||!id(step.id)||seen.has(step.id)||!isJson(step))return 'Invalid or duplicate operation';
+   if(!record(step)||!id(step.id)||seen.has(step.id)||!serializable(step))return 'Invalid or duplicate operation';
    seen.add(step.id);
    switch(step.kind){
     case 'save-outcome': {
