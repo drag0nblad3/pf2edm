@@ -1,7 +1,7 @@
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from './rules/imports/inheritedCheckEffects';
 import { wornSaveModifiers } from './rules/imports/wornSaveModifiers';
-import { projectWornItemStatistics,projectWornSaveState } from './rules/imports/wornItemModifiers';
+import { projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers } from './rules/imports/wornItemModifiers';
 import { weaponHistoryProfile } from './rules/integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from './rules/resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from './rules/integration/combatConditionModifiers';
@@ -209,16 +209,22 @@ export function skillPenaltyTag(skill: SkillKey): PenaltyTag {
   return 'skill';
 }
 
-/** One typed stack for an actual encounter skill check. The sheet statistic
- * already includes its projected worn-item contribution; do not supply item
- * or proficiency bonuses until that base has explicit decomposition.
- * The optional action binds only reviewed contextual feat occurrences. */
+/** Recover verified projected item contributions before adding contextual
+ * item bonuses. For unknown legacy bases keep baked totals and suppress new
+ * item candidates rather than risk double counting. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
-  extra: readonly (NumericModifier & {type:'status'|'circumstance'|'untyped'})[] = [], action?: ContextualFeatAction,
+  extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
-  const base = c.skills[skill] ?? 0;
-  const candidates = [...combatConditionCandidates(c, skillPenaltyTag(skill)), ...extra];
+  const worn = wornSkillModifiers(c,skill);
+  const base = (c.skills[skill] ?? 0) - (worn?.included ?? 0);
+  const candidates = [
+    ...combatConditionCandidates(c, skillPenaltyTag(skill)),
+    ...(worn?.candidates ?? []),
+    ...extra.map(m=>m.type==='proficiency'||(m.type==='item'&&!worn)
+      ? {...m,applicable:false,exclusionReason:'Unknown base contribution provenance'}
+      : m),
+  ];
   if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
@@ -973,6 +979,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none'
 ): EncounterInitResult {
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
+  const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1170,6 +1177,7 @@ export function initializeEncounterWithExploration(
       initiative: rolledInitTotal,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
+      wornSkillState:wornSkillStates.get(pc.id),
       skills: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.modifier])
       ) as Partial<Record<keyof CharacterSheet['skills'], number>>,
