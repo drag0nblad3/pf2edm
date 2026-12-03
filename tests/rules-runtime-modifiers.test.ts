@@ -56,3 +56,22 @@ assert.equal(resolveScopedModifier({...combatant,feats:[]},'nimble-dodge').total
 assert.equal(collectActionGrants({...combatant,feats:[grant('Attack of Opportunity')],hasReactiveStrike:true}).filter(g=>g.actionId==='reaction:reactive-strike').length,1);
 assert.notEqual(collectActionGrants(combatant)[0].occurrenceId,collectActionGrants({...combatant,id:'other'})[0].occurrenceId);
 console.log('Acquired action grants and scoped imported conditional modifiers passed.');
+
+import { importedArmorRunes, weaponPotency, weaponStriking, preserveOwnedWeapon, preserveArmorRuneStatistics } from '../src/lib/rules/imports/equipmentProvenance';
+import type { CharacterSheet } from '../src/types/pf2e';
+assert.deepEqual(importedArmorRunes([]),{worn:undefined,potency:0,resilient:0,ambiguous:false});
+assert.equal(importedArmorRunes([{worn:true,pot:1,res:'Greater Resilient'},{worn:false,pot:3,res:3}]).resilient,2);
+assert.equal(importedArmorRunes([{worn:true,pot:0}]).resilient,0);
+assert.equal(importedArmorRunes([{worn:true,pot:1},{worn:true,pot:2}]).ambiguous,true);
+const owned={id:'owned',name:'Sword',potency:0,striking:0,damageDice:2,attackBonus:8,damageBonus:3,propertyRunes:[]} as WeaponAttack;
+const planned={...owned,name:'+3 Major Striking Sword',potency:3,striking:3 as const,damageDice:4,attackBonus:20,damageBonus:5,propertyRunes:[{name:'flaming'}]};
+const synced=preserveOwnedWeapon(owned,planned);
+assert.equal(synced.attackBonus,17);assert.equal(synced.damageDice,2);assert.equal(synced.damageBonus,5);assert.equal(synced.name,'Sword');assert.deepEqual(synced.propertyRunes,[]);
+assert.equal(weaponPotency({...owned,name:'+3 Sword'}),0);
+assert.equal(weaponStriking({...owned,striking:undefined,damageDice:3}),0);
+const prior={ac:18,armorPotency:0,armorResilient:0,saves:{fortitude:7,reflex:6,will:5}} as CharacterSheet;
+const plan={ac:28,armorPotency:3,armorResilient:2,saves:{fortitude:15,reflex:14,will:13}} as CharacterSheet;
+assert.deepEqual(preserveArmorRuneStatistics(prior,plan),{ac:25,armorPotency:0,armorResilient:0,saves:{fortitude:13,reflex:12,will:11}});
+assert.equal(preserveArmorRuneStatistics({...prior,armorPotency:undefined},plan).ac,18);
+assert.deepEqual(preserveArmorRuneStatistics({...prior,armorResilient:undefined},plan).saves,prior.saves);
+console.log('Explicit rune provenance, no level grants, and campaign ownership passed.');

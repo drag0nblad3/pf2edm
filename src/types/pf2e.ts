@@ -87,6 +87,8 @@ export interface WeaponAttack {
   attackBonus: number;
   /** Potency rune item bonus, tracked separately from proficiency and ability. */
   potency?: number;
+  /** Explicit striking rune tier, independent of inherent damage dice. */
+  striking?: 0|1|2|3;
   attackAttribute?: AttributeKey;
   /** Required hands for holding and attacking (bows occupy one hand but need a second to fire). */
   handsRequired?:0|1|2;

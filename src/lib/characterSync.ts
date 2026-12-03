@@ -1,3 +1,4 @@
+import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName } from './rules/imports/equipmentProvenance';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile } from '../types/pf2e';
 const norm = (s: string) => s.trim().toLowerCase();
 const preserveDeficit = (current: number, oldMax: number, newMax: number) => current <= 0 ? 0 : Math.max(0, Math.min(newMax, newMax - Math.max(0, oldMax-current)));
@@ -66,12 +67,15 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     startingWealthStipendGp: undefined,
     equipmentResetNote: old.equipmentResetNote,
     externalRuleRequests: old.externalRuleRequests,
+    ...preserveArmorRuneStatistics(old,next),
     equipment: old.equipment,
     consumables: old.consumables,
     // Keep owned weapon identities and shield, update stats only for matching planned weapons.
     weapons: old.weapons.map(w => {
-      const match = next.weapons.find(n => norm(n.name) === norm(w.name));
-      return match ? { ...match, id: w.id } : w;
+      const exact=next.weapons.find(n=>n.id===w.id&&baseWeaponName(n)===baseWeaponName(w));
+      const matches=next.weapons.filter(n=>baseWeaponName(n)===baseWeaponName(w)&&n.isRanged===w.isRanged);
+      const match=exact??(matches.length===1?matches[0]:undefined);
+      return match?preserveOwnedWeapon(w,match):w;
     }),
     shield: old.shield,
     spellcasters, focusSpells: next.focusSpells.map(s => preserveSpell(old.focusSpells,s)), feats,
