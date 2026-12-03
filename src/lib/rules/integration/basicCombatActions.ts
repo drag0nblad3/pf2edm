@@ -1,3 +1,6 @@
+import { STRIKE, strikeSource, strikePilotIssues, resolvePilotStrike, applyStrikeChange } from './atomicStrike';
+import { planCombatActionDebit } from './combatActionDebit';
+import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '../core/contracts';
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
@@ -45,6 +48,9 @@ for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride']] as const){
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
     effects:[{id:id+':movement',type:'ground.move',data:{}}]});
 }
+registry.registerAction({id:STRIKE,source:strikeSource,automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:'strike:action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:'strike:resolve',type:'strike.resolve',data:{}}]});
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -61,11 +67,9 @@ export function updateLegacyCombatants(snapshot: CombatantSnapshot, update: (sta
 }
 
 function payment(state: readonly Combatant[], actor: Combatant,actionId:string) {
-  const owner = actorFor(state, actor.companionKind === 'eidolon' ? actor.masterCombatantId ?? '' : actor.id);
-  if (!owner) return null;
-  const paid = playerActionPayment(owner.actionsRemaining, actor.side==='pc' && !!actor.quickenedAction,
-    actor.side==='pc' && !!actor.tandemBonusAction, 1, actionId===STRIDE?'stride':'ordinary');
-  return paid ? {ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened} : null;
+  const paid=planCombatActionDebit(state,actor.id,1,0,actionId===STRIDE?'stride':actionId===STRIKE?'strike':'ordinary');
+  const owner=paid&&actorFor(state,paid.ownerId);
+  return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
 function shieldIssues(state: readonly Combatant[], id: string): RuleIssue[] {
   const actor = actorFor(state, id);
@@ -103,6 +107,7 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
@@ -154,6 +159,32 @@ effects.register({
 });
 function createResolver(geometry?:GroundGeometry){
 const localEffects=new EffectRegistry<Combatant[]>();
+const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
+  const actor=actorFor(state,actorId);
+  if(!actor||!geometry)return [];
+  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+  if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
+  return candidates.map(({reactor,weapon})=>{
+    if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
+    const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
+    return {choice,weapon};
+  });
+};
+localEffects.register({
+ type:'strike.resolve',
+ validate:(state,invocation)=>{
+   const a=invocation.action.context;
+   const weaponId=a.facts['strike.weaponId'];
+   const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,geometry.strike,'ordinary',1);
+   return issues.map(message=>({code:'unsupported-strike',ruleId:STRIKE,message,source:strikeSource}));
+ },
+ begin:(state,invocation,random)=>{
+   const a=invocation.action.context;
+   if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
+   return resolvePilotStrike(state,a.instance,a.targetIds[0],String(a.facts['strike.weaponId']),geometry.strike,random);
+ },
+});
 // Share non-movement handlers with the existing registry through its ports.
 // The separate movement registry is geometry-scoped, not a second state owner.
 localEffects.register(createMovementWindowHandler<Combatant[]>({
@@ -181,24 +212,30 @@ localEffects.register(createMovementWindowHandler<Combatant[]>({
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
     data:{...to,fromX:from.x,fromY:from.y,originX:path.points[0].x,originY:path.points[0].y,originZ:path.points[0].zFt,cost:path.cost},
   }],
-  candidates:(state,action,event)=>{
-    const actor=actorFor(state,action.context.actorId);
-    if(!actor||!geometry)return [];
-    // Until a production pure Strike provider is connected, threatened routes
-    // remain legacy-owned. Unexpected eligibility fails closed, not silently skipped.
-    const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
-    if(candidates.length)throw Error('Reactive Strike execution not migrated');
-    return [];
+  candidates:(state,action,event)=>candidatesFor(state,action.context.actorId,event).map(x=>x.choice),
+  beginReaction:(state,action,choice,event,random)=>{
+    const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
+    const parent=action.context.instance;
+    if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
+    const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
+    const result=resolvePilotStrike(state,child,action.context.actorId,selected.weapon.id,geometry.strike,random);
+    return {status:'finished',changes:result.changes,events:result.events.map(e=>({...e,parentEventId:event.id})),trace:result.trace};
   },
-  beginReaction:()=>{throw Error('Reactive Strike execution not migrated');},
-  resumeReaction:()=>{throw Error('Reactive Strike continuation not migrated');},
+  resumeReaction:()=>{throw Error('Nested Strike continuation not migrated');},
   mutate,
 }));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE;
+const isMovement=(action:PreparedAction)=>action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===STRIKE){
+      if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
+      facts['trait.onOwnTurn']=geometry?.strike?.turnOwnerId===r.actorId||state.some(c=>c.id===r.actorId&&c.companionKind==='eidolon'&&c.masterCombatantId===geometry?.strike?.turnOwnerId);
+      facts['trait.affectedByMAP']=true;
+      facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
+      facts['trait.inEncounter']=true;
+    }
     if(d.id===STEP||d.id===STRIDE){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
@@ -236,10 +273,10 @@ const ports: ResolverPorts<Combatant[]> = {
   onStart: () => ({ status: 'continue', changes: [], events: [], trace: [] }),
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
-return new ActionResolver(registry, ports, 'combatant-pilot-v3');
+return new ActionResolver(registry, ports, 'combatant-pilot-v4');
 }
 const resolver=createResolver();
-const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const]]);
+const ownership = new Map([[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const]]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -257,4 +294,20 @@ export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionR
   const store = new MemoryRuleSnapshotStore(snapshot);
   const result = createLegacyAdapter(store, geometry?createResolver(geometry):resolver, ownership).dispatch(request, expectedRevision, random);
   return result.route === 'resolver' && result.result.status === 'completed' ? store.read() : snapshot;
+}
+
+/** Opt-in headless pilot. The live board still uses synchronous basic actions
+ * and does not supply strike geometry until pending-state UI is migrated. */
+export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId}};
+}
+export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+ const store=new MemoryRuleSnapshotStore(snapshot);
+ const route=createLegacyAdapter(store,createResolver(geometry),ownership).dispatch(request,expectedRevision,random);
+ return {route,snapshot:store.read()};
+}
+export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+ const store=new MemoryRuleSnapshotStore(snapshot);
+ const route=createLegacyAdapter(store,createResolver(geometry),ownership).resume(decision,expectedRevision,random);
+ return {route,snapshot:store.read()};
 }
