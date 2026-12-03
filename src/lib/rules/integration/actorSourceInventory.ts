@@ -2,6 +2,7 @@ import type { Combatant, CharacterSheet, ImportedFeat } from '../../../types/pf2
 import type { RuleIssue } from '../core/contracts';
 import type { RuntimeSource } from '../core/runtimeOwnership';
 import { inheritedClassGrants } from '../imports/actionGrants';
+import { activeWornItems } from '../imports/wornItemModifiers';
 
 /** Trusted reviewed link to an actual saved acquisition. The legacy feat ID
  * is name/level-derived, not a Foundry document ID. Do not auto-match names.
@@ -70,19 +71,19 @@ export function collectWornRuleSources(actor:Pick<Combatant,'id'|'wornSkillState
   }))};
 }
 
-/** Sheet confirmation is separate from encounter applicability. Investment
- * is checked only when required by the reviewed binding. No name fallback. */
-export function collectConfirmedSheetItems(sheet:Pick<CharacterSheet,'id'|'wornItemRules'>,
-  bindings:readonly {documentId:string;requiresInvestment:boolean}[]):SourceInventory{
-  if(!validId(sheet.id)||bindings.some(b=>!validId(b.documentId)||typeof b.requiresInvestment!=='boolean')||
-    new Set(bindings.map(b=>b.documentId)).size!==bindings.length||
+/** Reuse native ownership, slot, investment and imported-base checks.
+ * Sheet confirmation alone is not evidence of valid worn activation. */
+export function collectConfirmedSheetItems(sheet:Pick<CharacterSheet,'id'|'equipment'|'wornItemRules'|'passiveItemBase'>,
+  reviewedDocumentIds:readonly string[]):SourceInventory{
+  if(!validId(sheet.id)||!reviewedDocumentIds.every(validId)||new Set(reviewedDocumentIds).size!==reviewedDocumentIds.length||
     (sheet.wornItemRules&&(!Array.isArray(sheet.wornItemRules)||sheet.wornItemRules.some(w=>!validId(w.sourceId)||typeof w.invested!=='boolean')||
       new Set(sheet.wornItemRules.map(w=>w.sourceId)).size!==sheet.wornItemRules.length))){
     return {sources:[],issues:[{code:'invalid-sheet-worn-inventory',ruleId:sheet.id,message:'Invalid or duplicate worn confirmation'}]};
   }
-  return {issues:[],sources:bindings.map(b=>{
-    const match=sheet.wornItemRules?.find(w=>w.sourceId===b.documentId);
-    return {ownerId:sheet.id,instanceId:JSON.stringify(['sheet-worn',b.documentId]),documentId:b.documentId,kind:'equipment',
-      activation:sheet.wornItemRules===undefined?'unknown':match&&(!b.requiresInvestment||match.invested)?'active':'inactive'};
-  })};
+  const {active,issues}=activeWornItems(sheet);
+  if(issues.length)return {sources:[],issues:issues.map(message=>({code:'native-worn-activation',ruleId:sheet.id,message}))};
+  return {issues:[],sources:reviewedDocumentIds.map(documentId=>({
+    ownerId:sheet.id,instanceId:JSON.stringify(['sheet-worn',documentId]),documentId,kind:'equipment',
+    activation:sheet.wornItemRules===undefined?'unknown':active.some(item=>item.id===documentId)?'active':'inactive',
+  }))};
 }
