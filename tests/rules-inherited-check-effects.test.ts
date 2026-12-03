@@ -385,3 +385,26 @@ const atWillPlan=planCastResources(atWillActor,{actorId:'caster',optionKey:atWil
 assert.ok(atWillPlan.ok);
 if(atWillPlan.ok)assert.deepEqual(atWillPlan.resources,{});
 console.log('Cast resource planning: authoritative options, rank, signature, prepared copies, focus, innate use, at-will and stale selection passed.');
+
+
+import {spellActionTraits,spellDisruptionRequirement,rollSpellDisruption,spellEffectImmunity} from '../src/lib/rules/integration/spellDisruption';
+const disruptedCaster={...pc,conditions:[{name:'Grabbed' as const},{name:'Deafened' as const},{name:'Stupefied' as const,value:2}]};
+const traitSpell={id:'test-spell',traits:['Manipulate','auditory','mental'],isSpellAttack:true};
+assert.deepEqual(spellActionTraits(traitSpell),['manipulate','auditory','mental','attack']);
+const spellRequirement=spellDisruptionRequirement(disruptedCaster,traitSpell)!;
+assert.equal(spellRequirement.dc,7);
+assert.deepEqual(spellRequirement.sources,['grabbed','deafened','stupefied']);
+let spellFlatRolls=0;
+assert.equal(rollSpellDisruption(disruptedCaster,traitSpell,()=>{spellFlatRolls++;return 6;}).success,false);
+assert.equal(spellFlatRolls,1);
+assert.equal(rollSpellDisruption(disruptedCaster,traitSpell,()=>7).success,true);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test'},true)?.dc,5);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test'}),null);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Grabbed'}]},{id:'test',traits:[]},true),null);
+assert.equal(spellDisruptionRequirement({...pc,conditions:[{name:'Stupefied',value:3}]},{id:'test',traits:[]})?.dc,8);
+assert.equal(rollSpellDisruption(pc,traitSpell,()=>{throw Error('No check expected');}).success,true);
+const sensoryTarget={...pc,conditions:[{name:'Blinded' as const},{name:'Deafened' as const}],immunities:['mental']};
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['mental','auditory','visual']}),['mental','auditory','visual']);
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test',traits:['sonic','light']}),[]);
+assert.deepEqual(spellEffectImmunity(sensoryTarget,{id:'test'}),[]);
+console.log('Spell disruption: shared consequence, one highest-DC check, legacy trait policy, stupefied and definite sensory immunity passed.');
