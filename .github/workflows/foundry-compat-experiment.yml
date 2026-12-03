@@ -18,6 +18,12 @@ jobs:
           node-version: '22'
       - name: Run experimental and existing translator regression tests
         run: node --experimental-strip-types --test experiments/foundry-compat/*.test.mjs tests/foundry-rule-preflight.test.mjs
+      - uses: oven-sh/setup-bun@v2
+      - name: Run native strike rider shadow parity and existing strike regression
+        run: |
+          set -euo pipefail
+          bun experiments/foundry-compat/shadow-strike-pilot.test.ts | tee "$RUNNER_TEMP/foundry-strike-shadow.txt"
+          bun tests/rules-strike-riders.test.ts
       - name: Profile full committed source archive
         run: |
           set -euo pipefail
@@ -95,5 +101,6 @@ jobs:
             ${{ runner.temp }}/foundry-grant-review-summary.txt
             ${{ runner.temp }}/foundry-additional-families.json
             ${{ runner.temp }}/foundry-additional-families-summary.txt
+            ${{ runner.temp }}/foundry-strike-shadow.txt
           if-no-files-found: error
           retention-days: 7
