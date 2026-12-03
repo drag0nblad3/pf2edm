@@ -24,6 +24,7 @@ import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './class
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import {resolveFreshBuilderDerived,isCannyAcumen,type CannyAcumenChoice} from './rules/imports/foundryBuilderDerived';
+import {resolveFreshBuilderSkills,type BuilderSkillChoices} from './rules/imports/foundryBuilderSkills';
 import type {FoundryRiderMode} from './rules/imports/foundryPilotMode';
 
 export interface AncestryOption {
@@ -734,6 +735,7 @@ export interface CharacterBuilderDraft {
   selectedFeats: string[];
   /** Explicit selection for the reviewed Canny Acumen builder pilot. */
   cannyAcumenChoice?: CannyAcumenChoice;
+  builderSkillChoices?: BuilderSkillChoices;
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
   primaryWeaponId: string;
@@ -1047,10 +1049,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,foundr
 
   // Skills
   const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills]);
+  const baseSkillRanks=Object.fromEntries(ALL_SKILLS.map(sk=>[sk.key,trainedSet.has(sk.key)?(lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0])) as Record<SkillKey,ProficiencyRank>;
+  const skillProjection=resolveFreshBuilderSkills(baseSkillRanks,{ancestry:anc.name,heritage:heritage.name,level:lvl,intelligence:mods.int,feats,choices:draft.builderSkillChoices},foundryMode);
+  for(const [name,key] of [['Natural Skill','naturalSkill'],['Skill Training','skillTraining']] as const){
+    const selected=skillProjection.applied[key],feat=feats.find(f=>f.name.toLowerCase()===name.toLowerCase());
+    if(selected&&feat)feat.extra=selected.join(', ');
+  }
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
-    const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof=skillProjection.ranks[sk.key];
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
@@ -1185,6 +1192,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,foundr
     name: cleanName,
     ancestry: anc.name,
     heritage: heritage.name,
+    ...(skillProjection.applied.skilledHuman?{heritageSkillChoice:skillProjection.applied.skilledHuman[0]}:{}),
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
