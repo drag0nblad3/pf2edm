@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "upstream": "foundryvtt/pf2e",
+  "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+  "records": [
+    {
+      "id": "feats:AmP0qu7c5dlBSath",
+      "name": "Toughness",
+      "type": "feat",
+      "file": "feats/general/level-1/toughness.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "FlatModifier",
+            "selector": "hp",
+            "value": "@actor.level"
+          },
+          {
+            "key": "ActiveEffectLike",
+            "mode": "subtract",
+            "path": "system.attributes.dying.recoveryDC",
+            "value": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "feats:I0BhPWqYf1bbzEYg",
+      "name": "Diehard",
+      "type": "feat",
+      "file": "feats/general/level-1/diehard.json",
+      "parentId": null,
+      "publication": {
+        "license": "ORC",
+        "remaster": true,
+        "title": "Pathfinder Player Core"
+      },
+      "system": {
+        "actionType": {
+          "value": "passive"
+        },
+        "rules": [
+          {
+            "key": "ActiveEffectLike",
+            "mode": "upgrade",
+            "path": "system.attributes.dying.max",
+            "value": 5
+          }
+        ]
+      }
+    }
+  ]
+}
