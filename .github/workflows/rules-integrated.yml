@@ -51,7 +51,7 @@ jobs:
           bun tests/rules-effects-declarations.test.ts
       - name: Reactions, activities and source fidelity
         if: ${{ !cancelled() }}
-        run: node --test tests/agent-e-*.test.mjs tests/foundry-*.test.mjs
+        run: node --test tests/agent-e-*.test.mjs tests/foundry-*.test.mjs tests/rules-runtime-catalog-fidelity.test.mjs
       - name: Coverage and gateway
         if: ${{ !cancelled() }}
         run: |
@@ -67,6 +67,7 @@ jobs:
           bun tests/rules-combat-damage.test.ts
           bun tests/rules-source-scoped-effects.test.ts
           bun tests/rules-strike-planning.test.ts
+          bun tests/rules-strike-riders.test.ts
           bun tests/rules-atomic-strike.test.ts
           bun tests/rules-movement-windows.test.ts
       - name: Actual merged checkout cross-agent fixtures (no pinned overlays)

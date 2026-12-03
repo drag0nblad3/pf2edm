@@ -1,7 +1,8 @@
 import { liveWeaponTraitProfile } from './weaponHistory';
+import { collectStrikeDamageRiders,settleStrikeDamageRiders } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
 import { stackModifiers } from '../resolution/modifiers';
-import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName } from '../../../types/pf2e';
+import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
 import { hasCondition, statusBonus, statusPenalty, cannotAct, getPf2eDistanceFt3D } from '../../combatEngine';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
@@ -9,6 +10,7 @@ import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisio
 import { checkedDie, type DieRoller } from '../resolution/checks';
 
 export interface StrikeDamageOptions {
+ tileMap?:Map<string,GridTile>;
  extraDice?:number; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
 }
@@ -95,7 +97,13 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const extraPackets: DamagePacket[] = [];
     const persistentOnHit: DamageComponent[] = [];
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*(isCrit?2:1),type:rageProfile.damageType});
-    const runeNotes: string[] = [];
+    const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
+    const riders=settleStrikeDamageRiders(inheritedRiders.riders,isCrit,roll);
+    baseDmg+=riders.precision;
+    precisionDmg+=riders.precision;
+    extraPackets.push(...riders.packets);
+    persistentOnHit.push(...riders.persistent);
+    const runeNotes: string[] = [...riders.notes];
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
       if(d.category==='persistent') { persistentOnHit.push(d); continue; }
       const amount=formula(d.formula).total*(isCrit?2:1);
@@ -161,5 +169,5 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     }
 
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:inherited.issues};
+ return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
