@@ -8,6 +8,7 @@ import { countAlliesWithMeleeReach } from './meleeReach';
 import { rollFormula } from '../../pf2eRules';
 import { supportedAdditionalDamage } from '../../damagePackets';
 import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
+import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
 
 export interface StrikeDamageOptions {
@@ -108,7 +109,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     persistentOnHit.push(...riders.persistent);
     const runeNotes: string[] = [...riders.notes];
     for(const d of supportedAdditionalDamage(weapon.damageComponents??[])) {
-      if(d.category==='persistent') { persistentOnHit.push(d); continue; }
+      if(d.category==='persistent') {
+        const persistentFormula=isCrit?doubledDamageFormula(d.formula):d.formula;
+        if(persistentFormula)persistentOnHit.push({...d,formula:persistentFormula});
+        continue;
+      }
       const amount=formula(d.formula).total*(isCrit?2:1);
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
