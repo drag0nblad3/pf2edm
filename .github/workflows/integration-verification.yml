@@ -109,7 +109,7 @@ jobs:
           git config user.email 'integration-ci@users.noreply.github.com'
           git merge --no-edit f5a6d2e9a7f6627deeb7e9c23886ae6953303262
       - name: Independent negative census against ownership candidate
-        run: bun tests/integration-monster-ownership-review.test.ts
+        run: bun tests/integration-monster-ownership-review.test.mjs
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 20
