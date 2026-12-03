@@ -1,10 +1,12 @@
+import { activityChildInvocation } from './activityChild';
+import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, EventResolution, Json, RandomSource, ReactionDecision, RuleTrace, RuleEvent, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
-import { applyChanges, type MutationPort } from '../core/transactions';
+import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
-import { createActivity, startActivityStep, finishActivityStep, interruptActivity } from '../resolution/activities.mjs';
+import { createActivity } from '../resolution/activities.mjs';
 import { equipmentActionDefinitions, planEquipmentAction, applyEquipmentChange, createEquipmentHandler } from './equipmentActions';
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, strikePilotIssues } from './atomicStrike';
@@ -18,7 +20,6 @@ export const quickDrawDefinition:ActionDefinition={
  costs:[{id:QUICK_DRAW+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:QUICK_DRAW+':resolve',type:'activity.quick-draw',data:{}}]
 };
-const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 export function quickDrawIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry?:GroundGeometry):string[]{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||actor.side!=='pc'||actor.finisherUsed||!hasActionGrant(actor,QUICK_DRAW))return ['Quick Draw requires the acquired feat and permission to Strike'];
@@ -40,49 +41,27 @@ export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance;
    if(!parent||!geometry?.strike||!windows||saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.targetId!==i.action.context.targetIds[0]||saved.weaponId!==i.action.context.facts['activity.weaponId']||saved.activity.plan.id!=='quick-draw')throw Error('Invalid Quick Draw continuation');
-   let working=[...state];
-   const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
-   const seen=new Set<string>();
-   const append=(r:EventResolution)=>{
-     working=applyChanges(working,r.changes??[],mutate,seen);
-     changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);
-   };
-   const drawInvocation=(child:ActionInstance):EffectInvocation=>{
+   const strikeGeometry=geometry.strike;
+   const drawInvocation=(working:readonly Combatant[],id:string):EffectInvocation=>{
      const actor=working.find(c=>c.id===saved.actorId)!;
      const projected=combatContextOptions(actor,undefined,saved.weaponId);
-     return {index:0,occurrenceId:JSON.stringify([child.id,drawDefinition.effects[0].id]),effect:drawDefinition.effects[0],action:{
-       definition:drawDefinition,costs:[],exceptions:[],modifiers:[],context:{actorId:actor.id,actionId:drawDefinition.id,source:drawDefinition.source,targetIds:[],traits:drawDefinition.traits,options:projected.options,facts:{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId},instance:child,parentActionId:QUICK_DRAW}
-     }};
+     return activityChildInvocation(parent,id,drawDefinition,{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId},projected.options);
    };
-   const instance=(id:string,index:number):ActionInstance=>({id,rootId:parent.rootId,parentId:parent.id,actorId:saved.actorId,actionId:index===0?'basic:draw':STRIKE,mode:'subordinate'});
-   const settle=(r:EventResolution,childId:string):EventResolution|undefined=>{
-     append(r);
-     if(r.status==='pending'){
-       saved.child={id:childId,continuation:r.continuation!};
-       return {...r,changes,events,trace,continuation:json(saved)};
+   const instance=(id:string):ActionInstance=>({id,rootId:parent.rootId,parentId:parent.id,actorId:saved.actorId,actionId:STRIKE,mode:'subordinate'});
+   return runSequentialActivity(state,saved,{
+     mutate,
+     prepare(working,_saved,index){
+       const actor=working.find(c=>c.id===saved.actorId);
+       return !actor||actor.finisherUsed||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0).length>0)?'interrupt':'ready';
+     },
+     begin(working,_saved,index,id,rng){
+       if(index===0)return equipment.begin(working,drawInvocation(working,id),rng);
+       return windows.begin(working,i.action,{instance:instance(id),targetId:saved.targetId,weaponId:saved.weaponId,activity:{map:working.find(c=>c.id===saved.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng);
+     },
+     resume(working,_saved,index,id,continuation,decision,rng){
+       return index===0?equipment.resume!(working,drawInvocation(working,id),continuation,decision,rng):windows.resume(working,i.action,continuation,decision,rng);
      }
-     const done=finishActivityStep(saved.activity,saved.activity.revision,childId,r.status==='disrupted'?'disrupted':'completed',0,r.status==='disrupted');
-     saved.activity=done.activity;delete saved.child;
-   };
-   if(response){
-     if(!saved.child||!saved.activity.active)throw Error('Missing active Quick Draw child');
-     const child=instance(saved.child.id,saved.activity.index);
-     const r=saved.activity.index===0?equipment.resume!(working,drawInvocation(child),saved.child.continuation,response,random):
-       windows.resume(working,i.action,saved.child.continuation,response,random);
-     const pending=settle(r,child.id);if(pending)return pending;
-   }
-   while(saved.activity.status==='running'){
-     const index=saved.activity.index,actor=working.find(c=>c.id===saved.actorId);
-     if(!actor||actor.finisherUsed||(index===0?planEquipmentAction(working,saved.actorId,'basic:draw',{kind:'weapon',weaponId:saved.weaponId},geometry).route!=='resolver':strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,geometry.strike,'subordinate',0).length>0)){
-       saved.activity=interruptActivity(saved.activity,saved.activity.revision).activity;break;
-     }
-     const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
-     const child=instance(started.child.instanceId,index);
-     const r=index===0?equipment.begin(working,drawInvocation(child),random):
-       windows.begin(working,i.action,{instance:child,targetId:saved.targetId,weaponId:saved.weaponId,activity:{map:actor.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},random);
-     const pending=settle(r,child.id);if(pending)return pending;
-   }
-   return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+   },random,response);
  }
  return {type:'activity.quick-draw',validate,
    begin(state,i,random){
