@@ -8,6 +8,7 @@ import { effectiveConditions } from './rules/effects/conditions';
 import { resolveInitiativeModifier,hasImprovedScout,type InitiativeStatistic } from './rules/imports/runtimeModifiers';
 import { adjustedSpeed } from './rules/effects/movement';
 import { advanceDuration } from './rules/effects/durations';
+import { advanceScopedEffects } from './rules/effects/sourceScopedEffects';
 import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from './playerRules';
 import {lookupEquipmentByName} from './equipmentCompendium';
 import {classifyImportedFeat} from './pf2eCompendium';
@@ -179,7 +180,12 @@ export function tickConditionDurations(
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
-    return changed ? { ...c, conditions: conds } : c;
+    let scoped=c.sourceScopedEffects;
+    if(scoped?.length){
+      for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
+      changed=true;
+    }
+    return changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
   });
   return { combatants: next, expired };
 }
