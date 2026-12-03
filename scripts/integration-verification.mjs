@@ -167,11 +167,22 @@ export function buildIntegrationCoverage(archive,automation,spells,effects,{comm
   blockedScopes.push({id:x.id,scope:x.scope,test:x.test,reason:x.reason,sourceFile:x.sourceFile,variants:[...x.variants].sort((a,b)=>a-b)});
   n.gaps.add('route:'+x.reason);n.rank=Math.min(n.rank,1);addFinding('blocked-runtime-scope',x.id,x.reason);
  }
- const observationKeys=new Set();
+ const observationKeys=new Set(),observedRules=new Set();
+ const outputById=new Map(ruleOutput.map(row=>[row.id,row]));
  for(const o of evidence?.observations??[]){
   if(!nonempty(o.code)||!nonempty(o.scope)||!nonempty(o.test)||!nonempty(o.detail)||!Array.isArray(o.ruleIds)||!o.ruleIds.length||new Set(o.ruleIds).size!==o.ruleIds.length||observationKeys.has(o.code)||o.ruleIds.some(id=>!scopeRuleIds.get(o.scope)?.has(id)))throw Error('Invalid scoped observation: '+o.code);
   observationKeys.add(o.code);observations.push({code:o.code,scope:o.scope,detail:o.detail,test:o.test,ruleIds:sorted(o.ruleIds),affectedOccurrences:o.ruleIds.length});
-  for(const id of o.ruleIds){const n=node(ruleRows.get(id).sourceId);n.gaps.add('ownership:'+o.code);n.rank=Math.min(n.rank,1);addFinding('scoped-runtime-gap',id,o.code);}
+  for(const id of o.ruleIds){
+   const n=node(ruleRows.get(id).sourceId);n.gaps.add('ownership:'+o.code);n.rank=Math.min(n.rank,1);addFinding('scoped-runtime-gap',id,o.code);
+   if(observedRules.has(id))continue;observedRules.add(id);
+   const row=outputById.get(id);
+   // Positive scoped execution is real, but a known failing ownership case
+   // contradicts complete mechanical verification of the same occurrence.
+   if(row?.stage==='mechanicallyVerified'){
+    row.stage='executable';const f=family.get(row.family);f.stages.mechanicallyVerified--;if(row.low)f.lowStages.mechanicallyVerified--;
+    addFinding('contradictory-verification-evidence',id,'Complete certification capped by observed runtime gap');
+   }
+  }
  }
  const categories=new Map(),gaps=new Map(),rows=[];
  for(const m of archive.roots){
