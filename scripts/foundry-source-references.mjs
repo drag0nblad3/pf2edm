@@ -5,8 +5,8 @@ const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
 
 // A pack directory is not necessarily its Foundry collection ID. The caller
 // must supply an audited pack -> collection mapping from the pinned manifest.
-export function buildSourceReferenceIndex(snapshot, packCollections = {}) {
-  const records = new Map(), uuids = new Map(), collections = new Set();
+export function buildSourceReferenceIndex(snapshot, packCollections = {}, {allowSourceNames=false} = {}) {
+  const records = new Map(), uuids = new Map(), collections = new Set(), names = new Map();
   for (const [pack,name] of Object.entries(packCollections)) {
     if (!snapshot.packs.includes(pack) || !collection(name) || collections.has(name))
       throw Error('Invalid or duplicate collection mapping: '+pack);
@@ -37,11 +37,17 @@ export function buildSourceReferenceIndex(snapshot, packCollections = {}) {
     if (uuid) {
       if (uuids.has(uuid)) throw Error('Duplicate canonical UUID: '+uuid);
       uuids.set(uuid,record.id);
+      // Foundry's pinned pack compiler converts exact, qualified source names
+      // to IDs. Keep ambiguity instead of picking a printing by accident.
+      if (allowSourceNames && !parent && typeof record.name==='string' && record.name.trim()===record.name && record.name.length && !/[{}@]/.test(record.name)) {
+        const nameKey=uuid.slice(0,uuid.lastIndexOf('.')+1)+record.name;
+        const matches=names.get(nameKey)??[];matches.push(record.id);names.set(nameKey,matches);
+      }
     }
     for (const item of record.items ?? []) add(item,record,uuid);
   }
   for (const record of snapshot.records) add(record);
-  return {records,uuids,collections};
+  return {records,uuids,collections,names,allowSourceNames};
 }
 
 export function resolveSourceReference(index, reference) {
@@ -50,6 +56,18 @@ export function resolveSourceReference(index, reference) {
   if (/[{}@]/.test(reference)) return fail('dynamic-reference');
   // Canonical document references only: no name, slug, sourceIdReference
   // alias, legacy UUID guessing, world actor, or relative embedded lookup.
+  if(index.allowSourceNames){
+    const match=/^Compendium\.([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\.(Item|Actor)\.(.+)$/.exec(reference);
+    if(match&&match[3].trim()===match[3]){
+      if(!index.collections.has(match[1]))return fail('unmapped-collection');
+      const byId=index.uuids.get(reference),byName=index.names.get(reference)??[];
+      const matches=[...new Set([...(byId?[byId]:[]),...byName])];
+      if(matches.length>1)return fail('ambiguous-source-name');
+      if(matches.length===1){const id=matches[0];return {status:'resolved-source',reference,id,type:index.records.get(id).type};}
+      // Embedded canonical UUIDs still use the strict path below.
+      if(!/^Compendium\.[^.]+\.[^.]+\.Actor\.[^.]+\.Item\.[^.]+$/.test(reference))return fail('target-not-in-snapshot');
+    }
+  }
   const parts = reference.split('.');
   if (parts[0] !== 'Compendium' || ![5,7].includes(parts.length) ||
       !collection(parts.slice(1,3).join('.')) || !literalId(parts[4]) ||
@@ -65,8 +83,8 @@ export function resolveSourceReference(index, reference) {
 // A resolved UUID establishes source identity only. It says nothing about
 // whether the item can be granted, its predicate, deletion policy, duplicates,
 // reevaluation, alterations, or its runtime representation.
-export function auditGrantReferences(snapshot, packCollections = {}) {
-  const index = buildSourceReferenceIndex(snapshot,packCollections);
+export function auditGrantReferences(snapshot, packCollections = {}, options = {}) {
+  const index = buildSourceReferenceIndex(snapshot,packCollections,options);
   const occurrences = [];
   for (const record of [...index.records.values()].sort((a,b)=>compare(a.id,b.id))) {
     if (!Array.isArray(record.system?.rules)) continue;
@@ -82,8 +100,7 @@ export function auditGrantReferences(snapshot, packCollections = {}) {
         return;
       }
       const result = resolveSourceReference(index,rule.uuid);
-      if (result.status === 'resolved-source' && rule.uuid.split('.')[3] === 'Actor' &&
-          rule.uuid.split('.').length === 5) {
+      if (result.status === 'resolved-source' && ['npc','character','hazard','vehicle','army','familiar'].includes(result.type)) {
         occurrences.push({...base,status:'unresolved',code:'grant-target-is-actor',reference:rule.uuid});
         return;
       }
