@@ -29,14 +29,7 @@ export function createStrikeWindowHandler(geometry:StrikeGeometry):EffectHandler
   }
   return actionId?[{id:JSON.stringify([event.id,t.id,actionId]),eventId:event.id,reactorId:t.id,actionId}]:[];
  };
- const mutate=(state:Readonly<Combatant[]>,change:StateChange):Combatant[]=>{
-  if(change.type!=='strike.shield-block')return applyStrikeChange(state,change);
-  const t=state.find(c=>c.id===change.entityId);
-  if(!t?.shield||!canOfferReaction(t)||t.shieldHeld===false||!hasCondition(t,'Shield Raised')||isShieldBroken(t.shield))throw Error('Shield Block unavailable');
-  const hp=Number(change.data.hp);
-  if(!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield damage');
-  return state.map(c=>c.id===t.id?{...c,reactionAvailable:false,shield:{...t.shield!,currentHp:hp}}:c);
- };
+ const mutate=applyStrikeChange;
  const driver=createReactionDriver({
   candidates:(state:Combatant[],_action:unknown,event:RuleEvent)=>candidate(state,event),
   beginReaction:(state:Combatant[],_action:unknown,choice:ReactionChoice,event:RuleEvent)=>{
