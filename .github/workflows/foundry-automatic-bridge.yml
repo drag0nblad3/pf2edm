@@ -1,0 +1,69 @@
+name: Experimental automatic integration bridge
+on:
+  push:
+    branches: ['experiment/foundry-rules-compatibility']
+    paths:
+      - 'experiments/foundry-compat/automatic-bridge*'
+      - 'experiments/foundry-compat/adapter-handoff*'
+      - '.github/workflows/foundry-automatic-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: experimental-automatic-bridge-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: experiment
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6797c7c711599e44b0755d97274a13d8efda255b
+          fetch-depth: 0
+          path: combined
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - name: Generate verified experimental handoff
+        working-directory: experiment
+        run: node experiments/foundry-compat/adapter-handoff.mjs . "$RUNNER_TEMP/pilot.json"
+      - name: Assemble coordinator-reviewed A and B snapshots in disposable checkout
+        working-directory: combined
+        run: |
+          set -euo pipefail
+          git config user.name 'Experimental bridge CI'
+          git config user.email 'integration-ci@users.noreply.github.com'
+          for sha in 89cde2969a27e385a151a983ce22acaebb8df85f 0f16a5dbc994cfbe8e1e2783e5e106a20fb7b5a1
+          do
+            git cat-file -e "$sha^{commit}"
+            git merge --no-edit "$sha" || { git status --short; exit 1; }
+          done
+          mkdir -p experiments/foundry-compat
+          cp ../experiment/experiments/foundry-compat/automatic-bridge.mjs experiments/foundry-compat/
+          cp ../experiment/experiments/foundry-compat/automatic-bridge-runtime.ts experiments/foundry-compat/
+      - name: Run Agent B full unified archive compiler
+        working-directory: combined
+        run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+      - name: Reconcile pilot occurrences and batch compile native review shapes
+        working-directory: combined
+        run: node experiments/foundry-compat/automatic-bridge.mjs "$RUNNER_TEMP/pilot.json" "$RUNNER_TEMP/unified.json" data/pf2e-source "$RUNNER_TEMP/bridge.json"
+      - name: Exercise Agent A scoped runtime projections without activation
+        working-directory: combined
+        run: bun experiments/foundry-compat/automatic-bridge-runtime.ts "$RUNNER_TEMP/bridge.json" "$RUNNER_TEMP/bridge-runtime.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-automatic-bridge
+          path: |
+            ${{ runner.temp }}/bridge.json
+            ${{ runner.temp }}/bridge-runtime.json
+          if-no-files-found: error
+          retention-days: 7
