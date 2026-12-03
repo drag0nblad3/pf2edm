@@ -39,7 +39,7 @@ function actorAddress(path){
  if(path.startsWith('flags.system.')||path.startsWith('flags.pf2e.'))return {family:'source-specific-flags',shape:'unmapped'};
  return {family:'unmapped-actor-path',shape:'unmapped'};
 }
-const valueShape=(value,contextual)=>contextual?.nativeGrammar==='unsupported-conditional'?'conditional-expression':contextual?'arithmetic-expression':value===null?'null':Array.isArray(value)?'array':typeof value==='string'&&/[{}@]/.test(value)?'dynamic-string':typeof value;
+const valueShape=(value,contextual)=>['unsupported-conditional','native-ternary'].includes(contextual?.nativeGrammar)?'conditional-expression':contextual?'arithmetic-expression':value===null?'null':Array.isArray(value)?'array':typeof value==='string'&&/[{}@]/.test(value)?'dynamic-string':typeof value;
 export function describeMutation(row){
  const raw=row.raw;
  if(!raw||!['ActiveEffectLike','ItemAlteration'].includes(row.key)||row.stages.translation==='disabled')return null;
