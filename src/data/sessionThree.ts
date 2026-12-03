@@ -11,6 +11,7 @@ import {
   NPC_GENERATED_PORTRAITS,
 } from './tokenAssets';
 
+import tempBondedYardMap from '../assets/images/TEMP-act1-s3-bonded-yard.svg';
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
 import chaseAlleyArt from '../assets/images/absalom_alley_chase_1796053626831.jpg';
 import mapGrandLodgeCourtyard from '../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
@@ -408,15 +409,15 @@ const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * Encounter 2 (Mandatory Approach — Severe Combat, 120 XP for Level 3 PCs):
+ * Encounter 2 (Mandatory Approach — Moderate Combat, 90 XP for Level 3 PCs):
  * Puddles Smuggler Pier Ambush (L4 Pier Captain [60] + L2 Assassin [30] + L2 Crossbowman [30] = 120 XP).
  */
 const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-pier-ambush',
   title: 'Nightfall Ambush on Smuggler’s Pier',
   subtitle: '24×32 Puddles Transfer House Flip-Mat · Rain-Slick Wharf & Moored Smuggler Skiff',
-  severity: 'Severe',
-  xpReward: 120,
+  severity: 'Moderate',
+  xpReward: 90,
   description:
     'Sheets of coastal rain lash the sunken pilings of Transfer House Four. A hooded skiff rocks beside the loading crane while Aspis Consortium dock guards fan across the wet timber boardwalk—determined to keep anyone from reaching the warehouse doors before the midnight barge clears the ledger!',
   gridWidth: 24,
@@ -520,57 +521,7 @@ const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#9E3D32',
       portraitUrl: FULLBODY_TOKEN_ASSETS.dockBruiser,
     },
-    {
-      id: 's3-pier-assassin',
-      name: 'Aspis Pier Assassin',
-      level: 2,
-      traits: ['Human', 'Humanoid'],
-      vision: 'low-light',
-      maxHp: 32,
-      ac: 19,
-      speedFt: 30,
-      perception: 10,
-      saves: { fortitude: 7, reflex: 11, will: 7 },
-      skills: { stealth: 10, acrobatics: 10, deception: 8 },
-      weapons: [
-        {
-          id: 's3-pa-kukri',
-          name: 'Venomed Kukri',
-          group: 'knife',
-          attackBonus: 11,
-          damageDice: 1,
-          damageDie: 6,
-          damageBonus: 4,
-          damageType: 'slashing',
-          propertyRunes: [],
-          traits: ['Agile', 'Finesse', 'Trip'],
-          isRanged: false,
-          reachFt: 5,
-          reload: 0,
-        },
-      ],
-      abilities: [
-        {
-          name: 'Dock-Shadow Skirmish',
-          actions: 2,
-          description: 'Cuts low across an enemy’s hamstrings (DC 18 Reflex save, 1d6 slashing + Clumsy 1).',
-          type: 'debuff',
-          rangeFt: 5,
-          saveType: 'reflex',
-          dc: 18,
-          damageFormula: '1d6',
-          damageType: 'slashing',
-          conditionApplied: { name: 'Clumsy', value: 1 },
-        },
-      ],
-      recallKnowledgeDC: 16,
-      recallKnowledgeSkills: ['society'],
-      tactics: 'melee_flanker',
-      spawnX: 7,
-      spawnY: 14,
-      tokenColor: '#4A3F5C',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisAssassin,
-    },
+
     {
       id: 's3-skiff-crossbowman',
       name: 'Skiff Crossbow Lookout',
@@ -817,15 +768,15 @@ const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * Encounter 4 (Mandatory Climax — Severe+ Boss, 140 XP for Level 3 PCs):
- * Factor's Office & Pyrite Vault (L5 Overseer Vexen [80] + L3 Clockwork Warden [40] + L1 Pyrite Drone [20] = 140 XP).
+ * Encounter 4 (Mandatory Climax — Severe Boss, 120 XP for Level 3 PCs):
+ * Factor's Office & Pyrite Vault (L5 Overseer Vexen [80] + L3 Clockwork Warden [40] = 120 XP).
  */
 const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-vault-climax',
   title: 'Climax: The Alkenstar Ledger Vault',
   subtitle: '24×32 Puddles Transfer House Flip-Mat · Factor’s Brazier Office & Upper Loft',
   severity: 'Severe',
-  xpReward: 140,
+  xpReward: 120,
   description:
     'Above the iron vault, a brass-masked syndicate commander stands over a roaring brazier, feeding pyrite-sealed shipping manifests into the flames one by one! “You are too late, Pathfinders!” snarls Split-Astrolabe Overseer Vexen, leveling a rune-etched repeating musket as a gleaming Clockwork Warden steps onto the mezzanine stairs!',
   gridWidth: 24,
@@ -992,30 +943,63 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#A67C52',
       portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkWarden,
     },
+
+  ],
+};
+
+const RAW_BONDED_YARD_ENCOUNTER: CombatEncounterData = {
+  id: 'enc-s3-bonded-yard',
+  title: 'Bonded Yard: Break the Evidence Lockup',
+  subtitle: 'Moderate · 80 XP · TEMPORARY tactical map and reused portraits',
+  severity: 'Moderate',
+  xpReward: 80,
+  description: 'The cargo crew is holding two witnesses inside a fenced bonded yard. A chemical guard and an evidence sealer bar the route to the warehouse; defeat them to open the cages and secure the duplicated freight seals.',
+  gridWidth: 18,
+  gridHeight: 16,
+  ambientLight: 'dim',
+  backgroundMapUrl: tempBondedYardMap,
+  terrainTiles: [{"x":0,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":1,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":1,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":2,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":2,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":3,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":3,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":4,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":4,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":5,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":5,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":6,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":7,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":8,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":9,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":10,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":11,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":12,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":12,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":13,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":13,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":14,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":14,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":15,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":15,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":16,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":16,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":0,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":15,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":1,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":1,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":2,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":2,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":3,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":3,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":4,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":4,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":5,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":5,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":6,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":6,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":7,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":7,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":8,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":8,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":9,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":9,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":10,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":10,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":11,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":11,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":12,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":12,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":13,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":13,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":0,"y":14,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":17,"y":14,"terrain":"wall","label":"Bonded yard wall","blocksLight":true},{"x":4,"y":4,"terrain":"cover","label":"Cargo crates"},{"x":5,"y":4,"terrain":"cover","label":"Cargo crates"},{"x":4,"y":5,"terrain":"cover","label":"Cargo crates"},{"x":5,"y":5,"terrain":"cover","label":"Cargo crates"},{"x":12,"y":8,"terrain":"cover","label":"Cargo crates"},{"x":13,"y":8,"terrain":"cover","label":"Cargo crates"},{"x":12,"y":9,"terrain":"cover","label":"Cargo crates"},{"x":13,"y":9,"terrain":"cover","label":"Cargo crates"},{"x":7,"y":5,"terrain":"difficult","label":"Flooded planks"},{"x":8,"y":5,"terrain":"difficult","label":"Flooded planks"},{"x":9,"y":5,"terrain":"difficult","label":"Flooded planks"},{"x":7,"y":6,"terrain":"difficult","label":"Flooded planks"},{"x":8,"y":6,"terrain":"difficult","label":"Flooded planks"},{"x":9,"y":6,"terrain":"difficult","label":"Flooded planks"},{"x":3,"y":11,"terrain":"difficult","label":"Flooded planks"},{"x":4,"y":11,"terrain":"difficult","label":"Flooded planks"}],
+  pcSpawns: [{x:7,y:13},{x:8,y:13},{x:9,y:13},{x:10,y:13}],
+  lootDrops: [{name:'Bonded-yard cashbox (12 gp)',gpValue:12,description:'Unclaimed Consortium payroll, inventoried for the Lodge.'}],
+  enemies: [
     {
-      id: 's3-pyrite-drone',
-      name: 'Pyrite Recon Automaton',
-      level: 1,
-      traits: ['Construct', 'Clockwork', 'Mindless'],
-      vision: 'darkvision',
-      maxHp: 20,
-      ac: 17,
-      speedFt: 30,
-      perception: 8,
-      saves: { fortitude: 6, reflex: 9, will: 4 },
-      skills: { acrobatics: 8 },
-      weaknesses: [{ type: 'electricity', value: 3 }],
-      immunities: ['mental', 'poison'],
+      id: 's3-bonded-alchemist',
+      name: 'Bonded-Yard Chemical Guard',
+      level: 3,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 40,
+      ac: 19,
+      speedFt: 25,
+      perception: 9,
+      saves: { fortitude: 10, reflex: 11, will: 7 },
+      skills: { crafting: 11, stealth: 9, acrobatics: 9 },
       weapons: [
         {
-          id: 's3-pd-spark',
-          name: 'Arc Welder Jab',
-          group: 'knife',
-          attackBonus: 9,
-          damageDice: 1,
+          id: 's3-ba-bomb',
+          name: 'Pyrite Fire Flask',
+          group: 'bomb',
+          attackBonus: 11,
+          damageDice: 2,
           damageDie: 6,
           damageBonus: 2,
-          damageType: 'electricity',
+          damageType: 'fire',
+          propertyRunes: [],
+          traits: ['Splash', 'Range 30 ft.'],
+          isRanged: true,
+          rangeIncrementFt: 30,
+          reachFt: 5,
+          reload: 0,
+        },
+        {
+          id: 's3-ba-dagger',
+          name: 'Copper-Hilted Dagger',
+          group: 'knife',
+          attackBonus: 10,
+          damageDice: 1,
+          damageDie: 4,
+          damageBonus: 3,
+          damageType: 'piercing',
           propertyRunes: [],
           traits: ['Agile', 'Finesse'],
           isRanged: false,
@@ -1023,17 +1007,88 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
           reload: 0,
         },
       ],
-      abilities: [],
-      recallKnowledgeDC: 15,
-      recallKnowledgeSkills: ['crafting', 'arcana'],
-      tactics: 'melee_flanker',
+      abilities: [
+        {
+          name: 'Acrid Smog Canister',
+          actions: 2,
+          description: 'Lobs a pressurized canister from behind the cargo crates (30 ft range, 10-ft burst, DC 19 Fortitude, 2d6 poison + Sickened 1 on fail).',
+          type: 'aoe',
+          areaShape: 'burst',
+          rangeFt: 30,
+          areaRadiusFt: 10,
+          saveType: 'fortitude',
+          dc: 19,
+          damageFormula: '2d6',
+          damageType: 'poison',
+          conditionApplied: { name: 'Sickened', value: 1 },
+        },
+      ],
+      recallKnowledgeDC: 18,
+      recallKnowledgeSkills: ['society', 'crafting'],
+      tactics: 'ranged_skirmisher',
+      spawnX: 5,
+      spawnY: 7,
+      spawnElevationFt: 0,
+      tokenColor: '#4E8A57',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.smogAlchemist,
+    },
+    {
+      id: 's3-bonded-arcanist',
+      name: 'Aspis Evidence Sealer',
+      level: 3,
+      traits: ['Human', 'Humanoid'],
+      vision: 'normal',
+      maxHp: 40,
+      ac: 18,
+      speedFt: 25,
+      perception: 9,
+      saves: { fortitude: 7, reflex: 9, will: 11 },
+      skills: { arcana: 11, society: 10, occultism: 9 },
+      weapons: [
+        {
+          id: 's3-ba2-bolt',
+          name: 'Force Bolt',
+          group: 'bow',
+          attackBonus: 11,
+          damageDice: 2,
+          damageDie: 4,
+          damageBonus: 2,
+          damageType: 'force',
+          propertyRunes: [],
+          traits: ['Range 60 ft.'],
+          isRanged: true,
+          rangeIncrementFt: 60,
+          reachFt: 5,
+          reload: 0,
+        },
+      ],
+      abilities: [
+        {
+          name: 'Pyrite Ward Pulse',
+          actions: 2,
+          description: 'Triggers a defensive glyph burst (30 ft range, 10-ft burst, DC 19 Will save, 2d6 mental + Frightened 1).',
+          type: 'aoe',
+          areaShape: 'burst',
+          rangeFt: 30,
+          areaRadiusFt: 10,
+          saveType: 'will',
+          dc: 19,
+          damageFormula: '2d6',
+          damageType: 'mental',
+          conditionApplied: { name: 'Frightened', value: 1 },
+        },
+      ],
+      recallKnowledgeDC: 18,
+      recallKnowledgeSkills: ['arcana', 'society'],
+      tactics: 'caster_support',
       spawnX: 12,
-      spawnY: 8,
-      tokenColor: '#6A8CAF',
-      portraitUrl: FULLBODY_TOKEN_ASSETS.trainingAutomaton,
+      spawnY: 5,
+      tokenColor: '#6D4C9E',
+      portraitUrl: FULLBODY_TOKEN_ASSETS.aspisArcanist,
     },
   ],
 };
+export const BONDED_YARD_ENCOUNTER = prepareEncounterTokens(RAW_BONDED_YARD_ENCOUNTER).encounter;
 
 export const FOUNDRY_RAID_ENCOUNTER = prepareEncounterTokens(RAW_FOUNDRY_RAID_ENCOUNTER).encounter;
 export const PIER_AMBUSH_ENCOUNTER = prepareEncounterTokens(RAW_PIER_AMBUSH_ENCOUNTER).encounter;
@@ -1072,8 +1127,11 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 2,
+  schemaVersion: 4,
   sessionNumber: 3,
+  advancementXp: 1000,
+  downtimeDays: 3,
+  alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
   title: 'The Alkenstar Ledger',
   subtitle: 'Absalom · The Puddles & Clockwork Quarter',
   golarionRegion: 'Absalom · The Puddles & Clockwork Quarter',
@@ -1169,6 +1227,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       hotspots: [
         {
           id: 'hs-s3-pyrite-seals',
+          alternateLore: { names: ["Engineering","Alkenstar"], dc: 16 },
           label: 'Inspect Korvyn’s Pyrite-Wax Manifests',
           description: 'Compare the metallic pyrite dust from Siege Tower Seven against Alkenstar foundry export stamps.',
           skill: 'crafting',
@@ -1186,6 +1245,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
         },
         {
           id: 'hs-s3-cairnlands-bill',
+          alternateLore: { names: ["Mercantile","Accounting","Cairnlands"], dc: 16 },
           label: 'Cross-Check Outbound Cairnlands Freight',
           description: 'Trace a smudged charcoal tally listing six brass-tipped stakes shipped through the North Gate.',
           skill: 'society',
@@ -1711,6 +1771,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       minHotspotsRequired: 2,
       minHotspotsHint: 'Complete at least 2 Archive research stations before returning to the Puddles.',
       hotspots: [
+        {"id":"hs-s3-medicine","label":"Examine the smog injury reports","description":"Examine the smog injury reports","skill":"medicine","dc":17,"setFlagOnSuccess":"s3_smoke_diagnosed","outcomes":{"success":"The injuries confirm repeated alchemical exposure rather than disease.","failure":"The reports lack detail."}},
         {
           id: 'hs-s3-arch-frequency',
           label: 'Triangulate Vexen’s Split-Astrolabe Tone',
@@ -1749,6 +1810,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
         },
         {
           id: 'hs-s3-arch-diobel',
+          alternateLore: { names: ["Sailing","Diobel","Absalom"], dc: 16 },
           label: 'Cross-Reference Coastal Tide Tables',
           description: 'Match the harbor tonnage in Korvyn’s manifests against western Kortos shipping schedules.',
           skill: 'society',
@@ -1780,9 +1842,20 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       victoryNarration:
         'The rain washes crimson off the slick wharf planks as the last pier lookout drops his crossbow and splashes into the harbor channel. Above the loading crane, flickering orange light spills through Transfer House Four’s barred upper windows—Overseer Vexen is already burning papers inside!',
       allowPostCombatRecovery: true,
-      nextNodeId: 'node-s3-transfer-approach',
+      nextNodeId: 'node-s3-bonded-yard',
     },
 
+    'node-s3-bonded-yard': {
+      id: 'node-s3-bonded-yard',
+      type: 'combat',
+      title: 'Bonded Yard: Break the Evidence Lockup',
+      location: 'The Puddles · Bonded freight enclosure',
+      encounter: BONDED_YARD_ENCOUNTER,
+      victoryFlag: 's3_bonded_witnesses_freed',
+      victoryNarration: 'The guards yield and the lockup opens. Two freight clerks flee to the harbor watch carrying the duplicate cargo seals. The clerks confirm that the main ledger is still in Vexen’s office; head straight there before he destroys it.',
+      allowPostCombatRecovery: true,
+      nextNodeId: 'node-s3-transfer-approach',
+    },
     'node-s3-transfer-approach': {
       id: 'node-s3-transfer-approach',
       type: 'exploration',
@@ -1795,6 +1868,10 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       minHotspotsRequired: 2,
       minHotspotsHint: 'Inspect at least 2 entry points or wards before breaching the cargo floor.',
       hotspots: [
+        {"id":"hs-s3-water-breathing","label":"Use Water Breathing to enter through a submerged maintenance passage","description":"A short submerged passage has a solid floor and fixed handrails; it requires breathing underwater, not a Swim speed. The party returns to air well before the spell expires.","utilitySpell":{"names":["Water Breathing"],"minRank":2,"maxTargets":5,"minutes":10},"exclusiveGroup":"s3-entry","setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The four agents breathe underwater and follow the calm, walkable maintenance passage to the vault corridor in under ten minutes."}},
+        {"id":"hs-s3-surrender","exclusiveGroup":"s3-entry","label":"Offer the warehouse crew safe surrender","description":"Offer the warehouse crew safe surrender","skill":"diplomacy","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"The frightened workers stand down in exchange for lawful treatment and open the inner passage.","failure":"The captain refuses to stand down."}},
+        {"id":"hs-s3-infiltrate","exclusiveGroup":"s3-entry","label":"Slip through the service catwalk","description":"Slip through the service catwalk","skill":"stealth","dc":19,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"A concealed catwalk takes the squad directly to the vault corridor.","failure":"A loose rung alerts the cargo watch."}},
+        {"id":"hs-s3-undercover","exclusiveGroup":"s3-entry","label":"Enter under a false freight identity","description":"Enter under a false freight identity","skill":"deception","dc":18,"setFlagOnSuccess":"s3_warehouse_bypassed","outcomes":{"success":"Your cover passes the clerk’s scrutiny; the crew admits you to the inner service corridor.","failure":"The clerk calls for the captain."}},
         {
           id: 'hs-s3-pyrite-ward',
           label: 'Disarm the Pyrite Resonance Alarm Ward',
@@ -2023,10 +2100,49 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           ],
         },
       },
-      returnNodeId: 'node-s3-downtime',
-      nextNodeId: 'node-s3-downtime',
+      returnNodeId: 'node-s3-evidence-preservation',
+      nextNodeId: 'node-s3-evidence-preservation',
     },
 
+    'node-s3-evidence-preservation': {
+      id: 'node-s3-evidence-preservation',
+      type: 'exploration',
+      title: 'Recover the Carbon Copies',
+      location: 'The Puddles · Seized records room',
+      backdropUrl: tempBondedYardMap,
+      narration: 'Vexen is secured, but soaked carbon copies and damaged seals threaten the case against his buyers. Examine at least two independent evidence sources. A failed examination leaves the testimony incomplete rather than stopping the expedition.',
+      minHotspotsRequired: 2,
+      hotspots: [
+        { id: 'hs-s3-copy-ink', label: 'Recover water-damaged writing', description: 'Separate wet pages without losing the ink impression.', skill: 'crafting', dc: 18, setFlagOnSuccess: 's3_ledger_intact', outcomes: { success: 'The copies reinforce the intact parts of the ledger.', failure: 'The duplicate ink runs; Vexen’s original still survives.' } },
+        { id: 'hs-s3-copy-marks', label: 'Authenticate the freight stamps', description: 'Compare the dates and shipping offices.', skill: 'society', dc: 18, alternateLore: {names:['Accounting','Mercantile','Sailing'],dc:16}, setFlagOnSuccess: 's3_diobel_ship_named', outcomes: { success: 'The stamps identify the Gilded Barnacle independently of Vexen.', failure: 'The stamps are too blurred to read.' } },
+        { id: 'hs-s3-copy-ward', label: 'Trace the occult countermark', description: 'The margins contain a cipher hidden in harmonic symbols.', skill: 'occultism', dc: 18, setFlagOnSuccess: 's3_alkenstar_broker_traced', outcomes: { success: 'The cipher identifies the Alkenstar intermediary.', failure: 'The mark remains ambiguous.' } },
+        { id: 'hs-s3-copy-medicine', label: 'Record the rescued clerk’s injuries', description: 'Document the chemical exposure without making the witness relive it.', skill: 'medicine', dc: 17, setFlagOnSuccess: 's3_witness_care', outcomes: { success: 'A clean medical record corroborates the witnesses’ account.', failure: 'The injuries need examination at the Lodge.' } },
+      ],
+      nextNodeId: 'node-s3-witness-hearing',
+      nextLabel: 'Present the evidence to the harbor watch',
+    },
+    'node-s3-witness-hearing': {
+      id: 'node-s3-witness-hearing',
+      type: 'influence',
+      title: 'The Case Against Transfer House Four',
+      location: 'The Puddles · Harbor watch office',
+      backdropUrl: tempBondedYardMap,
+      narration: 'The rescued freight clerks fear Consortium retaliation, and the harbor watch refuses to act on an uncorroborated ledger. Use three rounds to establish witness protection and corroborate the seized documents. The Archive receives the ledger regardless; success decides how much independent backing survives the raid.',
+      totalRounds: 3,
+      npcs: [
+        { id:'inf-s3-watch-clerk', name:'Harbor Watch Clerk Sela Marr', role:'Evidence registrar', appearance:'A tired watch clerk with a waterproof docket and ink-stained hands.', portraitUrl:NPC_GENERATED_PORTRAITS.tessaVane, perceptionDC:18, willDC:18,
+          discoverySkills:[{skill:'society',dc:17,reveals:'Sela needs corroboration rather than a confession.'},{skill:'occultism',dc:18,reveals:'She fears the seals have been magically altered.'}],
+          influenceSkills:[{skill:'society',dc:18,note:'Lay out a chain of evidence.'},{skill:'crafting',dc:18,note:'Demonstrate seal authenticity.'},{skill:'occultism',dc:18,note:'Explain the hidden countermark.'}],
+          biases:['Values records that can be independently verified.'],weaknesses:['Wants to prevent a second cover-up.'],resistances:['Distrusts threats and unsupported claims.'],
+          thresholds:[{points:2,rewardTitle:'Verified freight records',rewardDescription:'The watch authenticates the Diobel manifest and hands over a certified copy.',setsFlag:'s3_diobel_ship_named'},{points:4,rewardTitle:'Archive-backed case',rewardDescription:'The watch independently confirms the Alkenstar broker’s trail.',setsFlag:'s3_alkenstar_broker_traced'}]},
+        { id:'inf-s3-freed-clerk', name:'Marek Pell', role:'Rescued freight clerk', appearance:'A pale dock worker clutching a wrapped hand.', portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser, perceptionDC:17, willDC:18,
+          discoverySkills:[{skill:'medicine',dc:17,reveals:'Marek worries that his injured hand will leave him without work.'},{skill:'diplomacy',dc:18,reveals:'His family is afraid of reprisals.'}],
+          influenceSkills:[{skill:'medicine',dc:17,note:'Treat the injury and explain the follow-up care.'},{skill:'diplomacy',dc:18,note:'Arrange secure relocation through the Lodge.'},{skill:'performance',dc:19,note:'Rehearse a calm, clear testimony with Marek.'}],
+          biases:['Trusts people who protect workers first.'],weaknesses:['Needs credible reassurance for his family.'],resistances:['Refuses intimidation.'],
+          thresholds:[{points:2,rewardTitle:'Protected witness',rewardDescription:'Marek agrees to testify under Society protection.',setsFlag:'s3_witness_protected'},{points:4,rewardTitle:'Survey freight identified',rewardDescription:'Marek confirms the northbound survey-stake shipments.',setsFlag:'s3_cairnlands_stakes_spotted'}]},
+      ],
+      nextNodeId: 'node-s3-downtime',
+    },
     'node-s3-downtime': {
       id: 'node-s3-downtime',
       type: 'downtime',
@@ -2094,7 +2210,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           responses: [
             {
               id: 'dt-s3-dalen-in',
-              label: '“Pack extra rations, Dalen—we ride north at first light.”',
+              label: '“Pack extra rations, Dalen—we ride north after three days’ preparations.”',
               tone: 'Loyal',
               reply:
                 'Dalen’s tense shoulders drop into a grateful grin. “Knew I could count on you. Those hounds won’t know what hit ’em.”',
