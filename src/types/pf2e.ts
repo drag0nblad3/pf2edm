@@ -1,4 +1,4 @@
-import type { CompiledEffectState } from '../lib/rules/effects/compiledEffects';
+import type { CompiledEffectDefinition, CompiledEffectState } from '../lib/rules/effects/compiledEffects';
 import type { SourceScopedEffect } from '../lib/rules/effects/sourceScopedEffects';
 
 export type AttributeKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -144,6 +144,8 @@ export interface SpellTargetCount {
   pairwiseWithinFt?:number;
 }
 export interface SpellCastVariant {
+  /** Reviewed effect-only cast at this exact rank/mode. */
+  compiledEffect?: CompiledEffectDefinition;
   actions:1|2|3;
   targetType:SpellEntry['targetType'];
   targetCount?:SpellTargetCount;
@@ -169,6 +171,8 @@ export interface SpellRankProfile {
 }
 
 export interface SpellEntry {
+  /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
+  compiledEffect?: CompiledEffectDefinition;
   id: string;
   name: string;
   rank: number; // 0 = cantrip

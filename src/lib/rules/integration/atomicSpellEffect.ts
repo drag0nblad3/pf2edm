@@ -1,0 +1,104 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/contracts';
+import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
+import {RuleRegistry} from '../core/ruleRegistry';
+import type {RuleSnapshot} from '../core/transactions';
+import type {StrikeGeometry} from './atomicStrike';
+import {planSpellCastDebit} from './spellCastDebit';
+import type {CastExecutionSelection} from './spellCastResources';
+import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
+import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {validateSpellPoint} from './spellTargeting';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
+
+const costs=[1,2,3] as const;
+const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
+const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
+const registry=new RuleRegistry();
+for(const cost of costs)registry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
+ costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:actionId(cost)+':apply',type:'spell.compiled-effect',data:{}}]});
+export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string):ActionRequest{
+ return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost),targetIds:[targetId],choices:{optionKey:selection.optionKey,rank:selection.rank}};
+}
+function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
+ const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'))return;
+ return {actorId:request.actorId,optionKey:key,rank,actionCost:cost};
+}
+function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
+ const selection=selectionFor(request);
+ const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell):undefined;
+ const spell=plan?.ok?plan.spell:undefined;
+ const definition=spell?.compiledEffect;
+ const actualSource:RuleSource=spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
+ const application={id:request.id+':effect',originId:request.actorId,recipientId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
+ const getActors=(state:readonly Combatant[])=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===application.recipientId)});
+ const issueFor=(state:readonly Combatant[])=>{
+  if(!selection||!plan?.ok||!spell||!definition)return 'Invalid or unavailable reviewed effect cast';
+  if(request.targetIds.length!==1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
+  const {caster,target}=getActors(state);
+  if(!caster||!target||caster.side!=='pc'||target.side!=='pc'||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||target.masterCombatantId||caster.companionKind||target.companionKind)return 'Unsupported recipient or caster';
+  if(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype)return 'Only explicit rank-profile effect-only casts supported';
+  if(spell.targetType==='self'){
+   if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
+  }else if(spell.targetType==='singleAlly'){
+   if(!Number.isSafeInteger(spell.rangeFt)||spell.rangeFt<=0||!validateSpellPoint(caster,target,spell.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid allied target or range';
+  }else return 'Unsupported effect target';
+  if(spell.traits.some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
+  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
+  if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
+  const issue=liveCompiledEffectIssue(definition);
+  if(issue)return issue;
+  try{applyLiveCompiledEffect(state,definition,application);}catch(e){return e instanceof Error?e.message:'Invalid effect application';}
+ };
+ const validate=(state:readonly Combatant[])=>{const issue=issueFor(state);return issue?[{code:'compiled-effect-cast',ruleId:request.actionId,message:issue,source:actualSource}]:[];};
+ const event=(suffix:string,data:RuleEvent['data']):RuleEvent=>({id:request.id+':'+suffix,type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:request.targetIds,data});
+ const ports:ResolverPorts<Combatant[]>={
+  context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(spell).map(id=>({id}))}:{},options:[],facts:{}}),
+  validate,effectSupport:validate,
+  pay:(_state,action)=>{
+   if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost)throw Error('Invalid effect cast payment');
+   return [{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
+  },
+  mutate:(state,change)=>{
+   if(!selection||!spell||!definition)throw Error('Effect definition unavailable');
+   if(change.type==='spell.debit'){
+    const result=planSpellCastDebit(state,selection,spell);
+    if(!result.ok)throw Error(result.reason);
+    return result.state;
+   }
+   if(change.type==='spell.compiled-effect'&&change.entityId===application.recipientId)return applyLiveCompiledEffect(state,definition,application);
+   throw Error('Unknown effect state change');
+  },
+  onStart:(state,_action,_event,random)=>{
+   if(!spell)throw Error('Effect spell unavailable');
+   const interruption=rollSpellDisruption(getActors(state).caster!,spell,dieRollerFromRandom(random));
+   return {status:interruption.success?'continue':'disrupted',changes:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
+  },
+  resolve:(state,_action,random)=>{
+   if(!spell||!definition)throw Error('Effect spell unavailable');
+   const {caster,target}=getActors(state),events:RuleEvent[]=[];
+   if(spellEffectImmunity(target!,spell).length)return {changes:[],events:[event('immune',{immune:true})],trace:[]};
+   if(caster!.id!==target!.id){
+    const visibility=getTargetVisibilityState(caster!,target!,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+    if(visibility.flatCheckDC){
+     const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
+     events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
+     if(!flat.success)return {changes:[],events,trace:[]};
+    }
+   }
+   return {changes:[{id:request.id+':apply',entityId:target!.id,type:'spell.compiled-effect',source:definition.source,data:{groupId:application.id,originId:caster!.id,effectName:definition.source.name,rounds:definition.duration.kind==='origin-start-or-elapsed'?definition.duration.rounds:0}}],events,trace:[]};
+  }
+ };
+ return new ActionResolver(registry,ports);
+}
+export function previewCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
+ return makeResolver(snapshot,request,g,expectedSpell).availability(snapshot,request);
+}
+export function executeCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,revision:number,g:StrikeGeometry,random:RandomSource,expectedSpell?:SpellEntry){
+ return makeResolver(snapshot,request,g,expectedSpell).execute(snapshot,request,revision,random);
+}
