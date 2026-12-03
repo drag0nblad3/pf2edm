@@ -4,6 +4,8 @@ on:
     paths:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/spellcasting.ts'
+      - 'src/lib/campaignEngine.ts'
+      - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/rules/integration/spellCast*.ts'
       - 'src/components/DailyPreparationsPanel.tsx'
       - 'src/components/TacticalCombatBoard.tsx'
@@ -17,6 +19,8 @@ on:
     paths:
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/spellcasting.ts'
+      - 'src/lib/campaignEngine.ts'
+      - 'src/lib/pf2eClassProgression.ts'
       - 'src/lib/rules/integration/spellCast*.ts'
       - 'src/components/DailyPreparationsPanel.tsx'
       - 'src/components/TacticalCombatBoard.tsx'
