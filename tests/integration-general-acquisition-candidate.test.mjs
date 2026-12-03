@@ -148,3 +148,25 @@ try{
  }
 }finally{Math.random=random;}
 console.log(JSON.stringify({scope:'candidate native acquisition to explicit exclusive initiative settlement, no production caller',settlementCases,negativeAuthorityCases}));
+
+// Shield Block ownership and equipment boundary, not reaction execution.
+// A stamped acquisition is distinct from the native equipment-dependent flag.
+let shieldCases=0;
+for(const shieldId of ['none','steel_shield','wooden_shield']){
+ const shieldDraft={...draft,shieldId,reviewedGeneralChoices:[{slotLabel:'General Feat 3',documentId:ids[1]}]};
+ const acquired=buildReviewedGeneralCharacter(shieldDraft,[reviews[1]]);assert.ok(acquired.ok);
+ const bare=buildCharacterSheetFromDraft({...shieldDraft,reviewedGeneralChoices:[]});
+ assert.equal(acquired.sheet.hasShieldBlock,shieldId!=='none');
+ assert.equal(bare.hasShieldBlock,false);
+ for(const [s,owned] of [[acquired.sheet,true],[bare,false]]){
+  const actor=initializeEncounterWithExploration([s],encounter,[]).combatants.find(a=>a.side==='pc');assert.ok(actor);
+  assert.equal(actor.hasShieldBlock,owned&&shieldId!=='none');
+  assert.equal(collectStampedFeatSources(actor,acquired.approvals).sources.length,owned?1:0);
+  shieldCases++;
+ }
+ const restored=JSON.parse(JSON.stringify(acquired.sheet));
+ assert.equal(collectStampedFeatSources(restored,acquired.approvals).sources.length,1);
+ assert.equal(collectStampedFeatSources(restored,[]).sources.length,0);
+ shieldCases++;
+}
+console.log(JSON.stringify({scope:'Shield Block exact acquisition and equipment-dependent native encounter flag only; no damage reaction execution',shieldCases}));
