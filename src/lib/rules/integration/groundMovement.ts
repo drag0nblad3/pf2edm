@@ -1,0 +1,32 @@
+import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
+import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
+import { reactiveStrikeCandidates } from './legacyReactiveStrike';
+export type GroundMoveMode='step'|'stride';
+export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile> }
+export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
+  route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
+};
+/** Classify BEFORE dispatch. Only hazard-free ground moves without an eligible
+ * intervening reaction are migrated. Never retry a resolver rejection as legacy. */
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:GroundMoveMode,x:number,y:number,geometry:GroundGeometry):GroundPlan{
+  const actor=state.find(c=>c.id===actorId);
+  if(!actor||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
+  if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
+  const {encounter,tileMap}=geometry;
+  const cell=computeReachableCells(actor,encounter,tileMap,[...state],mode).get(tileKey(x,y));
+  if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
+  if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
+    return {route:'legacy',reason:'Special movement requires legacy handling'};
+  if(cell.dropFt||cell.path.slice(1).some(k=>tileMap.get(k)?.terrain==='hazard'))
+    return {route:'legacy',reason:'Path requires falling or hazard handling'};
+  const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
+  if(mode==='stride'&&!mobility){
+    for(const key of cell.path.slice(0,-1)){
+      const [px,py]=key.split(',').map(Number);
+      const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
+      if(reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked).length)
+        return {route:'legacy',reason:'Path requires reaction handling'};
+    }
+  }
+  return {route:'resolver',x,y,zFt:getTileElevationFt(x,y,tileMap),fromX:actor.x,fromY:actor.y,cost:cell.cost,path:cell.path,suppressReactions:mode==='step'||!!mobility};
+}
