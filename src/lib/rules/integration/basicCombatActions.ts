@@ -1,3 +1,4 @@
+import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
@@ -61,6 +62,7 @@ for(const id of pairedActivityIds)registry.registerAction(pairedActivityDefiniti
 for(const definition of equipmentActionDefinitions)registry.registerAction(definition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(runningReloadDefinition);
+registry.registerAction(suddenChargeDefinition);
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -245,14 +247,21 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
 });
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
+localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(d.id===SUDDEN_CHARGE){
+      for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
@@ -316,7 +325,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -366,4 +375,8 @@ export function quickDrawRequest(id:string,actorId:string,targetId:string,weapon
 
 export function runningReloadRequest(id:string,actorId:string,weaponId:string,mode:GroundMoveMode,x:number,y:number):ActionRequest{
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
+}
+
+export function suddenChargeRequest(id:string,s:ChargeSelection):ActionRequest{
+ return {id,actorId:s.actorId,actionId:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }
