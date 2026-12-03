@@ -75,3 +75,46 @@ assert.equal(declined.snapshot.state.find(c=>c.id==='hero')?.x,3);
 assert.equal(declined.snapshot.state.find(c=>c.id==='hero')?.actionsRemaining,2);
 assert.equal(declined.snapshot.state.find(c=>c.id==='enemy')?.reactionAvailable,true);
 console.log('Atomic Strike and production Reactive Strike provider integration passed.');
+
+
+// Real defensive windows: target choice precedes the attack roll, damage
+// choice follows it. Use a deterministic tape and a fresh restored PRNG.
+const shield={name:'Steel Shield',acBonus:2,hardness:5,currentHp:20,maxHp:20,brokenThreshold:10};
+const defender={...hero,id:'defender',x:1,y:0,ac:20,currentHp:30,maxHp:30,hasNimbleDodge:true,hasShieldBlock:true,shield,shieldHeld:true,conditions:[{name:'Shield Raised' as const}]};
+const assailant={...enemy,x:0,y:0,weapons:[{...sword,attackBonus:10}],attacksThisTurn:0};
+const defenseGeometry={...geometry,strike:{...geometry.strike,turnOwnerId:assailant.id,defensiveWindows:true}};
+const defenderState=initialCombatantSnapshot([assailant,defender]);
+const defenseRequest=strikeRequest('defense-strike',assailant.id,defender.id,sword.id);
+const targeting=dispatchCombatAction(defenderState,defenseRequest,0,defenseGeometry,new SeededRandom(42));
+assert.ok(targeting.snapshot.pending,JSON.stringify(targeting.route));
+const dodgeWindow=targeting.snapshot.pending!;
+assert.equal(dodgeWindow.choices[0].actionId,'reaction:nimble-dodge');
+assert.equal(dodgeWindow.random.draws.length,0);
+assert.equal(dodgeWindow.workingState[0].actionsRemaining,2);
+assert.equal(dodgeWindow.workingState[1].currentHp,30);
+const noDodge={id:'no-dodge',transactionId:defenseRequest.id,windowId:dodgeWindow.windowId,choiceId:null};
+const blockWindow=resumeCombatAction(JSON.parse(JSON.stringify(targeting.snapshot)),noDodge,targeting.snapshot.revision,defenseGeometry,new SeededRandom(123));
+assert.ok(blockWindow.snapshot.pending,JSON.stringify(blockWindow.route));
+const beforeDamage=blockWindow.snapshot.pending!;
+assert.equal(beforeDamage.choices[0].actionId,'reaction:shield-block');
+assert.ok(beforeDamage.random.draws.length>=2);
+assert.equal(beforeDamage.workingState[1].currentHp,30);
+const blockDecision={id:'block',transactionId:defenseRequest.id,windowId:beforeDamage.windowId,choiceId:beforeDamage.choices[0].id};
+const blocked=resumeCombatAction(JSON.parse(JSON.stringify(blockWindow.snapshot)),blockDecision,blockWindow.snapshot.revision,defenseGeometry,new SeededRandom(456));
+assert.ok(blocked.route.route==='resolver'&&blocked.route.result.status==='completed',JSON.stringify(blocked.route));
+const unblocked=resumeCombatAction(blockWindow.snapshot,{...blockDecision,id:'no-block',choiceId:null},blockWindow.snapshot.revision,defenseGeometry,new SeededRandom(456));
+assert.equal(blocked.snapshot.state[0].actionsRemaining,2);
+assert.equal(blocked.snapshot.state[0].attacksThisTurn,1);
+assert.equal(blocked.snapshot.state[1].reactionAvailable,false);
+assert.equal(unblocked.snapshot.state[1].reactionAvailable,true);
+const before=unblocked.snapshot.state[1].currentHp;
+assert.equal(blocked.snapshot.state[1].currentHp,Math.min(30,before+5));
+assert.equal(blocked.snapshot.state[1].shield?.currentHp,20-Math.max(0,30-before-5));
+assert.deepEqual(resumeCombatAction(blocked.snapshot,blockDecision,blockWindow.snapshot.revision,defenseGeometry,new SeededRandom(789)).snapshot,blocked.snapshot);
+const dodged=resumeCombatAction(targeting.snapshot,{...noDodge,id:'dodge',choiceId:dodgeWindow.choices[0].id},targeting.snapshot.revision,defenseGeometry,new SeededRandom(123));
+assert.ok(dodged.route.route==='resolver'&&dodged.route.result.status==='completed');
+assert.equal(dodged.snapshot.state[1].reactionAvailable,false);
+assert.equal(dodged.snapshot.state[1].shield?.currentHp,20);
+const withResistance=initialCombatantSnapshot([assailant,{...defender,resistances:[{type:'physical',value:2}]}]);
+assert.equal(dispatchCombatAction(withResistance,defenseRequest,0,defenseGeometry,new SeededRandom(42)).snapshot.revision,0);
+console.log('Resumable Nimble Dodge and Shield Block verification passed.');
