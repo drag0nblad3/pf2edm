@@ -11,7 +11,7 @@ const hash=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const lit=x=>typeof x==='string'&&x.length>0&&x.trim()===x&&!/[{}@]/.test(x);
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 // Exact offline mirror of A's fixed slot whitelist at 9982f0c9e89854b4d27ad49cc9b858a5f6f82f1c.
-// Cross-agent test compares the whitelist against A's actual runtime function.
+// Combined checkout should independently compare this whitelist against A's runtime function.
 const slots=new Map([
  ['system.attributes.dying.recoveryDC','dying:recovery-base'],
  ['system.attributes.dying.max','dying:max'],
@@ -54,7 +54,7 @@ function pathChoices(d,rows){
 function classify(d,r,choices){
  const raw=r.raw;
  if(!root(d))return {code:'unsupported-derived-root'};
- if(!validRow(d,r)||!obj(raw)||!Object.keys(raw).every(k=>allowed.has(k))||
+ if(!validRow(d,r)||!obj(raw)||raw.key!=='ActiveEffectLike'||!Object.keys(raw).every(k=>allowed.has(k))||
    raw.ignored!==undefined&&raw.ignored!==false||raw.label!==undefined&&typeof raw.label!=='string')return {code:'unsupported-derived-fields'};
  if(raw.phase!==undefined&&raw.phase!=='applyAEs'||raw.priority!==undefined&&!Number.isSafeInteger(raw.priority))return {code:'unsupported-derived-phase-or-priority'};
  const path=pathShape(d,r,choices);
