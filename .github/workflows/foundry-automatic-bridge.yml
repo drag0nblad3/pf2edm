@@ -45,7 +45,19 @@ jobs:
           for sha in 8d82314a2e23a0a632fbb4b0bb1932e68a7b9b83 669413b39953ce11dd86ef80e23eb77bf4903b4a
           do
             git cat-file -e "$sha^{commit}"
-            git merge --no-edit "$sha" || { git status --short; exit 1; }
+            if ! git merge --no-edit "$sha"; then
+              # Inspected A/B translator blobs differ only in the escaped
+              # decimal-point regex. Retain A's corrected form for this
+              # disposable trial; reject any other conflict or changed blob.
+              file=src/lib/rules/imports/foundryTranslation.mjs
+              test "$sha" = 669413b39953ce11dd86ef80e23eb77bf4903b4a
+              test "$(git diff --name-only --diff-filter=U)" = "$file"
+              test "$(git rev-parse ":2:$file")" = 475d6c5afc65f0d2348854f72338434f4589ebbe
+              test "$(git rev-parse ":3:$file")" = 70b83f173ebda59a0dea38ffdaf446bed4449167
+              git checkout --ours -- "$file"
+              git add "$file"
+              git commit --no-edit
+            fi
           done
           mkdir -p experiments/foundry-compat
           cp ../experiment/experiments/foundry-compat/automatic-bridge.mjs experiments/foundry-compat/
