@@ -1,0 +1,26 @@
+name: Foundry class feature review
+on:
+  pull_request:
+    paths:
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/foundry-class-feature-review-pins.json'
+      - 'tests/foundry-class-feature-handoff.test.mjs'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/foundry-class-feature-review.yml'
+  push:
+    branches:
+      - integration/agent-b-class-feature-handoff
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/foundry-class-feature-handoff.test.mjs
