@@ -1,0 +1,21 @@
+name: Monster save ownership regression
+on:
+  push:
+    branches: [fix/monster-save-source-ownership]
+  pull_request:
+    paths:
+      - 'src/lib/rules/imports/monsterSaveModifiers.ts'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'tests/bestiary-runtime.test.ts'
+permissions:
+  contents: read
+jobs:
+  ownership:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/bestiary-runtime.test.ts
+      - run: bun tests/rules-atomic-strike.test.ts
+      - run: bun tests/rules-runtime-modifiers.test.ts
