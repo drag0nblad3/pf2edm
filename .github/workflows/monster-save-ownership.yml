@@ -1,13 +1,16 @@
-name: Monster save ownership regression
+name: Encounter source ownership regression
 on:
   push:
-    branches: [fix/monster-save-source-ownership]
+    branches: [fix/monster-save-source-ownership, fix/worn-save-source-ownership]
   pull_request:
     paths:
       - 'src/lib/rules/imports/monsterSaveModifiers.ts'
       - 'src/lib/rules/integration/encounterCheckpoint.ts'
       - 'src/lib/combatEngine.ts'
       - 'tests/bestiary-runtime.test.ts'
+      - 'src/lib/rules/imports/wornSaveModifiers.ts'
+      - 'src/lib/rules/imports/wornItemModifiers.ts'
+      - 'tests/rules-worn-save-ownership.test.ts'
 permissions:
   contents: read
 jobs:
@@ -16,6 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun tests/bestiary-runtime.test.ts
+      - run: bun tests/rules-worn-save-ownership.test.ts
       - run: bun tests/rules-atomic-strike.test.ts
       - run: bun tests/rules-runtime-modifiers.test.ts
