@@ -1187,6 +1187,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     className: cls.name,
     subclass: draft.subclassName,
     fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
+    generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
     xp: 0,
     faction: draft.faction,
