@@ -1,13 +1,13 @@
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus,getPf2eDistanceFt3D } from '../../combatEngine';
+import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,statusBonus,getPf2eDistanceFt3D,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
 import { canOfferReaction,consumeGuidance,guidanceBonus,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
 import { validateStrike,rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import { applyCombatDamage } from './combatDamage';
 import { groupDamage } from '../../damagePackets';
 import { mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel } from '../../enemyIntel';
-import { dieRollerFromRandom,resolveFlatCheck } from '../resolution/checks';
+import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../resolution/checks';
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 
 export const STRIKE='basic:strike';
@@ -20,8 +20,10 @@ export interface StrikeGeometry {
  round:number;turnOwnerId:string;
  /** Enable only when the caller supports pending defensive windows. */
  defensiveWindows?:boolean;
+ outcomeWindows?:boolean;
 }
 export type StrikeMode='ordinary'|'reaction';
+export const hasReactiveShield=(actor:Combatant)=>!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='reactive shield');
 /** Explicit pilot capability gate. Unhandled choice windows, traits, and
  * critical specializations cannot silently disappear. This is not the
  * live-board ownership switch. */
@@ -36,7 +38,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.isRanged&&(mode==='reaction'||state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&c.hasReactiveStrike&&canOfferReaction(c))))return ['Ranged reaction trigger not migrated'];
  if(w.traits.some(v=>! /^(agile|finesse|unarmed|forceful|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
- if(a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
+ if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
+ if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
  if(state.some(c=>c.preparedAidForId===a.id&&canOfferReaction(c)))return ['Aid window not migrated'];
  if(t.side==='pc'&&canOfferReaction(t)&&(hasCondition(t,'Magic Shield')||(!geometry.defensiveWindows&&(t.hasNimbleDodge||t.hasShieldBlock))))return ['Defensive reaction window not migrated'];
  if(t.side==='pc'&&state.some(c=>c.side==='pc'&&c.id!==t.id&&c.hasChampionsReaction&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
@@ -60,6 +63,16 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    const a=state.find(c=>c.id===change.entityId);
    if(!a||!canOfferReaction(a)||cannotAct(a))throw Error('Reaction unavailable');
    return state.map(c=>c.id===a.id?{...c,reactionAvailable:false}:c);
+ }
+ if(change.type==='strike.hero'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor||actor.side!=='pc'||actor.heroPoints<1)throw Error('Hero Point unavailable');
+   return state.map(c=>c.id===actor.id?{...c,heroPoints:c.heroPoints-1}:c);
+ }
+ if(change.type==='strike.raiseShield'){
+   const actor=state.find(c=>c.id===change.entityId);
+   if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
+   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
  }
  if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...c,
@@ -112,7 +125,10 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const before=state.find(c=>c.id===plan.targetId)?.currentHp??0,after=preview.state.find(c=>c.id===plan.targetId)?.currentHp??0;
  return {changes:[change],events:[event(instance,'damage.after',plan.targetId,{amount:preview.damage,hpLost:Math.max(0,before-after)})],state:preview.state,trace:[]};
 }
-export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;deferDamage?:boolean;reactionPaid?:boolean}={}){
+export interface PendingStrikeCheck {
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fortune:boolean;heroPoints:number;
+}
+export function resolvePilotStrike(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:StrikeGeometry,random:RandomSource,options:{dodge?:boolean;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean}={}){
 
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  if(instance.mode==='subordinate')throw Error('Subordinate Strike not migrated');
@@ -150,20 +166,40 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const ac=acInfo.ac-(hidden&&!acInfo.isOffGuard?2:0);
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
  const check=rollStrikeCheck(attacker,targetId,bonus,ac,roll);
+ const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard||hidden,dodge:!!options.dodge,fortune:sure||devisedForTarget(attacker,targetId)!==undefined,heroPoints:attacker.heroPoints};
+ if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
+ const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
+ return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
+}
+
+/** Settlement uses the saved pre-consumption attacker/target inputs, so an
+ * outcome window never pays again, repeats fortune, or loses a damage rider. */
+export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,deferDamage=true){
+ const {attacker,target,weaponId,map,useInt,ac}=plan,targetId=target.id;
+ const weapon=attacker.weapons.find(w=>w.id===weaponId);
+ if(!weapon)throw Error('Missing saved Strike weapon');
+ const roll=dieRollerFromRandom(random),changes:StateChange[]=[],events:RuleEvent[]=[];
+ let working=[...state];
+ const append=(type:string,entityId:string,data:StateChange['data'])=>{
+   const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
+   working=applyStrikeChange(working,change);changes.push(change);
+ };
+ const check={nat:plan.natural,total:plan.natural+plan.bonus,degree:evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,ac)};
+ const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode==='ordinary'});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
  if(hit){
    const critical=check.degree==='criticalSuccess';
-   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,acInfo.isOffGuard||hidden,useInt,{mapOverride:map},roll);
+   const damage=planStrikeDamage(attacker,target,weapon,state,geometry.round,critical,plan.offGuard,useInt,{mapOverride:map},roll);
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus);
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const plan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:damage.persistentOnHit,critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
+   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:damage.persistentOnHit,critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
-   if(options.deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan:plan};
-   const finished=finishStrikeDamage(working,instance,plan,random);
+   if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
+   const finished=finishStrikeDamage(working,instance,damagePlan,random);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
  }
  return {status:'continue' as const,changes,events,trace:[],state:working};
