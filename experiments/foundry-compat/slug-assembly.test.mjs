@@ -25,7 +25,7 @@ test('native stacking consumes settled candidates without reactivating discarded
  assert.throws(()=>settleAssembly(a,[...s.slice(1),{...s[0],id:'a'}],stackModifiers),/Missing/);
 });
 test('reject duplicate occurrence identities, dynamic slugs and invalid settlement',()=>{
- for(const input of [[c('a','x',1),c('a','y',2)],[c('a','{item|slug}',1)],[c('a','x',1.5)],[{id:'a',slug:'x',value:1}]])
+ for(const input of [[c('a','x',1),c('a','y',2)],[c('a','{item|slug}',1)],[c('a','123',1)],[c('a','constructor',1)],[c('a','x',1.5)],[{id:'a',slug:'x',value:1}]])
   assert.throws(()=>assembleBySlug(input),/Invalid/);
  const a=assembleBySlug([c('a','x',1)]);
  assert.throws(()=>settleAssembly(a,[{id:'a',type:'ability',value:1,applicable:true}],stackModifiers),/Invalid/);
