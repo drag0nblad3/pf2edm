@@ -697,6 +697,8 @@ export interface WornSkillState { sourceIds:string[]; included:Partial<Record<Sk
 
 export interface Combatant {
   id: string;
+  /** Reviewed encounter-local heritage identity; absent in legacy checkpoints. */
+  foundryHeritageId?: string;
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
   sourceCharacterId?: string;
