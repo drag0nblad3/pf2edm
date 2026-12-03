@@ -25,7 +25,28 @@ for(const level of [1,2,3,4,5]){
  assert.deepEqual(actor.spellcasters?.[0].preparedSlots,sc.preparedSlots);
  const state:SpellcasterProfile={...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map(s=>s.font?s:{...s,spellName:null})}};
  let caster={id:actor.id,level,spellcasters:[state]};
- const option=buildCastOptions(caster).find(o=>o.kind==='prepared'&&o.spell.name==='Heal'&&o.defaultRank===rank)!;
+ const option=buildCastOptions(caster).find(o=>o.kind==='prepared'&&o.spell.name==='Heal'&&o.defaultRank===rank&&o.preparedPool==='divine-font')!;
+ // Same spell and rank in two distinct pools. Selecting one must not debit
+ // the other, even after the selected pool is exhausted.
+ const mixed={...caster,spellcasters:[{...state,preparedSlots:{...state.preparedSlots,[rank]:state.preparedSlots![rank].map((s,i)=>i===0?{...s,spellName:'Heal'}:s)}}]};
+ const options=buildCastOptions(mixed).filter(o=>o.kind==='prepared'&&o.spell.name==='Heal'&&o.defaultRank===rank);
+ assert.equal(options.length,2);
+ const normal=options.find(o=>o.preparedPool==='ordinary')!;
+ const restricted=options.find(o=>o.preparedPool==='divine-font')!;
+ assert.notEqual(normal.key,restricted.key);
+ assert.equal(normal.remaining,1);
+ assert.equal(restricted.remaining,font);
+ const fontFirst=planCastResources(mixed,{actorId:mixed.id,optionKey:restricted.key,rank});
+ assert.ok(fontFirst.ok&&fontFirst.resources.spellcasters);
+ assert.equal(fontFirst.resources.spellcasters[0].preparedSlots?.[rank][0].expended,false);
+ assert.equal(fontFirst.resources.spellcasters[0].preparedSlots?.[rank].filter(s=>s.font&&s.expended).length,1);
+ const ordinaryFirst=planCastResources(mixed,{actorId:mixed.id,optionKey:normal.key,rank});
+ assert.ok(ordinaryFirst.ok&&ordinaryFirst.resources.spellcasters);
+ assert.equal(ordinaryFirst.resources.spellcasters[0].preparedSlots?.[rank][0].expended,true);
+ assert.equal(ordinaryFirst.resources.spellcasters[0].preparedSlots?.[rank].filter(s=>s.font&&s.expended).length,0);
+ const ordinarySpent={...mixed,spellcasters:ordinaryFirst.resources.spellcasters};
+ assert.equal(planCastResources(ordinarySpent,{actorId:mixed.id,optionKey:normal.key,rank}).ok,false);
+ assert.equal(planCastResources(ordinarySpent,{actorId:mixed.id,optionKey:restricted.key,rank}).ok,true);
  assert.equal(option.remaining,font);
  for(let i=0;i<font;i++){
   const plan=planCastResources(caster,{actorId:caster.id,optionKey:option.key,rank});
