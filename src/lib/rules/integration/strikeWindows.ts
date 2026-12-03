@@ -1,3 +1,5 @@
+import { hasActionGrant } from '../imports/actionGrants';
+import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionInstance,EventResolution,Json,RandomSource,ReactionChoice,ReactionDecision,RuleEvent,StateChange } from '../core/contracts';
 import type { PreparedAction } from '../core/actionResolver';
@@ -38,14 +40,14 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
      choices.push({id:JSON.stringify([trigger.id,t.id,ruleId]),eventId:trigger.id,reactorId:t.id,actionId:'reaction:'+ruleId});
  };
- if(trigger.data.window==='targeting'&&t.hasNimbleDodge){
+ if(trigger.data.window==='targeting'&&hasActionGrant(t,'reaction:nimble-dodge')){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones);
    add('nimble-dodge',{checkKind:'attack',targetedByAttack:true,canSeeAttacker:vis.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:trigger.id});
  }
  if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
    add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
  }
- if(trigger.data.window==='damage'&&t.hasShieldBlock&&t.shield){
+ if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
    add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
  }
  return choices;
@@ -133,7 +135,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const options={ranged:weapon.isRanged,extraCircumstanceAC:plan.dodge?2:0};
+   const options={ranged:weapon.isRanged,extraCircumstanceAC:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
