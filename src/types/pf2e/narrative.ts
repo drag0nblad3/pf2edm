@@ -290,7 +290,17 @@ export interface ConversationScene extends NodeRestRules {
   nextNodeId?: string;
 }
 
+export interface SqueezePassage {
+  /** Explicit authored passage length and Acrobatics DC. The exploration map is not a physical grid. */
+  distanceFt:number;
+  dc:number;
+  minimumRank?:2|6;
+  fitsWithoutCheckAtOrBelow?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+  largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+}
 export interface ExplorationHotspot {
+  /** One creature scouts through a tight passage; not automatic whole-party travel. */
+  squeeze?:SqueezePassage;
   /** Mutually exclusive alternative approaches to one obstacle. */
   exclusiveGroup?: string;
   alternateLore?: { names: string[]; dc: number };

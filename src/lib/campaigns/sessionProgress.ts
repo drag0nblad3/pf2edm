@@ -1,4 +1,5 @@
 import type { CharacterNote, ConditionInstance, ConsumableItem, ConversationScene, DailyResources, SessionModule, SpellcasterProfile, StoryChoiceRecord } from '../../types/pf2e';
+import type { SqueezeProgress } from '../rules/exploration/squeeze';
 import type { RestClock } from '../restTracking';
 import type { DowntimeProgress } from '../../components/DowntimeSceneView';
 
@@ -72,6 +73,7 @@ export interface SavedSessionProgress {
   restClock?: RestClock;
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
+  squeezeProgress?:Record<string,SqueezeProgress>;
   convTurnId: string | null;
   convTranscript: ConvLogEntry[];
   convCompleted: boolean;

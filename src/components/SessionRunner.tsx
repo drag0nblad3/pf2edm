@@ -71,6 +71,7 @@ import {
 } from '../lib/restTracking';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
+import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
 import { commitHotspotResult, explorationLock, resolveExplorationCheck } from '../lib/campaignExploration';
 import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, regainVials } from '../lib/dailyResources';
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
@@ -304,6 +305,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const [hotspotResults, setHotspotResults] = useState<Record<string, string>>(
     () => savedProgress?.hotspotResults ?? {}
   );
+  const [squeezeProgress,setSqueezeProgress]=useState<Record<string,SqueezeProgress>>(()=>savedProgress?.squeezeProgress??{});
   // Behind-the-screen roll details for secret hotspot checks (DM Mode only, not saved)
   const [hotspotGmDetails, setHotspotGmDetails] = useState<Record<string, string>>({});
   const [discoveredMarkerIds, setDiscoveredMarkerIds] = useState<string[]>(
@@ -452,6 +454,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         restClock,
         shortRestsAtNode,
         hotspotResults,
+        squeezeProgress,
         convTurnId,
         convTranscript,
         convCompleted,
@@ -497,6 +500,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     restClock,
     shortRestsAtNode,
     hotspotResults,
+    squeezeProgress,
     convTurnId,
     convTranscript,
     convCompleted,
@@ -535,6 +539,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     setShortRestsAtNode({});
     setDailyPrep(null);
     setHotspotResults({});
+    setSqueezeProgress({});
     setDiscoveredMarkerIds([]);
     setXpLedger([]);
     setGoldPurseGp(campaign.treasuryGp ?? STARTING_STIPEND_GP);
@@ -617,6 +622,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     (route) => route.fromNodeId === currentNodeId && route.defaultTargetId === targetId && sessionFlags.includes(route.requiresFlag)
   );
   const navigateToNode = (targetId: string) => {
+    if(currentNode?.type==='exploration'&&currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
     const alternate = routeFor(targetId);
     if (alternate && session.nodes[alternate.targetNodeId]) {
       targetId = alternate.targetNodeId;
@@ -625,7 +631,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const target = session.nodes[targetId];
     if (!target) return;
     if (currentNode?.type === 'exploration' && currentNode.nextNodeId === (alternate?.defaultTargetId ?? targetId)) {
-      if (explorationLock(currentNode, hotspotResults)) return;
+      if (explorationLock(currentNode, hotspotResults, squeezeProgress)) return;
       const flags = (currentNode.derivedFlags ?? []).filter(rule => rule.requiresAll.every(flag => sessionFlags.includes(flag))).map(rule => rule.setsFlag);
       if (flags.length) addFlagsAndSeeds(flags, []);
     }
@@ -1025,7 +1031,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const hs = scene.hotspots.find((h) => h.id === hsId);
     const check = hs ? resolveExplorationCheck(hs, party, selectedPcId) : undefined;
     const actor = check?.actor ?? activePc;
-    if (!hs || hs.utilitySpell || !actor || hotspotResults[hsId]) return;
+    if (!hs || hs.utilitySpell || hs.squeeze || !actor || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck)) return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
     let resultText = hs.outcomes.success;
@@ -1080,6 +1086,26 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     setHotspotResults(prev => commitHotspotResult(scene, prev, hs, resultText));
   };
 
+  const handleSqueeze=(scene:ExplorationScene,hsId:string,pcId:string)=>{
+    const hs=scene.hotspots.find(h=>h.id===hsId),pc=party.find(p=>p.id===pcId);
+    if(!hs?.squeeze||!pc||hotspotResults[hsId]||(partyHp[pc.id]??pc.currentHp)<=0)return;
+    const previous=squeezeProgress[hsId];
+    if(scene.hotspots.some(h=>h.id!==hsId&&squeezeProgress[h.id]?.stuck)||hs.exclusiveGroup&&scene.hotspots.some(h=>h.id!==hsId&&h.exclusiveGroup===hs.exclusiveGroup&&hotspotResults[h.id]))return;
+    const eligibility=squeezeEligibility(pc,hs.squeeze);
+    if(!eligibility.ok)return;
+    const outcome=resolveSqueeze(pc,hs.squeeze,previous,previous?.stuck||eligibility.requiresCheck?rollD20():undefined);
+    if(!outcome.ok)return;
+    const roll=outcome.degree?` · Acrobatics ${outcome.total} (${degreeLabel(outcome.degree)})`:'';
+    const message=outcome.crossed?`${pc.name} crosses${roll}. ${hs.outcomes.success}`:outcome.stuck?`${pc.name} is stuck${roll}. Spend 1 minute to attempt to get free.`:previous?.stuck?`${pc.name} is free${roll}; the passage remains untraversed.`:`${pc.name} makes no progress${roll}.`;
+    setSqueezeProgress(old=>({...old,[hsId]:{actorId:pc.id,stuck:outcome.stuck,message}}));
+    if(outcome.minutes)advanceClockWithFatigue(outcome.minutes,`Squeeze: ${hs.label} (${formatDuration(outcome.minutes)}).`);
+    if(!outcome.crossed){playSfx('miss');return;}
+    playSfx('hit');
+    addFlagsAndSeeds(hs.setFlagOnSuccess?[hs.setFlagOnSuccess]:[],hs.noticesSeedId?[hs.noticesSeedId]:[]);
+    if(hs.lootFound)setLootFound(prev=>[...prev,{id:`loot-${Date.now()}`,...hs.lootFound!,assignedToPcId:pc.id}]);
+    setHotspotResults(prev=>commitHotspotResult(scene,prev,hs,message));
+  };
+
   const utilityActor = (pc: CharacterSheet) => ({
     ...pc, spellcasters: partyCasters[pc.id] ?? pc.spellcasters,
     focusPointsCurrent: partyFocus[pc.id] ?? pc.focusPointsCurrent, daily: partyDaily[pc.id] ?? pc.daily,
@@ -1097,7 +1123,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   };
   const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
     const hs = scene.hotspots.find(h => h.id === hsId);
-    if (!hs?.utilitySpell || hotspotResults[hsId] ||
+    if (!hs?.utilitySpell || hotspotResults[hsId] || scene.hotspots.some(h=>squeezeProgress[h.id]?.stuck) ||
       (hs.exclusiveGroup && scene.hotspots.some(other => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id]))) return;
     const choice = utilityChoices(hs).find(c => c.pc.id === pcId && c.option.key === optionKey && c.rank === rank);
     if (!choice) return;
@@ -1857,7 +1883,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           {currentNode.mapConfig && activePc && (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const lockReason = explorationLock(currentNode, hotspotResults);
+            const lockReason = explorationLock(currentNode, hotspotResults, squeezeProgress);
             return (
               <ExplorationMapBoard
                 key={currentNode.id}
@@ -1992,6 +2018,22 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               ))}
             </div>
           )}
+          {currentNode.hotspots.some(h=>h.squeeze)&&(
+            <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3 space-y-2">
+              <h3 className="text-sm font-semibold text-[#E5B85C]">Tight passages · Squeeze</h3>
+              {currentNode.hotspots.filter(h=>h.squeeze).map(h=>{
+                const attempt=squeezeProgress[h.id],resolved=hotspotResults[h.id],blocked=currentNode.hotspots.some(other=>other.id!==h.id&&squeezeProgress[other.id]?.stuck);
+                return <div key={h.id} className="rounded bg-[#11141B] p-2 space-y-2 text-xs">
+                  <p className="font-semibold text-[#F3F4F6]">{h.label} · {h.squeeze!.distanceFt} ft</p><p className="text-[#9CA3AF]">{h.description}</p>
+                  {(resolved||attempt)&&<p className={attempt?.stuck?'text-[#F87171]':'text-[#E5B85C]'}>{resolved??attempt?.message}</p>}
+                  {!resolved&&!blocked&&<div className="flex flex-wrap gap-1">{party.filter(pc=>!attempt?.stuck||pc.id===attempt.actorId).map(pc=>{
+                    const e=squeezeEligibility(pc,h.squeeze!);
+                    return <button key={pc.id} type="button" disabled={!e.ok||(partyHp[pc.id]??pc.currentHp)<=0} title={e.ok?undefined:e.reason} onClick={()=>handleSqueeze(currentNode,h.id,pc.id)} className="px-2 py-2 rounded bg-[#D4A24C] text-[#11141B] disabled:bg-white/10 disabled:text-[#9CA3AF] font-semibold">{pc.name} · {attempt?.stuck?'Get free (1 min)':e.ok?(e.requiresCheck?`Acrobatics ${formatMod(e.modifier)} vs DC ${h.squeeze!.dc}`:'Fits without check'):e.reason}</button>;
+                  })}</div>}
+                </div>;
+              })}
+            </div>
+          )}
           {/* Classic Hotspot List (when scene has no spatial map) + Always-Available Continue Bar */}
           {!currentNode.mapConfig ? (
             <div className="rounded-xl bg-[#1A1F2B] border border-white/10 p-3.5 space-y-2.5">
@@ -2025,7 +2067,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               </div>
 
               <div className="space-y-2">
-                {currentNode.hotspots.filter(hs => !hs.utilitySpell).map((hs) => {
+                {currentNode.hotspots.filter(hs => !hs.utilitySpell&&!hs.squeeze).map((hs) => {
                   const res = hotspotResults[hs.id];
                   const check = resolveExplorationCheck(hs, party, selectedPcId);
                   const actor = check?.actor ?? activePc;
@@ -2082,7 +2124,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               {(() => {
                 const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
                 const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-                const locked = Boolean(explorationLock(currentNode, hotspotResults));
+                const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
                 return (
                   <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
                     {locked ? (
@@ -2109,7 +2151,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           ) : (() => {
             const resolvedHere = currentNode.hotspots.filter((h) => Boolean(hotspotResults[h.id])).length;
             const reqHotspots = currentNode.minHotspotsRequired ?? 0;
-            const locked = Boolean(explorationLock(currentNode, hotspotResults));
+            const locked = Boolean(explorationLock(currentNode, hotspotResults, squeezeProgress));
             return (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {locked ? (

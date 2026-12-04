@@ -9,7 +9,8 @@ The shared grid API owns footprint enumeration, bounds, collision, range between
 - New creature-footprints regression checks plus existing basic actions, atomic Strike, bestiary and TypeScript checks run in the dedicated workflow.
 - Larger-than-4 Gargantuan spaces require an explicit spaceSquares override; the compendium does not provide that override today.
 - Tiny sharing (up to four Tiny creatures per cell), transit across three size categories, and sharing space with willing prone or unconscious creatures of equal/smaller size are supported. Stand rejects occupied spaces and Crawl is available to escape them. Faction represents willingness; defeated tokens are not persistent corpse objects; unusual GM overrides remain manual.
-- Squeezing, exact size-based cover adjudication, other polymorph transformations, and complete three-dimensional spaces are not claimed as automated.
+- Squeeze is an authored exploration passage, not a combat move. It tracks trained/master Acrobatics, creature size gates, success timing, and persistent stuck/retry state. Initial unsuccessful attempts use a one-minute campaign convention; travel time rounds up to the whole-minute session clock. Existing scenes have no authored tight passages; arbitrary wall gaps are not inferred from abstract waypoint art.
+- Exact size-based cover adjudication, other polymorph transformations, and complete three-dimensional spaces are not claimed as automated.
 - Existing encounter placements may be relocated by the legal anchor search. A map with no legal space fails explicitly and requires authoring correction.
 - Existing saves without size metadata may still have unknown size. Checkpoint migration and campaign map-by-map gameplay verification remain separate tasks.
 - Visibility uses clear occupied-square rays as an approximation of cover; not every RAW cover exception is represented.
