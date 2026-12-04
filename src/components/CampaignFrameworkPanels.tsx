@@ -1206,7 +1206,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           ) : (
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
               {vaultItems.map((item: CampaignVaultItem) => {
-                const sellValue = Math.max(item.equipmentSourceId ? 0 : 1, Math.floor(item.gpValue * 50 + 1e-8) / 100);
+                const sellValue = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
                 return (
                   <div
                     key={item.id}
