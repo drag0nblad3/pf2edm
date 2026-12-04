@@ -27,7 +27,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-import { ancestryFeatWeapons, ancestryTrainingPlan, mergeAncestryLores } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, ancestryTrainingPlan, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -51,6 +51,8 @@ export interface CharacterBuilderDraft {
   ancestryName: string;
   heritageName: string;
   heritageMagic?: HeritageMagicChoice;
+  ancestryMagicChoices?: AncestryMagicChoices;
+  generalTrainingChoice?: string;
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
@@ -276,6 +278,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if((kind==='general'||kind==='ancestry')&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
+  const trainingGrant=resolveGeneralTraining(feats,draft.generalTrainingChoice);
+  if(trainingGrant)addFeat(trainingGrant.n,trainingGrant.c==='skill'?'Skill':'General',1,'General Training grant');
   // Free Archetype variant rule: slot N is gained at level 2N.
   (draft.freeArchetypeFeats ?? [])
     .slice(0, Math.floor(lvl / 2))
@@ -459,6 +463,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const innate=heritageInnateCaster(anc.name,heritage.name,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2);
   if(innate)spellcasters.push(innate);
+  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
 
   if (cls.defaultFocusSpells?.length) {
     for (const fs of cls.defaultFocusSpells) {

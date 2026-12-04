@@ -35,7 +35,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
-import { ancestryTrainingPlan } from '../lib/ancestryFeatEffects';
+import { ancestryTrainingPlan, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts } from '../lib/ancestryFeatSlots';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -138,6 +138,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
+  const activeAncestryMagic=ancestryMagicFeats.filter(n=>hasNativeAncestryFeat(livePreview.feats,n));
+  const generalTrainingActive=hasNativeAncestryFeat(livePreview.feats,'General Training');
+  const trainingOptions=generalTrainingActive?generalTrainingOptions(livePreview.feats.filter(f=>f.slot!=='General Training grant').map(f=>f.name)):[];
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const training=useMemo(()=>ancestryTrainingPlan([...selectedClass.autoSkills,selectedBackground.trainedSkill],fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[selectedClass,selectedBackground,draft.ancestryName,draft.heritageName,livePreview.feats]);
   const maxExtraTrainedSkills = Math.max(
@@ -158,6 +161,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ancestryName: prev.ancestryName,
       heritageName: prev.heritageName,
       heritageMagic: prev.heritageMagic,
+      ancestryMagicChoices: prev.ancestryMagicChoices,
+      generalTrainingChoice: prev.generalTrainingChoice,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -177,6 +182,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       ancestryName: anc.name,
       heritageName: anc.heritages[0].name,
       heritageMagic: undefined,
+      ancestryMagicChoices: undefined,
+      generalTrainingChoice: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -305,6 +312,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
+    if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
     if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
     if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
     const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
@@ -847,6 +856,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   ))}
                   {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
                 </div>
+                {generalTrainingActive&&<label className="block text-xs text-[#B4BAC6]">General Training — bonus 1st-level general feat (prerequisite-free choices)
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.generalTrainingChoice??''} onChange={e=>setDraft(prev=>({...prev,generalTrainingChoice:e.target.value}))}>
+                    <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
+                  </select>
+                </label>}
+                {activeAncestryMagic.map(n=><label key={n} className="block text-xs text-[#B4BAC6]">{n} — innate cantrip
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.ancestryMagicChoices?.[n]??''} onChange={e=>setDraft(prev=>({...prev,ancestryMagicChoices:{...prev.ancestryMagicChoices,[n]:e.target.value}}))}>
+                    <option value="">Choose cantrip</option>{ancestryFeatCantripOptions(n,draft.ancestryName,draft.heritageName,draft.heritageMagic).map(s=><option key={s.n} value={s.n}>{s.n}</option>)}
+                  </select>
+                </label>)}
                 {fixedHeritageFeats(draft.ancestryName,draft.heritageName).length>0&&<p className="text-xs text-[#B4BAC6]">Heritage grants: {fixedHeritageFeats(draft.ancestryName,draft.heritageName).join(', ')}.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Ancestry feat slots: {ancestryAudit.used} / {ancestryAudit.slots.length} assigned.</p>
                 {ancestryAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible ancestry feat slot for: {ancestryAudit.unmatched.join(', ')}.</p>}

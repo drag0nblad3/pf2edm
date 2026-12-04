@@ -1,5 +1,7 @@
-import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack } from '../types/pf2e';
-import { normalizeRulesName } from './pf2eRulesCompendium';
+import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile } from '../types/pf2e';
+import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
+import { resolveSpellEntry } from './pf2eCompendium';
+import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
 export const hasNativeAncestryFeat=(feats:readonly ImportedFeat[],name:string)=>
@@ -51,5 +53,40 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
    potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:5,reload:0,loaded:true,traits:[...s.traits]};
+ });
+}
+
+/** A first-level General Training choice grants a separate feat. Restrict this
+ * first port to common feats with no published prerequisites; choices needing
+ * chronological skill/ability/feat proof remain GM-adjudicated. */
+export function generalTrainingOptions(owned:readonly string[]){
+ const keys=new Set(owned.map(normalizeRulesName));
+ return listCompendiumFeats(f=>f.l===1&&f.t.includes('general')&&!f.t.includes('archetype')&&
+   !f.pre&&(!f.ra||f.ra==='common')&&!keys.has(normalizeRulesName(f.n))).sort((a,b)=>a.n.localeCompare(b.n));
+}
+export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:string){
+ if(!hasNativeAncestryFeat(feats,'General Training')||!choice)return undefined;
+ const hit=lookupCompendiumFeat(choice);
+ return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
+}
+export const ancestryMagicFeats=['Otherworldly Magic','First World Magic'] as const;
+export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
+export type AncestryMagicChoices=Partial<Record<AncestryMagicFeat,string>>;
+export function ancestryFeatMagicTradition(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
+ if(feat==='Otherworldly Magic')return 'arcane' as const;
+ const wellspring=heritage==='Wellspring Gnome'?resolveHeritageMagic(ancestry,heritage,heritageChoice):undefined;
+ return wellspring?.required&&wellspring.complete?wellspring.tradition:'primal' as const;
+}
+export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:string,heritage:string,heritageChoice?:HeritageMagicChoice){
+ return heritageCantripOptions(ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice));
+}
+export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
+ return ancestryMagicFeats.flatMap(feat=>{
+   if(!hasNativeAncestryFeat(feats,feat))return [];
+   const tradition=ancestryFeatMagicTradition(feat,ancestry,heritage,heritageChoice);
+   const choice=ancestryFeatCantripOptions(feat,ancestry,heritage,heritageChoice).find(s=>normalizeRulesName(s.n)===normalizeRulesName(choices?.[feat]??''));
+   if(!choice)return [];
+   const attackBonus=level+Math.max(2,rank)+cha;
+   return [{name:feat+' (Innate)',tradition,castingType:'innate' as const,ability:'cha' as const,attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(choice.n,0,tradition,level,false,true)]}];
  });
 }
