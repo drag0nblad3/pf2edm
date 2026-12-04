@@ -5,7 +5,7 @@ import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
-export type GroundMoveMode='step'|'stride';
+export type GroundMoveMode='step'|'stride'|'crawl';
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;
@@ -26,7 +26,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))
     return {route:'legacy',reason:'Path requires falling or hazard handling'};
   const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
-  if(mode==='stride'&&!mobility){
+  if(mode!=='step'&&!mobility){
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};

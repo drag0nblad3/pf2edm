@@ -1,4 +1,4 @@
-import type { GridTile } from '../../../types/pf2e';
+import type { GridTile, Combatant } from '../../../types/pf2e';
 
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -79,7 +79,7 @@ export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:numb
   const n=footprintWidth(c);
   return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>tiles.get(tileKey(p.x,p.y))?.terrain!=='wall');
 }
-export function canPlaceFootprint(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (Footprint&{id:string;defeated?:boolean;mountedOnId?:string})[]):boolean {
+export function canPlaceFootprint(c:OccupancyActor,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
 }
 /** Distance between closest squares, not the top-left anchors. */
@@ -106,15 +106,34 @@ export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:numb
 }
 export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}
 
-/** RAW: three-category size differences permit transit, not shared endpoints.
- * Tiny creatures may move through and share creature spaces. */
+export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'conditions'|'defeated'|'mountedOnId'>>;
+/** Same-faction prone actors are assumed willing; unconscious actors cannot oppose transit.
+ * Defeated tokens are removed by the encounter board, not treated as persistent corpses. */
+const isUnconscious=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Unconscious')===true;
+const isProne=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Prone')===true||isUnconscious(a);
+const friendly=(a:OccupancyActor,b:OccupancyActor)=>a.side!==undefined&&b.side!==undefined&&(a.side==='enemy')===(b.side==='enemy');
 export function sizeAllowsTransit(mover:Footprint,other:Footprint):boolean {
   return normalizeCreatureSize(mover.size)==='Tiny'||Math.abs(creatureSizeRank(mover.size)-creatureSizeRank(other.size))>=3;
 }
-export function canShareFootprint(c:Footprint&{id?:string},actors:readonly (Footprint&{id:string;defeated?:boolean;mountedOnId?:string})[]):boolean {
+export function canTransitCreature(mover:OccupancyActor,other:OccupancyActor):boolean{
+  return friendly(mover,other)||isUnconscious(other)||sizeAllowsTransit(mover,other);
+}
+export function canShareFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   const overlaps=actors.filter(a=>!a.defeated&&!a.mountedOnId&&a.id!==c.id&&footprintsOverlap(a,c));
   if(normalizeCreatureSize(c.size)==='Tiny')return overlaps.filter(a=>normalizeCreatureSize(a.size)==='Tiny').length<4;
-  return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny');
+  return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny'||(isProne(a)&&(friendly(c,a)||isUnconscious(a))&&creatureSizeRank(a.size)<=creatureSizeRank(c.size)));
+}
+/** A prone creature cannot stand while a larger or ordinary creature occupies its space.
+ * Tiny cohabitants use the separate normal shared-space exception. */
+export function canStandInFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean{
+  return normalizeCreatureSize(c.size)==='Tiny'||!actors.some(a=>a.id!==c.id&&!a.defeated&&!a.mountedOnId&&normalizeCreatureSize(a.size)!=='Tiny'&&footprintsOverlap(a,c));
+}
+/** Prevent diagonal movement through the corner of a solid obstacle. The full
+ * intermediate footprints must fit, so the swept space of large tokens is checked. */
+export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean{
+  const dx=to.x-from.x,dy=to.y-from.y;
+  if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!footprintFits(to,grid,tiles))return false;
+  return !dx||!dy||(footprintFits({...from,x:to.x},grid,tiles)&&footprintFits({...from,y:to.y},grid,tiles));
 }
 
 /** Legacy character sheets lack size. Use only unambiguous published ancestry defaults;

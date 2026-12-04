@@ -3,7 +3,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintFits, sizeAllowsTransit, canShareFootprint } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint } from './gridGeometry';
 import { isWall } from './visibility';
 
 /**
@@ -22,43 +22,47 @@ export function computeReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
+  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' = 'stride',
   customSpeedFt?: number
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
-  const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
+  if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
+  const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, (actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0)return new Map();
+  if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
-    mode === 'step'
+    mode === 'step' || mode==='crawl'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
-  const occupiedByEnemy = new Map<string, string>();
-  const occupiedByAlly = new Set<string>();
+  const occupiedByEnemy = new Map<string, Set<string>>();
 
   for (const c of allCombatants) {
     if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
     for(const k of occupiedSquareKeys(c)){
-      if ((c.side === 'enemy') !== (actor.side === 'enemy')&&!sizeAllowsTransit(actor,c)) occupiedByEnemy.set(k, c.id);
-      else occupiedByAlly.add(k);
+      if(!canTransitCreature(actor,c)){
+        const ids=occupiedByEnemy.get(k)??new Set<string>();ids.add(c.id);occupiedByEnemy.set(k,ids);
+      }
     }
   }
 
+  const stateKey=(key:string,diag:number,enemy?:string)=>JSON.stringify([key,diag%2,enemy??'']);
+  const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
   const maxDropMap = new Map<string, number>();
   const paths = new Map<string, readonly string[]>();
   const startKey = tileKey(actor.x, actor.y);
+  visited.set(stateKey(startKey,0),0);
   bestCost.set(startKey, 0);
 
   const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
@@ -73,17 +77,18 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed)))continue;
     const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
       const ny = curr.y + dy;
       const next={...actor,x:nx,y:ny};
-      if(!footprintFits(next,encounter,tileMap))continue;
+      if(!footprintStepFits({...actor,x:curr.x,y:curr.y},next,encounter,tileMap))continue;
       const nk=tileKey(nx,ny),keys=occupiedSquareKeys(next);
       const previous=new Set(occupiedSquareKeys({...actor,x:curr.x,y:curr.y}));
       const entered=keys.filter(k=>!previous.has(k));
-      const enemyIds=[...new Set(keys.map(k=>occupiedByEnemy.get(k)).filter((id):id is string=>!!id))];
+      const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];
       if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;
       const enemyIdAtNext=enemyIds[0];
       const tiles=entered.map(k=>tileMap.get(k));
@@ -127,16 +132,17 @@ export function computeReachableCells(
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
-      const prevBest = bestCost.get(nk);
-      if (prevBest === undefined || nextCost < prevBest) {
-        bestCost.set(nk, nextCost);
-        const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
-        passedEnemy.set(nk, carryEnemy);
-        const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
-        const path=[...curr.path,nk];
+      const carryEnemy=curr.enemyPassed??enemyIdAtNext;
+      const key=stateKey(nk,nextDiagCount,carryEnemy);
+      if(nextCost>=(visited.get(key)??Infinity))continue;
+      visited.set(key,nextCost);
+      const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
+      const path=[...curr.path,nk];
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt});
+      if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
+        bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
         if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
         paths.set(nk,path);
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt });
       }
     }
   }
