@@ -794,6 +794,8 @@ export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
 /** Independent encounter-start acquisition projection, not a claim from a saved rule ID. */
 export interface WornSaveAcquisition {
   actorId:string;
+  /** Present only for shared Summoner resilient rune ownership. */
+  companionId?:string;
   characterId:string;
   revision:string;
   resilient:0|1|2|3;
