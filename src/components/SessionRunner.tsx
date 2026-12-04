@@ -1,3 +1,5 @@
+import { useSessionTrialClock } from './useSessionTrialClock';
+import { canAccessSessionOutfitter, resolveCampaignNpcPortrait } from '../lib/campaigns/sessionPresentation';
 import { createSessionRecoveryActions } from '../lib/campaigns/sessionRecovery';
 import { buildCompletedSessionRecord, buildSessionReflectionNotes } from '../lib/campaigns/sessionDebrief';
 import { buildInitialConvLog, clearSessionProgress, loadSessionProgress, saveSessionProgress, sessionProgressKey, SESSION_PROGRESS_PREFIX, type ConvLogEntry, type SavedSessionProgress, type XpLedgerEntry } from '../lib/campaigns/sessionProgress';
@@ -97,7 +99,6 @@ import { CombatCompletionPayload, TacticalCombatBoard } from './TacticalCombatBo
 import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
-import { NPC_PORTRAITS } from '../data/initialCampaign';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { merchantStock, merchantEquipmentLoot, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
@@ -118,18 +119,6 @@ import { ChoiceChronicle } from './ChoiceChronicle';
 
 
 const STARTING_STIPEND_GP = 24;
-const OUTFITTER_NODE_IDS = new Set([
-  'node-arrival-absalom',
-  'node-valsin-oath',
-  'node-sparring-conv',
-  'node-lodge-absalom-hub',
-  'node-masters-influence',
-  'node-teahouse-conv',
-  'node-teahouse-influence',
-  'node-apothecary',
-  'node-docks-conv',
-  'node-precipice-chase',
-]);
 
 
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
@@ -233,43 +222,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const { longPressProps } = useInspect();
   const { dmMode } = useDmMode();
 
-  // Local timing for the session-length trial. Count foreground activity, not
-  // background time or more than two minutes of inactivity. Persist with progress.
-  const [trialActiveMs, setTrialActiveMs] = useState(() => Math.max(0, savedProgress?.trialActiveMs ?? 0));
-  const [trialTimingPartial, setTrialTimingPartial] = useState(() => savedProgress?.trialTimingPartial ?? Boolean(savedProgress && savedProgress.trialActiveMs === undefined));
-  const trialClock = useRef({ tick: performance.now(), activity: performance.now(), visible: document.visibilityState === 'visible' });
-  useEffect(() => {
-    const clock = trialClock.current;
-    clock.tick = clock.activity = performance.now();
-    clock.visible = document.visibilityState === 'visible';
-    const sample = () => {
-      const now = performance.now();
-      const elapsed = clock.visible ? Math.max(0, Math.min(now, clock.activity + 120000) - clock.tick) : 0;
-      clock.tick = now;
-      // Bound the sample to avoid charging for a suspended process.
-      if (elapsed > 0) setTrialActiveMs(prev => prev + Math.min(elapsed, 20000));
-    };
-    const activity = () => { const now = performance.now(); if (now - clock.activity > 120000) sample(); clock.activity = now; };
-    const visibility = () => {
-      sample();
-      clock.visible = document.visibilityState === 'visible';
-      if (clock.visible) clock.activity = performance.now();
-    };
-    const timer = window.setInterval(sample, 15000);
-    window.addEventListener('pointerdown', activity, {passive:true});
-    window.addEventListener('keydown', activity);
-    window.addEventListener('wheel', activity, {passive:true});
-    window.addEventListener('touchstart', activity, {passive:true});
-    document.addEventListener('visibilitychange', visibility);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('pointerdown', activity);
-      window.removeEventListener('keydown', activity);
-      window.removeEventListener('wheel', activity);
-      window.removeEventListener('touchstart', activity);
-      document.removeEventListener('visibilitychange', visibility);
-    };
-  }, []);
+  const { trialActiveMs, trialTimingPartial, resetTrialClock } = useSessionTrialClock(savedProgress);
 
   const [currentNodeId, setCurrentNodeId] = useState<string>(
     () => savedProgress?.currentNodeId ?? session.startNodeId
@@ -560,9 +513,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
 
   const handleRestartSession = () => {
     clearSessionProgress(campaign.id, session.id);
-    setTrialActiveMs(0);
-    setTrialTimingPartial(false);
-    trialClock.current.tick = trialClock.current.activity = performance.now();
+    resetTrialClock();
     const startNode = session.nodes[session.startNodeId];
     setCurrentNodeId(session.startNodeId);
     setVisitedNodes([session.startNodeId]);
@@ -651,24 +602,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
       </div>
     );
 
-  const resolveNpcPortrait = (npcId?: string, speakerName?: string): string | null => {
-    const cleanName = speakerName?.trim().toLowerCase() ?? '';
-    if (npcId) {
-      const fromKnown = campaign.knownNpcs.find((n) => n.id === npcId)?.portraitUrl;
-      if (fromKnown) return fromKnown;
-      if (NPC_PORTRAITS[npcId]) return NPC_PORTRAITS[npcId];
-    }
-    if (cleanName) {
-      const byName = campaign.knownNpcs.find(
-        (n) => n.name.toLowerCase() === cleanName || cleanName.includes(n.name.toLowerCase())
-      )?.portraitUrl;
-      if (byName) return byName;
-      if (NPC_PORTRAITS[cleanName]) return NPC_PORTRAITS[cleanName];
-      const partialKey = Object.keys(NPC_PORTRAITS).find((k) => cleanName.includes(k));
-      if (partialKey) return NPC_PORTRAITS[partialKey];
-    }
-    return null;
-  };
+  const resolveNpcPortrait = (npcId?: string, speakerName?: string) => resolveCampaignNpcPortrait(campaign, npcId, speakerName);
 
   // Subtier scaling based on average level vs session.subtierSplit
   const avgLevel = party.reduce((s, p) => s + p.level, 0) / Math.max(1, party.length);
@@ -1270,9 +1204,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
 
   const isCombatScene = currentNode.type === 'combat';
   const highestPartyLevel = Math.max(...party.map((p) => p.level), 1);
-  const canAccessOutfitter =
-    OUTFITTER_NODE_IDS.has(currentNode.id) ||
-    (session.sessionNumber > 1 && (currentNode.type === 'hub' || currentNode.type === 'conversation'));
+  const canAccessOutfitter = canAccessSessionOutfitter(campaign, session.sessionNumber, currentNode);
 
   return (
     <div
