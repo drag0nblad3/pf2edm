@@ -26,3 +26,7 @@ The reachability search retains diagonal parity and the identity of the Tumble T
 The real campaign placement audit verified 30 authored/standalone encounters, 78 configurations of conditional enemy rosters and four-/six-character parties, and 632 combatant placements (16 larger-creature enemy placements). No tested enemy required relocation. This is a spawn audit, not a complete battle playthrough.
 
 The reconciled campaign abilities also use footprint-aware range for bosun commands, guard reaction threats, wisp feeding, mending and Wolf Knockdown. Pike-and-Strike reposition uses full-footprint swept terrain and collision validation, with the existing same-level restrictions.
+
+## Reach closeout
+
+A separate melee reach predicate handles the 10-foot two-diagonal exception without changing movement, range increments, or ordinary distances. Strike preflight and its line-of-effect cap, flanking, Reposition, legacy reactive Strike, pike reposition settlement, and principal enemy melee target selection use the predicate. The dedicated regression checks the exception against a Large footprint and keeps ranged line checks unchanged. Additional specialized melee callers and AI path scoring still need review; no new 3D reach behavior is claimed.
