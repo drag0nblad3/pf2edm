@@ -22,6 +22,7 @@ import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eComp
 import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
+import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -887,7 +888,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   };
 }
 
-export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): CharacterSheet {
+export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
+  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -1176,7 +1178,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     ...(cls.name === 'Summoner' ? ['Act Together', 'Share Senses'] : []),
   ];
 
-  return {
+  const sheet: CharacterSheet = {
     id: `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     source: 'builder',
     lastUpdatedAt: new Date().toISOString(),
@@ -1239,4 +1241,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
   };
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,anc.speedFt,feats,sheet.speedFt));
+  return sheet;
 }
