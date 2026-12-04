@@ -7,7 +7,7 @@ import { planLegacyForcedMove } from '../src/lib/rules/combat/legacyBoardMovemen
 import type { Combatant, CombatEncounterData, GridTile } from '../src/types/pf2e';
 const encounter={gridWidth:12,gridHeight:12} as CombatEncounterData;
 const tiles=new Map<string,GridTile>();
-const actor=(id:string,x:number,y:number,size:Combatant['size']='Medium',side:Combatant['side']='pc')=>({id,x,y,zFt:0,size,side,conditions:[],speedFt:25,defeated:false,level:1,weapons:[],actionsRemaining:3}) as Combatant;
+const actor=(id:string,x:number,y:number,size:Combatant['size']='Medium',side:Combatant['side']='pc')=>({id,x,y,zFt:0,size,side,conditions:[],speedFt:25,defeated:false,level:1,weapons:[],actionsRemaining:3}) as unknown as Combatant;
 const large=actor('large',3,3,'Large'),huge=actor('huge',7,7,'Huge','enemy');
 assert.deepEqual(['Tiny','Small','Medium','Large','Huge','Gargantuan'].map(sizeSquares),[1,1,1,2,3,4]);
 assert.equal(normalizeCreatureSize('lg'),'Large');
