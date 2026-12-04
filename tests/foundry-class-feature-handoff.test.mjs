@@ -1,3 +1,5 @@
+import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
+import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
 import {buildItemSetReview,classifyLiteralItemSet,setMembershipFixture} from '../scripts/foundry-passive-item-set-review.mjs';
 import {itemFixtureCases,itemCandidateIdsFromComposition,buildIsolatedItemPolicyReview} from '../scripts/foundry-passive-item-policy-review.mjs';
 import {buildPassiveBatch} from '../scripts/build-passive-batch.mjs';
@@ -103,6 +105,16 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.equal(itemSets.summary.executable,0);
  assert.equal(itemSets.summary.verified,0);
  console.log('Item set source review '+JSON.stringify(itemSets.summary));
+ const traitMutations=buildTraitMutationReview(itemSets,nativeTraitRegistry);
+ assert.equal(traitMutations.summary.traitOccurrences,itemSets.summary.properties.find(p=>p.property==='traits').occurrences);
+ assert.ok(traitMutations.summary.recognizedOccurrences<=itemSets.summary.properties.find(p=>p.property==='traits').candidateOccurrences);
+ assert.deepEqual([traitMutations.summary.runtimeBound,traitMutations.summary.executable,traitMutations.summary.verified],[0,0,0]);
+ for(const cap of traitMutations.capabilityRequirements){
+  const linked=traitMutations.records.filter(r=>r.capabilities.some(c=>c.id===cap.id&&c.scope===cap.scope&&c.owner===cap.owner&&c.transition===cap.transition));
+  assert.deepEqual(cap.occurrenceIds,linked.map(r=>r.id).sort());
+  assert.equal(cap.uniqueRoots,new Set(linked.flatMap(r=>r.rootIds)).size);
+ }
+ console.log('Native trait mutation review '+JSON.stringify({summary:traitMutations.summary,capabilities:traitMutations.capabilityRequirements.map(({id,scope,owner,transition,uniqueRoots})=>({id,scope,owner,transition,uniqueRoots}))}));
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
  assert.equal(policy.summary.inputRoots,composition.summary.additionalShapeCandidates);
  assert.ok(policy.summary.inputRoots>=39);
@@ -376,4 +388,24 @@ test('literal item sets preserve conditional selection and reject unknown set se
  assert.deepEqual(setMembershipFixture(['agile','finesse'],'remove','agile'),['finesse']);
  assert.deepEqual(setMembershipFixture([],'remove','agile'),[]);
  assert.equal(setMembershipFixture(['agile','agile'],'add','finesse'),null);
+});
+
+test('native trait mutation review retains scope, parameters, removals and unsupported tags',()=>{
+ const record=(id,value,itemType,mode='add',property='traits')=>({id,rootIds:['root:'+id],shape:{property,value,mode,status:'literal-item-set-source-review',selection:{itemType},issues:[]}});
+ const fixture={revision:'fixture',summary:{runtimeBound:0,executable:0,verified:0},records:[
+  record('a','agile','weapon'),record('b','agile','armor'),record('c','deadly-d8','weapon','remove'),
+  record('d','fear','spell'),record('e','fear','weapon'),record('f','agile','weapon','add','other-tags'),
+  record('g','unmapped-trait','weapon'),record('h','fatal-d7','weapon'),record('i','fire','mystery')
+ ]};
+ const result=buildTraitMutationReview(fixture,nativeTraitRegistry),byId=new Map(result.records.map(r=>[r.id,r]));
+ assert.equal(byId.get('a').capabilities[0].id,'agile-map');
+ assert.equal(byId.get('b').status,'blocked');
+ assert.deepEqual(byId.get('c').normalized.parameter,{kind:'dice',count:1,sides:8});
+ assert.equal(byId.get('c').capabilities[0].transition,'membership-remove-review');
+ assert.ok(byId.get('d').impliedTraits.some(t=>t.id==='mental'));
+ assert.equal(byId.get('e').capabilities.length,0);
+ assert.ok(byId.get('e').excludedDefinitionCapabilities.some(c=>c.id==='effect-immunity'));
+ assert.ok(!byId.has('f'));
+ for(const id of ['g','h','i'])assert.equal(byId.get(id).status,'blocked');
+ assert.equal(result.summary.runtimeBound,0);
 });
