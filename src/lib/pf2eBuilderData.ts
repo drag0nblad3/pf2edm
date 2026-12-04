@@ -12,7 +12,6 @@ import {
   SkillKey,
   SpellEntry,
   SpellcasterProfile,
-  VisionType,
   WeaponAttack,
   WeaponGroup,
 } from '../types/pf2e';
@@ -28,7 +27,8 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-import { auditAncestryFeatSlots } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
@@ -115,11 +115,11 @@ export function computeDraftAttributes(draft: CharacterBuilderDraft): Record<Att
 
   // Step 1: Ancestry
   if (draft.useAlternateAncestryBoosts) {
-    for (const k of draft.ancestryFreeBoosts.slice(0, 2)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,[],2)) mods[k] += 1;
   } else {
     for (const k of anc.fixedBoosts) mods[k] += 1;
     if (anc.flaw) mods[anc.flaw] -= 1;
-    for (const k of draft.ancestryFreeBoosts.slice(0, anc.freeBoosts)) mods[k] += 1;
+    for (const k of validAncestryBoosts(draft.ancestryFreeBoosts,anc.fixedBoosts,anc.freeBoosts)) mods[k] += 1;
   }
 
   // Step 2: Background (2 unique boosts)
@@ -232,7 +232,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const cls = BUILDER_CLASSES.find((c) => c.name === draft.className) ?? BUILDER_CLASSES[0];
   const mods = computeDraftAttributes(draft);
 
-  const vision: VisionType = heritage.visionOverride ?? anc.vision;
 
   // Feats
   const feats: ImportedFeat[] = [];
@@ -527,6 +526,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     lastUpdatedAt: new Date().toISOString(),
     name: cleanName,
     ancestry: anc.name,
+    size: defaultAncestrySize(anc.name),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
@@ -536,7 +536,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision,
+    vision: resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),
     keyAbility: draft.keyAbility,
     attributes: mods,
     maxHp,
@@ -559,7 +559,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: ['Common', ...(anc.name !== 'Human' ? [anc.name] : [])],
+    languages: ancestryStartingLanguages(anc.name),
     equipment,
     consumables,
     companions,

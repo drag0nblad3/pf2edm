@@ -1,3 +1,4 @@
+import { ancestryStartingLanguages } from '../ancestryFeatSlots';
 import { normalizeCreatureSize, defaultAncestrySize } from '../rules/combat/gridGeometry';
 import { reviewedDoctrineShieldGrant } from '../classFeatSlots';
 import { classGrantsShieldBlock } from '../rules/imports/actionGrants';
@@ -376,7 +377,7 @@ export function parsePathbuilderJson(
     }
   }
 
-  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ['Common'];
+  const languages: string[] = Array.isArray(build.languages) ? build.languages.map(String) : ancestryStartingLanguages(ancestry);
   const colorIdx =
     Math.abs(
       String(build.name ?? 'Agent')
