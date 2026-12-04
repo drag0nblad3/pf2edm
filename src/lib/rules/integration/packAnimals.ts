@@ -23,6 +23,8 @@ function owned(actor:Combatant,parentId:string){
  const root=actor.monsterSaveRoot;
  return actor.side==='enemy'&&root?.parentId===parentId&&root.revision===revision&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&!!root.placementId;
 }
+/** Both pinned creature records explicitly carry imprecise scent 30 ft. */
+export function hasReviewedPackScent(actor:Combatant):boolean{return owned(actor,wolfRootId)||owned(actor,guardDogRootId);}
 export function reviewedPackAttack(actor:Combatant):boolean{
  const dog=owned(actor,guardDogRootId),wolf=owned(actor,wolfRootId);
  if(!dog&&!wolf)return false;
