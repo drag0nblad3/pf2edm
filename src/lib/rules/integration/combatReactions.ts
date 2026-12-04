@@ -74,3 +74,13 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,skil
 export function consumePreparedAid(state:Combatant[],aiderId:string){
  return state.map(c=>c.id===aiderId?{...c,reactionAvailable:false,preparedAidForId:undefined}:c);
 }
+
+/** Pick the explicit ally when valid, otherwise use the existing nearest-ally policy. */
+export function selectAidRecipient(actor:Combatant,state:readonly Combatant[],selected?:Combatant|null){
+ if(selected&&selected.side==='pc'&&selected.id!==actor.id&&!selected.defeated)return selected;
+ return state.filter(c=>c.side==='pc'&&c.id!==actor.id&&!c.defeated&&!hasCondition(c,'Dying')).sort((a,b)=>
+  getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,a.x,a.y,a.zFt)-getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,b.x,b.y,b.zFt))[0];
+}
+export function prepareAidFor(state:Combatant[],actorId:string,recipientId:string):Combatant[]{
+ return state.map(c=>c.id===actorId?{...c,preparedAidForId:recipientId}:c);
+}

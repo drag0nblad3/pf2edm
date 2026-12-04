@@ -1,9 +1,9 @@
-import type { Combatant, CombatObjective } from '../../../types/pf2e';
+import type { Combatant, CombatObjective, GridTile } from '../../../types/pf2e';
 import { getConditionValue, hasCondition, cannotAct, lowerFrightened, addOrUpdateCondition, removeCondition, tickConditionDurations } from './conditionState';
 import { playerTurnActions } from '../../playerRules';
-import { evaluateDegreeOfSuccess } from '../../pf2eRules';
+import { evaluateDegreeOfSuccess, getLevelDC, rollFormula } from '../../pf2eRules';
 import type { DieRoller } from '../resolution/checks';
-import { getEffectiveSkill } from './statistics';
+import { getEffectiveSkill, getEffectiveSave } from './statistics';
 import { getPf2eDistanceFt3D } from './gridGeometry';
 
 // Turn Advance
@@ -169,4 +169,16 @@ export function applyObjectiveAttempt(prev:Combatant[],obj:CombatObjective,attem
         }
         return updated;
       });
+}
+
+/** One basic Reflex save for entering a hazard tile, whether voluntary or forced.
+ * Roll raw damage even on a critical success to retain the existing dice order. */
+export function resolveTileHazard(actor:Combatant,tile:GridTile|undefined,encounterLevel:number,roll:DieRoller){
+ if(tile?.terrain!=='hazard')return undefined;
+ const dc=tile.hazardDC??getLevelDC(encounterLevel);
+ const nat=roll(20),total=nat+getEffectiveSave(actor,'reflex');
+ const degree=evaluateDegreeOfSuccess(nat,total,dc);
+ const raw=rollFormula(tile.hazardDamage??'1d8',roll).total;
+ const damage=degree==='criticalSuccess'?0:degree==='success'?Math.floor(raw/2):degree==='criticalFailure'?raw*2:raw;
+ return {dc,nat,total,degree,raw,damage,label:tile.label??'Hazard'};
 }

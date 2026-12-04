@@ -9,3 +9,6 @@ Prepared Aid, forced displacement, Heroic Recovery, dying recovery checks, paral
 
 ## Cohesive rule domains
 Keep new rules within the existing domain files. Avoid one-file-per-action fragmentation; substantial maintained modules should generally be 200–500 lines, without padding or arbitrary splitting. Turn boundaries and objective checks share `combat/encounterFlow.ts`; displacement joins reachability; prepared Aid and legacy defensive reactions share `integration/combatReactions.ts`; Medicine and exploration recovery share `resolution/recovery.ts`; aura checks join spell checks; condition names and rules share `effects/conditions.ts`; strike lethality belongs with attack statistics; feat presentation status belongs with feat source tracking. Superseded helper files are deleted rather than retained as import facades. Independent transactional components remain distinct when their contracts warrant it.
+
+### Tactical skill ownership
+The tactical skill domain owns Escape, maneuver eligibility and check construction, degree-based condition changes, Regrip and Take Cover. Aid preparation joins reaction rules. Voluntary movement and Shove use the same tile hazard roll, and Shove reuses forced displacement. The board retains hero-point prompts, state dispatch and visual feedback.

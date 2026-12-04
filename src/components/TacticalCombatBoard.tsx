@@ -1,7 +1,7 @@
-import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverPreparation,maneuverConditionOutcome,applyManeuverOutcome} from '../lib/rules/combat/tacticalSkills';
-import {planPreparedAid,consumePreparedAid} from '../lib/rules/integration/combatReactions';
+import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverPreparation,maneuverConditionOutcome,applyManeuverOutcome,hasAdjacentCover,applyTakeCover,applyRegrip} from '../lib/rules/combat/tacticalSkills';
+import {planPreparedAid,consumePreparedAid,selectAidRecipient,prepareAidFor} from '../lib/rules/integration/combatReactions';
 import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachability';
-import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/encounterFlow';
+import {planObjectiveAttempt,applyObjectiveAttempt,resolveTileHazard} from '../lib/rules/combat/encounterFlow';
 import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellChecks';
 import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/combatReactions';
 import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditions';
@@ -2403,23 +2403,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     );
     playSfx('move');
 
-    // Check Arcane Sigil Hazard
-    const destTile = tileMap.get(tileKey(x, y));
-    if (destTile?.terrain === 'hazard') {
-      const saveMod = getEffectiveSave(movedActor, 'reflex');
-      const nat = rollD20();
-      const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
-      const deg = evaluateDegreeOfSuccess(nat, nat + saveMod, hazDc);
-      const dmg = rollFormula(destTile.hazardDamage ?? '1d8').total;
-      const final = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(dmg / 2) : deg === 'criticalFailure' ? dmg * 2 : dmg;
-      if (final > 0) applyDamageToCombatant(movedActor.id, final, 'force', deg === 'criticalFailure', destTile.label ?? 'Hazard');
-      pushLog({
-        actorName: movedActor.name,
-        side: 'pc',
-        action: destTile.label ?? 'Hazard Triggered',
-        detail: `Reflex ${nat + saveMod} vs DC ${hazDc} → ${degreeLabel(deg)} (${final} damage).`,
-        degree: deg,
-      });
+    const hazard=resolveTileHazard(movedActor,tileMap.get(tileKey(x,y)),encounterLevel,rollDie);
+    if(hazard){
+      if(hazard.damage>0)applyDamageToCombatant(movedActor.id,hazard.damage,'force',hazard.degree==='criticalFailure',hazard.label);
+      pushLog({actorName:movedActor.name,side:'pc',action:hazard.label,detail:`Reflex ${hazard.total} vs DC ${hazard.dc} → ${degreeLabel(hazard.degree)} (${hazard.damage} damage).`,degree:hazard.degree});
     }
 
     // Reactive Strike: leaving a square within reach during a move action (Step doesn't trigger).
@@ -3731,11 +3718,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (kind === 'regrip') {
       if (!hasCondition(activeCombatant, 'Disarmed')) return;
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Disarmed') } : c
-        )
-      );
+      setCombatants(prev=>applyRegrip(prev,activeCombatant.id));
       playSfx('click');
       spawnFloat(activeCombatant.x, activeCombatant.y, 'REGRIPPED', 'info');
       pushLog({
@@ -3750,18 +3733,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // 2. Take Cover (1◆ — Greater Cover +4 AC if beside cover/wall, or Standard Cover brace)
     if (kind === 'take_cover') {
       spendActions(activeCombatant.id, 1);
-      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-      const besideCover = dirs.some(([dx, dy]) => {
-        const t = tileMap.get(tileKey(activeCombatant.x + dx, activeCombatant.y + dy));
-        return t?.terrain === 'cover' || t?.terrain === 'wall';
-      });
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
-            : c
-        )
-      );
+      const besideCover=hasAdjacentCover(activeCombatant,tileMap);
+      setCombatants(prev=>applyTakeCover(prev,activeCombatant.id));
       playSfx('shieldBlock');
       spawnVfx(
         {
@@ -3849,22 +3822,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // 4. Aid (RAW): spend 1 action preparing to help an ally; your reaction rolls DC 15 when they attempt the check.
     if (kind === 'aid') {
-      const chosenAlly =
-        selectedTarget && selectedTarget.side === 'pc' && selectedTarget.id !== activeCombatant.id && !selectedTarget.defeated
-          ? selectedTarget
-          : combatants
-              .filter((c) => c.side === 'pc' && c.id !== activeCombatant.id && !c.defeated && !hasCondition(c, 'Dying'))
-              .sort(
-                (a, b) =>
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
-              )[0];
+      const chosenAlly=selectAidRecipient(activeCombatant,combatants,selectedTarget);
       if (!chosenAlly) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Aid', detail: 'No standing ally available to Aid.' });
         return;
       }
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, preparedAidForId: chosenAlly.id } : c)));
+      setCombatants(prev=>prepareAidFor(prev,activeCombatant.id,chosenAlly.id));
       spawnFloat(chosenAlly.x, chosenAlly.y, 'AID READY', 'condition');
       pushLog({
         actorName: activeCombatant.name,
@@ -3951,7 +3915,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       740
     );
 
-    const outcome=maneuverConditionOutcome(kind,deg,activeCombatant,target);
+    const outcome=maneuverConditionOutcome(maneuverPlan.kind,deg,activeCombatant,target);
     setCombatants(prev=>applyManeuverOutcome(prev,activeCombatant.id,target.id,deg,maneuverCheck,outcome));
     let extraNote=outcome.note,appliedLabel=outcome.label;
     if(outcome.tripDamage){
@@ -3985,18 +3949,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
             }
           }
-          const destTile = tileMap.get(tileKey(destX, destY));
-          if (destTile?.terrain === 'hazard') {
-            // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
-            const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
-            const hazRoll = rollD20();
-            const hazDeg = evaluateDegreeOfSuccess(hazRoll, hazRoll + getEffectiveSave(target, 'reflex'), hazDc);
-            const rawHaz = rollFormula(destTile.hazardDamage ?? '1d8').total;
-            const hazDmg = hazDeg === 'criticalSuccess' ? 0 : hazDeg === 'success' ? Math.floor(rawHaz / 2) : hazDeg === 'criticalFailure' ? rawHaz * 2 : rawHaz;
-            if (hazDmg > 0) {
-              applyDamageToCombatant(target.id, hazDmg, 'force', hazDeg === 'criticalFailure', destTile.label ?? 'Hazard');
-              extraNote += ` Triggered ${destTile.label ?? 'Hazard'} (${hazDmg} dmg)!`;
-            }
+          const hazard=resolveTileHazard(target,tileMap.get(tileKey(destX,destY)),encounterLevel,rollDie);
+          if(hazard&&hazard.damage>0){
+            applyDamageToCombatant(target.id,hazard.damage,'force',hazard.degree==='criticalFailure',hazard.label);
+            extraNote+=` Triggered ${hazard.label} (${hazard.damage} dmg)!`;
           }
         } else {
           extraNote = ' Blocked from moving further back.';

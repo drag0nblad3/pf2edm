@@ -1,6 +1,6 @@
-import type {Combatant,SkillKey,ConditionInstance,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,SkillKey,ConditionInstance,DegreeOfSuccess,GridTile} from '../../../types/pf2e';
 import {getConditionValue,hasCondition,removeCondition,addOrUpdateCondition,cannotAct} from './conditionState';
-import {getPf2eDistanceFt3D} from './gridGeometry';
+import {getPf2eDistanceFt3D,tileKey} from './gridGeometry';
 import {resolveCombatSkillCheck,getEffectiveSave,resolveCombatPerceptionDC} from './statistics';
 import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {availableHands,weaponReady,styleBravado,activeSkillStratagem,stylishBonus,guidanceBonus,consumeGuidance,panacheAfterBravado} from '../../playerRules';
@@ -145,4 +145,18 @@ export function applyManeuverOutcome(state:Combatant[],actorId:string,targetId:s
   }
   return c;
  });
+}
+
+/** Interact, cover and escape all mutate the same condition list. */
+export function applyRegrip(state:Combatant[],actorId:string):Combatant[]{
+ return state.map(c=>c.id===actorId?{...c,conditions:removeCondition(c.conditions,'Disarmed')}:c);
+}
+export function hasAdjacentCover(actor:Combatant,tiles:Map<string,GridTile>):boolean{
+ return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+  const terrain=tiles.get(tileKey(actor.x+dx,actor.y+dy))?.terrain;
+  return terrain==='cover'||terrain==='wall';
+ });
+}
+export function applyTakeCover(state:Combatant[],actorId:string):Combatant[]{
+ return state.map(c=>c.id===actorId?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
 }
