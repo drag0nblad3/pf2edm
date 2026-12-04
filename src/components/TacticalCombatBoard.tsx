@@ -29,6 +29,7 @@ import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActio
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
+import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
 import {DOCKHAND_BOTTLE_ID,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
@@ -635,6 +636,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const hits=receipt.events.filter(e=>e.type==='damage.after');
         pushLog({actorName:actor.name,side:actor.side,action:'Heft Crate (2◆)',detail:'Crate breaks; area is difficult terrain. '+hits.map(e=>String(combatants.find(c=>c.id===e.targetIds[0])?.name??'Creature')+': '+String(e.data.amount)+' damage').join('; ')});
       }
+      else if(receipt.request.actionId===GUARD_RELOAD){
+        playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
+      }
       else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
         pushLog({actorName:actor.name,side:actor.side,action:'Draw Bottle (1◆)',detail:'Draws a carried empty bottle.'});
       }
@@ -989,7 +993,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
-    if(weapon.id===DOCKHAND_BOTTLE_ID)return false;
+    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
@@ -3202,6 +3206,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'reload' && decision.weapon) {
+        if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
         const reloadCost = Math.max(1, decision.weapon.reload);
         spendActions(activeCombatant.id, reloadCost);
         setCombatants((prev) =>
