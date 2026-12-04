@@ -1,0 +1,95 @@
+import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
+import {
+  AttributeKey,
+  CampaignState,
+  CampaignVaultItem,
+  CharacterSheet,
+  CompletedSessionRecord,
+  ConsumableItem,
+  DebriefScene,
+  DowntimeActivityRecord,
+  ProficiencyRank,
+  SessionCompletionExtras,
+  SessionModule,
+  SessionValidationReport,
+  SkillKey,
+  SpellEntry,
+} from '../../types/pf2e';
+import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../../data/campaigns/definitions';
+import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../data/tokenAssets';
+import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
+import { applyPf2eLevelUp } from './characterAdvancement';
+
+export const DEFAULT_STARTING_TREASURY_GP = 24;
+
+/**
+ * Migrates older localStorage CampaignState saves cleanly without losing progress.
+ */
+export function migrateCampaignState(raw: CampaignState): CampaignState {
+  const syncedArc = synchronizeCampaignRoadmap(raw);
+
+  const migratedRoster = raw.roster.map((pc) => {
+    const resolvedPortrait =
+      (pc.portraitUrl && !isLegacyCodeArtUrl(pc.portraitUrl) ? pc.portraitUrl : undefined) ??
+      resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className });
+
+    const migratedCompanions = pc.companions?.map((comp) => ({
+      ...comp,
+      portraitUrl:
+        (comp.portraitUrl && !isLegacyCodeArtUrl(comp.portraitUrl) ? comp.portraitUrl : undefined) ??
+        resolveGeneratedTokenUrl({ id: comp.id, name: comp.name }),
+    }));
+
+    const migratedSpellcasters = pc.spellcasters?.map((sc) => ({
+      ...sc,
+      spells: sc.spells.map((sp) => {
+        const n = sp.name.trim().toLowerCase();
+        if ((n === 'breathe fire' || n === 'burning hands') && sp.targetType !== 'aoeCone') {
+          return { ...sp, targetType: 'aoeCone' as const, rangeFt: 15, areaRadiusFt: 15 };
+        }
+        return sp;
+      }),
+    }));
+
+    const basePc: CharacterSheet = {
+      ...pc,
+      portraitUrl: resolvedPortrait,
+      companions: migratedCompanions,
+      spellcasters: migratedSpellcasters ?? pc.spellcasters,
+      pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
+    };
+
+    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
+      const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
+      return {
+        ...upgraded,
+        xp: basePc.xp,
+        pendingLevelUp: basePc.xp >= 1000,
+      };
+    }
+
+    return applyClassSpellRules(basePc);
+  });
+
+  const migratedKnownNpcs = (raw.knownNpcs ?? []).map((npc) => {
+    const resolvedPortrait =
+      (npc.portraitUrl && !isLegacyCodeArtUrl(npc.portraitUrl) ? npc.portraitUrl : undefined) ??
+      resolveGeneratedTokenUrl({ id: npc.id, name: npc.name, role: npc.role });
+    return resolvedPortrait && resolvedPortrait !== npc.portraitUrl
+      ? { ...npc, portraitUrl: resolvedPortrait }
+      : npc;
+  });
+
+  return {
+    ...raw,
+    campaignDefinitionId: campaignDefinition(raw.campaignDefinitionId).id,
+    roster: migratedRoster,
+    knownNpcs: migratedKnownNpcs,
+    treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
+    vaultItems: Array.isArray(raw.vaultItems) ? raw.vaultItems : [],
+    downtimeLog: Array.isArray(raw.downtimeLog) ? raw.downtimeLog : [],
+    choiceLog: Array.isArray(raw.choiceLog) ? raw.choiceLog : [],
+    characterNotes: Array.isArray(raw.characterNotes) ? raw.characterNotes : [],
+    campaignArc: syncedArc,
+  };
+}

@@ -1,0 +1,491 @@
+import { advanceSkills } from '../skillAdvancement';
+import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
+import {
+  AttributeKey,
+  CampaignState,
+  CampaignVaultItem,
+  CharacterSheet,
+  CompletedSessionRecord,
+  ConsumableItem,
+  DebriefScene,
+  DowntimeActivityRecord,
+  ProficiencyRank,
+  SessionCompletionExtras,
+  SessionModule,
+  SessionValidationReport,
+  SkillKey,
+  SpellEntry,
+} from '../../types/pf2e';
+import { resolveSpellEntry } from '../pf2eCompendium';
+import { rescaleCompanionToLevel } from '../pf2eCompanions';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from '../pf2eClassProgression';
+import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
+import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
+import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
+import { applyFamiliarAbilities } from '../dailyResources';
+
+export interface LevelUpPreview {
+  fromLevel: number;
+  toLevel: number;
+  hpGain: number;
+  newMaxHp: number;
+  newAc: number;
+  newPerception: number;
+  newClassDc: number;
+  proficiencyNote: string;
+  highlights: string[];
+}
+
+
+function normalizeAttrMod(raw: number | undefined): number {
+  const val = raw ?? 0;
+  return val > 7 ? Math.floor((val - 10) / 2) : val;
+}
+
+function getUnlockedSpellsForRank(tradition: SpellEntry['tradition'], rank: number, casterLevel: number): SpellEntry[] {
+  const namesByTradition: Record<string, Record<number, string[]>> = {
+    arcane: {
+      2: ['Breathe Fire', 'Hydraulic Push'],
+      3: ['Fireball', 'Lightning Bolt'],
+      4: ['Fireball', 'Slow'],
+      5: ['Cone of Cold', 'Lightning Bolt'],
+    },
+    divine: {
+      2: ['Heal', 'Noise Blast'],
+      3: ['Heal', 'Harm'],
+      4: ['Heal', 'Bane'],
+      5: ['Heal', 'Noise Blast'],
+    },
+    primal: {
+      2: ['Chilling Spray', 'Heal'],
+      3: ['Fireball', 'Lightning Bolt'],
+      4: ['Heal', 'Slow'],
+      5: ['Cone of Cold', 'Heal'],
+    },
+    occult: {
+      2: ['Noise Blast', 'Soothe'],
+      3: ['Slow', 'Haste'],
+      4: ['Soothe', 'Fear'],
+      5: ['Noise Blast', 'Slow'],
+    },
+  };
+  const table = namesByTradition[tradition] ?? namesByTradition.arcane;
+  const names = table[Math.min(5, Math.max(2, rank))] ?? ['Fireball'];
+  return names.map((name) => resolveSpellEntry(name, rank, tradition, casterLevel));
+}
+
+function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; preview: LevelUpPreview } {
+  const fromLevel = pc.level;
+  const toLevel = pc.level + 1;
+  if (fromLevel >= ICONIC_LEVEL_CAP) {
+    const highlights = ['Maximum level reached'];
+    return { updated: { ...pc, pendingLevelUp: false }, preview: { fromLevel, toLevel: fromLevel, hpGain: 0, newMaxHp: pc.maxHp, newAc: pc.ac, newPerception: pc.perception, newClassDc: pc.classDC, proficiencyNote: highlights[0], highlights } };
+  }
+  const iconicPlan = getIconicPlan(pc);
+
+  // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
+  // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
+  if (pc.pathbuilderBlueprint && toLevel <= pc.pathbuilderBlueprint.sourceLevel) {
+    const sliced = sliceCharacterFromBlueprint(pc, toLevel);
+    if(sliced.level!==toLevel){
+      const reason='Blueprint reslice blocked: restricted spell resources require adjudication';
+      return {updated:pc,preview:{fromLevel,toLevel:fromLevel,hpGain:0,newMaxHp:pc.maxHp,newAc:pc.ac,
+        newPerception:pc.perception,newClassDc:pc.classDC,proficiencyNote:reason,highlights:[reason]}};
+    }
+    const nextXp = pc.xp >= 1000 ? pc.xp - 1000 : pc.xp;
+    const updated: CharacterSheet = {
+      ...sliced,
+      xp: nextXp,
+      pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
+      currentHp: sliced.maxHp,
+    };
+
+    const highlights: string[] = [`Pathbuilder Lvl ${pc.pathbuilderBlueprint.sourceLevel} Blueprint`];
+    const oldFeats = new Set(pc.feats.map((f) => f.name.toLowerCase()));
+    const newFeats = updated.feats.filter((f) => !oldFeats.has(f.name.toLowerCase())).map((f) => f.name);
+    if (newFeats.length > 0) {
+      highlights.push(`Unlocked Feats: ${newFeats.slice(0, 3).join(', ')}${newFeats.length > 3 ? ` +${newFeats.length - 3}` : ''}`);
+    }
+    const boostedStats = (['str', 'dex', 'con', 'int', 'wis', 'cha'] as AttributeKey[]).filter(
+      (k) => (updated.attributes[k] ?? 0) > (pc.attributes[k] ?? 0)
+    );
+    if (boostedStats.length > 0) {
+      highlights.push(`Ability Boosts (+1 ${boostedStats.map((k) => k.toUpperCase()).join('/')})`);
+    }
+    const oldSpells = new Set(pc.spellcasters.flatMap((sc) => sc.spells.map((s) => `${s.rank}:${s.name}`)));
+    const addedSpells = updated.spellcasters.flatMap((sc) =>
+      sc.spells.filter((s) => !oldSpells.has(`${s.rank}:${s.name}`)).map((s) => s.name)
+    );
+    if (addedSpells.length > 0) {
+      highlights.push(`New Spells: ${addedSpells.slice(0, 3).join(', ')}${addedSpells.length > 3 ? ` +${addedSpells.length - 3}` : ''}`);
+    }
+    if (updated.companions && updated.companions.length > 0) {
+      highlights.push(`Companion(s) Scaled to Lvl ${toLevel}`);
+    }
+
+    const preview: LevelUpPreview = {
+      fromLevel,
+      toLevel,
+      hpGain: Math.max(1, updated.maxHp - pc.maxHp),
+      newMaxHp: updated.maxHp,
+      newAc: updated.ac,
+      newPerception: updated.perception,
+      newClassDc: updated.classDC,
+      proficiencyNote: highlights.join(' · '),
+      highlights,
+    };
+    return { updated, preview };
+  }
+
+  const profile = getClassProgressionProfile(pc.className);
+  const highlights: string[] = [];
+
+  // 1. Ability Boosts at PF2e milestone levels (5, 10, 15, 20)
+  const baseAttrs: Record<AttributeKey, number> = {
+    str: normalizeAttrMod(pc.attributes?.str),
+    dex: normalizeAttrMod(pc.attributes?.dex),
+    con: normalizeAttrMod(pc.attributes?.con),
+    int: normalizeAttrMod(pc.attributes?.int),
+    wis: normalizeAttrMod(pc.attributes?.wis),
+    cha: normalizeAttrMod(pc.attributes?.cha),
+  };
+  const attrDeltas: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+
+  const iconicPartialBoosts = new Set(pc.iconicPartialBoosts ?? []);
+  if (iconicPlan && toLevel % 5 === 0) {
+    for (const key of iconicPlan.boosts) {
+      if (baseAttrs[key] >= 4 && !iconicPartialBoosts.has(key)) {
+        iconicPartialBoosts.add(key);
+        highlights.push(`Partial ${key.toUpperCase()} boost`);
+      } else {
+        iconicPartialBoosts.delete(key);
+        baseAttrs[key]++;
+        attrDeltas[key] = 1;
+        highlights.push(`Ability boost (+1 ${key.toUpperCase()})`);
+      }
+    }
+  } else if (toLevel % 5 === 0) {
+    const priorityOrder: AttributeKey[] = Array.from(
+      new Set<AttributeKey>([
+        pc.keyAbility,
+        'con',
+        pc.weapons.some((w) => w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'))) ? 'dex' : 'str',
+        'wis',
+        'dex',
+        'cha',
+        'int',
+        'str',
+      ])
+    );
+    const boostedLabels: string[] = [];
+    let boostsGiven = 0;
+    for (const key of priorityOrder) {
+      if (boostsGiven >= 4) break;
+      const cur = baseAttrs[key];
+      // PF2e rule: +1 full boost if mod < 4; at +4 or higher, takes two boosts (granted on L10/L20)
+      if (cur < 4 || toLevel % 10 === 0) {
+        attrDeltas[key] = 1;
+        baseAttrs[key] = cur + 1;
+        boostedLabels.push(key.toUpperCase());
+        boostsGiven += 1;
+      }
+    }
+    if (boostedLabels.length > 0) {
+      highlights.push(`Ability Boosts (+1 ${boostedLabels.join('/')})`);
+    }
+  }
+
+  // 2. HP Gain (Class HP + CON mod + Toughness + retroactive CON boost HP)
+  const hasToughness = pc.feats.some((f) => f.name.toLowerCase().includes('toughness'));
+  const retroConHp = attrDeltas.con > 0 ? fromLevel * attrDeltas.con : 0;
+  const hpGain = Math.max(1, getClassHpPerLevel(pc.className) + baseAttrs.con + (hasToughness ? 1 : 0) + retroConHp);
+  const newMaxHp = pc.maxHp + hpGain;
+
+  // 3. Class Proficiency Bumps & Automatic Fundamental Runes / ABP curve
+  const weaponProfBump = profile.weaponBumpLevels.includes(toLevel) ? 2 : 0;
+  const armorProfBump = profile.armorBumpLevels.includes(toLevel) ? 2 : 0;
+  const spellProfBump = profile.spellBumpLevels.includes(toLevel) ? 2 : 0;
+  const fortProfBump = profile.fortBumpLevels.includes(toLevel) ? 2 : 0;
+  const refProfBump = profile.refBumpLevels.includes(toLevel) ? 2 : 0;
+  const willProfBump = profile.willBumpLevels.includes(toLevel) ? 2 : 0;
+  const percProfBump = profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0;
+  const weaponSpecDmgBump = profile.weaponSpecLevels.includes(toLevel) ? 2 : 0;
+
+  // Fundamental Rune / Automatic Bonus Progression milestones
+  const weaponPotencyBump = toLevel === 2 || toLevel === 10 || toLevel === 16 ? 1 : 0;
+  const strikingTargetDice = toLevel >= 19 ? 4 : toLevel >= 12 ? 3 : toLevel >= 4 ? 2 : 1;
+  const armorPotencyBump = toLevel === 5 || toLevel === 11 || toLevel === 18 ? 1 : 0;
+  const resilientSaveBump = toLevel === 8 || toLevel === 14 || toLevel === 20 ? 1 : 0;
+
+  if (weaponProfBump > 0) highlights.push(`Weapon Proficiency +${weaponProfBump}`);
+  if (armorProfBump > 0) highlights.push(`Armor Proficiency +${armorProfBump}`);
+  if (spellProfBump > 0 && pc.spellcasters.length > 0) highlights.push(`Spellcasting Proficiency +${spellProfBump}`);
+  if (weaponSpecDmgBump > 0) highlights.push(`Weapon Specialization (+${weaponSpecDmgBump} dmg)`);
+  if (weaponPotencyBump > 0) highlights.push(`+1 Weapon Potency Rune`);
+  if (toLevel === 4 || toLevel === 12 || toLevel === 19) highlights.push(`Striking Rune (${strikingTargetDice} damage dice)`);
+  if (armorPotencyBump > 0) highlights.push(`+1 Armor Potency Rune`);
+  if (resilientSaveBump > 0) highlights.push(`+1 Resilient Saves Rune`);
+  if (fortProfBump > 0 || refProfBump > 0 || willProfBump > 0) {
+    const bumped = [
+      fortProfBump ? 'Fort' : '',
+      refProfBump ? 'Ref' : '',
+      willProfBump ? 'Will' : '',
+    ].filter(Boolean);
+    highlights.push(`Save Mastery (+2 ${bumped.join('/')})`);
+  }
+  if (percProfBump > 0) highlights.push('Perception Mastery (+2)');
+
+  // 4. AC, Perception, Class DC, Saves
+  const acDexCapBoost = attrDeltas.dex > 0 && !pc.className.toLowerCase().includes('champion') ? attrDeltas.dex : 0;
+  const newAc = pc.ac + 1 + armorProfBump + armorPotencyBump + acDexCapBoost;
+  const newPerception = pc.perception + 1 + percProfBump + attrDeltas.wis;
+  const classDcProfBump =
+    (pc.spellcasters.length > 0 ? spellProfBump : weaponProfBump);
+  const newClassDc = pc.classDC + 1 + classDcProfBump + attrDeltas[pc.keyAbility];
+
+  const newSaves = {
+    fortitude: pc.saves.fortitude + 1 + fortProfBump + resilientSaveBump + attrDeltas.con,
+    reflex: pc.saves.reflex + 1 + refProfBump + resilientSaveBump + attrDeltas.dex,
+    will: pc.saves.will + 1 + willProfBump + resilientSaveBump + attrDeltas.wis,
+  };
+
+  // 5. Skill Increases (L3, 5, 7, 9... or every level L2+ for Rogue/Investigator)
+  const shouldGrantSkillIncrease =
+    profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
+  const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
+    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease, iconicPlan?.skills,
+  );
+  if (promotedSkillKey) {
+    const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
+    const label = promotedSkillKey.charAt(0).toUpperCase() + promotedSkillKey.slice(1);
+    highlights.push(`${label} → ${rankName} (+${increase})`);
+  }
+
+  const updatedLores = pc.lores.map((l) => ({
+    ...l,
+    modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
+  }));
+
+  // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
+  const updatedWeapons = pc.weapons.map((w) => {
+    const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
+    const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
+    const dmgAbilityDelta = w.isRanged
+      ? w.traits.some((t) => t.toLowerCase().includes('propulsive') || t.toLowerCase().includes('thrown'))
+        ? attrDeltas.str
+        : 0
+      : attrDeltas.str;
+    const nextDice = Math.max(w.damageDice, strikingTargetDice);
+    return {
+      ...w,
+      attackBonus: w.attackBonus + 1 + weaponProfBump + weaponPotencyBump + atkAbilityDelta,
+      damageDice: nextDice,
+      damageBonus: w.damageBonus + dmgAbilityDelta + weaponSpecDmgBump,
+    };
+  });
+
+  // 7. Rogue Sneak Attack Scaling (L5 -> 2d6, L11 -> 3d6, L17 -> 4d6)
+  // Archetype Sneak Attacker: 1d4 -> 1d6 at 6th level, never more dice.
+  let nextSneakAttackDice = pc.sneakAttackDice;
+  let nextSneakAttackDie = pc.sneakAttackDie ?? 6;
+  if (pc.sneakAttackDice > 0 || pc.className.toLowerCase().includes('rogue')) {
+    const sneak = computeSneakAttack(
+      pc.className,
+      [...pc.feats.map((f) => f.name), ...pc.specials, ...(pc.sneakAttackDice > 0 && !pc.feats.some((f) => /sneak attacker/i.test(f.name)) ? ['Sneak Attack'] : [])],
+      toLevel
+    );
+    if (sneak.dice > nextSneakAttackDice || sneak.die > nextSneakAttackDie) {
+      nextSneakAttackDice = Math.max(nextSneakAttackDice, sneak.dice);
+      nextSneakAttackDie = Math.max(nextSneakAttackDie, sneak.die);
+      highlights.push(`Sneak Attack ${nextSneakAttackDice}d${nextSneakAttackDie}`);
+    }
+  }
+
+  // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
+  const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
+  let unlockedSpellRankNote: string | null = null;
+  const updatedSpellcasters = pc.spellcasters.map((sc) => {
+    const castAttrDelta = attrDeltas[sc.ability] ?? 0;
+    const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
+    const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
+    // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
+    if (sc.fontSlots) {
+      const fontRank = Math.max(...Object.keys(nextSlotsMax).map(Number));
+      nextSlotsMax[fontRank] = Math.max(0, (nextSlotsMax[fontRank] ?? 0) - sc.fontSlots);
+    }
+    // The Spell Battery slot moves with your highest rank; applyFamiliarAbilities re-adds it below.
+    if (sc.batterySlotRank) {
+      nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
+    }
+
+    if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
+      nextSlotsMax[10] = 1;
+      if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
+    } else if (profile.isFullCaster) {
+      const cap = 3 + profile.extraSlotsPerRank;
+      if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+        // Odd level: unlock new spell rank with 2 (or 3) slots
+        nextSlotsMax[highestUnlockedRank] = Math.max(nextSlotsMax[highestUnlockedRank] ?? 0, 2 + profile.extraSlotsPerRank);
+        nextSlotsUsed[highestUnlockedRank] = 0;
+        unlockedSpellRankNote = `Rank ${highestUnlockedRank} Spells Unlocked`;
+      } else if (toLevel % 2 === 0) {
+        // Even level: +1 slot at current highest rank up to cap
+        const prevSlots = nextSlotsMax[highestUnlockedRank] ?? 2;
+        if (prevSlots < cap) {
+          nextSlotsMax[highestUnlockedRank] = prevSlots + 1;
+        }
+      }
+    } else if (profile.isBoundedCaster && toLevel % 2 === 1 && highestUnlockedRank >= 2 && (!iconicPlan || toLevel < 19)) {
+      // Bounded caster shifts to top two spell ranks
+      const newMax: Record<number, number> = {
+        [highestUnlockedRank - 1]: 2,
+        [highestUnlockedRank]: 2,
+      };
+      Object.keys(nextSlotsMax).forEach((k) => delete nextSlotsMax[Number(k)]);
+      Object.assign(nextSlotsMax, newMax);
+      unlockedSpellRankNote = `Rank ${highestUnlockedRank} Bounded Slots`;
+    }
+
+    // Re-resolve cantrips so they auto-heighten to Math.ceil(toLevel / 2)
+    const heightenedSpells: SpellEntry[] = sc.spells.map((sp) =>
+      sp.isCantrip || sp.rank === 0
+        ? resolveSpellEntry(sp.name, 0, sc.tradition, toLevel, false, sp.isInnate)
+        : sp
+    );
+
+    // Add curated signature spells when unlocking a new spell rank on odd levels
+    if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+      const rank = highestUnlockedRank;
+      const normalSlots = nextSlotsMax[rank] ?? 0;
+      const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
+      const shouldAdd = toLevel >= 3 && (toLevel % 2 === 1 || sc.castingType === 'spontaneous');
+      if (shouldAdd && normalSlots > knownAtRank) {
+        const added = iconicRankSpells(pc, sc.tradition, rank, toLevel, normalSlots - knownAtRank, heightenedSpells);
+        heightenedSpells.push(...added);
+        if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
+      }
+    } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+      const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
+      const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
+      for (const sp of newlyUnlocked) {
+        const key = `${sp.rank}:${sp.name.toLowerCase()}`;
+        if (!existingNames.has(key)) {
+          heightenedSpells.push(sp);
+          existingNames.add(key);
+        }
+      }
+    }
+
+    const ordinary = {
+      ...sc,
+      attackBonus: sc.attackBonus + 1 + spellProfBump + castAttrDelta,
+      spellDC: sc.spellDC + 1 + spellProfBump + castAttrDelta,
+      slotsMax: nextSlotsMax,
+      slotsUsed: nextSlotsUsed,
+      spells: heightenedSpells,
+      fontSlots: undefined,
+      batterySlotRank: undefined,
+    };
+    if(sc.curriculum){
+      // Unsupported or malformed candidate pools retain their prior resource
+      // state; the level-aware casting gate rejects stale capacity.
+      return (pc.className.toLowerCase()==='wizard' ? advanceReviewedCurriculum(sc,ordinary,fromLevel,toLevel) : undefined)
+        ?? {...ordinary,slotsMax:sc.slotsMax,slotsUsed:sc.slotsUsed,preparedSlots:sc.preparedSlots,batterySlotRank:sc.batterySlotRank};
+    }
+    return pc.className.toLowerCase() === 'cleric' ? advanceKnownDivineFont(sc, ordinary, fromLevel, toLevel) : ordinary;
+  });
+
+  if (unlockedSpellRankNote) {
+    highlights.push(unlockedSpellRankNote);
+  } else if (pc.spellcasters.length > 0 && toLevel % 2 === 0) {
+    highlights.push(`+1 Rank ${highestUnlockedRank} Spell Slot`);
+  }
+
+  // Auto-heighten Focus Spells to Math.ceil(toLevel / 2)
+  const updatedFocusSpells = pc.focusSpells.map((fs) =>
+    resolveSpellEntry(fs.name, Math.ceil(toLevel / 2), 'focus', toLevel, true, false)
+  );
+  if (toLevel % 2 === 1 && (pc.spellcasters.length > 0 || pc.focusSpells.length > 0)) {
+    highlights.push(`Cantrips & Focus Spells → Rank ${highestUnlockedRank}`);
+  }
+
+  // 9. Rescale Animal Companions, Eidolons & Familiars to new level!
+  const updatedCompanions = pc.companions?.map((comp) =>
+    rescaleCompanionToLevel(comp, toLevel, newMaxHp, newAc)
+  );
+  if (updatedCompanions && updatedCompanions.length > 0) {
+    highlights.push(`Companion(s) Scaled to Lvl ${toLevel}`);
+  }
+
+  const nextXp = pc.xp >= 1000 ? pc.xp - 1000 : pc.xp;
+  const leveled: CharacterSheet = {
+    ...pc,
+    level: toLevel,
+    xp: nextXp,
+    pendingLevelUp: toLevel < ICONIC_LEVEL_CAP && nextXp >= 1000,
+    attributes: baseAttrs,
+    ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
+    maxHp: newMaxHp,
+    currentHp: newMaxHp,
+    ac: newAc,
+    perception: newPerception,
+    classDC: newClassDc,
+    saves: newSaves,
+    skills: updatedSkills,
+    lores: updatedLores,
+    weapons: updatedWeapons,
+    sneakAttackDice: nextSneakAttackDice,
+    sneakAttackDie: nextSneakAttackDie,
+    spellcasters: updatedSpellcasters,
+    focusSpells: updatedFocusSpells,
+    focusPointsCurrent: pc.focusPointsMax,
+    companions: updatedCompanions,
+  };
+  const planned = applyIconicFeatPlan(leveled);
+  highlights.push(...planned.highlights);
+  const updated = applyFamiliarAbilities(applyClassSpellRules(planned.character));
+
+  const preview: LevelUpPreview = {
+    fromLevel,
+    toLevel,
+    hpGain: updated.maxHp - pc.maxHp,
+    newMaxHp: updated.maxHp,
+    newAc: updated.ac,
+    newPerception: updated.perception,
+    newClassDc: updated.classDC,
+    proficiencyNote:
+      highlights.length > 0
+        ? highlights.join(' · ')
+        : '+1 level bonus to AC, Perception, Saves, Trained+ Skills, Strikes & Spell DCs',
+    highlights,
+  };
+
+  return { updated, preview };
+}
+
+/** Read-only future advancement forecast using exactly the same level-up path.
+ * No state is committed, and current gear and custom choices are preserved. */
+export function previewIconicLevelPlan(pc: CharacterSheet): LevelUpPreview[] {
+  if (!getIconicPlan(pc)) return [];
+  const result: LevelUpPreview[] = [];
+  let current = pc;
+  while (current.level < ICONIC_LEVEL_CAP) {
+    const next = computeLevelUpDelta(current);
+    result.push(next.preview);
+    current = next.updated;
+  }
+  return result;
+}
+
+export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
+  return computeLevelUpDelta(pc).preview;
+}
+
+/**
+ * Applies a full PF2e Remastered level increment to a CharacterSheet — including class proficiency
+ * schedules, L5/10/15/20 ability boosts, weapon specialization, fundamental runes/ABP, skill
+ * increases, sneak attack dice, spell slot/cantrip heightening, and companion scaling.
+ */
+export function applyPf2eLevelUp(pc: CharacterSheet): CharacterSheet {
+  return computeLevelUpDelta(pc).updated;
+}

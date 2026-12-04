@@ -1,5 +1,5 @@
 import type { CampaignState } from '../../types/pf2e';
-import { createInitialCampaignState } from '../initialCampaign';
+import { createInitialCampaignState } from './starstone/initialState';
 import { createStarterRoster } from '../../lib/pathbuilderParser';
 import { campaignDefinition, STARSTONE_CAMPAIGN_ID } from './definitions';
 

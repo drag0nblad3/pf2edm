@@ -1,0 +1,164 @@
+import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
+import { tileKey, getPf2eDistanceFt } from './gridGeometry';
+import { hasCondition, unseenStateFor } from './conditionState';
+
+export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
+  return tileMap.get(tileKey(x, y))?.terrain === 'wall';
+}
+
+export function isLightBlocker(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
+  const tile = tileMap.get(tileKey(x, y));
+  if (!tile) return false;
+  return tile.blocksLight === true || tile.terrain === 'wall';
+}
+
+/**
+ * Bresenham grid raycast for Line of Sight & Cover
+ */
+export function checkLineAndCover(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  tileMap: Map<string, GridTile>,
+  checkLightBlockerOnly = false
+): { blocked: boolean; coverBonus: number } {
+  let x0 = ax;
+  let y0 = ay;
+  const dx = Math.abs(bx - ax);
+  const dy = Math.abs(by - ay);
+  const sx = ax < bx ? 1 : -1;
+  const sy = ay < by ? 1 : -1;
+  let err = dx - dy;
+
+  let coverBonus = 0;
+
+  while (!(x0 === bx && y0 === by)) {
+    const e2 = 2 * err;
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
+    if (x0 === bx && y0 === by) break;
+
+    const tile = tileMap.get(tileKey(x0, y0));
+    if (checkLightBlockerOnly) {
+      if (tile?.blocksLight || tile?.terrain === 'wall') {
+        return { blocked: true, coverBonus: 0 };
+      }
+    } else {
+      if (tile?.terrain === 'wall') {
+        return { blocked: true, coverBonus: 0 };
+      }
+      if (tile?.terrain === 'cover') {
+        coverBonus = Math.max(coverBonus, 2);
+      }
+    }
+  }
+
+  return { blocked: false, coverBonus };
+}
+
+/**
+ * Per-Square Light Level Tracking — ONLY differs from ambient light when there is a real reason!
+ * - Evenly lit rooms with ambientLight='bright' and no darkness/overrides return 'bright' everywhere with zero shadows.
+ * - Dim/Dark rooms with localized light sources illuminate radii and ONLY cast shadow behind large obstacles (blocksLight: true / walls).
+ */
+export function computeSquareLightLevel(
+  x: number,
+  y: number,
+  encounter: CombatEncounterData,
+  tileMap: Map<string, GridTile>,
+  lightSources: MapLightSource[],
+  darknessZones: DarknessZone[]
+): LightLevel {
+  const tile = tileMap.get(tileKey(x, y));
+  let level: LightLevel = tile?.lightOverride ?? encounter.ambientLight;
+
+  // Short-circuit: if there are no active light sources or darkness zones, no artificial shadows are computed!
+  if (lightSources.length === 0 && darknessZones.length === 0) {
+    return level;
+  }
+
+  // Localized light sources brighten squares within radius (unless blocked by tall walls/pillars with blocksLight)
+  for (const src of lightSources) {
+    const dist = getPf2eDistanceFt(src.x, src.y, x, y);
+    if (dist > src.dimRadiusFt) continue;
+    const ray = checkLineAndCover(src.x, src.y, x, y, tileMap, true);
+    if (ray.blocked) continue;
+    if (dist <= src.brightRadiusFt) {
+      level = 'bright';
+    } else if (level === 'dark') {
+      level = 'dim';
+    }
+  }
+
+  // Magical darkness zones suppress light down to dim or dark
+  for (const dz of darknessZones) {
+    const dist = getPf2eDistanceFt(dz.x, dz.y, x, y);
+    if (dist <= dz.radiusFt) {
+      level = dz.level;
+    }
+  }
+
+  return level;
+}
+
+/**
+ * Resolves the attacker's senses, the target's lighting and Concealed/Hidden/Undetected into a flat check.
+ */
+export function getTargetVisibilityState(
+  attacker: Combatant,
+  target: Combatant,
+  encounter: CombatEncounterData,
+  tileMap: Map<string, GridTile>,
+  lightSources: MapLightSource[],
+  darknessZones: DarknessZone[]
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
+  const unseen = unseenStateFor(target, attacker);
+  if (unseen === 'undetected') {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
+  }
+  if (hasCondition(attacker, 'Blinded')) {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
+  }
+  if (unseen === 'hidden') {
+    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
+  }
+
+  const sqLight = computeSquareLightLevel(
+    target.x,
+    target.y,
+    encounter,
+    tileMap,
+    lightSources,
+    darknessZones
+  );
+
+  if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
+    return {
+      state: 'hidden',
+      flatCheckDC: 11,
+      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
+    };
+  }
+  if (hasCondition(target, 'Concealed')) {
+    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+  }
+  if (hasCondition(attacker, 'Dazzled')) {
+    return { state: 'concealed', flatCheckDC: 5, reason: 'Attacker is Dazzled (everything is concealed; DC 5 flat check)' };
+  }
+  if (sqLight === 'dim' && attacker.vision === 'normal') {
+    return {
+      state: 'concealed',
+      flatCheckDC: 5,
+      reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
+    };
+  }
+
+  return { state: 'observed', flatCheckDC: 0 };
+}
