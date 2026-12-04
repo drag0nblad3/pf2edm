@@ -1046,9 +1046,9 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (check) {
       const mod = check.modifier;
       if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, check.dc);
-        const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${check.label}: ${formatSecretRollText(secretRoll)}${
+        const secretRoll = assurance?undefined:rollSecretCheck(mod, check.dc);
+        const degree=assurance?evaluateDegreeOfSuccess(10,assurance.fixedTotal,check.dc):secretRoll!.degree;
+        const gmLine = `${actor.name} · ${check.label}: ${assurance?'Assurance '+assurance.fixedTotal+' vs DC '+check.dc+' → '+degreeLabel(degree):formatSecretRollText(secretRoll!)}${
           degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
         }`;
         setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
@@ -2151,7 +2151,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                               ? `${isAutoBest && actor ? `${actor.name} · ` : ''}${check?.label ?? hs.skill} (${formatMod(mod)}${hs.isSecret ? '' : ` vs DC ${(check?.dc ?? hs.dc)}`})`
                               : 'Inspect'}
                             {dmMode && hs.isSecret && <span className="ml-1 opacity-60 italic">[DM: DC {(check?.dc ?? hs.dc)}]</span>}
-                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · Assurance {assurance.fixedTotal}</button>}</div>
+                          </button>{assurance&&<button type="button" onClick={()=>handleInspectHotspot(currentNode,hs.id,true)} className="px-3 py-1.5 min-h-[36px] rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{hs.isSecret?' (Secret)':''}</button>}</div>
                         )}
                       </div>
                       {res && (
