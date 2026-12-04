@@ -35,7 +35,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; damageSource?:DamageSourceContext }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
