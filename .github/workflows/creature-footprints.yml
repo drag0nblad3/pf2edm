@@ -7,6 +7,8 @@ on:
       - 'src/components/TacticalCombatBoard.tsx'
       - 'src/types/**'
       - 'tests/creature-footprints.test.ts'
+      - 'tests/campaign-creature-placement.test.ts'
+      - 'src/data/campaigns/**'
       - '.github/workflows/creature-footprints.yml'
   push:
     branches: [feature/creature-footprints]
@@ -32,3 +34,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      - if: ${{ !cancelled() }}
+        run: bun tests/campaign-creature-placement.test.ts
