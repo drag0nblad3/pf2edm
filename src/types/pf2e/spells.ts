@@ -1,0 +1,189 @@
+import type { CompiledEffectDefinition, CompiledEffectState } from '../../lib/rules/effects/compiledEffects';
+import type { AttributeKey, SaveKey, DegreeOfSuccess } from './core';
+import type { DamageComponent } from './equipment';
+import type { ConditionName } from './combat';
+
+/** Explicit outcomes of an actual saving throw, in the defender's degree
+ * orientation. Each entry is complete; an empty outcome is intentional. */
+export interface SpellSaveOutcomeCondition {
+  name: ConditionName;
+  value?: number;
+  /** Optional rank-scaled value; mutually exclusive with a fixed value. */
+  valuePerRank?: number;
+  durationRounds?: number;
+  expiresOn?: 'caster' | 'target';
+  expiresAt?: 'start' | 'end';
+}
+export interface SpellSaveOutcome {
+  damageMultiplier: 0 | 0.5 | 1 | 2;
+  conditions: SpellSaveOutcomeCondition[];
+  persistent?: {formula:string;type:string}[];
+}
+export type SpellSaveOutcomes = Record<DegreeOfSuccess,SpellSaveOutcome>;
+
+/** Reviewed temporary immunity to an effect family after specific save degrees. */
+export interface SpellSaveImmunity {
+  sourceId:string;
+  scope:'all-casters'|'same-caster';
+  degrees:DegreeOfSuccess[];
+  duration: {kind:'turns'; actor:'caster'|'target'; boundary:'start'|'end'; remaining:number} | {kind:'encounter'};
+}
+
+/** Reviewed variant data at the actual cast rank. Geometry and effects
+ * are resolved from this table, not inferred from action count or prose. */
+export interface SpellTargetCount {
+  min:number;
+  max:number;
+  /** Optional maximum separation between any two selected targets. */
+  pairwiseWithinFt?:number;
+}
+export interface SpellCastVariant {
+  /** Reviewed effect-only cast at this exact rank/mode. */
+  compiledEffect?: CompiledEffectDefinition;
+  actions:1|2|3;
+  targetType:SpellEntry['targetType'];
+  targetCount?:SpellTargetCount;
+  rangeFt:number;
+  areaRadiusFt?:number;
+  saveType?:SaveKey;
+  isSpellAttack?:boolean;
+  damageFormula?:string;
+  damageType?:string;
+  damageComponents?:DamageComponent[];
+  healFormula?:string;
+  persistentDamage?:{formula:string;type:string};
+  saveOutcomes?:SpellSaveOutcomes;
+  saveImmunity?:SpellSaveImmunity;
+  conditionApplied?:SpellEntry['conditionApplied'];
+}
+
+/** Complete reviewed mechanics for one effective cast rank. No interpolation. */
+export interface SpellRankProfile {
+  rank:number;
+  mode:'fixed'|'variable';
+  variants:SpellCastVariant[];
+}
+
+export interface SpellEntry {
+  /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
+  compiledEffect?: CompiledEffectDefinition;
+  id: string;
+  name: string;
+  rank: number; // 0 = cantrip
+  actions: 1 | 2 | 3 | 'variable' | 'reaction' | 'free';
+  tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'focus' | 'innate' | 'ritual';
+  isFocus?: boolean;
+  isCantrip?: boolean;
+  isInnate?: boolean;
+  /** Explicit daily frequency, if known. Undefined requires manual tracking. */
+  innateUsesPerDay?: number;
+  targetType:
+    | 'singleEnemy'
+    | 'singleAlly'
+    | 'self'
+    | 'aoeBurst'
+    | 'aoeCone'
+    | 'aoeLine'
+    | 'multiEnemy'
+    | 'emanation'
+    | 'utility';
+  /** Reviewed explicit distinct hostile targets at this cast rank. */
+  targetCount?:SpellTargetCount;
+  rangeFt: number;
+  areaRadiusFt?: number;
+  saveType?: SaveKey;
+  isSpellAttack?: boolean;
+  damageFormula?: string;
+  damageComponents?: DamageComponent[];
+  healFormula?: string;
+  damageType?: string;
+  persistentDamage?: { formula: string; type: string };
+  /** Reviewed explicit four-degree table, replacing legacy generic save effects. */
+  saveOutcomes?: SpellSaveOutcomes;
+  /** Encounter-local only; elapsed-time windows require a campaign clock. */
+  saveImmunity?: SpellSaveImmunity;
+  /** Optional complete, rank-specific variant table for variable-action spells. */
+  castVariants?: {rank:number;variants:SpellCastVariant[]};
+  /** Explicit rank profiles replace generic heightening for this definition. */
+  rankProfiles?: SpellRankProfile[];
+  conditionApplied?: {
+    name: ConditionName;
+    value?: number;
+    durationRounds?: number;
+    onSuccess?: boolean;
+    onCriticalFailureOnly?: boolean;
+    expiresAt?: 'start' | 'end';
+  };
+  lightEffect?: { brightRadiusFt: number; dimRadiusFt: number } | 'darkness';
+  summonSubtype?: 'animal' | 'elemental' | 'construct' | 'undead' | 'fey';
+  description: string;
+  sourceBook?: string;
+  ruleStatus: 'automated' | 'resolved' | 'custom';
+  /** No automatic execution until a faithful handler is implemented. */
+  manualOnly?: boolean;
+  /** Spell traits from the compendium (fear, incapacitation, manipulate...). */
+  traits?: string[];
+}
+
+/** One prepared spell slot: the spell placed in it at daily preparations, and whether it's been cast. */
+export interface PreparedSlot {
+  spellName: string | null;
+  expended: boolean;
+  /** Cleric Divine Font slot: holds only the font spell (heal or harm). */
+  font?: boolean;
+  /** Extra school curriculum slot, never an ordinary preparation. */
+  curriculum?: boolean;
+}
+
+export interface SpellcasterProfile {
+  name: string;
+  tradition: 'arcane' | 'divine' | 'occult' | 'primal' | 'innate';
+  castingType: 'prepared' | 'spontaneous' | 'innate';
+  ability: AttributeKey;
+  attackBonus: number;
+  spellDC: number;
+  slotsMax: Record<number, number>;
+  slotsUsed: Record<number, number>;
+  /**
+   * Prepared casters: the spellbook / known list, or the spells they've prepared before.
+   * Spontaneous casters: the repertoire. Cantrips are included in both.
+   */
+  spells: SpellEntry[];
+  /** Prepared casters only: the spell in each slot, keyed by slot rank. */
+  preparedSlots?: Record<number, PreparedSlot[]>;
+  /** Spontaneous casters only: signature spells, castable from any higher slot (heightened). */
+  signatureSpells?: string[];
+  /** Prepared casters only: the cantrips prepared today (5 normally). Undefined = not set up yet. */
+  preparedCantrips?: string[];
+  /** Cleric Divine Font: extra slots at the highest rank that can hold only this spell. */
+  fontSpell?: 'heal' | 'harm';
+  /** Bound permanent Font choice; only an independently authorized acquisition may establish it. */
+  fontAcquisition?: {ownerId:string;deityId:string;revision:string;choice:'heal'|'harm'};
+  /** Number of Divine Font slots, included in slotsMax at the highest rank. */
+  fontSlots?: number;
+  /** Exact reviewed school identity; capacity is included in slotsMax at listed ranks.
+   * Only the acquisition owner may install this record. */
+  curriculum?: {schoolId:string; ownerId:string; revision:string; ranks:number[]; cantripName:string|null};
+  /** Rank of the extra slot from the familiar's Spell Battery (included in slotsMax). */
+  batterySlotRank?: number;
+}
+
+/** Resources set at daily preparations that aren't spell slots. */
+export interface DailyResources {
+  /** The staff prepared today and its charges. */
+  staff?: { name: string; charges: number; maxCharges: number };
+  /** Alchemist versatile vials. */
+  vials?: { current: number; max: number };
+  /** Commander: tactics in the folio. */
+  folio?: string[];
+  /** Commander: tactics prepared today. */
+  preparedTactics?: string[];
+  /** Rest-clock day on which the familiar last used Familiar Focus. */
+  familiarFocusDay?: number;
+  /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
+  innateUsed?: Record<string,number>;
+}
+
+/** Optional reviewed archive link. Legacy imports may omit it. The runtime
+ * validates the link against current approved source evidence before use. */
+/** Inert choice hint: independent review must bind this exact occurrence and value. */
