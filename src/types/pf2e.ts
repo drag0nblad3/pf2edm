@@ -718,6 +718,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
+  appliedTemplate?: 'weak' | 'elite';
   compendiumId?: string;
   sourceBook?: string;
   manualReview?: string[];
@@ -1001,6 +1003,8 @@ export interface Combatant {
 export interface CombatEncounterData {
   id: string;
   title: string;
+  /** GM's per-creature Weak/Elite choices (GM Core), keyed by enemy id. Unset creatures use the session subtier. */
+  creatureTemplates?: Record<string, 'none' | 'weak' | 'elite'>;
   /** Enemies lie in wait: they roll Stealth for initiative and start undetected by PCs whose Perception DC they beat. */
   isAmbush?: boolean;
   subtitle: string;
@@ -1090,6 +1094,8 @@ export interface PendingHeroReroll {
   previousNat: number;
   dc: number;
   onReroll: () => void;
+  /** Called when the player keeps the first roll (deferred checks resolve only after this choice). */
+  onKeep?: () => void;
 }
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
