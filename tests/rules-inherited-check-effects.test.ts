@@ -354,7 +354,7 @@ console.log('Shared spell targeting: range, blocked burst origin, directional ai
 
 import {templateForCreature,applySubtierTemplate} from '../src/lib/pf2eRules';
 import type {EnemyStatblock} from '../src/types/pf2e';
-const baseEnemy={id:'template-fixture',name:'Fixture',level:2,maxHp:30,ac:18,perception:8,saves:{fortitude:9,reflex:8,will:7},skills:{},weapons:[],abilities:[],recallKnowledgeDC:16} as EnemyStatblock;
+const baseEnemy:EnemyStatblock={id:'template-fixture',name:'Fixture',level:2,traits:[],maxHp:30,ac:18,speedFt:25,perception:8,saves:{fortitude:9,reflex:8,will:7},skills:{},weapons:[],abilities:[],recallKnowledgeDC:16,recallKnowledgeSkills:['nature'],tactics:'brute',spawnX:1,spawnY:1,tokenColor:'#777'};
 const elite=applySubtierTemplate(baseEnemy,'elite');
 assert.equal(elite.appliedTemplate,'elite');assert.equal(elite.level,3);assert.equal(elite.ac,20);
 assert.equal(applySubtierTemplate(elite,'weak'),elite);
