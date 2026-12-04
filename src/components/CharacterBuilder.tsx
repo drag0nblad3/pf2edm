@@ -35,6 +35,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
+import { ancestryTrainingPlan } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts } from '../lib/ancestryFeatSlots';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -138,14 +139,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
+  const training=useMemo(()=>ancestryTrainingPlan([...selectedClass.autoSkills,selectedBackground.trainedSkill],fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[selectedClass,selectedBackground,draft.ancestryName,draft.heritageName,livePreview.feats]);
   const maxExtraTrainedSkills = Math.max(
     1,
     selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
-  );
-  const lockedSkills = useMemo(
-    () => new Set<SkillKey>([...selectedClass.autoSkills, selectedBackground.trainedSkill,...fixedHeritageSkills(draft.ancestryName,draft.heritageName)]),
-    [selectedClass, selectedBackground,draft.ancestryName,draft.heritageName]
-  );
+  )+training.replacements+training.extraNaturalSkillPicks;
+  const lockedSkills=training.locked;
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -306,6 +305,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
     if(!resolveHeritageMagic(draft.ancestryName,draft.heritageName,draft.heritageMagic).complete){setFeatError('Choose an eligible heritage innate cantrip.');setStep(1);return;}
     const validBoosts=validAncestryBoosts(draft.ancestryFreeBoosts,draft.useAlternateAncestryBoosts?[]:selectedAncestry.fixedBoosts,requiredAncestryFree);
     if(validBoosts.length!==requiredAncestryFree||validBoosts.length!==draft.ancestryFreeBoosts.length){setFeatError('Choose distinct eligible ancestry boosts.');setStep(2);return;}
