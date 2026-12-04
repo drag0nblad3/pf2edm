@@ -259,7 +259,7 @@ const flightCells=reviewedHorizontalFlightCells(flyingWisp,flightEncounter,fligh
 assert.equal(flightCells.get('10,0')?.cost,50,'fly Speed ignores ground difficult terrain');
 assert.equal(flightCells.has('11,0'),false);
 assert.equal(reviewedHorizontalFlightCells({...flyingWisp,conditions:[{name:'Grabbed'}]},flightEncounter,flightTiles,[]).size,0);
-for(const terrain of [{x:1,y:0,terrain:'wall' as const},{x:1,y:0,terrain:'hazard' as const},{x:1,y:0,terrain:'normal' as const,elevationFt:5}]){
+for(const terrain of [{x:1,y:0,terrain:'wall' as const},{x:1,y:0,terrain:'hazard' as const},{x:1,y:0,terrain:'open' as const,elevationFt:5}]){
  const blockedMap=buildTileMap([terrain]);
  assert.equal(reviewedHorizontalFlightCells(flyingWisp,flightEncounter,blockedMap,[flyingWisp]).has('2,0'),false);
 }
@@ -277,3 +277,8 @@ assert.equal(dispatchCombatAction(flyingSnapshot,flightReq,0,{...flightGeometry,
 const farFlightTarget={...victim,x:12,y:0,zFt:0};
 assert.equal(decideEnemyAction(flyingWisp,[flyingWisp,farFlightTarget],flightEncounter,flightTiles,1).type,'fly');
 console.log('Reviewed Wisp horizontal flight, range, legality, action debit and restoration passed.');
+
+const unreviewedFly={...flyingWisp,monsterSaveRoot:undefined};
+assert.equal(planGroundMovement([unreviewedFly],unreviewedFly.id,'fly',1,0,flightGeometry).route,'rejected','unreviewed actor cannot request reviewed Fly');
+assert.equal(planGroundMovement([flyingWisp],flyingWisp.id,'fly',11,0,flightGeometry).route,'rejected','over-speed Fly rejected before payment');
+assert.equal(planGroundMovement([flyingWisp],flyingWisp.id,'fly',1,0,{encounter:flightEncounter,tileMap:flightTiles}).route,'rejected','no authoritative turn or reaction geometry');
