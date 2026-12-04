@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getPf2eDistanceFt3D,getTileElevationFt,checkLineAndCover,tileKey,occupiedSquareKeys} from '../../combatEngine';
+import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getPf2eDistanceFt3D,getTileElevationFt,checkLineAndCover,tileKey,occupiedSquareKeys,sizeSquares} from '../../combatEngine';
 
 type Point={x:number;y:number;zFt?:number;size?:string};
 type Shape='burst'|'cone'|'line'|'emanation';
@@ -37,7 +37,8 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
    if(!validateSpellPoint(caster,aim,rangeFt,encounter,tileMap).ok)return;
    return {shape,sizeFt,origin:aim,aim,cells:getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
  }
- if(aim.x===caster.x&&aim.y===caster.y)return;
+ const n=sizeSquares(caster.size);
+ if(aim.x>=caster.x&&aim.x<caster.x+n&&aim.y>=caster.y&&aim.y<caster.y+n)return;
  const cells=shape==='cone'?getConeCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size):getLineCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size);
  return {shape,sizeFt,origin:caster,aim,cells};
 }

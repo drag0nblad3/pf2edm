@@ -340,11 +340,31 @@ assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
  const diagCone=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},{x:5,y:5},{x:9,y:9},15,big,openGeometry)!;
  assert.equal(diagCone.cells.size,6);
  const large={x:5,y:5,size:'Large'};
+ assert.equal(resolveSpellArea(lineSpell,large,{x:6,y:6},15,big,openGeometry),undefined);
+ assert.equal(resolveSpellArea(coneSpell,large,{x:6,y:5},15,big,openGeometry),undefined);
+ const offAxis=resolveSpellArea(lineSpell,{x:5,y:5},{x:12,y:7},15,big,openGeometry)!;
+ assert.deepEqual([...offAxis.cells],['6,5','7,5','8,5']);
+ const opposite=resolveSpellArea(lineSpell,{x:5,y:5},{x:1,y:4},15,big,openGeometry)!;
+ assert.deepEqual([...opposite.cells],['4,5','3,5','2,5']);
  const largeAura=resolveSpellArea({targetType:'emanation',rangeFt:5},large,undefined,5,big,openGeometry)!;
  assert.equal(largeAura.cells.size,12); // 4x4 ring around a 2x2 space
  assert.deepEqual(spellAreaTargets(b5,[{id:'ogre',x:8,y:8,size:'Large',defeated:false}],'c').map(a=>a.id),['ogre']);
 }
 console.log('Shared spell targeting: range, blocked burst origin, directional aim, emanation, friendly fire, duplicate targets and elevation passed.');
+
+import {templateForCreature,applySubtierTemplate} from '../src/lib/pf2eRules';
+import type {EnemyStatblock} from '../src/types/pf2e';
+const baseEnemy={id:'template-fixture',name:'Fixture',level:2,maxHp:30,ac:18,perception:8,saves:{fortitude:9,reflex:8,will:7},skills:{},weapons:[],abilities:[],recallKnowledgeDC:16} as EnemyStatblock;
+const elite=applySubtierTemplate(baseEnemy,'elite');
+assert.equal(elite.appliedTemplate,'elite');assert.equal(elite.level,3);assert.equal(elite.ac,20);
+assert.equal(applySubtierTemplate(elite,'weak'),elite);
+assert.equal(templateForCreature(elite,{'template-fixture':'weak'},'elite'),'none');
+assert.equal(templateForCreature(baseEnemy,{'template-fixture':'none'},'elite'),'none');
+assert.equal(templateForCreature(baseEnemy,undefined,'weak'),'weak');
+const malformed='bogus' as 'weak';
+assert.equal(templateForCreature(baseEnemy,{'template-fixture':malformed},'elite'),'elite');
+assert.equal(applySubtierTemplate(baseEnemy,malformed),baseEnemy);
+console.log('Creature template precedence, repeat application and malformed saved choices passed.');
 
 
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';

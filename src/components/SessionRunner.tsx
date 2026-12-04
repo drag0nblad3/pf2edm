@@ -3296,7 +3296,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         >
           <DmOnly label="Weak / Elite" className="mb-2">
             <div className="space-y-1">
-              <div>GM Core templates are per creature. Changing one restarts this encounter.</div>
+              <div>GM Core templates are per creature. Changing one restarts the encounter; existing saved combat progress requires explicit discard confirmation.</div>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {currentNode.encounter.enemies.map((enemy) => {
                   const chosen = templateForCreature(enemy, creatureTemplatesByNode[currentNode.id], subtierTemplate);
