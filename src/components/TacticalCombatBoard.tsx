@@ -2719,7 +2719,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
-    ]).total;
+    ],kind==='disarm'||kind==='feint'?undefined:'rolled-skill').total;
     if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
