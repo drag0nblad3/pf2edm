@@ -1,5 +1,6 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
+import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
 import { getTileElevationFt } from './gridGeometry';
@@ -40,6 +41,7 @@ export function spawnEncounterEnemies(
       side: 'enemy',
       level: enemy.level,
       traits: [...enemy.traits],
+      languages: reviewedNpcLanguages(rawEnemy.compendiumId),
       vision: enemy.vision ?? 'low-light',
       x: enemy.spawnX,
       y: enemy.spawnY,
