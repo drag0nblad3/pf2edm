@@ -902,3 +902,17 @@ const armorStrike=finishStrikeDamage(armorState,actionInstance,{targetId:armorAc
 assert.deepEqual(applyStrikeChange(armorState,JSON.parse(JSON.stringify(armorStrike.changes[0]))),armorStrike.state);
 assert.equal(armorStrike.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
 console.log('Bone Armor source, adjacency, friendly fire, reaction debit, damage trigger and native Strike replay passed.');
+
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+const armorSpellContext={originId:armorPc.id,targetId:armorActor.id,turnOwnerId:armorPc.id,fallbackDamageType:'bludgeoning',criticalDamage:false,magical:true,tileMap:buildTileMap([])};
+const armorSpellOutcome={packets:one('bludgeoning',2),conditions:[],persistent:[]};
+const armorSpellDice:number[]=[];
+const armorSpell=settleSaveOutcome(armorState,armorSpellOutcome,armorSpellContext,sides=>{armorSpellDice.push(sides);return 1;});
+assert.equal(armorSpell.state[0].currentHp,14);
+assert.equal(armorSpell.state[0].reactionAvailable,false);
+assert.equal(armorSpell.state.find(c=>c.id===armorPc.id)?.currentHp,26);
+assert.deepEqual(armorSpellDice,[4,4,20,20]);
+assert.deepEqual(settleSaveOutcome(JSON.parse(JSON.stringify(armorState)),armorSpellOutcome,armorSpellContext,()=>1).state,armorSpell.state);
+assert.equal(settleSaveOutcome(armorState,armorSpellOutcome,{...armorSpellContext,tileMap:undefined},()=>1).state[0].reactionAvailable,true);
+assert.equal(settleSaveOutcome(armorState,{...armorSpellOutcome,packets:one('bludgeoning',0)},armorSpellContext,()=>1).state[0].reactionAvailable,true);
+console.log('Shared save damage Bone Armor geometry, zero damage and deterministic replay passed.');
