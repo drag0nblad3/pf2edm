@@ -20,6 +20,7 @@ import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDi
 import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
 import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
 import { computeReachableCells } from './reachability';
+import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
@@ -44,7 +45,10 @@ export function decideEnemyAction(
   tileMap: Map<string, GridTile>,
   round?:number
 ): EnemyDecision {
-  if (enemy.actionsRemaining <= 0 || enemy.defeated) return { type: 'end' };
+  // Legacy AI can otherwise choose a Strike or special action despite a
+  // hard condition restriction. This AI has no mental-only action choices.
+  if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
+      combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
   // Restrained creatures cannot attack or move — must Escape first!
   if (hasCondition(enemy, 'Restrained')) {

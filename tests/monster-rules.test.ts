@@ -210,3 +210,26 @@ assert.deepEqual(spellEffectImmunity(wisp,barrage),[]);
 assert.equal(resolveDamagePackets(wisp,[{type:'force',amount:10}],undefined,{magical:true,ghostTouch:false}).total,10,'ordinary damage is not a spell event');
 assert.equal(wispSpellImmune(JSON.parse(JSON.stringify(wisp)),JSON.parse(JSON.stringify(barrage))),false);
 console.log('Reviewed Wisp spell immunity and exact exception crosswalk passed.');
+
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+const routeActor={...ready,x:1,y:1,zFt:0,speedFt:25,conditions:[]};
+const routeVictim={...victim,x:2,y:1,zFt:0};
+const routeState=[routeActor,routeVictim];
+const strideCells=computeReachableCells(routeActor,encounter,buildTileMap([]),routeState,'stride');
+const tumbleCells=computeReachableCells(routeActor,encounter,buildTileMap([]),routeState,'tumble');
+assert.equal(strideCells.get('3,0')?.cost,10,'ordinary short route avoids opponent');
+const crossed=tumbleCells.get('3,0');
+assert.ok(crossed,'more expensive Tumble Through path must not be discarded by ordinary route');
+assert.equal(crossed.cost,15);
+assert.equal(crossed.passedEnemyId,routeVictim.id);
+assert.ok(crossed.path.includes('2,1'));
+assert.equal(tumbleCells.has('2,1'),false,'cannot finish on an occupied square');
+assert.equal(tumbleCells.has('1,1'),false,'cannot finish at starting square');
+assert.equal(computeReachableCells({...routeActor,speedFt:10},encounter,buildTileMap([]),routeState,'tumble').has('3,0'),false,'must pay the full crossing cost');
+assert.equal(computeReachableCells(routeActor,encounter,buildTileMap([]),[routeActor],'tumble').size,0,'no opponent to cross');
+for(const name of ['Unconscious','Paralyzed','Petrified','Dying','Stunned'] as const){
+ const blocked:Combatant={...ready,conditions:[{name,value:1}]};
+ assert.equal(decideEnemyAction(blocked,[blocked,victim],encounter,buildTileMap([])).type,'end',name+' cannot select ordinary enemy action');
+}
+assert.equal(decideEnemyAction(ready,state,encounter,buildTileMap([])).type,'followup','legal follow-up remains available');
+console.log('Movement search state and incapacitated enemy decisions passed.');
