@@ -1,3 +1,4 @@
+import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from './rules/imports/eidolonWeaponLink';
 import {projectEidolonArmor} from './rules/imports/eidolonEquipment';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
@@ -1035,6 +1036,7 @@ export function initializeEncounterWithExploration(
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   const sharedSkillStates=expectedSharedEidolonSkills(party);
+  const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1331,6 +1333,7 @@ export function initializeEncounterWithExploration(
           speedFt: comp.speedFt,
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
+          eidolonWeaponLink:eidolonWeaponLinks.get(`comb-comp-${comp.id}`),
           initiative: combatants[combatants.length - 1].initiative,
           saves: comp.kind === 'familiar' ? { ...pc.saves } : {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
@@ -1629,7 +1632,7 @@ export function initializeEncounterWithExploration(
     return a.side === 'enemy' ? -1 : 1;
   });
 
-  return { combatants, explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(
