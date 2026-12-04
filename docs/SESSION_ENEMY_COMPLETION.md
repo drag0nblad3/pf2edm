@@ -29,3 +29,20 @@ Baseline workflow [47254069075](https://github.com/drag0nblad3/pf2edm/actions/ru
 The native Grab/Knockdown path uses the preceding successful Strike marker. Positive action payment previously left that marker alive across unrelated actions and a failed visibility flat check. Clear it on positive enemy action debit before outcome settlement; a subsequent successful ordinary Strike may set it again. Legacy off-turn Reactive Strike does not mint or overwrite that marker. AI and execution both require matching weapon and target, sufficient actions, finite Athletics, legal melee reach and unblocked line of effect, and a unique matching one-action ability. No MAP debit for the follow-up itself. Add actual decision and debit regressions.
 
 This is a bounded repair, not full Grab/Knockdown certification: maintaining an existing grab, forced movement/release lifecycle, critical-failure choice, reaction/transaction settlement and exact published attack-effect identities still need review. Generic zero-cost actions that break adjacency require a later explicit action-event policy; the positive-debit invalidation does not cover every such action. No new creature has been declared fully verified. Fresh CI required before integration.
+
+## Batch 3: exact creature immunities
+
+All 11 workflows for the Batch 2 head 6b2cc36e passed. A new bounded defense adapter matches explicit incoming whole-effect traits to native immunity records (mental, poison, disease, death/death-effects, sleep, fear) and checks directly applied conditions by exact identity. Generic native spell attack/save/projectile preflight already uses spellEffectImmunity; the shared save outcome condition settlement now skips immune conditions and preserves other outcomes. Persistent damage checks reuse the existing typed damage immunity helper. No extra immunity derived from creature trait or spell name. No changes to the underlying catalog, no new serialized fields.
+
+Tests use actual instantiated Shadow, Brine Shark, Living Waterfall and Mist Stalker statblocks, exercising poison and paralysis immunity, positive/negative traits, bleed, sleep vs unconscious, mixed conditions and JSON restore. The four roots represent seven placements (Shadow 1, Brine Shark 3, Living Waterfall 1, Mist Stalker 2). This does not certify all their abilities or all routes: bespoke spells, direct maneuvers, non-spell abilities, critical-specialization condition events and compiled effect application need independent route coverage.
+
+### Source-grounded blockers for the next defense batch
+
+Exact pinned Foundry revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7, reviewed upstream actor records:
+
+- Monster Core Shadow (VotlWUsFKdOrHWF6): all damage resistance 5, doubled vs nonmagical, except force/ghost-touch/vitality/spirit; Light Vulnerability changes whether a particular attack is magical. Damage-event source/material/magical-light identity must be known before applying this rule.
+- Monster Core 2 Stalker Automaton (DPPATAIrZ7rJJtJG): physical resistance 5 except adamantine.
+- Monster Core 2 Clockwork Soldier (7xZDgCCOkbDAv4Sm): physical resistance 5 except adamantine or orichalcum; also orichalcum weakness 5. Material must be tied to the actual damage source, not the actor's inventory or display name.
+- Monster Core Will-o'-Wisp (KgJq51AeYrENo3Db): explicit spell immunity with three named exceptions. Requires exact spell identity and coverage of all cast routes; magic damage is not proof of spell origin.
+
+Current compact creature snapshot omits those conditional resistance rows and does not carry rawRules/alternateSpeeds in the reviewed checkout. The inventory consequently undercounts structured rules, casting entries and movement requirements. Do not activate unconditional approximations. Next: introduce source-backed conditional-defense inventory and exact runtime event context, then adopt shared mitigation and spell gates with regression fixtures. No full-readiness promotion.
