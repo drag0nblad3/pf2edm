@@ -3,7 +3,6 @@ import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells 
 import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
-  CampaignActPlan,
   CampaignState,
   CampaignVaultItem,
   CharacterSheet,
@@ -18,7 +17,7 @@ import {
   SkillKey,
   SpellEntry,
 } from '../types/pf2e';
-import { STARSTONE_ECHOES_ROADMAP, WORLD_FLAG_CATALOG } from '../data/campaignFramework';
+import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
@@ -36,24 +35,7 @@ export const DEFAULT_STARTING_TREASURY_GP = 24;
  * Migrates older localStorage CampaignState saves cleanly without losing progress.
  */
 export function migrateCampaignState(raw: CampaignState): CampaignState {
-  const existingArc = raw.campaignArc && raw.campaignArc.length > 0
-    ? raw.campaignArc
-    : STARSTONE_ECHOES_ROADMAP;
-
-  // Use the canonical STARSTONE_ECHOES_ROADMAP as the backbone so existing saved campaigns
-  // automatically upgrade to the expanded 7-Act (Levels 2–20) arc with side stories,
-  // while preserving any imported sessions linked by sessionNumber and any custom extra acts.
-  const builtinActNums = new Set(STARSTONE_ECHOES_ROADMAP.map((a) => a.actNumber));
-  const extraCustomActs = existingArc.filter((a) => !builtinActNums.has(a.actNumber));
-  const syncedArc: CampaignActPlan[] = [...STARSTONE_ECHOES_ROADMAP, ...extraCustomActs].map((act) => ({
-    ...act,
-    chapters: act.chapters.map((ch) => {
-      const matched = raw.sessions.find((s) => s.sessionNumber === ch.sessionNumber);
-      return matched
-        ? { ...ch, linkedSessionId: matched.id, title: matched.title, levelRange: matched.levelRange }
-        : ch;
-    }),
-  }));
+  const syncedArc = synchronizeCampaignRoadmap(raw);
 
   const migratedRoster = raw.roster.map((pc) => {
     const resolvedPortrait =
@@ -86,7 +68,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
-    if (basePc.source === 'iconic' && basePc.level === 1) {
+    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
       const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
       return {
         ...upgraded,
@@ -109,6 +91,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
 
   return {
     ...raw,
+    campaignDefinitionId: campaignDefinition(raw.campaignDefinitionId).id,
     roster: migratedRoster,
     knownNpcs: migratedKnownNpcs,
     treasuryGp: typeof raw.treasuryGp === 'number' ? raw.treasuryGp : DEFAULT_STARTING_TREASURY_GP,
@@ -731,7 +714,7 @@ export function settleCompletedSession(
   // 1. Update NPCs based on earned world flags
   const updatedNpcs = prev.knownNpcs.map((n) => ({ ...n }));
   for (const flag of newFlags) {
-    const meta = WORLD_FLAG_CATALOG[flag];
+    const meta = campaignFlagMetadata(prev, flag);
     if (!meta?.npcUpdates) continue;
     for (const upd of meta.npcUpdates) {
       const existing = updatedNpcs.find((n) => n.id === upd.npcId);
@@ -824,7 +807,7 @@ export function settleCompletedSession(
   // 5. Update Act progress based on highest completed session
   const allCompleted = [...prev.completedSessions, record];
   const maxCompletedSessionNum = Math.max(...allCompleted.map((c) => c.sessionNumber), 0);
-  const arc = prev.campaignArc ?? STARSTONE_ECHOES_ROADMAP;
+  const arc = campaignRoadmap(prev);
   const nextActObj =
     arc.find((a) => a.chapters.some((ch) => ch.sessionNumber === maxCompletedSessionNum + 1)) ??
     arc[arc.length - 1];

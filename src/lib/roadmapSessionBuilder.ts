@@ -9,7 +9,7 @@ import {
   SessionModule,
   SessionNode,
 } from '../types/pf2e';
-import { STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
+import { campaignRoadmap, supportsGeneratedSessions } from '../data/campaigns/definitions';
 import { resolveBattlemapAsset, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { prepareSessionAndPartyTokens } from './sessionPrep';
 
@@ -41,7 +41,7 @@ export function findNextRoadmapSessionInfo(
   const targetNum = baseline + 1;
 
   const existing = campaign.sessions.find((s) => s.sessionNumber === targetNum);
-  const roadmap = campaign.campaignArc ?? STARSTONE_ECHOES_ROADMAP;
+  const roadmap = campaignRoadmap(campaign);
   let chapter: CampaignChapterSlot | undefined;
   for (const act of roadmap) {
     const found = act.chapters.find((ch) => ch.sessionNumber === targetNum);
@@ -64,7 +64,7 @@ export function findNextRoadmapSessionInfo(
     };
   }
 
-  if (chapter) {
+  if (chapter && supportsGeneratedSessions(campaign)) {
     return {
       sessionNumber: chapter.sessionNumber,
       title: chapter.title,
@@ -83,7 +83,7 @@ export function findRoadmapChapterByNumber(
   campaign: CampaignState,
   sessionNumber: number
 ): CampaignChapterSlot | undefined {
-  const roadmap = campaign.campaignArc ?? STARSTONE_ECHOES_ROADMAP;
+  const roadmap = campaignRoadmap(campaign);
   for (const act of roadmap) {
     const found = act.chapters.find((ch) => ch.sessionNumber === sessionNumber);
     if (found) return found;
@@ -691,6 +691,7 @@ export function buildRoadmapSessionModule(
   chapter: CampaignChapterSlot,
   campaign: CampaignState
 ): SessionModule {
+  if (!supportsGeneratedSessions(campaign)) throw new Error('This campaign requires authored or imported sessions.');
   const num = chapter.sessionNumber;
   const lvl = chapter.levelRange.min;
   const dc = levelDc(lvl);
@@ -703,7 +704,7 @@ export function buildRoadmapSessionModule(
     ? resolveBattlemapAsset(theme.climaxMapHint, num) ?? mapUrl
     : mapUrl;
   const nextChapter = findRoadmapChapterByNumber(campaign, num + 1);
-  const roadmap = campaign.campaignArc ?? STARSTONE_ECHOES_ROADMAP;
+  const roadmap = campaignRoadmap(campaign);
   const parentAct = roadmap.find((act) =>
     act.chapters.some((ch) => ch.sessionNumber === num)
   );

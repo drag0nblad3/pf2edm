@@ -4435,6 +4435,7 @@ export function createInitialCampaignState(): CampaignState {
   const roster = createStarterRoster();
   return {
     id: 'camp-starstone-echoes',
+    campaignDefinitionId: 'starstone-echoes',
     campaignTitle: 'Chronicles of the Starstone Echoes',
     arcTitle: 'Act I · The Absalom Confirmation',
     currentAct: 1,

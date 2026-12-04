@@ -1,0 +1,15 @@
+name: Campaign pack isolation
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  campaign-pack-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run campaign:test
