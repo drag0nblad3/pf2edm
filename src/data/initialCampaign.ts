@@ -878,6 +878,30 @@ const RAW_PUDDLES_DOCKS_ENCOUNTER: CombatEncounterData = {
     { name: 'Smuggler’s Manifest & 12 gp', gpValue: 12, description: 'Lists an Alkenstar pyrite shipment headed to Siege Tower Seven.' },
     { name: "Lesser Alchemist's Fire (×2)", gpValue: 6, description: '1d8 fire + 1 persistent fire damage.' },
   ],
+  objectives: [
+    {
+      id: 'obj-s1-dock-hoist',
+      kind: 'interact_check',
+      title: 'Drop the Overhead Cargo Sling',
+      description:
+        'Cut the taut harbor winch rope to drop a net of timber barrels across "Iron-Hook" Vorn’s lane, rattling his footing and securing an undamaged sample crate.',
+      x: 12,
+      y: 22,
+      skills: ['thievery', 'athletics'],
+      dc: 15,
+      actions: 1,
+      requiredSuccesses: 1,
+      tacticalReward: 'enemy_boss_off_guard',
+      setsFlagOnComplete: 's1_dock_hoist_dropped',
+      bonusLoot: {
+        name: 'Intact Pyrite Sample Vial',
+        gpValue: 8,
+        description: 'Saved unbroken from the smuggled cargo sling.',
+      },
+      completionText:
+        'The timber sling crashes across the planks—Vorn stumbles Off-Guard and a sealed Alkenstar reagent vial rolls cleanly to your feet!',
+    },
+  ],
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'dock-bosun-boss',name:'"Iron-Hook" Vorn (Puddles Dock-Boss)',spawnX:11,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#A8564B',falseRecallFact:'Vorn wears iron-lined dock leathers granting resistance to slashing damage and cannot be tripped.'}),
   ],
@@ -1319,6 +1343,30 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_start_blessed',
     },
   ],
+  objectives: [
+    {
+      id: 'obj-s1-sanctum-pylon',
+      kind: 'interact_check',
+      title: 'Invert the West Harmonic Pylon',
+      description:
+        'Re-tune the western crystal pylon to reverse Korvyn’s resonance tether, stripping the Resonance Construct’s shielding and decoupling an intact crystal shard.',
+      x: 6,
+      y: 7,
+      skills: ['crafting', 'occultism'],
+      dc: 15,
+      actions: 1,
+      requiredSuccesses: 2,
+      tacticalReward: 'strip_enemy_resistance',
+      setsFlagOnComplete: 's1_sanctum_pylon_inverted',
+      bonusLoot: {
+        name: 'Resonant Crystal Shard',
+        gpValue: 15,
+        description: 'Cleanly decoupled from the First Age pylon without fracturing.',
+      },
+      completionText:
+        'Cyan arcs snap backward into the dais—the Resonance Construct’s physical shielding collapses in a shower of sparks!',
+    },
+  ],
   enemies: [
     {
       id: 's1-sanctum-rearguard',
@@ -1588,7 +1636,7 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 17,
+  schemaVersion: 18,
   sessionNumber: 1,
   advancementXp: 500,
   downtimeDays: 4,
@@ -2412,16 +2460,16 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               falseReveal: 'Marcos prefers quiet bookish deference and dislikes displays of physical confidence.',
             },
             {
-              skill: 'society',
+              skill: 'medicine',
               dc: 15,
-              reveals: 'Biases: Values protecting weaker teammates and smart battlefield positioning over reckless heroics.',
+              reveals: 'Biases: Values protecting weaker teammates and smart battlefield triage over reckless heroics.',
               falseReveal: 'He respects lone-wolf bravado above squad cooperation.',
             },
           ],
           influenceSkills: [
             { skill: 'athletics', dc: 14, note: 'Demonstrate crisp shield-wall or flanking footwork' },
             { skill: 'intimidation', dc: 15, note: 'Match his booming battlefield banter' },
-            { skill: 'diplomacy', dc: 15, note: 'Pledge to keep your four-agent squad alive together' },
+            { skill: 'performance', dc: 15, note: 'Deliver a rallying squad-oath with ringing battlefield cadence' },
           ],
           biases: ['Squad survival over solo glory'],
           weaknesses: ['Practical tactics & Athletics'],
@@ -2552,7 +2600,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
               stayOnTurn: true,
               label: 'Read Tessa’s composure as she mentions the Aspis',
               tone: 'Insightful',
-              skill: 'society',
+              skill: 'deception',
               dc: 15,
               isSecret: true,
               setsFlag: 'tessa_motive_read',
@@ -2707,7 +2755,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           willDC: 16,
           discoverySkills: [
             {
-              skill: 'arcana',
+              skill: 'occultism',
               dc: 14,
               reveals: 'Weakness: Deeply respects careful Arcana or Society reasoning.',
               falseReveal: 'She appears easily cowed by loud Intimidation and martial threats.',
@@ -2722,7 +2770,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           influenceSkills: [
             { skill: 'arcana', dc: 14, note: 'Discuss Azlanti clockwork preservation' },
             { skill: 'diplomacy', dc: 15, note: 'Pledge Grand Archive accountability' },
-            { skill: 'society', dc: 15, note: 'Cite Absalom civic precedent' },
+            { skill: 'religion', dc: 15, note: 'Cite the sacred preservation oaths of the Starstone' },
           ],
           biases: ['Preserves First Age relics above all'],
           weaknesses: ['Arcana & Academic rigor'],
@@ -2796,9 +2844,9 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       hotspots: [
         {
           id: 'hs-shattered-shelves',
-          label: 'Inspect the Overturned Alchemy Shelves (Arcana)',
-          description: 'Trace which volatile vials were stolen and check whether any intact bombs survived the fall.',
-          skill: 'arcana',
+          label: 'Inspect the Overturned Alchemy Shelves (Medicine)',
+          description: 'Trace which volatile vials were stolen versus untouched healing tonics, and check whether any intact bombs survived the fall.',
+          skill: 'medicine',
           dc: 14,
           setFlagOnSuccess: 'apothecary_shelves_studied',
           lootFound: {
@@ -3071,7 +3119,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
       encounter: PUDDLES_DOCKS_ENCOUNTER,
       victoryFlag: 'docks_ambush_cleared',
       victoryNarration:
-        'The Aspis crew surrenders under the swaying dock lanterns. Their manifest confirms they were supplying Siege Tower Seven—giving your squad a sharper sense of what awaits in the Cairnlands.',
+        '"Iron-Hook" Vorn drops his weighted boarding hook and raises his scarred hands under the swaying dock lanterns. The manifest tucked into his oilskin coat confirms he was shipping crates to Siege Tower Seven—giving your squad a sharper sense of what awaits in the Cairnlands.',
       noticesSeedOnVictoryId: 'seed-alkenstar-pyrite',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-lodge-absalom-hub',
@@ -3129,7 +3177,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           approaches: [
             { id: 'o3-a', label: 'Hurl the Crates Aside', skill: 'athletics', dc: 15, flavor: 'Shoulder straight through the barricade.' },
             { id: 'o3-b', label: 'Pop the Side-Alley Padlock', skill: 'thievery', dc: 14, flavor: 'Cut through a shortcut courtyard.' },
-            { id: 'o3-c', label: 'Flash Your Wayfinder to Part the Crowd', skill: 'diplomacy', dc: 15, flavor: 'Call out “Pathfinder business!” to clear a lane.' },
+            { id: 'o3-c', label: 'Raise a Herald’s Cry to Part the Crowd', skill: 'performance', dc: 15, flavor: 'Project your voice across the market lane and flash your Wayfinder so bystanders clear a lane.' },
           ],
         },
       ],
@@ -3374,8 +3422,8 @@ export const INITIAL_SESSION_ONE: SessionModule = {
                   id: 'camp-read-tally',
                   topicTag: 'Inspect',
                   stayOnTurn: true,
-                  label: 'Examine the charred shift tally beside the firepit',
-                  skill: 'society',
+                  label: 'Examine the charred shift tally and ash ring beside the firepit',
+                  skill: 'survival',
                   dc: 14,
                   isSecret: true,
                   setsFlag: 'cairn_campfire_intel',
@@ -3411,7 +3459,7 @@ export const INITIAL_SESSION_ONE: SessionModule = {
                   topicTag: 'Wayfinder Resonance',
                   stayOnTurn: true,
                   label: 'Hold your Wayfinder against the humming battlement stone',
-                  skill: 'arcana',
+                  skill: 'nature',
                   dc: 14,
                   isSecret: true,
                   setsFlag: 'seed_noticed_hum',
@@ -3608,6 +3656,50 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: {
+        id: 'puz-s1-star-dial',
+        title: 'The Locked Azlanti Star-Dial Alcove',
+        subtitle: 'Optional First Age Secret Reliquary',
+        prompt:
+          'Set into a side recess of the Calibration Gallery is a sealed First Age brass reliquary guarded by three concentric alignment dials. Ignoring it will not slow your pursuit of Factor Korvyn, but matching the three readings observed across Absalom and Tower Seven unlocks an untouched reserve cache.',
+        clueFlags: [
+          { flag: 'seed_noticed_astrolabe', hint: 'Wall of Names / Ledger Clue: The erased benefactor seal is a Split Brass Astrolabe.' },
+          { flag: 'seed_noticed_pyrite', hint: 'Apothecary Clue: The Mana Wastes insulating dust is refined Alkenstar Pyrite.' },
+          { flag: 'seed_noticed_hum', hint: 'Wayfinder Resonance Clue: Tower Seven’s bedrock hum links straight to a Starstone Ley-Conduit.' },
+        ],
+        dials: [
+          {
+            id: 'dial-mark',
+            label: 'Outer Ring (Benefactor Mark)',
+            options: ['Crowned Serpent', 'Split Brass Astrolabe', 'Gilded Compass'],
+            correctOption: 'Split Brass Astrolabe',
+          },
+          {
+            id: 'dial-reagent',
+            label: 'Middle Ring (Insulating Reagent)',
+            options: ['Alkenstar Pyrite', 'Chelish Brimstone', 'Osiriani Natron'],
+            correctOption: 'Alkenstar Pyrite',
+          },
+          {
+            id: 'dial-source',
+            label: 'Inner Ring (Resonance Conduit)',
+            options: ['Sunken Puddles Vault', 'Starstone Ley-Conduit', 'Harbor Lighthouse'],
+            correctOption: 'Starstone Ley-Conduit',
+          },
+        ],
+        bypassSkill: 'occultism',
+        bypassDc: 16,
+        setsFlagOnSolve: 's1_star_dial_solved',
+        lootReward: {
+          name: 'Aeon Stone (Dull Gray, Etched Azlanti Relic)',
+          gpValue: 18,
+          description: 'An intact First Age resonant trinket prized by the Grand Archive.',
+        },
+        solveNarration:
+          'The three brass rings click into harmonic alignment and the reliquary slides open with a chime, revealing a velvet-lined First Age Aeon Stone.',
+        failNarration:
+          'The brass tumblers groan and snap back to neutral—no trap fires, and you can either retry or move straight on to confront Korvyn.',
+      },
       nextNodeId: 'node-sanctum-boss-combat',
       nextLabel: 'Breach the Resonance Sanctum — Confront Factor Korvyn!',
     },

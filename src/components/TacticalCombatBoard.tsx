@@ -78,6 +78,7 @@ import {
   ImportedFeat,
   MapLightSource,
   PendingHeroReroll,
+  CombatObjective,
   PendingReaction,
   RecallQuestionKey,
   SaveKey,
@@ -457,6 +458,10 @@ export interface CombatCompletionPayload {
   battleMedicineImmunity?: Record<string, string[]>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
   shieldHpByPc?: Record<string, number>;
+  /** Session flags earned by completing secondary combat objectives. */
+  completedObjectiveFlags?: string[];
+  /** Bonus loot items unlocked by completing secondary combat objectives. */
+  bonusObjectiveLoot?: Array<{ name: string; gpValue: number; description: string }>;
 }
 
 import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
@@ -558,6 +563,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     ...initBundle.extraLightSources,
   ]);
   const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
+  const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>({});
+  const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>([]);
+  const [hazardsDisabled, setHazardsDisabled] = useState(false);
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -1304,6 +1312,115 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setBattleOutcome('defeat');
     }
   }, [combatants, battleOutcome]);
+
+  // Survive-rounds secondary objectives auto-complete once the target round is reached
+  useEffect(() => {
+    if (battleOutcome !== 'active' || !encounter.objectives?.length) return;
+    for (const obj of encounter.objectives) {
+      if (obj.kind !== 'survive_rounds' || completedObjectiveIds.includes(obj.id)) continue;
+      const targetRounds = obj.requiredSuccesses ?? 3;
+      if (round >= targetRounds) {
+        setCompletedObjectiveIds((prev) => (prev.includes(obj.id) ? prev : [...prev, obj.id]));
+        pushLog({
+          actorName: 'Objective Complete',
+          side: 'system',
+          action: obj.title,
+          detail: obj.completionText,
+        });
+        if (obj.tacticalReward === 'pc_blessed') {
+          setCombatants((prev) =>
+            prev.map((c) =>
+              c.side === 'pc' && !c.defeated
+                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Blessed' }) }
+                : c,
+            ),
+          );
+        }
+        if (obj.endsCombatOnComplete) {
+          setBattleOutcome('victory');
+          playSfx('victory');
+        }
+      }
+    }
+  }, [round, battleOutcome, encounter.objectives, completedObjectiveIds]);
+
+  const handleAttemptObjective = (obj: CombatObjective) => {
+    if (!activeCombatant || activeCombatant.side !== 'pc' || battleOutcome !== 'active') return;
+    if (completedObjectiveIds.includes(obj.id)) return;
+    if (obj.maxRound && round > obj.maxRound) return;
+    const cost = obj.actions ?? 1;
+    if (activeCombatant.actionsRemaining < cost) return;
+
+    if (typeof obj.x === 'number' && typeof obj.y === 'number') {
+      const dist = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0);
+      if (dist > (obj.rangeFt ?? 10)) return;
+    }
+
+    const skills = obj.skills && obj.skills.length > 0 ? obj.skills : (['thievery'] as const);
+    let chosenSkill = skills[0];
+    let bestMod = -99;
+    for (const sk of skills) {
+      const m = getEffectiveSkill(activeCombatant, sk);
+      if (m > bestMod) {
+        bestMod = m;
+        chosenSkill = sk;
+      }
+    }
+    const dc = obj.dc ?? 18;
+    const nat = rollD20();
+    const total = nat + bestMod;
+    const deg = evaluateDegreeOfSuccess(nat, total, dc);
+    const gain = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : 0;
+    const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : 2);
+    const nextProg = (objectiveProgress[obj.id] ?? 0) + gain;
+    const nowComplete = gain > 0 && nextProg >= req;
+
+    setCombatants((prev) =>
+      prev.map((c) => {
+        let updated = c.id === activeCombatant.id ? { ...c, actionsRemaining: Math.max(0, c.actionsRemaining - cost) } : c;
+        if (nowComplete) {
+          if (obj.tacticalReward === 'strip_enemy_resistance' && updated.side === 'enemy' && !updated.defeated) {
+            updated = { ...updated, resistances: [] };
+          } else if (obj.tacticalReward === 'enemies_frightened_1' && updated.side === 'enemy' && !updated.defeated) {
+            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: 1 }) };
+          } else if (obj.tacticalReward === 'pc_blessed' && updated.side === 'pc' && !updated.defeated) {
+            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Blessed' }) };
+          } else if (obj.tacticalReward === 'enemy_boss_off_guard' && updated.side === 'enemy' && !updated.defeated) {
+            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Off-Guard', durationRounds: 2 }) };
+          }
+        }
+        return updated;
+      })
+    );
+
+    setObjectiveProgress((prev) => ({ ...prev, [obj.id]: nextProg }));
+    if (nowComplete) {
+      setCompletedObjectiveIds((prev) => (prev.includes(obj.id) ? prev : [...prev, obj.id]));
+      if (obj.tacticalReward === 'disable_hazards') setHazardsDisabled(true);
+      playSfx('victory');
+      pushLog({
+        actorName: activeCombatant.name,
+        side: 'pc',
+        action: obj.title,
+        degree: deg,
+        detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — Objective Complete! ${obj.completionText}`,
+      });
+      if (obj.endsCombatOnComplete) {
+        setBattleOutcome('victory');
+      }
+    } else {
+      if (gain > 0) playSfx('click');
+      pushLog({
+        actorName: activeCombatant.name,
+        side: 'pc',
+        action: obj.title,
+        degree: deg,
+        detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — ${
+          gain > 0 ? `Progress ${nextProg}/${req}.` : 'No progress on the objective yet.'
+        }`,
+      });
+    }
+  };
 
   // Reachable cells for active PC movement mode
   const reachableCells = useMemo(() => {
@@ -5629,6 +5746,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }
       }
     }
+    const completedObjs = (encounter.objectives ?? []).filter((o) => completedObjectiveIds.includes(o.id));
     onComplete({
       heroPointsByPc,
       conditionsByPc,
@@ -5642,6 +5760,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       survivingHp,
       consumablesUsedByPc,
       adjudicationNotes,
+      completedObjectiveFlags: completedObjs.map((o) => o.setsFlagOnComplete).filter((f): f is string => Boolean(f)),
+      bonusObjectiveLoot: completedObjs.map((o) => o.bonusLoot).filter((l): l is NonNullable<CombatObjective['bonusLoot']> => Boolean(l)),
       summary: `${encounter.title} concluded in ${round} rounds (${battleOutcome === 'victory' ? 'Victory' : 'Retreat'}).`,
     });
   };
@@ -6381,6 +6501,82 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 );
               })()}
 
+              {/* Secondary Combat Objectives Floating Strip */}
+              {encounter.objectives && encounter.objectives.length > 0 && battleOutcome === 'active' && !pendingSpellCast && !pendingReaction && !pendingHeroReroll && (
+                <div className="pointer-events-auto w-full max-w-[540px] flex flex-wrap items-center justify-center gap-1.5">
+                  {encounter.objectives.map((obj) => {
+                    const done = completedObjectiveIds.includes(obj.id);
+                    const expired = !done && Boolean(obj.maxRound && round > obj.maxRound);
+                    const prog = obj.kind === 'survive_rounds' ? Math.min(round, obj.requiredSuccesses ?? 3) : objectiveProgress[obj.id] ?? 0;
+                    const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : obj.kind === 'survive_rounds' ? 3 : 2);
+                    const cost = obj.actions ?? 1;
+                    const isPcTurn = activeCombatant?.side === 'pc' && !activeCombatant.defeated;
+                    const inRange =
+                      typeof obj.x !== 'number' ||
+                      typeof obj.y !== 'number' ||
+                      (activeCombatant
+                        ? getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0) <= (obj.rangeFt ?? 10)
+                        : false);
+                    const totalEnemyMax = combatants.filter((c) => c.side === 'enemy').reduce((s, e) => s + e.maxHp, 0);
+                    const totalEnemyCur = combatants.filter((c) => c.side === 'enemy' && !c.defeated).reduce((s, e) => s + Math.max(0, e.currentHp), 0);
+                    const enemyHpPct = totalEnemyMax > 0 ? Math.round((totalEnemyCur / totalEnemyMax) * 100) : 100;
+                    const moraleUnlocked =
+                      obj.kind !== 'morale_surrender' || enemyHpPct <= (obj.unlockWhenEnemyHpPctBelow ?? 55);
+                    const canTry =
+                      !done &&
+                      !expired &&
+                      obj.kind !== 'survive_rounds' &&
+                      isPcTurn &&
+                      (activeCombatant?.actionsRemaining ?? 0) >= cost &&
+                      inRange &&
+                      moraleUnlocked;
+
+                    return (
+                      <div
+                        key={obj.id}
+                        className={`rounded-lg backdrop-blur-md border px-2.5 py-1.5 flex items-center gap-2 text-[11px] shadow-lg ${
+                          done
+                            ? 'bg-[#0F1E18]/92 border-[#62C38E]/55 text-[#D1FAE5]'
+                            : expired
+                            ? 'bg-[#1F1518]/90 border-white/15 text-[#9CA3AF]'
+                            : 'bg-[#11141B]/92 border-[#D4A24C]/55 text-[#F3F4F6]'
+                        }`}
+                        title={obj.description}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-semibold text-[#E5B85C]">{obj.title}</span>{' '}
+                          <span className="font-mono text-[#D1D5DB]">
+                            {done ? 'DONE' : expired ? 'MISSED' : `${prog}/${req}`}
+                          </span>
+                          {!done && !expired && obj.maxRound && (
+                            <span className="ml-1 text-[10px] text-[#FCA5A5] font-mono">≤R{obj.maxRound}</span>
+                          )}
+                          {!done && !expired && typeof obj.x === 'number' && typeof obj.y === 'number' && !inRange && (
+                            <span className="ml-1 text-[10px] text-[#9CA3AF]">
+                              ({obj.x},{obj.y})
+                            </span>
+                          )}
+                          {!done && !expired && obj.kind === 'morale_surrender' && !moraleUnlocked && (
+                            <span className="ml-1 text-[10px] text-[#9CA3AF]">
+                              (≤{obj.unlockWhenEnemyHpPctBelow ?? 55}% foe HP)
+                            </span>
+                          )}
+                        </div>
+                        {canTry && (
+                          <button
+                            type="button"
+                            onClick={() => handleAttemptObjective(obj)}
+                            className="px-2 py-0.5 rounded bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] font-bold text-[10px] whitespace-nowrap cursor-pointer"
+                          >
+                            Attempt ({cost}◆)
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Non-Blocking Bottom-Rim Combat Result Toast (Tap to dismiss; never blocks center battlefield!) */}
               {!pendingSpellCast && !pendingReaction && !pendingHeroReroll && (
                 <CombatResultOverlay banner={resultBanner} onDismiss={() => setResultBanner(null)} />
@@ -6491,7 +6687,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         if (sTerrain !== 'cover') extraStyle.borderBottom = covEdge;
                         if (wTerrain !== 'cover') extraStyle.borderLeft = covEdge;
                         if (eTerrain !== 'cover') extraStyle.borderRight = covEdge;
-                      } else if (terrain === 'hazard') {
+                      } else if (terrain === 'hazard' && !hazardsDisabled) {
                         bgClass = highRules
                           ? 'bg-[#991B1B]/65 ring-1 ring-inset ring-red-400/80'
                           : 'bg-[#991B1B]/30 ring-1 ring-inset ring-red-400/55';
@@ -6557,6 +6753,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {chargeWaypoint!==0&&<span className="absolute inset-0 z-[7] flex items-center justify-center pointer-events-none">
                           <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{chargeWaypoint}</span>
                         </span>}
+                        {encounter.objectives?.some(
+                          (o) => !completedObjectiveIds.includes(o.id) && o.x === x && o.y === y
+                        ) && (
+                          <span className="absolute inset-0 z-[6] flex items-center justify-center pointer-events-none">
+                            <span className="w-4 h-4 rounded-full border-2 border-[#F5C563] bg-[#D4A24C]/35 animate-pulse shadow-[0_0_8px_rgba(245,197,99,0.85)]" />
+                          </span>
+                        )}
                         {!cleanArt &&
                           elev !== 0 &&
                           tilePx >= 20 &&

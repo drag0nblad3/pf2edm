@@ -150,19 +150,20 @@ function buildCairnlandsWatchroadFlipMatTiles(): GridTile[] {
 }
 
 /**
- * ENCOUNTER 1 (Optional Hub Lead — Moderate 80 XP for Level 4 Party)
- * L4 Cairnlands Raider Chief (40 XP) + L4 Aspis Field Sapper (40 XP) = 80 XP
+ * ENCOUNTER 1 (Optional Hub Lead — Moderate 90 XP base / 60 XP conditional for Level 4 Party)
+ * 1x L2 Cairnlands Raider Chief (20 XP) + 7x L0 Bone Scavengers & Orc Scrappers (70 XP) = 90 XP
+ * With s4_gully_shortcuts flag, 3 perimeter scavengers scatter before combat = 60 XP (Conditional Low)
  * Loot: Healer's Gloves (L4 Permanent, 80 gp), Moderate Bottled Lightning (10 gp),
  *       Moderate Alchemist's Fire (10 gp), Raider Watch-Camp Strongbox & 32 gp (32 gp)
  */
 const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s4-raider-camp',
   title: 'Bonekeep Outpost: Scavenger Raider Camp',
-  subtitle: 'Northern Cairnlands · Ruined Watch-Tower Compound (Moderate · 80 XP)',
+  subtitle: 'Northern Cairnlands · Ruined Watch-Tower Compound (Moderate · 90 XP · 8-Foe Camp)',
   severity: 'Moderate',
-  xpReward: 80,
+  xpReward: 90,
   description:
-    'Smoke curls behind the shattered watch-tower off the Bonekeep Watch-Road. A scarred Cairnlands raider chief and four scavenger camp-raiders are dividing stolen pilgrim tack and brass survey canisters beside a staked pack-canvas!',
+    'Smoke curls behind the shattered watch-tower off the Bonekeep Watch-Road. A scarred Cairnlands raider chief and a full seven-raider scavenger warband are dividing stolen pilgrim tack and brass survey canisters beside a staked pack-canvas!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'bright',
@@ -177,13 +178,30 @@ const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
   flagEffects: [
     {
       flag: 's4_gully_shortcuts',
-      description: 'Dalen Korr’s dry gully shortcuts put the raiders Off-Guard on Round 1!',
+      description: 'Dalen Korr’s dry gully shortcuts catch the camp blind—sending three perimeter scavengers fleeing before initiative (drops fight to 60 XP) and putting the rest Off-Guard on Round 1!',
       effectType: 'enemies_off_guard_round1',
     },
     {
       flag: 's4_perimeter_deduced',
       description: 'Your perimeter track analysis grants +2 circumstance bonus to Initiative!',
       effectType: 'pc_bonus_initiative',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s4-raider-rout',
+      title: 'Break the Scavenger Warband’s Morale',
+      description: 'Once the eight-strong raider camp drops below half combined HP, roar a Horizon Hunters challenge to scatter the surviving scavengers immediately.',
+      kind: 'morale_surrender',
+      requiredSuccesses: 1,
+      actions: 1,
+      skills: ['intimidation', 'diplomacy', 'performance'],
+      dc: 19,
+      unlockWhenEnemyHpPctBelow: 55,
+      endsCombatOnComplete: true,
+      tacticalReward: 'enemies_frightened_1',
+      setsFlagOnComplete: 's4_raiders_scattered',
+      completionText: 'The battered raiders drop their salvage and scramble off the ridge immediately!',
     },
   ],
   lootDrops: [
@@ -213,17 +231,20 @@ const RAW_RAIDER_CAMP_ENCOUNTER: CombatEncounterData = {
     },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'s4-raider-chief',name:'Cairnlands Raider Chief',spawnX:16,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#991B1B'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s4-camp-raider-1',name:'Cairnlands Scavenger (North)',spawnX:18,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s4-camp-raider-2',name:'Cairnlands Scavenger (East)',spawnX:19,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisFireSapper,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s4-camp-raider-3',name:'Cairnlands Scavenger (South)',spawnX:16,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s4-camp-raider-4',name:'Cairnlands Camp Lookout',spawnX:11,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:FBq4bqtKUBpJUCMU',id:'s4-raider-chief',name:'Cairnlands Raider Chief',spawnX:17,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#991B1B'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-1',name:'Bonekeep Scavenger (West)',spawnX:15,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-2',name:'Bonekeep Scavenger (East)',spawnX:19,spawnY:7,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisFireSapper,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-3',name:'Bonekeep Scavenger (South)',spawnX:16,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#B45309'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-4',name:'Cairnlands Orc Scrapper (North)',spawnX:18,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:8IVbWVMYUhBE4Yyc',id:'s4-camp-raider-5',name:'Bonekeep Camp Lookout (East)',spawnX:20,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#B45309',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-6',name:'Cairnlands Orc Scrapper (Road)',spawnX:11,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',id:'s4-camp-raider-7',name:'Cairnlands Orc Scrapper (Flank)',spawnX:12,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.cairnlandsRaider,tokenColor:'#A16207',conditionalFlag:'s4_gully_shortcuts',spawnOnlyIfFlag:false}),
   ],
 };
 
 /**
- * ENCOUNTER 2 (Mandatory Mid-Act Combat — Moderate 80 XP for Level 4 Party)
- * 2x L4 Corrupted Siege-Hound (40 + 40 XP) + L4 Cairnlands Raider Outrider (40 XP) = 120 XP
+ * ENCOUNTER 2 (Mandatory Mid-Act Solo Mini-Boss — Moderate 80 XP for Level 4 Party)
+ * 1x L6 Overclocked Siege-Juggernaut (80 XP)
  * Loot: Striking Rune (Transferable) (L4 Permanent, 65 gp), Lesser Healing Potion (12 gp),
  *       Oil of Potency (7 gp), Pilgrim Caravan Gratitude Purse & 24 gp (24 gp)
  */
@@ -256,6 +277,24 @@ const RAW_CARAVAN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       flag: 's4_hound_weakness_known',
       description: 'Targeting exposed Alkenstar copper relay coils strips the Siege-Juggernaut’s physical resistance!',
       effectType: 'remove_construct_resistance',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s4-caravan-driver',
+      title: 'Pull the Trapped Pilgrim Driver Clear',
+      description: 'Reach the overturned pilgrim wagon (7, 16) within 4 rounds and haul the pinned driver clear before the Siege-Juggernaut’s arc-halberd crushes the frame.',
+      kind: 'interact_check',
+      x: 7,
+      y: 16,
+      requiredSuccesses: 1,
+      maxRound: 4,
+      actions: 1,
+      skills: ['athletics', 'medicine', 'acrobatics'],
+      dc: 19,
+      tacticalReward: 'pc_blessed',
+      setsFlagOnComplete: 's4_driver_pulled_clear',
+      completionText: 'You haul the shaken pilgrim driver to cover—rallying the entire squad with Blessed (+1 attacks)!',
     },
   ],
   lootDrops: [
@@ -576,6 +615,28 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       effectType: 'remove_construct_resistance',
     },
   ],
+  objectives: [
+    {
+      id: 'obj-s4-dampen-stake',
+      title: 'Dampen the Brass Survey Stake',
+      description: 'Move within 10 ft of the humming Survey Pedestal (17, 15) and twist two calibration collars out of phase to silence the sonic hazard tiles.',
+      kind: 'interact_check',
+      x: 17,
+      y: 15,
+      requiredSuccesses: 2,
+      actions: 1,
+      skills: ['arcana', 'crafting', 'occultism', 'thievery'],
+      dc: 20,
+      tacticalReward: 'disable_hazards',
+      setsFlagOnComplete: 's4_stake_dampened',
+      completionText: 'The survey stake’s shrill whine drops silent—neutralizing every sonic hazard tile and freeing a Calibrated Tuning Coil!',
+      bonusLoot: {
+        name: 'Calibrated First Age Tuning Coil',
+        gpValue: 22,
+        description: 'A precision brass resonance coil safely detached during the Act I Finale.',
+      },
+    },
+  ],
   lootDrops: [
     {
       name: '+1 Armor Potency Rune (Transferable)',
@@ -831,7 +892,7 @@ const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOUR: SessionModule = {
   id: 'session-04-wolves-of-the-cairnlands',
-  schemaVersion: 8,
+  schemaVersion: 9,
   sessionNumber: 4,
   advancementXp: 1000,
   downtimeDays: 12,
@@ -910,7 +971,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           label: 'Read Muddy Cairnlands Tracks',
           description:
             'Red shale grit clings to the refugees’ boot heels alongside narrow iron paw-prints.',
-          skill: 'survival',
+          skill: 'stealth',
           dc: 19,
           setFlagOnSuccess: 's4_perimeter_deduced',
           outcomes: {
@@ -1094,7 +1155,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           location: 'North Watch-Tower Ruins',
           category: 'Optional Combat',
           description:
-            'Hit the Cairnlands raider chief and Aspis sapper hoarding stolen caravan crates and Healer’s Gloves (Moderate Combat · 80 XP).',
+            'Hit the Cairnlands raider chief and seven-strong scavenger warband hoarding stolen caravan crates and Healer’s Gloves (Moderate Combat · 90 XP, or 60 XP with gully ambush).',
           targetNodeId: 'node-s4-raider-camp',
           timeCostSegments: 1,
           optional: true,
@@ -1143,7 +1204,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       encounter: RAIDER_CAMP_ENCOUNTER,
       victoryFlag: 's4_raider_camp_cleared',
       victoryNarration:
-        'With the raider chief and Aspis sapper down, you recover their strongbox, fresh alchemical munitions, and a pair of intact Healer’s Gloves looted from a Pathfinder field medic—along with chalk trail-marks showing where the iron hounds den.',
+        'With the raider chief and the Bonekeep scavenger warband broken and routed, you recover their strongbox, fresh alchemical munitions, and a pair of intact Healer’s Gloves looted from a Pathfinder field medic—along with chalk trail-marks showing where the iron hounds den.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-cairn-hub',
     },
@@ -1220,9 +1281,9 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
               reveals: 'Ysra tracks pack movements by wind-shift and despises unnatural brass beasts fouling the hills.',
             },
             {
-              skill: 'survival',
+              skill: 'stealth',
               dc: 18,
-              reveals: 'She already scouted the Watch-Fort bastion from a high ridge.',
+              reveals: 'She already scouted the Watch-Fort bastion unseen from a high ridge.',
             },
           ],
           influenceSkills: [
@@ -1291,8 +1352,8 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
             },
             {
               id: 'app-s4-1c',
-              label: 'Spot the firm bedrock spine cutting through the slide (Survival DC 18)',
-              skill: 'survival',
+              label: 'Read the ancient stone drainage ribs cutting through the slide (Crafting DC 18)',
+              skill: 'crafting',
               dc: 18,
               flavor: 'Lead the squad along an exposed granite rib above the loose rubble.',
             },
@@ -1346,8 +1407,8 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
             },
             {
               id: 'app-s4-3b',
-              label: 'Spot the buried canisters and leap clear (Survival DC 19)',
-              skill: 'survival',
+              label: 'Vault cleanly over the buried dust-canisters (Acrobatics DC 19)',
+              skill: 'acrobatics',
               dc: 19,
               flavor: 'Read the disturbed dust mounds and guide the squad safely over the wires.',
             },
@@ -1493,7 +1554,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       encounter: CARAVAN_AMBUSH_ENCOUNTER,
       victoryFlag: 's4_caravan_ambush_cleared',
       victoryNarration:
-        'The corrupted siege-hound collapses in a shower of brass springs and blue sparks, and the raider outrider falls beside the cobblestones. The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
+        'The towering Overclocked Siege-Juggernaut crashes onto the flagstones in a shower of brass springs and dying blue sparks! The grateful pilgrims press a coin purse and a wrapped Striking runestone salvaged from a fallen caravan guard into your hands.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s4-watchfort-approach',
     },
@@ -1567,6 +1628,32 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: {
+        id: 'puz-s4-triangulation-cairn',
+        title: 'Secret Dead-Drop: First Age Triangulation Cairn',
+        subtitle: 'Optional Non-Blocking Secret · Bonekeep Ridge Mile-Marker',
+        prompt: 'Wedged beneath a collapsed mile-marker on the ridge overlooks is a sealed brass surveyor’s dead-drop locked by three azimuth dials. Completely optional, but Horizon Hunters caches rarely disappoint.',
+        clueFlags: [
+          { flag: 's4_ring_mapped', hint: 'Your azimuth rubbings confirm a 7-Point Heptagon ring anchored on Absalom.' },
+          { flag: 's4_diobel_manifest_confirmed', hint: 'The captured shipping bill points west toward Diobel’s harbor.' },
+          { flag: 's4_traps_bypassed', hint: 'The bastion charges use Alkenstar Pyrite copper primers.' },
+        ],
+        dials: [
+          { id: 'dial-s4-1', label: 'Ring Geometry', options: ['5-Point Star', '7-Point Heptagon', '9-Point Crown'], correctOption: '7-Point Heptagon' },
+          { id: 'dial-s4-2', label: 'Westward Bearing', options: ['Escadar', 'Diobel', 'Otari'], correctOption: 'Diobel' },
+          { id: 'dial-s4-3', label: 'Primer Compound', options: ['Black Powder', 'Alkenstar Pyrite', 'Cold Iron'], correctOption: 'Alkenstar Pyrite' },
+        ],
+        bypassSkill: 'thievery',
+        bypassDc: 20,
+        setsFlagOnSolve: 's4_triangulation_cache_opened',
+        noticesSeedId: 'seed-s4-diobel-prism',
+        solveNarration: 'The weathered cairn cap lifts smoothly, revealing an untouched Horizon Hunters emergency satchel and an etched Diobel harbor bearing!',
+        lootReward: {
+          name: 'Horizon Hunters Trail-Stow & Moderate Healing Potion',
+          gpValue: 24,
+          description: 'Optional secret dead-drop cache from the Bonekeep ridge.',
+        },
+      },
       nextNodeId: 'node-s4-watchfort-breach',
       nextLabel: 'Storm the Watch-Fort Bastion',
     },
@@ -1788,7 +1875,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
           biases:['Values practical help over speeches.'],weaknesses:['Cannot afford another lost wagon.'],resistances:['Rejects coercion of the wounded.'],
           thresholds:[{points:2,rewardTitle:'Relief schedule',rewardDescription:'The relief team adopts your evacuation schedule.',setsFlag:'s4_relief_plan'},{points:4,rewardTitle:'Caravan guild backing',rewardDescription:'The organizers vouch for the Society with the caravan guild.',setsFlag:'s4_caravan_guild_ally'}]},
         {id:'inf-s4-road-warden',name:'Road Warden Torren',role:'Cairnlands trail keeper',appearance:'A weathered warden with a rolled route map and a collection of stone markers.',portraitUrl:NPC_GENERATED_PORTRAITS.wardenTorren,perceptionDC:19,willDC:19,
-          discoverySkills:[{skill:'nature',dc:19,reveals:'Torren wants the wildlife routes restored.'},{skill:'survival',dc:18,reveals:'The main road is unstable even without the raiders.'}],
+          discoverySkills:[{skill:'nature',dc:19,reveals:'Torren wants the wildlife routes restored.'},{skill:'diplomacy',dc:18,reveals:'The main road is unstable even without the raiders.'}],
           influenceSkills:[{skill:'nature',dc:19,note:'Plan an undisturbed wildlife corridor.'},{skill:'survival',dc:19,note:'Demonstrate a safe wagon route.'},{skill:'crafting',dc:20,note:'Assess which damaged structures can be safely repaired.'}],
           biases:['Respects people who know the terrain.'],weaknesses:['Wants a lasting fix rather than one cleared patrol.'],resistances:['Distrusts quick commercial reopening.'],
           thresholds:[{points:2,rewardTitle:'Safe road markers',rewardDescription:'The warden adopts the marked safe route.',setsFlag:'s4_safe_road_marked'},{points:4,rewardTitle:'Wildlife corridor',rewardDescription:'The warden sets aside a protected route for displaced animals.',setsFlag:'s4_wildlife_corridor'}]},

@@ -298,9 +298,9 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
   title: 'Lantern-Alley Ambush: The Debt-Broker’s Sweep',
   subtitle: '24×32 Precipice Approach Flip-Mat · Rain-Slick Avenue, Gas Lamps & Estate Gatehouse',
   severity: 'Moderate',
-  xpReward: 80,
+  xpReward: 90,
   description:
-    'As you close on House Vaelen’s leaning facade through the northern Precipice avenue, shutters slam shut along the tenements and a five-strong debt-broker street-pack—a heavy Puddles handler loosing two alley hounds and two foaming sewer rats—surges out beneath the flickering gas lamps to swarm the lane!',
+    'As you close on House Vaelen’s leaning facade through the northern Precipice avenue, shutters slam shut along the tenements and a six-strong debt-broker street-pack—two lantern-runners loosing a brace of alley guard hounds and two foaming sewer rats—surges out beneath the flickering gas lamps to swarm the lane!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dark',
@@ -338,13 +338,36 @@ const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER: CombatEncounterData = {
       description: 'Capturing the alley runner earlier catches the debt-broker’s sweep team Off-Guard on Round 1!',
       effectType: 'enemies_off_guard_round1',
     },
+    {
+      flag: 's2_street_witnesses',
+      description: 'Precipice neighbors rallied by your street ballad drove off two of the broker’s lookouts and hounds before the ambush (drops fight to 60 XP)!',
+      effectType: 'enemy_reinforcement_removed',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s2-alley-scatter',
+      title: 'Scatter the Alley Pack',
+      description: 'Once the six-strong street-pack drops below half combined HP, drive off the handlers and whistle the hounds down to break the ambush early.',
+      kind: 'morale_surrender',
+      requiredSuccesses: 1,
+      actions: 1,
+      skills: ['intimidation', 'nature', 'deception'],
+      dc: 15,
+      unlockWhenEnemyHpPctBelow: 55,
+      endsCombatOnComplete: true,
+      tacticalReward: 'enemies_frightened_1',
+      setsFlagOnComplete: 's2_alley_pack_routed',
+      completionText: 'The surviving handlers and alley hounds bolt down the fog lane immediately!',
+    },
   ],
   enemies: [
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s2-alley-enforcer',name:'Puddles Debt-Broker Handler',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#A8564B'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-1',name:'Alley Guard Hound (West)',spawnX:6,spawnY:12,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-2',name:'Alley Guard Hound (East)',spawnX:11,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-enforcer',name:'Puddles Street-Spotter Lead',spawnX:8,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#A8564B'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:FWLTPQZzrVsokXHb',id:'s2-alley-spotter-2',name:'Alley Lantern-Runner',spawnX:10,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#9D4F5E',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-1',name:'Alley Guard Hound (West)',spawnX:6,spawnY:11,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:KHTYbQgR5hnFZdGL',id:'s2-alley-hound-2',name:'Alley Guard Hound (East)',spawnX:12,spawnY:9,portraitUrl:FULLBODY_TOKEN_ASSETS.guardMastiff,tokenColor:'#B57A42',conditionalFlag:'s2_street_witnesses',spawnOnlyIfFlag:false}),
     instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-alley-rat-1',name:'Gutter Plague Rat (North)',spawnX:15,spawnY:8,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
-    instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-alley-rat-2',name:'Gutter Plague Rat (South)',spawnX:14,spawnY:12,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
+    instantiateCreature({compendiumId:'pathfinder-monster-core:iIJPJcDT8wlJ8z5M',id:'s2-alley-rat-2',name:'Gutter Plague Rat (East)',spawnX:17,spawnY:10,portraitUrl:FULLBODY_TOKEN_ASSETS.giantRat,tokenColor:'#8A6240'}),
   ],
 };
 
@@ -459,6 +482,28 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       flag: 's2_cutthroat_caught',
       description: 'Capturing the alley cutthroat prevents their cellar vermin reinforcement from arriving.',
       effectType: 'enemy_reinforcement_removed',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s2-pacify-lantern',
+      title: 'Pacify the Haunted Emerald Lantern',
+      description: 'Move within 10 ft of the floating Emerald Lantern (16, 22) and calm its resonant dissonance twice to break its hold on Vaelen’s shade.',
+      kind: 'interact_check',
+      x: 16,
+      y: 22,
+      requiredSuccesses: 2,
+      actions: 1,
+      skills: ['religion', 'occultism', 'thievery'],
+      dc: 16,
+      tacticalReward: 'enemies_frightened_1',
+      setsFlagOnComplete: 's2_lantern_calmed',
+      completionText: 'The emerald flame softens—rattling all foes (Frightened 1) and leaving a Quelled Emerald Wick-Charm!',
+      bonusLoot: {
+        name: 'Quelled Emerald Wick-Charm',
+        gpValue: 10,
+        description: 'A spirit-calmed brass lantern talisman recovered from House Vaelen’s flooded cellar.',
+      },
     },
   ],
   enemies: [
@@ -660,7 +705,7 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 8,
+  schemaVersion: 9,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,
@@ -1173,7 +1218,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       encounter: LANTERN_ALLEY_AMBUSH_ENCOUNTER,
       victoryFlag: 's2_alley_gauntlet_cleared',
       victoryNarration:
-        'Crackling static fades into the rain as the Puddles sweep squad collapses across the wet cobblestones. Just past the shattered wrought-iron estate gate ahead, House Vaelen’s crooked archway looms with an eerie emerald glow pulsing beneath its cellar grate—take a brief ten minutes to Treat Wounds and Refocus before stepping inside.',
+        'Rain hisses across the cobblestones as the last of the debt-broker’s street-pack scatters into the Precipice fog. Just past the shattered wrought-iron estate gate ahead, House Vaelen’s crooked archway looms with an eerie emerald glow pulsing beneath its cellar grate—take a brief ten minutes to Treat Wounds and Refocus before stepping inside.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s2-townhouse-entry',
     },
@@ -1267,8 +1312,8 @@ export const INITIAL_SESSION_TWO: SessionModule = {
           ],
           influenceSkills: [
             { skill: 'athletics', dc: 15, note: 'Earn her respect with crisp field-readiness and grit.' },
-            { skill: 'diplomacy', dc: 16, note: 'Share what you found beneath Siege Tower Seven as equals.' },
-            { skill: 'stealth', dc: 15, note: 'Trade notes on how Aspis smugglers move cargo at night.' },
+            { skill: 'deception', dc: 16, note: 'Trade smuggler cover-stories and harbor feints.' },
+            { skill: 'nature', dc: 15, note: 'Compare Kortos tide charts and reef currents around Diobel.' },
           ],
           biases: ['Loves Pathfinders who take decisive action instead of waiting for committee approval.'],
           weaknesses: ['Wants to know why Aspis salvage ships out of Diobel suddenly care about Absalom’s ruins.'],
@@ -1814,7 +1859,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
                   },
                   outcomes: {
                     success:
-                      'Tears sting Milo’s eyes as he clasps your wrist. “I swear I’ll spend a year copying scrolls for free to make this right! Watch out in the hall—old bones rose out of the mud when that green lantern lit up!”',
+                      'Tears sting Milo’s eyes as he clasps your wrist. “I swear I’ll spend a year copying scrolls for free to make this right! Watch out in the hall—a hungry cellar-shadow rose out of the stairwell when that green lantern lit up!”',
                   },
                 },
                 {
@@ -1833,7 +1878,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
                   },
                   outcomes: {
                     success:
-                      'Milo swallows hard and nods once. “Fair. I earned that. Just—if you find Tomas’s bond downstairs, don’t let them keep it. And watch the floor holes in the next room—something green and slimy crawled right up through the water!”',
+                      'Milo swallows hard and nods once. “Fair. I earned that. Just—if you find Tomas’s bond downstairs, don’t let them keep it. And watch the floor holes in the next room—a freezing shadow-spirit is prowling the stairwell!”',
                   },
                 },
                 {
@@ -1852,7 +1897,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
                   },
                   outcomes: {
                     success:
-                      'Milo wipes his sleeve across his face and straightens up. “Deal! Two skeletal guards are standing behind the foyer partition, a cellar ooze is oozing up near the stairwell, and the broker has an emerald lantern in the southeast vault!”',
+                      'Milo wipes his sleeve across his face and straightens up. “Deal! A lone Drowned Cellar-Shadow is prowling the rotten stairwell just ahead, and the shadow broker lit an emerald lantern down in the southeast vault!”',
                   },
                 },
               ],
@@ -1869,6 +1914,31 @@ export const INITIAL_SESSION_TWO: SessionModule = {
           },
         ],
       },
+      optionalPuzzle: {
+        id: 'puz-s2-vaelen-safe',
+        title: 'Secret Wainscot: House Vaelen’s Chime-Box Safe',
+        subtitle: 'Optional Non-Blocking Secret · Foyer Bookcase',
+        prompt: 'Behind a loose mahogany panel beside the foyer bookcase sits an inlaid Chelish music-box safe with three brass tumblers. Completely optional—yet Archivist Vaelen never left his finest emergency ward unlocked.',
+        clueFlags: [
+          { flag: 's2_joists_mapped', hint: 'Scratched beside the foyer arch beam: “Flame of Emerald, Seal of the Half-Moon.”' },
+          { flag: 's2_seed_harmonic_lens', hint: 'Milo’s hidden charcoal rubbing hums in the same pitch as a Starstone Hum.' },
+          { flag: 's2_milo_letter_read', hint: 'Milo’s note mentions the broker’s half-moon lantern stamp and an emerald cellar flame.' },
+        ],
+        dials: [
+          { id: 'dial-s2-1', label: 'House Emblem', options: ['Broken Angel', 'Emerald Lantern', 'Crowned Skull'], correctOption: 'Emerald Lantern' },
+          { id: 'dial-s2-2', label: 'Broker Stamp', options: ['Quill & Scale', 'Half-Moon', 'Iron Anchor'], correctOption: 'Half-Moon' },
+          { id: 'dial-s2-3', label: 'Harmonic Pitch', options: ['Low Bell', 'Tide Toll', 'Starstone Hum'], correctOption: 'Starstone Hum' },
+        ],
+        bypassSkill: 'thievery',
+        bypassDc: 16,
+        setsFlagOnSolve: 's2_vaelen_safe_opened',
+        solveNarration: 'A delicate silver chime plays three clear notes as the mahogany panel swings wide, revealing a vial of Ghost Oil and an intact Vaelen silver locket!',
+        lootReward: {
+          name: 'Ghost Oil & Vaelen Heirloom Locket',
+          gpValue: 14,
+          description: 'Optional secret cache from House Vaelen’s foyer; Ghost Oil lets weapons strike incorporeal foes cleanly.',
+        },
+      },
       nextNodeId: 'node-s2-upper-house-combat',
       nextLabel: 'Step Into the Upper Hall',
     },
@@ -1881,7 +1951,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       encounter: TOWNHOUSE_UPPER_ENCOUNTER,
       victoryFlag: 's2_upper_house_cleared',
       victoryNarration:
-        'The last Chelish skeleton clatters into dusty bone across the rain-slick planks, and the bubbling sewer ooze dissolves back through the broken floorboards with a hiss. The eastern wooden stairwell stands clear—take a quiet ten minutes to Treat Wounds and Refocus before descending into the emerald-lit cellar below.',
+        'With a hollow sigh, the Drowned Cellar-Shadow unravels into pale mist across the rain-slick floorboards, leaving the sagging upper hall finally still. The eastern wooden stairwell stands clear—take a quiet ten minutes to Treat Wounds and Refocus before descending into the emerald-lit cellar below.',
       allowPostCombatRecovery: true,
       nextNodeId: 'node-s2-cellar-climax',
     },
