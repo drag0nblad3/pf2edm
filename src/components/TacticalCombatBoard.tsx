@@ -30,6 +30,7 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import {clockworkDefenseRequest} from '../lib/rules/integration/clockworkSoldier';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
@@ -3552,7 +3553,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(decision.type==='feed'){
         if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
-      if(decision.type==='pack-seek'){
+      if(decision.type==='clockwork-defense'){
+         if(!dispatchBoardTransaction(clockworkDefenseRequest('board:clockwork-defense:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+       }
+       if(decision.type==='pack-seek'){
         if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
       }
       if(decision.type==='astral-pounce'&&decision.pounce){
