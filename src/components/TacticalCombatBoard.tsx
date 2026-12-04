@@ -170,11 +170,11 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, supportedAdditionalDamage } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { basicDamage, vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
-import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC } from '../lib/rules/integration/spellChecks';
+import { vitalSpellMode,rollSpellDamagePackets,scaleSpellAttackPackets } from '../lib/spellEffects';
+import { effectiveSpellRank,resolveSpellAttackRoll,resolveSpellSave,resolveSpellDC,planLegacyVitalSpell,resolveLegacyVitalTarget } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,applySpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
 import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../lib/rules/integration/spellImmunity';
-import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
+import {resolveSpellArea,spellAreaShape,validateSpellPoint,legacyCastRange,legacySpellTargetMode,legacyImmediateCast,legacyValidSpellTargets,planLegacySpellAim,legacyOffensiveSpellTargets,legacyBuffTargets,applyLegacySpellBuff} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity} from '../lib/rules/integration/spellDisruption';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTargeting';
@@ -1246,29 +1246,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       };
     }
     const { spell, actionCost } = pendingSpellCast;
-    const lower = spell.name.toLowerCase();
-    const baseRange =
-      (lower === 'heal'||lower==='harm'||lower==='heal animal')
-        ? actionCost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRangeFt = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
-
-    const isTileSpell =
-      spell.targetType === 'aoeBurst' ||
-      spell.targetType === 'aoeCone' ||
-      spell.targetType === 'aoeLine' ||
-      spell.lightEffect === 'darkness' ||
-      Boolean(spell.summonSubtype);
-
-    const isAllySpell =
-      !isTileSpell &&
-      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-
-    const mode: 'enemy' | 'ally' | 'tile' = isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
+    const effectiveRangeFt=legacyCastRange(spell,actionCost,reachSpellActive);
+    const mode=legacySpellTargetMode(spell);
 
     const shapeLabel =
       spell.targetType === 'aoeCone'
@@ -1279,19 +1258,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ? `${spell.areaRadiusFt ?? 15}-ft Burst`
         : '';
 
-    const validTargets = combatants.filter((c) => {
-      if (c.defeated) return false;
-      if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
-      if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
-      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
-      if(['heal','harm','lay on hands'].includes(lower)) {
-        if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
-      } else {
-        if (mode === 'ally' && c.side !== 'pc') return false;
-        if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
-      }
-      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
-    });
+    const validTargets=legacyValidSpellTargets(activeCombatant,spell,combatants,effectiveRangeFt,encounter,tileMap);
 
     const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
       ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
@@ -2383,13 +2350,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
     castChoiceRef.current = selection;
 
-    const lower = spell.name.toLowerCase();
-    const isImmediateNoTarget =
-      spell.manualOnly || spell.targetType === 'self' ||
-      spell.targetType === 'emanation' ||
-      (['heal','harm'].includes(lower) && cost === 3) ||
-      (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
-      lower.includes('eidolon');
+    const isImmediateNoTarget=legacyImmediateCast(spell,cost);
 
     if (isImmediateNoTarget) {
       setPendingSpellCast(null);
@@ -2404,13 +2365,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellHoverTile(null);
 
     // Smoothly zoom/pan if needed so the caster & closest potential targets are clearly visible
-    const isAlly =
-      !spell.summonSubtype &&
-      spell.lightEffect !== 'darkness' &&
-      spell.targetType !== 'aoeBurst' &&
-      spell.targetType !== 'aoeLine' &&
-      spell.targetType !== 'aoeCone' &&
-      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
+    const isAlly=legacySpellTargetMode(spell)==='ally';
     const cands = combatants.filter((c) => !c.defeated && (isAlly ? c.side === 'pc' : c.side === 'enemy'));
     if (cands.length > 0) {
       focusActionAndReturn(
@@ -2481,37 +2436,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
-    const baseRange =
-      (lowerSpellName === 'heal'||lowerSpellName==='harm'||lowerSpellName==='heal animal')
-        ? cost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRange = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
-
-    // Directional aim is not a ranged target. For ordinary area spells,
-    // validate the actual geometry before spending slots/focus/actions.
-    const areaShape=spellAreaShape(spell);
-    const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
-      !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
-      !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula);
-    const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
-    if(ordinaryArea&&!preparedArea){
-      showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
+    const effectiveRange=legacyCastRange(spell,cost,reachSpellActive);
+    const aim=planLegacySpellAim(spell,activeCombatant,cost,chosenTarget,chosenTile,combatants,effectiveRange,encounter,tileMap);
+    if(!aim.ok){
+      if(aim.reason==='area')showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
+      if(aim.reason==='point')showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
       return;
     }
-    if(!ordinaryArea){
-      if(chosenTarget&&(!combatants.some(c=>c.id===chosenTarget.id&&!c.defeated&&c.x===chosenTarget.x&&c.y===chosenTarget.y&&c.zFt===chosenTarget.zFt)))return;
-      if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
-      const directional=areaShape==='cone'||areaShape==='line';
-      const point=chosenTarget??(!directional?chosenTile:null);
-      if(point&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
-        showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
-        return;
-      }
-    }
+    const preparedArea=aim.area;
 
     if(['heal','harm','lay on hands'].includes(lowerSpellName)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3)){
       if(!chosenTarget||vitalSpellMode(lowerSpellName,chosenTarget,chosenTarget.side===activeCombatant.side)==='none')return;
@@ -2791,24 +2723,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Vitality and void spells target creature physiology, not team affiliation.
     if(['heal','harm','lay on hands'].includes(lowerSpellName)){
-      const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
-      const area=!lay&&cost===3;
-      const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
-      const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
-      const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
+      const plan=planLegacyVitalSpell(activeCombatant,spell,cost,chosenTarget,combatants,tileMap,rollDie);
       const notes:string[]=[];
-      for(const target of targets){
-        const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
-        if(mode==='heal'){
-          const amount=lay?rank*6:base+(cost===2?rank*8:0);
-          healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
-          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
-        }else if(mode==='damage'){
-          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,spellDC);
-          const amount=basicDamage(base,deg);
-          if(amount>0)applyDamageToCombatant(target.id,amount,harm?'void':'vitality',deg==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
-          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
-          notes.push(target.name+' '+degreeLabel(deg)+' ('+amount+' damage)');
+      for(const target of plan.targets){
+        const result=resolveLegacyVitalTarget(plan,activeCombatant,target,spell,spellDC,rollDie);
+        if(result.mode==='none')continue;
+        if(result.mode==='heal'){
+          healCombatant(target.id,result.amount);notes.push(target.name+' healed '+result.amount);
+        }else{
+          if(result.amount>0)applyDamageToCombatant(target.id,result.amount,result.damageType,result.degree==='criticalFailure',spell.name,{magical:true,attackerId:activeCombatant.id});
+          notes.push(target.name+' '+degreeLabel(result.degree)+' ('+result.amount+' damage)');
+        }
+        if(result.condition){
+          const condition=result.condition;
+          setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,condition)}:c));
         }
       }
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:notes.join(' · ')||'No eligible creatures.'});
@@ -2907,27 +2835,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       (spell.targetType === 'emanation' && !spell.saveType && !spell.damageFormula)
     ) {
       if (spell.conditionApplied) {
-        const isEidolonSpell = lowerSpellName.includes('eidolon');
-        const linkedEidolon = isEidolonSpell
-          ? combatants.find((c) => c.masterCombatantId === turnOwner?.id && c.companionKind === 'eidolon' && !c.defeated)
-          : undefined;
-        const emanationCells =
-          spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size)
-            : null;
-        const targets = linkedEidolon
-          ? [linkedEidolon]
-          : emanationCells
-          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
-          : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
-        const targetIds = new Set(targets.map((t) => t.id));
-        setCombatants((prev) =>
-          prev.map((c) =>
-            targetIds.has(c.id)
-              ? { ...c, conditions: addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,...(isEidolonSpell?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
-              : c
-          )
-        );
+        const {targets,isEidolonSpell}=legacyBuffTargets(spell,activeCombatant,chosenTarget,turnOwner?.id,combatants,effectiveRange,encounter,tileMap);
+        const targetIds=new Set(targets.map(t=>t.id));
+        setCombatants(prev=>applyLegacySpellBuff(prev,activeCombatant.id,spell,targetIds,isEidolonSpell));
         targets.forEach((t) => {
           spawnVfx(
             {
@@ -2963,18 +2873,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Offensive spells use the same validated area as preview.
-    const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated
-      ?chosenTarget:undefined;
-    const originTile=preparedArea?.aim??chosenTile??primaryTarget;
+    const {primaryTarget,originTile,targets}=legacyOffensiveSpellTargets(spell,activeCombatant,chosenTarget,chosenTile,preparedArea,selectedTargets,combatants,effectiveRange,encounter,tileMap);
     if(!originTile)return;
-    let targets:Combatant[]=primaryTarget?[primaryTarget]:[];
-    if(preparedArea){
-      targets=spellAreaTargets(preparedArea,combatants,activeCombatant.id);
-    }else if(spell.targetType==='multiEnemy'){
-      const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
-        validateSpellPoint(activeCombatant,c,effectiveRange,encounter,tileMap).ok);
-      targets=selectedTargets??[...targets,...others].slice(0,2);
-    }
 
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, originTile], 950);
 

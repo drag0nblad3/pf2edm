@@ -1,4 +1,4 @@
-import type { AttributeKey, Combatant, DegreeOfSuccess, SaveKey, SpellEntry, GridTile, CombatEncounterData, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import type { AttributeKey, Combatant, DegreeOfSuccess, SaveKey, SpellEntry, GridTile, CombatEncounterData, MapLightSource, DarknessZone, ConditionInstance } from '../../../types/pf2e';
 import { resolveRolledEffectSave, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave, getEffectiveAC, getTargetVisibilityState, statusPenalty, statusBonus } from '../../combatEngine';
 import { guidanceBonus, baneAffected, withinSpellAura, consumeGuidance, knownKineticElements, blastElements, blastDamageDice, type BlastElement } from '../../playerRules';
 import { liveCompiledModifiers } from './liveCompiledEffects';
@@ -116,4 +116,30 @@ export function resolveElementalBlast(plan:ElementalBlastPlan,combatants:Combata
  const hit=degree==='success'||degree==='criticalSuccess';
  const damage=hit?Math.max(1,rollFormula(blastDamageDice(actor.level)+'d'+profile.die,roll).total+(mode==='melee'?(actor.playerAttributes?.str??0):0)+Math.max(statusBonus(actor,'damage'),cost===2?(actor.conMod??0):0))*(degree==='criticalSuccess'?2:1):0;
  return {kind:'resolved' as const,nat,mod,ac,degree,damage};
+}
+
+import { basicDamage, vitalSpellMode } from '../../spellEffects';
+
+/** One roll for the entire vital spell, individual saves for damage targets.
+ * Keep the legacy fixed Lay on Hands healing and authored action variants. */
+export function planLegacyVitalSpell(caster:Combatant,spell:SpellEntry,cost:number,chosenTarget:Combatant|null|undefined,actors:readonly Combatant[],tileMap:Map<string,GridTile>,roll:DieRoller){
+ const name=spell.name.toLowerCase(),rank=Math.max(1,spell.rank),lay=name==='lay on hands',harm=name==='harm';
+ const area=!lay&&cost===3;
+ const die=!harm&&caster.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
+ const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`,roll).total;
+ const targets=area?actors.filter(c=>!c.defeated&&getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
+ return {name,rank,lay,harm,area,base,cost,targets};
+}
+type LegacyVitalPlan=ReturnType<typeof planLegacyVitalSpell>;
+export function resolveLegacyVitalTarget(plan:LegacyVitalPlan,caster:Combatant,target:Combatant,spell:SpellEntry,dc:number,roll:DieRoller){
+ const mode=vitalSpellMode(plan.name,target,target.side===caster.side,plan.area);
+ const condition=(name:ConditionInstance['name']):ConditionInstance=>({name,value:2,durationRounds:1,expiresOnId:caster.id,expiresAt:'start'});
+ if(mode==='heal')return {mode,amount:plan.lay?plan.rank*6:plan.base+(plan.cost===2?plan.rank*8:0),
+  condition:plan.lay&&target.id!==caster.id?condition('Lay on Hands AC'):undefined} as const;
+ if(mode==='damage'){
+  const {degree}=resolveSpellSave(caster,target,spell,'fortitude',roll(20),dc);
+  return {mode,degree,amount:basicDamage(plan.base,degree),damageType:plan.harm?'void':'vitality',
+   condition:plan.lay&&(degree==='failure'||degree==='criticalFailure')?condition('Lay on Hands Penalty'):undefined} as const;
+ }
+ return {mode:'none'} as const;
 }

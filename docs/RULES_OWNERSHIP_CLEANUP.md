@@ -21,3 +21,6 @@ The shared combat consumable module owns availability, target fallback and range
 
 ### Strike ownership
 The legacy and transactional Strike paths share pre-roll state consumption, check settlement and hidden/off-guard AC resolution. Explicit settlement options preserve existing Guidance timing, reaction target history and enemy follow-up receipt differences. Legacy critical specialization planning shares activation and duration rules with the transactional planner, and owns the legacy save fallback, pinning surface, bleed, displacement and secondary-target eligibility. The transaction's unsupported-choice gate remains intact. No new per-action modules are introduced.
+
+### Spell ownership
+Spell targeting owns the shared preview/cast range, target-mode eligibility, legacy aim validation, offensive target selection and friendly buff selection/application. Vitality/void spell checks own the shared damage roll, physiology-based mode, action-dependent healing and timed Lay on Hands riders. Presentation, action debit, reactive interruptions and resource dispatch stay in the board. Existing legacy policies (including fixed Lay on Hands healing and friendly-only buff targeting) remain unchanged.
