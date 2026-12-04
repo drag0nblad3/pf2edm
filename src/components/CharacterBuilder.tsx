@@ -35,7 +35,7 @@ import {
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
-import { ancestryTrainingPlan, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
+import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
 import { auditAncestryFeatSlots, validAncestryBoosts } from '../lib/ancestryFeatSlots';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -143,11 +143,9 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const trainingOptions=generalTrainingActive?generalTrainingOptions(livePreview.feats.filter(f=>f.slot!=='General Training grant').map(f=>f.name)):[];
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const training=useMemo(()=>ancestryTrainingPlan([...selectedClass.autoSkills,selectedBackground.trainedSkill],fixedHeritageSkills(draft.ancestryName,draft.heritageName),livePreview.feats),[selectedClass,selectedBackground,draft.ancestryName,draft.heritageName,livePreview.feats]);
-  const maxExtraTrainedSkills = Math.max(
-    1,
-    selectedClass.baseTrainedSkills + Math.max(0, liveMods.int) + (draft.heritageName === 'Skilled Human' ? 1 : 0)
-  )+training.replacements+training.extraNaturalSkillPicks;
-  const lockedSkills=training.locked;
+  const ancestrySkills=resolveAncestrySkillChoices(draft.ancestryName,draft.heritageName,training.locked,livePreview.feats,draft);
+  const maxExtraTrainedSkills = Math.max(1,selectedClass.baseTrainedSkills + Math.max(0,liveMods.int))+training.replacements;
+  const lockedSkills=ancestrySkills.locked;
   const extraTrainedCount = draft.trainedSkills.filter((k) => !lockedSkills.has(k)).length;
   const maxSpellRank = Math.min(10, Math.ceil(draft.level / 2));
 
@@ -163,6 +161,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageMagic: prev.heritageMagic,
       ancestryMagicChoices: prev.ancestryMagicChoices,
       generalTrainingChoice: prev.generalTrainingChoice,
+      heritageSkillChoice: prev.heritageSkillChoice,
+      naturalSkillChoices: prev.naturalSkillChoices,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -184,6 +184,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       heritageMagic: undefined,
       ancestryMagicChoices: undefined,
       generalTrainingChoice: undefined,
+      heritageSkillChoice: undefined,
+      naturalSkillChoices: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -312,6 +314,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
     if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
     if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
     if(extraTrainedCount>maxExtraTrainedSkills){setFeatError('Remove excess free skill training choices.');setStep(3);return;}
@@ -444,7 +447,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Heritage</label>
                   <select
                     value={draft.heritageName}
-                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined })}
+                    onChange={(e) => setDraft({ ...draft, heritageName: e.target.value, heritageMagic: undefined, heritageSkillChoice: undefined })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     {selectedAncestry.heritages.map((h) => (
@@ -778,8 +781,23 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <span className="text-xs font-semibold text-[#E5B85C]">
                     Trained Skills ({extraTrainedCount} / {maxExtraTrainedSkills} Free Picks Used)
                   </span>
-                  <span className="text-[11px] text-[#9CA3AF]">Class &amp; Background skills auto-locked</span>
+                  <span className="text-[11px] text-[#9CA3AF]">Granted skills auto-locked</span>
                 </div>
+                {ancestrySkills.skilled&&<label className="block text-xs text-[#B4BAC6] mb-2">Skilled Human — trained skill
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageSkillChoice??''} onChange={e=>{
+                    const key=ALL_SKILLS.find(s=>s.key===e.target.value)?.key;
+                    setDraft(prev=>({...prev,heritageSkillChoice:key,naturalSkillChoices:prev.naturalSkillChoices?.filter(k=>k!==key)}));
+                  }}><option value="">Choose skill</option>{ancestrySkills.heritageOptions.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
+                </label>}
+                {ancestrySkills.natural&&<div className="mb-2 space-y-1">
+                  <p className="text-xs text-[#B4BAC6]">Natural Skill — choose two distinct trained skills ({ancestrySkills.naturalChoices.length}/2)</p>
+                  <div className="grid grid-cols-2 gap-1">{ancestrySkills.naturalOptions.map(s=>{
+                    const active=ancestrySkills.naturalChoices.includes(s.key);
+                    return <button key={s.key} type="button" disabled={!active&&ancestrySkills.naturalChoices.length>=2}
+                      onClick={()=>setDraft(prev=>({...prev,naturalSkillChoices:active?ancestrySkills.naturalChoices.filter(k=>k!==s.key):[...ancestrySkills.naturalChoices,s.key]}))}
+                      className={`px-2 py-2 rounded border text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{s.label}</button>;
+                  })}</div>
+                </div>}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {ALL_SKILLS.map((sk) => {
                     const isLocked = lockedSkills.has(sk.key);

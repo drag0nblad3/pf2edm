@@ -220,3 +220,16 @@ assert.equal(nativeFamiliarCategory(familiarAdvanced,ordinaryWizard.feats),'adva
 const leveledElfWizard=applyPf2eLevelUp(elfWizard);
 assert.equal(leveledElfWizard.weapons.find(w=>w.id===elfRapier.id)!.attackBonus,elfRapier.attackBonus+2);
 console.log('Native ancestry familiarity regressions passed.');
+
+import {resolveAncestrySkillChoices} from '../src/lib/ancestryFeatEffects';
+const skilledDraft={...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:['Natural Skill'],heritageSkillChoice:'arcana' as const,naturalSkillChoices:['occultism','society'] as import('../src/types/pf2e').SkillKey[],trainedSkills:[]};
+const skilledHuman=buildCharacterSheetFromDraft(skilledDraft);
+assert.equal(skilledHuman.skills.arcana.profRank,2);
+assert.equal(skilledHuman.skills.occultism.profRank,2);
+assert.equal(skilledHuman.skills.society.profRank,2);
+assert.equal(skilledHuman.feats.find(f=>f.name==='Natural Skill')?.extra,'occultism, society');
+assert.ok(skilledHuman.specials.includes('Skilled Human: arcana'));
+const badNatural=resolveAncestrySkillChoices('Human','Skilled Human',new Set(['arcana']),skilledHuman.feats,{heritageSkillChoice:'arcana',naturalSkillChoices:['society','society']});
+assert.equal(badNatural.complete,false);assert.deepEqual(badNatural.naturalChoices,['society']);
+assert.equal(resolveAncestrySkillChoices('Human','Skilled Human',new Set(),skilledHuman.feats,skilledDraft).complete,true);
+console.log('Explicit ancestry skill grant choices passed.');
