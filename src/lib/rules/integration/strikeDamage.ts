@@ -15,6 +15,7 @@ import { supportedAdditionalDamage } from '../../damagePackets';
 import { rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice } from '../../playerRules';
 import { doubledDamageFormula } from '../resolution/damageFormula';
 import { checkedDie, type DieRoller } from '../resolution/checks';
+import { countFormulaDice } from '../combat/attackVfx';
 
 export interface StrikeDamageOptions {
  tileMap?:Map<string,GridTile>;
@@ -37,6 +38,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
     const dieSides=fatalDie??profile.normalDie;
     const totalDice = weapon.damageDice + (options?.extraDice ?? 0);
+    let baseDiceCount = totalDice;
+    let critExtraDiceCount = 0;
     const isAgile = traitsLower.includes('agile');
     const isFinesse = traitsLower.includes('finesse');
     const isThrown = traitsLower.some((t) => t.startsWith('thrown'));
@@ -70,16 +73,22 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let precisionDmg = 0;
     const sneakWeaponOk = sneakAttackWeaponEligible(weapon);
     if (attacker.sneakAttackDice > 0 && isOffGuard && sneakWeaponOk) {
+      baseDiceCount += attacker.sneakAttackDice;
       precisionDmg += formula(`${attacker.sneakAttackDice}d${attacker.sneakAttackDie ?? 6}`).total;
     }
-    if(useInt)precisionDmg+=formula(`${strategicDice(attacker.level)}d6`).total;
+    if(useInt){
+      const sDice = strategicDice(attacker.level);
+      baseDiceCount += sDice;
+      precisionDmg+=formula(`${sDice}d6`).total;
+    }
     if(attacker.className?.toLowerCase()==='swashbuckler'&&!weapon.isRanged&&(isAgile||isFinesse)&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
     if(attacker.rangerEdge==='precision'&&attacker.huntedPreyId===target.id){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
-      if(dice)precisionDmg+=formula(`${dice}d8`).total;
+      if(dice){baseDiceCount+=dice;precisionDmg+=formula(`${dice}d8`).total;}
       hunterUpdate={hunterHitRound:round,hunterHits:hits+1};
     }
     if (options?.bonusPrecisionDice) {
+      baseDiceCount += options.bonusPrecisionDice;
       precisionDmg += formula(`${options.bonusPrecisionDice}d6`).total;
     }
     // Backstabber: +1 precision against off-guard targets (+2 with greater striking).
@@ -88,6 +97,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.predicate==='pack'&&attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId)&&!reviewedPackAttack(attacker))continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
       if(!eligible)continue;
+      baseDiceCount += countFormulaDice(rider.formula);
       const amount=formula(rider.formula).total;
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
@@ -96,10 +106,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if (isCrit) {
       baseDmg *= 2;
       precisionDmg *= 2;
-      if (fatalDie) baseDmg += roll(fatalDie);
+      if (fatalDie) { critExtraDiceCount += 1; baseDmg += roll(fatalDie); }
       // Deadly: 1 die, 2 with greater striking, 3 with major striking.
       if (deadlyDie) {
         const deadlyCount = weapon.damageDice >= 4 ? 3 : weapon.damageDice >= 3 ? 2 : 1;
+        critExtraDiceCount += deadlyCount;
         for (let i = 0; i < deadlyCount; i++) baseDmg += roll(deadlyDie);
       }
     }
@@ -124,6 +135,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
         if(persistentFormula)persistentOnHit.push({...d,formula:persistentFormula});
         continue;
       }
+      baseDiceCount += countFormulaDice(d.formula);
       const amount=formula(d.formula).total*(isCrit?2:1);
       extraPackets.push({amount,type:d.type,precision:d.category==='precision'?amount:0});
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
@@ -131,6 +143,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
     for (const rune of weapon.propertyRunes) {
       if (rune.damageFormula) {
+        baseDiceCount += countFormulaDice(rune.damageFormula);
         const rDmg = formula(rune.damageFormula).total * (isCrit ? 2 : 1);
         extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
         runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
@@ -153,10 +166,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       const key = sup.supportEffectKey;
       if (key === 'bear_bonus_damage') {
         const isDrake = sup.subtitle.toLowerCase().includes('drake');
+        baseDiceCount += 1;
         const supDmg = formula(isDrake ? '1d4' : '1d8').total * (isCrit ? 2 : 1);
         extraPackets.push({amount:supDmg,type:isDrake?'fire':'slashing'});
         runeNotes.push(`+${supDmg} ${isDrake ? 'fire' : 'slashing'} (${sup.name} Support)`);
       } else if (key === 'badger_rage_damage') {
+        baseDiceCount += 1;
         const supDmg = formula('1d4').total * (isCrit ? 2 : 1);
         extraPackets.push({amount:supDmg,type:'piercing'});
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
@@ -180,12 +195,14 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     // Spellstrike bonus spell damage
     let spellExtra = 0;
     if (options?.extraSpellDamage) {
+      baseDiceCount += countFormulaDice(options.extraSpellDamage.formula);
       spellExtra = formula(options.extraSpellDamage.formula).total * (isCrit ? 2 : 1);
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
       if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push(options.extraSpellDamage.persistent);
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }
 
+    const rolledDiceCount = Math.max(1, isCrit ? baseDiceCount * 2 + critExtraDiceCount : baseDiceCount);
 
- return {baseDmg,precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

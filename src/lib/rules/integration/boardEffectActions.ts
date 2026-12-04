@@ -8,6 +8,8 @@ import { playSfx } from '../../sfx';
 import { applyCombatDamage } from './combatDamage';
 import { applyCombatHealing } from './combatHealing';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
+import { buildDefenseOverlayItems, footprintCenter } from '../combat/attackVfx';
+import { damageTypeImmunity } from '../../damagePackets';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -45,13 +47,34 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     // The existing React caller remains the state owner for legacy damage.
     // Cache the optional recovery roll across updater re-execution.
     let recoveryRoll:number|undefined;
+    let defenseOverlayQueued=false;
     setCombatants(prev=>{
       const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra},prev[turnIndexRef.current]?.id,
         sides=>recoveryRoll??=(rollDie(sides)));
       const {target,mitigation,damage,initiativeShift}=result;
       finalApplied=damage;
       if(!target||!mitigation)return prev;
-      if(mitigation.immunities.length&&damage===0)spawnFloat(target.x,target.y,'IMMUNE!','miss');
+      const persistentImmunities=(extra?.persistent??[])
+        .map(p=>damageTypeImmunity(target,p.type))
+        .filter((x):x is string=>Boolean(x));
+      const effectiveMitigation=persistentImmunities.length
+        ? {...mitigation,immunities:Array.from(new Set([...mitigation.immunities,...persistentImmunities]))}
+        : mitigation;
+      const defenseItems=buildDefenseOverlayItems(effectiveMitigation);
+      if(defenseItems.length>0&&!defenseOverlayQueued){
+        defenseOverlayQueued=true;
+        const center=footprintCenter(target);
+        queueMicrotask(()=>spawnVfx({
+          kind:'defense_badge',
+          fromX:center.x,
+          fromY:center.y,
+          toX:center.x,
+          toY:center.y,
+          color:defenseItems[0].kind==='weakness'?'#FB923C':defenseItems[0].kind==='resistance'?'#60A5FA':'#C084FC',
+          defenseItems,
+        },1240));
+      }
+      if(effectiveMitigation.immunities.length&&damage===0)spawnFloat(target.x,target.y,'IMMUNE!','miss');
       else{
         const tag=mitigation.weaknesses.length?' (WEAK +'+mitigation.weaknesses.reduce((n,w)=>n+w.value,0)+')':
           mitigation.resistances.length?' (RESIST)':'';
