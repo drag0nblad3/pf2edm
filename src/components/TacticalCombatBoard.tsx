@@ -26,6 +26,7 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
@@ -3092,7 +3093,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
-      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap);
+      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round);
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -3257,6 +3258,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
         }
+      }
+      if(decision.type==='command'&&decision.targetId&&decision.commandMode){
+        const geometry=boardStrikeGeometry();
+        dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry);return;
       }
       if(decision.type==='pike'&&decision.targetId&&decision.weapon){
         const geometry=boardStrikeGeometry();

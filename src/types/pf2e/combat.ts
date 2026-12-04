@@ -71,6 +71,8 @@ export type ConditionName =
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
+  | 'Bosun Command Attack'
+  | 'Bosun Command Speed'
   | 'Reinforced';
 
 export interface ConditionInstance {

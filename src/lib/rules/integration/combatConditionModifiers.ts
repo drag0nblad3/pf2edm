@@ -42,6 +42,7 @@ export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:
 export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
  const names=effectiveConditions(projectCombatConditions(actor));
  const result:NumericModifier[]=[];
+ if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
  return result;
