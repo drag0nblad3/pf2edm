@@ -498,6 +498,8 @@ export interface CharacterSheet {
   wornItemRules?: {sourceId:string;invested:boolean}[];
   /** Explicit invested held weapon for the native Summoner eidolon. */
   eidolonInvestedWeaponId?:string;
+  /** Explicit confirmation of one owned, worn and invested handwraps inventory entry. */
+  eidolonInvestedHandwraps?:string;
   /** Only rebuilt non-item skill and Perception bases are eligible initially. */
   passiveItemBase?: 'pathbuilder-skill-perception-v1';
   /** Save base reconstructed from attribute, proficiency and explicit resilient rune only. */
@@ -805,7 +807,7 @@ export interface WornSaveAcquisition {
 }
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
-export interface EidolonWeaponLink {characterId:string;companionId:string;weaponId:string;potency:0|1|2|3;striking:0|1|2|3;attacks:{id:string;attackBonus:number;damageDice:number}[]}
+export interface EidolonWeaponLink {characterId:string;companionId:string;weaponId:string;handwraps?:string;potency:0|1|2|3;striking:0|1|2|3;attacks:{id:string;attackBonus:number;damageDice:number}[]}
 export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>>; sharedOwner?:{characterId:string;companionId:string;revision:string} }
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
