@@ -106,6 +106,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
           'Echoes Horizon Hunters or Grand Archive protocols chosen at the close of Session 1.',
           'Introduces maritime boarding hazards and Kortos Lodge contacts.',
         ],
+        linkedSessionId: 'session-05-shadows-over-diobel',
       },
       {
         chapterNumber: 6,
@@ -121,6 +122,7 @@ export const STARSTONE_ECHOES_ROADMAP: CampaignActPlan[] = [
         continuityHooks: [
           'Secures rare Inner Sea hydrographic charts and a loyal Pathfinder ship crew for later voyages.',
         ],
+        linkedSessionId: 'session-06-cartographers-reef',
       },
       {
         chapterNumber: 7,
@@ -1159,6 +1161,101 @@ export const WORLD_FLAG_CATALOG: Record<string, WorldFlagMetadata> = {
     category: 'faction',
     summary: 'Completed all four chapters of Act I and earned Decemvirate authorization for coastal operations.',
     rippleEffect: 'Your squad sails west to Diobel at Level 5 as seasoned Pathfinder field agents.',
+  },
+  // Session 5 (Shadows Over Diobel)
+  s5_baron_writ: {
+    flag: 's5_baron_writ',
+    title: 'Oyster-Baroness’s Pearl-Wax Customs Seal',
+    category: 'alliance',
+    summary: 'Outmaneuvered Oyster-Baroness Lady Marissa Varn in Diobel to claim her bonded customs warrant.',
+    rippleEffect: 'Opens a bloodless walk-in route through Diobel’s customs lockup and earns lasting harbor pull.',
+    npcUpdates: [
+      { npcId: 'npc-oyster-baron', newAttitude: 'Friendly', note: 'Impressed by the squad’s nerve and sharp trade-craft at the Pearl-House Salon.' },
+    ],
+  },
+  s5_baron_full_ally: {
+    flag: 's5_baron_full_ally',
+    title: 'Varn Pearl-House Coastal Charter',
+    category: 'alliance',
+    summary: 'Won Lady Marissa Varn’s full backing and private salvage charts for Diobel’s western coves.',
+    rippleEffect: 'Grants safe Pathfinder anchorage and supply credit along the western Kortos coast.',
+    npcUpdates: [
+      { npcId: 'npc-oyster-baron', newAttitude: 'Helpful', note: 'Granted a private Kortos salvage warrant and permanent Society berth on her west wharf.' },
+    ],
+  },
+  s5_semaphore_code: {
+    flag: 's5_semaphore_code',
+    title: 'Captured Aspis Cove Semaphore Cipher',
+    category: 'intel',
+    summary: 'Won the cove lantern shutter-code over Besmara’s knucklebone dice at the Barnacle & Bell.',
+    rippleEffect: 'Lets the squad bluff or outflank the Aspis signal-cliff picket guarding the Gilded Barnacle.',
+  },
+  s5_crew_divided: {
+    flag: 's5_crew_divided',
+    title: 'Rattled the Gilded Barnacle’s Crew',
+    category: 'intel',
+    summary: 'Planted sea-curse shanties and dockside doubts among Captain Varnish’s off-duty deckhands.',
+    rippleEffect: 'Leaves the salvage brig’s officers Off-Guard during the opening round of the boarding climax.',
+  },
+  s5_brig_captured: {
+    flag: 's5_brig_captured',
+    title: 'Captured the Salvage Brig "Gilded Barnacle"',
+    category: 'combat',
+    summary: 'Boarded the Aspis brig in Diobel’s smuggler cove, defeated Captain Varnish and Tide Arcanist Veyra, and seized the cracked Azlanti tuning prism.',
+    rippleEffect: 'Denies the Split-Astrolabe cabal a key tuning prism and opens the trail to Aroden’s Arch and Escadar.',
+  },
+  s5_aroden_arch_coords: {
+    flag: 's5_aroden_arch_coords',
+    title: 'Triangulated the Sunken Beacon of Aroden’s Arch',
+    category: 'relic',
+    summary: 'Traced the cracked tuning prism’s sympathetic hum directly to a submerged First Age signal tower beneath Aroden’s Arch.',
+    rippleEffect: 'Sets the exact offshore coordinates for Session 7’s underwater beacon delve.',
+  },
+  s5_escadar_cipher_found: {
+    flag: 's5_escadar_cipher_found',
+    title: 'Escadar Naval Semaphore Cipher-Slip',
+    category: 'intel',
+    summary: 'Recovered a salt-stained Escadar semaphore schedule stamped with the split-astrolabe seal.',
+    rippleEffect: 'Proves a Consortium mole inside Escadar’s harbor fortresses is relaying harmonics south to Alkenstar (Session 8).',
+  },
+  // Session 6 (The Cartographer's Reef)
+  s6_marsh_bypass: {
+    flag: 's6_marsh_bypass',
+    title: 'Crossed Fogfen Marsh Dry-Shod',
+    category: 'intel',
+    summary: 'Navigated the sinking cedar boardwalks and Gozren totems cleanly past the drift-light bog ambush.',
+    rippleEffect: 'Conserved full party resources for Otari Reef’s tide-locked sea cave.',
+  },
+  s6_corin_trusted: {
+    flag: 's6_corin_trusted',
+    title: 'Earned Hydrographer Corin Vance’s Trust',
+    category: 'alliance',
+    summary: 'Steadied Corin Vance’s stranded survey crew on the sea-cave sanctuary ledge before high tide peaked.',
+    rippleEffect: 'Corin’s crew backs the squad with signal flares and coordinated extraction against Old Saltjaw.',
+    npcUpdates: [
+      { npcId: 'npc-shipwreck-cartographer', newAttitude: 'Helpful', note: 'Swore his survey crew to sail beside the squad after their Otari Reef rescue.' },
+    ],
+  },
+  s6_hydrographic_charts_saved: {
+    flag: 's6_hydrographic_charts_saved',
+    title: 'Secured Inner Sea Hydrographic Soundings',
+    category: 'relic',
+    summary: 'Recovered Corin Vance’s waterproof depth charts mapping the slack-tide corridor into the Sunken Beacon of Aroden’s Arch.',
+    rippleEffect: 'Provides a loyal Pathfinder survey crew and exact tidal dive timings for Session 7.',
+  },
+  s6_coral_gear_found: {
+    flag: 's6_coral_gear_found',
+    title: 'Recovered Coral-Encrusted Azlanti Gear',
+    category: 'relic',
+    summary: 'Pried a living-coral bronze clockwork gear from the Tide-Needle’s shattered rudder-post.',
+    rippleEffect: 'Warns the squad that active submerged clockwork guardians patrol Aroden’s Arch in Session 7.',
+  },
+  s6_krooth_defeated: {
+    flag: 's6_krooth_defeated',
+    title: 'Vanquished Old Saltjaw of Otari Reef',
+    category: 'combat',
+    summary: 'Slew the apex brine reef krooth and caustic tide-pool ooze during the spring high-tide surge.',
+    rippleEffect: 'Clears Otari’s coastal reefs for Society survey vessels and earns coastal fame.',
   },
 };
 

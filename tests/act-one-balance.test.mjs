@@ -7,16 +7,33 @@ const costs = new Map([[-4,10],[-3,15],[-2,20],[-1,30],[0,40],[1,60],[2,80],[3,1
 for (const [index, file] of files.entries()) {
   const source = readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8');
   const level = [2,2,3,4][index];
-  test(file+' base encounter budgets', () => {
+  test(file+' base encounter budgets, battle size variety, and XP floor', () => {
+    const campaignBattleSizes = new Set();
     for (const m of source.matchAll(/const RAW_(\w+)_ENCOUNTER:[\s\S]*?\n};/g)) {
+      const encName = m[1];
       const xp = Number(m[0].match(/xpReward: (\d+)/)[1]);
       const levels = [...m[0].matchAll(/^\s{6}level: (-?\d+),/gm)].map(m=>Number(m[1]));
       for (const ref of m[0].matchAll(/instantiateCreature\(\{compendiumId:'([^']+)'[^}]*?\}\)/g)) {
         const c = creatures.get(ref[1]); assert.ok(c, ref[1]);
-        levels.push(c.level + (ref[0].includes("template:'elite'") ? (c.level<=0?2:1) : 0));
+        let eff = c.level;
+        if (ref[0].includes("template:'elite'")) eff += c.level <= 0 ? 2 : 1;
+        if (ref[0].includes("template:'weak'")) eff -= c.level <= 1 ? 2 : 1;
+        levels.push(eff);
       }
-      assert.equal(xp, levels.reduce((total,l)=>total+costs.get(l-level),0), m[1]);
+      const severity = m[0].match(/severity:\s*'(Low|Moderate|Severe|Extreme)'/)?.[1];
+      assert.equal(xp, levels.reduce((total,l)=>total+costs.get(l-level),0), encName);
+      if (levels.length === 1) {
+        assert.ok(xp <= 120 && severity !== 'Extreme', `${file}:${encName} solo boss must not exceed Severe (120 XP), got ${severity} (${xp} XP)`);
+      }
+      if (encName !== 'SPARRING_YARD') {
+        campaignBattleSizes.add(levels.length);
+        if (index > 0) {
+          assert.ok(xp >= 70, `${file}:${encName} must be >= 70 XP after Session 1 (got ${xp})`);
+        }
+      }
     }
+    assert.ok(campaignBattleSizes.size >= 3, `${file} must have >= 3 distinct battle sizes (got ${[...campaignBattleSizes].join(',')})`);
+    assert.ok(campaignBattleSizes.has(1), `${file} should feature a solo mini-boss encounter (sizes: ${[...campaignBattleSizes].join(',')})`);
   });
   test(file+' alternate routes are reachable and backed by a success flag', () => {
     const routes = JSON.parse(source.match(/alternateRoutes: (\[.*\]),/)[1]);
@@ -29,8 +46,17 @@ for (const [index, file] of files.entries()) {
   test(file+' explicit chapter advancement and leave', () => {
     assert.match(source,new RegExp('advancementXp: '+[500,500,1000,1000][index]));
     assert.match(source,new RegExp('downtimeDays: '+[4,7,3,12][index]));
+    assert.match(source,/restAvailability:\s*'short_only'/);
   });
 }
+
+test('Act I finale has a pre-climax Long Rest camp leading into a multi-foe Extreme (160 XP) encounter', () => {
+  const s4 = readFileSync(new URL('../src/data/sessionFour.ts', import.meta.url), 'utf8');
+  assert.match(s4, /RAW_STAKE_CLIMAX_ENCOUNTER:[\s\S]*?severity:\s*'Extreme',[\s\S]*?xpReward:\s*160,/);
+  assert.match(s4, /'node-s4-pre-climax-camp':\s*\{[\s\S]*?restAvailability:\s*'full',[\s\S]*?recommendLongRest:\s*true,[\s\S]*?nextNodeId:\s*'node-s4-stake-climax',/);
+  assert.match(s4, /'node-s4-watchfort-breach':\s*\{[\s\S]*?nextNodeId:\s*'node-s4-pre-climax-camp',/);
+  assert.match(s4, /"requiresFlag":"s4_bastion_bypassed"[\s\S]*?"targetNodeId":"node-s4-pre-climax-camp"|"targetNodeId":"node-s4-pre-climax-camp"[\s\S]*?"requiresFlag":"s4_bastion_bypassed"/);
+});
 
 test('length trial: no campaign sparring, new encounter routes and painted maps', () => {
  const sources=files.map(file=>readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8'));
