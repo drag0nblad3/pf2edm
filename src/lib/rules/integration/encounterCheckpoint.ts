@@ -1,6 +1,7 @@
-import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, WornSkillState } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, WornSkillState, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
+import {eidolonWeaponLinkIssue} from '../imports/eidolonWeaponLink';
 import {sharedEidolonSkillIssue} from '../imports/wornItemModifiers';
 import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
@@ -22,7 +23,7 @@ export type CheckpointLoad={status:'empty'}|{status:'loaded';value:EncounterChec
 const integer=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const string=(x:unknown):x is string=>typeof x==='string'&&x.length>0;
-function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>):asserts value is Combatant[]{
+function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>):asserts value is Combatant[]{
  if(!Array.isArray(value)||!value.length)throw Error('Missing combatants');
  const ids=new Set<string>();
  for(const c of value){
@@ -44,18 +45,22 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      if(!expectedSharedSkills)throw Error('Shared skill ownership requires authoritative character sheet');
      const issue=sharedEidolonSkillIssue(c,expectedSharedSkills);if(issue)throw Error(issue);
    }
+   if(c.eidolonWeaponLink!==undefined){
+     if(!expectedEidolonWeapons)throw Error('Eidolon weapon link requires authoritative character sheet');
+     const issue=eidolonWeaponLinkIssue(value as Combatant[],c as Combatant,expectedEidolonWeapons);if(issue)throw Error(issue);
+   }
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
-export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>):EncounterCheckpoint{
+export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills);
+ validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons);
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
@@ -67,7 +72,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  }
  const p=s.pending;
  if(p){
-   checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills);
+   checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons);
    // No current pending action grants or changes an encounter creature root.
    // Reject a stamp appearing/disappearing between committed and working state.
    for(const working of p.workingState){
@@ -75,6 +80,9 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
      if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
        (!committed||Boolean(working.monsterSaveRoot)!==Boolean(committed.monsterSaveRoot)))
        throw Error('Monster save root changed during pending transaction');
+     if((working.eidolonWeaponLink||committed?.eidolonWeaponLink)&&
+       (!committed||Boolean(working.eidolonWeaponLink)!==Boolean(committed.eidolonWeaponLink)))
+       throw Error('Eidolon weapon link changed during pending transaction');
      if((working.wornSkillState?.sharedOwner||committed?.wornSkillState?.sharedOwner)&&
        (!committed||Boolean(working.wornSkillState?.sharedOwner)!==Boolean(committed.wornSkillState?.sharedOwner)))
        throw Error('Shared skill ownership changed during pending transaction');
@@ -90,15 +98,15 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  }
  return value;
 }
-export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>):CheckpointLoad{
- try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills)};}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons)};}
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
-export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>){
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>){
  // Serialize the complete transaction, including recorded RNG, exactly once.
  // No receipt truncation: old request IDs are still replay protection.
  const raw=JSON.stringify(value);
- decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills);
+ decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons);
  storage.setItem(key,raw);
 }
 export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
