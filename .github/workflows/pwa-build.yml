@@ -40,6 +40,7 @@ jobs:
       - name: Test backup, synchronization and adjudication
         run: |
           node --test tests/act-one-balance.test.mjs
+          bun tests/merchant-stock.test.ts
           bun tests/campaign-exploration.test.ts
           bun tests/standalone.test.ts
           bun tests/low-level-rules.test.ts
