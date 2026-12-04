@@ -27,7 +27,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-import { ancestryFeatWeapons, ancestryTrainingPlan, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -338,7 +338,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
-    const weaponProf = getClassWeaponRank(cls.name, lvl, item.category, item.group, fighterWeaponGroup, draft.subclassName);
+    const weaponProf = nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName);
     const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
