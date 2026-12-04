@@ -1,3 +1,4 @@
+import {buildDerivedPolicyFromComposition} from './foundry-passive-derived-policy-review.mjs';
 import {maneuverOperation,actionContextCensus} from './foundry-passive-maneuver-review.mjs';
 // Composition review on the same archive/compiler snapshot as the flat batch.
 import fs from 'node:fs';
@@ -170,6 +171,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)),archive=loadArchive(root),report=compileArchive(archive);
  const compact=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
  const baseline=buildPassiveBatch(root,archive,report,compact),gaps=analyzePassiveGaps(baseline),composition=buildCompositionBatch(root,archive,report,compact,baseline);
- fs.writeFileSync(out,JSON.stringify({baseline,gaps,composition},null,2)+'\n',{flag:'wx'});
+ const derivedPolicy=buildDerivedPolicyFromComposition(archive,report,composition);
+ fs.writeFileSync(out,JSON.stringify({baseline,gaps,composition,derivedPolicy},null,2)+'\n',{flag:'wx'});
  console.log(JSON.stringify({revision:composition.revision,summary:composition.summary,priority:gaps.priority.slice(0,12),itemPropertyPriorities:composition.itemGaps.properties.slice(0,20),optionDomains:composition.optionGaps.domains,optionProducerDrafts:composition.optionGaps.drafts.length,defensePriorities:composition.defenseGaps,actionPriorities:composition.actionGaps.slice(0,30),additional:composition.records.filter(r=>r.status==='complete-operation-shape-candidate'&&r.baselineStatus==='blocked').map(r=>({id:r.id,name:r.name,level:r.level}))}));
 }

@@ -1,14 +1,15 @@
 import type { CharacterBuilderDraft } from '../../pf2eBuilderData';
 import { buildCharacterSheetFromDraft } from '../../pf2eBuilderData';
 import { exactGeneralFeat } from '../../generalFeatSlots';
+import type { NativeBuilderLandSpeedObservation } from './reviewedDerivedSpeed';
 import { applyReviewedFeatAcquisitions, featSelectionKey, type ReviewedFeatAcquisition, type ReviewedFeatSource } from './persistedFeatSources';
 
 /** Trusted creation boundary. Independent reviewed source catalog is an
  * explicit input, not a saved character property or raw compiler report.
  * Native builder performs the actual slot assignment and materialization.
  * No new rule execution or provider selection occurs here. */
-export function buildReviewedGeneralCharacter(draft:CharacterBuilderDraft, reviewed:readonly ReviewedFeatSource[]){
- const sheet=buildCharacterSheetFromDraft(draft);
+export function buildReviewedGeneralCharacter(draft:CharacterBuilderDraft, reviewed:readonly ReviewedFeatSource[], onLandSpeed?:(observation:NativeBuilderLandSpeedObservation)=>void){
+ const sheet=buildCharacterSheetFromDraft(draft,onLandSpeed);
  const picks=draft.reviewedGeneralChoices??[], accepted=sheet.generalFeatSourceChoices??[];
  const fail=(reason:string)=>({ok:false as const,reason});
  if(picks.length!==accepted.length)return fail('invalid-or-conflicting-general-slot');

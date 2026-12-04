@@ -10,12 +10,14 @@ on:
       - 'tests/automatic-integration-passive-maneuver-composition.test.mjs'
       - 'tests/automatic-integration-passive-strike-composition.test.mjs'
       - 'tests/automatic-integration-passive-defense-composition.test.mjs'
+      - 'tests/automatic-integration-derived-cohort.test.mjs'
+      - 'src/lib/pf2eBuilderData.ts'
       - 'src/lib/rules/**'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/feats.json'
       - '.github/workflows/passive-composition-batch.yml'
   push:
-    branches: [main,integration/passive-composition-batch,integration/passive-check-composition,integration/passive-item-composition,integration/passive-strike-context-batch,integration/passive-maneuver-context-batch,integration/passive-damage-defense-batch]
+    branches: [main,integration/passive-composition-batch,integration/passive-check-composition,integration/passive-item-composition,integration/passive-strike-context-batch,integration/passive-maneuver-context-batch,integration/passive-damage-defense-batch,integration/derived-cohort-runtime-shadow]
 permissions:
   contents: read
 jobs:
@@ -38,6 +40,8 @@ jobs:
       - run: bun tests/automatic-integration-passive-maneuver-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-passive-strike-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-passive-defense-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
+      - run: bun tests/automatic-integration-derived-cohort.test.mjs "$RUNNER_TEMP/passive-composition.json"
+      - run: bun run lint
       - uses: actions/upload-artifact@v4
         with:
           name: passive-composition-review
