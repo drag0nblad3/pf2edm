@@ -31,7 +31,7 @@ import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
 import { followupAbility } from '../lib/monsterRules';
 import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
-import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
@@ -1356,7 +1356,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
-      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
+      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -1793,6 +1793,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ...prev.filter((l) => l.attachedToCombatantId !== activeCombatant.id),
         {
           id: `ls-spell-${Date.now()}`,
+          magical: true,
           x: activeCombatant.x,
           y: activeCombatant.y,
           brightRadiusFt: spell.lightEffect && typeof spell.lightEffect === 'object' ? spell.lightEffect.brightRadiusFt : 20,

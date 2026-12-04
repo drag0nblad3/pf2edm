@@ -114,6 +114,8 @@ export interface GridTile {
 }
 
 export interface MapLightSource {
+  /** Explicit spell-created illumination; absent means unclassified. */
+  magical?: true;
   id: string;
   x: number;
   y: number;
