@@ -1,6 +1,8 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import {buildCharacterSheetFromDraft,type CharacterBuilderDraft} from '../../pf2eBuilderData';
 import {ensurePreparedSlots} from '../../spellcasting';
+import {buildReviewedGeneralCharacter} from './reviewedGeneralAcquisition';
+import type {ReviewedFeatSource} from './persistedFeatSources';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {installReviewedCurriculum} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
@@ -43,8 +45,13 @@ function expectedRequest(sheet:CharacterSheet,pick:RestrictedSpellSelection):Res
  * is never sufficient. No production UI invokes this candidate yet. */
 export function buildReviewedRestrictedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
  review:RestrictedSpellReviewPort){
+ // Do not bypass explicitly selected general feats in the standalone route.
+ if(draft.reviewedGeneralChoices?.length)return {ok:false as const,reason:'combined-general-acquisition-required'};
+ return bindNewRestrictedSpellCharacter(buildCharacterSheetFromDraft(draft),draft,pick,review);
+}
+function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
+ review:RestrictedSpellReviewPort){
  const fail=(reason:string)=>({ok:false as const,reason});
- const sheet=buildCharacterSheetFromDraft(draft);
  if(sheet.source!=='builder'||draft.className!==sheet.className||draft.subclassName!==sheet.subclass||
   draft.level!==sheet.level)return fail('invalid-materialized-draft');
  const request=expectedRequest(sheet,pick);
@@ -58,6 +65,18 @@ export function buildReviewedRestrictedSpellCharacter(draft:CharacterBuilderDraf
  if(!bound||!validateRestrictedSpellProfile(bound,sheet.level,sheet.id))return fail('invalid-native-resource-profile');
  return {ok:true as const,sheet:{...sheet,spellcasters:sheet.spellcasters.map((s,i)=>i===request.casterIndex?bound:s)},
   approval:{...request}};
+}
+/** Compose the two native creation adapters without materializing a second
+ * character or accepting an externally supplied sheet. Both independent
+ * approvals refer to the exact same generated owner. The host must persist
+ * both journals atomically, or discard this result. */
+export function buildCombinedReviewedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
+ review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]){
+ const general=buildReviewedGeneralCharacter(draft,reviewedGeneral);
+ if(!general.ok)return {ok:false as const,reason:'general:'+general.reason};
+ const restricted=bindNewRestrictedSpellCharacter(general.sheet,draft,pick,review);
+ if(!restricted.ok)return restricted;
+ return {...restricted,generalApprovals:general.approvals};
 }
 /** Construct checkpoint expectations from separately retained approvals and
  * current campaign sheets. Not a journal or a way to approve saved hints.

@@ -12,7 +12,7 @@ import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterChec
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,type RestrictedSpellSelection} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
-import {validateRestrictedSpellCampaign,createRestrictedSpellRosterMember,replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,type RestrictedSpellCampaignState} from '../src/lib/rules/integration/restrictedSpellJournal';
+import {validateRestrictedSpellCampaign,createRestrictedSpellRosterMember,stageCombinedRestrictedRosterMember,replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,type RestrictedSpellCampaignState} from '../src/lib/rules/integration/restrictedSpellJournal';
 import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -423,3 +423,27 @@ assert.ok(removedJournal.ok);
 assert.equal(removedJournal.state.restrictedSpellJournal?.approvals.length,1);
 assert.equal(removedJournal.state.roster.some(s=>s.id===member.id),false);
 assert.ok(validateRestrictedSpellCampaign(removedJournal.state).ok);
+
+import {exactGeneralFeat} from '../src/lib/generalFeatSlots';
+import {collectStampedFeatSources} from '../src/lib/rules/integration/persistedFeatSources';
+// Both independent approval paths must bind the same materialized character.
+const initiativeDoc='feats:2kwXTUjYYhoAGySr';
+const initiativeSource=exactGeneralFeat(initiativeDoc);assert.ok(initiativeSource);
+const reviewedInitiative={documentId:initiativeDoc,revision:initiativeSource.revision,fingerprint:'a'.repeat(64)};
+const combinedDraft={...createRecommendedDraft('Wizard',3),selectedFeats:[],freeArchetypeFeats:[],
+ reviewedGeneralChoices:[{slotLabel:'General Feat 3',documentId:initiativeDoc}]};
+assert.equal(createRestrictedSpellRosterMember(campaign,combinedDraft,pickJournal,a=>a).ok,false);
+assert.equal(stageCombinedRestrictedRosterMember(campaign,combinedDraft,pickJournal,a=>a,[]).ok,false);
+assert.equal(stageCombinedRestrictedRosterMember(campaign,combinedDraft,pickJournal,()=>undefined,[reviewedInitiative]).ok,false);
+const combined=stageCombinedRestrictedRosterMember(campaign,combinedDraft,pickJournal,a=>a,[reviewedInitiative]);
+assert.ok(combined.ok);
+assert.equal(combined.generalApprovals.length,1);
+assert.equal(combined.generalApprovals[0].ownerId,combined.character.id);
+assert.equal(combined.state.restrictedSpellJournal?.approvals[0].ownerId,combined.character.id);
+assert.equal(combined.character.spellcasters[0].curriculum?.ownerId,combined.character.id);
+assert.equal(collectStampedFeatSources(combined.character,combined.generalApprovals).sources.length,1);
+assert.ok(validateRestrictedSpellCampaign(combined.state).ok);
+assert.equal(campaign.roster.length,1);
+assert.equal(campaign.restrictedSpellJournal,undefined);
+const wrongSource={...combined.character,source:'pathbuilder' as const};
+assert.equal(replaceRestrictedSpellRosterMember(combined.state,wrongSource).ok,false);
