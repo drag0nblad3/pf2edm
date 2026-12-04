@@ -27,6 +27,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
+import { ancestryFeatWeapons, ancestryTrainingPlan, mergeAncestryLores } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -390,8 +391,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const naturalRank=getClassWeaponRank(cls.name,lvl,'unarmed','brawling',fighterWeaponGroup,draft.subclassName);
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
 
-  // Skills
-  const trainedSet = new Set<SkillKey>([...cls.autoSkills, bg.trainedSkill, ...draft.trainedSkills,...fixedHeritageSkills(anc.name,heritage.name)]);
+  weapons.push(...ancestryFeatWeapons(feats,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief));
+
+  // Skills: fixed ancestry training precedes free choices; duplicate Lore
+  // training contributes an extra free choice in the same native budget.
+  const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],fixedHeritageSkills(anc.name,heritage.name),feats);
+  const trainedSet = new Set<SkillKey>([...training.locked,...draft.trainedSkills]);
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
@@ -510,7 +515,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     cls.name === 'Rogue' ? (lvl >= 5 ? 2 : 1) : 0;
 
   const equipment: string[] = [
-    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')).map((w) => w.name),
+    ...weapons.filter(w=>!w.id.startsWith('ancestry-heritage-')&&!w.id.startsWith('ancestry-feat-')).map((w) => w.name),
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
@@ -557,7 +562,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     classDC,
     saves,
     skills,
-    lores: [{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],
+    lores: mergeAncestryLores([{ name: bg.loreName, modifier: mods.int + lvl + 2, profRank: 2 }],feats,lvl,mods.int),
     weapons,
     shield,
     spellcasters,

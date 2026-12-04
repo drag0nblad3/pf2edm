@@ -1,3 +1,4 @@
+import { mergeAncestryLores } from '../ancestryFeatEffects';
 import { advanceSkills } from '../skillAdvancement';
 import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from '../iconicLevelPlans';
 import {
@@ -18,7 +19,7 @@ import {
 } from '../../types/pf2e';
 import { resolveSpellEntry } from '../pf2eCompendium';
 import { rescaleCompanionToLevel } from '../pf2eCompanions';
-import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile } from '../pf2eClassProgression';
+import { computeSneakAttack, getClassHpPerLevel, getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus } from '../pf2eClassProgression';
 import { sliceCharacterFromBlueprint } from '../pathbuilderParser';
 import { advanceKnownDivineFont, applyClassSpellRules } from '../spellcasting';
 import { advanceReviewedCurriculum } from '../rules/integration/curriculumResources';
@@ -261,13 +262,22 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     highlights.push(`${label} → ${rankName} (+${increase})`);
   }
 
-  const updatedLores = pc.lores.map((l) => ({
+  const advancedLores = pc.lores.map((l) => ({
     ...l,
     modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
   }));
+  const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
   const updatedWeapons = pc.weapons.map((w) => {
+    if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
+      const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed','brawling',pc.fighterWeaponGroup,pc.subclass);
+      const nextAttribute=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
+      const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
+      const thief=pc.className==='Rogue'&&/thief/i.test(pc.subclass??'');
+      const dmgAttr=thief&&finesse?'dex':'str';
+      return {...w,attackAttribute:nextAttribute,attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+baseAttrs[nextAttribute]-pc.attributes[oldAttribute],damageBonus:w.damageBonus+(w.isRanged?0:attrDeltas[dmgAttr])+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
+    }
     const usesDex = w.isRanged || w.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAbilityDelta = usesDex ? attrDeltas.dex : attrDeltas.str;
     const dmgAbilityDelta = w.isRanged
@@ -306,6 +316,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   let unlockedSpellRankNote: string | null = null;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
+    if(sc.castingType==='innate')return {...sc,attackBonus:sc.attackBonus+1+spellProfBump+castAttrDelta,spellDC:sc.spellDC+1+spellProfBump+castAttrDelta,spells:sc.spells.map(sp=>sp.isCantrip||sp.rank===0?resolveSpellEntry(sp.name,0,sc.tradition,toLevel,false,true):sp)};
     const nextSlotsMax: Record<number, number> = { ...sc.slotsMax };
     const nextSlotsUsed: Record<number, number> = { ...sc.slotsUsed };
     // Divine Font slots are re-added at the new highest rank by applyClassSpellRules below.
@@ -397,7 +408,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
 
   if (unlockedSpellRankNote) {
     highlights.push(unlockedSpellRankNote);
-  } else if (pc.spellcasters.length > 0 && toLevel % 2 === 0) {
+  } else if (pc.spellcasters.some(sc=>sc.castingType!=='innate') && toLevel % 2 === 0) {
     highlights.push(`+1 Rank ${highestUnlockedRank} Spell Slot`);
   }
 

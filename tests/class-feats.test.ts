@@ -167,3 +167,14 @@ const notElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3
 assert.equal(notElf.speedFt,25);
 const halfElf=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Aiuvarin (Half-Elf)',selectedFeats:['Nimble Elf']});
 assert.equal(halfElf.speedFt,30);
+
+import { ancestryLoreGrants, ancestryTrainingPlan } from '../src/lib/ancestryFeatEffects';
+const elfLore=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Elven Lore']});
+assert.ok(elfLore.skills.arcana.profRank>=2);assert.ok(elfLore.skills.nature.profRank>=2);
+assert.equal(elfLore.lores.find(l=>l.name==='Elf Lore')?.profRank,4);
+assert.equal(ancestryLoreGrants(elfLore.feats,1,0)[0].profRank,2);
+assert.equal(ancestryTrainingPlan(['arcana'],[],elfLore.feats).replacements,1);
+const seed=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Leshy',heritageName:'Leaf Leshy',selectedFeats:['Seedpod']});
+const pod=seed.weapons.find(w=>w.id==='ancestry-feat-seedpod')!;
+assert.equal(pod.damageDie,4);assert.equal(pod.rangeIncrementFt,30);assert.equal(pod.attackBonus,seed.attributes.dex+7);assert.equal(pod.potency,0);assert.equal(pod.attackHands,0);
+console.log('Ancestry Lore and native natural attack regressions passed.');
