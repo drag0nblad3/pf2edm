@@ -3,6 +3,7 @@ import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometr
 import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
+import { heritageSaveModifiers, heritageSaveDegree } from '../../ancestryHeritageRules';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers } from '../imports/wornSaveModifiers';
@@ -130,7 +131,9 @@ export function applySaveFeatures(
   opts?: { fear?: boolean; traits?: readonly string[] }
 ): DegreeOfSuccess {
   if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
-  return inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
+  const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits).degree;
+  // Evaluate both against the original degree: upgrades never cascade.
+  return inherited!==degree?inherited:heritageSaveDegree(c,degree,opts?.traits);
 }
 
 
@@ -346,7 +349,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  * bonuses. Generic getEffectiveSave is also used for static DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const inherited=inheritedEffectSaveModifiers(c,save,traits);
- const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits)],traits);
+ const result=resolveEffectiveSave(c,save,[...extra,...inherited.candidates,...heritageSaveModifiers(c,traits),...liveCompiledModifiers(c,save,traits),...monsterEffectSaveModifiers(c,save,traits)],traits);
  return {...result,issues:[...inherited.issues,...result.wornIssues]};
 }
 

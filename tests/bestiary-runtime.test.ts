@@ -167,3 +167,22 @@ assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge D
 
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 assert.equal(resolveDamagePackets(forgeActor,[{amount:6,type:'fire'},{amount:4,type:'cold'}]).total,9);
+
+import {resolveEffectSave,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+const heritageActor=(ancestryName:string,heritageName:string)=>initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName,heritageName,selectedFeats:[]})],fight([]),[]).find(c=>c.side==='pc')!;
+const grave=heritageActor('Orc','Grave Orc');
+assert.equal(resolveEffectSave(grave,'will',['death','void']).total,resolveEffectSave(grave,'will').total+1);
+assert.equal(resolveEffectSave(grave,'will',['fire']).total,resolveEffectSave(grave,'will').total);
+assert.equal(resolveEffectSave(grave,'will',['void'],[{source:'other',type:'circumstance',value:2}]).total,resolveEffectSave(grave,'will').total+2);
+const rain=heritageActor('Orc','Rainfall Orc');
+assert.equal(resolveEffectSave(rain,'fortitude',['disease']).total,resolveEffectSave(rain,'fortitude').total+1);
+const scales=heritageActor('Kobold','Dragonscaled Kobold');
+assert.equal(resolveEffectSave(scales,'will',['sleep']).total,resolveEffectSave(scales,'will').total+1);
+const gutsy=heritageActor('Halfling','Gutsy Halfling');
+const dc=resolveEffectSave(gutsy,'will',['emotion']).total+10;
+assert.equal(resolveRolledEffectSave(gutsy,'will',10,dc,['emotion']).degree,'criticalSuccess');
+assert.equal(resolveRolledEffectSave(gutsy,'will',10,dc,[]).degree,'success');
+const deathWarden=heritageActor('Dwarf','Death Warden Dwarf');
+const voidDC=resolveEffectSave(deathWarden,'fortitude',['void']).total+10;
+assert.equal(resolveRolledEffectSave(deathWarden,'fortitude',10,voidDC,['void']).degree,'criticalSuccess');
+assert.equal(resolveRolledEffectSave({...deathWarden,playerAncestry:'Human'},'fortitude',10,voidDC,['void']).degree,'success');

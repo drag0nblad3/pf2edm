@@ -299,6 +299,9 @@ export interface Combatant {
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
+  /** Character ancestry identity projected at encounter initialization. */
+  playerAncestry?: string;
+  playerHeritage?: string;
   sourceEnemyId?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
