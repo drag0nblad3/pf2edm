@@ -1,12 +1,12 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt } from './gridGeometry';
+import { tileKey, getTileElevationFt, canPlaceFootprint } from './gridGeometry';
 import { removeCondition } from './conditionState';
 
 export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>, tileMap: Map<string, GridTile>): boolean {
   return x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
 }
 
-/** Legacy forced movement uses the original anchor-square collision policy. */
+/** Forced movement validates the entire destination footprint. */
 export function planLegacyForcedMove(target: Combatant, fromX: number, fromY: number, squares: number, combatants: Combatant[], encounter: CombatEncounterData, tileMap: Map<string, GridTile>) {
     if (squares <= 0) return null;
     const t = target;
@@ -18,8 +18,7 @@ export function planLegacyForcedMove(target: Combatant, fromX: number, fromY: nu
     for (let step = 1; step <= squares; step++) {
       const nx = t.x + dx * step;
       const ny = t.y + dy * step;
-      if (isBoardWallTile(nx, ny, encounter, tileMap)) break;
-      if (combatants.some((c) => !c.defeated && c.id !== t.id && c.x === nx && c.y === ny)) break;
+      if(!canPlaceFootprint({...t,x:nx,y:ny},encounter,tileMap,combatants))break;
       destX = nx;
       destY = ny;
     }

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { Combatant } from '../types/pf2e';
-import { hasCondition } from '../lib/combatEngine';
+import { hasCondition, footprintWidth } from '../lib/combatEngine';
 import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
@@ -75,7 +75,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
   const debuffBadges = condSummary.statBadges.filter((b) => b.polarity === 'debuff').slice(0, 2);
 
-  const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tilePx;
+  const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tilePx * footprintWidth(c);
   const tokenH = tokenW;
   const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx;
   const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx;
