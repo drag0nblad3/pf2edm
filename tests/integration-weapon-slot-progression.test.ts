@@ -51,6 +51,7 @@ assert.match(divineFont.system.description.value,/4 additional spell slots each 
 assert.match(divineFont.system.description.value,/At 5th level, the number of additional slots increases to 5/);
 const encounter:CombatEncounterData={id:'weapon-slot-review',title:'Weapon and spell resource review',subtitle:'Fixture',description:'Independent diagnostic',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
 const details:{className:string;level:number;scope:string;sourceIds:string[];expected:unknown;actual:unknown;note:string}[]=[];
+const probes:{id:string;kind:string;sourceIds:string[];expected:unknown;actual:unknown;status:'match'|'review'|'skipped';reason?:string}[]=[];
 let weaponChecks=0,weaponProjectionChecks=0,slotChecks=0,slotProjectionChecks=0,skipped=0;
 for(const cls of BUILDER_CLASSES){
  const candidates=classes.filter(x=>x.name===cls.name&&x.publication.remaster);assert.equal(candidates.length,1,cls.name);
@@ -59,6 +60,7 @@ for(const cls of BUILDER_CLASSES){
  const baseDraft=createRecommendedDraft(cls.name,1);
  const clean={...baseDraft,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false};
  for(const level of [1,2,3,4,5]){
+  const probeId=(...parts:string[])=>JSON.stringify([source.id,level,...parts]);
   // Use dagger and two different martial groups in two builds. For Fighter,
   // specifically require one simultaneous multi-group build at level five.
   for(const keys of [['dagger','longsword'],['longsword','battleaxe']] as const){
@@ -70,10 +72,12 @@ for(const cls of BUILDER_CLASSES){
     const built=sheet.weapons.find(x=>x.id==='wpn-b-'+key)!;assert.ok(built,key);
     const combat=actor.weapons.find(x=>x.id===built.id)!;assert.ok(combat);
     assert.equal(combat.attackBonus,built.attackBonus);weaponProjectionChecks++;
+    const weaponProbe=(kind:string)=>probeId(kind,keys.join('+'),key);
+    probes.push({id:weaponProbe('projection'),kind:'weapon-projection',sourceIds:[source.id,w.id],expected:built.attackBonus,actual:combat.attackBonus,status:'match'});
     // Cleric favored weapon and doctrine choices need separate review.
     // Skip martial probes, and higher-level spellcaster weapon upgrade
     // inference unless the exact relevant source clause was reviewed.
-    if(cls.name==='Cleric'&&w.category==='martial'){skipped++;continue;}
+    if(cls.name==='Cleric'&&w.category==='martial'){skipped++;probes.push({id:weaponProbe('rank'),kind:'weapon-skipped',sourceIds:[source.id,w.id],expected:null,actual:null,status:'skipped',reason:'Cleric favored weapon and doctrine not independently reviewed'});continue;}
     const start=source.system.attacks[w.category];assert.ok(Number.isInteger(start));
     let min=start*2;
     const ids=[source.id,w.id];
@@ -87,12 +91,14 @@ for(const cls of BUILDER_CLASSES){
     const expected=min?level+min:0;
     actualRanks.push(actual-level);
     weaponChecks++;
+    probes.push({id:weaponProbe('rank'),kind:'weapon-rank',sourceIds:ids,expected,actual,status:actual===expected?'match':'review',...(cls.name==='Fighter'&&level===5&&actual===level+6?{reason:'Master rank requires separate selected-group verification'}:{})});
     if(actual!==expected&&!(cls.name==='Fighter'&&level===5&&actual===level+6)){
      details.push({className:cls.name,level,scope:'weapon:'+key,sourceIds:ids,expected,actual,note:actual<expected?'below reviewed source minimum':'above reviewed baseline; verify other grants and eligibility'});
     }
    }
    if(cls.name==='Fighter'&&level===5&&keys[0]==='longsword'){
     assert.ok(grants.some(g=>g.id===fighterMastery&&g.level===5));
+    probes.push({id:probeId('fighter-group-boundary'),kind:'fighter-group',sourceIds:[source.id,fighterMastery],expected:'at most one different group at master',actual:actualRanks,status:actualRanks.filter(r=>r>=6).length<=1?'match':'review'});
     if(actualRanks.filter(r=>r>=6).length>1)details.push({className:cls.name,level,scope:'fighter-single-weapon-group',sourceIds:[source.id,fighterMastery],expected:'at most one of two different weapon groups at master',actual:actualRanks,note:'simultaneous different-group master ranks without reviewed weapon group selection'});
    }
   }
@@ -101,9 +107,11 @@ for(const cls of BUILDER_CLASSES){
   const caster=sheet.spellcasters[0];assert.ok(caster,cls.name);
   const actor=initializeCombatants([sheet],encounter,[]).find(a=>a.side==='pc')!;
   assert.deepEqual(actor.spellcasters?.[0].slotsMax,caster.slotsMax);slotProjectionChecks++;
+  probes.push({id:probeId('slot-projection'),kind:'slot-projection',sourceIds:[source.id,initial.id],expected:caster.slotsMax,actual:actor.spellcasters?.[0].slotsMax,status:'match'});
   if(level===1){
    assert.ok(grants.some(g=>g.id===initial.id&&g.level===1),cls.name);
    const actual=caster.slotsMax[1]??0;slotChecks++;
+   probes.push({id:probeId('initial-slots'),kind:'initial-slots',sourceIds:[source.id,initial.id],expected:initial.count,actual,status:actual===initial.count?'match':'review'});
    if(actual!==initial.count)details.push({className:cls.name,level,scope:'initial-base-spell-slots',sourceIds:[source.id,initial.id],expected:initial.count,actual,note:'review base slots separately from restricted bonus slots'});
   }
   // The archive includes these explicit additional-slot rules, but not the
@@ -113,15 +121,17 @@ for(const cls of BUILDER_CLASSES){
    const highest=Math.ceil(level/2);
    if(Object.values(caster.slotsMax).reduce((n,v)=>n+v,0)===0)throw Error('Missing base slots');
    if(level===1&&caster.slotsMax[1]===2)details.push({className:cls.name,level,scope:'school-curriculum-slot',sourceIds:[source.id,initial.id,'class-features:7nbKDBGvwSx9T27G'],expected:'2 base plus 1 restricted curriculum slot',actual:caster.slotsMax,note:'base slot total contains no room for extra slot; check separate resource representation and actual prepared selection'});
+   probes.push({id:probeId('curriculum-observation'),kind:'restricted-observation',sourceIds:[source.id,initial.id,'class-features:7nbKDBGvwSx9T27G'],expected:'separate restricted curriculum slot per eligible rank',actual:{subclass:sheet.subclass??null,slotsMax:caster.slotsMax},status:'review',reason:'Representation only; preparation and expenditure not asserted'});
    assert.ok(highest<=3);
   }
   if(cls.name==='Cleric'&&(level===1||level===5)){
    assert.ok(grants.some(g=>g.id===divineFont.id&&g.level===1));
+   probes.push({id:probeId('font-observation'),kind:'restricted-observation',sourceIds:[source.id,divineFont.id],expected:{rank:Math.ceil(level/2),additionalRestrictedSlots:level===5?5:4},actual:{slotsMax:caster.slotsMax,daily:sheet.daily??null},status:'review',reason:'Representation only; deity and heal/harm choice not asserted'});
    details.push({className:cls.name,level,scope:'divine-font-resource-review',sourceIds:[source.id,divineFont.id],expected:{rank:Math.ceil(level/2),additionalRestrictedSlots:level===5?5:4},actual:{slotsMax:caster.slotsMax,daily:sheet.daily??null},note:'diagnostic representation only; deity and heal/harm choice not asserted'});
   }
  }
 }
 const uniqueDetails=[...new Map(details.map(d=>[JSON.stringify([d.className,d.level,d.scope]),d])).values()];
-const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Controlled builder and native initialization; exact archived base weapon categories and reviewed expert upgrades, initial base spell slots and limited explicit restricted-slot diagnostics. Not full RAW or legal build validation.',summary:{weaponChecks,weaponProjectionChecks,slotChecks,slotProjectionChecks,skipped,diagnostics:uniqueDetails.length},diagnostics:uniqueDetails};
+const report={schemaVersion:1,revision:archive.manifest.revision,commit:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),scope:'Controlled builder and native initialization; exact archived base weapon categories and reviewed expert upgrades, initial base spell slots and limited explicit restricted-slot diagnostics. Not full RAW or legal build validation.',summary:{weaponChecks,weaponProjectionChecks,slotChecks,slotProjectionChecks,skipped,diagnostics:uniqueDetails.length},diagnostics:uniqueDetails,probeSchemaVersion:1,probes};
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(report,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify(report,null,2));

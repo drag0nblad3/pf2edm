@@ -1,0 +1,34 @@
+name: Agent D native dying threshold baseline
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'tests/integration-dying-threshold-baseline.test.mjs'
+      - '.github/workflows/integration-dying-threshold-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 5a5ad23d33c60a15521b17d9660508a05f3680b3
+          path: dying-candidate
+          persist-credentials: false
+      - run: |
+          test "$(git -C dying-candidate rev-parse HEAD)" = "5a5ad23d33c60a15521b17d9660508a05f3680b3"
+          cp tests/integration-dying-threshold-baseline.test.mjs dying-candidate/tests/
+          cd dying-candidate
+          set -o pipefail
+          bun tests/integration-dying-threshold-baseline.test.mjs | tee "$RUNNER_TEMP/dying-baseline.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: dying-threshold-baseline
+          path: ${{ runner.temp }}/dying-baseline.json
+          if-no-files-found: error

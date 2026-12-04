@@ -1,0 +1,28 @@
+name: Agent D campaign authority candidate review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'tests/integration-campaign-authority-candidate.test.mjs'
+      - '.github/workflows/integration-campaign-authority-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 6f9fe2e80ebf9b90d160a13f44bcd09dcc5ac987
+          path: authority-candidate
+          persist-credentials: false
+      - run: |
+          test "$(git -C authority-candidate rev-parse HEAD)" = "6f9fe2e80ebf9b90d160a13f44bcd09dcc5ac987"
+          cp tests/integration-campaign-authority-candidate.test.mjs authority-candidate/tests/
+          cd authority-candidate
+          bun tests/automatic-integration-campaign-authority.test.mjs
+          bun tests/integration-campaign-authority-candidate.test.mjs
