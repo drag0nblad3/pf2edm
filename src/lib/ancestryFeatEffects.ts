@@ -1,3 +1,5 @@
+import { ancestryIdentity } from './ancestryFeatSlots';
+import { ALL_SKILLS } from './pf2eRules';
 import { getClassWeaponRank, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import type { ImportedFeat, SkillKey, ProficiencyRank, AttributeKey, WeaponAttack, SpellcasterProfile, WeaponGroup } from '../types/pf2e';
 import { heritageCantripOptions, resolveHeritageMagic, type HeritageMagicChoice } from './ancestryHeritageRules';
@@ -116,4 +118,26 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const base=getClassWeaponRank(className,level,weapon.category,weapon.group,selectedGroup,subclass);
  const familiar=getClassWeaponRank(className,level,nativeFamiliarCategory(weapon,feats),weapon.group,selectedGroup,subclass);
  return Math.max(base,familiar) as ProficiencyRank;
+}
+
+export interface AncestrySkillChoices {
+ heritageSkillChoice?:SkillKey;
+ naturalSkillChoices?:readonly SkillKey[];
+}
+/** Separate recorded choices from ordinary class/background/free training.
+ * Every grant must train a distinct, currently untrained skill. A free pick
+ * can be reassigned to the ancestry grant, freeing the original budget. */
+export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base:ReadonlySet<SkillKey>,feats:readonly ImportedFeat[],choices:AncestrySkillChoices){
+ const legal=new Set(ALL_SKILLS.map(s=>s.key)),locked=new Set(base);
+ const skilled=ancestryIdentity(ancestry)==='human'&&ancestryIdentity(heritage)==='skilled human';
+ const natural=hasNativeAncestryFeat(feats,'Natural Skill');
+ const available=(excluding:ReadonlySet<SkillKey>)=>ALL_SKILLS.filter(s=>!excluding.has(s.key));
+ const heritageOptions=available(locked);
+ const take=(s:SkillKey|undefined)=>{if(!s||!legal.has(s)||locked.has(s))return undefined;locked.add(s);return s;};
+ const heritageChoice=skilled?take(choices.heritageSkillChoice):undefined;
+ const naturalOptions=available(locked);
+ const naturalChoices:SkillKey[]=[];
+ if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
+ return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,
+  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)};
 }

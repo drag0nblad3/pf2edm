@@ -27,7 +27,7 @@ import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
+import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -53,6 +53,8 @@ export interface CharacterBuilderDraft {
   heritageMagic?: HeritageMagicChoice;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
+  heritageSkillChoice?: SkillKey;
+  naturalSkillChoices?: SkillKey[];
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
@@ -400,11 +402,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Skills: fixed ancestry training precedes free choices; duplicate Lore
   // training contributes an extra free choice in the same native budget.
   const training=ancestryTrainingPlan([...cls.autoSkills,bg.trainedSkill],fixedHeritageSkills(anc.name,heritage.name),feats);
-  const trainedSet = new Set<SkillKey>([...training.locked,...draft.trainedSkills]);
+  const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
+  const trainedSet = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
+  // Keep the exact chosen skill for later Skilled Human progression.
+  const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
+  if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
   const skills = {} as Record<SkillKey, { modifier: number; profRank: ProficiencyRank }>;
   for (const sk of ALL_SKILLS) {
     const isTrained = trainedSet.has(sk.key);
-    const prof: ProficiencyRank = isTrained ? (lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
+    const prof: ProficiencyRank = isTrained ? (lvl >= 5&&ancestrySkills.heritageChoice===sk.key||lvl >= 3 && cls.autoSkills.includes(sk.key) ? 4 : 2) : 0;
     skills[sk.key] = {
       profRank: prof,
       modifier: mods[sk.ability] + (prof > 0 ? lvl + prof : 0),
@@ -529,6 +535,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   ];
 
   const specials: string[] = [
+    ...(ancestrySkills.heritageChoice ? ['Skilled Human: '+ancestrySkills.heritageChoice] : []),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(cls.name === 'Rogue' ? [`Sneak Attack ${sneakAttackDice}d6`] : []),
     ...(cls.name === 'Ranger' && rangerEdge ? [`Hunter's Edge (${rangerEdge})`] : []),

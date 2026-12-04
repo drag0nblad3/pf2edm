@@ -267,6 +267,11 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     ...l,
     modifier: l.profRank > 0 ? l.modifier + 1 + attrDeltas.int : l.modifier + attrDeltas.int,
   }));
+  // Skilled Human becomes expert in the recorded chosen skill at 5th.
+  if(pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5){
+    const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
+    if(skill&&updatedSkills[skill]?.profRank===2)updatedSkills[skill]={...updatedSkills[skill],profRank:4,modifier:updatedSkills[skill].modifier+2};
+  }
   const updatedLores=pc.source==='builder'?mergeAncestryLores(advancedLores,pc.feats,toLevel,baseAttrs.int):advancedLores;
 
   // 6. Weapons (level + prof + potency + ability mod + striking dice + weapon spec)
