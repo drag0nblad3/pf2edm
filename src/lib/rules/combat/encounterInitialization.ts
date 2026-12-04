@@ -138,7 +138,7 @@ export function initializeEncounterWithExploration(
     // separate acquired-feat bonuses. Stack with Scout, flags and Follow the Expert.
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
-      initiativeStatistic=statistic==='stealth'||statistic==='deception'||statistic==='perception'?statistic:'other';
+      initiativeStatistic=statistic;
       const die=rollD20();
       const result=resolveInitiativeModifier(pc,base,[{source:'encounter:initiative',type:'circumstance',value:circ}],statistic);
       const total=die+result.total;
