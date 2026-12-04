@@ -55,7 +55,7 @@ const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOUR: SessionModule = {
   id: 'session-04-wolves-of-the-cairnlands',
-  schemaVersion: 10,
+  schemaVersion: 11,
   sessionNumber: 4,
   advancementXp: 1000,
   downtimeDays: 12,

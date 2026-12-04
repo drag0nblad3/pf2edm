@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { readSessionSource } from './starstone-session-source.mjs';
 
 const creatures = new Map(
   JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json', import.meta.url), 'utf8')).map((c) => [c.id, c]),
@@ -42,10 +43,19 @@ const specs = [
     minNodes: 10,
     wealthRangeGp: [880, 1150],
   },
+  {
+    file: 'sessionSeven',
+    level: 6,
+    advancementXp: 500,
+    downtimeDays: 6,
+    minEncounters: 3,
+    minNodes: 11,
+    wealthRangeGp: [880, 1150],
+  },
 ];
 
 for (const spec of specs) {
-  const source = readFileSync(new URL(`../src/data/${spec.file}.ts`, import.meta.url), 'utf8');
+  const source = readSessionSource(spec.file);
 
   test(`${spec.file}: exact PF2e encounter XP budgets, >= 70 XP floor, >= 3 battle sizes, and valid compendium creatures`, () => {
     const encounters = [...source.matchAll(/const RAW_(\w+)_ENCOUNTER: CombatEncounterData = \{[\s\S]*?\n\};/g)];
@@ -106,11 +116,11 @@ for (const spec of specs) {
     assert.match(source, /restAvailability:\s*'short_only'/);
     assert.match(source, /maxShortRests:\s*\d+/);
 
-    const nodeKeys = new Set([...source.matchAll(/^\s{4}'(node-s[56]-[a-z0-9-]+)':\s*\{/gm)].map((m) => m[1]));
+    const nodeKeys = new Set([...source.matchAll(/^\s{2,4}'(node-s[567]-[a-z0-9-]+)':\s*\{/gm)].map((m) => m[1]));
     assert.ok(nodeKeys.size >= spec.minNodes, `${spec.file} expected >= ${spec.minNodes} nodes, got ${nodeKeys.size}`);
 
     // Verify all nextNodeId / returnNodeId / climaxNodeId / targetNodeId point to defined nodes
-    for (const ref of source.matchAll(/(?:nextNodeId|returnNodeId|climaxNodeId|targetNodeId|fromNodeId|defaultTargetId):\s*'(node-s[56]-[a-z0-9-]+)'/g)) {
+    for (const ref of source.matchAll(/(?:nextNodeId|returnNodeId|climaxNodeId|targetNodeId|fromNodeId|defaultTargetId):\s*'(node-s[567]-[a-z0-9-]+)'/g)) {
       assert.ok(nodeKeys.has(ref[1]), `${spec.file} references undefined node ${ref[1]}`);
     }
 
@@ -156,7 +166,7 @@ for (const spec of specs) {
   });
 }
 
-test('Campaign-wide S1-S6 skill audit: no spikes above ceiling and all 16 standard skills appear every other session', () => {
+test('Campaign-wide S1-S7 skill audit: no spikes above ceiling and all 16 standard skills appear every other session', () => {
   const STANDARD_SKILLS = [
     'acrobatics',
     'arcana',
@@ -176,16 +186,17 @@ test('Campaign-wide S1-S6 skill audit: no spikes above ceiling and all 16 standa
     'thievery',
   ];
   const sessionSpecs = [
-    { name: 'S1', file: 'initialCampaign', maxPeak: 7 },
+    { name: 'S1', file: 'sessionOne', maxPeak: 7 },
     { name: 'S2', file: 'sessionTwo', maxPeak: 7 },
     { name: 'S3', file: 'sessionThree', maxPeak: 7 },
     { name: 'S4', file: 'sessionFour', maxPeak: 7 },
     { name: 'S5', file: 'sessionFive', maxPeak: 7 },
     { name: 'S6', file: 'sessionSix', maxPeak: 6 },
+    { name: 'S7', file: 'sessionSeven', maxPeak: 6 },
   ];
 
   const countsBySession = sessionSpecs.map((spec) => {
-    const src = readFileSync(new URL(`../src/data/${spec.file}.ts`, import.meta.url), 'utf8');
+    const src = readSessionSource(spec.file);
     // Count standard authored skill checks (hotspots, conversation options, influence, chase, infiltration, puzzle bypass)
     const counts = Object.fromEntries(STANDARD_SKILLS.map((s) => [s, 0]));
     for (const m of src.matchAll(/(?:skill|bypassSkill):\s*'([a-z]+)'/g)) {
@@ -211,16 +222,24 @@ test('Campaign-wide S1-S6 skill audit: no spikes above ceiling and all 16 standa
   }
 });
 
-test('Act II Sessions 5 & 6 are wired into campaignFramework, initialCampaign, App, and SessionRunner', () => {
-  const framework = readFileSync(new URL('../src/data/campaignFramework.ts', import.meta.url), 'utf8');
-  const initial = readFileSync(new URL('../src/data/initialCampaign.ts', import.meta.url), 'utf8');
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+test('Act II Sessions 5, 6 & 7 are wired into roadmap, initialState, and SessionRunner', () => {
+  const roadmap = readFileSync(new URL('../src/data/campaigns/starstone/roadmap.ts', import.meta.url), 'utf8');
+  const initialState = readFileSync(new URL('../src/data/campaigns/starstone/initialState.ts', import.meta.url), 'utf8');
   const runner = readFileSync(new URL('../src/components/SessionRunner.tsx', import.meta.url), 'utf8');
 
-  assert.ok(framework.includes("linkedSessionId: 'session-05-shadows-over-diobel'"));
-  assert.ok(framework.includes("linkedSessionId: 'session-06-cartographers-reef'"));
-  assert.ok(initial.includes('INITIAL_SESSION_FIVE') && initial.includes('INITIAL_SESSION_SIX'));
-  assert.ok(app.includes('INITIAL_SESSION_FIVE') && app.includes('INITIAL_SESSION_SIX'));
-  assert.ok(runner.includes('xp-s5-chronicle-closed') && runner.includes('xp-s6-chronicle-closed'));
+  assert.ok(roadmap.includes("linkedSessionId: 'session-05-shadows-over-diobel'"));
+  assert.ok(roadmap.includes("linkedSessionId: 'session-06-cartographers-reef'"));
+  assert.ok(roadmap.includes("linkedSessionId: 'session-07-sunken-beacon'"));
+  assert.ok(
+    initialState.includes('INITIAL_SESSION_FIVE') &&
+      initialState.includes('INITIAL_SESSION_SIX') &&
+      initialState.includes('INITIAL_SESSION_SEVEN'),
+  );
+  assert.ok(
+    runner.includes('xp-s5-chronicle-closed') &&
+      runner.includes('xp-s6-chronicle-closed') &&
+      runner.includes('xp-s7-chronicle-closed'),
+  );
 });
+
 

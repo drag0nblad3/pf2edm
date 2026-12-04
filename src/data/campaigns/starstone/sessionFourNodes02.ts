@@ -4,11 +4,11 @@ import {
   FUTURE_SESSION_BATTLEMAPS,
   NPC_GENERATED_PORTRAITS,
 } from '../../tokenAssets';
-import chaseAlleyArt from '../../../assets/images/absalom_alley_chase_1796053626831.jpg';
 import mapCairnlandsTowerSeven from '../../../assets/images/map_cairnlands_tower_seven_1796066072152.jpg';
 import { WOLF_GULLY_ENCOUNTER, RAIDER_CAMP_ENCOUNTER, CARAVAN_AMBUSH_ENCOUNTER, WATCHFORT_BREACH_ENCOUNTER, STAKE_CLIMAX_ENCOUNTER } from './sessionFourEncounters';
 
 const cairnlandsWatchroadMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchroadMap;
+const cairnlandsWatchfortBreachMap = FUTURE_SESSION_BATTLEMAPS.cairnlandsWatchfortBreachMap;
 
 export const nodes: Record<string, SessionNode> = {
     'node-s4-hound-chase': {
@@ -16,7 +16,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'chase',
       title: 'Bonekeep Ridge: Pursuing the Brass Pack-Runner',
       location: 'Northern Cairnlands · Crumbled Siege Aqueducts',
-      backdropUrl: chaseAlleyArt,
+      backdropUrl: cairnlandsWatchroadMap,
       narration:
         'A sleek brass relay-hound bolts from a ruined culvert with a glowing calibration cylinder clamped in its steel jaws! Run it down across four treacherous Cairnlands obstacles before it warns the Watch-Fort!',
       quarryName: 'Clockwork Relay-Hound',
@@ -259,7 +259,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'exploration',
       title: 'Approach to the Bonekeep Watch-Fort',
       location: 'Northern Cairnlands · Ridge Overlooking the Survey Pedestal',
-      backdropUrl: cairnlandsWatchroadMap,
+      backdropUrl: cairnlandsWatchfortBreachMap,
       narration:
         'From a jagged granite crest overlooking the Watch-Road, you peer down into the roofless Watch-Fort. A deep bronze thrum rolls up the hillside, vibrating right through the soles of your boots. Below, an Aspis demolitionist rigs charges along the southern bastion while a Split-Astrolabe surveyor tunes the glowing brass stake guarded by a massive Alpha Siege-Hound.',
       allowExplorationActivityPick: true,

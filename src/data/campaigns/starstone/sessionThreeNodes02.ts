@@ -8,6 +8,7 @@ import grandLodgeHero from '../../../assets/images/grand_lodge_hero_179605362533
 import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from './sessionThreeEncounters';
 
 const puddlesTransferMap = FUTURE_SESSION_BATTLEMAPS.puddlesTransferMap;
+const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 const tavernCommonroomMap = FUTURE_SESSION_BATTLEMAPS.tavernCommonroomMap;
 
 export const nodes: Record<string, SessionNode> = {
@@ -16,7 +17,7 @@ export const nodes: Record<string, SessionNode> = {
       type: 'infiltration',
       title: 'Operation Midnight Tide: Infiltrating Wharf Four',
       location: 'The Puddles · Transfer House Four Compound',
-      backdropUrl: puddlesTransferMap,
+      backdropUrl: alkenstarLedgerVaultMap,
       narration:
         'Rain hammers the sagging roof-slates of Aspis Transfer House Four as midnight high tide creeps up the pilings. Instead of charging blindly down the front pier, your squad executes a **PF2e Timed Infiltration**: choose an Entry Vector, earn **6 Infiltration Points** across the compound’s defenses, and keep **Compound Awareness below 10**.\n\nA **Clean Infiltration** bypasses the alerted Smuggler’s Pier Ambush completely and drops your squad right onto the Bonded Lockup Yard with surprise! Blowing cover triggers the full pier alarm and forces you to fight ashore under fire.',
       targetInfiltrationPoints: 6,

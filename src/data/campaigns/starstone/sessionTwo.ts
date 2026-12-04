@@ -45,7 +45,7 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 10,
+  schemaVersion: 11,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,

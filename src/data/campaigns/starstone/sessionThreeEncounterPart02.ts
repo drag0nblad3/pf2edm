@@ -11,6 +11,72 @@ import {
 } from '../../tokenAssets';
 import { puddlesTransferMap, buildPuddlesTransferFlipMatTiles } from './sessionThreeEncounterPart01';
 
+const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
+
+function buildAlkenstarLedgerVaultFlipMatTiles(): GridTile[] {
+  const tiles: GridTile[] = [];
+  const seen = new Set<string>();
+  const add = (t: GridTile) => {
+    const key = `${t.x},${t.y}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    tiles.push(t);
+  };
+  // Perimeter masonry walls
+  for (let x = 0; x < 24; x++) {
+    add({ x, y: 0, terrain: 'wall', blocksLight: true, label: 'Vault Stone Wall' });
+    add({ x, y: 31, terrain: 'wall', blocksLight: true, label: 'Vault Stone Wall' });
+  }
+  for (let y = 1; y < 31; y++) {
+    add({ x: 0, y, terrain: 'wall', blocksLight: true, label: 'Vault Stone Wall' });
+    add({ x: 23, y, terrain: 'wall', blocksLight: true, label: 'Vault Stone Wall' });
+  }
+  // NE Brass Strongbox Alcove walls (open south archway at x=16..17, y=7..8)
+  for (let y = 1; y <= 7; y++) {
+    add({ x: 15, y, terrain: 'wall', blocksLight: true, label: 'Strongroom Partition' });
+  }
+  for (let x = 16; x <= 22; x++) {
+    add({ x, y: 8, terrain: 'wall', blocksLight: true, label: 'Strongroom Partition' });
+  }
+  // Mahogany Ledger Desk (cover)
+  for (let x = 6; x <= 9; x++) {
+    add({ x, y: 5, terrain: 'cover', blocksLight: false, label: 'Factor’s Ledger Desk' });
+  }
+  // Elevated Wooden Mezzanine Catwalk (+5 ft) along north and west galleries
+  for (let x = 2; x <= 22; x++) {
+    for (let y = 9; y <= 11; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 5, label: 'Upper Mezzanine Catwalk' });
+    }
+  }
+  for (let y = 12; y <= 20; y++) {
+    for (let x = 2; x <= 4; x++) {
+      add({ x, y, terrain: 'open', elevationFt: 5, label: 'West Mezzanine Gallery' });
+    }
+  }
+  // Wooden Staircase connecting floor to mezzanine
+  for (let x = 7; x <= 12; x++) {
+    for (let y = 12; y <= 15; y++) {
+      add({ x, y, terrain: 'open', elevationFt: 2.5, label: 'Mezzanine Timber Stairs' });
+    }
+  }
+  // Brass-bound Alkenstar Pyrite Crates & Iron Strongboxes (Low Cover +2 AC)
+  for (let x = 8; x <= 11; x++) {
+    for (let y = 20; y <= 24; y++) {
+      add({ x, y, terrain: 'cover', blocksLight: false, label: 'Pyrite-Sealed Cargo Crates' });
+    }
+  }
+  for (let x = 14; x <= 17; x++) {
+    for (let y = 17; y <= 24; y++) {
+      add({ x, y, terrain: 'cover', blocksLight: false, label: 'Alkenstar Iron Strongboxes' });
+    }
+  }
+  for (let y = 16; y <= 24; y++) {
+    add({ x: 20, y, terrain: 'cover', blocksLight: false, label: 'Wallside Supply Crates' });
+    add({ x: 21, y, terrain: 'cover', blocksLight: false, label: 'Wallside Supply Crates' });
+  }
+  return tiles;
+}
+
 export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-warehouse-breach',
   title: 'Breaching Transfer House Four',
@@ -217,26 +283,26 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
 export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-vault-climax',
   title: 'Climax: The Alkenstar Ledger Vault',
-  subtitle: '24×32 Puddles Transfer House Flip-Mat · Factor’s Brazier Office & Upper Loft',
+  subtitle: '24×32 Alkenstar Ledger Vault Flip-Mat · Iron Vault Strongroom, Mezzanine Catwalk & Pyrite Crates',
   severity: 'Severe',
   xpReward: 120,
   description:
-    'Above the iron vault, a brass-masked syndicate commander stands over a roaring brazier, feeding pyrite-sealed shipping manifests into the flames one by one! “You are too late, Pathfinders!” snarls Split-Astrolabe Overseer Vexen, leveling a rune-etched repeating musket as a gleaming Clockwork Warden steps onto the mezzanine stairs!',
+    'Inside the fortified Alkenstar Ledger Vault, a brass-masked syndicate commander stands on the elevated mezzanine catwalk overlooking a roaring charcoal brazier, feeding pyrite-sealed shipping manifests toward the flames! “You are too late, Pathfinders!” snarls Split-Astrolabe Overseer Vexen, leveling a rune-etched repeating musket as a gleaming Clockwork Warden steps in front of the timber stairs!',
   gridWidth: 24,
   gridHeight: 32,
   ambientLight: 'dim',
   lightSources: [
-    { id: 'vc-l1', x: 10, y: 14, brightRadiusFt: 25, dimRadiusFt: 45, label: 'Blazing Ledger Brazier' },
-    { id: 'vc-l2', x: 11, y: 3, brightRadiusFt: 20, dimRadiusFt: 35, label: 'Upper Loft Lantern' },
-    { id: 'vc-l3', x: 20, y: 21, brightRadiusFt: 15, dimRadiusFt: 30, label: 'Stairwell Lantern' },
+    { id: 'vc-l1', x: 20, y: 14, brightRadiusFt: 25, dimRadiusFt: 45, label: 'Blazing Ledger Brazier' },
+    { id: 'vc-l2', x: 8, y: 3, brightRadiusFt: 20, dimRadiusFt: 35, label: 'Ledger Desk Lantern' },
+    { id: 'vc-l3', x: 20, y: 29, brightRadiusFt: 20, dimRadiusFt: 35, label: 'South Vault Brazier' },
   ],
-  backgroundMapUrl: puddlesTransferMap,
-  terrainTiles: buildPuddlesTransferFlipMatTiles(),
+  backgroundMapUrl: alkenstarLedgerVaultMap,
+  terrainTiles: buildAlkenstarLedgerVaultFlipMatTiles(),
   pcSpawns: [
-    { x: 17, y: 22 },
-    { x: 18, y: 22 },
-    { x: 19, y: 22 },
-    { x: 18, y: 20 },
+    { x: 10, y: 28 },
+    { x: 11, y: 28 },
+    { x: 12, y: 28 },
+    { x: 13, y: 28 },
   ],
   lootDrops: [
     {
@@ -276,9 +342,9 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
     {
       id: 'obj-s3-ledger-brazier',
       title: 'Extinguish the Ledger Brazier',
-      description: 'Reach Factor Vexen’s office brazier (11, 14) within 4 rounds and overturn or douse the flames twice to save every page of the Alkenstar Ledger!',
+      description: 'Reach Factor Vexen’s blazing east brazier (20, 14) within 4 rounds and overturn or douse the flames twice to save every page of the Alkenstar Ledger!',
       kind: 'interact_check',
-      x: 11,
+      x: 20,
       y: 14,
       requiredSuccesses: 2,
       maxRound: 4,
@@ -362,8 +428,9 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeSkills: ['society', 'crafting'],
       falseRecallFact: 'Vexen’s brass half-mask makes him immune to all visual and mental effects.',
       tactics: 'ranged_skirmisher',
-      spawnX: 13,
-      spawnY: 16,
+      spawnX: 12,
+      spawnY: 10,
+      spawnElevationFt: 5,
       tokenColor: '#D4A24C',
       portraitUrl: FULLBODY_TOKEN_ASSETS.cabalOverseer,
     },
@@ -404,8 +471,8 @@ export const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       recallKnowledgeDC: 18,
       recallKnowledgeSkills: ['crafting', 'arcana'],
       tactics: 'brute',
-      spawnX: 17,
-      spawnY: 11,
+      spawnX: 12,
+      spawnY: 16,
       tokenColor: '#A67C52',
       portraitUrl: FULLBODY_TOKEN_ASSETS.clockworkWarden,
     },

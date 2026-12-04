@@ -60,6 +60,9 @@ import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_
 import tokenTideArcanistFullbody from '../assets/images/token_tide_arcanist_1796328884273.jpg';
 import tokenCoralAutomatonFullbody from '../assets/images/token_coral_automaton_1796328885577.jpg';
 import tokenHarmonicArchitectFullbody from '../assets/images/token_harmonic_architect_1796331120105.jpg';
+import tokenKelpieFullbody from '../assets/images/token_kelpie_1796395072286.jpg';
+import tokenBrineSharkFullbody from '../assets/images/token_brine_shark_1796395073534.jpg';
+import tokenWillOWispFullbody from '../assets/images/token_will_o_wisp_1796395073817.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
@@ -125,6 +128,9 @@ import absalomFloodedCellarMap from '../assets/images/absalom_flooded_cellar_bat
 import salvageBrigDeckMap from '../assets/images/salvage_brig_deck_battlemap_1796334956676.jpg';
 import fogfenMarshMap from '../assets/images/fogfen_marsh_battlemap_1796334958448.jpg';
 import arodenVaultMap from '../assets/images/aroden_vault_battlemap_1796334961007.jpg';
+import alkenstarLedgerVaultMap from '../assets/images/alkenstar_ledger_vault_1796395068107.jpg';
+import bonekeepRaiderCampMap from '../assets/images/bonekeep_raider_camp_1796395070157.jpg';
+import cairnlandsWatchfortBreachMap from '../assets/images/cairnlands_watchfort_breach_1796395071126.jpg';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -190,6 +196,9 @@ export const FULLBODY_TOKEN_ASSETS = {
   tideArcanist: tokenTideArcanistFullbody,
   coralAutomaton: tokenCoralAutomatonFullbody,
   harmonicArchitect: tokenHarmonicArchitectFullbody,
+  kelpie: tokenKelpieFullbody,
+  brineShark: tokenBrineSharkFullbody,
+  willOWisp: tokenWillOWispFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -259,6 +268,9 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   salvageBrigDeckMap,
   fogfenMarshMap,
   arodenVaultMap,
+  alkenstarLedgerVaultMap,
+  bonekeepRaiderCampMap,
+  cairnlandsWatchfortBreachMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -311,8 +323,11 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('clockwork_quarter') || h.includes('clockwork') || h.includes('workshop') || h.includes('foundry') || h.includes('gearshop')) {
     return clockworkQuarterMap;
   }
+  if (h.includes('ledger_vault') || h.includes('ledger vault') || h.includes('alkenstar_ledger_vault')) return alkenstarLedgerVaultMap;
   if (h.includes('bonded_yard') || h.includes('bonded yard') || h.includes('lockup')) return puddlesBondedYardMap;
   if (h.includes('transfer') || h.includes('ledger') || h.includes('warehouse')) return puddlesTransferMap;
+  if (h.includes('bonekeep_raider') || h.includes('raider_camp') || h.includes('raider camp')) return bonekeepRaiderCampMap;
+  if (h.includes('watchfort_breach') || h.includes('watch-fort') || h.includes('watchfort') || h.includes('demolitionist')) return cairnlandsWatchfortBreachMap;
   if (h.includes('wagon_camp') || h.includes('wagon circle') || h.includes('milepost') || h.includes('caravan_camp') || h.includes('caravan camp')) {
     return cairnlandsWagonCampMap;
   }
@@ -648,6 +663,15 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('desert mage')
   ) {
     return tokenOsirianCultistFullbody;
+  }
+  if (hay.includes('kelpie')) {
+    return tokenKelpieFullbody;
+  }
+  if (hay.includes('will-o') || hay.includes('will o') || /\bwisp\b/.test(hay)) {
+    return tokenWillOWispFullbody;
+  }
+  if (hay.includes('brine shark') || /\bshark(s)?\b/.test(hay)) {
+    return tokenBrineSharkFullbody;
   }
   if (
     hay.includes('brine predator') ||

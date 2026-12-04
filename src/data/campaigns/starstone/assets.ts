@@ -100,6 +100,9 @@ export const NPC_PORTRAITS: Record<string, string> = {
   'npc-escadar-watch-captain': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
   'escadar signal lieutenant': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
   'escadar watch lieutenant': NPC_GENERATED_PORTRAITS.escadarWatchCaptain,
+  's7-selene-varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
+  'tide-archivist selene varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
+  'selene varr': FULLBODY_TOKEN_ASSETS.tideArcanist,
 };
 
 export const ASSET_IMAGES = {

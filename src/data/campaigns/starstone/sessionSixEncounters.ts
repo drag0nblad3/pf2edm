@@ -202,7 +202,7 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       name: 'Fogfen Will-o’-Wisp',
       spawnX: 14,
       spawnY: 12,
-      portraitUrl: FULLBODY_TOKEN_ASSETS.arcaneElemental,
+      portraitUrl: FULLBODY_TOKEN_ASSETS.willOWisp,
       tokenColor: '#38bdf8',
       falseRecallFact: 'Will-o’-wisps are fragile fire elementals vulnerable to cold spells and completely unaffected by force missiles.',
     }),
