@@ -916,3 +916,29 @@ assert.deepEqual(JSON.parse(JSON.stringify(settleSaveOutcome(JSON.parse(JSON.str
 assert.equal(settleSaveOutcome(armorState,armorSpellOutcome,{...armorSpellContext,tileMap:undefined},()=>1).state[0].reactionAvailable,true);
 assert.equal(settleSaveOutcome(armorState,{...armorSpellOutcome,packets:one('bludgeoning',0)},armorSpellContext,()=>1).state[0].reactionAvailable,true);
 console.log('Shared save damage Bone Armor geometry, zero damage and deterministic replay passed.');
+
+// Native Heft Crate friendly fire can trigger the exact published Bone Armor.
+import {applyHeftCrateChange} from '../src/lib/rules/integration/dockhandHeftCrate';
+const crateArmor={...armorActor,x:2,y:2,zFt:0,currentHp:30,maxHp:30,saves:{fortitude:0,reflex:0,will:0}};
+const crateArmorPc={...armorPc,x:3,y:3,zFt:0};
+const crateArmorState=[crateActor,crateArmor,crateArmorPc];
+const crateArmorInitial=initialCombatantSnapshot(crateArmorState);
+const crateArmorRequest=heftCrateRequest('heft-bone-armor',crateActor.id,crateChoice);
+const crateArmorResult=dispatchCombatAction(crateArmorInitial,crateArmorRequest,0,crateGeometry,{next:()=>0.25});
+assert.ok(crateArmorResult.route.route==='resolver'&&crateArmorResult.route.result.status==='completed',JSON.stringify(crateArmorResult.route));
+const crateArmorReceipt=crateArmorResult.snapshot.receipts[0];
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateActor.id)?.actionsRemaining,1);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmor.id)?.reactionAvailable,false);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmor.id)?.currentHp,26);
+assert.equal(crateArmorResult.snapshot.state.find(c=>c.id===crateArmorPc.id)?.currentHp,22);
+const crateArmorChanges=crateArmorReceipt.changes.filter(c=>c.type==='dockhand.crate-damage');
+assert.equal(crateArmorChanges.length,1,'adjacent PC outside the crate burst takes reaction damage only');
+assert.ok(crateArmorChanges[0].data.boneArmor);
+const replayedCrateArmor=applyHeftCrateChange(crateArmorState,JSON.parse(JSON.stringify(crateArmorChanges[0])));
+for(const id of [crateArmor.id,crateArmorPc.id])assert.deepEqual(JSON.parse(JSON.stringify(replayedCrateArmor.find(c=>c.id===id))),JSON.parse(JSON.stringify(crateArmorResult.snapshot.state.find(c=>c.id===id))));
+assert.equal(crateArmorReceipt.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
+assert.deepEqual(dispatchCombatAction(crateArmorResult.snapshot,crateArmorRequest,0,crateGeometry,{next:()=>0}).snapshot,crateArmorResult.snapshot);
+const spentArmorState=initialCombatantSnapshot([crateActor,{...crateArmor,reactionAvailable:false},crateArmorPc]);
+const spentArmorResult=dispatchCombatAction(spentArmorState,heftCrateRequest('heft-spent-armor',crateActor.id,crateChoice),0,crateGeometry,{next:()=>0.25});
+assert.equal(spentArmorResult.snapshot.state.find(c=>c.id===crateArmorPc.id)?.currentHp,30);
+console.log('Heft Crate Bone Armor friendly fire, one payment, reaction events, replay and spent reaction passed.');
