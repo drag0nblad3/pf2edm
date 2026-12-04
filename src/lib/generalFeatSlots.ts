@@ -5,6 +5,7 @@ import catalog from '../data/compendium/runtime-feat-rules.json';
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
   level:number; ancestryName:string; heritageName:string; selectedFeats:string[];
+  className?:string; subclassName?:string;
   reviewedGeneralChoices?: readonly {slotLabel:string;documentId:string}[];
 }
 // Exact source choices are intentionally scoped to the reviewed M3/M4 pilots.
@@ -19,6 +20,35 @@ export function generalFeatSlots(d:GeneralFeatSelection):GeneralFeatSlot[]{
   if(d.ancestryName==='Human'&&d.heritageName==='Versatile Human'&&d.level>=1)slots.push({level:1,label:'Versatile Human'});
   for(const level of [3,7,11,15,19])if(level<=d.level)slots.push({level,label:'General Feat '+level});
   return slots;
+}
+export interface SkillFeatSlot extends GeneralFeatSlot {
+  /** Restricted bonus slots are not ordinary skill feat slots. */
+  allowedSkills?:readonly string[];
+}
+const MENTAL_SKILLS=['arcana','crafting','lore','occultism','society','medicine','nature','religion','deception','diplomacy','intimidation','performance'] as const;
+const STYLE_SKILLS:Record<string,string>={braggart:'intimidation',fencer:'deception',gymnast:'athletics',wit:'diplomacy',battledancer:'performance',rascal:'thievery'};
+export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
+  const slots:SkillFeatSlot[]=[];
+  const cls=d.className?.toLowerCase(), sub=d.subclassName?.toLowerCase()??'';
+  if(!cls)return slots;
+  for(let level=cls==='rogue'?1:2;level<=Math.min(20,d.level);level+=cls==='rogue'?1:2)
+    slots.push({level,label:'Skill Feat '+level});
+  if(cls==='investigator')for(let level=3;level<=Math.min(20,d.level);level+=2)
+    slots.push({level,label:'Skillful Lessons '+level,allowedSkills:[...MENTAL_SKILLS,...(sub==='alchemical sciences'?['crafting']:sub==='forensic medicine'?['medicine']:sub==='interrogation'?['diplomacy']:sub==='empiricism'?['society']:[])]});
+  if(cls==='swashbuckler')for(const level of [3,7,15])if(level<=d.level)
+    slots.push({level,label:'Stylish Tricks '+level,allowedSkills:['acrobatics',...(STYLE_SKILLS[sub]?[STYLE_SKILLS[sub]]:[])]});
+  return slots.sort((a,b)=>a.level-b.level);
+}
+export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
+  return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
+}
+/** A restricted bonus slot needs a provable associated skill. An unparameterized
+ * choice such as Assurance or an ambiguous multi-skill prerequisite is not proof. */
+function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot){
+  if(!slot.allowedSkills)return true;
+  const pre=feat.pre?.trim().toLowerCase()??'';
+  const skill=/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
+  return !!skill&&slot.allowedSkills.includes(skill);
 }
 export function exactGeneralFeat(documentId:string){
   const row=REVIEWED_GENERAL_FEATS.find(r=>r.documentId===documentId);
@@ -51,5 +81,40 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     if(!slot){unmatched.push(name);continue;}
     used.add(slot.label);seen.add(key);assigned.set(index,slot);
   }
-  return {slots,assigned,exact,unmatched,used:used.size};
+  // Ordinary general picks reserve their slots first; skill feats with the
+  // general trait may use remaining general slots, never the reverse.
+  const skillSlots=skillFeatSlots(d);
+  const available=[...skillSlots.map(slot=>({slot,general:false})),...slots.filter(s=>!used.has(s.label)).map(slot=>({slot:slot as SkillFeatSlot,general:true}))];
+  const skillChoices=d.selectedFeats.flatMap((name,index)=>{
+    const feat=lookupCompendiumFeat(name);
+    return feat&&isSkillSlotFeat(feat)?[{name,index,feat}]:[];
+  });
+  const owners=available.map(()=>-1), skillUnmatched:string[]=[];
+  const place=(i:number,visited:Set<number>):boolean=>{
+    const choice=skillChoices[i];
+    // Prefer an empty eligible slot to moving an earlier selection.
+    const fits=(j:number)=>!visited.has(j)&&choice.feat.l<=available[j].slot.level&&
+      (available[j].general?choice.feat.t.includes('general')&&featKind(choice.feat)==='skill':fitsRestrictedSkill(choice.feat,available[j].slot));
+    const order=available.map((_,j)=>j).sort((a,b)=>Number(owners[a]!==-1)-Number(owners[b]!==-1));
+    for(const j of order){
+      if(!fits(j))continue;
+      visited.add(j);
+      if(owners[j]===-1||place(owners[j],visited)){owners[j]=i;return true;}
+    }
+    return false;
+  };
+  for(let i=0;i<skillChoices.length;i++){
+    const key=canonicalFeatName(skillChoices[i].name);
+    if(seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
+    seen.add(key);
+  }
+  const skillAssigned=new Map<number,SkillFeatSlot>();
+  owners.forEach((i,j)=>{
+    if(i<0)return;
+    const {slot,general}=available[j];
+    skillAssigned.set(skillChoices[i].index,slot);
+    if(general){assigned.set(skillChoices[i].index,slot);used.add(slot.label);}
+  });
+  return {slots,assigned,exact,unmatched,used:used.size,skillSlots,skillAssigned,skillUnmatched,
+    skillUsed:owners.filter((i,j)=>i>=0&&!available[j].general).length};
 }

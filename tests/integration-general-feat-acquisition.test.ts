@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
-import {auditGeneralFeatSlots,exactGeneralFeat,generalFeatSlots} from '../src/lib/generalFeatSlots';
+import {auditGeneralFeatSlots,exactGeneralFeat,generalFeatSlots,skillFeatSlots} from '../src/lib/generalFeatSlots';
 import {buildReviewedGeneralCharacter} from '../src/lib/rules/integration/reviewedGeneralAcquisition';
 import {collectStampedFeatSources} from '../src/lib/rules/integration/persistedFeatSources';
 const initiative='feats:2kwXTUjYYhoAGySr', shield='feats:jM72TjJ965jocBV8';
@@ -40,3 +40,28 @@ assert.equal(named.feats.find(f=>f.name==='Incredible Initiative')?.sourceLink,u
 const excess=buildCharacterSheetFromDraft({...draft,heritageName:'Skilled Human',level:2,reviewedGeneralChoices:[],selectedFeats:['Incredible Initiative']});
 assert.equal(excess.feats.some(f=>f.name==='Incredible Initiative'),false);
 console.log('General slot budgets, explicit source picks, independent approval, reload and negative acquisition boundaries passed.');
+
+const ordinary={...draft,heritageName:'Skilled Human',reviewedGeneralChoices:[],selectedFeats:[]};
+assert.deepEqual(skillFeatSlots(ordinary).map(s=>s.level),[2]);
+assert.deepEqual(skillFeatSlots({...ordinary,className:'Rogue'}).map(s=>s.level),[1,2,3]);
+assert.deepEqual(skillFeatSlots({...ordinary,className:'Investigator'}).map(s=>s.level),[2,3]);
+assert.deepEqual(skillFeatSlots({...ordinary,className:'Swashbuckler'}).map(s=>s.level),[2,3]);
+const both=auditGeneralFeatSlots({...ordinary,selectedFeats:['Cat Fall','Quick Jump']});
+assert.equal(both.skillUsed,1);assert.equal(both.used,1);assert.equal(both.skillAssigned.size,2);
+const reserved=auditGeneralFeatSlots({...ordinary,selectedFeats:['Cat Fall','Quick Jump','Fleet']});
+assert.equal(reserved.used,1);assert.equal(reserved.skillUsed,1);assert.equal(reserved.skillUnmatched.length,1);
+assert.equal(reserved.assigned.get(2)?.label,'General Feat 3');
+const noSlots=auditGeneralFeatSlots({...ordinary,level:1,selectedFeats:['Cat Fall']});
+assert.deepEqual(noSlots.skillUnmatched,['Cat Fall']);
+assert.equal(auditGeneralFeatSlots({...ordinary,selectedFeats:['Cat Fall']},['Cat Fall']).skillAssigned.size,0);
+const investigator=auditGeneralFeatSlots({...ordinary,className:'Investigator',selectedFeats:['Fleet','Cat Fall','Battle Medicine']});
+assert.equal(investigator.skillAssigned.get(2)?.label,'Skillful Lessons 3');
+const swash=auditGeneralFeatSlots({...ordinary,className:'Swashbuckler',subclassName:'Gymnast',selectedFeats:['Fleet','Battle Medicine','Quick Jump']});
+assert.equal(swash.skillAssigned.get(2)?.label,'Stylish Tricks 3');
+const invalidBonus=auditGeneralFeatSlots({...ordinary,className:'Swashbuckler',subclassName:'Gymnast',selectedFeats:['Fleet','Battle Medicine','Intimidating Glare']});
+assert.equal(invalidBonus.skillUnmatched.length,1);
+const skillBuild=buildCharacterSheetFromDraft({...ordinary,selectedFeats:['Cat Fall','Quick Jump','Fleet']});
+assert.equal(skillBuild.feats.filter(f=>f.slot==='Skill Feat 2').length,1);
+assert.equal(skillBuild.feats.find(f=>f.name==='Fleet')?.slot,'General Feat 3');
+assert.equal(skillBuild.feats.some(f=>f.name==='Quick Jump'&&f.slot),false);
+console.log('Skill feat slots, restricted class bonus slots, general fallback and excess selection rejection passed.');
