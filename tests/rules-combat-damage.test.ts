@@ -161,7 +161,7 @@ assert.equal(auraOwner.conditions[0].auraRadiusFt,15);
 import {planObjectiveAttempt,applyObjectiveAttempt} from '../src/lib/rules/combat/objectives';
 import type {CombatObjective} from '../src/types/pf2e';
 const objectiveHero={...base,skills:{thievery:10},x:0,y:0,zFt:0};
-const testObjective={id:'test-obj',title:'Test',kind:'skill_check',skills:['thievery'],dc:15,requiredSuccesses:2,tacticalReward:'enemies_frightened_1'} as CombatObjective;
+const testObjective:CombatObjective={id:'test-obj',title:'Test',description:'Test objective',completionText:'Completed',kind:'interact_check',skills:['thievery'],dc:15,requiredSuccesses:2,tacticalReward:'enemies_frightened_1'};
 const attempt=planObjectiveAttempt(objectiveHero,testObjective,1,[],0,s=>s)!;
 assert.equal(attempt.nowComplete,true);
 assert.equal(attempt.gain,2);
