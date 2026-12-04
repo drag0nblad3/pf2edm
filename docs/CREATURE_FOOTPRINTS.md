@@ -8,7 +8,8 @@ The shared grid API owns footprint enumeration, bounds, collision, range between
 
 - New creature-footprints regression checks plus existing basic actions, atomic Strike, bestiary and TypeScript checks run in the dedicated workflow.
 - Larger-than-4 Gargantuan spaces require an explicit spaceSquares override; the compendium does not provide that override today.
-- Tiny creatures sharing a square, exceptional movement through creatures of very different sizes, squeezing, exact size-based cover adjudication, dynamic size changes (Enlarge/Shrink/polymorph), reach/damage/status modifications from those spells, and complete three-dimensional spaces are not claimed as automated.
+- Tiny sharing (up to four Tiny creatures per cell) and transit through creatures three size categories apart are supported. Prone/incapacitated sharing exceptions and GM adjudication remain manual.
+- Squeezing, exact size-based cover adjudication, dynamic size changes (Enlarge/Shrink/polymorph), reach/damage/status modifications from those spells, and complete three-dimensional spaces are not claimed as automated.
 - Existing encounter placements may be relocated by the legal anchor search. A map with no legal space fails explicitly and requires authoring correction.
 - Existing saves without size metadata may still have unknown size. Checkpoint migration and campaign map-by-map gameplay verification remain separate tasks.
 - Visibility uses clear occupied-square rays as an approximation of cover; not every RAW cover exception is represented.

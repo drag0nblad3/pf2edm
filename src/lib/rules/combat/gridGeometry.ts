@@ -80,7 +80,7 @@ export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:numb
   return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>tiles.get(tileKey(p.x,p.y))?.terrain!=='wall');
 }
 export function canPlaceFootprint(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (Footprint&{id:string;defeated?:boolean;mountedOnId?:string})[]):boolean {
-  return footprintFits(c,grid,tiles)&&!actors.some(a=>!a.defeated&&!a.mountedOnId&&a.id!==c.id&&footprintsOverlap(a,c));
+  return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
 }
 /** Distance between closest squares, not the top-left anchors. */
 export function creatureDistanceFt(a:Footprint,b:Footprint):number {
@@ -105,3 +105,14 @@ export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:numb
   }
 }
 export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}
+
+/** RAW: three-category size differences permit transit, not shared endpoints.
+ * Tiny creatures may move through and share creature spaces. */
+export function sizeAllowsTransit(mover:Footprint,other:Footprint):boolean {
+  return normalizeCreatureSize(mover.size)==='Tiny'||Math.abs(creatureSizeRank(mover.size)-creatureSizeRank(other.size))>=3;
+}
+export function canShareFootprint(c:Footprint&{id?:string},actors:readonly (Footprint&{id:string;defeated?:boolean;mountedOnId?:string})[]):boolean {
+  const overlaps=actors.filter(a=>!a.defeated&&!a.mountedOnId&&a.id!==c.id&&footprintsOverlap(a,c));
+  if(normalizeCreatureSize(c.size)==='Tiny')return overlaps.filter(a=>normalizeCreatureSize(a.size)==='Tiny').length<4;
+  return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny');
+}

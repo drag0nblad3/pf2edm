@@ -3,7 +3,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintFits } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintFits, sizeAllowsTransit, canShareFootprint } from './gridGeometry';
 import { isWall } from './visibility';
 
 /**
@@ -49,7 +49,7 @@ export function computeReachableCells(
   for (const c of allCombatants) {
     if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
     for(const k of occupiedSquareKeys(c)){
-      if ((c.side === 'enemy') !== (actor.side === 'enemy')) occupiedByEnemy.set(k, c.id);
+      if ((c.side === 'enemy') !== (actor.side === 'enemy')&&!sizeAllowsTransit(actor,c)) occupiedByEnemy.set(k, c.id);
       else occupiedByAlly.add(k);
     }
   }
@@ -146,7 +146,7 @@ export function computeReachableCells(
   for (const [k, cost] of bestCost.entries()) {
     if (k === startKey) continue;
     const [x,y]=k.split(',').map(Number);
-    if(occupiedSquareKeys({...actor,x,y}).some(key=>occupiedByAlly.has(key)||occupiedByEnemy.has(key)))continue;
+    if(!canShareFootprint({...actor,x,y},allCombatants))continue;
     const ep = passedEnemy.get(k);
     if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
     result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });

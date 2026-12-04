@@ -12,7 +12,7 @@ import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
-import { checkCreatureLine, footprintFits, footprintsOverlap, occupiedSquareKeys } from '../../combatEngine';
+import { checkCreatureLine, footprintFits, footprintsOverlap, occupiedSquareKeys, sizeAllowsTransit, canShareFootprint } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
@@ -221,7 +221,7 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
     const raw=invocation.action.context.facts['movement.path'];
     const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
     // Recheck after reaction windows. Friendly transit is legal, not friendly endpoints.
-    return !state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&(final||(c.side==='enemy')!==(actor.side==='enemy'))&&footprintsOverlap(c,projected));
+    return (!final||canShareFootprint(projected,state))&&!state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&(c.side==='enemy')!==(actor.side==='enemy')&&!sizeAllowsTransit(actor,c)&&footprintsOverlap(c,projected));
   },
   move:(_state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
