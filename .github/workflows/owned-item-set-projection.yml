@@ -1,0 +1,29 @@
+name: Owned item set projection
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'scripts/foundry-*.mjs'
+      - 'scripts/build-passive-*.mjs'
+      - 'tests/automatic-integration-item-set-runtime.test.mjs'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/owned-item-set-projection.yml'
+  push:
+    branches: [main, integration/agent-a-item-set-runtime]
+permissions:
+  contents: read
+jobs:
+  item-sets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun tests/automatic-integration-item-set-runtime.test.mjs
+      - run: bun run lint
