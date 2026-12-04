@@ -29,4 +29,6 @@ Track imported, compiled, bound, executable and mechanically verified separately
 
 For each wave, record exact root IDs and affected placements/builds, source references, changed production route, limitations, regression case and passing workflow URL. No content readiness promotion until all applicable mechanics of that root have a reviewed disposition and runtime evidence. Keep manual support visible in the character sheet and encounter controls. Follow [session enemy completion](SESSION_ENEMY_COMPLETION.md), [independent integration verification](AUTOMATIC_INTEGRATION_VERIFICATION.md) and [residual closure gap review](RESIDUAL_CLOSURE_GAP_REVIEW.md).
 
+Vertical flight (3D positioning, altitude changes, hovering, airborne occupancy and related falling rules) is explicitly deferred per user direction; retain the bounded horizontal Fly route. Other creature mechanics and campaign progression continue.
+
 Refactoring is paused unless required for a specific correctness repair. Existing refactor PRs #215–#218 overlap and require reconciliation separately. Current priority is working mechanics, not more file splitting.
