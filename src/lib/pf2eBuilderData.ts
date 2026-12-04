@@ -19,7 +19,7 @@ import {
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import { getClassFistDie, getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
@@ -250,6 +250,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if (cls.name==='Monk') addFeat('Powerful Fist','Feature',1);
   if (lvl>=3&&cls.name==='Monk') {
     addFeat('Incredible Movement','Feature',3);
     addFeat('Mystic Strikes','Feature',3);
@@ -365,7 +366,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
       damageDice: wpnDice,
-      damageDie: item.die,
+      damageDie: item.id==='fist'?getClassFistDie(cls.name):item.die,
       damageBonus: dmgAttr + weaponSpecBonus,
       damageType: item.damageType,
       propertyRunes: [],
@@ -374,7 +375,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       reachFt: item.reachFt,
       reload: item.reload,
       loaded: true,
-      traits: item.traits,
+      // A baseline non-Monk fist is nonlethal. The existing Monk attack
+      // represents a lethal Powerful Fist strike without a penalty; the
+      // explicit attack-mode selector is a separate implementation.
+      traits: item.id==='fist'&&cls.name!=='Monk'?[...item.traits,'Nonlethal']:item.traits,
     };
   };
 

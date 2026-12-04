@@ -196,3 +196,24 @@ assert.equal(recallArcana({...scholar,skillRanks:{arcana:2}}),2);
 assert.equal(recallArcana({...scholar,skillRanks:undefined}),2);
 assert.equal(recallArcana({...scholar,skills:{arcana:5}}),5);
 console.log('Keen Recollection: native acquisition and scoped untrained Recall Knowledge regressions passed.');
+
+ 
+// Powerful Fist: correct native and synthesized import dice; explicit
+// imported weapon records retain their own damage data.
+import {getClassFistDie} from '../src/lib/pf2eClassProgression';
+assert.equal(getClassFistDie('Monk'),6);
+assert.equal(getClassFistDie('Fighter'),4);
+for(const level of [1,2,3]){
+ const draft=createRecommendedDraft('Monk',level);
+ const monk=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'fist',secondaryWeaponId:'',attachCompanion:false});
+ assert.ok(monk.feats.some(f=>f.name==='Powerful Fist'&&f.level===1));
+ assert.equal(monk.weapons[0].damageDie,6);
+ const ordinary=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',level),primaryWeaponId:'fist',secondaryWeaponId:'',attachCompanion:false});
+ assert.equal(ordinary.weapons[0].damageDie,4);
+ assert.ok(ordinary.weapons[0].traits.includes('Nonlethal'));
+ for(const [cls,die] of [['Monk',6],['Fighter',4]] as const){
+   const sheet=parsePathbuilderJson({build:{name:cls+' fist fixture',class:cls,level,ancestry:'Human',abilities:{str:10,dex:10,con:10,int:10,wis:10,cha:10},proficiencies:{unarmed:2},weapons:[]}});
+   assert.equal(sheet.weapons.find(w=>w.id==='wpn-fist')?.damageDie,die);
+ }
+}
+console.log('Powerful Fist: class-specific baseline weapon die and native/import regressions passed.');
