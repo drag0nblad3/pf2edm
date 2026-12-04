@@ -143,8 +143,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         const knownResistances = [...intel.knownResistances];
         for (const r of triggeredResistances) {
           const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
-          if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
-          else knownResistances.push({ type: r.type, value: r.value, exact: true });
+          // A contextual reduction is observed mitigation, not proof of the nominal resistance.
+          const exact=!('conditionalSource' in result);
+          if (idx >= 0) {
+            if(exact||!knownResistances[idx].exact)knownResistances[idx]={type:r.type,value:exact?r.value:Math.max(r.value,knownResistances[idx].value??0),exact};
+          } else knownResistances.push({type:r.type,value:r.value,exact});
         }
         const knownImmunities = Array.from(new Set([...intel.knownImmunities, ...triggeredImmunities]));
         return {
