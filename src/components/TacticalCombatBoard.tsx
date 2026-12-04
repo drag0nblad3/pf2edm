@@ -15,6 +15,7 @@ import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integra
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import { expectedWornSaveAcquisitions } from '../lib/rules/imports/wornItemModifiers';
 import { followupAbility } from '../lib/monsterRules';
+import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
@@ -1987,6 +1988,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
+      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
