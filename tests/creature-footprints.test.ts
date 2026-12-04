@@ -1,3 +1,4 @@
+import { repositionOptions, repositionResult } from '../src/lib/rules/combat/reposition';
 import { planSizeSpell, applySizeSpellPlan, meleeReachFt, sizeMeleeDamageBonus, sizeSpellMode } from '../src/lib/rules/combat/sizeEffects';
 import { tickConditionDurations } from '../src/lib/rules/combat/conditionState';
 import { creatureCoverBonus } from '../src/lib/rules/combat/statistics';
@@ -109,3 +110,14 @@ assert.equal(e6.targetCount?.max,10);
 assert.equal(resolveSpellTargetSelection(caster,e6,[caster.id,subject.id],initial,30,encounter,new Map()).ok,true);
 assert.equal(resolveSpellTargetSelection(caster,e6,[huge.id],[caster,huge],30,encounter,new Map()).ok,false);
 console.log('Temporary size effects, duration, bonuses, spell selections and size cover passed.');
+
+const wrestler=actor('wrestler',3,3,'Large'), victim=actor('victim',5,3,'Medium','enemy');
+const repos=repositionOptions(wrestler,victim,5,10,[wrestler,victim],encounter,new Map());
+assert.ok(repos.some(p=>p.x===5&&p.y===4&&p.distanceFt===5));
+const two=repos.find(p=>p.distanceFt===10);
+assert.ok(two);
+assert.equal(repositionResult(two,false)?.cost,5);
+assert.equal(repositionResult(two,true)?.cost,10);
+assert.ok(repos.every(p=>creatureDistanceFt(wrestler,{...victim,...p})<=5));
+assert.equal(repos.some(p=>p.x===6&&p.y===3),false);
+console.log('Reposition path and degree settlement passed.');
