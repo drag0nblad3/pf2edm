@@ -1,4 +1,5 @@
-import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
+import {maneuverDefenseDC} from '../lib/rules/combat/statistics';
+import {ancestryFallingDamage,heritageForcedMovementDistance} from '../lib/ancestryHeritageRules';
 import {expectedAncestryAuthority} from '../lib/rules/integration/ancestryAuthority';
 import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
 import { footprintCenter } from '../lib/rules/combat/gridGeometry';
@@ -1539,7 +1540,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(attacker.id,0,1);
       const tripNat = rollD20();
       const tripTotal = tripNat + ath;
-      const refDC = 10 + getEffectiveSave(target, 'reflex');
+      const refDC = maneuverDefenseDC(target,'reflex','trip');
       const tripDeg = evaluateDegreeOfSuccess(tripNat, tripTotal, refDC);
       if (target.side === 'enemy') {
         recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
@@ -2844,9 +2845,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const skillMap = {
       demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
-      trip: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
-      shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
-      reposition:{dc:10+getEffectiveSave(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
+      trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
+      shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
+      reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
@@ -2925,7 +2926,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const fromCenter=footprintCenter(activeCombatant),toCenter=footprintCenter(target);
         const dx = Math.sign(toCenter.x-fromCenter.x);
         const dy = Math.sign(toCenter.y-fromCenter.y);
-        const steps = deg === 'criticalSuccess' ? 2 : 1;
+        const steps = Math.floor(heritageForcedMovementDistance(target,deg==='criticalSuccess'?10:5)/5);
         let destX = target.x;
         let destY = target.y;
         for (let s = 1; s <= steps; s++) {

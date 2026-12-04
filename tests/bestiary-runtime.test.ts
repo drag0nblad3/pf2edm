@@ -217,3 +217,16 @@ assert.equal(ancestryFallingDamage(unbreakable,40),10);
 assert.equal(ancestryFallingDamage(charhide,40),20);
 assert.equal(ancestryFallingDamage({...unbreakable,hasCatFall:true,skillRanks:{acrobatics:2}},40),5);
 assert.equal(ancestryFallingDamage({...leaf,playerAncestry:'Human'},40),20);
+
+import {maneuverDefenseDC,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {heritageForcedMovementDistance} from '../src/lib/ancestryHeritageRules';
+const rock=heritageActor('Dwarf','Rock Dwarf'),root=heritageActor('Leshy','Root Leshy');
+for(const actor of [rock,root]){
+ assert.equal(maneuverDefenseDC(actor,'fortitude','shove'),12+getEffectiveSave(actor,'fortitude'));
+ assert.equal(maneuverDefenseDC(actor,'reflex','trip'),12+getEffectiveSave(actor,'reflex'));
+}
+assert.equal(heritageForcedMovementDistance(rock,10),5);
+assert.equal(heritageForcedMovementDistance(rock,5),5);
+assert.equal(heritageForcedMovementDistance(root,10),10);
+assert.equal(resolveCombatSkillCheck(rain,'athletics',[],'climb').total,resolveCombatSkillCheck(rain,'athletics').total+2);
+assert.equal(resolveCombatSkillCheck(rain,'athletics',[{source:'other',type:'circumstance',value:3}],'climb').total,resolveCombatSkillCheck(rain,'athletics').total+3);
