@@ -1,5 +1,5 @@
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
-import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier } from '../lib/rules/imports/wornItemModifiers';
+import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -1443,12 +1443,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                     <div className="space-y-2">
                       {selected.className.trim().toLowerCase()==='summoner'&&<label className="block text-xs text-[#B4BAC6]">
                         Invested weapon for eidolon (fundamental runes while held)
-                        <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter({...selected,eidolonInvestedWeaponId:e.target.value||undefined,eidolonInvestedHandwraps:undefined})} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                        <span className="block text-[#9CA3AF]">Reviewed investments: {reviewedInvestmentUsage(selected).count}/10. A full budget or occupied glove slot blocks a conflicting selection.</span>
+                        {reviewedInvestmentUsage(selected).issues.map(issue=><span key={issue} className="block text-amber-300">{issue}</span>)}
+                        <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'weapon',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
                           <option value="">No confirmed weapon (legacy stats)</option>
                           {selected.weapons.filter(eligibleEidolonWeapon).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
                         </select>
                         <span className="block mt-2">Or confirm worn and invested handwraps (always active in encounter)</span>
-                        <select value={selected.eidolonInvestedHandwraps??''} onChange={e=>onUpdateCharacter({...selected,eidolonInvestedHandwraps:e.target.value||undefined,eidolonInvestedWeaponId:undefined})} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                        <select value={selected.eidolonInvestedHandwraps??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'handwraps',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
                           <option value="">No confirmed handwraps</option>
                           {ownedEidolonHandwraps(selected).map(n=><option key={n} value={n}>{n}</option>)}
                         </select>
@@ -1494,7 +1496,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
                 {/* Passive worn equipment is explicitly confirmed; inventory alone is not activation. */}
                 <details className="rounded border border-white/10 p-2 text-xs">
-                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0})</summary>
+                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0}) · {reviewedInvestmentUsage(selected).count}/10 reviewed investments</summary>
                   {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
                     <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
