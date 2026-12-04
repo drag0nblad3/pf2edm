@@ -27,6 +27,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
 import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
 import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
 import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
@@ -634,6 +635,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+      }
+      else if(receipt.request.actionId===WOLF_KNOCKDOWN){
+        const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
+        pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
       }
       else if(receipt.request.actionId===ASTRAL_POUNCE){
         const hits=receipt.events.filter(e=>e.type==='damage.after');
@@ -3292,6 +3297,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
           if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
+          if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
+            if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
+          }
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);

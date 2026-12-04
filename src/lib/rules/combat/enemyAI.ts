@@ -1,6 +1,8 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
+import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
 import type {GroundGeometry} from '../integration/groundMovement';
 import {chooseAstralBlink} from '../integration/astralBlink';
@@ -116,7 +118,7 @@ export function decideEnemyAction(
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
   if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt&&!checkLineAndCover(enemy.x,enemy.y,lastTarget.x,lastTarget.y,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
-    if(followup)return {type:'followup',targetId:lastTarget.id,followup};
+    if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
   // Use special AoE / debuff ability if 2+ actions available and in range
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
@@ -193,7 +195,8 @@ export function decideEnemyAction(
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
-      const target = flankedTarget ?? inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
+      const packed=reviewedPackAttack(enemy)?inReach.filter(pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2):[];
+      const target = packed.find(pc=>isFlankedBy(pc,enemy,allCombatants))??packed.sort((a,b)=>a.currentHp-b.currentHp)[0]??flankedTarget??inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
       return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
     }
   }

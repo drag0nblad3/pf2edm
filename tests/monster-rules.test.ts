@@ -656,3 +656,54 @@ assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Hidden'}]},pounc
 assert.ok(astralPounceIssue(pounceState,{...pounceBase,firstMode:'blink',second:{x:5,y:1}},pounceG));
 assert.ok(chooseAstralPounce(pounceActor,pounceState,pounceTarget,pounceG));
 console.log('Stalker Astral Pounce both movement orders, action/MAP debit, shared Blink cooldown and target validation passed.');
+
+import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+const packEncounter={...pounceEncounter,id:'pack-fight',ambientLight:'bright' as const};
+const packTiles=buildTileMap([]);
+for(const animalName of ['Guard Dog','Wolf']){
+ const animal={...defenseActor(animalName),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const prey={...guardTarget,x:2,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false};
+ const jaw=animal.weapons[0];
+ const one={...animal,id:'pack-ally-1',x:2,y:2},two={...animal,id:'pack-ally-2',x:3,y:1};
+ assert.ok(reviewedPackAttack(animal),animalName);
+ assert.equal(reviewedPackAttack({...animal,monsterSaveRoot:undefined}),false);
+ const roll=()=>1;
+ const ordinary=planStrikeDamage(animal,prey,jaw,[animal,prey,one],1,false,false,false,{tileMap:packTiles},roll);
+ const packed=planStrikeDamage(animal,prey,jaw,[animal,prey,one,two],1,false,false,false,{tileMap:packTiles},roll);
+ assert.equal(packed.baseDmg-ordinary.baseDmg,1,animalName);
+ assert.equal(packed.precisionDmg,ordinary.precisionDmg);
+ const crit=planStrikeDamage(animal,prey,jaw,[animal,prey,one,two],1,true,false,false,{tileMap:packTiles},roll);
+ assert.equal(crit.baseDmg,2*packed.baseDmg);
+ const incapacitated={...two,conditions:[{name:'Unconscious' as const}]};
+ assert.equal(planStrikeDamage(animal,prey,jaw,[animal,prey,one,incapacitated],1,false,false,false,{tileMap:packTiles},roll).baseDmg,ordinary.baseDmg);
+ const stale={...animal,monsterSaveRoot:{...animal.monsterSaveRoot!,revision:'stale'}};
+ assert.equal(planStrikeDamage(stale,prey,jaw,[stale,prey,one,two],1,false,false,false,{tileMap:packTiles},roll).baseDmg,ordinary.baseDmg);
+ const g={encounter:packEncounter,tileMap:packTiles,strike:{...pounceG.strike,encounter:packEncounter,tileMap:packTiles,turnOwnerId:animal.id}};
+ const start=initialCombatantSnapshot([animal,prey,one,two]);
+ const bitten=dispatchCombatAction(start,{id:'bite-'+animalName,actorId:animal.id,actionId:'basic:strike',targetIds:[prey.id],choices:{weaponId:jaw.id}},0,g,{next:()=>0.99});
+ assert.ok(bitten.route.route==='resolver'&&bitten.route.result.status==='completed',JSON.stringify(bitten.route));
+ assert.equal(bitten.snapshot.state[0].actionsRemaining,2);
+ assert.equal(bitten.snapshot.state[0].attacksThisTurn,1);
+ if(animalName==='Wolf'){
+  assert.ok(reviewedWolfJaws(animal,jaw));
+  const after=bitten.snapshot.state.find(c=>c.id===animal.id)!;
+  assert.equal(after.lastStrikeHit?.targetId,prey.id);
+  assert.equal(wolfKnockdownIssue(bitten.snapshot.state,animal.id,prey.id,g.strike),undefined);
+  const req=wolfKnockdownRequest('wolf-trip',animal.id,prey.id);
+  const tripped=dispatchCombatAction(bitten.snapshot,req,bitten.snapshot.revision,g,{next:()=>0.99});
+  assert.ok(tripped.route.route==='resolver'&&tripped.route.result.status==='completed',JSON.stringify(tripped.route));
+  const tripWolf=tripped.snapshot.state.find(c=>c.id===animal.id)!,tripPrey=tripped.snapshot.state.find(c=>c.id===prey.id)!;
+  assert.equal(tripWolf.actionsRemaining,1);
+  assert.equal(tripWolf.attacksThisTurn,1);
+  assert.equal(tripWolf.lastStrikeHit,undefined);
+  assert.ok(tripPrey.conditions.some(c=>c.name==='Prone'));
+  assert.equal(wolfKnockdownIssue(tripped.snapshot.state,animal.id,prey.id,g.strike)!==undefined,true);
+  assert.deepEqual(dispatchCombatAction(tripped.snapshot,req,bitten.snapshot.revision,g,{next:()=>0}).snapshot,tripped.snapshot);
+  const failure=dispatchCombatAction(JSON.parse(JSON.stringify(bitten.snapshot)),wolfKnockdownRequest('wolf-trip-fail',animal.id,prey.id),bitten.snapshot.revision,g,{next:()=>0});
+  assert.ok(failure.route.route==='resolver'&&failure.route.result.status==='completed');
+  assert.ok(failure.snapshot.state.find(c=>c.id===animal.id)?.conditions.some(c=>c.name==='Prone'));
+  assert.equal(failure.snapshot.state.find(c=>c.id===animal.id)?.attacksThisTurn,1);
+ }
+}
+console.log('Guard Dog and Wolf Pack Attack source, ordinary/critical damage, native bite and Wolf Knockdown passed.');
