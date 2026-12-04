@@ -49,6 +49,8 @@ import {
   sliceCharacterFromBlueprint,
 } from '../lib/pathbuilderParser';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
+import { previewIconicLevelPlan } from '../lib/campaignEngine';
+import { getIconicPlan, ICONIC_LEVEL_CAP } from '../lib/iconicLevelPlans';
 import { applyExternalRuleResults, queueExternalRule, buildExternalRulesExport, pendingExternalRules } from '../lib/externalRules';
 import { contextFromCharacter, matchesActionQuery } from '../lib/rulesFilter';
 import { ensurePreparedSlots, slotRanks } from '../lib/spellcasting';
@@ -187,6 +189,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setPendingRestrictedId(undefined);
   },[pendingRestrictedId,roster]);
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
+  const [showIconicPlanFor, setShowIconicPlanFor] = useState<string | null>(null);
   const [showImport, setShowImport] = useState<boolean>(defaultShowImport);
   const [importMethod, setImportMethod] = useState<'id' | 'json'>('json');
   const [pbIdInput, setPbIdInput] = useState('');
@@ -671,7 +674,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   Recruit Iconic Pregen ({availableIconics.length} available)
                 </h2>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
-                  Add any PF2e Remastered Level 2 Iconic agent to this campaign’s Lodge roster. Long-press any hero to inspect their full stats.
+                  Add a Level 2 iconic agent with a default advancement plan through Level 20. Long-press any hero to inspect their full stats.
                 </p>
               </div>
               <button
@@ -1127,6 +1130,13 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       <span className="text-xs text-[#E5B85C] font-medium tabular-nums">
                         Level {selected.level} · {selected.xp} XP
                       </span>
+                      {getIconicPlan(selected) && (
+                        <button type="button" className="text-[11px] font-medium text-[#62C38E] bg-[#62C38E]/10 border border-[#62C38E]/30 rounded px-1.5 py-0.5"
+                          aria-expanded={showIconicPlanFor === selected.id}
+                          onClick={() => setShowIconicPlanFor(showIconicPlanFor === selected.id ? null : selected.id)}>
+                          {showIconicPlanFor === selected.id ? 'Hide' : 'View'} Level {ICONIC_LEVEL_CAP} Plan
+                        </button>
+                      )}
                       {selected.pathbuilderBlueprint && selected.pathbuilderBlueprint.sourceLevel > 1 && (
                         <span className="text-[11px] font-medium text-[#62C38E] bg-[#62C38E]/10 border border-[#62C38E]/30 rounded px-1.5 py-0.5 tabular-nums">
                           PB Lvl {selected.pathbuilderBlueprint.sourceLevel} Plan
@@ -1204,6 +1214,21 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 </div>
               </div>
 
+              {getIconicPlan(selected) && showIconicPlanFor === selected.id && (
+                <section className="rounded-lg border border-[#62C38E]/30 bg-[#11141B] p-3 space-y-2">
+                  <h3 className="text-sm font-semibold text-[#F3F4F6]">Default advancement plan</h3>
+                  <p className="text-xs text-[#9CA3AF]">Future levels use your current choices and equipment. Only eligible compendium choices are added; unresolved slots and mechanics may need manual adjudication.</p>
+                  {selected.level >= ICONIC_LEVEL_CAP ? <p className="text-xs text-[#62C38E]">Level cap reached.</p> :
+                    <div className="max-h-[360px] overflow-y-auto space-y-2">
+                      {previewIconicLevelPlan(selected).map(step => (
+                        <div key={step.toLevel} className="border-t border-white/10 pt-2 text-xs">
+                          <div className="font-semibold text-[#E5B85C]">Level {step.toLevel} · HP {step.newMaxHp} · AC {step.newAc}</div>
+                          <div className="text-[#D1D5DB] leading-relaxed">{step.highlights.length ? step.highlights.join(' · ') : step.proficiencyNote}</div>
+                        </div>
+                      ))}
+                    </div>}
+                </section>
+              )}
               {selected.equipmentResetNote && (
                 <div className="rounded-lg bg-[#D4A24C]/10 border border-[#D4A24C]/35 px-3 py-2 flex items-start justify-between gap-2 text-xs text-[#E5B85C]">
                   <span className="leading-relaxed">{selected.equipmentResetNote}</span>
