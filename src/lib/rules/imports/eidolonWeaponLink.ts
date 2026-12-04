@@ -1,27 +1,10 @@
 import type {CharacterSheet,Combatant,EidolonWeaponLink,WeaponAttack} from '../../../types/pf2e';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
-import {weaponHands} from '../../playerRules';
 import {explicitRuneTier} from './equipmentProvenance';
 
-/** Exact archive base equipment:FNDq4NFSN0g2HKWO is +1, no striking.
- * Accept only a single inventory entry with an unambiguous fundamental label.
- * No inferred rune effects from additional words or multiple copies. */
-export function handwrapsFundamentalRunes(name:string){
- const match=name.trim().match(/^(?:\+([1-3])\s+)?(?:(major striking|greater striking|striking)\s+)?handwraps of mighty blows$/i);
- if(!match)return undefined;
- const potency=Number(match[1]??1) as 1|2|3;
- const label=match[2]?.toLowerCase();
- const striking=label==='major striking'?3:label==='greater striking'?2:label==='striking'?1:0;
- if(label&&!match[1])return undefined;
- return {potency,striking} as const;
-}
-export function ownedEidolonHandwraps(pc:Pick<CharacterSheet,'equipment'>):string[]{
- return pc.equipment.filter(n=>handwrapsFundamentalRunes(n)&&pc.equipment.filter(m=>m.trim().toLowerCase()===n.trim().toLowerCase()).length===1);
-}
-export function eligibleEidolonWeapon(w:WeaponAttack):boolean {
- const p=explicitRuneTier(w.potency),s=explicitRuneTier(w.striking);
- return !!w.id&&weaponHands(w)>0&&p!==undefined&&p>0&&s!==undefined&&w.damageDice===s+1;
-}
+import {eligibleEidolonWeapon,handwrapsFundamentalRunes,ownedEidolonHandwraps} from './eidolonInvestmentSource';
+import {reviewedInvestmentUsage} from './wornItemModifiers';
+export {eligibleEidolonWeapon,handwrapsFundamentalRunes,ownedEidolonHandwraps} from './eidolonInvestmentSource';
 export function expectedEidolonWeaponLinks(party:readonly CharacterSheet[]):ReadonlyMap<string,EidolonWeaponLink>{
  const result=new Map<string,EidolonWeaponLink>(),owners=new Map<string,number>(),companions=new Map<string,number>();
  for(const pc of party){owners.set(pc.id,(owners.get(pc.id)??0)+1);for(const c of pc.companions??[])companions.set(c.id,(companions.get(c.id)??0)+1);}
@@ -32,7 +15,7 @@ export function expectedEidolonWeaponLinks(party:readonly CharacterSheet[]):Read
   if(linked.length!==1)continue;
   const comp=linked[0],preset=EIDOLON_PRESETS.find(p=>p.subtype===comp.subtype);
   if(!comp.id||companions.get(comp.id)!==1||!preset||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1')continue;
-  if(pc.eidolonInvestedWeaponId&&pc.eidolonInvestedHandwraps)continue;
+  if(!reviewedInvestmentUsage(pc).eidolonActive)continue;
   const handwraps=pc.eidolonInvestedHandwraps;
   let weaponId:string,p:1|2|3,s:0|1|2|3;
   if(handwraps){
