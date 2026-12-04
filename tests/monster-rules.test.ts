@@ -794,7 +794,7 @@ const orc={...initializeCombatants([],orcFight,[]).find(c=>c.side==='enemy')!,re
 assert.ok(hasReviewedOrcFerocity(orc));
 const orcHit=(actor:Combatant,amount:number,nonlethal=false)=>applyCombatDamage([actor],{targetId:actor.id,rawDamage:amount,damageType:'slashing',extra:{nonlethal}},undefined,()=>1).state.find(c=>c.id===actor.id)!;
 const wounded=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Wounded')?.value??0;
-const ordinary=orcHit(orc,1);assert.equal(ordinary.currentHp,orc.currentHp-1);assert.equal(ordinary.reactionAvailable,true);assert.equal(wounded(ordinary),0);
+const orcOrdinary=orcHit(orc,1);assert.equal(orcOrdinary.currentHp,orc.currentHp-1);assert.equal(orcOrdinary.reactionAvailable,true);assert.equal(wounded(orcOrdinary),0);
 let survivor=orc;
 for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},100);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
 assert.equal(orcHit({...survivor,reactionAvailable:true},100).defeated,true);
