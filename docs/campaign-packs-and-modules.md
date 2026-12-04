@@ -14,3 +14,6 @@ Campaign save-slot IDs identify playthroughs; `campaignDefinitionId` identifies 
 Keep session IDs and save keys stable; never inject another pack's NPCs, flags or authored sessions. Keep mechanically compiled data separate from campaign narrative data. Future generated compendium sharding must preserve stable IDs, generator reproducibility, and the current snapshot integrity checks. Add cross-pack migration and backup fixtures before expanding the registry.
 
 Run `bun run campaign:test`, `bun run lint`, existing rules regressions and the normal build.
+
+## Authored story library
+The player first chooses an authored campaign story, then one of that story's independent playthrough saves. Register stories in AUTHORED_CAMPAIGN_DEFINITIONS and provide an initializer in factory.ts. Stories with no saves appear in the library too. The underlying save store remains flat for backward compatibility, grouped by campaign definition ID in library.ts. Custom and unknown imported saves remain readable but are not offered as authored new-playthrough choices. No placeholder campaign is presented as playable.

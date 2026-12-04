@@ -20,7 +20,9 @@ const custom: CampaignDefinition = {
   id: CUSTOM_CAMPAIGN_ID, title: 'Custom Campaign', roadmap: [], worldFlags: {},
   supportsGeneratedSessions: false,
 };
-export const CAMPAIGN_DEFINITIONS: readonly CampaignDefinition[] = [starstone, custom];
+// Only authored story packs appear as new-playthrough choices. Custom is a legacy/import fallback.
+export const AUTHORED_CAMPAIGN_DEFINITIONS: readonly CampaignDefinition[] = [starstone];
+export const CAMPAIGN_DEFINITIONS: readonly CampaignDefinition[] = [...AUTHORED_CAMPAIGN_DEFINITIONS, custom];
 /** Missing IDs belong to pre-registry saves. Unknown explicit IDs never fall back to Starstone. */
 export function campaignDefinition(id?: string): CampaignDefinition {
   if (id === undefined) return starstone;
