@@ -1,4 +1,4 @@
-import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 import {hasReviewedWispImmunity} from './wispSpellImmunity';
 
 export const WISP_DARK='creature:wisp-go-dark';
@@ -47,4 +47,10 @@ export function revealWispShock(actor:Combatant,conditions:ConditionInstance[]):
 export function afterWispMove(actor:Combatant,conditions:ConditionInstance[]):ConditionInstance[]{
  const dark=wispDarkState(actor);
  return dark?.value===2?conditions.map(c=>c.name==='Wisp Go Dark'?{...c,value:1,affectedIds:[]}:c):conditions;
+}
+
+/** Invisible creatures cannot become Observed through ordinary Seek, even
+ * on a critical success. The successful observer alone learns the location. */
+export function settleWispSeek(actor:Combatant,observerId:string,degree:DegreeOfSuccess):ConditionInstance[]{
+ return degree==='success'||degree==='criticalSuccess'?locateDarkWisp(actor,observerId):actor.conditions;
 }
