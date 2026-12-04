@@ -8,6 +8,7 @@ import {compileArchive} from './foundry-unified-compiler.mjs';
 import {readPack} from './foundry-subclass-resource-review.mjs';
 import {buildPassiveBatch,planPassiveRoot} from './build-passive-batch.mjs';
 import {analyzePassiveGaps} from './foundry-passive-gap-review.mjs';
+import {buildCheckOperation} from './foundry-passive-check-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -118,6 +119,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
     const c=derivedCandidates.find(x=>exactRow(x,row,'id'));
     if(c&&(!c.path.choiceOccurrenceId||choices.some(x=>x.occurrenceId===c.path.choiceOccurrenceId)))operation={kind:'derived',candidate:c,requiredPolicy:['phase','priority','order','freshBase','ownership']};
    }
+   if(!operation)operation=buildCheckOperation(doc,row,report.revision);
    if(!operation){const code=old.code??'unsupported-family:'+row.key;b.add(code);operation={kind:'blocked',code}}
    operations.push({id:row.id,rawFingerprint:row.rawFingerprint,key:row.key,...operation});
   }
@@ -125,7 +127,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
   // partially parsed node cannot hide unresolved relationships or siblings.
   const remaining=doc.dependencyIds.filter(id=>!consumedEdges.has(id));
   if(remaining.length)b.add('unresolved-composition-dependency');
-  if(!operations.some(o=>!['blocked','disabled'].includes(o.kind)))b.add('no-compatible-operation');
+  if(!operations.some(o=>!['blocked','disabled','note'].includes(o.kind)))b.add('no-compatible-operation');
   const n={id,name:r.name,level:doc.level,source:stamp(doc),occurrenceIds:doc.occurrenceIds,dependencyIds:doc.dependencyIds,
    consumedDependencyIds:sorted(consumedEdges),remainingDependencyIds:remaining,operations,choices,targets,blockers:sorted(b),readiness:reviewOnly()};
   nodes.set(id,n);return n
@@ -137,7 +139,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
   const closure=closeComposition(n.id,nodes),baselineStatus=baseBy.get(n.id).status;
   records.push({id:n.id,name:n.name,level:n.level,baselineStatus,localBlockers:n.blockers,closure,
    status:closure.blockers.length?'blocked-composition':'complete-operation-shape-candidate',
-   requiredReview:['source-prose','acquisition','native-ownership','context-completeness','grant-lifecycle-and-level','derived-phase-order','behavioral-verification'],readiness:reviewOnly()});
+   requiredReview:['source-prose','acquisition','native-ownership','context-completeness','grant-lifecycle-and-level','derived-phase-order','degree-order-and-note-prose','behavioral-verification'],readiness:reviewOnly()});
  }
  records.sort((a,b)=>a.level-b.level||cmp(a.id,b.id));
  const candidates=records.filter(r=>r.status==='complete-operation-shape-candidate'),added=candidates.filter(r=>r.baselineStatus==='blocked');
@@ -149,7 +151,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
  const rank=m=>[...m].map(([key,uniqueRoots])=>({key,uniqueRoots})).sort((a,b)=>b.uniqueRoots-a.uniqueRoots||cmp(a.key,b.key));
  return {schemaVersion:1,revision:report.revision,scope:'operation shape composition only; no lifecycle, phase, actual choice, acquisition or activation approval',
   summary:{passiveRoots:records.length,localShapeCompleteRoots:records.filter(r=>!r.localBlockers.length).length,closureShapeCandidates:candidates.length,additionalShapeCandidates:added.length,
-   blockedRoots:records.length-candidates.length,reachableDocuments:nodes.size,operationFamilies:rank(families),closureBlockers:rank(reasons),runtimeBound:0,executable:0,verified:0},
+   blockedRoots:records.length-candidates.length,reachableDocuments:nodes.size,checkShapeCandidates:candidates.filter(r=>r.closure.documentIds.some(id=>nodes.get(id).operations.some(o=>o.kind==='degree'||o.kind==='note'||o.scope==='effect-save'))).length,operationFamilies:rank(families),closureBlockers:rank(reasons),runtimeBound:0,executable:0,verified:0},
   records,nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
