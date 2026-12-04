@@ -1,50 +1,8 @@
-import {
-  CampaignState,
-  CombatEncounterData,
-  ForeshadowingSeed,
-  GridTile,
-  SessionModule,
-} from '../../../types/pf2e';
-import { createStarterRoster } from '../../../lib/pathbuilderParser';
-import { FULLBODY_TOKEN_ASSETS, FUTURE_SESSION_BATTLEMAPS, NPC_GENERATED_PORTRAITS } from '../../tokenAssets';
-import { STARSTONE_ECHOES_ROADMAP } from './roadmap';
-import {
-  INITIAL_SESSION_TWO,
-  LANTERN_ALLEY_AMBUSH_ENCOUNTER,
-  PRECIPICE_FOUNTAIN_ENCOUNTER,
-  SUNKEN_LANTERN_CLIMAX_ENCOUNTER,
-  TOWNHOUSE_UPPER_ENCOUNTER,
-} from './sessionTwo';
-import {
-  BONDED_YARD_ENCOUNTER,
-  FOUNDRY_RAID_ENCOUNTER,
-  INITIAL_SESSION_THREE,
-  PIER_AMBUSH_ENCOUNTER,
-  VAULT_CLIMAX_ENCOUNTER as S3_VAULT_CLIMAX_ENCOUNTER,
-  WAREHOUSE_BREACH_ENCOUNTER,
-} from './sessionThree';
-import {
-  CARAVAN_AMBUSH_ENCOUNTER,
-  INITIAL_SESSION_FOUR,
-  RAIDER_CAMP_ENCOUNTER,
-  STAKE_CLIMAX_ENCOUNTER,
-  WATCHFORT_BREACH_ENCOUNTER,
-  WOLF_GULLY_ENCOUNTER,
-} from './sessionFour';
-import {
-  INITIAL_SESSION_FIVE,
-  S5_COVE_AMBUSH_ENCOUNTER,
-  S5_COVE_PICKET_ENCOUNTER,
-  S5_CUSTOMS_LOCKUP_ENCOUNTER,
-  S5_GILDED_BARNACLE_ENCOUNTER,
-  S5_WHARF_SHAKEDOWN_ENCOUNTER,
-} from './sessionFive';
-import {
-  INITIAL_SESSION_SIX,
-  S6_APEX_PREDATOR_ENCOUNTER,
-  S6_FOGFEN_AMBUSH_ENCOUNTER,
-  S6_SEA_DEVIL_CLAIM_ENCOUNTER,
-} from './sessionSix';
+import { CampaignState } from './sessionTwoEncounters';
+import { INITIAL_SESSION_THREE } from './sessionThree';
+import { INITIAL_SESSION_FOUR } from './sessionFour';
+import { INITIAL_SESSION_FIVE } from './sessionFive';
+import { INITIAL_SESSION_SIX } from './sessionSix';
 import npcAmbrusValsin from '../../../assets/images/npc_ambrus_valsin_1796062574844.jpg';
 import npcTessaVane from '../../../assets/images/npc_tessa_vane_1796062575743.jpg';
 import npcMarcosFarabellus from '../../../assets/images/npc_marcos_farabellus_1796062577529.jpg';
