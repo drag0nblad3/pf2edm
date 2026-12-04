@@ -1918,7 +1918,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
         id: 'puz-s2-vaelen-safe',
         title: "Ghostly Harmonics: Vaelen’s Chime-Box",
         subtitle: 'Optional Non-Blocking Secret · Foyer Bookcase',
-        prompt: "Behind the foyer bookcase, Vaelen’s music-box safe responds to a short melody. Tap the engraved chimes in the correct order, including repeated notes. The labels make sound optional.",
+        prompt: "Behind the foyer bookcase, Vaelen’s music-box safe responds to a short melody. Tap the engraved chimes in the correct order, including repeated notes. The labels make sound optional. A skilled performer may recognize and reproduce the ward’s melodic pattern.",
         clueFlags: [
           { flag: 's2_joists_mapped', hint: "The arch beam’s marginal notation reads: Emerald, Half-Moon, Emerald." },
           { flag: 's2_seed_harmonic_lens', hint: "Milo’s harmonic rubbing supplies the last phrase: Starstone, Half-Moon." },
@@ -1926,7 +1926,7 @@ export const INITIAL_SESSION_TWO: SessionModule = {
         ],
         dials: [], // Legacy field retained for save/import compatibility.
         mechanic: {"kind":"melody","notes":[{"id":"moon","label":"Half-Moon · middle","hz":392},{"id":"star","label":"Starstone · high","hz":523.25},{"id":"emerald","label":"Emerald · low","hz":261.63},{"id":"bell","label":"Tide Bell · highest","hz":659.25}],"target":["emerald","moon","emerald","star","moon"]},
-        bypassSkill: 'thievery',
+        bypassSkill: 'performance',
         bypassDc: 21,
         failureHint: "The Emerald chime begins the melody and sounds again in its middle.",
         setsFlagOnSolve: 's2_vaelen_safe_opened',

@@ -123,7 +123,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
       playSfx('miss');
       setRevealedHint(outcome.hint);
       setFeedback(
-        `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}) — couldn't force the catch, though you can still solve the puzzle directly!${outcome.hint ? ' A useful clue is revealed.' : ''}`,
+        `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}) — couldn't resolve the puzzle through skill alone, though you can still solve it directly!${outcome.hint ? ' A useful clue is revealed.' : ''}`,
       );
     }
   };
