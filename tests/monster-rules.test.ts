@@ -787,3 +787,23 @@ assert.equal(ruggedCells(ruggedActor,ruggedFight,buildTileMap([{x:1,y:0,terrain:
 assert.equal(ruggedCells({...ruggedActor,conditions:[{name:'Blinded'}]},ruggedFight,ruggedTiles,[ruggedActor],'step').size,0);
 assert.equal(ruggedCells(JSON.parse(JSON.stringify(ruggedActor)),ruggedFight,ruggedTiles,[ruggedActor],'stride').get('3,0')?.cost,25);
 console.log('Bone Scavenger Rugged Travel source, movement costs, per-action reset and restore passed.');
+
+import {hasReviewedOrcFerocity,orcScrapperRootId} from '../src/lib/rules/imports/monsterSaveModifiers';
+const orcFight={...defenseEncounter('Orc Scrapper'),id:'orc-ferocity-fight',enemies:[instantiateCreature({compendiumId:orcScrapperRootId,id:'orc-ferocity',spawnX:0,spawnY:0})]};
+const orc={...initializeCombatants([],orcFight,[]).find(c=>c.side==='enemy')!,reactionAvailable:true};
+assert.ok(hasReviewedOrcFerocity(orc));
+const orcHit=(actor:Combatant,amount:number,nonlethal=false)=>applyCombatDamage([actor],{targetId:actor.id,rawDamage:amount,damageType:'slashing',extra:{nonlethal}},undefined,()=>1).state.find(c=>c.id===actor.id)!;
+const wounded=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Wounded')?.value??0;
+const ordinary=orcHit(orc,1);assert.equal(ordinary.currentHp,orc.currentHp-1);assert.equal(ordinary.reactionAvailable,true);assert.equal(wounded(ordinary),0);
+let survivor=orc;
+for(let n=1;n<=3;n++){survivor=orcHit({...survivor,reactionAvailable:true},100);assert.equal(survivor.currentHp,1);assert.equal(survivor.defeated,false);assert.equal(survivor.reactionAvailable,false);assert.equal(wounded(survivor),n);survivor=JSON.parse(JSON.stringify(survivor));}
+assert.equal(orcHit({...survivor,reactionAvailable:true},100).defeated,true);
+const once=orcHit(orc,100);assert.equal(orcHit(once,100).defeated,true);
+assert.equal(orcHit({...orc,reactionAvailable:false},100).defeated,true);
+assert.equal(orcHit({...orc,conditions:[{name:'Stunned',value:1}]},100).defeated,true);
+assert.equal(orcHit({...orc,monsterSaveRoot:undefined},100).defeated,true);
+assert.equal(hasReviewedOrcFerocity({...orc,monsterSaveRoot:{...orc.monsterSaveRoot!,actorId:'foreign'}}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:[...orc.abilities!,...orc.abilities!]}),false);
+assert.equal(hasReviewedOrcFerocity({...orc,abilities:orc.abilities!.map(a=>a.name==='Ferocity'?{...a,description:'altered'}:a)}),false);
+const nonlethalOrc=orcHit(orc,100,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
+console.log('Published Orc Scrapper Ferocity: exact source, damage trigger, reaction cost, Wounded cap, nonlethal and restore passed.');

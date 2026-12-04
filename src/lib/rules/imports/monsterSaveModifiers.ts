@@ -14,6 +14,7 @@ import {effectTraitScope} from './effectTraitScope';
 import {translatePredicate} from './foundryTranslation.mjs';
 import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 
+export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
 const byParent=new Map<string,typeof catalog.records>();
 for(const r of catalog.records){
@@ -27,7 +28,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&!isPackAnimalRoot(enemy.compendiumId))||!enemy.id)return;
+  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isPackAnimalRoot(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
@@ -38,7 +39,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&!isPackAnimalRoot(root.parentId))||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isPackAnimalRoot(root.parentId))||
    (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }
@@ -96,4 +97,14 @@ export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,trait
   candidates.push({source:r.id+'/rule:0',type:rule.type,value:rule.value});
  }
  return candidates;
+}
+
+/** Pinned Monster Core Orc Scrapper, occurrence CellesdPVQW5Dk8g.
+ * The compact importer retains the glossary reference, not the occurrence ID.
+ * Only the reviewed parent and unique complete reference bind this reaction. */
+export function hasReviewedOrcFerocity(actor:MonsterOwner):boolean{
+ const root=currentRoot(actor);
+ if(root?.parentId!==orcScrapperRootId||monsterSaveOwnershipIssue(actor))return false;
+ const rows=actor.abilities?.filter(a=>a.name==='Ferocity')??[];
+ return rows.length===1&&rows[0].actions==='reaction'&&rows[0].type==='manual'&&rows[0].traits?.length===0&&rows[0].description==='Published rule (manual unless separately automated): [Reference: Ferocity]';
 }

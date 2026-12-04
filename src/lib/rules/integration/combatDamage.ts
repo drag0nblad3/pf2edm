@@ -1,3 +1,5 @@
+import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
+import {combatActionRestrictions} from './combatConditionProjection';
 import {dyingAfterDamage} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
@@ -49,7 +51,7 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
   const remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&target.hasFerocity&&target.reactionAvailable&&!cannotAct(target)&&getConditionValue(target,'Wounded')<3;
+  const ferocity=target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&target.reactionAvailable&&!cannotAct(target)&&!combatActionRestrictions(target,{id:'reaction',traits:[]}).length&&getConditionValue(target,'Wounded')<3;
   const newHp=ferocity?1:wouldDrop;
 
   // Track whether a primary PC newly transitions to Dying (PF2e Remastered RAW: Initiative shifts directly before current turn owner!)
