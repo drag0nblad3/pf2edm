@@ -1309,6 +1309,8 @@ export function initializeEncounterWithExploration(
       for (const comp of pc.companions) {
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, 3);
         const isEidolon = comp.kind === 'eidolon';
+        const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
+        const sharedResilient=sharedSaveProof?.resilient??0;
         combatants.push({
           id: `comb-comp-${comp.id}`,
           name: comp.name,
@@ -1327,7 +1329,9 @@ export function initializeEncounterWithExploration(
           speedFt: comp.speedFt,
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception,
           initiative: combatants[combatants.length - 1].initiative,
-          saves: comp.kind === 'familiar' ? { ...pc.saves } : { ...comp.saves },
+          saves: comp.kind === 'familiar' ? { ...pc.saves } : {fortitude:comp.saves.fortitude+sharedResilient,reflex:comp.saves.reflex+sharedResilient,will:comp.saves.will+sharedResilient},
+          wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
+          wornSaveAcquisition:sharedSaveProof,
           skills:
             comp.kind === 'familiar'
               ? {
