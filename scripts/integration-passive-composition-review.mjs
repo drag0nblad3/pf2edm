@@ -62,8 +62,22 @@ for(const n of nodes.values()){
   assert.equal(rule.key,({modifier:'FlatModifier',grant:'GrantItem',choice:'ChoiceSet',derived:'ActiveEffectLike',degree:'AdjustDegreeOfSuccess',note:'Note',item:'ItemAlteration',defense:rule.key})[o.kind]);
   if(o.kind==='modifier'||o.kind==='degree'||o.kind==='note'){
    const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
+   if(o.scope==='maneuver-check'){
+    const pairs={trip:'athletics',shove:'athletics',grapple:'athletics',disarm:'athletics',demoralize:'intimidation',feint:'deception','battle-medicine':'medicine'};
+    const domain=sorted(Object.values(pairs));
+    const concrete=sorted([rule.selector].flat().flatMap(k=>['check','skill-check'].includes(k)?domain:[k]));
+    const valid=p=>typeof p==='string'?Object.hasOwn(pairs,p.replace(/^action:/,''))&&p.startsWith('action:'):p&&Object.keys(p).length===1&&['and','or'].some(k=>Array.isArray(p[k])&&p[k].length&&p[k].every(valid));
+    const truth=(p,a)=>typeof p==='string'?p==='action:'+a:p.and?p.and.every(x=>truth(x,a)):p.or.some(x=>truth(x,a));
+    assert.ok(rule.predicate.length&&rule.predicate.every(valid));
+    assert.ok(Number.isSafeInteger(rule.value)&&rule.value!==0);
+    assert.deepEqual(o.handoffs.map(h=>h.modifier.selector).sort(),concrete);
+    assert.deepEqual(o.allowedChecks,Object.entries(pairs).filter(([a,k])=>concrete.includes(k)&&rule.predicate.every(p=>truth(p,a))).map(([action,selector])=>({action,selector})));
+    assert.ok(o.allowedChecks.length);
+    assert.ok(['actual-executing-action','exact-skill','fresh-check-baseline','native-overlap','ownership','source-prose'].every(k=>o.requiredPolicy.includes(k)));
+   }else{
    const concrete=sorted([rule.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex','will']:s==='damage'||s==='strike-damage'?['weapon-damage','unarmed-damage']:s==='check'?['attack',...skills]:s==='skill-check'?skills:s==='attack-roll'?['attack']:[s]));
    assert.deepEqual(o.kind==='modifier'?o.handoffs.map(h=>h.modifier.selector).sort():o.selectors.slice().sort(),concrete,o.id);
+   }
    if(o.kind==='modifier')for(const h of o.handoffs){
     assert.equal(h.status,'native-shape-review');assert.equal(h.occurrence.source.id,n.id);
     assert.equal(h.occurrence.path,'system.rules.'+i);assert.equal(h.occurrence.revision,composition.revision);
@@ -215,6 +229,21 @@ if(composition.defenseGaps){
  assert.equal(composition.defenseGaps.length,defenses.size);
  for(const d of composition.defenseGaps){const g=defenses.get(JSON.stringify([d.family,d.typeKey,d.status]));assert.ok(g);assert.deepEqual([d.uniqueRoots,d.uniqueOccurrences],[g.roots.size,g.occurrences.size])}
 }
-const evidence={candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),completeRootIds:sorted([...records.values()].filter(r=>r.status==='complete-operation-shape-candidate').map(r=>r.id)),cohortIds:sorted(records.keys()),itemProperties:composition.itemGaps?.properties??[],optionDomains:composition.optionGaps?.domains??[],defenseGroups:composition.defenseGaps??[],operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
+if(composition.actionGaps){
+ const actionGroups=new Map();
+ const collect=(p,set)=>{if(typeof p==='string'){if(p.startsWith('action:'))set.add(p)}else if(p&&typeof p==='object')for(const v of Object.values(p))collect(v,set)};
+ for(const r of records.values())for(const id of r.closure.documentIds){
+  const n=nodes.get(id);if(!n)continue;
+  for(const [i,raw] of (source.get(id).system.rules??[]).entries()){
+   if(raw.ignored===true||raw.key!=='FlatModifier')continue;
+   const op=n.operations[i],actions=new Set();collect(raw.predicate,actions);
+   if(!actions.size&&op.code==='action-check-context-unmapped')actions.add('[no-literal-action]');
+   for(const action of actions)group(actionGroups,JSON.stringify([action,op.kind==='modifier'?'shape-candidate':'blocked']),r.id,op.id,op.kind==='modifier');
+  }
+ }
+ assert.equal(composition.actionGaps.length,actionGroups.size);
+ for(const g of composition.actionGaps){const expected=actionGroups.get(JSON.stringify([g.action,g.status]));assert.ok(expected);assert.deepEqual([g.uniqueRoots,g.uniqueOccurrences],[expected.roots.size,expected.occurrences.size]);}
+}
+const evidence={candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),completeRootIds:sorted([...records.values()].filter(r=>r.status==='complete-operation-shape-candidate').map(r=>r.id)),cohortIds:sorted(records.keys()),itemProperties:composition.itemGaps?.properties??[],optionDomains:composition.optionGaps?.domains??[],defenseGroups:composition.defenseGaps??[],actionGroups:composition.actionGaps??[],operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
 writeFileSync(out,JSON.stringify(evidence,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({...evidence,cohortIds:undefined,completeRootIds:undefined,newRoots:undefined}));
