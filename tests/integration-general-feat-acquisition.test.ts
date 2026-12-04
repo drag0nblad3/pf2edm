@@ -65,3 +65,14 @@ assert.equal(skillBuild.feats.filter(f=>f.slot==='Skill Feat 2').length,1);
 assert.equal(skillBuild.feats.find(f=>f.name==='Fleet')?.slot,'General Feat 3');
 assert.equal(skillBuild.feats.some(f=>f.name==='Quick Jump'&&f.slot),false);
 console.log('Skill feat slots, restricted class bonus slots, general fallback and excess selection rejection passed.');
+
+const assuranceDraft={...ordinary,className:'Rogue',trainedSkills:['medicine','athletics'] as const,selectedFeats:['Assurance (Medicine)','Assurance (Athletics)','Assurance: Medicine','Assurance (Arcana)','Assurance']};
+const assuranceAudit=auditGeneralFeatSlots(assuranceDraft);
+assert.equal(assuranceAudit.skillAssigned.size,2);
+assert.deepEqual(assuranceAudit.skillUnmatched,['Assurance: Medicine','Assurance (Arcana)','Assurance']);
+const restrictedAssurance=auditGeneralFeatSlots({...ordinary,className:'Investigator',trainedSkills:['medicine','athletics'],selectedFeats:['Fleet','Assurance (Medicine)','Assurance (Athletics)']});
+assert.equal(restrictedAssurance.skillAssigned.get(1)?.label,'Skillful Lessons 3');
+assert.equal(restrictedAssurance.skillAssigned.get(2)?.label,'Skill Feat 2');
+const assuranceSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Rogue',3),heritageName:'Skilled Human',reviewedGeneralChoices:[],trainedSkills:['medicine','athletics'],selectedFeats:['Assurance (Medicine)','Assurance (Athletics)','Assurance: Medicine']});
+assert.equal(assuranceSheet.feats.filter(f=>f.name.startsWith('Assurance (')).length,2);
+assert.equal(assuranceSheet.feats.some(f=>f.name==='Assurance: Medicine'),false);

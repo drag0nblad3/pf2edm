@@ -36,7 +36,8 @@ import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
-import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
+import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
+import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -129,7 +130,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
-  const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
+  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:ALL_SKILLS.filter(s=>(livePreview.skills[s.key]?.profRank??0)>=2).map(s=>s.key)},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -210,6 +211,12 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const selectionIssue = (name: string) => {
     const hit = lookupCompendiumFeat(name);
     if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
+    if(canonicalFeatName(name)==='assurance'){
+      const skill=assuranceSkill(name);
+      if(!skill)return 'Choose a trained skill in the Assurance selector.';
+      if((builderCtx.skills[skill]??0)<2)return 'Assurance requires training in '+skill+'.';
+      if(draft.selectedFeats.some(f=>generalSkillFeatIdentity(f)===generalSkillFeatIdentity(name)))return 'Assurance already selected for '+skill+'.';
+    }
     const eligibility = checkFeatEligibility(hit, builderCtx);
     return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
   };
@@ -823,6 +830,13 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   ))}
                   {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
                 </div>
+                <label className="block text-xs text-[#B4BAC6]">Assurance — choose a trained skill
+                  <select value="" onChange={e=>{if(e.target.value)handleAddCustomFeat('Assurance ('+e.target.value+')');}}
+                    className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Select a skill</option>
+                    {ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)>=2&&!draft.selectedFeats.some(f=>assuranceSkill(f)===s.key)).map(s=><option key={s.key} value={s.label}>{s.label}</option>)}
+                  </select>
+                </label>
                 <p className="text-[11px] text-[#9CA3AF]">Skill feat slots: {generalAudit.skillUsed} / {generalAudit.skillSlots.length} assigned (background grant separate).</p>
                 {generalAudit.skillUnmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible skill or general feat slot for: {generalAudit.skillUnmatched.join(', ')}. Restricted bonus slots require a known associated skill.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>

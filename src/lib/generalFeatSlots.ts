@@ -1,11 +1,13 @@
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
+import {assuranceSkill} from './rules/exploration/medicineFeats';
 
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
   level:number; ancestryName:string; heritageName:string; selectedFeats:string[];
   className?:string; subclassName?:string;
+  trainedSkills?:readonly string[];
   reviewedGeneralChoices?: readonly {slotLabel:string;documentId:string}[];
 }
 // Exact source choices are intentionally scoped to the reviewed M3/M4 pilots.
@@ -25,7 +27,7 @@ export interface SkillFeatSlot extends GeneralFeatSlot {
   /** Restricted bonus slots are not ordinary skill feat slots. */
   allowedSkills?:readonly string[];
 }
-const MENTAL_SKILLS=['arcana','crafting','lore','occultism','society','medicine','nature','religion','deception','diplomacy','intimidation','performance'] as const;
+const MENTAL_SKILLS=['arcana','crafting','lore','occultism','society','medicine','nature','religion','deception','diplomacy','intimidation','performance','survival'] as const;
 const STYLE_SKILLS:Record<string,string>={braggart:'intimidation',fencer:'deception',gymnast:'athletics',wit:'diplomacy',battledancer:'performance',rascal:'thievery'};
 export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
   const slots:SkillFeatSlot[]=[];
@@ -39,15 +41,20 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
     slots.push({level,label:'Stylish Tricks '+level,allowedSkills:['acrobatics',...(STYLE_SKILLS[sub]?[STYLE_SKILLS[sub]]:[])]});
   return slots.sort((a,b)=>a.level-b.level);
 }
+/** Repeatable skill-specific Assurance choices are separate acquisitions. */
+export function generalSkillFeatIdentity(name:string):string{
+ const skill=assuranceSkill(name);
+ return skill?'assurance:'+skill:canonicalFeatName(name);
+}
 export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
   return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
 }
 /** A restricted bonus slot needs a provable associated skill. An unparameterized
  * choice such as Assurance or an ambiguous multi-skill prerequisite is not proof. */
-function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot){
+function fitsRestrictedSkill(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>,slot:SkillFeatSlot,name:string){
   if(!slot.allowedSkills)return true;
   const pre=feat.pre?.trim().toLowerCase()??'';
-  const skill=/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
+  const skill=assuranceSkill(name)??/^(?:trained|expert|master|legendary) in ([a-z]+)$/.exec(pre)?.[1];
   return !!skill&&slot.allowedSkills.includes(skill);
 }
 export function exactGeneralFeat(documentId:string){
@@ -61,7 +68,7 @@ export function exactGeneralFeat(documentId:string){
 /** Reserve explicit slot choices first. Name-only choices retain their own
  * native slot budget, but never acquire a compiler identity by name. */
 export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readonly string[]=[]){
-  const slots=generalFeatSlots(d), used=new Set<string>(), seen=new Set(alreadyOwned.map(canonicalFeatName));
+  const slots=generalFeatSlots(d), used=new Set<string>(), seen=new Set(alreadyOwned.map(generalSkillFeatIdentity));
   const assigned=new Map<number,GeneralFeatSlot>();
   const exact:Array<{slot:GeneralFeatSlot;source:NonNullable<ReturnType<typeof exactGeneralFeat>>}>=[];
   const unmatched:string[]=[];
@@ -94,7 +101,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     const choice=skillChoices[i];
     // Prefer an empty eligible slot to moving an earlier selection.
     const fits=(j:number)=>!visited.has(j)&&choice.feat.l<=available[j].slot.level&&
-      (available[j].general?choice.feat.t.includes('general')&&featKind(choice.feat)==='skill':fitsRestrictedSkill(choice.feat,available[j].slot));
+      (available[j].general?choice.feat.t.includes('general')&&featKind(choice.feat)==='skill':fitsRestrictedSkill(choice.feat,available[j].slot,choice.name));
     const order=available.map((_,j)=>j).sort((a,b)=>Number(owners[a]!==-1)-Number(owners[b]!==-1));
     for(const j of order){
       if(!fits(j))continue;
@@ -104,8 +111,9 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     return false;
   };
   for(let i=0;i<skillChoices.length;i++){
-    const key=canonicalFeatName(skillChoices[i].name);
-    if(seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
+    const choice=skillChoices[i],key=generalSkillFeatIdentity(choice.name);
+    const chosenSkill=assuranceSkill(choice.name);
+    if((canonicalFeatName(choice.name)==='assurance'&&(!chosenSkill||!d.trainedSkills?.includes(chosenSkill)))||seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}
     seen.add(key);
   }
   const skillAssigned=new Map<number,SkillFeatSlot>();
