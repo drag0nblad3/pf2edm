@@ -29,6 +29,7 @@ import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActio
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
+import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
 import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
@@ -3089,7 +3090,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
-      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap);
+      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap, round);
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -3271,8 +3272,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}
           const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
+          const index=decision.abilityIndex;
+          if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
+          const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
+          if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
+          const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
           enemyStepDelayRef.current = 940;
-          spendActions(activeCombatant.id, cost);
+          if(spent!==activeCombatant){
+            // Debit the action and persist the resource in the same state transition.
+            setCombatants(prev=>{
+              const debit=planCombatActionDebit(prev,activeCombatant.id,cost,0);
+              if(!debit)return prev;
+              return applyCombatActionDebit(prev,debit).map(c=>c.id===activeCombatant.id?{...c,abilityResources:spent.abilityResources}:c);
+            });
+          }else spendActions(activeCombatant.id,cost);
           setCombatants((prev) =>
             updateCombatantsWithEnemyIntel(prev, activeCombatant.id, (intel) => ({
               ...intel,
@@ -3333,6 +3346,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             });
             return;
           }
+          if(mendTarget){
+            const amount=rollFormula(ab.damageFormula??'0').total;
+            healCombatant(mendTarget.id,amount);
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:mendTarget.name+' restored up to '+amount+' HP.'});
+            showResultBanner({actorName:activeCombatant.name,actionName:ab.name,headline:mendTarget.name+' mended',detail:'Restores up to '+amount+' HP.',tone:'hit'});
+            return;
+          }
           if (ab.type === 'aoe') {
             const centerTarget = decision.targetId ? combatants.find((c) => c.id === decision.targetId) : null;
             const shape = ab.areaShape ?? ((ab.rangeFt ?? 0) > (ab.areaRadiusFt ?? 15) ? 'burst' : 'emanation');
@@ -3379,6 +3399,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
+            const conditionVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             const aoeTasks:HeroCheckTask[]=[];
             for (const pc of victims) {
@@ -3387,6 +3408,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
               aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
+              if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
               const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -3425,6 +3447,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 applyDamageToCombatant(res.targetId, res.dmg, ab.damageType ?? 'fire', res.isCritFail, ab.name);
               }
               parts.push(res.notes.join(' / '));
+            }
+            if(ab.conditionApplied&&conditionVictimIds.length){
+              const applied=ab.conditionApplied;
+              const ids=new Set(conditionVictimIds);
+              setCombatants(prev=>prev.map(c=>ids.has(c.id)&&!(applied.name==='Dazzled'&&hasCondition(c,'Dazzled'))?{...c,conditions:addOrUpdateCondition(c.conditions,applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied,c.hasBravery)}:c));
             }
             if (ab.persistentDamage && persistentVictimIds.length > 0) {
               const pIds = new Set(persistentVictimIds);

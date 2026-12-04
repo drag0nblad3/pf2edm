@@ -1,3 +1,4 @@
+import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
@@ -36,7 +37,8 @@ export function decideEnemyAction(
   enemy: Combatant,
   allCombatants: Combatant[],
   encounter: CombatEncounterData,
-  tileMap: Map<string, GridTile>
+  tileMap: Map<string, GridTile>,
+  round = 1
 ): EnemyDecision {
   if (enemy.actionsRemaining <= 0 || enemy.defeated) return { type: 'end' };
 
@@ -94,20 +96,27 @@ export function decideEnemyAction(
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
     if(followup)return {type:'followup',targetId:lastTarget.id,followup};
   }
-  // Use special AoE / debuff ability if 2+ actions available and in range
+  // Authored construct mending is a tactical priority only when enough HP is missing.
+  for(const [i,ab] of (enemy.abilities??[]).entries()) {
+    if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
+    const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
+    if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
+  }
+  // Use special AoE / debuff ability if sufficient actions available and in range
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
-        if(ab.type==='spell'&&ab.spell){
+        if(ab.type==='spell'&&ab.spell&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,nearestPc.id)){
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
         }
-        if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25)) {
+        if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25) && !enemyAbilityIssue(enemy,ab,i,encounter.id,round,nearestPc.id)) {
           return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
         }
-        if (ab.type === 'debuff' && distToNearest <= (ab.rangeFt ?? 30) && !hasCondition(nearestPc, 'Frightened')) {
-          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
+        if (ab.type === 'debuff') {
+          const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round,pc.id));
+          if(target)return {type:'ability',abilityIndex:i,targetId:target.id};
         }
       }
     }
