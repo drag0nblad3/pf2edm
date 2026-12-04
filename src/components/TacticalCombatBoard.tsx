@@ -3236,6 +3236,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
         if(dispatchGroundMove(activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
+        const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
+        if(!route){handleEndTurn();return;}
         const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);
         const movedDistFt = getPf2eDistanceFt3D(
           activeCombatant.x,
@@ -3257,9 +3259,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         spendActions(activeCombatant.id, 1);
         triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
         setCombatants((prev) => {
-          const moved = prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, x: decision.destX!, y: decision.destY!, zFt: nz } : c
-          );
+          const moved = applyLegacyMovementPlacement(prev,activeCombatant,decision.destX!,decision.destY!,nz,route.path);
           if (movedDistFt <= 0) return moved;
           return updateCombatantsWithEnemyIntel(moved, activeCombatant.id, (intel) => ({
             ...intel,
@@ -3270,7 +3270,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
-          action: 'Stride',
+          action: decision.moveMode==='crawl'?'Crawl':'Stride',
           detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
         });
         return;

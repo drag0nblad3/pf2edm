@@ -374,6 +374,8 @@ export interface Combatant {
   reserveReactiveStrike?: boolean;
   reserveAid?: boolean;
   attacksThisTurn: number;
+  /** Voluntary diagonal movement count; reset at the turn boundary. */
+  diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
   heroPoints: number;
   tokenColor: string;

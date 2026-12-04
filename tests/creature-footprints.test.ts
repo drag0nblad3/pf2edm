@@ -159,3 +159,14 @@ const downEnemy={...prone,side:'enemy' as const};
 const occupyingEnemy={...over,side:'enemy' as const};
 assert.equal(decideEnemyAction(downEnemy,[downEnemy,occupyingEnemy],encounter,new Map()).moveMode,'crawl');
 console.log('Transactional Crawl, occupied Stand rejection, and enemy Crawl passed.');
+
+const stepper={...actor('stepper',1,1),speedFt:5};
+const diagStart=initialCombatantSnapshot([stepper]);
+const firstDiagonal=executeBasicAction(diagStart,moveRequest('diagonal-1',stepper.id,'step',2,2),0,geometry);
+assert.equal(firstDiagonal.state[0].diagonalStepsThisTurn,1);
+assert.equal(computeReachableCells(firstDiagonal.state[0],encounter,new Map(),firstDiagonal.state,'step').has('3,3'),false);
+assert.equal(computeReachableCells(firstDiagonal.state[0],encounter,new Map(),firstDiagonal.state,'step').has('3,2'),true);
+const repeatDiagonal=previewBasicAction(firstDiagonal,moveRequest('diagonal-2',stepper.id,'step',3,3),geometry);
+assert.ok(repeatDiagonal.route==='resolver'&&!repeatDiagonal.result.allowed);
+assert.equal(computeReachableCells({...firstDiagonal.state[0],diagonalStepsThisTurn:0},encounter,new Map(),[],'step').has('3,3'),true);
+console.log('Cross-action diagonal parity and reset passed.');

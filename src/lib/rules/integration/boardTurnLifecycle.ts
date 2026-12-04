@@ -155,6 +155,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
+          updated={...updated,diagonalStepsThisTurn:0};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
@@ -175,6 +176,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
+            diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
             finisherUsed:false,
@@ -196,6 +198,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
             ...updated,
             actionsRemaining: 0,
             attacksThisTurn: 0,
+            diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             reactionAvailable: !cannotAct(updated),
             commandedThisTurn: false,

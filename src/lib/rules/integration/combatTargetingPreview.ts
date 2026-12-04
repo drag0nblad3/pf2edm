@@ -1,8 +1,8 @@
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
-import { tileKey, getTileElevationFt } from '../combat/gridGeometry';
+import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { getBurstCells } from '../combat/areaGeometry';
-import { computeReachableCells } from '../combat/reachability';
+import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
 import { runicWeaponEligible } from '../../playerRules';
@@ -107,12 +107,14 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
   chargeDraft: ChargePreviewDraft | null;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
-      return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
+      return new Map<string,ReachableCell>();
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
-      if(chargeDraft.second)return new Map<string,{cost:number;passedEnemyId?:string;dropFt?:number}>();
-      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap)};
+      if(chargeDraft.second)return new Map<string,ReachableCell>();
+      const first=computeReachableCells(activeCombatant,encounter,tileMap,combatants,'stride').get(tileKey(chargeDraft.first.x,chargeDraft.first.y));
+      if(!first)return new Map<string,ReachableCell>();
+      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap),diagonalStepsThisTurn:diagonalSteps(activeCombatant)+countPathDiagonals(first.path)};
       return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
     }
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
