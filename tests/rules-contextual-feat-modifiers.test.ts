@@ -97,3 +97,29 @@ assert.equal(resolveCombatPerceptionCheck(scoped,{againstActorId:'other'}).total
 assert.equal(resolveCombatPerceptionCheck(scoped,{againstActorId:'foe'}).total,7);
 assert.equal(resolveCombatPerceptionCheck(deaf,{initiative:true},[{source:'guidance',type:'status',value:1}]).total,8);
 console.log('Perception checks and passive DCs: explicit senses, automatic failures, contextual penalties and stacking passed.');
+
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const improvSource=lookupCompendiumFeat('Untrained Improvisation')!;
+assert.equal(improvSource.rm,true);
+const improvisor={id:'improv',side:'pc',level:3,skills:{athletics:2},skillRanks:{athletics:0},playerAttributes:{str:2},conditions:[],feats:[{id:'improv-feat',name:'Untrained Improvisation',level:3,actions:'passive',sourceBook:improvSource.src}]} as unknown as Combatant;
+for(const [level,bonus] of [[3,1],[4,2],[5,4],[6,5],[7,7],[20,20]]){
+ const actor={...improvisor,level};
+ const result=resolveCombatSkillCheck(actor,'athletics',[],'climb');
+ assert.equal(result.total,2+bonus);
+ assert.equal(result.trace.find(t=>t.modifier.source==='Untrained Improvisation')?.applied,true);
+ assert.equal(getEffectiveSkill(actor,'athletics'),2,'passive accessor stays unchanged');
+ assert.equal(actor.skillRanks?.athletics,0);
+}
+assert.equal(resolveCombatSkillCheck(improvisor,'athletics',[{source:'guidance',type:'status',value:1}],'climb').total,4);
+for(const actor of [
+ {...improvisor,level:2},
+ {...improvisor,skillRanks:undefined},
+ {...improvisor,skillRanks:{athletics:2 as const}},
+ {...improvisor,playerAttributes:undefined},
+ {...improvisor,skills:{athletics:3}},
+ {...improvisor,feats:[]},
+ {...improvisor,feats:improvisor.feats?.map(f=>({...f,sourceBook:'Legacy'}))},
+]){
+ assert.equal(resolveCombatSkillCheck(actor,'athletics',[],'climb').total,actor.skills.athletics);
+}
+console.log('Untrained Improvisation: remaster progression, rolled-only scope, unknown/pre-adjusted bases and trained skills passed.');
