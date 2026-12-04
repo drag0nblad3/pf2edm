@@ -22,7 +22,7 @@ import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeapon
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
-import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
+import { nativeBuilderSpeedBonus, observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
@@ -287,7 +287,6 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       feats.push(feat);
     });
   const hasToughness = feats.some((f) => f.name.toLowerCase() === 'toughness');
-  const hasFleet = feats.some((f) => f.name.toLowerCase() === 'fleet');
 
   // HP
   const ancHp = heritageAncestryHp(anc.name,heritage.name,anc.hp + (heritage.hpBonus ?? 0));
@@ -553,7 +552,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     tempHp: 0,
     ac,
     armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
-    speedFt: anc.speedFt + (hasFleet ? 5 : 0),
+    speedFt: anc.speedFt + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
