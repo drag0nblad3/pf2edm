@@ -178,3 +178,13 @@ const seed=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),
 const pod=seed.weapons.find(w=>w.id==='ancestry-feat-seedpod')!;
 assert.equal(pod.damageDie,4);assert.equal(pod.rangeIncrementFt,30);assert.equal(pod.attackBonus,seed.attributes.dex+7);assert.equal(pod.potency,0);assert.equal(pod.attackHands,0);
 console.log('Ancestry Lore and native natural attack regressions passed.');
+
+const trainingHuman=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:['General Training'],generalTrainingChoice:'Fleet'});
+assert.equal(trainingHuman.feats.find(f=>f.name==='Fleet')?.slot,'General Training grant');
+assert.equal(trainingHuman.speedFt,30);
+const noTraining=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:[],generalTrainingChoice:'Fleet'});
+assert.equal(noTraining.feats.some(f=>f.name==='Fleet'),false);
+const elfMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Otherworldly Magic'],ancestryMagicChoices:{'Otherworldly Magic':'Electric Arc'}});
+assert.ok(buildCastOptions(elfMagic).some(o=>o.spell.name==='Electric Arc'&&o.spell.isInnate&&o.remaining===Infinity));
+const wrongMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Otherworldly Magic'],ancestryMagicChoices:{'Otherworldly Magic':'Fireball'}});
+assert.equal(wrongMagic.spellcasters.some(s=>s.castingType==='innate'),false);
