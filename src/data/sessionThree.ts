@@ -13,7 +13,6 @@ import {
 } from './tokenAssets';
 
 import grandLodgeHero from '../assets/images/grand_lodge_hero_1796053625333.jpg';
-import chaseAlleyArt from '../assets/images/absalom_alley_chase_1796053626831.jpg';
 import mapGrandLodgeCourtyard from '../assets/images/map_grand_lodge_courtyard_1796066068002.jpg';
 import mapAbsalomDistrictsHub from '../assets/images/map_absalom_districts_hub_1796066073036.jpg';
 
@@ -222,8 +221,8 @@ function buildPuddlesTransferFlipMatTiles(): GridTile[] {
 }
 
 /**
- * Encounter 1 (Hub Lead — Optional Moderate Combat, 80 XP for Level 3 PCs):
- * Clockwork Quarter Pyrite Foundry Raid (L3 Clockwork Enforcer [40] + L3 Smog-Ward Alchemist [40] = 80 XP).
+ * Encounter 1 (Pre-Heist Sabotage Raid — Optional Moderate Solo Mini-Boss, 80 XP for Level 3 PCs):
+ * Clockwork Quarter Pyrite Foundry Raid (1x L5 Alkenstar Prototype Stalker Automaton [80] = 80 XP).
  */
 const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-foundry-raid',
@@ -284,8 +283,9 @@ const RAW_FOUNDRY_RAID_ENCOUNTER: CombatEncounterData = {
 };
 
 /**
- * Encounter 2 (Mandatory Approach — Moderate Combat, 90 XP for Level 3 PCs):
- * Puddles Smuggler Pier Ambush (L4 Pier Captain [60] + L2 Assassin [30] + L2 Crossbowman [30] = 120 XP).
+ * Encounter 2 (Blown-Cover Pier Ambush — Moderate 90 XP base / 60 XP conditional for Level 3 PCs):
+ * Puddles Smuggler Pier Ambush (L3 Pier Watch-Bosun [40] + L1 Watchman [20] + 2x L0 Skiff Hands [30] = 90 XP).
+ * With s3_watch_warrant flag, Harbor Watch flares pin both skiff hands down = 60 XP (Conditional Low).
  */
 const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
   id: 'enc-s3-pier-ambush',
@@ -341,15 +341,38 @@ const RAW_PIER_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       flag: 's3_watch_warrant',
-      description: 'Harbor Watch signal flares unsettle the smugglers (+2 Party Initiative).',
+      description: 'Harbor Watch signal flares pin down the smuggler skiff hands before combat (drops fight to 60 XP) and grant +2 Party Initiative!',
       effectType: 'pc_bonus_initiative',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s3-cut-mooring',
+      title: 'Cut the Smuggler Skiff’s Mooring Line',
+      description: 'Reach the wet boarding plank (5, 17) before Round 4 and sever the skiff’s hawser so Vexen’s escape boat drifts out on the tide.',
+      kind: 'interact_check',
+      x: 5,
+      y: 17,
+      requiredSuccesses: 1,
+      maxRound: 3,
+      actions: 1,
+      skills: ['athletics', 'thievery', 'nature'],
+      dc: 18,
+      tacticalReward: 'enemies_frightened_1',
+      setsFlagOnComplete: 's3_skiff_cut_loose',
+      completionText: 'The mooring hawser snaps and Vexen’s skiff drifts into the canal—rattling the pier crew (Frightened 1)!',
+      bonusLoot: {
+        name: 'Smuggler’s Signal Lantern & Pyrite Chits',
+        gpValue: 12,
+        description: 'Waterproof hooded bullseye lantern snatched off the pier bollard.',
+      },
     },
   ],
   enemies: [
     instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'s3-pier-enforcer-captain',name:'Aspis Pier Watch-Bosun',spawnX:7,spawnY:20,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#9E3D32'}),
     instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'s3-pier-guard-1',name:'Aspis Wharf Watchman',spawnX:10,spawnY:21,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisAgent,tokenColor:'#5B6E8C'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-1',name:'Smuggler Skiff Hand (West)',spawnX:3,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#64748B'}),
-    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:13,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B'}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-1',name:'Smuggler Skiff Hand (West)',spawnX:3,spawnY:18,portraitUrl:FULLBODY_TOKEN_ASSETS.aspisCrossbowman,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
+    instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'s3-pier-deckhand-2',name:'Smuggler Skiff Hand (East)',spawnX:13,spawnY:19,portraitUrl:FULLBODY_TOKEN_ASSETS.dockBruiser,tokenColor:'#64748B',conditionalFlag:'s3_watch_warrant',spawnOnlyIfFlag:false}),
   ],
 };
 
@@ -618,6 +641,29 @@ const RAW_VAULT_CLIMAX_ENCOUNTER: CombatEncounterData = {
       effectType: 'pc_start_blessed',
     },
   ],
+  objectives: [
+    {
+      id: 'obj-s3-ledger-brazier',
+      title: 'Extinguish the Ledger Brazier',
+      description: 'Reach Factor Vexen’s office brazier (11, 14) within 4 rounds and overturn or douse the flames twice to save every page of the Alkenstar Ledger!',
+      kind: 'interact_check',
+      x: 11,
+      y: 14,
+      requiredSuccesses: 2,
+      maxRound: 4,
+      actions: 1,
+      skills: ['athletics', 'crafting', 'arcana', 'survival'],
+      dc: 19,
+      tacticalReward: 'enemy_boss_off_guard',
+      setsFlagOnComplete: 's3_ledger_saved_unburnt',
+      completionText: 'The embers hiss dead—leaving Overseer Vexen Off-Guard in panic and saving an Unscorched Credit Folio!',
+      bonusLoot: {
+        name: 'Unscorched Alkenstar Credit Folio',
+        gpValue: 18,
+        description: 'Pristine financial vouchers saved before the brazier flames reached them.',
+      },
+    },
+  ],
   enemies: [
     {
       id: 's3-overseer-vexen',
@@ -797,13 +843,13 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 8,
+  schemaVersion: 9,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
   alternateRoutes: [{"fromNodeId":"node-s3-transfer-approach","defaultTargetId":"node-s3-warehouse-breach","targetNodeId":"node-s3-vault-climax","requiresFlag":"s3_warehouse_bypassed","label":"Proceed to Vexen through the secured service route"}],
   title: 'The Alkenstar Ledger',
-  subtitle: 'Absalom · The Puddles & Clockwork Quarter',
+  subtitle: 'Timed Infiltration Heist · Absalom’s Puddles & Clockwork Quarter',
   golarionRegion: 'Absalom · The Puddles & Clockwork Quarter',
   levelRange: { min: 3, max: 3 },
   ventureCaptain: 'Venture-Captain Ambrus Valsin',
@@ -1032,142 +1078,257 @@ export const INITIAL_SESSION_THREE: SessionModule = {
             },
             {
               id: 'opt-s3-valsin-deploy',
-              label: '“We have our orders. Let’s work the Clockwork Quarter and Puddles leads before striking Wharf Four.”',
+              label: '“We have our orders. Let’s stage our infiltration plan and hit Wharf Four before midnight tide.”',
               tone: 'Decisive',
               concludesConversation: true,
               choice: {
                 id: 's3_raid_doctrine',
                 value: 'methodical_prep',
-                summary: 'Committed to cutting off Vexen’s foundry support and couriers before breaching Transfer House Four.',
+                summary: 'Committed to a coordinated Puddles heist against Overseer Vexen’s Transfer House Four.',
                 scope: 'party',
                 traits: ['tactical', 'thorough'],
               },
               outcomes: {
                 success:
-                  'Valsin claps a heavy hand on the map table. “Work three solid leads before midnight tide, then take Transfer House Four—and bring me that ledger intact!”',
+                  'Valsin claps a heavy hand on the map table. “Stage your infiltration, hit any side target you need, and slip into Transfer House Four before Vexen burns that ledger!”',
               },
             },
           ],
         },
       },
-      returnNodeId: 'node-s3-puddles-hub',
-      nextNodeId: 'node-s3-puddles-hub',
+      returnNodeId: 'node-s3-heist-staging',
+      nextNodeId: 'node-s3-heist-staging',
     },
 
-    'node-s3-puddles-hub': {
-      id: 'node-s3-puddles-hub',
-      type: 'hub',
-      title: 'Absalom Rain-Watch: Clockwork Quarter & Puddles',
-      location: 'Absalom · Clockwork Quarter & The Puddles',
+    'node-s3-heist-staging': {
+      id: 'node-s3-heist-staging',
+      type: 'exploration',
+      title: 'Heist Blueprint Table: Operation Midnight Tide',
+      location: 'Absalom · Hidden Puddles Staging Loft',
       backdropUrl: mapAbsalomDistrictsHub,
       narration:
-        'You have four hours before midnight high tide lets Overseer Vexen’s barge slip out of the Puddles. Pursue at least 3 leads across the Clockwork Quarter, Grand Archive, and flooded Puddles wharves to strip away Vexen’s clockwork defenses, intercept his couriers, and map Transfer House Four before launching the pier assault.',
-      maxTimeSegments: 4,
-      minTimeSegmentsRequired: 3,
+        'Lanterns burn low inside a rain-lashed loft overlooking the flooded canals of the Puddles. Rather than wasting the night chasing rumors across town, your squad has mapped a direct **Timed Infiltration** into **Transfer House Four** before midnight high tide.\n\nOptionally run a pre-heist side strike (raid the Clockwork Quarter Foundry, flip Soggy Capstan informants, or decode Tessa’s pyrite cipher) using the map pins below—or review the local canal tide and shrine notes right here and launch **Operation Midnight Tide** immediately!',
+      allowExplorationActivityPick: true,
       restAvailability: 'short_only',
-      restReason: 'Four hours remain before midnight high tide lets Vexen’s barge slip away — 10-minute rests between leads, no overnight camp.',
-      climaxNodeId: 'node-s3-pier-ambush',
-      climaxLabel: 'Launch the Midnight Assault on Transfer House Four',
+      maxShortRests: 2,
+      restReason: 'Midnight tide lifts in two hours — take 10-minute rests while staging, no overnight sleep.',
+      minHotspotsRequired: 1,
+      minHotspotsHint: 'Check at least 1 staging intel point before launching Operation Midnight Tide.',
+      hotspots: [
+        {
+          id: 'hs-s3-tide-timing',
+          label: 'Gauge the Midnight Brackish Flood Tide',
+          description: 'Study the storm-drain waterlines and floating river weed to predict when the pilings beneath Wharf Four will silence footsteps.',
+          skill: 'nature',
+          dc: 17,
+          setFlagOnSuccess: 's3_tide_window_mapped',
+          outcomes: {
+            criticalSuccess:
+              'You time the slack-tide surge to the exact quarter-hour—the roaring sluice-water will mask your entry into Wharf Four cleanly!',
+            success:
+              'You chart the quietest flood-channel eddy beneath Transfer House Four’s timber pilings.',
+            failure:
+              'Gusting coastal rain churns the canal surface, making exact slack-tide timing guesswork.',
+          },
+        },
+        {
+          id: 'hs-s3-harbor-shrine',
+          label: 'Inspect the Sunken Abadar & Gozreh Wharf Wards',
+          description: 'Old copper prayer-plaques hammered into the flooded bridge pilings still resonate faintly against illicit Aspis charms.',
+          skill: 'religion',
+          dc: 18,
+          setFlagOnSuccess: 's3_shrine_ward_noted',
+          outcomes: {
+            criticalSuccess:
+              'You recognize how old Puddles tide-wards short out pyrite alarm bells along the south seawall—a priceless edge during the infiltration!',
+            success:
+              'You note the sacred boundary stones separating harbor watch jurisdiction from Aspis smuggling slips.',
+            failure:
+              'Salt moss has worn the old inscriptions nearly smooth.',
+          },
+        },
+      ],
       mapConfig: {
         mapImageUrl: mapAbsalomDistrictsHub,
         aspectRatio: '16 / 10',
         startXPct: 48,
-        startYPct: 42,
-        ambientHint: 'Select districts across Absalom to cut off the Aspis Consortium before raiding Wharf Four.',
+        startYPct: 46,
+        ambientHint: 'Run optional pre-heist side ops on the map or launch the Timed Infiltration of Transfer House Four directly.',
         markers: [
           {
+            id: 'mk-s3-stage-tide',
+            label: 'Canal Tide-Markings',
+            subtitle: 'Nature DC 17 · Flood Window',
+            kind: 'skill_check',
+            xPct: 38,
+            yPct: 58,
+            hotspotId: 'hs-s3-tide-timing',
+          },
+          {
+            id: 'mk-s3-stage-shrine',
+            label: 'Sunken Wharf Shrine',
+            subtitle: 'Religion DC 18 · Ward Notes',
+            kind: 'skill_check',
+            xPct: 56,
+            yPct: 58,
+            hotspotId: 'hs-s3-harbor-shrine',
+          },
+          {
             id: 'mk-s3-lead-foundry',
-            label: 'Pyrite Lens Foundry',
-            subtitle: 'Clockwork Quarter · Combat',
-            kind: 'hub_lead',
+            label: 'Pyrite Lens Foundry (Side Raid)',
+            subtitle: 'Clockwork Quarter · Solo Mini-Boss (80 XP)',
+            kind: 'exit',
             xPct: 68,
             yPct: 30,
-            hubLeadId: 'lead-s3-foundry',
             targetNodeId: 'node-s3-foundry-combat',
           },
           {
             id: 'mk-s3-lead-influence',
-            label: 'Soggy Capstan Tavern',
+            label: 'Soggy Capstan Tavern (Informants)',
             subtitle: 'Puddles Docks · Influence',
-            kind: 'hub_lead',
+            kind: 'exit',
             xPct: 26,
             yPct: 64,
-            hubLeadId: 'lead-s3-influence',
             targetNodeId: 'node-s3-dock-influence',
           },
           {
-            id: 'mk-s3-lead-chase',
-            label: 'Sunken Canal Walkways',
-            subtitle: 'Puddles Rooftops · Chase',
-            kind: 'hub_lead',
-            xPct: 46,
-            yPct: 72,
-            hubLeadId: 'lead-s3-chase',
-            targetNodeId: 'node-s3-canal-chase',
-          },
-          {
             id: 'mk-s3-lead-archive',
-            label: 'Archive Cipher Desk',
+            label: 'Archive Cipher Desk (Research)',
             subtitle: 'Grand Lodge · Investigation',
-            kind: 'hub_lead',
+            kind: 'exit',
             xPct: 36,
             yPct: 24,
-            hubLeadId: 'lead-s3-archive',
             targetNodeId: 'node-s3-archive-cipher',
           },
           {
-            id: 'mk-s3-climax-pier',
-            label: 'Transfer House Four',
-            subtitle: 'Midnight Pier Assault',
+            id: 'mk-s3-launch-heist',
+            label: 'Launch Operation Midnight Tide',
+            subtitle: 'Timed Infiltration Heist · Wharf Four',
             kind: 'climax',
             xPct: 76,
             yPct: 74,
-            targetNodeId: 'node-s3-pier-ambush',
+            targetNodeId: 'node-s3-heist-infiltration',
           },
         ],
       },
-      leads: [
+      nextNodeId: 'node-s3-heist-infiltration',
+      nextLabel: 'Launch Operation Midnight Tide (Timed Infiltration)',
+    },
+
+    'node-s3-heist-infiltration': {
+      id: 'node-s3-heist-infiltration',
+      type: 'infiltration',
+      title: 'Operation Midnight Tide: Infiltrating Wharf Four',
+      location: 'The Puddles · Transfer House Four Compound',
+      backdropUrl: puddlesTransferMap,
+      narration:
+        'Rain hammers the sagging roof-slates of Aspis Transfer House Four as midnight high tide creeps up the pilings. Instead of charging blindly down the front pier, your squad executes a **PF2e Timed Infiltration**: choose an Entry Vector, earn **6 Infiltration Points** across the compound’s defenses, and keep **Compound Awareness below 10**.\n\nA **Clean Infiltration** bypasses the alerted Smuggler’s Pier Ambush completely and drops your squad right onto the Bonded Lockup Yard with surprise! Blowing cover triggers the full pier alarm and forces you to fight ashore under fire.',
+      targetInfiltrationPoints: 6,
+      maxAwareness: 10,
+      entryVectors: [
         {
-          id: 'lead-s3-foundry',
-          title: 'Raid the Pyrite Lens Foundry',
-          location: 'Clockwork Quarter · Foundry Alley',
-          category: 'Optional Combat',
-          description:
-            'Hit the covert Alkenstar lens workshop supplying Vexen’s constructs—claim schematics that disable Vault Clockwork resistance plus a +1 Weapon Potency rune.',
-          targetNodeId: 'node-s3-foundry-combat',
-          timeCostSegments: 1,
+          id: 'vec-canal-pilings',
+          label: 'Submerged Sluice & Piling Crawl',
+          description: 'Slip beneath the groaning wharf timbers on the rising brackish tide, avoiding every street lantern (0 starting Awareness).',
+          startingAwareness: 0,
+          setsFlag: 's3_entry_canal',
         },
         {
-          id: 'lead-s3-influence',
-          title: 'Turn the Dockfront Informants',
-          location: 'The Puddles · Soggy Capstan Tavern',
-          category: 'Influence',
-          description:
-            'Win over Quartermaster Breena and Puddles Barge-Pilot Oren to obtain Transfer House Four’s interior floorplan and unlatch the rear warehouse shutter.',
-          targetNodeId: 'node-s3-dock-influence',
-          timeCostSegments: 1,
+          id: 'vec-freight-cover',
+          label: 'Forged Alkenstar Freight Credentials',
+          description: 'Walk straight past the outer gatehouse pushing a pyrite-stamped dray cart—clean cover, though gate clerks log your faces (+1 Awareness).',
+          startingAwareness: 1,
+          setsFlag: 's3_entry_disguise',
         },
         {
-          id: 'lead-s3-chase',
-          title: 'Intercept the Canal Pyrite Courier',
-          location: 'The Puddles · Flooded Canals & Catwalks',
-          category: 'Chase',
-          description:
-            'Run down an Aspis canal runner carrying Transfer House Four’s midnight warning flare before they reach the pier sentries.',
-          targetNodeId: 'node-s3-canal-chase',
-          timeCostSegments: 1,
-        },
-        {
-          id: 'lead-s3-archive',
-          title: 'Decode Vexen’s Pyrite Cipher',
-          location: 'Grand Lodge · Scrolls Wing',
-          category: 'Investigation',
-          description:
-            'Work with Archivist Tessa Vane and Master Kreighton Shaine to attune your Wayfinders against Vexen’s split-astrolabe wards and prepare counter-scrolls.',
-          targetNodeId: 'node-s3-archive-cipher',
-          timeCostSegments: 1,
+          id: 'vec-rooftop-wire',
+          label: 'Crane-Boom Rooftop Drop',
+          description: 'Zip across the rain-slick loading crane line onto the upper eaves—high vantage over the yard, but creaking cables draw sharp eyes (+2 Awareness).',
+          startingAwareness: 2,
+          setsFlag: 's3_entry_rooftop',
         },
       ],
+      awarenessThresholds: [
+        {
+          points: 3,
+          title: 'Shifted Lantern Watch',
+          effectDescription: 'Pier sentries double-check the crane shadows and whistle down the canal—compound scrutiny tightens.',
+        },
+        {
+          points: 6,
+          title: 'Pyrite Signal Flares Armed',
+          effectDescription: 'The Aspis bosun lights a sheltered signal brazier on the boardwalk—one more major slip blows the heist!',
+        },
+        {
+          points: 9,
+          title: 'Wharf Lockdown Imminent',
+          effectDescription: 'Crossbows click along the pier parapets! Any further noise will force an open battle on Smuggler’s Pier.',
+        },
+      ],
+      obstacles: [
+        {
+          id: 'inf-obs-sluice',
+          stageLabel: 'Waterline Entry',
+          title: 'Flooded Tide-Sluice & Barnacle Pilings',
+          description: 'Brackish harbor swells surge around rusted grate bars and slick copper tide-wards protecting the lower boardwalk.',
+          pointsRequired: 2,
+          approaches: [
+            { id: 'inf-1a', label: 'Time the tidal surge and slip through the quiet eddy (Nature DC 18)', skill: 'nature', dc: 18, flavor: 'Read the swell rhythm so the crashing water hides every splash.' },
+            { id: 'inf-1b', label: 'Pry the corroded bronze sluice-pin cleanly (Thievery DC 18)', skill: 'thievery', dc: 18, flavor: 'Oil the hinge and swing the iron grate aside without a squeak.' },
+            { id: 'inf-1c', label: 'Swim the crossbar line under dark water (Athletics DC 18)', skill: 'athletics', dc: 18, flavor: 'Pull hand-over-hand along the submerged mooring chain.' },
+          ],
+        },
+        {
+          id: 'inf-obs-shrine-gate',
+          stageLabel: 'Archway Wards',
+          title: 'Sunken Shrine & Pyrite Bell-Wires',
+          description: 'Aspis sappers strung resonant pyrite trip-bells across an old half-flooded Abadar customs archway leading into the yard.',
+          pointsRequired: 2,
+          approaches: [
+            { id: 'inf-2a', label: 'Invoke the old Abadar threshold rite to ground the bells (Religion DC 18)', skill: 'religion', dc: 18, flavor: 'Touch the weathered boundary plaques in sequence to hush the ward.' },
+            { id: 'inf-2b', label: 'Dampen the pyrite resonators with insulated wax (Crafting DC 18)', skill: 'crafting', dc: 18, flavor: 'Coat the clappers cleanly so they cannot chime.' },
+            { id: 'inf-2c', label: 'Vault the archway lintel above the trip-wires (Acrobatics DC 18)', skill: 'acrobatics', dc: 18, flavor: 'Spring lightly across the mossy keystone without grazing a cord.' },
+          ],
+        },
+        {
+          id: 'inf-obs-patrol',
+          stageLabel: 'Pier Alley',
+          title: 'Rotating Pier Watch & Canal Courier',
+          description: 'Two hooded watchmen sweep bullseye lanterns across the timber alley while an Aspis courier jogs toward the gatehouse.',
+          pointsRequired: 2,
+          approaches: [
+            { id: 'inf-3a', label: 'Melt into the tar-barrel shadows as the lantern sweeps (Stealth DC 18)', skill: 'stealth', dc: 18, flavor: 'Hold breath behind wet canvas while intercepting the courier’s pouch.' },
+            { id: 'inf-3b', label: 'Flash forged manifest tallies and wave them down the wrong pier (Deception DC 18)', skill: 'deception', dc: 18, flavor: 'Redirect the watch patrol with crisp dockside jargon.' },
+            { id: 'inf-3c', label: 'Toss a rhythmic rain-chime distraction across the canal (Performance DC 18)', skill: 'performance', dc: 18, flavor: 'Mimic a harbor watch whistle from the far piling to draw eyes away.' },
+          ],
+        },
+        {
+          id: 'inf-obs-office-vents',
+          stageLabel: 'Inner Gatehouse',
+          title: 'Wharf-Gate Clerk & Cipher Roster',
+          description: 'A nervous night clerk tallies incoming pyrite crates beside the lockup fence—slipping past yields the night’s interior watchword.',
+          pointsRequired: 2,
+          approaches: [
+            { id: 'inf-4a', label: 'Bluff past the clerk with confident forged freight shorthand (Deception DC 18)', skill: 'deception', dc: 18, flavor: 'Sign the Wharf Four tally sheet with crisp dock-foreman bravado.' },
+            { id: 'inf-4b', label: 'Sense the arcane alarm-thread on the lockup latch (Arcana DC 18)', skill: 'arcana', dc: 18, flavor: 'Loop the harmonic thread safely around a brass nail.' },
+            { id: 'inf-4c', label: 'Track the dry mud-prints to the unguarded fence gap (Survival DC 17)', skill: 'survival', dc: 17, flavor: 'Follow the night shift’s smuggling shortcut around the clerk’s booth.' },
+          ],
+        },
+      ],
+      cleanInfiltrationFlag: 's3_heist_clean',
+      cleanBonusFlags: ['s3_courier_caught', 's3_floorplan_secured'],
+      cleanLoot: {
+        name: 'Intercepted Wharf Four Cipher Key & 14 gp',
+        gpValue: 14,
+        description: 'Claimed silently during Operation Midnight Tide without waking the outer pier watch.',
+      },
+      cleanSummary:
+        'Textbook Pathfinder tradecraft! You glide past the outer Smuggler’s Pier pickets without raising a single flare—bypassing the Pier Ambush completely and slipping straight up to the Bonded Lockup Yard with Vexen’s canal courier silenced!',
+      cleanNextNodeId: 'node-s3-bonded-yard',
+      blownCoverFlag: 's3_heist_blown',
+      blownCoverSummary:
+        'A pyrite signal flare arcs crimson through the rain! Crossbows snap up along the timber boardwalk as the Aspis pier bosun bellows the alarm—fight your way off Smuggler’s Pier before the skiff escapes!',
+      blownNextNodeId: 'node-s3-pier-ambush',
     },
 
     'node-s3-foundry-combat': {
@@ -1178,9 +1339,9 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       encounter: FOUNDRY_RAID_ENCOUNTER,
       victoryFlag: 's3_foundry_blueprints',
       victoryNarration:
-        'Steam sighs from the felled Clockwork Enforcer’s ruptured pistons as the Smog-Ward Alchemist drops his last flask and bolts through a coal chute. Spread across the north workbench lie Vexen’s exact clockwork maintenance blueprints—marking the armor-plate release seams on every construct guarding Transfer House Four!',
+        'Blue sparks sputter out across the flagstones as the Alkenstar Prototype Stalker Automaton locks rigid and crashes beside the brick blast furnace. Spread across the north workbench lie Vexen’s exact clockwork maintenance blueprints—marking the armor-plate release seams on every construct guarding Transfer House Four!',
       allowPostCombatRecovery: true,
-      nextNodeId: 'node-s3-puddles-hub',
+      nextNodeId: 'node-s3-heist-staging',
     },
 
     'node-s3-dock-influence': {
@@ -1286,149 +1447,7 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           ],
         },
       ],
-      nextNodeId: 'node-s3-puddles-hub',
-    },
-
-    'node-s3-canal-chase': {
-      id: 'node-s3-canal-chase',
-      type: 'chase',
-      title: 'Canal-Top Pursuit: The Pyrite Runner',
-      location: 'The Puddles · Sunken Bridges & Rain-Slick Roofs',
-      backdropUrl: chaseAlleyArt,
-      narration:
-        'A lantern flares emerald along Sunken Canal Row—an Aspis courier with a brass whistle and sealed dispatch satchel has spotted your squad and is sprinting across the rotting plank walkways toward Transfer House Four! Cut them off across 4 obstacles before they alert the pier pickets!',
-      quarryName: 'Aspis Canal Runner',
-      maxRounds: 5,
-      quarryLeadStart: 1,
-      obstacles: [
-        {
-          id: 'obs-s3-1',
-          stageNumber: 1,
-          title: 'Collapsed Flood-Bridge',
-          description: 'A sagging wooden footbridge groans over waist-deep brackish canal water.',
-          chasePointsRequired: 4,
-          approaches: [
-            {
-              id: 'app-s3-1a',
-              label: 'Vault the broken timber span (Athletics DC 18)',
-              skill: 'athletics',
-              dc: 18,
-              flavor: 'Launch across the six-foot gap onto wet cedar beams.',
-            },
-            {
-              id: 'app-s3-1b',
-              label: 'Sprint across the narrow iron railing (Acrobatics DC 18)',
-              skill: 'acrobatics',
-              dc: 18,
-              flavor: 'Balance cleanly along the slick rail above the dark water.',
-            },
-            {
-              id: 'app-s3-1c',
-              label: 'Spot a moored skiff shortcut (Survival DC 17)',
-              skill: 'survival',
-              dc: 17,
-              flavor: 'Hop across two tied river punts to cut the corner.',
-            },
-          ],
-        },
-        {
-          id: 'obs-s3-2',
-          stageNumber: 2,
-          title: 'Overturned Oil-Drum Barricade',
-          description: 'The runner kicks loose three barrels of lamp oil across a narrow alley ramp!',
-          chasePointsRequired: 4,
-          approaches: [
-            {
-              id: 'app-s3-2a',
-              label: 'Slide through the oil spray without losing footing (Acrobatics DC 18)',
-              skill: 'acrobatics',
-              dc: 18,
-              flavor: 'Duck beneath a rolling drum and spring back into stride.',
-            },
-            {
-              id: 'app-s3-2b',
-              label: 'Heave a crate to divert the slick (Athletics DC 18)',
-              skill: 'athletics',
-              dc: 18,
-              flavor: 'Shove heavy timber aside to open a dry lane for the whole squad.',
-            },
-            {
-              id: 'app-s3-2c',
-              label: 'Trigger a rain-drain grate to wash the lane (Crafting DC 17)',
-              skill: 'crafting',
-              dc: 17,
-              flavor: 'Kick open the storm sluice latch to flush the slick oil away.',
-            },
-          ],
-        },
-        {
-          id: 'obs-s3-3',
-          stageNumber: 3,
-          title: 'Crowded Night-Fish Market',
-          description: 'Late-shift eel-mongers pack the lantern-lit causeway with baskets and handcarts.',
-          chasePointsRequired: 4,
-          approaches: [
-            {
-              id: 'app-s3-3a',
-              label: 'Call out "Pathfinder Society—clear the lane!" (Diplomacy DC 18)',
-              skill: 'diplomacy',
-              dc: 18,
-              flavor: 'Friendly dockfolk part instantly to let your squad thunder through.',
-            },
-            {
-              id: 'app-s3-3b',
-              label: 'Bark a sharp warning to scatter the crowd (Intimidation DC 18)',
-              skill: 'intimidation',
-              dc: 18,
-              flavor: 'Merchants yank their carts aside as you storm past.',
-            },
-            {
-              id: 'app-s3-3c',
-              label: 'Weave silently along the awning ledges (Stealth DC 18)',
-              skill: 'stealth',
-              dc: 18,
-              flavor: 'Slip past the bustle along the wet canvas overhangs.',
-            },
-          ],
-        },
-        {
-          id: 'obs-s3-4',
-          stageNumber: 4,
-          title: 'Wharf Four Signal Arch',
-          description: 'The courier grabs a signal rope beside the wharf gate—one tug will wake the whole pier!',
-          chasePointsRequired: 4,
-          approaches: [
-            {
-              id: 'app-s3-4a',
-              label: 'Tackle the runner off the rope (Athletics DC 19)',
-              skill: 'athletics',
-              dc: 19,
-              flavor: 'Bring the courier down hard on the wet planks before the bell rings.',
-            },
-            {
-              id: 'app-s3-4b',
-              label: 'Sever the bell-cord mid-stride (Thievery DC 18)',
-              skill: 'thievery',
-              dc: 18,
-              flavor: 'Slice the taut hemp cord cleanly as the runner yanks empty air.',
-            },
-            {
-              id: 'app-s3-4c',
-              label: 'Snare the courier’s boots with a quick cantrip (Arcana DC 18)',
-              skill: 'arcana',
-              dc: 18,
-              flavor: 'An arcane pulse trips the courier flat into a puddle.',
-            },
-          ],
-        },
-      ],
-      winFlag: 's3_courier_caught',
-      loseFlag: 's3_courier_escaped',
-      winSummary:
-        'You pin the panting Aspis runner beneath the signal arch before a single flare rises! Their waterproof satchel yields Wharf Four’s watchword—leaving the pier pickets completely Off-Guard when you strike!',
-      loseSummary:
-        'The courier yanks the brass whistle and vanishes into a storm drain—warning Wharf Four’s pier guards that Pathfinders are in the Puddles, though you still pinpointed their exact pier approach.',
-      nextNodeId: 'node-s3-puddles-hub',
+      nextNodeId: 'node-s3-heist-staging',
     },
 
     'node-s3-archive-cipher': {
@@ -1499,9 +1518,9 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           },
         },
       ],
-      returnNodeId: 'node-s3-puddles-hub',
-      nextNodeId: 'node-s3-puddles-hub',
-      nextLabel: 'Return to Absalom Rain-Watch',
+      returnNodeId: 'node-s3-heist-staging',
+      nextNodeId: 'node-s3-heist-staging',
+      nextLabel: 'Return to Heist Staging Loft',
     },
 
     'node-s3-pier-ambush': {
@@ -1602,6 +1621,31 @@ export const INITIAL_SESSION_THREE: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: {
+        id: 'puz-s3-pyrite-valve-safe',
+        title: 'Secret Steam-Panel: Transfer House Pyrite Valve Safe',
+        subtitle: 'Optional Non-Blocking Secret · Freight Crane Housing',
+        prompt: 'Bolted beside the freight crane housing is an Alkenstar brass pressure-box sealed by three rotary steam valves. Completely optional, but Vexen’s finest shock-munitions rarely leave Transfer House Four unguarded.',
+        clueFlags: [
+          { flag: 's3_alkenstar_broker_traced', hint: 'Your pyrite-wax analysis confirms a Copper-Pyrite bleed line.' },
+          { flag: 's3_ward_disarmed', hint: 'The lintel alarm rune anchors to Wharf Four’s Midnight Tide pulse.' },
+          { flag: 's3_heist_clean', hint: 'The intercepted cipher key lists Valve Order: Bleed → Lock → Vent.' },
+        ],
+        dials: [
+          { id: 'dial-s3-1', label: 'Feed Alloy Valve', options: ['Lead-Tin', 'Copper-Pyrite', 'Iron-Slag'], correctOption: 'Copper-Pyrite' },
+          { id: 'dial-s3-2', label: 'Tide Anchor Dial', options: ['Dawn Ebb', 'Noon Slack', 'Midnight Tide'], correctOption: 'Midnight Tide' },
+          { id: 'dial-s3-3', label: 'Release Cycle', options: ['Vent → Lock → Bleed', 'Bleed → Lock → Vent', 'Lock → Vent → Bleed'], correctOption: 'Bleed → Lock → Vent' },
+        ],
+        bypassSkill: 'crafting',
+        bypassDc: 19,
+        setsFlagOnSolve: 's3_pyrite_safe_opened',
+        solveNarration: 'With a quiet puff of dry steam, the brass hatch swings open—revealing a Moderate Bottled Lightning flask and a stamped Alkenstar pyrite resonator!',
+        lootReward: {
+          name: 'Alkenstar Pyrite Resonator & Moderate Bottled Lightning',
+          gpValue: 16,
+          description: 'Optional secret stash recovered from Transfer House Four’s crane housing.',
+        },
+      },
       nextNodeId: 'node-s3-warehouse-breach',
       nextLabel: 'Breach Transfer House Four (Severe Combat)',
     },

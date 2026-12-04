@@ -124,7 +124,7 @@ for (const spec of specs) {
     }
   });
 
-  test(`${spec.file}: PF2e Table 10-9 wealth sanity & skill variety (avoiding Act I overused trio)`, () => {
+  test(`${spec.file}: PF2e Table 10-9 wealth sanity, skill balance (no hard bans), objectives, and optional puzzle`, () => {
     // Tally loot drops across encounters + debrief stipend (4 PCs)
     let encounterLootGp = 0;
     for (const m of source.matchAll(/lootDrops:\s*\[([\s\S]*?)\]/g)) {
@@ -137,11 +137,9 @@ for (const spec of specs) {
       `${spec.file} total wealth ${totalBaseGp} gp should fall in [${spec.wealthRangeGp[0]}, ${spec.wealthRangeGp[1]}] gp`,
     );
 
-    // Skill diversity: Act I leaned heavily on society, diplomacy, arcana.
-    // Sessions 5 & 6 should spotlight underused skills (performance, deception, acrobatics, religion, occultism, intimidation, stealth, nature).
+    // Maritime/wilderness skills should still lead without imposing rigid 0-use bans on any skill.
     const skills = {};
     for (const m of source.matchAll(/skill:\s*'([^']+)'/g)) skills[m[1]] = (skills[m[1]] || 0) + 1;
-    const act1Overused = (skills.society || 0) + (skills.diplomacy || 0) + (skills.arcana || 0);
     const freshSkills =
       (skills.performance || 0) +
       (skills.deception || 0) +
@@ -151,10 +149,67 @@ for (const spec of specs) {
       (skills.intimidation || 0) +
       (skills.stealth || 0) +
       (skills.nature || 0);
-    assert.equal(act1Overused, 0, `${spec.file} avoids Act I overused society/diplomacy/arcana checks`);
-    assert.ok(freshSkills >= 12, `${spec.file} spotlights >= 12 fresh/underused skill checks (got ${freshSkills})`);
+    assert.ok(freshSkills >= 12, `${spec.file} spotlights >= 12 maritime/wilderness skill checks (got ${freshSkills})`);
+    assert.match(source, /objectives:\s*\[/, `${spec.file} includes at least one secondary combat objective`);
+    assert.match(source, /optionalPuzzle:\s*\{/, `${spec.file} includes an optional non-blocking puzzle`);
+    assert.match(source, /spawnOnlyIfFlag:\s*false/, `${spec.file} includes a conditional 60 XP encounter-thinning hook`);
   });
 }
+
+test('Campaign-wide S1-S6 skill audit: no spikes above ceiling and all 16 standard skills appear every other session', () => {
+  const STANDARD_SKILLS = [
+    'acrobatics',
+    'arcana',
+    'athletics',
+    'crafting',
+    'deception',
+    'diplomacy',
+    'intimidation',
+    'medicine',
+    'nature',
+    'occultism',
+    'performance',
+    'religion',
+    'society',
+    'stealth',
+    'survival',
+    'thievery',
+  ];
+  const sessionSpecs = [
+    { name: 'S1', file: 'initialCampaign', maxPeak: 7 },
+    { name: 'S2', file: 'sessionTwo', maxPeak: 7 },
+    { name: 'S3', file: 'sessionThree', maxPeak: 7 },
+    { name: 'S4', file: 'sessionFour', maxPeak: 7 },
+    { name: 'S5', file: 'sessionFive', maxPeak: 7 },
+    { name: 'S6', file: 'sessionSix', maxPeak: 6 },
+  ];
+
+  const countsBySession = sessionSpecs.map((spec) => {
+    const src = readFileSync(new URL(`../src/data/${spec.file}.ts`, import.meta.url), 'utf8');
+    // Count standard authored skill checks (hotspots, conversation options, influence, chase, infiltration, puzzle bypass)
+    const counts = Object.fromEntries(STANDARD_SKILLS.map((s) => [s, 0]));
+    for (const m of src.matchAll(/(?:skill|bypassSkill):\s*'([a-z]+)'/g)) {
+      if (m[1] in counts) counts[m[1]] += 1;
+    }
+    const maxEntry = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+    assert.ok(
+      maxEntry[1] <= spec.maxPeak,
+      `${spec.name} skill peak ${maxEntry[0]}=${maxEntry[1]} exceeds ceiling ${spec.maxPeak}`,
+    );
+    return { name: spec.name, counts };
+  });
+
+  for (let i = 0; i < countsBySession.length - 1; i++) {
+    const a = countsBySession[i];
+    const b = countsBySession[i + 1];
+    const missing = STANDARD_SKILLS.filter((skill) => a.counts[skill] + b.counts[skill] === 0);
+    assert.deepEqual(
+      missing,
+      [],
+      `Every standard skill must appear at least once in consecutive pair (${a.name} + ${b.name}), missing: ${missing.join(', ')}`,
+    );
+  }
+});
 
 test('Act II Sessions 5 & 6 are wired into campaignFramework, initialCampaign, App, and SessionRunner', () => {
   const framework = readFileSync(new URL('../src/data/campaignFramework.ts', import.meta.url), 'utf8');
@@ -168,3 +223,4 @@ test('Act II Sessions 5 & 6 are wired into campaignFramework, initialCampaign, A
   assert.ok(app.includes('INITIAL_SESSION_FIVE') && app.includes('INITIAL_SESSION_SIX'));
   assert.ok(runner.includes('xp-s5-chronicle-closed') && runner.includes('xp-s6-chronicle-closed'));
 });
+

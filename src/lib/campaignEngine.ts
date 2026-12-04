@@ -964,6 +964,10 @@ export function validateSessionModule(session: SessionModule): SessionValidation
     } else if (node.type === 'chase') {
       challengeCount += 1;
       enqueueIfValid(node.nextNodeId, `Chase "${id}" nextNodeId`);
+    } else if (node.type === 'infiltration') {
+      challengeCount += 1;
+      enqueueIfValid(node.cleanNextNodeId, `Infiltration "${id}" cleanNextNodeId`);
+      enqueueIfValid(node.blownNextNodeId, `Infiltration "${id}" blownNextNodeId`);
     } else if (node.type === 'combat') {
       combatCount += 1;
       combatXpSum += node.encounter?.xpReward ?? 80;
