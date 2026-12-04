@@ -737,3 +737,24 @@ for(const animalName of ['Guard Dog','Wolf']){
  }
 }
 console.log('Guard Dog and Wolf bounded scent Seek, vision, observer scope, range, walls, secret roll and AI passed.');
+
+import {reviewedRuggedTravel,reviewedScrapperFerocity} from '../src/lib/rules/integration/npcCreatureProfiles';
+const scav={...defenseActor('Bone Scavenger'),x:0,y:0,zFt:0,speedFt:15};
+assert.ok(reviewedRuggedTravel(scav));
+const ruggedMap=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'difficult'}]);
+const ruggedEncounter={...packEncounter,gridWidth:4,gridHeight:1,terrainTiles:[...ruggedMap.values()]};
+const rugged=computeReachableCells(scav,ruggedEncounter,ruggedMap,[scav],'stride');
+assert.equal(rugged.get('1,0')?.cost,5);
+assert.equal(rugged.get('2,0')?.cost,15);
+assert.equal(computeReachableCells(scav,ruggedEncounter,ruggedMap,[scav],'step').get('1,0')?.cost,5);
+assert.equal(computeReachableCells({...scav,monsterSaveRoot:undefined},ruggedEncounter,ruggedMap,[scav],'step').size,0);
+assert.equal(computeReachableCells({...scav,conditions:[{name:'Blinded'}]},ruggedEncounter,ruggedMap,[scav],'step').size,0);
+const scrapper=defenseActor('Orc Scrapper');
+assert.ok(reviewedScrapperFerocity(scrapper));
+const ferocious=applyCombatDamage([scrapper],{targetId:scrapper.id,rawDamage:99,damageType:'slashing'},scrapper.id,()=>1).state[0];
+assert.equal(ferocious.currentHp,1);assert.equal(ferocious.reactionAvailable,false);
+assert.equal(ferocious.conditions.find(c=>c.name==='Wounded')?.value,1);
+assert.equal(applyCombatDamage([ferocious],{targetId:scrapper.id,rawDamage:99,damageType:'slashing'},scrapper.id,()=>1).state[0].defeated,true);
+const woundedOrc={...scrapper,conditions:[{name:'Wounded' as const,value:3}]};
+assert.equal(applyCombatDamage([woundedOrc],{targetId:scrapper.id,rawDamage:99,damageType:'slashing'},scrapper.id,()=>1).state[0].defeated,true);
+console.log('Scrapper Ferocity and Scavenger Rugged Travel passed.');

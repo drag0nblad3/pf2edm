@@ -1,4 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
+import {reviewedRuggedTravel} from '../integration/npcCreatureProfiles';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
@@ -56,6 +57,7 @@ export function computeReachableCells(
   if(speed===0)return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
+  const rugged=reviewedRuggedTravel(actor)&&!blind&&!isFlying&&(mode==='stride'||mode==='step');
   const maxCost =
     mode === 'step'
       ? 5
@@ -82,12 +84,12 @@ export function computeReachableCells(
   const bestCost = new Map<string, number>();
   const result = new Map<string, ReachableCell>();
   const startKey = tileKey(actor.x, actor.y);
-  const stateKey = (key:string,diagCount:number,enemyPassed?:string) =>
-    JSON.stringify([key,diagCount%2,enemyPassed??null]);
+  const stateKey = (key:string,diagCount:number,enemyPassed?:string,ruggedUsed=false) =>
+    JSON.stringify([key,diagCount%2,enemyPassed??null,ruggedUsed]);
   bestCost.set(stateKey(startKey,0), 0);
 
-  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0 },
+  const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
+    { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0,ruggedUsed:false },
   ];
 
   const dirs = [
@@ -99,7 +101,7 @@ export function computeReachableCells(
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
     const currentKey = tileKey(curr.x,curr.y);
-    if(curr.cost!==bestCost.get(stateKey(currentKey,curr.diagCount,curr.enemyPassed)))continue;
+    if(curr.cost!==bestCost.get(stateKey(currentKey,curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
     if(currentKey!==startKey&&!occupiedByAlly.has(currentKey)&&!occupiedByEnemy.has(currentKey)&&
        (mode!=='tumble'||curr.enemyPassed)){
       const previous=result.get(currentKey);
@@ -137,13 +139,14 @@ export function computeReachableCells(
       const nextDiagCount = isDiag ? curr.diagCount + 1 : curr.diagCount;
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
 
+      let ruggedUsed=curr.ruggedUsed;
       if (!isFlying) {
         if (tile?.terrain === 'greater_difficult') {
           if (mode === 'step') continue;
           moveCost += 10;
         } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
-          if (mode === 'step') continue;
-          moveCost += 5;
+          if(rugged&&!ruggedUsed&&tile?.terrain==='difficult'){ruggedUsed=true;}
+          else {if (mode === 'step') continue;moveCost += 5;}
         } else if (enemyIdAtNext && mode === 'tumble') {
           // Tumble Through: the enemy's space is difficult terrain.
           moveCost += 5;
@@ -161,13 +164,13 @@ export function computeReachableCells(
       if (nextCost > maxCost) continue;
 
       const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
-      const nextKey=stateKey(nk,nextDiagCount,carryEnemy);
+      const nextKey=stateKey(nk,nextDiagCount,carryEnemy,ruggedUsed);
       const prevBest = bestCost.get(nextKey);
       if (prevBest === undefined || nextCost < prevBest) {
         bestCost.set(nextKey, nextCost);
         const dropFt=Math.max(curr.dropFt,!isFlying&&deltaZ<=-5?Math.abs(deltaZ):0);
         const path=[...curr.path,nk];
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt });
+        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt,ruggedUsed });
       }
     }
   }
