@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';
+import {buildIntegrationCoverage} from '../scripts/integration-verification.mjs';
 import {crosscheckUnifiedReport,additionalReferencePaths} from '../scripts/integration-compiler-crosscheck.mjs';
 const revision='fixture',sha='a'.repeat(64);
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -85,6 +86,28 @@ test('independent upstream identity adjudication checks the full source and targ
  }
  assert.equal(audit(f).issueCount,0,JSON.stringify(audit(f).issues));
  assert.equal(audit(f).referenceIdentity.counts['upstream-compiled-name'],2);
+ // Same independently reconciled report must improve only dependency
+ // identity in D's authoritative ledger, never grant execution readiness.
+ f.archive.roots=[...f.archive.docs.values()];
+ f.archive.manifest.totals={ruleElements:2};
+ for(const d of f.report.documents){d.revision=rev;d.archiveFingerprint=f.archive.documentFingerprints.get(d.id);}
+ const automation={revision:rev,rows:f.report.occurrences.map(o=>({id:o.id,sourceId:o.sourceId,index:o.index,key:o.key,status:o.stages.translation==='disabled'?'disabled':'reference-review',reason:'grant-lifecycle'})),grants:f.report.dependencies.map(e=>({id:e.kind==='grant'?e.id.slice(0,e.id.indexOf('/ref:')):e.id,sourceId:e.sourceId,reference:e.reference,status:e.status,targetId:e.targetId}))};
+ const ledger=unifiedReport=>buildIntegrationCoverage(f.archive,automation,{revision:rev,spells:[]},{revision:rev,effects:[]},{unifiedReport});
+ const legacy=ledger(null),modern=ledger(f.report);
+ assert.equal(modern.identityReadiness.newlyPinnedEdges,2);
+ assert.equal(modern.identityReadiness.newlyPinnedSourceRoots,1);
+ assert.equal(modern.identityReadiness.newlyPinnedLowSourceRoots,1);
+ assert.equal(legacy.rows.find(x=>x.id===source.id).dependencyCount,0);
+ assert.equal(modern.rows.find(x=>x.id===source.id).dependencyCount,1);
+ assert.ok(legacy.rows.find(x=>x.id===source.id).technicalBlockers.includes('reference:name-review'));
+ assert.ok(!modern.rows.find(x=>x.id===source.id).technicalBlockers.includes('reference:name-review'));
+ assert.ok(modern.rows.find(x=>x.id===source.id).technicalBlockers.includes('GrantItem:grant-lifecycle'));
+ assert.ok(modern.rows.every(x=>x.stage==='imported'));
+ const tampered=structuredClone(f.report);tampered.dependencies[0].identity.evidence.targetFingerprint='b'.repeat(64);
+ assert.throws(()=>ledger(tampered),/Unified reference reconciliation failed/);
+ const original=automation.grants[0].reference;automation.grants[0].reference='forged';
+ assert.throws(()=>ledger(f.report),/Legacy\/unified dependency mismatch/);automation.grants[0].reference=original;
+
  f.report.dependencies[0].identity.evidence.targetFingerprint='b'.repeat(64);
  assert.ok(has(audit(f),'reference-evidence-mismatch'));
  f.report.dependencies[0].identity.disposition='reviewed-name';
