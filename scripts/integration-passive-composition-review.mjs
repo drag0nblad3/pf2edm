@@ -25,7 +25,7 @@ const families=new Map(),blockers=new Map(),bundles=new Map(),levelCounts={},new
 const count=(m,k)=>m.set(k,(m.get(k)??0)+1);
 const rank=m=>[...m].map(([key,uniqueRoots])=>({key,uniqueRoots})).sort((a,b)=>b.uniqueRoots-a.uniqueRoots||(a.key<b.key?-1:a.key>b.key?1:0));
 const edgesByNode=new Map();
-let localComplete=0,complete=0,added=0,operationChecks=0,edgeChecks=0,alternativeChecks=0,duplicateArcs=0;
+let localComplete=0,complete=0,added=0,operationChecks=0,edgeChecks=0,alternativeChecks=0,duplicateArcs=0,checkShapeCandidates=0;
 for(const n of nodes.values()){
  const r=source.get(n.id);assert.ok(r&&!r.parentId&&r.type==='feat');
  assert.equal(n.name,r.name);assert.equal(n.source.documentId,r.id);assert.equal(n.source.revision,composition.revision);
@@ -59,7 +59,42 @@ for(const n of nodes.values()){
   if(o.kind==='disabled'){assert.equal(rule.ignored,true);continue}
   if(o.kind==='blocked'){assert.ok(n.blockers.includes(o.code));continue}
   assert.notEqual(rule.ignored,true);
-  assert.equal(rule.key,({modifier:'FlatModifier',grant:'GrantItem',choice:'ChoiceSet',derived:'ActiveEffectLike'})[o.kind]);
+  assert.equal(rule.key,({modifier:'FlatModifier',grant:'GrantItem',choice:'ChoiceSet',derived:'ActiveEffectLike',degree:'AdjustDegreeOfSuccess',note:'Note',item:'ItemAlteration',defense:rule.key})[o.kind]);
+  if(o.kind==='modifier'||o.kind==='degree'||o.kind==='note'){
+   const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
+   const concrete=sorted([rule.selector].flat().flatMap(s=>s==='saving-throw'?['fortitude','reflex','will']:s==='damage'||s==='strike-damage'?['weapon-damage','unarmed-damage']:s==='check'?['attack',...skills]:s==='skill-check'?skills:s==='attack-roll'?['attack']:[s]));
+   assert.deepEqual(o.kind==='modifier'?o.handoffs.map(h=>h.modifier.selector).sort():o.selectors.slice().sort(),concrete,o.id);
+   if(o.kind==='modifier')for(const h of o.handoffs){
+    assert.equal(h.status,'native-shape-review');assert.equal(h.occurrence.source.id,n.id);
+    assert.equal(h.occurrence.path,'system.rules.'+i);assert.equal(h.occurrence.revision,composition.revision);
+    assert.equal(h.modifier.type,rule.type??'untyped');
+    if(typeof rule.value==='number')assert.equal(h.modifier.value,rule.value);
+    else {assert.equal(rule.value,'@weapon.system.damage.dice');assert.ok(o.requiredPolicy.includes('bounded-weapon-dice-fact'))}
+   }
+   if(o.kind==='degree'){
+    assert.ok(Object.values(rule.adjustment).every(v=>v==='one-degree-better'));
+    assert.deepEqual(o.adjustments,Object.keys(rule.adjustment).sort().map(from=>({from,shift:1})));
+    assert.ok(o.requiredPolicy.includes('original-degree')&&o.requiredPolicy.includes('non-cascading-identical-improvements'));
+   }
+   if(o.kind==='note'){
+    assert.equal(o.text,rule.text);assert.equal(o.title,rule.title??null);assert.deepEqual(o.outcomes,rule.outcome??null);
+    assert.ok(o.requiredPolicy.includes('prose-mechanical-overlap'));
+   }
+  }
+  if(o.kind==='item'){
+   assert.equal(o.candidate.sourceProperty,rule.property);assert.equal(o.candidate.itemType,rule.itemType);
+   assert.equal(o.candidate.mode,rule.mode);assert.equal(o.candidate.value,rule.value);
+   assert.equal(o.candidate.rawFingerprint,o.rawFingerprint);assert.ok(Number.isSafeInteger(rule.value));assert.ok(!rule.predicate?.length);
+   assert.ok(['physical-item-selection','fresh-native-item-base','ownership','native-overlap'].every(x=>o.requiredPolicy.includes(x)));
+  }
+  if(o.kind==='defense'){
+   assert.ok(['Resistance','Weakness','Immunity'].includes(rule.key));
+   assert.equal(o.family,({Resistance:'resistances',Weakness:'weaknesses',Immunity:'immunities'})[rule.key]);
+   assert.deepEqual(o.types,sorted([rule.type].flat()));assert.equal(o.value,rule.value);
+   assert.ok(rule.key==='Immunity'?rule.value===undefined:Number.isSafeInteger(rule.value)&&rule.value>0);
+   assert.ok(!rule.exceptions?.length&&!rule.doubleVs?.length&&!rule.predicate?.length);
+   assert.ok(o.requiredPolicy.includes('same-type-native-overlap'));
+  }
   if(o.kind==='derived'){
    assert.equal(o.candidate.value,rule.value);assert.equal(o.candidate.mode,rule.mode);
    assert.ok(Number.isSafeInteger(rule.value));assert.ok(!rule.predicate?.length);
@@ -82,7 +117,7 @@ for(const n of nodes.values()){
  if(targets.length!==n.targets.length)duplicateArcs++;
  edgesByNode.set(n.id,targets);
  if(n.remainingDependencyIds.length)assert.ok(n.blockers.includes('unresolved-composition-dependency'));
- if(!n.operations.some(o=>!['blocked','disabled'].includes(o.kind)))assert.ok(n.blockers.includes('no-compatible-operation'));
+ if(!n.operations.some(o=>!['blocked','disabled','note'].includes(o.kind)))assert.ok(n.blockers.includes('no-compatible-operation'));
  if(r.system.actionType?.value!=='passive')assert.ok(n.blockers.includes('active-target-execution-review'));
 }
 // Independent DFS cycle detection (candidate uses topological sorting).
@@ -117,12 +152,12 @@ for(const r of records.values()){
  assert.equal(r.status,ok?'complete-operation-shape-candidate':'blocked-composition');
  if(!n.blockers.length)localComplete++;
  const l=levelCounts[r.level]??={total:0,complete:0,additional:0};l.total++;
- if(ok){complete++;l.complete++;if(r.baselineStatus==='blocked'){added++;l.additional++;newRoots.push(r.id)}}
+ if(ok){complete++;l.complete++;if(r.closure.documentIds.some(id=>nodes.get(id).operations.some(o=>o.kind==='degree'||o.kind==='note'||o.scope==='effect-save')))checkShapeCandidates++;if(r.baselineStatus==='blocked'){added++;l.additional++;newRoots.push(r.id)}}
  if(r.baselineStatus==='complete-structured-handoff-candidate')assert.ok(ok);
  for(const b of r.closure.blockers)count(blockers,b);
  for(const k of new Set(n.operations.filter(o=>!['disabled','blocked'].includes(o.kind)).map(o=>o.kind)))count(families,k);
 }
-assert.deepEqual(composition.summary,{passiveRoots:cohort.length,localShapeCompleteRoots:localComplete,closureShapeCandidates:complete,additionalShapeCandidates:added,blockedRoots:cohort.length-complete,reachableDocuments:nodes.size,operationFamilies:rank(families),closureBlockers:rank(blockers),runtimeBound:0,executable:0,verified:0});
+assert.deepEqual(composition.summary,{passiveRoots:cohort.length,localShapeCompleteRoots:localComplete,closureShapeCandidates:complete,additionalShapeCandidates:added,blockedRoots:cohort.length-complete,reachableDocuments:nodes.size,...(Object.hasOwn(composition.summary,'checkShapeCandidates')?{checkShapeCandidates}:{}),operationFamilies:rank(families),closureBlockers:rank(blockers),runtimeBound:0,executable:0,verified:0});
 // Independently re-evaluate substantive blockers excluding the diagnostic
 // no-compatible-handoff marker. Compare exact affected root identities.
 const byGap=new Map();
@@ -141,6 +176,45 @@ for(const g of gaps.ranked){
  assert.equal(g.uniqueRoots,e.ids.length);assert.equal(g.soleSubstantiveBlockerRoots,e.sole.length);
 }
 for(const g of gaps.bundles)assert.deepEqual(g.rootIds,sorted(bundles.get(JSON.stringify(g.blockers))));
-const evidence={candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
+// Reconstruct exact property, option and defense cohorts by reachable root.
+const props=new Map(),options=new Map(),defenses=new Map();
+function group(map,key,r,o,ok){
+ const g=map.get(key)??{roots:new Set(),occurrences:new Set(),candidates:new Set(),blocked:new Set()};
+ g.roots.add(r);g.occurrences.add(o);g[ok?'candidates':'blocked'].add(r);map.set(key,g);
+}
+const producers=new Map((composition.optionGaps?.drafts??[]).map(d=>[d.id,d]));
+assert.equal(producers.size,composition.optionGaps?.drafts.length??0);
+for(const r of records.values())for(const id of r.closure.documentIds){
+ const n=nodes.get(id);if(!n)continue;
+ for(const [i,raw] of (source.get(id).system.rules??[]).entries()){
+  if(raw.ignored===true)continue;const o=n.operations[i];
+  if(raw.key==='ItemAlteration')group(props,typeof raw.property==='string'?raw.property:'[missing-or-dynamic]',r.id,o.id,o.kind==='item');
+  if(raw.key==='RollOption'){
+   const domain=typeof raw.domain==='string'?raw.domain:'[omitted-or-dynamic]',shape=raw.toggleable===undefined||raw.toggleable===false?'constant':raw.toggleable===true?'explicit':'unsupported-toggle';
+   const producer=producers.get(o.id);
+   if(producer){assert.equal(producer.rawFingerprint,hash(raw));assert.equal(producer.sourceOption,raw.option);assert.equal(producer.sourceDomain,raw.domain);assert.equal(o.kind,'blocked');assert.equal(producer.handoff.occurrence.source.id,id);assert.ok(producer.requiredPolicy.includes('actual-toggle-confirmation'))}
+   group(options,JSON.stringify([domain,shape]),r.id,o.id,!!producer);
+  }
+  if(['Resistance','Weakness','Immunity'].includes(raw.key)){
+   const types=[raw.type].flat(),typeKey=types.length&&types.every(t=>typeof t==='string')?types.join('|'):'[dynamic-or-missing]';
+   group(defenses,JSON.stringify([raw.key,typeKey,o.kind==='defense'?'shape-candidate':'blocked']),r.id,o.id,o.kind==='defense');
+  }
+ }
+}
+if(composition.itemGaps){
+ assert.equal(composition.itemGaps.properties.length,props.size);
+ for(const p of composition.itemGaps.properties){const g=props.get(p.property);assert.ok(g);assert.deepEqual([p.uniqueRoots,p.uniqueOccurrences,p.blockedRoots,p.shapeCandidateRoots],[g.roots.size,g.occurrences.size,g.blocked.size,g.candidates.size])}
+ assert.equal(composition.itemGaps.readinessPromotion,false);
+}
+if(composition.optionGaps){
+ assert.equal(composition.optionGaps.domains.length,options.size);
+ for(const d of composition.optionGaps.domains){const g=options.get(JSON.stringify([d.domain,d.shape]));assert.ok(g);assert.deepEqual([d.uniqueRoots,d.uniqueOccurrences,d.shapeCandidateRoots],[g.roots.size,g.occurrences.size,g.candidates.size])}
+ assert.equal(composition.optionGaps.readinessPromotion,false);
+}
+if(composition.defenseGaps){
+ assert.equal(composition.defenseGaps.length,defenses.size);
+ for(const d of composition.defenseGaps){const g=defenses.get(JSON.stringify([d.family,d.typeKey,d.status]));assert.ok(g);assert.deepEqual([d.uniqueRoots,d.uniqueOccurrences],[g.roots.size,g.occurrences.size])}
+}
+const evidence={candidateCommit:pin,revision:composition.revision,summary:composition.summary,levelCounts,newRoots:sorted(newRoots),completeRootIds:sorted([...records.values()].filter(r=>r.status==='complete-operation-shape-candidate').map(r=>r.id)),cohortIds:sorted(records.keys()),itemProperties:composition.itemGaps?.properties??[],optionDomains:composition.optionGaps?.domains??[],defenseGroups:composition.defenseGaps??[],operationChecks,edgeChecks,alternativeChecks,duplicateArcs,priority:gaps.priority.map(({key,uniqueRoots,soleSubstantiveBlockerRoots})=>({key,uniqueRoots,soleSubstantiveBlockerRoots})),limitation:'Structural composition only. No runtime grants, phase ordering, actual choices, acquisition or mechanical readiness certified. Duplicate local arcs are diagnostic, not proof of distinct ownership.'};
 writeFileSync(out,JSON.stringify(evidence,null,2)+'\n',{flag:'wx'});
-console.log(JSON.stringify(evidence));
+console.log(JSON.stringify({...evidence,cohortIds:undefined,completeRootIds:undefined,newRoots:undefined}));
