@@ -1,4 +1,4 @@
-import {buildIsolatedDerivedPolicyReview,candidateIdsFromComposition} from '../scripts/foundry-passive-derived-policy-review.mjs';
+import {buildIsolatedDerivedPolicyReview,candidateIdsFromComposition,buildRankFloorCompositionReview,planRankFloorScenarios} from '../scripts/foundry-passive-derived-policy-review.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -90,8 +90,12 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  for(const c of structured.optionDependencies.consumers)for(const requirement of c.requirements)for(const match of requirement.matches){
   assert.equal(producerMap.get(match.occurrenceId).option,requirement.option);
  }
- const derivedPolicy=buildIsolatedDerivedPolicyReview(a,r,["feats:1r514EjD9YrZJ5rk","feats:2piYyNIoMJAZeOOW","feats:5qJBjjitpHjkX5Wh","feats:9Mmp4Pc2iBRsAbUl","feats:AlhyF8LCW011w9kq","feats:E5TRKeB63rC910PC","feats:I0BhPWqYf1bbzEYg","feats:IAXWdFXwjFChojeb","feats:JQTP0XdI1XVAvBIn","feats:NB8AiwWXLbOsKhOE","feats:NYcgVwO4xLerJ9lO","feats:RJClD7YYsAFutxNs","feats:VZDJgGm5LGb1Pdck","feats:XAsPe0mfxfQpgvCR","feats:ZFDb4EsYReQUdBPG","feats:axDwTLGN32Qfv0SD","feats:b60ZCgKoaVDgMhBk","feats:eWUTE7Ln3MwX6uer","feats:j54VJmwwAQZBlS6J","feats:kBxgo589ctJsBwJj","feats:nyhQ9xB0rkoAoNbf","feats:pgsSUJehsKZXlRp7","feats:qZStZXyAj6kSAKQo","feats:vNDCXpumBONpk5JO","feats:wTT8ieLvfWsZZaWT","feats:xjwI1DlJvb7Rg6TG","feats:yCaWcKlpbAfebqlO","feats:yEbXxbD317IZgtsN","feats:BwDIwjHasZwcd61Z","feats:MJg24e9fJd7OASvF","feats:QCs1P1yEDITX0fld","feats:SNhhx0hPWlERpQRr","feats:Tt6WVxyR4YjmvZLO","feats:luKAFJAvdbAgEwV7","feats:nRyfLEs9JfEX2CTc","feats:uiX2xS6vTBRBjxdA","feats:QCUylerXd0VB9jU9","feats:7ZwXUlnqjj9zEYbO"]);
+ const derivedPolicy=buildIsolatedDerivedPolicyReview(a,r,["feats:1r514EjD9YrZJ5rk","feats:2piYyNIoMJAZeOOW","feats:5qJBjjitpHjkX5Wh","feats:9Mmp4Pc2iBRsAbUl","feats:AlhyF8LCW011w9kq","feats:E5TRKeB63rC910PC","feats:I0BhPWqYf1bbzEYg","feats:IAXWdFXwjFChojeb","feats:JQTP0XdI1XVAvBIn","feats:NB8AiwWXLbOsKhOE","feats:NYcgVwO4xLerJ9lO","feats:RJClD7YYsAFutxNs","feats:VZDJgGm5LGb1Pdck","feats:XAsPe0mfxfQpgvCR","feats:ZFDb4EsYReQUdBPG","feats:axDwTLGN32Qfv0SD","feats:b60ZCgKoaVDgMhBk","feats:eWUTE7Ln3MwX6uer","feats:j54VJmwwAQZBlS6J","feats:kBxgo589ctJsBwJj","feats:nyhQ9xB0rkoAoNbf","feats:pgsSUJehsKZXlRp7","feats:qZStZXyAj6kSAKQo","feats:vNDCXpumBONpk5JO","feats:wTT8ieLvfWsZZaWT","feats:xjwI1DlJvb7Rg6TG","feats:yCaWcKlpbAfebqlO","feats:yEbXxbD317IZgtsN","feats:BwDIwjHasZwcd61Z","feats:MJg24e9fJd7OASvF","feats:QCs1P1yEDITX0fld","feats:SNhhx0hPWlERpQRr","feats:Tt6WVxyR4YjmvZLO","feats:luKAFJAvdbAgEwV7","feats:nRyfLEs9JfEX2CTc","feats:uiX2xS6vTBRBjxdA","feats:QCUylerXd0VB9jU9","feats:7ZwXUlnqjj9zEYbO","feats:i2H0iiGYRr0fhzgz"]);
  assert.ok(derivedPolicy.summary.shadowDrafts>0);
+ const floors=buildRankFloorCompositionReview(a,r,["feats:1r514EjD9YrZJ5rk","feats:2piYyNIoMJAZeOOW","feats:5qJBjjitpHjkX5Wh","feats:9Mmp4Pc2iBRsAbUl","feats:AlhyF8LCW011w9kq","feats:E5TRKeB63rC910PC","feats:I0BhPWqYf1bbzEYg","feats:IAXWdFXwjFChojeb","feats:JQTP0XdI1XVAvBIn","feats:NB8AiwWXLbOsKhOE","feats:NYcgVwO4xLerJ9lO","feats:RJClD7YYsAFutxNs","feats:VZDJgGm5LGb1Pdck","feats:XAsPe0mfxfQpgvCR","feats:ZFDb4EsYReQUdBPG","feats:axDwTLGN32Qfv0SD","feats:b60ZCgKoaVDgMhBk","feats:eWUTE7Ln3MwX6uer","feats:j54VJmwwAQZBlS6J","feats:kBxgo589ctJsBwJj","feats:nyhQ9xB0rkoAoNbf","feats:pgsSUJehsKZXlRp7","feats:qZStZXyAj6kSAKQo","feats:vNDCXpumBONpk5JO","feats:wTT8ieLvfWsZZaWT","feats:xjwI1DlJvb7Rg6TG","feats:yCaWcKlpbAfebqlO","feats:yEbXxbD317IZgtsN","feats:BwDIwjHasZwcd61Z","feats:MJg24e9fJd7OASvF","feats:QCs1P1yEDITX0fld","feats:SNhhx0hPWlERpQRr","feats:Tt6WVxyR4YjmvZLO","feats:luKAFJAvdbAgEwV7","feats:nRyfLEs9JfEX2CTc","feats:uiX2xS6vTBRBjxdA","feats:QCUylerXd0VB9jU9","feats:7ZwXUlnqjj9zEYbO","feats:i2H0iiGYRr0fhzgz"]);
+ assert.ok(floors.summary.shadowDrafts>0);
+ assert.ok(floors.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ console.log('Rank floor composition review '+JSON.stringify({summary:floors.summary,drafts:floors.records.filter(x=>x.status==='rank-floor-composition-shadow-draft').map(x=>({id:x.id,name:x.name,scenarios:x.scenarios.length,operations:x.rows.filter(r=>r.binding).length}))}));
  const diehard=derivedPolicy.records.find(x=>x.id==='feats:I0BhPWqYf1bbzEYg');
  assert.equal(diehard.status,'isolated-derived-shadow-draft');assert.equal(diehard.slot,'dying:max');assert.equal(diehard.fixtureCases[0].expected,5);
  assert.ok(derivedPolicy.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
@@ -301,4 +305,18 @@ test('passive batch gap review counts unique roots and co-blockers without promo
 test('composition candidate adapter rejects mismatched counts and does not accept baseline candidates',()=>{
  const packet={schemaVersion:1,summary:{runtimeBound:0,executable:0,verified:0,additionalShapeCandidates:1},records:[{id:'a',status:'complete-operation-shape-candidate',baselineStatus:'blocked'},{id:'b',status:'complete-operation-shape-candidate',baselineStatus:'complete-structured-handoff-candidate'}]};
  assert.deepEqual(candidateIdsFromComposition(packet),['a']);assert.throws(()=>candidateIdsFromComposition({...packet,summary:{...packet.summary,additionalShapeCandidates:2}}),/census mismatch/);
+});
+
+test('rank floor composition keeps explicit choices separate and floors commute',()=>{
+ const choice={occurrenceId:'c',alternatives:['system.skills.arcana.rank','system.skills.nature.rank']};
+ const fixed={path:{literal:'system.skills.arcana.rank'},slots:['rank:arcana'],mode:'upgrade',value:1};
+ const selected={path:{choiceOccurrenceId:'c'},slots:['rank:arcana','rank:nature'],mode:'upgrade',value:2};
+ const p=planRankFloorScenarios([fixed,selected],[choice]);
+ assert.equal(p.status,'commuting-rank-floor-shadow-review');assert.equal(p.scenarios.length,2);
+ assert.deepEqual(p.scenarios[0].slots.map(s=>[s.slot,s.floor]),[['rank:arcana',4]]);
+ assert.deepEqual(p.scenarios[1].slots.map(s=>[s.slot,s.floor]),[['rank:arcana',2],['rank:nature',4]]);
+ assert.deepEqual(planRankFloorScenarios([selected,fixed],[choice]),p);
+ assert.equal(planRankFloorScenarios([{...fixed,mode:'override'},selected],[choice]).status,'blocked');
+ assert.equal(planRankFloorScenarios([selected],[choice],{maxScenarios:1}).code,'choice-scenario-budget');
+ assert.equal(planRankFloorScenarios([fixed],[choice]).code,'unused-choice');
 });
