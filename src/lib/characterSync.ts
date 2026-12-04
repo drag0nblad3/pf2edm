@@ -71,6 +71,7 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     ...preserveArmorRuneStatistics(old,next),
     passiveSaveBase:explicitRuneTier(old.armorResilient)!==undefined&&explicitRuneTier(next.armorResilient)!==undefined?next.passiveSaveBase:undefined,
     equipment: old.equipment,
+    eidolonInvestedWeaponId:next.className.trim().toLowerCase()==='summoner'&&old.weapons.filter(w=>w.id===old.eidolonInvestedWeaponId).length===1?old.eidolonInvestedWeaponId:undefined,
     wornItemRules:old.wornItemRules,
     consumables: old.consumables,
     // Keep owned weapon identities and shield, update stats only for matching planned weapons.
