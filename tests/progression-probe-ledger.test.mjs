@@ -20,3 +20,14 @@ test('explicit skips and projection failures cannot be represented as matches',(
  const projection={...p,kind:'projection',status:'review'};
  assert.throws(()=>indexProbes('class',{...r,summary:{hpChecks:0,rankChecks:0,projectionChecks:1,skippedSubclassSaveChecks:0},probes:[projection]}),/Projection mismatch/);
 });
+
+test('changed transfer inputs remain comparable without certifying changed statistics',()=>{
+ const a={...p,kind:'projection',expected:6,actual:6,status:'match'};
+ const r=probe=>({...report([probe]),summary:{hpChecks:0,rankChecks:0,projectionChecks:1,skippedSubclassSaveChecks:0}});
+ const b={...a,expected:8,actual:8};
+ const comparison=compareProbeLedgers('class',r(a),r(b));
+ assert.deepEqual(comparison.projectionInputChanges,[a.id]);
+ assert.equal(comparison.summary.changed,1);assert.equal(comparison.summary.matchedAfterReview,0);
+ assert.throws(()=>compareProbeLedgers('class',r(a),r({...b,actual:6,status:'review'})),/Projection mismatch/);
+ assert.throws(()=>compareProbeLedgers('class',r(a),r({...b,sourceIds:['classes:x','feature:z']})),/oracle changed/);
+});
