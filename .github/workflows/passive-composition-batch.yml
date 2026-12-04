@@ -6,12 +6,13 @@ on:
       - 'scripts/foundry-*.mjs'
       - 'tests/automatic-integration-passive-composition.test.mjs'
       - 'tests/automatic-integration-passive-check-composition.test.mjs'
+      - 'tests/automatic-integration-passive-item-composition.test.mjs'
       - 'src/lib/rules/**'
       - 'data/pf2e-source/**'
       - 'src/data/compendium/feats.json'
       - '.github/workflows/passive-composition-batch.yml'
   push:
-    branches: [main,integration/passive-composition-batch,integration/passive-check-composition]
+    branches: [main,integration/passive-composition-batch,integration/passive-check-composition,integration/passive-item-composition]
 permissions:
   contents: read
 jobs:
@@ -30,6 +31,7 @@ jobs:
       - run: node scripts/build-passive-composition.mjs --out "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-passive-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - run: bun tests/automatic-integration-passive-check-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
+      - run: bun tests/automatic-integration-passive-item-composition.test.mjs "$RUNNER_TEMP/passive-composition.json"
       - uses: actions/upload-artifact@v4
         with:
           name: passive-composition-review
