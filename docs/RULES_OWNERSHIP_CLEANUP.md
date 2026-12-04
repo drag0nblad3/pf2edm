@@ -42,3 +42,6 @@ The camera hook owns viewport state, clamping, resizing, animation, zoom, pinch 
 
 ### Casting resource and condition ownership
 Legacy direct spell debits now share a pure resource plan/apply boundary, without replacing selected casting authority. Spell checks own cast restrictions, concealment removal, temporary immunity checks and the Runic Weapon, Guidance, Bless/Bane and Sure Strike condition transitions. Existing durations and legacy slot conventions are preserved.
+
+### Session persistence boundary
+The session persistence module owns the saved payload shape, conversation transcript initialization, save-scoped storage keys, restricted caster restoration and checkpoint cleanup. SessionRunner owns the React state and requests persistence. A storage-injected fixture checks schema mismatch, independent saves and cleanup of only the current save's obsolete checkpoints.

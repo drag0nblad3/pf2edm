@@ -1,3 +1,4 @@
+import {buildInitialConvLog,initializeSessionProgress,saveSessionProgress,clearSessionProgress,sessionProgressKey,type ConvLogEntry,type SavedSessionProgress} from '../lib/campaigns/sessionPersistence';
 import {addXpEntry,sessionTransitionXp,canAccessSessionMerchant,resolveSessionSkillActor,buildCompletedSessionRecord,type XpLedgerEntry} from '../lib/campaigns/sessionProgression';
 import { reconcileConsumableUsage } from '../lib/rules/combat/consumables';
 import { resolveNarrativeCheck } from '../lib/rules/resolution/checks';
@@ -120,40 +121,8 @@ import { ChoiceChronicle } from './ChoiceChronicle';
 const STARTING_STIPEND_GP = 24;
 
 
-interface ConvLogEntry {
-  speaker: string;
-  speakerRole?: string;
-  npcId?: string;
-  text: string;
-  isSecret?: boolean;
-  /** Raw secret roll + DC (DM Mode only) */
-  gmDetail?: string;
-  isNarrator?: boolean;
-  isPc?: boolean;
-  hubPrompt?: string;
-}
-
-const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {
-  const entries: ConvLogEntry[] = [];
-  if (node.introNarration?.trim()) {
-    entries.push({ speaker: 'Scene', text: node.introNarration, isNarrator: true });
-  }
-  const startTurn = node.turns[node.startTurnId];
-  if (startTurn) {
-    entries.push({
-      speaker: startTurn.speakerName,
-      speakerRole: startTurn.speakerRole,
-      npcId: node.npcId,
-      text: startTurn.text,
-      hubPrompt: startTurn.isTopicHub ? startTurn.hubPrompt : undefined,
-    });
-  }
-  return entries;
-};
-
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
-import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
-import {hasRestrictedSpellCandidate} from '../lib/rules/integration/restrictedSpellAuthority';
+import {restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
 
 interface SessionRunnerProps {
   campaign: CampaignState;
@@ -172,15 +141,6 @@ interface SessionRunnerProps {
   onExitToLodge: () => void;
   /** Saves prepared spells and daily choices back to the roster. */
   onUpdateCharacter?: (char: CharacterSheet) => void;
-}
-
-/** Fresh casters from the sheet, keeping slot usage and preparations saved for this session. */
-function reconcileCasters(fresh: SpellcasterProfile[], saved?: SpellcasterProfile[]): SpellcasterProfile[] {
-  return fresh.map((sc, i) => {
-    const old = saved?.[i];
-    if (!old || old.name !== sc.name) return refreshSlots(sc);
-    return { ...sc, slotsUsed: old.slotsUsed, preparedSlots: old.preparedSlots ?? sc.preparedSlots, signatureSpells: old.signatureSpells ?? sc.signatureSpells, preparedCantrips: old.preparedCantrips ?? sc.preparedCantrips };
-  });
 }
 
 const EXPLORATION_ACTIVITIES: ExplorationActivity[] = [
@@ -204,102 +164,6 @@ const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   'Repeat a Spell': 'Sustain Shield, Anthem, Bless, or Light into R1',
   'Follow the Expert': 'Match squad Stealth/Scout lead with +1/+2 circ',
 };
-
-const SESSION_PROGRESS_PREFIX = 'wayfinder_session_progress_v1:';
-
-interface SavedSessionProgress {
-  schemaVersion?: number;
-  trialActiveMs?: number;
-  trialTimingPartial?: boolean;
-  currentNodeId: string;
-  visitedNodes: string[];
-  visitedLeadIds: string[];
-  timeSegmentsUsed: number;
-  sessionFlags: string[];
-  noticedSeeds: string[];
-  adjudicationNotes: string[];
-  consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string; equipmentCompendiumId?: string }>;
-  partyHp: Record<string, number>;
-  partyFocus: Record<string, number>;
-  partyCasters?: Record<string, SpellcasterProfile[]>;
-  partyDaily?: Record<string, DailyResources>;
-  /** Hero Points for this session (everyone starts a session with 1; max 3). */
-  partyHeroPoints?: Record<string, number>;
-  /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued). */
-  partyConditions?: Record<string, ConditionInstance[]>;
-  /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
-  battleMedicineImmunity?: Record<string, string[]>;
-  /** Current shield HP per PC (shields stay damaged until Repaired). */
-  partyShieldHp?: Record<string, number>;
-  /** GM's per-creature Weak/Elite choices, by combat node and enemy id. */
-  creatureTemplatesByNode?: Record<string, Record<string, 'none' | 'weak' | 'elite'>>;
-  restClock?: RestClock;
-  shortRestsAtNode?: Record<string, number>;
-  hotspotResults: Record<string, string>;
-  convTurnId: string | null;
-  convTranscript: ConvLogEntry[];
-  convCompleted: boolean;
-  askedOptionIds: string[];
-  discoveredMarkerIds?: string[];
-  xpLedger?: XpLedgerEntry[];
-  goldPurseGp?: number;
-  purchasedConsumablesByPc?: Record<string, ConsumableItem[]>;
-  storyChoices?: StoryChoiceRecord[];
-  sessionNotes?: CharacterNote[];
-  reflectionAnswers?: Record<string, string>;
-  downtimeProgress?: DowntimeProgress;
-}
-
-function sessionProgressKey(campaignId: string, sessionId: string): string {
-  return `${SESSION_PROGRESS_PREFIX}${campaignId}:${sessionId}`;
-}
-
-function loadSessionProgress(campaignId: string, session: SessionModule): SavedSessionProgress | null {
-  try {
-    const scopedRaw = localStorage.getItem(sessionProgressKey(campaignId, session.id));
-    const raw =
-      scopedRaw ??
-      (campaignId === 'camp-starstone-echoes'
-        ? localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)
-        : null);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SavedSessionProgress;
-    if (
-      parsed &&
-      (parsed.schemaVersion ?? 0) === (session.schemaVersion ?? 0) &&
-      parsed.currentNodeId &&
-      session.nodes[parsed.currentNodeId]
-    ) {
-      return parsed;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return null;
-}
-
-function clearSessionProgress(campaignId: string, sessionId: string) {
-  try {
-    const scopedKey = sessionProgressKey(campaignId, sessionId);
-    localStorage.removeItem(scopedKey);
-    if (campaignId === 'camp-starstone-echoes') {
-      localStorage.removeItem(`${SESSION_PROGRESS_PREFIX}${sessionId}`);
-    }
-    const subPrefix = `${scopedKey}:`;
-    const legacyPrefix = campaignId === 'camp-starstone-echoes' ? `${SESSION_PROGRESS_PREFIX}${sessionId}:` : null;
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith(subPrefix) || (legacyPrefix && k.startsWith(legacyPrefix)))) {
-        keysToRemove.push(k);
-      }
-    }
-    keysToRemove.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // ignore storage errors
-  }
-}
 
 interface SceneErrorBoundaryProps {
   sceneKey: string;
@@ -374,24 +238,7 @@ class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBo
 /** Validate saved restricted resources before mounting any auto-saving session state. */
 export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
   const [initial] = useState(() => {
-    const {campaign,session,party}=props;
-    const saved=loadSessionProgress(campaign.id,session);
-    const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
-    if(!saved&&hasCandidate){
-      try {
-        const existing=localStorage.getItem(sessionProgressKey(campaign.id,session.id))!==null||
-          (campaign.id==='camp-starstone-echoes'&&localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)!==null);
-        if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
-      } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
-    }
-    const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
-    if(!restored.ok)return restored;
-    const casters=Object.fromEntries(restored.party.map(p=>{
-      const expected=restored.authority.get('comb-pc-'+p.id);
-      const legacy=reconcileCasters(p.spellcasters,saved?.partyCasters?.[p.id]);
-      return [p.id,p.spellcasters.map((sc,i)=>expected?.has(i)?sc:legacy[i])];
-    }));
-    return {ok:true as const,saved,casters};
+    return initializeSessionProgress(props.campaign,props.session,props.party);
   });
   if(!initial.ok)return <div role="alert" className="p-6 space-y-3">
     <p>Restricted spell resources could not be restored: {initial.reason}. Saved session progress has not been overwritten.</p>
@@ -695,18 +542,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         reflectionAnswers,
         downtimeProgress,
       };
-      localStorage.setItem(sessionProgressKey(campaign.id, session.id), JSON.stringify(payload));
-      // Remove completed/abandoned node checkpoints only after the new
-      // parent session progress has actually been written successfully.
-      const combatPrefix=sessionProgressKey(campaign.id,session.id)+':combat:';
-      const currentKey=combatPrefix+encodeURIComponent(currentNodeId)+':v'+(session.schemaVersion??0);
-      const obsolete:string[]=[];
-      for(let i=0;i<localStorage.length;i++){
-        const key=localStorage.key(i);
-        if(key&&key.startsWith(combatPrefix)&&key!==currentKey)obsolete.push(key);
-      }
-      for(const key of obsolete)localStorage.removeItem(key);
-
+      saveSessionProgress(campaign.id,session,payload);
     } catch {
       // ignore storage quota errors
     }

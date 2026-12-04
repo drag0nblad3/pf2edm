@@ -435,3 +435,31 @@ assert.deepEqual(auraStart.conditions[0].affectedIds,[skillTarget.id]);
 const exposed=revealSpellCaster([{...skillActor,conditions:[{name:'Hidden'},{name:'Undetected'},{name:'Frightened',value:1}]}],skillActor.id)[0];
 assert.deepEqual(exposed.conditions.map(c=>c.name),['Frightened']);
 assert.equal(legacySpellImmunityReason(applySureStrikeImmunity([skillActor],skillActor.id)[0],{...healEntry,name:'Sure Strike'},undefined),'sure-strike');
+
+import {loadSessionProgress,saveSessionProgress,clearSessionProgress,sessionProgressKey,type SavedSessionProgress} from '../src/lib/campaigns/sessionPersistence';
+const sessionStoreData=new Map<string,string>();
+const sessionStore:Storage={
+ get length(){return sessionStoreData.size;},
+ clear:()=>sessionStoreData.clear(),
+ key:i=>Array.from(sessionStoreData.keys())[i]??null,
+ getItem:k=>sessionStoreData.get(k)??null,
+ setItem:(k,v)=>{sessionStoreData.set(k,v);},
+ removeItem:k=>{sessionStoreData.delete(k);}
+};
+const storageSession={...transitionSession,id:'session-test',schemaVersion:3};
+const payload={schemaVersion:3,currentNodeId:'node-apothecary'} as SavedSessionProgress;
+const saveOneKey=sessionProgressKey('save-one',storageSession.id);
+const saveTwoKey=sessionProgressKey('save-two',storageSession.id);
+sessionStore.setItem(saveOneKey+':combat:old:v3','old');
+sessionStore.setItem(saveOneKey+':combat:node-apothecary:v3','current');
+sessionStore.setItem(saveTwoKey+':combat:old:v3','other');
+saveSessionProgress('save-one',storageSession,payload,sessionStore);
+assert.equal(sessionStore.getItem(saveOneKey+':combat:old:v3'),null);
+assert.equal(sessionStore.getItem(saveOneKey+':combat:node-apothecary:v3'),'current');
+assert.equal(sessionStore.getItem(saveTwoKey+':combat:old:v3'),'other');
+assert.equal(loadSessionProgress('save-one',storageSession,sessionStore)?.currentNodeId,'node-apothecary');
+assert.equal(loadSessionProgress('save-one',{...storageSession,schemaVersion:4},sessionStore),null);
+saveSessionProgress('save-two',storageSession,payload,sessionStore);
+clearSessionProgress('save-one',storageSession.id,sessionStore);
+assert.equal(loadSessionProgress('save-one',storageSession,sessionStore),null);
+assert.ok(loadSessionProgress('save-two',storageSession,sessionStore));
