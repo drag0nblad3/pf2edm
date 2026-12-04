@@ -144,7 +144,7 @@ const weaponSheet=buildCharacterSheetFromDraft({...weaponDraft,level:2,primaryWe
 const sourceWeapon=weaponSheet.weapons.find(w=>w.id==='wpn-b-longsword')!;
 assert.ok(sourceWeapon);
 assert.deepEqual(strikeDamageSource({conditions:[]},sourceWeapon),{magical:true,ghostTouch:false,materials:[]});
-const ordinary={...sourceWeapon,potency:0,striking:0};
+const ordinary={...sourceWeapon,potency:0 as const,striking:0 as const};
 assert.deepEqual(strikeDamageSource({conditions:[]},ordinary),{ghostTouch:false,materials:[]});
 assert.deepEqual(strikeDamageSource({conditions:[]},ordinary,{magicalLight:false}),mundane);
 assert.equal(strikeDamageSource({conditions:[]},{...ordinary,damageSourceInventory:undefined}),undefined);
