@@ -455,6 +455,8 @@ export interface CombatCompletionPayload {
 }
 
 import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
+import type {RestrictedSpellAuthority} from '../lib/rules/integration/restrictedSpellAuthority';
+import {mergeRestrictedSpellSettlement} from '../lib/rules/integration/restrictedSpellSession';
 
 interface TacticalCombatBoardProps {
   encounter: CombatEncounterData;
@@ -465,6 +467,7 @@ interface TacticalCombatBoardProps {
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
   reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];
+  restrictedSpellAuthority?: RestrictedSpellAuthority;
 }
 
 const MIN_TILE_PX = 12;
@@ -479,6 +482,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   subtierTemplate = 'none',
   checkpointKey,
   reviewedInitiativeAuthority = [],
+  restrictedSpellAuthority,
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
@@ -492,8 +496,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const trustedEidolonArmor=useMemo(()=>expectedEidolonArmor(party),[party]);
   const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
   const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
+  // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
+  const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -891,9 +897,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
       presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor);setCheckpointWarning('');}
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
-  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
+  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -5467,6 +5473,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const handleFinishEncounter = () => {
     if(checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
+    const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
+    if(!restrictedSettlement.ok){setCheckpointWarning('Encounter settlement rejected: '+restrictedSettlement.reason);return;}
+    const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
     const survivingHp: Record<string, number> = {};
     const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
     const focusByPc: Record<string, number> = {};
@@ -5479,7 +5488,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
-        if (c.spellcasters) spellcastersByPc[c.sourceCharacterId] = c.spellcasters;
+        if (c.spellcasters) {
+          const expected=initialRestrictedAuthority.get(c.id);
+          const settled=settledParty.get(c.sourceCharacterId);
+          spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
+        }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
@@ -5817,7 +5830,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   return (
     <>
     <div inert={!!resolverPending||checkpointBlocked} className="combat-workspace gap-1.5 select-none">
-      {checkpointKey&&checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
+      {checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
       {checkpointKey&&(pendingReaction||pendingHeroReroll)&&<div className="text-xs text-amber-300 p-1">Legacy decision: reloading restores the last stable encounter checkpoint.</div>}
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
       <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
