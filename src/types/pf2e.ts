@@ -803,7 +803,7 @@ export interface WornSaveAcquisition {
 }
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
-export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>> }
+export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>>; sharedOwner?:{characterId:string;companionId:string;revision:string} }
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
 export interface MonsterSaveRoot {
