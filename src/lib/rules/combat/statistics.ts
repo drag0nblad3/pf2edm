@@ -1,4 +1,6 @@
 import { meleeReachFt } from './sizeEffects';
+import { ALL_SKILLS } from '../../pf2eRules';
+import { lookupCompendiumFeat } from '../../pf2eRulesCompendium';
 import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
@@ -57,9 +59,30 @@ export function resolveCombatSkillCheck(
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction,
 ) {
   const {base,candidates}=combatStatisticCandidates(c,skill,combatConditionCandidates(c,skillPenaltyTag(skill)),[...extra,...liveCompiledModifiers(c,skill)]);
-  if (action) return resolveContextualFeatCheck(c, action, skill, base, candidates);
+  if (action) {
+    // Only explicit rolled skill checks: the compatibility accessor also serves
+    // passive DCs. Do not modify it, the sheet, or the actor's proficiency rank.
+    const proficiency=untrainedImprovisationBonus(c,skill,base);
+    return resolveContextualFeatCheck(c, action, skill, base, proficiency
+      ? [...candidates,{source:'Untrained Improvisation',type:'proficiency',value:proficiency}]
+      : candidates);
+  }
   const result = stackModifiers(candidates);
   return { base, total: base + result.total, trace: result.trace, issues: [] };
+}
+
+/** Remaster Player Core printing: level −2, level −1 from 5, full from 7.
+ * A known zero rank and an attribute-only decomposed base are required:
+ * imported statistics might already include this proficiency contribution.
+ * This grants no training and cannot unlock a trained-only action. */
+function untrainedImprovisationBonus(c:Combatant,skill:SkillKey,base:number):number {
+  if(c.side!=='pc'||c.skillRanks?.[skill]!==0||!Number.isSafeInteger(c.level)||c.level<3||c.level>20)return 0;
+  const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
+  if(!ability||c.playerAttributes?.[ability]===undefined||c.skills[skill]===undefined||base!==c.playerAttributes[ability])return 0;
+  const source=lookupCompendiumFeat('Untrained Improvisation');
+  if(!source?.rm||source.l!==3||!source.src)return 0;
+  if(!c.feats?.some(f=>f.name.trim().toLowerCase()==='untrained improvisation'&&f.sourceBook===source.src&&f.actions==='passive'&&f.level>=3&&f.level<=c.level))return 0;
+  return c.level>=7?c.level:c.level>=5?c.level-1:c.level-2;
 }
 
 /** Compatibility numeric accessor; the same conditions feed actual checks. */
