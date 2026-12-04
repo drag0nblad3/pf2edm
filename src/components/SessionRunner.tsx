@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -160,6 +160,8 @@ const buildInitialConvLog = (node: ConversationScene): ConvLogEntry[] => {
 };
 
 import {campaignInitiativeAuthority} from '../lib/rules/integration/campaignGeneralAcquisitions';
+import {restoreRestrictedSessionCasters,restrictedSpellSessionAuthority} from '../lib/rules/integration/restrictedSpellSession';
+import {hasRestrictedSpellCandidate} from '../lib/rules/integration/restrictedSpellAuthority';
 
 interface SessionRunnerProps {
   campaign: CampaignState;
@@ -375,7 +377,38 @@ class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBo
   }
 }
 
-export const SessionRunner: React.FC<SessionRunnerProps> = ({
+/** Validate saved restricted resources before mounting any auto-saving session state. */
+export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
+  const [initial] = useState(() => {
+    const {campaign,session,party}=props;
+    const saved=loadSessionProgress(campaign.id,session);
+    const hasCandidate=party.some(p=>p.spellcasters.some(hasRestrictedSpellCandidate));
+    if(!saved&&hasCandidate){
+      try {
+        const existing=localStorage.getItem(sessionProgressKey(campaign.id,session.id))!==null||
+          (campaign.id==='camp-starstone-echoes'&&localStorage.getItem(`${SESSION_PROGRESS_PREFIX}${session.id}`)!==null);
+        if(existing)return {ok:false as const,reason:'unreadable-restricted-session-progress'};
+      } catch {return {ok:false as const,reason:'unavailable-session-storage'};}
+    }
+    const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
+    if(!restored.ok)return restored;
+    const casters=Object.fromEntries(restored.party.map(p=>{
+      const expected=restored.authority.get('comb-pc-'+p.id);
+      const legacy=reconcileCasters(p.spellcasters,saved?.partyCasters?.[p.id]);
+      return [p.id,p.spellcasters.map((sc,i)=>expected?.has(i)?sc:legacy[i])];
+    }));
+    return {ok:true as const,saved,casters};
+  });
+  if(!initial.ok)return <div role="alert" className="p-6 space-y-3">
+    <p>Restricted spell resources could not be restored: {initial.reason}. Saved session progress has not been overwritten.</p>
+    <button type="button" onClick={props.onExitToLodge}>Return to Grand Lodge</button>
+  </div>;
+  return <SessionRunnerReady {...props} initialProgress={initial.saved} initialCasters={initial.casters}/>;
+};
+
+const SessionRunnerReady: React.FC<SessionRunnerProps & {
+  initialProgress:SavedSessionProgress|null; initialCasters:Record<string,SpellcasterProfile[]>
+}> = ({
   campaign,
   session,
   party,
@@ -383,8 +416,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   onCompleteSession,
   onExitToLodge,
   onUpdateCharacter,
+  initialProgress: savedProgress,
+  initialCasters,
 }) => {
-  const savedProgress = loadSessionProgress(campaign.id, session);
   const { longPressProps } = useInspect();
   const { dmMode } = useDmMode();
 
@@ -463,8 +497,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   });
   // Spell slots & prepared spells for this session (spent slots stay spent until a daily rest)
   const [partyCasters, setPartyCasters] = useState<Record<string, SpellcasterProfile[]>>(() =>
-    Object.fromEntries(party.map((p) => [p.id, reconcileCasters(p.spellcasters, savedProgress?.partyCasters?.[p.id])]))
+    initialCasters
   );
+  const restrictedAuthority = useMemo(()=>restrictedSpellSessionAuthority(campaign,party.map(p=>({...p,spellcasters:partyCasters[p.id]??p.spellcasters}))),[campaign,party,partyCasters]);
   // Staff charges, versatile vials, prepared tactics, Familiar Focus (reset at daily preparations)
   const [partyDaily, setPartyDaily] = useState<Record<string, DailyResources>>(() =>
     Object.fromEntries(party.map((p) => [p.id, ensureDailyResources({ ...p, daily: savedProgress?.partyDaily?.[p.id] ?? p.daily })]))
@@ -616,6 +651,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
 
   // Auto-save active session progress so switching tabs, pausing, or refreshing never restarts the session
   useEffect(() => {
+    if(!restrictedAuthority.ok)return;
     try {
       const payload: SavedSessionProgress = {
         schemaVersion: session.schemaVersion ?? 0,
@@ -673,6 +709,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     campaign.id,
     session.id,
     session.schemaVersion,
+    restrictedAuthority.ok,
     trialActiveMs,
     trialTimingPartial,
     currentNodeId,
@@ -1786,6 +1823,8 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
       reflectionQuestion: reflection.question,
     };
   };
+
+  if (!restrictedAuthority.ok) return <div role="alert" className="p-6 space-y-3"><p>Restricted spell resources are invalid: {restrictedAuthority.reason}. Session progress was not overwritten.</p><button type="button" onClick={onExitToLodge}>Return to Grand Lodge</button></div>;
 
   if (!currentNode) {
     return (
@@ -3294,6 +3333,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
             encounter={currentNode.encounter}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
+            restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
               const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
               const lootConsumables = lootFound
