@@ -208,6 +208,14 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
   return cover;
 }
 
+/** Rogue edge qx6de, class-features:w6rMqmGzhUahdnA7. An actual
+ * Stealth/Deception initiative roll and first-round state are required.
+ * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
+export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
+ return attacker.id!==target.id&&attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='rogue'&&
+  attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
+  target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
+}
 /** Is the target off-guard against this attacker? */
 export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[]): {
   offGuard: boolean;
@@ -221,7 +229,8 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
-  const offGuard=flanked||hidden||names.has('off-guard')||names.has('climbing');
+  const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
+  const offGuard=flanked||hidden||surprise||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 

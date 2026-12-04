@@ -151,3 +151,27 @@ for(const name of ['Hidden','Undetected'] as const){
 }
 assert.equal(isOffGuardAgainst({...defender,conditions:[{name:'Off-Guard',vsId:left.id}]},left,field).offGuard,true);
 console.log('Deny Advantage: level, geometry, hidden attackers and independent condition regressions passed.');
+
+ 
+// Surprise Attack: actual initiative statistic, persisted first-round window,
+// per-target turn state and Deny Advantage. No inference from numeric order.
+import {surpriseAttackApplies} from '../src/lib/rules/combat/statistics';
+const sneaky:Combatant={...rogue3.actor,id:'sneaky',x:1,y:1,conditions:[],initiativeStatistic:'stealth',firstRoundActive:true,firstTurnStarted:true};
+const surprised:Combatant={...left,x:5,y:1,firstRoundActive:true,firstTurnStarted:false,conditions:[]};
+assert.equal(surpriseAttackApplies(sneaky,surprised),true);
+assert.equal(isOffGuardAgainst(surprised,sneaky,[sneaky,surprised]).offGuard,true);
+assert.equal(surpriseAttackApplies({...sneaky,initiativeStatistic:'deception'},surprised),true);
+assert.equal(surpriseAttackApplies({...sneaky,initiativeStatistic:'perception'},surprised),false);
+assert.equal(surpriseAttackApplies({...sneaky,firstRoundActive:false},surprised),false);
+assert.equal(surpriseAttackApplies(sneaky,{...surprised,firstTurnStarted:true}),false);
+assert.equal(surpriseAttackApplies(sneaky,{...surprised,firstTurnStarted:undefined}),false);
+assert.equal(isOffGuardAgainst({...defender,firstRoundActive:true,firstTurnStarted:false},sneaky,[sneaky,defender]).offGuard,false);
+assert.equal(isOffGuardAgainst({...defender,level:2,firstRoundActive:true,firstTurnStarted:false},sneaky,[sneaky,defender]).offGuard,true);
+const scoutSheet={...rogue3.sheet,explorationActivity:'Avoid Notice' as const};
+const scout=initializeCombatants([scoutSheet],speedEncounter,[]).find(c=>c.side==='pc');
+assert.ok(scout);
+assert.equal(scout.initiativeStatistic,'stealth');
+assert.equal(scout.firstRoundActive,true);
+assert.equal(scout.firstTurnStarted,true);
+assert.equal(JSON.parse(JSON.stringify(scout)).initiativeStatistic,'stealth');
+console.log('Surprise Attack: initiative provenance, first-turn window and Deny Advantage interaction regressions passed.');
