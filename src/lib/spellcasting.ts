@@ -1,3 +1,5 @@
+import { fontChoiceShapeValid } from './rules/integration/fontChoice';
+import { curriculumShapeValid, curriculumProgressionValid, curriculumSlot, isCurriculumChoice } from './rules/integration/curriculumResources';
 /**
  * Prepared vs spontaneous spellcasting.
  *
@@ -67,17 +69,18 @@ export function cantrips(sc: SpellcasterProfile): SpellEntry[] {
  * lower-rank spells heightened up.
  */
 export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile {
-  if (!isPreparedCaster(sc)) return sc;
+  if (!isPreparedCaster(sc) || !curriculumShapeValid(sc) || !fontChoiceShapeValid(sc)) return sc;
   const ranks = slotRanks(sc);
   const top = ranks[ranks.length - 1];
   const known = rankedSpells(sc);
   const next: Record<number, PreparedSlot[]> = {};
-  let changed = !sc.preparedSlots;
+  let changed = !sc.preparedSlots || Object.keys(sc.preparedSlots).some((r) => !ranks.includes(Number(r)));
   for (const r of ranks) {
     const max = sc.slotsMax[r] ?? 0;
     const font = r === top ? Math.min(max, sc.fontSlots ?? 0) : 0;
-    const normalMax = max - font;
-    const existing = (sc.preparedSlots?.[r] ?? []).filter((s) => !s.font);
+    const curriculum = curriculumSlot(sc,r);
+    const normalMax = max - font - Number(curriculum);
+    const existing = (sc.preparedSlots?.[r] ?? []).filter((s) => !s.font && !s.curriculum);
     const slots: PreparedSlot[] = existing.slice(0, normalMax).map((s) => ({ ...s }));
     if (slots.length !== existing.length) changed = true;
     const atRank = known.filter((s) => s.rank === r);
@@ -108,6 +111,25 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
       slots.push({ spellName: fontName, expended: prev?.expended ?? false, font: true });
     }
     if (oldFont.length !== font) changed = true;
+    // Count-only legacy saves can have spent more slots than the ordinary pool
+    // contains. Carry the remaining expenditure into the restricted slots instead
+    // of silently restoring font uses when the prepared list is materialized.
+    if (!sc.preparedSlots) {
+      let remainingUsed = Math.max(0, usedCount - slots.filter((s) => s.expended).length);
+      for (const slot of slots) {
+        if (remainingUsed <= 0) break;
+        if (slot.font && !slot.expended) {
+          slot.expended = true;
+          remainingUsed--;
+        }
+      }
+    }
+    if (curriculum) {
+      const old = sc.preparedSlots![r].find(s=>s.curriculum)!;
+      const spellName = isCurriculumChoice(sc,r,old.spellName) ? old.spellName : null;
+      if(spellName!==old.spellName) changed=true;
+      slots.push({...old,spellName});
+    }
     next[r] = slots;
   }
   let preparedCantrips = sc.preparedCantrips;
@@ -164,6 +186,43 @@ export function applyClassSpellRules(pc: CharacterSheet): CharacterSheet {
     ...pc,
     spellcasters: pc.spellcasters.map((c, i) => (i === idx ? ensurePreparedSlots({ ...updated, preparedSlots: sc.preparedSlots }) : c)),
   };
+}
+
+/**
+ * Reattach an already identified Font after the native class progression code
+ * removes the old extras and computes the next ordinary rank capacities.
+ * Level advancement is not daily preparation: preserve already spent Font uses
+ * when the pool moves to a new rank. Only handle the established standard pool;
+ * unusual imported counts remain with the legacy migration path.
+ */
+export function advanceKnownDivineFont(previous: SpellcasterProfile, ordinary: SpellcasterProfile, fromLevel: number, toLevel: number): SpellcasterProfile {
+  if (!isPreparedCaster(previous) || previous.tradition !== 'divine' ||
+      previous.fontSlots !== divineFontCount(fromLevel) ||
+      (previous.fontSpell !== 'heal' && previous.fontSpell !== 'harm') ||
+      toLevel !== fromLevel + 1) return ordinary;
+  const old = ensurePreparedSlots(previous);
+  const ranks = slotRanks(ordinary);
+  const top = ranks[ranks.length - 1];
+  const oldTop = slotRanks(old).slice(-1)[0];
+  if (!top || !oldTop || top < oldTop || top > oldTop + 1) return ordinary;
+  const oldFont = (old.preparedSlots?.[oldTop] ?? []).filter(s => s.font);
+  if (oldFont.length !== previous.fontSlots) return ordinary;
+  const count = divineFontCount(toLevel);
+  const used = oldFont.filter(s => s.expended).length;
+  const preparedSlots: Record<number, PreparedSlot[]> = {};
+  for (const rank of ranks) {
+    preparedSlots[rank] = (old.preparedSlots?.[rank] ?? []).filter(s => !s.font)
+      .slice(0, ordinary.slotsMax[rank]).map(s => ({ ...s }));
+  }
+  // Normalize ordinary slots first, so adding the restricted pool cannot
+  // accidentally turn a new ordinary slot into a Font slot.
+  const base = ensurePreparedSlots({ ...ordinary, preparedSlots, fontSlots: undefined, fontAcquisition: undefined });
+  const fontName = previous.fontSpell === 'heal' ? 'Heal' : 'Harm';
+  const nextSlots = { ...base.preparedSlots, [top]: [...(base.preparedSlots?.[top] ?? []),
+    ...Array.from({ length: count }, (_, i): PreparedSlot => ({ spellName: fontName, expended: i < used, font: true }))] };
+  return { ...base, fontSpell: previous.fontSpell, fontAcquisition: previous.fontAcquisition, fontSlots: count,
+    slotsMax: { ...base.slotsMax, [top]: base.slotsMax[top] + count },
+    preparedSlots: nextSlots, slotsUsed: usedFromPrepared(nextSlots) };
 }
 
 /** How many cantrips a prepared caster prepares each day (5, +1 per Cantrip Connection). */
@@ -270,6 +329,8 @@ export interface CastOption {
   remaining: number;
   /** Total prepared copies (prepared casters). */
   prepared?: number;
+  /** The exact prepared resource pool. Undefined is the ordinary legacy pool. */
+  preparedPool?: 'ordinary' | 'divine-font' | 'curriculum';
   isSignature?: boolean;
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
@@ -277,6 +338,8 @@ export interface CastOption {
 }
 
 export interface CasterLike {
+  id?: string;
+  sourceCharacterId?: string;
   level: number;
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
@@ -287,11 +350,15 @@ export interface CasterLike {
 export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
+    const owner=pc.sourceCharacterId??pc.id;
+    if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
+        (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
+        (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;
     const seenCantrips = new Set<string>();
     const sc = ensurePreparedSlots(rawSc);
     const castableCantrips =
       isPreparedCaster(sc) && sc.preparedCantrips
-        ? sc.preparedCantrips.map((n) => findOrResolveSpell(sc, n, pc.level))
+        ? [...sc.preparedCantrips, ...(sc.curriculum?.cantripName && isCurriculumChoice(sc,0,sc.curriculum.cantripName) ? [sc.curriculum.cantripName] : [])].map((n) => findOrResolveSpell(sc, n, pc.level))
         : cantrips(sc);
     for (const sp of castableCantrips) {
       const k = normalizeRulesName(sp.name);
@@ -321,12 +388,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 
     if (isPreparedCaster(sc)) {
       // One row per (spell, slot rank), counting prepared copies and how many are left.
-      const groups = new Map<string, { name: string; rank: number; total: number; free: number }>();
+      const groups = new Map<string, { name: string; rank: number; total: number; free: number; pool: 'ordinary' | 'divine-font' | 'curriculum' }>();
       for (const r of slotRanks(sc)) {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
           if (!slot.spellName) continue;
-          const k = `${normalizeRulesName(slot.spellName)}@${r}`;
-          const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0 };
+          if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
+          const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
+          const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
+          const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0, pool };
           g.total++;
           if (!slot.expended) g.free++;
           groups.set(k, g);
@@ -335,7 +404,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       for (const g of groups.values()) {
         const base = findOrResolveSpell(sc, g.name, pc.level);
         out.push({
-          key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}`,
+          key: `p${ci}-${normalizeRulesName(g.name)}-${g.rank}${g.pool === 'divine-font' ? '-font' : g.pool === 'curriculum' ? '-curriculum' : ''}`,
           kind: 'prepared',
           casterIndex: ci,
           spell: heightenSpell(base, g.rank),
@@ -343,6 +412,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
           defaultRank: g.rank,
           remaining: g.free,
           prepared: g.total,
+          preparedPool: g.pool,
           usable: g.free > 0,
         });
       }
@@ -427,14 +497,14 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
 export function expendSlot(spellcasters: SpellcasterProfile[], option: CastOption, rank: number): SpellcasterProfile[] {
   if (option.kind !== 'prepared' && option.kind !== 'spontaneous') return spellcasters;
   return spellcasters.map((raw, i) => {
-    if (i !== option.casterIndex) return raw;
+    if (i !== option.casterIndex || !curriculumShapeValid(raw) || !fontChoiceShapeValid(raw)) return raw;
     const sc = ensurePreparedSlots(raw);
     if (option.kind === 'prepared' && sc.preparedSlots) {
       const list = (sc.preparedSlots[rank] ?? []).map((s) => ({ ...s }));
       const target = list.find(
-        (s) => !s.expended && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
+        (s) => !s.expended && Boolean(s.font) === (option.preparedPool === 'divine-font') && Boolean(s.curriculum) === (option.preparedPool === 'curriculum') && (!s.curriculum || isCurriculumChoice(sc,rank,s.spellName)) && s.spellName && normalizeRulesName(s.spellName) === normalizeRulesName(option.spell.name)
       );
-      if (!target) return sc;
+      if (!target) return raw;
       target.expended = true;
       const preparedSlots = { ...sc.preparedSlots, [rank]: list };
       return { ...sc, preparedSlots, slotsUsed: usedFromPrepared(preparedSlots, sc.slotsUsed) };

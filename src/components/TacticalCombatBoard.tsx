@@ -13,7 +13,9 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
-import { expectedWornSaveAcquisitions } from '../lib/rules/imports/wornItemModifiers';
+import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
+import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
+import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
 import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -452,6 +454,8 @@ export interface CombatCompletionPayload {
   shieldHpByPc?: Record<string, number>;
 }
 
+import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
+
 interface TacticalCombatBoardProps {
   encounter: CombatEncounterData;
   party: CharacterSheet[];
@@ -460,6 +464,7 @@ interface TacticalCombatBoardProps {
   onComplete: (payload: CombatCompletionPayload) => void;
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
+  reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];
 }
 
 const MIN_TILE_PX = 12;
@@ -473,6 +478,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   worldFlags,
   subtierTemplate = 'none',
   checkpointKey,
+  reviewedInitiativeAuthority = [],
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
@@ -481,16 +487,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
+  const trustedSharedSkills=useMemo(()=>expectedSharedEidolonSkills(party),[party]);
+  const trustedEidolonWeapons=useMemo(()=>expectedEidolonWeaponLinks(party),[party]);
+  const trustedEidolonArmor=useMemo(()=>expectedEidolonArmor(party),[party]);
   const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
   const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
   const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   const [initBundle] = useState(() =>
-    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
+    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority)
   );
   const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
@@ -882,9 +891,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
       presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions);setCheckpointWarning('');}
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
-  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
+  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -3225,7 +3234,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     spendActions(actor.id,1);
     if(hasCondition(actor,'Grabbed')&&rollD20()<5){pushLog({actorName:actor.name,side:'pc',action:'Interact',detail:'Failed Grabbed flat check.'});return;}
     triggerReactiveStrikes(actor,actor,'Interact with equipment','manipulate');
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c));
+    setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
@@ -7205,7 +7214,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
-                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} prep`
+                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
                                     : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
                                 const isPending = pendingSpellCast?.spell.name === sp.name;
                                 return (

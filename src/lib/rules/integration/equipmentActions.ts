@@ -1,3 +1,4 @@
+import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges, type MutationPort } from '../core/transactions';
 import { beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
@@ -73,7 +74,7 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
  }
  const next=isGripAction(id)?gripChange(actor,weapon,id):weapon?equipWeapon(actor,weapon,id==='basic:draw'):equipShield(actor,id==='basic:draw');
  if(!next)throw Error('Equipment change unavailable');
- return state.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c);
+ return refreshEidolonWeaponLinks(state.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&id==='basic:stow'?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c));
 }
 function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);

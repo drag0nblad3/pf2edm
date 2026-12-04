@@ -258,6 +258,33 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
 ];
 
+/** Exact native preset-to-source mapping. These five choices are supported
+ * by the existing native factory; other archive eidolons are not equivalent. */
+export const NATIVE_EIDOLON_SOURCE_IDS: Readonly<Record<string,string>> = {
+  'Dragon Eidolon':'class-features:JttI3raKFGG4C8up',
+  'Beast Eidolon':'class-features:xeD5nNnQAlaowGwR',
+  'Angel Eidolon':'class-features:hippAZGFRtFd26dd',
+  'Devotion Phantom':'class-features:XEaO0VrYNaQepXow',
+  'Construct Eidolon':'class-features:rwPx9D4PjZhinmmH',
+};
+export function resolveNativeEidolonSubtype(value:string):string|undefined {
+  const key=value.trim().toLowerCase();
+  return EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===key ||
+    (p.subtype==='Devotion Phantom' && key==='devotion phantom eidolon'))?.subtype;
+}
+/** Acquisition gate for the full Summoner progression only. Archetype
+ * eligibility and existing legacy companions are not inferred or migrated. */
+export function canAcquireNativeEidolon(className:string, companions:readonly Pick<CompanionProfile,'kind'>[] = []):boolean {
+  return className.trim().toLowerCase()==='summoner' && !companions.some(c=>c.kind==='eidolon');
+}
+export function acquireNativeEidolon(className:string,subtype:string,level:number,maxHp:number,
+  companions:readonly Pick<CompanionProfile,'kind'>[] = [],name?:string):CompanionProfile|undefined {
+  const resolved=resolveNativeEidolonSubtype(subtype);
+  if(!resolved || !canAcquireNativeEidolon(className,companions) || !Number.isSafeInteger(level) || level<1 || level>20) return undefined;
+  const eidolon=createEidolon(resolved,level,maxHp,name);
+  return {...eidolon,eidolonArmorBase:{version:'native-eidolon-ac-v1',includedPotency:level>=10?2:level>=2?1:0}};
+}
+
 /**
  * Exact PF2e Remastered Level-Scaled Animal Companion Builder
  */
@@ -363,6 +390,9 @@ export function createEidolon(
   const lvl = Math.max(1, Math.min(20, summonerLevel));
   const atkProf = lvl + (lvl >= 13 ? 6 : lvl >= 5 ? 4 : 2);
   const defProf = lvl + (lvl >= 11 ? 4 : 2);
+  // Shared Vigilance (Summoner progression 4mev6, level 3) raises
+  // eidolon Perception, not defenses, saves or skill ranks.
+  const perceptionProf = lvl + (lvl >= 3 ? 4 : 2);
   const potency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const striking = lvl >= 12 ? 3 : lvl >= 4 ? 2 : 1;
 
@@ -396,7 +426,7 @@ export function createEidolon(
     maxHp: summonerMaxHp,
     ac,
     speedFt: preset.speedFt,
-    perception: preset.wisMod + defProf,
+    perception: preset.wisMod + perceptionProf,
     vision: preset.vision,
     saves: {
       fortitude: preset.conMod + defProf,
@@ -473,6 +503,7 @@ export function rescaleCompanionToLevel(
   return {
     ...rebuilt,
     id: comp.id,
+    eidolonArmorBase: comp.kind==='eidolon' && comp.eidolonArmorBase?.version==='native-eidolon-ac-v1' && resolveNativeEidolonSubtype(comp.subtype) ? {version:'native-eidolon-ac-v1',includedPotency:newMasterLevel>=10?2:newMasterLevel>=2?1:0} : undefined,
     portraitUrl: comp.portraitUrl ?? rebuilt.portraitUrl,
   };
 }

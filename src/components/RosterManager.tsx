@@ -1,4 +1,5 @@
-import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier } from '../lib/rules/imports/wornItemModifiers';
+import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
+import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -30,6 +31,7 @@ import { CharacterJournal } from './CharacterJournal';
 import {
   CharacterDiffItem,
   CharacterSheet,
+  ClericDoctrineChoice,
   CompanionKind,
   ImportedFeat,
   PfsFaction,
@@ -57,7 +59,8 @@ import {
   ANIMAL_COMPANION_PRESETS,
   EIDOLON_PRESETS,
   createAnimalCompanion,
-  createEidolon,
+  acquireNativeEidolon,
+  canAcquireNativeEidolon,
   createFamiliar,
 } from '../lib/pf2eCompanions';
 import {
@@ -78,6 +81,8 @@ import {
   useInspect,
 } from './InspectOverlay';
 
+import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+
 interface RosterManagerProps {
   roster: CharacterSheet[];
   activePartyIds: string[];
@@ -87,7 +92,7 @@ interface RosterManagerProps {
   freeArchetype?: boolean;
   defaultShowImport?: boolean;
   onCloseDefaultImport?: () => void;
-  onAddCharacter: (char: CharacterSheet) => void;
+  onAddCharacter: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
   onUpdateCharacter: (char: CharacterSheet) => void;
   onDeleteCharacter: (id: string) => void;
   onTogglePartyMember: (id: string) => void;
@@ -179,6 +184,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [newHooks, setNewHooks] = useState('');
   const [importFighterGroup, setImportFighterGroup] = useState<WeaponGroup | ''>('');
   const [autoScaleToPartyLevel, setAutoScaleToPartyLevel] = useState<boolean>(true);
+  const [importDoctrine, setImportDoctrine] = useState<ClericDoctrineChoice | ''>('');
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
@@ -188,6 +194,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [updatePbId, setUpdatePbId] = useState('');
   const [updateRawJson, setUpdateRawJson] = useState('');
   const [updateFighterGroup, setUpdateFighterGroup] = useState<WeaponGroup | ''>('');
+  const [updateDoctrine, setUpdateDoctrine] = useState<ClericDoctrineChoice | ''>('');
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [pendingMerge, setPendingMerge] = useState<{
@@ -361,6 +368,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
           autoSyncLevel: autoScaleToPartyLevel,
           fighterWeaponGroup: importFighterGroup || undefined,
           auditEquipmentWealth: true,
+          clericDoctrine: importDoctrine || undefined,
           freeArchetype,
         }
       );
@@ -398,6 +406,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       setPbIdInput('');
       setRawJsonInput('');
       setImportFighterGroup('');
+      setImportDoctrine('');
       setNewDescription('');
       setNewBackground('');
       setNewHooks('');
@@ -454,9 +463,10 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
               autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
               fighterWeaponGroup: updateFighterGroup || undefined,
               auditEquipmentWealth: false,
+              clericDoctrine: updateDoctrine || undefined,
               freeArchetype,
             }
-          : { auditEquipmentWealth: false, freeArchetype, fighterWeaponGroup: updateFighterGroup || undefined }
+          : { auditEquipmentWealth: false, freeArchetype, fighterWeaponGroup: updateFighterGroup || undefined, clericDoctrine: updateDoctrine || undefined }
       );
       const preview = computePathbuilderUpdateMerge(selected, incoming);
       setPendingMerge(preview);
@@ -475,6 +485,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     setUpdatePbId('');
     setUpdateRawJson('');
     setUpdateFighterGroup('');
+    setUpdateDoctrine('');
   };
 
   const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
@@ -521,7 +532,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     if (!selected) return;
     const created =
       compKind === 'eidolon'
-        ? createEidolon(compSubtype, selected.level, selected.maxHp, compName)
+        ? acquireNativeEidolon(selected.className, compSubtype, selected.level, selected.maxHp, selected.companions, compName)
         : compKind === 'familiar'
         ? createFamiliar(selected.level, selected.ac, compName.trim() || 'Pip')
         : createAnimalCompanion(compSubtype, selected.level, {
@@ -529,6 +540,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             isMature: compMature,
             isMount: compMount,
           });
+    if (!created) return;
     onUpdateCharacter({
       ...selected,
       companions: [...(selected.companions ?? []), created],
@@ -742,8 +754,8 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       {/* Built-in PF2e Remastered Character Builder */}
       {showBuilder && (
         <CharacterBuilder
-          onCreate={(builtChar) => {
-            onAddCharacter(builtChar);
+          onCreate={(builtChar,approvals) => {
+            onAddCharacter(builtChar,approvals);
             setSelectedId(builtChar.id);
             setShowBuilder(false);
           }}
@@ -829,6 +841,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                 </div>
               )}
 
+              <label className="block text-xs text-[#B4BAC6]">
+                  Cleric doctrine (confirm only if this export is a Cleric)
+                  <select value={importDoctrine} onChange={e => { const v = e.target.value; setImportDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="">Not confirmed / not applicable</option>
+                    <option value="Warpriest">Warpriest</option>
+                    <option value="Cloistered Cleric">Cloistered Cleric</option>
+                  </select>
+                </label>
               <div>
                 <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
                   Pathfinder Society Faction
@@ -1142,6 +1162,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       setUpdateFighterGroup('');
                       setShowUpdateMerge((v) => !v);
                       setUpdatePbId(selected.pathbuilderId ?? '');
+                      setUpdateDoctrine(selected.pathbuilderBlueprint?.clericDoctrine ?? '');
                       setPendingMerge(null);
                       setUpdateError(null);
                     }}
@@ -1309,6 +1330,14 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   {FIGHTER_WEAPON_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}
                 </select>
               </label>)}
+                    <label className="block text-xs text-[#B4BAC6]">
+                  Cleric doctrine (confirm only if this export is a Cleric)
+                  <select value={updateDoctrine} onChange={e => { const v = e.target.value; setUpdateDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="">Not confirmed / not applicable</option>
+                    <option value="Warpriest">Warpriest</option>
+                    <option value="Cloistered Cleric">Cloistered Cleric</option>
+                  </select>
+                </label>
                     {updateError && <p className="text-xs text-[#E26A66]">{updateError}</p>}
                     <button
                       type="button"
@@ -1438,6 +1467,20 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   </button>
                   {showStrikesSection && (
                     <div className="space-y-2">
+                      {selected.className.trim().toLowerCase()==='summoner'&&<label className="block text-xs text-[#B4BAC6]">
+                        Invested weapon for eidolon (fundamental runes while held)
+                        <span className="block text-[#9CA3AF]">Reviewed investments: {reviewedInvestmentUsage(selected).count}/10. A full budget or occupied glove slot blocks a conflicting selection.</span>
+                        {reviewedInvestmentUsage(selected).issues.map(issue=><span key={issue} className="block text-amber-300">{issue}</span>)}
+                        <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'weapon',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                          <option value="">No confirmed weapon (legacy stats)</option>
+                          {selected.weapons.filter(eligibleEidolonWeapon).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                        </select>
+                        <span className="block mt-2">Or confirm worn and invested handwraps (always active in encounter)</span>
+                        <select value={selected.eidolonInvestedHandwraps??''} onChange={e=>onUpdateCharacter(setEidolonInvestment(selected,'handwraps',e.target.value||undefined))} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                          <option value="">No confirmed handwraps</option>
+                          {ownedEidolonHandwraps(selected).map(n=><option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>}
                       {selected.weapons.map((w) => (
                         <div
                           key={w.id}
@@ -1479,7 +1522,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
                 {/* Passive worn equipment is explicitly confirmed; inventory alone is not activation. */}
                 <details className="rounded border border-white/10 p-2 text-xs">
-                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0})</summary>
+                  <summary className="cursor-pointer font-semibold text-[#E5B85C]">Passive worn equipment ({selected.wornItemRules?.length??0}) · {reviewedInvestmentUsage(selected).count}/10 reviewed investments</summary>
                   {selected.passiveItemBase!=='pathbuilder-skill-perception-v1'?<p className="mt-2 text-[#9CA3AF]">Existing statistic provenance is unknown. Reimport a verified Pathbuilder build before enabling item bonuses.</p>:<>
                     <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
@@ -1668,7 +1711,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                       className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
                       <option value="animal_companion">Animal Companion</option>
-                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="eidolon" disabled={!canAcquireNativeEidolon(selected.className, selected.companions)}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
@@ -1722,6 +1765,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
 
                   <button
                     type="button"
+                    disabled={compKind === 'eidolon' && !canAcquireNativeEidolon(selected.className, selected.companions)}
                     onClick={handleAddCompanion}
                     className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
                   >

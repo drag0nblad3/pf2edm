@@ -18,11 +18,13 @@ import {
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
+import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
+import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -913,11 +915,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     seen.add(key);
     feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
   };
+  const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
+  const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
-    if (cls.name === 'Cleric' && name === 'Shield Block' && !draft.subclassName.toLowerCase().includes('warpriest')) continue;
+    if (name === 'Shield Block') continue;
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if (directShieldGrant) addFeat('Shield Block','Feature',1);
+  if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
@@ -956,12 +962,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Proficiencies scaled cleanly by level
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
-  const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
   const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels),
+    fortitude: mods.con + lvl + (doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
     reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
     will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
   };
@@ -969,7 +975,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + lvl + armorProf + armorPotency;
+  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
@@ -1017,6 +1024,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       group: item.group,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
+      striking:wpnDice===2?1:0,
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
@@ -1117,7 +1125,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
     if (draft.companionKind === 'eidolon') {
-      companions.push(createEidolon(draft.companionSubtype, lvl, maxHp, draft.companionName));
+      // The class choice is authoritative; the companion form cannot select a second eidolon type.
+      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
+      if(eidolon) companions.push(eidolon);
     } else if (draft.companionKind === 'familiar') {
       companions.push(createFamiliar(lvl, ac, draft.companionName || 'Pip'));
     } else {
@@ -1178,7 +1188,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(cls.name === 'Summoner' ? ['Act Together', 'Share Senses'] : []),
   ];
 
-  const sheet: CharacterSheet = {
+  const sheet: CharacterSheet = applyClassSpellRules({
     id: `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     source: 'builder',
     lastUpdatedAt: new Date().toISOString(),
@@ -1200,6 +1210,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     currentHp: maxHp,
     tempHp: 0,
     ac,
+    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
     speedFt: anc.speedFt + (hasFleet ? 5 : 0),
     perception,
     classDC,
@@ -1220,7 +1231,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     consumables,
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
-    hasShieldBlock: Boolean(shield) && (cls.name === 'Fighter' || cls.name === 'Champion' || featLower.has('shield block')),
+    hasShieldBlock: directShieldGrant || featLower.has('shield block'),
     hasNimbleDodge: featLower.has('nimble dodge'),
     hasChampionsReaction: cls.name === 'Champion',
     hasBattleMedicine: featLower.has('battle medicine'),
@@ -1240,7 +1251,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
-  };
+  });
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,anc.speedFt,feats,sheet.speedFt));
   return sheet;
 }

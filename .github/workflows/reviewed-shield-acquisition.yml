@@ -1,0 +1,29 @@
+name: Reviewed Shield Block acquisition
+on:
+  pull_request:
+    paths:
+      - 'src/data/compendium/runtime-class-grants.json'
+      - 'src/lib/rules/imports/actionGrants.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'tests/integration-class-grants.test.ts'
+      - 'tests/integration-shield-class-acquisition.test.ts'
+      - '.github/workflows/reviewed-shield-acquisition.yml'
+  push:
+    branches: [main, integration/agent-a-shield-grants]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  class-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-class-grants.test.ts
+      - run: bun tests/integration-shield-class-acquisition.test.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/agent-e-reaction-triggers.test.mjs
