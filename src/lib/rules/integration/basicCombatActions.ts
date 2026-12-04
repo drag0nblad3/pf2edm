@@ -1,3 +1,4 @@
+import { duelingParryWeapon } from '../../playerRules';
 import { diagonalSteps } from '../combat/gridGeometry';
 import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
@@ -58,6 +59,14 @@ const definition: ActionDefinition = {
 };
 const registry = new RuleRegistry();
 registry.registerAction(definition);
+export const DUELING_PARRY='feat:dueling-parry';
+const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
+registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
+ costs:[{id:DUELING_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[{id:DUELING_PARRY+':benefit',type:'parry.activate',data:{}}]});
+export function duelingParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:DUELING_PARRY,targetIds:[]};
+}
 const standSource = { id: STAND, kind: 'basic', name: 'Stand' } as const;
 registry.registerAction({
   id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
@@ -133,8 +142,17 @@ function standIssues(state: readonly Combatant[], id: string): RuleIssue[] {
   if(!canStandInFootprint(actor,state))issues.push(reject('occupied-space','Cannot Stand while another creature occupies your space. Crawl or Shove first.'));
   return issues;
 }
+function parryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
+ const actor=actorFor(state,id);
+ const reject=(message:string):RuleIssue[]=>[{code:'dueling-parry-unavailable',ruleId:DUELING_PARRY,source:parrySource,message}];
+ if(!actor||actor.side!=='pc'||actor.level<2||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='dueling parry'&&f.level<=actor.level))return reject('Acquired Dueling Parry required');
+ if(combatActionRestrictions(actor,{id:DUELING_PARRY,traits:[]}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
+ if(!duelingParryWeapon(actor))return reject('Wield a single one-handed melee weapon and nothing else');
+ if(hasCondition(actor,'Dueling Parry'))return reject('Already parrying');
+ return [];
+}
 function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
-  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):[];
+  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):[];
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
@@ -170,6 +188,11 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
       }
       case 'action.spent': return { ...c, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN?{lastStrikeHit:undefined}:{}) };
       case 'condition.stand': return {...c,conditions:removeCondition(removeCondition(c.conditions,'Prone'),'Taking Cover')};
+      case 'parry.activate': {
+        const weapon=duelingParryWeapon(c);
+        if(!weapon||weapon.id!==change.data.weaponId)throw Error('Parry weapon unavailable');
+        return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Dueling Parry',weaponId:weapon.id,durationRounds:1,expiresOnId:c.id,expiresAt:'start'})};
+      }
       case 'shield.raise': return { ...c, conditions: addOrUpdateCondition(c.conditions,
         { name: 'Shield Raised', durationRounds: 1, expiresOnId: c.id, expiresAt: 'start' }) };
       default: throw Error('Unsupported pilot mutation ' + change.type);
@@ -177,6 +200,13 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
   });
 }
 const effects = new EffectRegistry<Combatant[]>();
+effects.register({type:'parry.activate',validate:(state,invocation)=>parryIssues(state,invocation.action.context.actorId),
+ begin:(state,invocation)=>{
+   const actorId=invocation.action.context.actorId,actor=actorFor(state,actorId);
+   if(!actor||parryIssues(state,actorId).length)throw Error('Parry no longer available');
+   return {status:'continue',changes:[{id:invocation.occurrenceId,entityId:actorId,type:'parry.activate',source:parrySource,data:{weaponId:duelingParryWeapon(actor)!.id}}],events:[],trace:[]};
+ }});
+
 effects.register({
   type: 'shield.raise',
   validate: (state, invocation) => shieldIssues(state, invocation.action.context.actorId),
@@ -386,7 +416,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[DUELING_PARRY,'resolver' as const],[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };

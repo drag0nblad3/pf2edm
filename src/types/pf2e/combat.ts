@@ -34,6 +34,7 @@ export type ConditionName =
   | 'Wounded'
   | 'Persistent Damage'
   | 'Shield Raised'
+  | 'Dueling Parry'
   | 'Taking Cover'
   | 'Immobilized'
   | 'Boosted'
