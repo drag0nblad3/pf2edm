@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/integration/dyingState.ts'
+      - 'tests/rules-dying-state.test.ts'
       - 'src/lib/rules/integration/encounterCheckpoint.ts'
       - 'tests/integration-battle-medicine-immunity.test.ts'
       - 'src/lib/campaignExploration.ts'
@@ -31,6 +33,8 @@ on:
     branches: [main, integration/agent-a-general-feat-acquisition]
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/rules/integration/dyingState.ts'
+      - 'tests/rules-dying-state.test.ts'
       - 'src/lib/rules/integration/encounterCheckpoint.ts'
       - 'tests/integration-battle-medicine-immunity.test.ts'
       - 'src/lib/campaignExploration.ts'
@@ -71,3 +75,4 @@ jobs:
       - run: bun tests/rules-contextual-feat-modifiers.test.ts
       - run: bun tests/campaign-exploration.test.ts
       - run: bun tests/integration-battle-medicine-immunity.test.ts
+      - run: bun tests/rules-dying-state.test.ts

@@ -1,4 +1,5 @@
 import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import {expectedDiehardAcquisitions} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
 import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
@@ -65,6 +66,7 @@ export function initializeEncounterWithExploration(
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = []
 ): EncounterInitResult {
+  const diehardAcquisitions=expectedDiehardAcquisitions(party);
   const wornSaveStates=new Map(party.map(pc=>[pc.id,projectWornSaveState(pc)]));
   const wornSaveAcquisitions=expectedWornSaveAcquisitions(party);
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
@@ -266,6 +268,7 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      diehardAcquisition: diehardAcquisitions.get(`comb-pc-${pc.id}`),
       name: pc.name,
       side: 'pc',
       level: pc.level,
