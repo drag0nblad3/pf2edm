@@ -3,7 +3,8 @@ import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition, cannotAct, removeCondition, addOrUpdateCondition, tickConditionDurations } from '../../combatEngine';
-import { lowerFrightened, playerTurnActions, playerRecoveryDC } from '../../playerRules';
+import { lowerFrightened, playerTurnActions } from '../../playerRules';
+import { heritagePersistentRecoveryDC, heritageRecoveryCheckDC } from '../../ancestryHeritageRules';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 import { planPersistentDamageTicks, removePersistentDamageType } from './persistentDamage';
 import { settleDyingRecovery } from './dyingState';
@@ -34,7 +35,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie)) {
+      for (const tick of planPersistentDamageTicks(unit.conditions,rollDie,type=>heritagePersistentRecoveryDC(unit,type))) {
         const pdmg = tick.rawDamage;
         const pType = tick.type;
         const pCol = vfxColorForDamageType(pType);
@@ -70,14 +71,14 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
           actionName: `Persistent ${pType}`,
           headline: recovered ? `${unit.name} Shook Off Persistent ${pType}!` : `Persistent ${pType} Burned ${unit.name}`,
           highlightValue: `${pdmg} ${pType}`,
-          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage · Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
           tone: 'hit',
         });
         pushLog({
           actorName: unit.name,
           side: unit.side,
           action: 'Persistent Damage',
-          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC 15 → ${recovered ? 'Stopped!' : 'Continues.'}`,
+          detail: `Rolled ${pdmg} raw ${pType} damage. Recovery flat check ${flat} vs DC ${tick.recovery.dc} → ${recovered ? 'Stopped!' : 'Continues.'}`,
         });
       }
     }
@@ -265,7 +266,7 @@ export function executeBoardDyingRecovery({ activeCombatant, setCombatants, push
     }
 
     const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
+    const dc = heritageRecoveryCheckDC(activeCombatant,dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
     const newDying=settleDyingRecovery(activeCombatant,deg).value;
