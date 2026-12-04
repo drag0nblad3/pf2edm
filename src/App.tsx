@@ -30,7 +30,8 @@ import { INITIAL_SESSION_THREE } from './data/sessionThree';
 import { INITIAL_SESSION_FOUR } from './data/sessionFour';
 import { INITIAL_SESSION_FIVE } from './data/sessionFive';
 import { INITIAL_SESSION_SIX } from './data/sessionSix';
-import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
+import { matchLootToConsumable } from './data/outfitterCatalog';
+import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
   applyPf2eLevelUp,
   EarnIncomeResult,
@@ -846,19 +847,22 @@ export default function App() {
     });
   };
 
-  const handleBuyLodgeSupply = (item: OutfitterSupplyItem, targetPcId: string) => {
+  const handleBuyLodgeSupply = (offer: MerchantOffer, targetPcId: string) => {
     updateActiveCampaign((prev) => {
       const treasury = prev.treasuryGp ?? 24;
-      if (treasury < item.priceGp) return prev;
+      const level=Math.max(1,...prev.roster.filter(p=>prev.activePartyIds.includes(p.id)).map(p=>p.level));
+      const item=merchantStock(prev.id,nextMerchantSession(prev),level).find(i=>i.id===offer.id);
+      if (!item || treasury < item.priceGp || !prev.activePartyIds.includes(targetPcId)) return prev;
       const targetPc = prev.roster.find((c) => c.id === targetPcId);
       if (!targetPc) return prev;
 
-      const newConsumable: ConsumableItem = {
-        id: `lodge-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      const purchaseId=`lodge-${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const newConsumable: ConsumableItem | undefined = item.kind==='supply' ? {
+        id: purchaseId,
         quantity: 1,
         usedThisSession: 0,
-        ...item.template,
-      };
+        ...item.supply.template,
+      } : undefined;
       const entry: DowntimeActivityRecord = {
         id: `dt-buy-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -873,8 +877,9 @@ export default function App() {
       return {
         ...prev,
         treasuryGp: Math.round((treasury - item.priceGp) * 100) / 100,
+        vaultItems: item.kind==='equipment' ? [...(prev.vaultItems??[]),{...merchantEquipmentLoot(item,purchaseId,targetPcId),originSession:prev.completedSessions.length,isConsumable:false}] : prev.vaultItems,
         roster: prev.roster.map((c) =>
-          c.id === targetPcId
+          c.id === targetPcId && newConsumable
             ? { ...c, consumables: [...(c.consumables ?? []), newConsumable] }
             : c
         ),
@@ -887,7 +892,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -924,7 +929,7 @@ export default function App() {
       if (!item) return prev;
       const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
       if (!targetPc) return prev;
-      const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
+      const consumable = item.equipmentSourceId ? null : matchLootToConsumable(item.name, `vault-${item.id}`);
       if (!consumable) return prev;
 
       return {
