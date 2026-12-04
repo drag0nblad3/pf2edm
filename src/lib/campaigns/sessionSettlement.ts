@@ -19,6 +19,7 @@ import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeC
 import { matchLootToConsumable } from '../../data/outfitterCatalog';
 import { DEFAULT_STARTING_TREASURY_GP } from './stateMigration';
 
+/**
  * Merges session completion results into persistent CampaignState:
  * - Updates XP & sets pendingLevelUp when crossing 1000 XP
  * - Credits leftover session purse + debrief gold award into persistent treasuryGp

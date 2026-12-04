@@ -1,38 +1,22 @@
-import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
-import {expectedEidolonArmor} from '../imports/eidolonEquipment';
-import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
-import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
-import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from '../imports/runtimeModifiers';
-import {selectReviewedInitiative,type ReviewedInitiativeAuthority,type InitiativeSelection} from '../integration/reviewedInitiativeReplacement';
-import {playerClassFeatures,panacheSpeedBonus,canQuickTemper,initialHeldEquipment} from '../../playerRules';
-import {lookupEquipmentByName} from '../../equipmentCompendium';
-import {classifyImportedFeat} from '../../pf2eCompendium';
-import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
-import {
-  CharacterSheet,
-  Combatant,
-  CombatEncounterData,
-  ConditionInstance,
-  ConditionName,
-  DarknessZone,
-  EnemyStatblock,
-  GridTile,
-  LightLevel,
-  MapLightSource,
-  WeaponAttack,
-} from '../../../types/pf2e';
-import { applySubtierTemplate, computeMAP, rollD20, evaluateDegreeOfSuccess, templateForCreature } from '../../pf2eRules';
+import { spawnEncounterEnemies, applyPostSpawnExploration } from './encounterEnemies';
+import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
+import { expectedEidolonArmor } from '../imports/eidolonEquipment';
+
+import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
+import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
+import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
+import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
+import { lookupEquipmentByName } from '../../equipmentCompendium';
+import { classifyImportedFeat } from '../../pf2eCompendium';
+
+import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
+import { rollD20 } from '../../pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
-import {
-  createInitialEnemyKnowledge,
-  getRecallSkillOptions,
-  resolveOrganizedPlayRecallKnowledge,
-  updateCombatantsWithEnemyIntel,
-} from '../../enemyIntel';
+
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
-import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
-import { sizeSquares, occupiedSquareKeys, getBurstCells, getConeCells, getLineCells, getEmanationCells, findOpenTileNear } from './areaGeometry';
+import { buildTileMap, getTileElevationFt } from './gridGeometry';
+import { addOrUpdateCondition } from './conditionState';
+import { findOpenTileNear } from './areaGeometry';
 
 export interface EncounterInitResult {
   combatants: Combatant[];
@@ -450,229 +434,8 @@ export function initializeEncounterWithExploration(
     });
   }
 
-  const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects);
-  encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
-    if (rawEnemy.conditionalFlag) {
-      const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
-      if (rawEnemy.spawnOnlyIfFlag && !hasFlag) return;
-      if (!rawEnemy.spawnOnlyIfFlag && hasFlag) return;
-    }
-
-    const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
-    const features=publishedMonsterFeatures(enemy.abilities??[]);
-    const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
-    if (enemiesOffGuard) {
-      conditions.push({ name: 'Off-Guard', durationRounds: 1 });
-    }
-
-    const resistances =
-      removeConstructRes && enemy.traits.some((t) => t.toLowerCase() === 'construct')
-        ? []
-        : enemy.resistances;
-
-    combatants.push({
-      id: `comb-en-${enemy.id}-${idx}`,
-      sourceEnemyId: rawEnemy.id,
-      monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
-      name: enemy.name,
-      side: 'enemy',
-      level: enemy.level,
-      traits: [...enemy.traits],
-      vision: enemy.vision ?? 'low-light',
-      x: enemy.spawnX,
-      y: enemy.spawnY,
-      zFt: enemy.spawnElevationFt ?? getTileElevationFt(enemy.spawnX, enemy.spawnY, tileMap),
-      maxHp: enemy.maxHp,
-      currentHp: enemy.maxHp,
-      tempHp: 0,
-      ac: enemy.ac,
-      speedFt: enemy.speedFt,
-      perception: enemy.perception,
-      // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
-      initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
-      saves: { ...enemy.saves },
-      skills: { ...enemy.skills },
-      weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
-      abilities: enemy.abilities,
-      ...features,
-      manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
-      weaknesses: enemy.weaknesses,
-      resistances,
-      immunities: enemy.immunities ? [...enemy.immunities] : undefined,
-      recallKnowledgeDC: enemy.recallKnowledgeDC,
-      recallKnowledgeSkills: enemy.recallKnowledgeSkills,
-      falseRecallFact: enemy.falseRecallFact,
-      recalledIntel: [],
-      intel: createInitialEnemyKnowledge(),
-      hasReactiveStrike: Boolean(enemy.hasReactiveStrike),
-      hasShieldBlock: false,
-      hasNimbleDodge: false,
-      hasChampionsReaction: false,
-      hasBattleMedicine: false,
-      hasGangUp: false,
-      hasCatFall: false,
-      hasBravery: false,
-      battleMedicineUsedOn: [],
-      demoralizedTargetIds: [],
-      sneakAttackDice: 0,
-      actionsRemaining: features.innateSlow?2:3,
-      reactionAvailable: !features.innateSlow,
-      attacksThisTurn: 0,
-      conditions,
-      heroPoints: 0,
-      tokenColor: enemy.tokenColor,
-      portraitUrl:
-        (enemy.portraitUrl && !isLegacyCodeArtUrl(enemy.portraitUrl) ? enemy.portraitUrl : undefined) ??
-        resolveGeneratedTokenUrl({ id: enemy.id, name: enemy.name, traits: enemy.traits }),
-      tactics: enemy.tactics,
-      subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
-      defeated: false,
-    });
-  });
-
-  // Post-spawn Exploration Activity triggers against live enemies!
-  const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
-  const highestEnemyPerceptionDc = spawnedEnemies.reduce(
-    (max, e) => Math.max(max, 10 + e.perception),
-    14
-  );
-
-  // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
-  if (encounter.isAmbush) {
-    const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
-    combatants = combatants.map((c) => {
-      if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
-      const unaware = pcs.filter((p) => c.initiative >= 10 + p.perception);
-      if (unaware.length === 0) return c;
-      return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
-    });
-  }
-
-  // 1. Avoid Notice (and Follow the Expert): compare the Stealth initiative to each enemy's Perception DC.
-  // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
-  for (const entry of avoidNoticeRolls) {
-    const unaware = spawnedEnemies.filter((e) => entry.stealthTotal >= 10 + e.perception);
-    if (unaware.length > 0) {
-      combatants = combatants.map((c) =>
-        c.id === entry.combatantId
-          ? {
-              ...c,
-              conditions: [
-                ...c.conditions,
-                ...unaware.map((e) => ({ name: 'Undetected' as ConditionName, vsId: e.id })),
-              ],
-            }
-          : c
-      );
-    }
-    explorationLogs.push({
-      actorName: entry.pcName,
-      summary: unaware.length > 0 ? `Exploration · Avoid Notice (undetected by ${unaware.length})` : 'Exploration · Avoid Notice (Spotted)',
-      detail:
-        unaware.length > 0
-          ? `${entry.pcName} rolled Stealth ${entry.stealthTotal}: undetected by ${unaware.map((e) => e.name).join(', ')} until they act.`
-          : `${entry.pcName} rolled Stealth ${entry.stealthTotal}, which didn't beat any foe's Perception DC.`,
-    });
-  }
-  void highestEnemyPerceptionDc;
-
-  // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
-  const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
-  if (leadEnemy) {
-    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate')) {
-      const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
-      const targetComb = combatants.find((c) => c.id === leadEnemy.id);
-      if (!pcComb || !targetComb) continue;
-      const skillOpts = getRecallSkillOptions(pcComb, targetComb);
-      const bestOpt = skillOpts[0];
-      if (!bestOpt) continue;
-      const rkResult = resolveOrganizedPlayRecallKnowledge(
-        pcComb,
-        targetComb,
-        'lowest_save',
-        'weaknesses',
-        bestOpt
-      );
-      combatants = updateCombatantsWithEnemyIntel(combatants, targetComb.id, rkResult.applyToIntel);
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Investigate (Free Recall Knowledge · ${bestOpt.label})`,
-        detail: rkResult.logText,
-      });
-    }
-  }
-
-  // 3. Search: Reveal Hidden enemies & warn of battlefield hazards!
-  const hazardTiles = encounter.terrainTiles.filter((t) => t.terrain === 'hazard');
-  for (const pc of party.filter((p) => p.explorationActivity === 'Search')) {
-    const isUnseen = (c: Combatant) => hasCondition(c, 'Hidden') || hasCondition(c, 'Undetected');
-    const hiddenEnemies = combatants.filter((c) => c.side === 'enemy' && isUnseen(c));
-    if (hiddenEnemies.length > 0) {
-      combatants = combatants.map((c) =>
-        c.side === 'enemy' && isUnseen(c)
-          ? { ...c, conditions: c.conditions.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected') }
-          : c
-      );
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Search (Exposed ${hiddenEnemies.length} Hidden Foe${hiddenEnemies.length > 1 ? 's' : ''})`,
-        detail: `${pc.name}’s sharp sweep spots hidden ambusher(s) (${hiddenEnemies.map((e) => e.name).join(', ')}) immediately!`,
-      });
-    } else if (hazardTiles.length > 0) {
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Search (${hazardTiles.length} Hazard Square${hazardTiles.length > 1 ? 's' : ''} Marked)`,
-        detail: `${pc.name} spots ${hazardTiles.length} dangerous terrain hazard square(s) on the Flip-Mat before initiative.`,
-      });
-    } else {
-      // Grant +1 circumstance bonus to Perception / spot enemy starting positions & vision
-      if (leadEnemy) {
-        combatants = updateCombatantsWithEnemyIntel(combatants, leadEnemy.id, (intel) => ({
-          ...intel,
-          knownVision: true,
-          observedWeapons: Array.from(
-            new Set([...intel.observedWeapons, ...leadEnemy.weapons.map((w) => w.name)])
-          ),
-        }));
-      }
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: 'Exploration · Search (Tactical Sweep)',
-        detail: `${pc.name} scans the room for ambushes & traps — confirms no hidden snares and sizes up ${leadEnemy?.name ?? 'enemy'} armament.`,
-      });
-    }
-  }
-
-  // 4. Detect Magic: Sense magical auras on magical creatures/constructs & reveal magical traits!
-  const magicTraitKeys = ['arcane', 'divine', 'primal', 'occult', 'construct', 'fey', 'fiend', 'undead', 'magical'];
-  for (const pc of party.filter((p) => p.explorationActivity === 'Detect Magic')) {
-    const magicalEnemies = combatants.filter(
-      (c) =>
-        c.side === 'enemy' &&
-        ((c.traits ?? []).some((t) => magicTraitKeys.includes(t.toLowerCase())) ||
-          (c.abilities ?? []).some((a) => a.type === 'aoe' || a.type === 'debuff'))
-    );
-    if (magicalEnemies.length > 0) {
-      for (const me of magicalEnemies) {
-        const magTraits = (me.traits ?? []).filter((t) => magicTraitKeys.includes(t.toLowerCase()));
-        combatants = updateCombatantsWithEnemyIntel(combatants, me.id, (intel) => ({
-          ...intel,
-          knownTraits: Array.from(new Set([...(intel.knownTraits ?? []), ...magTraits])),
-        }));
-      }
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: `Exploration · Detect Magic (${magicalEnemies.length} Aura${magicalEnemies.length > 1 ? 's' : ''} Sensed)`,
-        detail: `${pc.name} detects active magical signatures radiating from ${magicalEnemies.map((e) => e.name).join(', ')}.`,
-      });
-    } else {
-      explorationLogs.push({
-        actorName: pc.name,
-        summary: 'Exploration · Detect Magic (No Active Auras)',
-        detail: `${pc.name} sweeps the chamber with Detect Magic — confirms no active magical auras on nearby foes.`,
-      });
-    }
-  }
+  spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes);
+  combatants = applyPostSpawnExploration(combatants, party, encounter, avoidNoticeRolls, explorationLogs);
 
   combatants.sort((a, b) => {
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;
