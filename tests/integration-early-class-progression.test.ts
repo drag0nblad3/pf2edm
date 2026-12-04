@@ -302,3 +302,21 @@ assert.deepEqual(scaleBasicPackets([{type:'fire',amount:10}],'success'),[{type:'
 assert.deepEqual(addSorcerousPotency([{type:'fire',amount:5},{type:'cold',amount:3}],2),[{type:'fire',amount:5},{type:'cold',amount:3}]);
 assert.deepEqual(addSorcerousPotency([{type:'fire',amount:3,precision:3}],2),[{type:'fire',amount:3,precision:3}]);
 console.log('Sorcerous Potency: slot provenance, rank, initial damage and degree scaling regressions passed.');
+
+// Cantrip Expansion: both native prepared and spontaneous profiles retain
+// actual selected cantrips, not fabricated spell entries or a UI-only count.
+import {cantripExpansionBonus,cantripLimit,buildCastOptions} from '../src/lib/spellcasting';
+import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
+for(const cls of ['Wizard','Sorcerer']){
+ const draft=createRecommendedDraft(cls,2);
+ const choices=SPELL_POOL_BY_TRADITION.arcane.cantrips.slice(0,7);
+ // Choose the arcane Sorcerer bloodline when present; Wizard is always arcane.
+ const sheet=buildCharacterSheetFromDraft({...draft,selectedFeats:['Cantrip Expansion'],selectedCantrips:choices,attachCompanion:false});
+ assert.equal(cantripExpansionBonus(sheet),2);
+ assert.equal(cantripLimit(sheet),7);
+ assert.equal(buildCastOptions(sheet).filter(o=>o.kind==='cantrip').length,7);
+ const ordinary=buildCharacterSheetFromDraft({...draft,selectedFeats:[],selectedCantrips:choices,attachCompanion:false});
+ assert.equal(buildCastOptions(ordinary).filter(o=>o.kind==='cantrip').length,5);
+ assert.equal(cantripExpansionBonus({...sheet,level:1}),0);
+}
+console.log('Cantrip Expansion: acquired feat capacity and prepared/spontaneous cast option regressions passed.');

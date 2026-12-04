@@ -25,7 +25,7 @@ import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctri
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
-import { applyClassSpellRules } from './spellcasting';
+import { applyClassSpellRules, cantripExpansionBonus } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -440,8 +440,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       }
     }
 
+    const cantripMax=5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)});
+    const cantripNames=[...new Map(draft.selectedCantrips.map(n=>[n.trim().toLowerCase(),n])).values()].slice(0,cantripMax);
     const spells: SpellEntry[] = [
-      ...draft.selectedCantrips.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
+      ...cantripNames.map((n) => resolveSpellEntry(n, 0, tradition, lvl)),
       ...draft.selectedRank1Spells.map((n) => resolveSpellEntry(n, 1, tradition, lvl)),
       ...(maxRank >= 2 ? draft.selectedRank2Spells.map((n) => resolveSpellEntry(n, 2, tradition, lvl)) : []),
       ...(maxRank >= 3 ? draft.selectedRank3Spells.map((n) => resolveSpellEntry(n, 3, tradition, lvl)) : []),
@@ -459,6 +461,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       slotsMax,
       slotsUsed,
       spells,
+      ...(cls.castingType==='prepared'?{preparedCantrips:cantripNames}:{}),
     });
   }
 
