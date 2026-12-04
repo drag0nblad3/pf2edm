@@ -12,6 +12,7 @@ import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterChec
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,type RestrictedSpellSelection} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {validateRestrictedSpellCampaign,createRestrictedSpellRosterMember,replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,type RestrictedSpellCampaignState} from '../src/lib/rules/integration/restrictedSpellJournal';
 import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -379,3 +380,46 @@ assert.equal(buildReviewedRestrictedSpellCharacter(theory,selections[0].pick,a=>
 assert.equal(buildReviewedRestrictedSpellCharacter(theory,{kind:'curriculum',schoolId:'class-features:xYYhJtGhFSWNifcO',revision},a=>a).ok,false);
 const clericDraft=createRecommendedDraft('Cleric',1);
 assert.equal(buildReviewedRestrictedSpellCharacter(clericDraft,{kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'harm',revision},a=>a).ok,false);
+
+// Campaign-owned journal: native creation and approval are one atomic result.
+// Legacy campaigns stay usable without a journal; copied sheets do not mint it.
+const legacyRoster=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+const campaign:RestrictedSpellCampaignState={id:'restricted-campaign-fixture',roster:[legacyRoster]};
+assert.ok(validateRestrictedSpellCampaign(campaign).ok);
+const draftJournal=createRecommendedDraft('Wizard',1);
+const pickJournal:RestrictedSpellSelection={kind:'curriculum',schoolId:'class-features:E4GZDMn4DYk6qSEV',revision};
+assert.equal(createRestrictedSpellRosterMember(campaign,draftJournal,pickJournal,()=>undefined).ok,false);
+assert.equal(campaign.roster.length,1);
+assert.equal(campaign.restrictedSpellJournal,undefined);
+const createdJournal=createRestrictedSpellRosterMember(campaign,draftJournal,pickJournal,a=>a);
+assert.ok(createdJournal.ok);
+const savedJournal:RestrictedSpellCampaignState=JSON.parse(JSON.stringify(createdJournal.state));
+const restoredJournal=validateRestrictedSpellCampaign(savedJournal);
+assert.ok(restoredJournal.ok);
+const member=savedJournal.roster.find(s=>s.id===createdJournal.character.id)!;
+assert.ok(restoredJournal.authority.has('comb-pc-'+member.id));
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,restrictedSpellJournal:undefined}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,id:'other-campaign'}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,roster:[legacyRoster]}).ok,false);
+const j=savedJournal.restrictedSpellJournal!;
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,restrictedSpellJournal:{...j,approvals:[...j.approvals,...j.approvals]}}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,restrictedSpellJournal:{...j,approvals:[{...j.approvals[0],revision:'stale'}]}}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,restrictedSpellJournal:{...j,approvals:[{...j.approvals[0],ownerId:'missing'}]}}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,restrictedSpellJournal:{...j,version:2} as unknown as typeof j}).ok,false);
+assert.equal(validateRestrictedSpellCampaign({...savedJournal,roster:[...savedJournal.roster,{...member,id:'copied'}]}).ok,false);
+const levelJournal=applyPf2eLevelUp({...member,xp:1000,pendingLevelUp:true});
+assert.equal(levelJournal.level,2);
+const updatedJournal=replaceRestrictedSpellRosterMember(savedJournal,levelJournal);
+assert.ok(updatedJournal.ok);
+assert.deepEqual(updatedJournal.state.restrictedSpellJournal,j);
+assert.equal(replaceRestrictedSpellRosterMember(savedJournal,{...member,subclass:'School of Ars Grammatica'}).ok,false);
+assert.equal(replaceRestrictedSpellRosterMember(savedJournal,{...member,spellcasters:member.spellcasters.map(s=>({...s,curriculum:undefined}))}).ok,false);
+const secondJournal=createRestrictedSpellRosterMember(updatedJournal.state,createRecommendedDraft('Cleric',1),
+ {kind:'font',deityId:'deities:BNycwu3I21dTh4D9',choice:'heal',revision},a=>a);
+assert.ok(secondJournal.ok);
+assert.equal(secondJournal.state.restrictedSpellJournal?.approvals.length,2);
+const removedJournal=removeRestrictedSpellRosterMember(secondJournal.state,member.id);
+assert.ok(removedJournal.ok);
+assert.equal(removedJournal.state.restrictedSpellJournal?.approvals.length,1);
+assert.equal(removedJournal.state.roster.some(s=>s.id===member.id),false);
+assert.ok(validateRestrictedSpellCampaign(removedJournal.state).ok);
