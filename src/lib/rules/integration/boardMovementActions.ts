@@ -1,7 +1,7 @@
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
-import { resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
+import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
 import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
@@ -23,7 +23,7 @@ interface BoardMovementContext {
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
-  reachableCells: ReadonlyMap<string, { cost: number; passedEnemyId?: string; dropFt?: number }>;
+  reachableCells: ReadonlyMap<string, { cost: number; passedEnemyId?: string; dropFt?: number; path?:readonly string[] }>;
   chargeDraft: ChargePreviewDraft | null;
   boardStrikeGeometry: () => GroundGeometry;
   storedCombatants: Combatant[];
@@ -84,7 +84,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     }
     const nextZ = moveMode === 'fly' ? Math.max(getTileElevationFt(x, y, tileMap), activeCombatant.zFt) : getTileElevationFt(x, y, tileMap);
 
-    if((moveMode==='step'||moveMode==='stride')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
+    if((moveMode==='step'||moveMode==='stride'||moveMode==='crawl')&&dispatchGroundMove(activeCombatant,moveMode,x,y)){
       setMoveMode('none');
       return;
     }
@@ -167,7 +167,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
             ? 'Step'
             : moveMode === 'fly'
             ? 'Fly'
-            : 'Stride',
+            : moveMode === 'crawl' ? 'Crawl' : 'Stride',
         detail: `Moved to (${x}, ${y}) at ${nextZ >= 0 ? `+${nextZ}` : nextZ} ft elevation (${cellInfo.cost} ft).`,
       });
     }
@@ -191,11 +191,11 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
-    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ));
+    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ,cellInfo.path));
     playSfx('move');
 
     // Check Arcane Sigil Hazard
-    const destTile = tileMap.get(tileKey(x, y));
+    const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
     if (destTile?.terrain === 'hazard') {
       const saveMod = getEffectiveSave(movedActor, 'reflex');
       const nat = rollD20();

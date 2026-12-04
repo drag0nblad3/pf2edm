@@ -4,6 +4,7 @@ import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
 import { advanceDuration } from '../effects/durations';
 import { advanceScopedEffects } from '../effects/sourceScopedEffects';
+import { restoreExpiredSize, type SizeGeometry } from './sizeEffects';
 
 export function hasCondition(c: Combatant, name: ConditionName): boolean {
   return c.conditions.some((cond) => cond.name === name);
@@ -67,7 +68,8 @@ export function removeCondition(conditions: ConditionInstance[], name: Condition
 export function tickConditionDurations(
   combatants: Combatant[],
   turnOwnerIds: string[],
-  phase: 'start' | 'end'
+  phase: 'start' | 'end',
+  sizeGeometry?:SizeGeometry
 ): { combatants: Combatant[]; expired: Array<{ combatantId: string; name: ConditionName }> } {
   const owners = new Set(turnOwnerIds);
   const expired: Array<{ combatantId: string; name: ConditionName }> = [];
@@ -100,7 +102,9 @@ export function tickConditionDurations(
     const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
     return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
   });
-  return { combatants: next, expired };
+  const restored=[...next];
+  for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
+  return { combatants: restored, expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
 }
 
 /** True when the creature can't act (for flanking, reactions and turns). */

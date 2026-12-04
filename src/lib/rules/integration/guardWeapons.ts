@@ -1,3 +1,4 @@
+import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -6,10 +7,10 @@ import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abi
 import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkLineAndCover} from '../combat/visibility';
+import {checkCreatureLine} from '../combat/visibility';
 import {hasActionGrant} from '../imports/actionGrants';
 import {canOfferReaction,weaponReady} from '../../playerRules';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 
 export const guardRootId='pathfinder-npc-core:Aktz95gNNzfAiTzk';
 export const GUARD_CROSSBOW_ID='G5iBcxxzOecJApLi';
@@ -35,7 +36,7 @@ export function guardBoltIssue(actor:Combatant,clock:AbilityClock):string|undefi
 export function guardReloadIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tiles:Map<string,GridTile>):string|undefined{
  if(reviewedGuardCrossbow(actor)?.loaded!==false)return 'Requires unloaded Crossbow';
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||actor.conditions.some(c=>['Grabbed','Confused','Fleeing','Controlled','Disarmed'].includes(c.name)))return 'Cannot safely reload';
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tiles).blocked).length)return 'Reload reaction not migrated';
+ if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},tiles).blocked).length)return 'Reload reaction not migrated';
  return guardBoltIssue(actor,clock);
 }
 /** Same bounded ranged reaction policy as ordinary native Strike. */
@@ -43,7 +44,7 @@ export function npcRangedThreat(actor:Combatant,state:readonly Combatant[],tiles
  // Do not suppress a reserved player reaction when deciding whether the
  // native route supports it. Only genuinely out-of-reach reactors are excluded.
  return state.some(c=>(c.side==='enemy')!==(actor.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)&&
-  !checkLineAndCover(c.x,c.y,actor.x,actor.y,tiles).blocked&&c.weapons.some(w=>!w.isRanged&&weaponReady(c,w)&&getPf2eDistanceFt3D(c.x,c.y,c.zFt,actor.x,actor.y,actor.zFt)<=w.reachFt));
+  !checkCreatureLine(c,actor,tiles).blocked&&c.weapons.some(w=>!w.isRanged&&weaponReady(c,w)&&creatureDistanceFt(c,actor)<=meleeReachFt(c,w)));
 }
 export const guardReloadDefinition:ActionDefinition={id:GUARD_RELOAD,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:GUARD_RELOAD+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:GUARD_RELOAD+':effect',type:GUARD_RELOAD,data:{}}]};
 export function guardReloadRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:GUARD_RELOAD,targetIds:[]};}

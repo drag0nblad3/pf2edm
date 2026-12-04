@@ -3,8 +3,9 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { adjustedSpeed } from '../effects/movement';
 import { panacheSpeedBonus } from '../../playerRules';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
+
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
@@ -38,56 +39,54 @@ export function computeReachableCells(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
-  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' = 'stride',
+  mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' = 'stride',
   customSpeedFt?: number,
   horizontalFlightOnly=false
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
-  // The reviewed fly-only creature cannot use a compact snapshot's
-  // fallback land Speed for an ordinary movement action.
   if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
-  const isFlying = mode === 'fly' || hasCondition(actor, 'Flying');
+  if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
+  const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
   const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
-  if(speed===0)return new Map();
+  if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
   const blind = hasCondition(actor, 'Blinded');
   const maxCost =
-    mode === 'step'
+    mode === 'step' || mode==='crawl'
       ? 5
       : mode === 'climb'
       ? Math.max(5, Math.floor(speed / 2 / 5) * 5)
       : speed;
 
-  const occupiedByEnemy = new Map<string, string>();
-  const occupiedByAlly = new Set<string>();
+  const occupiedByEnemy = new Map<string, Set<string>>();
 
   for (const c of allCombatants) {
-    if (c.id === actor.id || c.defeated) continue;
-    const k = tileKey(c.x, c.y);
-    if ((c.side === 'enemy') !== (actor.side === 'enemy')) {
-      occupiedByEnemy.set(k, c.id);
-    } else {
-      occupiedByAlly.add(k);
+    if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
+    for(const k of occupiedSquareKeys(c)){
+      if(!canTransitCreature(actor,c)){
+        const ids=occupiedByEnemy.get(k)??new Set<string>();ids.add(c.id);occupiedByEnemy.set(k,ids);
+      }
     }
   }
 
-  // A square is not the full search state: the next diagonal's price
-  // depends on parity, and Tumble Through requires a crossed enemy.
-  // Keep distinct state costs until projecting the final destination map.
+  const stateKey=(key:string,diag:number,enemy?:string)=>JSON.stringify([key,diag%2,enemy??'']);
+  const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
-  const result = new Map<string, ReachableCell>();
+  const passedEnemy = new Map<string, string | undefined>();
+  const maxDropMap = new Map<string, number>();
+  const paths = new Map<string, readonly string[]>();
   const startKey = tileKey(actor.x, actor.y);
-  const stateKey = (key:string,diagCount:number,enemyPassed?:string) =>
-    JSON.stringify([key,diagCount%2,enemyPassed??null]);
-  bestCost.set(stateKey(startKey,0), 0);
+  const initialDiagonalCount=diagonalSteps(actor);
+  visited.set(stateKey(startKey,initialDiagonalCount),0);
+  bestCost.set(startKey, 0);
 
   const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
-    { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0 },
+    { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0 },
   ];
 
   const dirs = [
@@ -98,34 +97,28 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
-    const currentKey = tileKey(curr.x,curr.y);
-    if(curr.cost!==bestCost.get(stateKey(currentKey,curr.diagCount,curr.enemyPassed)))continue;
-    if(currentKey!==startKey&&!occupiedByAlly.has(currentKey)&&!occupiedByEnemy.has(currentKey)&&
-       (mode!=='tumble'||curr.enemyPassed)){
-      const previous=result.get(currentKey);
-      if(!previous||curr.cost<previous.cost)result.set(currentKey,{
-        cost:curr.cost,passedEnemyId:curr.enemyPassed,dropFt:curr.dropFt||undefined,path:curr.path
-      });
-    }
+    if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed)))continue;
     const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
       const ny = curr.y + dy;
-      if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) continue;
-      if (isWall(nx, ny, tileMap)) continue;
-
-      const nk = tileKey(nx, ny);
-      const enemyIdAtNext = occupiedByEnemy.get(nk);
-      if (enemyIdAtNext && mode !== 'tumble') continue;
-      // One Tumble Through action permits crossing one enemy, not an
-      // unchecked chain of enemy spaces. The board resolves one opposed check.
-      if(enemyIdAtNext&&curr.enemyPassed&&curr.enemyPassed!==enemyIdAtNext)continue;
-
-      const tile = tileMap.get(nk);
-      const nextElev = tile?.elevationFt ?? 0;
-      const deltaZ = nextElev - currElev;
-      if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||tile?.terrain==='hazard'))continue;
+      const next={...actor,x:nx,y:ny};
+      if(!footprintStepFits({...actor,x:curr.x,y:curr.y},next,encounter,tileMap))continue;
+      const nk=tileKey(nx,ny),keys=occupiedSquareKeys(next);
+      const previous=new Set(occupiedSquareKeys({...actor,x:curr.x,y:curr.y}));
+      const entered=keys.filter(k=>!previous.has(k));
+      const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];
+      if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;
+      const enemyIdAtNext=enemyIds[0];
+      const tiles=entered.map(k=>tileMap.get(k));
+      const nextElev=getTileElevationFt(nx,ny,tileMap);
+      if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
+      const deltaZ=nextElev-currElev;
+      const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
+      const up=Math.max(deltaZ,...deltas),down=Math.min(deltaZ,...deltas);
+      if(!isFlying&&mode!=='climb'&&up>5)continue;
+      if(mode==='step'&&(up!==0||down!==0))continue;
 
       // Elevation check (2.5-ft granular rules!)
       if (!isFlying && mode !== 'climb') {
@@ -138,10 +131,10 @@ export function computeReachableCells(
       let moveCost = isDiag && nextDiagCount % 2 === 0 ? 10 : 5;
 
       if (!isFlying) {
-        if (tile?.terrain === 'greater_difficult') {
+        if (tiles.some(t=>t?.terrain==='greater_difficult')) {
           if (mode === 'step') continue;
           moveCost += 10;
-        } else if (tile?.terrain === 'difficult' || tile?.terrain === 'water' || blind) {
+        } else if (tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='water') || blind) {
           if (mode === 'step') continue;
           moveCost += 5;
         } else if (enemyIdAtNext && mode === 'tumble') {
@@ -150,9 +143,9 @@ export function computeReachableCells(
         }
 
         // Granular 2.5-ft elevation movement costs!
-        if (deltaZ > 2.5 && deltaZ <= 5) {
+        if (up > 2.5 && up <= 5) {
           moveCost += 10; // +5 ft step-up = Greater Difficult Terrain
-        } else if (deltaZ > 0 && deltaZ <= 2.5) {
+        } else if (up > 0 && up <= 2.5) {
           moveCost += 5; // +2.5 ft step-up = Difficult Terrain
         }
       }
@@ -160,17 +153,30 @@ export function computeReachableCells(
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
-      const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
-      const nextKey=stateKey(nk,nextDiagCount,carryEnemy);
-      const prevBest = bestCost.get(nextKey);
-      if (prevBest === undefined || nextCost < prevBest) {
-        bestCost.set(nextKey, nextCost);
-        const dropFt=Math.max(curr.dropFt,!isFlying&&deltaZ<=-5?Math.abs(deltaZ):0);
-        const path=[...curr.path,nk];
-        queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt });
+      const carryEnemy=curr.enemyPassed??enemyIdAtNext;
+      const key=stateKey(nk,nextDiagCount,carryEnemy);
+      if(nextCost>=(visited.get(key)??Infinity))continue;
+      visited.set(key,nextCost);
+      const dropFt=Math.max(curr.dropFt,!isFlying&&down<=-5?Math.abs(down):0);
+      const path=[...curr.path,nk];
+      queue.push({x:nx,y:ny,cost:nextCost,diagCount:nextDiagCount,enemyPassed:carryEnemy,path,dropFt});
+      if((mode!=='tumble'||carryEnemy)&&nextCost<(bestCost.get(nk)??Infinity)){
+        bestCost.set(nk,nextCost);passedEnemy.set(nk,carryEnemy);
+        if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
+        paths.set(nk,path);
       }
     }
   }
 
+  // Cannot END movement on an occupied square or starting square
+  const result = new Map<string, ReachableCell>();
+  for (const [k, cost] of bestCost.entries()) {
+    if (k === startKey) continue;
+    const [x,y]=k.split(',').map(Number);
+    if(!canShareFootprint({...actor,x,y},allCombatants))continue;
+    const ep = passedEnemy.get(k);
+    if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
+    result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });
+  }
   return result;
 }

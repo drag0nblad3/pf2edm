@@ -1,3 +1,4 @@
+import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,GridTile,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -7,8 +8,8 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
-import {checkLineAndCover} from '../combat/visibility';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {addOrUpdateCondition,hasCondition} from '../combat/conditionState';
 import type {StrikeGeometry} from './atomicStrike';
 
@@ -45,14 +46,14 @@ export function bosunCommandIssue(actor:Combatant,target:Combatant,mode:unknown,
  if(!eligibleRecipient(actor,target,mode))return 'No eligible hearing, language-sharing ally';
  // The map has no acoustic propagation model. Restrict automation to clear
  // line of effect, never assert a RAW maximum hearing distance.
- if(checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked)return 'Audibility not established across obstruction';
+ if(checkCreatureLine(actor,target,tileMap).blocked)return 'Audibility not established across obstruction';
  return abilityResourceIssue(actor.abilityResources,actor.id,BOSUN_COMMAND,frequency,clock);
 }
 export function chooseBosunCommand(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>){
  if(actor.actionsRemaining<1||!ownsCommand(actor))return;
  const opponents=state.filter(c=>c.side!==actor.side&&!c.defeated);
  for(const target of state.filter(c=>c.side===actor.side&&c.id!==actor.id&&!c.defeated)){
-  const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&getPf2eDistanceFt3D(target.x,target.y,target.zFt,c.x,c.y,c.zFt)<=w.reachFt&&!checkLineAndCover(target.x,target.y,c.x,c.y,tileMap).blocked));
+  const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&creatureDistanceFt(target,c)<=meleeReachFt(target,w)&&!checkCreatureLine(target,c,tileMap).blocked));
   const mode:BosunCommandMode=inReach?'attack':'speed';
   if(!bosunCommandIssue(actor,target,mode,clock,tileMap))return {targetId:target.id,mode};
  }

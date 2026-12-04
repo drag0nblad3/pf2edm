@@ -1,4 +1,4 @@
-import type { GridTile } from '../../../types/pf2e';
+import type { GridTile, Combatant } from '../../../types/pf2e';
 
 export function tileKey(x: number, y: number): string {
   return `${x},${y}`;
@@ -47,4 +47,114 @@ export function getPf2eDistanceFt3D(
   const maxD = Math.max(horiz, dz);
   const minD = Math.min(horiz, dz);
   return Math.round((maxD + Math.floor(minD / 10) * 5) / 2.5) * 2.5;
+}
+
+/** Creature position is the top-left anchor of its occupied space. */
+export type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+export interface Footprint { x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
+export function normalizeCreatureSize(size?:string):CreatureSize|undefined {
+  switch((size??'').trim().toLowerCase()){
+    case 'tiny':return 'Tiny';case 'small':case 'sm':return 'Small';case 'medium':case 'med':return 'Medium';case 'large':case 'lg':return 'Large';case 'huge':return 'Huge';case 'gargantuan':case 'grg':return 'Gargantuan';default:return undefined;
+  }
+}
+export function sizeSquares(size?:string):number {
+  switch(normalizeCreatureSize(size)){case 'Large':return 2;case 'Huge':return 3;case 'Gargantuan':return 4;default:return 1;}
+}
+export function footprintWidth(c:Footprint):number {
+  return normalizeCreatureSize(c.size)==='Gargantuan'&&Number.isSafeInteger(c.spaceSquares)&&c.spaceSquares!>=4?c.spaceSquares!:sizeSquares(c.size);
+}
+export function footprintCells(c:Footprint):{x:number;y:number}[] {
+  const n=footprintWidth(c),out:{x:number;y:number}[]=[];
+  for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++)out.push({x:c.x+dx,y:c.y+dy});
+  return out;
+}
+export function occupiedSquareKeys(c:Footprint):string[]{return footprintCells(c).map(p=>tileKey(p.x,p.y));}
+export function occupiesSquare(c:Footprint,x:number,y:number):boolean {
+  const n=footprintWidth(c);return x>=c.x&&x<c.x+n&&y>=c.y&&y<c.y+n;
+}
+export function footprintsOverlap(a:Footprint,b:Footprint):boolean {
+  const na=footprintWidth(a),nb=footprintWidth(b);return a.x<b.x+nb&&b.x<a.x+na&&a.y<b.y+nb&&b.y<a.y+na;
+}
+export function footprintFits(c:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean {
+  const n=footprintWidth(c);
+  return Number.isInteger(c.x)&&Number.isInteger(c.y)&&c.x>=0&&c.y>=0&&c.x+n<=grid.gridWidth&&c.y+n<=grid.gridHeight&&footprintCells(c).every(p=>tiles.get(tileKey(p.x,p.y))?.terrain!=='wall');
+}
+export function canPlaceFootprint(c:OccupancyActor,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:readonly (OccupancyActor&{id:string})[]):boolean {
+  return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
+}
+/** Distance between closest squares, not the top-left anchors. */
+export function creatureDistanceFt(a:Footprint,b:Footprint):number {
+  const na=footprintWidth(a),nb=footprintWidth(b);
+  const dx=Math.max(0,b.x-(a.x+na-1),a.x-(b.x+nb-1));
+  const dy=Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1));
+  return getPf2eDistanceFt3D(0,0,a.zFt??0,dx,dy,b.zFt??0);
+}
+export function footprintCenter(c:Footprint){const half=footprintWidth(c)/2;return {x:c.x+half,y:c.y+half};}
+/** Centers must be joined by a line crossing opposite target sides or corners. */
+export function oppositeSides(a:Footprint,b:Footprint,target:Footprint):boolean {
+  const p=footprintCenter(a),q=footprintCenter(b),n=footprintWidth(target),dx=q.x-p.x,dy=q.y-p.y;
+  const sides:{t:number;side:string}[]=[];
+  if(dx!==0)for(const [x,side] of [[target.x,'left'],[target.x+n,'right']] as const){const t=(x-p.x)/dx,y=p.y+t*dy;if(t>=0&&t<=1&&y>=target.y-1e-9&&y<=target.y+n+1e-9)sides.push({t,side});}
+  if(dy!==0)for(const [y,side] of [[target.y,'top'],[target.y+n,'bottom']] as const){const t=(y-p.y)/dy,x=p.x+t*dx;if(t>=0&&t<=1&&x>=target.x-1e-9&&x<=target.x+n+1e-9)sides.push({t,side});}
+  return sides.some(s=>sides.some(t=>Math.abs(s.t-t.t)>1e-9&&((s.side==='left'&&t.side==='right')||(s.side==='top'&&t.side==='bottom'))));
+}
+export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>,actors:Parameters<typeof canPlaceFootprint>[3],maxRadius=Math.max(grid.gridWidth,grid.gridHeight),includeOrigin=true):{x:number;y:number}|undefined {
+  for(let r=includeOrigin?0:1;r<=maxRadius;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    const x=c.x+dx,y=c.y+dy;if(canPlaceFootprint({...c,x,y},grid,tiles,actors))return {x,y};
+  }
+}
+export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}
+
+export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'conditions'|'defeated'|'mountedOnId'>>;
+/** Same-faction prone actors are assumed willing; unconscious actors cannot oppose transit.
+ * Defeated tokens are removed by the encounter board, not treated as persistent corpses. */
+const isUnconscious=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Unconscious')===true;
+const isProne=(a:OccupancyActor)=>a.conditions?.some(c=>c.name==='Prone')===true||isUnconscious(a);
+const friendly=(a:OccupancyActor,b:OccupancyActor)=>a.side!==undefined&&b.side!==undefined&&(a.side==='enemy')===(b.side==='enemy');
+export function sizeAllowsTransit(mover:Footprint,other:Footprint):boolean {
+  return normalizeCreatureSize(mover.size)==='Tiny'||Math.abs(creatureSizeRank(mover.size)-creatureSizeRank(other.size))>=3;
+}
+export function canTransitCreature(mover:OccupancyActor,other:OccupancyActor):boolean{
+  return friendly(mover,other)||isUnconscious(other)||sizeAllowsTransit(mover,other);
+}
+export function canShareFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean {
+  const overlaps=actors.filter(a=>!a.defeated&&!a.mountedOnId&&a.id!==c.id&&footprintsOverlap(a,c));
+  if(normalizeCreatureSize(c.size)==='Tiny')return overlaps.filter(a=>normalizeCreatureSize(a.size)==='Tiny').length<4;
+  return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny'||(isProne(a)&&(friendly(c,a)||isUnconscious(a))&&creatureSizeRank(a.size)<=creatureSizeRank(c.size)));
+}
+/** A prone creature cannot stand while a larger or ordinary creature occupies its space.
+ * Tiny cohabitants use the separate normal shared-space exception. */
+export function canStandInFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean{
+  return normalizeCreatureSize(c.size)==='Tiny'||!actors.some(a=>a.id!==c.id&&!a.defeated&&!a.mountedOnId&&normalizeCreatureSize(a.size)!=='Tiny'&&footprintsOverlap(a,c));
+}
+/** Prevent diagonal movement through the corner of a solid obstacle. The full
+ * intermediate footprints must fit, so the swept space of large tokens is checked. */
+export function footprintStepFits(from:Footprint,to:Footprint,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean{
+  const dx=to.x-from.x,dy=to.y-from.y;
+  if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!footprintFits(to,grid,tiles))return false;
+  return !dx||!dy||(footprintFits({...from,x:to.x},grid,tiles)&&footprintFits({...from,y:to.y},grid,tiles));
+}
+
+/** Legacy character sheets lack size. Use only unambiguous published ancestry defaults;
+ * explicit imported size always takes precedence. */
+export function defaultAncestrySize(ancestry?:string):CreatureSize{
+  const a=(ancestry??'').trim().toLowerCase();
+  if(['gnome','goblin','halfling','leshy','kobold','ratfolk','ysoki','grippli','tripkee','popppet','poppet','shoony','wayang'].includes(a))return 'Small';
+  if(['sprite','awakened animal (tiny)'].includes(a))return 'Tiny';
+  if(['centaur','minotaur'].includes(a))return 'Large';
+  return 'Medium';
+}
+
+/** Count actual anchor translations, not the number of occupied squares. */
+export function countPathDiagonals(path:readonly string[]):number{
+  let total=0;
+  for(let i=1;i<path.length;i++){
+    const [ax,ay]=path[i-1].split(',').map(Number),[bx,by]=path[i].split(',').map(Number);
+    if(Math.abs(bx-ax)===1&&Math.abs(by-ay)===1)total++;
+  }
+  return total;
+}
+export function diagonalSteps(actor:{diagonalStepsThisTurn?:number}):number{
+  return Number.isSafeInteger(actor.diagonalStepsThisTurn)&&actor.diagonalStepsThisTurn!>=0?actor.diagonalStepsThisTurn!:0;
 }

@@ -4,9 +4,9 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {getEffectiveSkill,getEffectiveSave} from '../combat/statistics';
 import {addOrUpdateCondition,cannotAct,hasCondition} from '../combat/conditionState';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {checkLineAndCover,getTargetVisibilityState} from '../combat/visibility';
-import {sizeSquares} from '../combat/areaGeometry';
+import {creatureDistanceFt,creatureSizeRank} from '../combat/gridGeometry';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
@@ -43,9 +43,9 @@ export function wolfKnockdownIssue(state:readonly Combatant[],actorId:string,tar
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===a.lastStrikeHit?.weaponId);
  if(!a||!t||!w||!reviewedWolfJaws(a,w)||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires the exact preceding successful Wolf Jaws Strike';
  if(cannotAct(a)||combatActionRestrictions(a,{id:'trip',traits:['attack']}).length||!Number.isFinite(a.skills.athletics)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Wolf cannot attempt Knockdown';
- // Large target geometry is being migrated separately. Do not approximate it.
- if(sizeSquares(a.size)!==1||sizeSquares(t.size)!==1||a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';
- if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>w.reachFt||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked||explicitConditionImmunity(t,{name:'Prone'}))return 'Target cannot be tripped';
+ // Knockdown uses Trip, including its maximum target-size restriction.
+ if(creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';
+ if(creatureDistanceFt(a,t)>meleeReachFt(a,w)||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w)).blocked||explicitConditionImmunity(t,{name:'Prone'}))return 'Target cannot be tripped';
  if(canOfferReaction(t)&&(hasActionGrant(t,'reaction:shield-block')||hasCondition(t,'Magic Shield'))||state.some(c=>c.side==='pc'&&c.hasChampionsReaction&&canOfferReaction(c)))return 'Knockdown damage reaction window not migrated';
 }
 function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,roll:DieRoller){

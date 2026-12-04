@@ -1,3 +1,4 @@
+import { diagonalSteps } from '../combat/gridGeometry';
 import { SUDDEN_CHARGE, suddenChargeDefinition, createSuddenChargeHandler, type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
@@ -25,7 +26,7 @@ import { createMovementWindowHandler, type MovementPoint } from './movementWindo
 import { getTileElevationFt, tileKey } from '../../combatEngine';
 import { reviewedFlySpeed } from '../combat/reachability';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
-import { checkLineAndCover } from '../../combatEngine';
+import { checkCreatureLine, footprintFits, footprintsOverlap, occupiedSquareKeys, canTransitCreature, canShareFootprint, canStandInFootprint, footprintStepFits } from '../../combatEngine';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './groundMovement';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
@@ -46,8 +47,8 @@ import { createLegacyAdapter } from './legacyAdapter';
 export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
-export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly';
-const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':'stride';
+export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', CRAWL='basic:crawl';
+const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':id===CRAWL?'crawl':'stride';
 const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -64,7 +65,7 @@ registry.registerAction({
   target: {min:0,max:0,kind:'self'},
   effects: [{id:'stand:benefit',type:'condition.stand',data:{}}],
 });
-for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly']] as const){
+for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly'],[CRAWL,'Crawl']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
     effects:[{id:id+':movement',type:'ground.move',data:{}}]});
@@ -129,6 +130,7 @@ function standIssues(state: readonly Combatant[], id: string): RuleIssue[] {
   const issues=combatActionRestrictions(actor,{id:'stand',traits:['move']})
     .map(r=>reject('condition:'+r.condition,r.reason));
   if(!hasCondition(actor,'Prone'))issues.push(reject('not-prone','Stand requires Prone'));
+  if(!canStandInFootprint(actor,state))issues.push(reject('occupied-space','Cannot Stand while another creature occupies your space. Crawl or Shove first.'));
   return issues;
 }
 function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
@@ -152,7 +154,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
-    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,conditions:afterWispMove(c,removeCondition(c.conditions,'Taking Cover'))}:
+    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,diagonalStepsThisTurn:diagonalSteps(c)+Number(c.x!==x&&c.y!==y),conditions:afterWispMove(c,removeCondition(c.conditions,'Taking Cover'))}:
       {...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===actor.id))});
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
@@ -206,7 +208,7 @@ if(geometry?.strike){localEffects.register(createPackSeekHandler(geometry.strike
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
-  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
+  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   return candidates.map(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
@@ -254,10 +256,11 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
       actor.zFt!==next.zFt||actor.mountedOnId||actor.mountedRiderId||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    const tile=geometry.tileMap.get(tileKey(next.x,next.y));
-    if(tile?.terrain==='wall'||tile?.terrain==='hazard')return false;
-    // Passing through friendly spaces is legal; ending there was rejected by path preflight.
-    return !state.some(c=>!c.defeated&&c.id!==actor.id&&(c.side==='enemy')!==(actor.side==='enemy')&&c.x===next.x&&c.y===next.y);
+    const projected={...actor,...next};
+    if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard'))return false;
+    const raw=invocation.action.context.facts['movement.path'];
+    const final=Array.isArray(raw)&&raw[raw.length-1]===tileKey(next.x,next.y);
+    return (!final||canShareFootprint(projected,state))&&!state.some(c=>!c.defeated&&!c.mountedOnId&&c.id!==actor.id&&!canTransitCreature(actor,c)&&footprintsOverlap(c,projected));
   },
   move:(_state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
@@ -288,7 +291,7 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===CRAWL||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -339,7 +342,7 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.inEncounter']=true;
     }
-    if(d.id===STEP||d.id===STRIDE||d.id===FLY){
+    if(d.id===STEP||d.id===STRIDE||d.id===FLY||d.id===CRAWL){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
         const plan=planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry);
@@ -383,7 +386,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[CRAWL,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -392,7 +395,7 @@ export function standRequest(id:string,actorId:string):ActionRequest{
   return {id,actorId,actionId:STAND,targetIds:[]};
 }
 export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number):ActionRequest{
-  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:STRIDE,targetIds:[],choices:{x,y}};
+  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:mode==='crawl'?CRAWL:STRIDE,targetIds:[],choices:{x,y}};
 }
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
  const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);

@@ -1,15 +1,15 @@
 import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
 import { hasCondition } from '../combat/conditionState';
-import { tileKey, getTileElevationFt } from '../combat/gridGeometry';
+import { tileKey, getTileElevationFt, diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { getBurstCells } from '../combat/areaGeometry';
-import { computeReachableCells } from '../combat/reachability';
+import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { computeSquareLightLevel } from '../combat/visibility';
 import { vitalSpellMode } from '../../spellEffects';
 import { runicWeaponEligible } from '../../playerRules';
 import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
 
 type Point = { x: number; y: number };
-export type BoardMoveMode = 'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step';
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'crawl' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step';
 export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
 
 interface MapContext {
@@ -79,7 +79,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
-        if (mode === 'ally' && c.side !== 'pc') return false;
+        if (mode === 'ally' && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
       return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
@@ -107,12 +107,14 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
   chargeDraft: ChargePreviewDraft | null;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
-      return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
+      return new Map<string,ReachableCell>();
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
-      if(chargeDraft.second)return new Map<string,{cost:number;passedEnemyId?:string;dropFt?:number}>();
-      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap)};
+      if(chargeDraft.second)return new Map<string,ReachableCell>();
+      const first=computeReachableCells(activeCombatant,encounter,tileMap,combatants,'stride').get(tileKey(chargeDraft.first.x,chargeDraft.first.y));
+      if(!first)return new Map<string,ReachableCell>();
+      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap),diagonalStepsThisTurn:diagonalSteps(activeCombatant)+countPathDiagonals(first.path)};
       return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
     }
     return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);

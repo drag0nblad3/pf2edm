@@ -75,7 +75,9 @@ export type ConditionName =
   | 'Bosun Command Speed'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
-  | 'Reinforced';
+  | 'Reinforced'
+  | 'Enlarged'
+  | 'Shrunken';
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -101,6 +103,8 @@ export interface ConditionInstance {
   weaponId?: string;
   spellDC?: number;
   affectedIds?: string[];
+  /** Single temporary size transformation; the natural size is restored on expiry. */
+  sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
@@ -166,6 +170,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+  spaceSquares?: number;
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
   appliedTemplate?: 'weak' | 'elite';
   compendiumId?: string;
@@ -380,6 +386,8 @@ export interface Combatant {
   reserveReactiveStrike?: boolean;
   reserveAid?: boolean;
   attacksThisTurn: number;
+  /** Voluntary diagonal movement count; reset at the turn boundary. */
+  diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
   heroPoints: number;
   tokenColor: string;
@@ -390,7 +398,8 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
   masterCombatantId?: string;
-  size?: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
+  spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
   mountedOnId?: string;

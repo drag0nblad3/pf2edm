@@ -1,4 +1,7 @@
 import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle} from './dockhandBottle';
+import { meleeReachFt } from '../combat/sizeEffects';
+import { creatureDistanceFt } from '../combat/gridGeometry';
+import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
 import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
@@ -20,10 +23,10 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(weapon.reload>0&&weapon.loaded===false)return reject('unloaded',weapon.name+' must be Reloaded (1◆) before firing.');
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
- const distance=getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt);
- const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:weapon.reachFt;
+ const distance=creatureDistanceFt(attacker,target);
+ const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:meleeReachFt(attacker,weapon);
  if(distance>max)return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
- if(checkLineAndCover(attacker.x,attacker.y,target.x,target.y,tileMap).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
+ if(checkCreatureLine(attacker,target,tileMap,max).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
 /** Explicit RNG. A previously devised natural result consumes no additional

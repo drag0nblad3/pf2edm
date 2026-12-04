@@ -1,20 +1,7 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey } from './gridGeometry';
+import { tileKey, sizeSquares, nearestLegalAnchor, footprintWidth } from './gridGeometry';
+export { sizeSquares, occupiedSquareKeys } from './gridGeometry';
 import { isWall, checkLineAndCover } from './visibility';
-
-/** Squares per side a creature occupies (Player Core): Large 2, Huge 3, Gargantuan 4, otherwise 1. Anchored at its top-left square. */
-export function sizeSquares(size?: string): number {
-  const s = (size ?? '').toLowerCase();
-  return s === 'gargantuan' ? 4 : s === 'huge' ? 3 : s === 'large' ? 2 : 1;
-}
-
-/** Every square a creature's space covers. */
-export function occupiedSquareKeys(c: { x: number; y: number; size?: string }): string[] {
-  const n = sizeSquares(c.size);
-  const out: string[] = [];
-  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) out.push(tileKey(c.x + dx, c.y + dy));
-  return out;
-}
 
 /**
  * PF2e grid distance from a point on the grid lines (a corner or a side of a space) to a square:
@@ -94,10 +81,11 @@ export function getConeCells(
   lengthFt: number,
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   if (aimX >= originX && aimX < originX + n && aimY >= originY && aimY < originY + n) return cells;
   const { px, py } = directionalOrigin(originX, originY, n, aimX, aimY);
   const aimAngle = Math.atan2(aimY + 0.5 - (originY + n / 2), aimX + 0.5 - (originX + n / 2));
@@ -114,7 +102,7 @@ export function getConeCells(
       let angleDiff = Math.abs(cellAngle - snapped);
       if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
       if (angleDiff > halfSpreadRad) continue;
-      if (tileMap && checkLineAndCover(originX, originY, x, y, tileMap).blocked) continue;
+      if(tileMap&&checkLineAndCover(Math.min(Math.max(x,originX),originX+n-1),Math.min(Math.max(y,originY),originY+n-1),x,y,tileMap).blocked)continue;
       cells.add(tileKey(x, y));
     }
   }
@@ -129,10 +117,11 @@ export function getLineCells(
   maxRangeFt: number,
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   if(bx>=ax&&bx<ax+n&&by>=ay&&by<ay+n)return cells;
   const { px, py, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
   // The direction and origin must use the same octant, even for off-axis aims.
@@ -156,10 +145,11 @@ export function getEmanationCells(
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
   includeOrigin = true,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   const rSq = Math.ceil(radiusFt / 5);
   for (let y = Math.max(0, originY - rSq); y <= Math.min(encounter.gridHeight - 1, originY + n - 1 + rSq); y++) {
     for (let x = Math.max(0, originX - rSq); x <= Math.min(encounter.gridWidth - 1, originX + n - 1 + rSq); x++) {
@@ -185,22 +175,10 @@ export function findOpenTileNear(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   existingCombatants: Combatant[],
-  maxRadius = 4
+  maxRadius = 4,
+  size?: string
 ): { x: number; y: number } {
-  const occupied = new Set(
-    existingCombatants.filter((c) => !c.defeated).map((c) => tileKey(c.x, c.y))
-  );
-  for (let r = 1; r <= maxRadius; r++) {
-    for (let dy = -r; dy <= r; dy++) {
-      for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const nx = cx + dx;
-        const ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) continue;
-        if (isWall(nx, ny, tileMap)) continue;
-        if (!occupied.has(tileKey(nx, ny))) return { x: nx, y: ny };
-      }
-    }
-  }
-  return { x: Math.min(encounter.gridWidth - 2, cx + 1), y: cy };
+  const anchor=nearestLegalAnchor({x:cx,y:cy,size},encounter,tileMap,existingCombatants,maxRadius,false);
+  if(!anchor)throw new Error('No legal creature placement near '+cx+','+cy);
+  return anchor;
 }

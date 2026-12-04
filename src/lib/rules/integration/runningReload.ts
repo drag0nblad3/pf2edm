@@ -18,7 +18,8 @@ export const runningReloadDefinition:ActionDefinition={
  costs:[{id:RUNNING_RELOAD+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[{id:RUNNING_RELOAD+':resolve',type:'activity.running-reload',data:{}}]
 };
-type Selection={actorId:string;weaponId:string;mode:GroundMoveMode;x:number;y:number};
+type ReloadMoveMode=Exclude<GroundMoveMode,'crawl'>;
+type Selection={actorId:string;weaponId:string;mode:ReloadMoveMode;x:number;y:number};
 type Plan={ok:false;reason:string}|{ok:true;move:Extract<GroundPlan,{route:'resolver'}>};
 export function planRunningReload(state:readonly Combatant[],s:Selection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===s.actorId);
@@ -33,9 +34,9 @@ export function planRunningReload(state:readonly Combatant[],s:Selection,geometr
  return reload.route==='resolver'?{ok:true,move}:{ok:false,reason:reload.reason};
 }
 type Saved=Selection&{kind:'running-reload-v1';activity:ReturnType<typeof createActivity>;move:Extract<GroundPlan,{route:'resolver'}>;child?:{id:string;continuation:Json}};
-export function createRunningReloadHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,definitions:Record<GroundMoveMode,ActionDefinition>):EffectHandler<Combatant[]>{
+export function createRunningReloadHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,definitions:Record<ReloadMoveMode,ActionDefinition>):EffectHandler<Combatant[]>{
  const equipment=createEquipmentHandler(geometry,mutate);
- const select=(i:EffectInvocation):Selection=>({actorId:i.action.context.actorId,weaponId:String(i.action.context.facts['activity.weaponId']??''),mode:i.action.context.facts['activity.mode'] as GroundMoveMode,x:Number(i.action.context.facts['activity.x']??NaN),y:Number(i.action.context.facts['activity.y']??NaN)});
+ const select=(i:EffectInvocation):Selection=>({actorId:i.action.context.actorId,weaponId:String(i.action.context.facts['activity.weaponId']??''),mode:i.action.context.facts['activity.mode'] as ReloadMoveMode,x:Number(i.action.context.facts['activity.x']??NaN),y:Number(i.action.context.facts['activity.y']??NaN)});
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>{
    const p=planRunningReload(state,select(i),geometry);
    return p.ok?[]:[{code:'unsupported-running-reload',ruleId:RUNNING_RELOAD,message:p.reason,source:runningReloadDefinition.source}];
