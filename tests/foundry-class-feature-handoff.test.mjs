@@ -1,3 +1,4 @@
+import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview,buildDerivedDedicationPrerequisiteReview,dedicationPrerequisiteShape} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
@@ -124,6 +125,36 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  }
  console.log('Native trait mutation review '+JSON.stringify({summary:traitMutations.summary,capabilities:traitMutations.capabilityRequirements.map(({id,scope,owner,transition,uniqueRoots})=>({id,scope,owner,transition,uniqueRoots}))}));
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
+ const acquisition=buildDerivedAcquisitionReview(root,a,r,passiveCompact,policy);
+ const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
+ const archetypeRoutes=buildDerivedArchetypeRouteReview(acquisition);
+ const dedicationPrerequisites=buildDerivedDedicationPrerequisiteReview(root,a,r,passiveCompact,archetypeRoutes);
+ assert.equal(dedicationPrerequisites.summary.inputRoots,archetypeRoutes.summary.inputRoots);
+ assert.ok(dedicationPrerequisites.summary.boundedPrerequisiteRoots>0);
+ assert.ok(dedicationPrerequisites.summary.unresolvedRoots>0);
+ assert.ok(dedicationPrerequisites.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ console.log('Derived dedication prerequisite evidence '+JSON.stringify({summary:dedicationPrerequisites.summary,records:dedicationPrerequisites.records.map(x=>({id:x.id,name:x.name,source:x.source,printing:x.printing,clauses:x.clauses,status:x.status}))}));
+ assert.equal(archetypeRoutes.summary.inputRoots,acquisition.records.filter(x=>x.route==='archetype-slot-and-dedication').length);
+ assert.equal(archetypeRoutes.summary.exactPrintingRoots,archetypeRoutes.summary.inputRoots);
+ assert.ok(archetypeRoutes.records.every(x=>x.requires.includes('dedication-lock-and-acquisition-history')));
+ // CI passes the path to a temporary fixture artifact to a native Bun test.
+ if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites}),{flag:'wx'});
+ console.log('Derived archetype route review '+JSON.stringify({summary:archetypeRoutes.summary,records:archetypeRoutes.records.map(x=>({id:x.id,name:x.name,level:x.level,dedication:x.dedication,skill:x.skill,prerequisites:x.prerequisites}))}));
+ assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
+ assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
+ assert.ok(ancestryAccess.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ const android=ancestryAccess.records.find(x=>x.id==='feats:1r514EjD9YrZJ5rk');
+ assert.equal(android.direct.length,1);assert.equal(android.direct[0].source.name,'Android');
+ console.log('Derived ancestry access review '+JSON.stringify({summary:ancestryAccess.summary,routes:ancestryAccess.records.map(x=>({id:x.id,name:x.name,status:x.status,direct:x.direct.map(a=>a.source.name),heritage:x.heritage.map(h=>h.source.name),unconfirmed:x.unconfirmed.map(a=>a.source.name)}))}));
+ assert.equal(acquisition.summary.inputRoots,policy.summary.uniqueShadowDraftRoots);
+ assert.ok(acquisition.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ const diehardAcq=acquisition.records.find(x=>x.id==='feats:I0BhPWqYf1bbzEYg');
+ assert.equal(diehardAcq.route,'ordinary-general-slot');
+ assert.equal(diehardAcq.printing.ownMatch,true);
+ assert.equal(diehardAcq.generalSlotDraft.documentId,diehardAcq.id);
+ assert.equal(diehardAcq.generalSlotDraft.slotSchedules.length,29);
+ assert.equal(Object.hasOwn(diehardAcq,'reviewId'),false);
+ console.log('Derived acquisition review '+JSON.stringify({summary:acquisition.summary,generalDrafts:acquisition.records.filter(x=>x.generalSlotDraft).map(x=>({id:x.id,name:x.name,source:x.source,printing:x.printing}))}));
  assert.equal(policy.summary.inputRoots,composition.summary.additionalShapeCandidates);
  assert.ok(policy.summary.inputRoots>=39);
  assert.equal(policy.summary.runtimeBound,0);
@@ -431,4 +462,39 @@ test('tag consumer lexical links preserve namespace and unsupported predicate ev
  assert.deepEqual(d.indicators,['contextual-interpolation','inline-directive','markup','source-reference']);
  assert.equal(d.mechanicallyInert,false);
  assert.deepEqual(d.entryFields,['text']);
+});
+
+test('derived acquisition routing does not treat skill or dedication feats as ordinary general slots',()=>{
+ assert.equal(acquisitionPolicyKind('general',['general'],[],'common'),'ordinary-general-slot');
+ assert.equal(acquisitionPolicyKind('general',['general','skill'],[],'common'),'skill-slot-and-proficiency');
+ assert.equal(acquisitionPolicyKind('general',['general'],[{value:'Expert in a skill'}],'common'),'explicit-acquisition-policy-required');
+ assert.equal(acquisitionPolicyKind('ancestry',['elf'],[],'common'),'ancestry-or-heritage-slot');
+ assert.equal(acquisitionPolicyKind('archetype',['archetype','dedication'],[],'common'),'archetype-slot-and-dedication');
+});
+
+test('ancestry access evidence cannot use shared traits or silently approve heritage routes',()=>{
+ const ancestry=(id,name,traits)=>({id,name,system:{traits:{value:traits}}});
+ const heritage={id:'h',name:'Dragonblood',system:{traits:{value:['dragonblood']},ancestry:null}};
+ const a=[ancestry('a','Elf',['elf','humanoid']),ancestry('b','Human',['human','humanoid']),ancestry('c','Poppet',['construct','humanoid'])];
+ assert.deepEqual(ancestryAccessCandidates(['humanoid'],a,[heritage]).direct,[]);
+ assert.deepEqual(ancestryAccessCandidates(['elf'],a,[heritage]).direct,[{tag:'elf',documentId:'a'}]);
+ assert.equal(ancestryAccessCandidates(['poppet'],a,[heritage]).unconfirmed[0].reason,'ancestry-name-slug-only');
+ assert.deepEqual(ancestryAccessCandidates(['dragonblood'],a,[heritage]).heritage,[{tag:'dragonblood',documentId:'h',parentReference:null,parentName:null}]);
+});
+
+test('builder option observations never infer source approval or unsupported heritage aliases',()=>{
+ const source={name:'Goblin'},access={summary:{runtimeBound:0,executable:0,verified:0},records:[
+  {id:'a',direct:[{source}],heritage:[],unconfirmed:[]},
+  {id:'b',direct:[],heritage:[{source:{name:'Aiuvarin'},parentSource:null}],unconfirmed:[]}
+ ]};
+ const result=builderAncestryRouteObservations(access,[{name:'Goblin',heritages:[]},{name:'Human',heritages:[{name:'Aiuvarin (Half-Elf)'}]}]);
+ assert.equal(result.summary.rootsWithBuilderOption,1);
+ assert.equal(result.records[1].status,'no-exact-builder-option-observed');
+ assert.equal(result.records[0].readiness.runtimeBound,false);
+});
+
+test('dedication prerequisite evidence accepts only bounded conjunctive skills and ability thresholds',()=>{
+ assert.deepEqual(dedicationPrerequisiteShape('trained in Nature and Religion'),{kind:'skill-rank-all',skills:['nature','religion'],minRank:2});
+ assert.deepEqual(dedicationPrerequisiteShape('Intelligence +2'),{kind:'attribute-minimum',attribute:'int',minimum:2});
+ for(const clause of ['trained in Nature or Religion','trained in Unknown Skill','trained in Nature, Religion','evil alignment','way of the spellshot'])assert.equal(dedicationPrerequisiteShape(clause).kind,'unresolved');
 });
