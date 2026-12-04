@@ -26,6 +26,9 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
       p=profile('sequential',[movement(mode),movement(mode),{...strike('selected-melee','enemy-in-reach-after-movement'),optional:true}]);
       break;
     }
+    case 'pike-and-strike':
+      p=profile('sequential',[strike('reviewed-naval-pike','selected')]);
+      break;
     case 'double-slice':
       p=profile('deferred',[grouped('first-melee','selected'),grouped('second-distinct-melee','same-as-first',{nonAgilePenalty:-2})],
         {requirements:['two-melee-weapons-in-distinct-hands'],combine:{...combine,precision:'once-on-chosen-hit-if-both-hit'}});

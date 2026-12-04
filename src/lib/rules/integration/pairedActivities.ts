@@ -1,4 +1,5 @@
 import { hasActionGrant } from '../imports/actionGrants';
+import {reviewedBosunPike,bosunPikeShift} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
@@ -11,14 +12,14 @@ import { cannotAct,hasCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 
-export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown'] as const;
+export const pairedActivityIds=['double-slice','flurry-of-blows','hunted-shot','twin-takedown','pike-and-strike'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
-export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'?2:1;
-export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice';
+export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='pike-and-strike'?2:1;
+export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='pike-and-strike';
 export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
- const actionId=pairedActionId(id),source={id:actionId,kind:'feat' as const,name:title(id)};
+ const actionId=pairedActionId(id),source={id:actionId,kind:id==='pike-and-strike'?'creature' as const:'feat' as const,name:title(id)};
  return {id:actionId,source,automation:'automated',traits:{action:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
    costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:1,max:1,kind:'creature'},
    effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}}]};
@@ -31,6 +32,11 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
  * remains a separate selection variant, not silently redirected. */
 export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry):string[]{
  const a=find(state,actorId),t=find(state,targetId);
+ if(id==='pike-and-strike'){
+   if(!a||!t||geometry.turnOwnerId!==a.id||cannotAct(a)||hasCondition(a,'Stunned')||weaponIds.length!==1||reviewedBosunPike(a)?.id!==weaponIds[0])return ['Exact Bosun pike activity unavailable'];
+   if(!bosunPikeShift(a,t,state,geometry.encounter,geometry.tileMap))return ['No supported reposition destination'];
+   return strikePilotIssues(state,a.id,t.id,weaponIds[0],geometry,'subordinate',0);
+ }
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
  if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
  if(a.finisherUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Actor cannot use this attack activity'];
@@ -54,7 +60,7 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  return [];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];child?:{id:string;continuation:Json}};
+type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];pikeHit?:boolean;child?:{id:string;continuation:Json}};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const selections=(invocation:EffectInvocation)=>{
@@ -80,6 +86,10 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
+     if(saved.id==='pike-and-strike'){
+       const check=r.changes?.find(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.weaponId===saved.weapons[0]);
+       if(check)saved.pikeHit=check.data.hit===true;
+     }
      if(r.status==='pending'){
        saved.child={id:childId,continuation:r.continuation};
        return {...r,changes,events,trace,continuation:json(saved)};
@@ -87,6 +97,11 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(r.collected)saved.hits.push(r.collected);
      const done=finishActivityStep(saved.activity,saved.activity.revision,childId,r.status==='disrupted'?'disrupted':'completed',1,r.status==='disrupted');
      saved.activity=done.activity;delete saved.child;map(done.applyMapAdvance);
+     if(saved.id==='pike-and-strike'&&saved.pikeHit&&r.status!=='disrupted'){
+       const actor=find(working,saved.actorId),target=find(working,saved.targetId);
+       const dest=actor&&target?bosunPikeShift(actor,target,working,geometry.encounter,geometry.tileMap):undefined;
+       if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:'strike.pike-shift',entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
+     }
    };
    if(response){
      if(!saved.child||!saved.activity.active)throw Error('Missing active child');
@@ -106,7 +121,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:true}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0,collectDamage:saved.id!=='pike-and-strike'}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }

@@ -3256,6 +3256,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           enemyStepDelayRef.current=900;return;
         }
       }
+      if(decision.type==='pike'&&decision.targetId&&decision.weapon){
+        const geometry=boardStrikeGeometry();
+        const target=combatants.find(c=>c.id===decision.targetId);
+        if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,[decision.weapon.id],geometry.strike).length){
+          if(dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,[decision.weapon.id]),geometry))return;
+        }
+        if(target)executeStrike(activeCombatant,target,decision.weapon);
+        return;
+      }
       if (decision.type === 'strike' && decision.targetId && decision.weapon) {
         const target = combatants.find((c) => c.id === decision.targetId);
         if (target) {
