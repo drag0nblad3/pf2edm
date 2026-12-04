@@ -215,8 +215,10 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   actions.runChecksWithHeroPoints([{ pc, label: 'Check', dc: 15, nat: 4, totalOf: nat => nat + 3, degreeOf: () => 'failure', apply: nat => { results.push(nat); } }], () => { finished++; });
   assert.equal(prompts.length, 1);
   assert.deepEqual(results, []);
-  prompts[0].onKeep();
-  prompts[0].onKeep();
+  const keep = prompts[0].onKeep;
+  assert.ok(keep, 'Hero Point prompt must offer a keep callback');
+  keep();
+  keep();
   assert.deepEqual(results, [4]);
   assert.equal(finished, 1);
 }
