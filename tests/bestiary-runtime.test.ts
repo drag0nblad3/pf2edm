@@ -197,3 +197,15 @@ const burns:import('../src/types/pf2e').ConditionInstance[]=[{name:'Persistent D
 const charhideTicks=planPersistentDamageTicks(burns,sides=>sides===20?10:4,type=>heritagePersistentRecoveryDC(charhide,type));
 assert.deepEqual(charhideTicks.map(t=>[t.type,t.recovery.dc,t.recovery.success]),[['fire',10,true],['bleed',15,false]]);
 assert.equal(heritagePersistentRecoveryDC({...charhide,playerAncestry:'Human'},'fire'),15);
+
+import {expectedAncestryAuthority} from '../src/lib/rules/integration/ancestryAuthority';
+const nineSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Catfolk',heritageName:'Nine Lives Catfolk',selectedFeats:[]});
+const nineState=initializeCombatants([nineSheet],fight([]),[]);
+const nineOwner=nineState.find(c=>c.side==='pc')!;
+const nineCheckpoint={...checkpoint,identity:'nine-lives',ownerId:nineOwner.id,snapshot:initialCombatantSnapshot(nineState)};
+const nineRaw=JSON.stringify(nineCheckpoint),nineAuthority=expectedAncestryAuthority([nineSheet]);
+const restoreNine=(raw:string)=>decodeEncounterCheckpoint(raw,'nine-lives',undefined,undefined,undefined,undefined,undefined,undefined,undefined,nineAuthority);
+assert.equal(restoreNine(nineRaw).snapshot.state[0].heritageDiehard?.sourceId,nineOwner.heritageDiehard?.sourceId);
+assert.throws(()=>decodeEncounterCheckpoint(nineRaw,'nine-lives'),/authoritative character acquisition/);
+assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,heritageDiehard:undefined}))}})),/acquisition differs/);
+assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,playerHeritage:'Clawed Catfolk'}))}})),/identity differs/);
