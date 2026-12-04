@@ -489,5 +489,3 @@ export function previewPf2eLevelUp(pc: CharacterSheet): LevelUpPreview {
 export function applyPf2eLevelUp(pc: CharacterSheet): CharacterSheet {
   return computeLevelUpDelta(pc).updated;
 }
-
-/**
