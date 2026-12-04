@@ -261,7 +261,7 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
           isRanged: true,
           rangeIncrementFt: 120,
           reachFt: 5,
-          reload: 0,
+          reload: 1,
         },
       ],
       abilities: [],

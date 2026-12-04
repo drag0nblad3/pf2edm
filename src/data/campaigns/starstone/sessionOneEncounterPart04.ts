@@ -178,8 +178,9 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Consortium Directive',
+          oncePerTargetPerEncounter: true,
           actions: 1,
-          description: 'Scornfully undermines a Pathfinder’s stance (Will DC 15 or Frightened 2).',
+          description: 'Scornfully undermines a Pathfinder’s stance (Will DC 15 or Frightened 2). A target can be affected only once per encounter, regardless of its save.',
           type: 'debuff',
           rangeFt: 30,
           saveType: 'will',
@@ -188,8 +189,9 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
         },
         {
           name: 'Pyrite Flash Bomb',
+          frequency: { kind: 'scope', scope: 'encounter', limit: 2 },
           actions: 2,
-          description: 'Detonates an Alkenstar pyrite charge in a 10-ft burst (2d4 fire + 1d4 persistent fire, Reflex DC 15).',
+          description: 'Detonates an Alkenstar pyrite charge in a 10-ft burst (2d4 fire + 1d4 persistent fire, Reflex DC 15). Two bombs per encounter.',
           type: 'aoe',
           areaShape: 'burst',
           rangeFt: 25,
@@ -285,7 +287,7 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
           group: 'other',
           attackBonus: 6,
           damageDice: 1,
-          damageDie: 6,
+          damageDie: 4,
           damageBonus: 1,
           damageType: 'force',
           propertyRunes: [],
@@ -300,12 +302,13 @@ const RAW_AZLANTI_SANCTUM_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Dissonant Hex',
+          oncePerTargetPerEncounter: true,
           actions: 1,
-          description: 'Rings a crystal tuning fork at a foe within 30 ft (Will DC 14 or Sickened 1).',
+          description: 'Rings a crystal tuning fork at a foe within 30 ft (Will DC 13 or Sickened 1). A target can be affected only once per encounter, regardless of its save.',
           type: 'debuff',
           rangeFt: 30,
           saveType: 'will',
-          dc: 14,
+          dc: 13,
           conditionApplied: { name: 'Sickened', value: 1 },
         },
       ],

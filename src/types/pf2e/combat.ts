@@ -71,6 +71,10 @@ export type ConditionName =
   | 'Shield Spell Immunity'
   | 'Bane Aura'
   | 'Baned'
+  | 'Bosun Command Attack'
+  | 'Bosun Command Speed'
+  | 'Dockhand Swig'
+  | 'Wisp Go Dark'
   | 'Reinforced'
   | 'Enlarged'
   | 'Shrunken';
@@ -109,6 +113,8 @@ export interface GridTile {
   x: number;
   y: number;
   terrain: TerrainType;
+  /** Explicit single-square liftable battlefield object; never inferred from a label. */
+  objectKind?: 'crate';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
   lightOverride?: LightLevel; // Explicit unlit alcove or lit tile when differing from ambient
   blocksLight?: boolean; // Only large/tall obstacles block localized point light sources
@@ -118,6 +124,8 @@ export interface GridTile {
 }
 
 export interface MapLightSource {
+  /** Explicit spell-created illumination; absent means unclassified. */
+  magical?: true;
   id: string;
   x: number;
   y: number;
@@ -136,6 +144,10 @@ export interface DarknessZone {
 }
 
 export interface EnemyAbility {
+  /** Explicit authored encounter resource; never inferred from prose. */
+  frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
+  /** The same user cannot target this creature with this ability again this encounter. */
+  oncePerTargetPerEncounter?: boolean;
   name: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
@@ -565,6 +577,7 @@ export interface PendingReaction {
   /** Precision part of incomingDamage (ignored by precision-immune targets). */
   precisionDamage?: number;
   magicalDamage?: boolean;
+  nonlethalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;
 }

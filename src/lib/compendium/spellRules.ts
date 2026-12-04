@@ -1,3 +1,4 @@
+import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../pf2eRulesCompendium';
@@ -60,6 +61,7 @@ export function resolveSpellEntry(
     name: rawName,
     traits: compendiumHit?.t,
     sourceBook: compendiumHit?.src,
+    publishedSpellSourceId:compendiumHit?reviewedWispExceptionSource(compendiumHit,rawName):undefined,
     rank: isFocus&&rank!==0 ? effRank : rank,
     tradition: isFocus ? ('focus' as const) : isInnate ? ('innate' as const) : tradition,
     isFocus,

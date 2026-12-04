@@ -1,3 +1,4 @@
+import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -61,7 +62,7 @@ function capabilityIssue(state:readonly Combatant[],selection:CastExecutionSelec
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  if(target.reactionAvailable&&hasCondition(target,'Magic Shield'))return 'Defensive reaction window not migrated';
- const vis=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+ const vis=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
  if(vis.state==='hidden')return 'Hidden/undetected target selection not migrated';
 }
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller){
@@ -122,7 +123,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const caster=actorFor(state,request.actorId)!,target=actorFor(state,request.targetIds[0])!,roll=dieRollerFromRandom(random);
      const immune=spellEffectImmunity(target,spell);
      if(immune.length||isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {changes:[],events:[event('immune','check.after',{immune:true})],trace:[{phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource}]};
-     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
      const events:RuleEvent[]=[];
      if(visibility.flatCheckDC){
        const flat=resolveFlatCheck(visibility.flatCheckDC,roll);

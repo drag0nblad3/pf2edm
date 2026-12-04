@@ -237,8 +237,9 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Harmonic Archival Wail',
+          frequency: { kind: 'recharge', delay: { kind: 'die', sides: 4 } },
           actions: 2,
-          description: 'Unleashes a resonant green shockwave in a 15-ft cone (2d6+2 void + Frightened 1, Will DC 18).',
+          description: 'Unleashes a resonant green shockwave in a 15-ft cone (2d6+2 void + Frightened 1, Will DC 18). Frightened on failure; recharges in 1d4 rounds.',
           type: 'aoe',
           areaShape: 'cone',
           rangeFt: 15,

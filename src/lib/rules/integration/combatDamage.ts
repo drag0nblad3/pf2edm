@@ -10,7 +10,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;damageSource?:DamageSourceContext};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -31,6 +31,9 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
+ // Explicit single-source nonlethal damage; never infer it from damage type.
+ const nonlethal=extra?.nonlethal===true;
+ if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
   const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
@@ -69,7 +72,14 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     }
 
     if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
-      if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
+      if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
+        nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
+        nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+        nextActions=0;
+        // Enemy defeat ends encounter participation; unconscious is retained
+        // explicitly so a nonlethal takedown is distinguishable from death.
+        if(c.side==='enemy')defeated=true;
+      } else if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
         defeated = true;
       } else if (c.companionKind === 'eidolon') {
         // Eidolon unmanifests when shared HP hits 0

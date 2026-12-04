@@ -1,4 +1,5 @@
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
+import { wispUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
 import { advanceDuration } from '../effects/durations';
@@ -11,6 +12,8 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
+  const wisp=wispUnseenFor(c,observer);
+  if(wisp)return wisp;
   const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
   if (applies('Undetected')) return 'undetected';
   if (applies('Hidden')) return 'hidden';
