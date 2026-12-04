@@ -1,4 +1,4 @@
-import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates} from '../scripts/foundry-derived-acquisition-review.mjs';
+import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
@@ -127,6 +127,13 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
  const acquisition=buildDerivedAcquisitionReview(root,a,r,passiveCompact,policy);
  const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
+ const archetypeRoutes=buildDerivedArchetypeRouteReview(acquisition);
+ assert.equal(archetypeRoutes.summary.inputRoots,acquisition.records.filter(x=>x.route==='archetype-slot-and-dedication').length);
+ assert.equal(archetypeRoutes.summary.exactPrintingRoots,archetypeRoutes.summary.inputRoots);
+ assert.ok(archetypeRoutes.records.every(x=>x.requires.includes('dedication-lock-and-acquisition-history')));
+ // CI passes the path to a temporary fixture artifact to a native Bun test.
+ if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes}),{flag:'wx'});
+ console.log('Derived archetype route review '+JSON.stringify({summary:archetypeRoutes.summary,records:archetypeRoutes.records.map(x=>({id:x.id,name:x.name,level:x.level,dedication:x.dedication,skill:x.skill,prerequisites:x.prerequisites}))}));
  assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
  assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
  assert.ok(ancestryAccess.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
@@ -467,4 +474,15 @@ test('ancestry access evidence cannot use shared traits or silently approve heri
  assert.deepEqual(ancestryAccessCandidates(['elf'],a,[heritage]).direct,[{tag:'elf',documentId:'a'}]);
  assert.equal(ancestryAccessCandidates(['poppet'],a,[heritage]).unconfirmed[0].reason,'ancestry-name-slug-only');
  assert.deepEqual(ancestryAccessCandidates(['dragonblood'],a,[heritage]).heritage,[{tag:'dragonblood',documentId:'h',parentReference:null,parentName:null}]);
+});
+
+test('builder option observations never infer source approval or unsupported heritage aliases',()=>{
+ const source={name:'Goblin'},access={summary:{runtimeBound:0,executable:0,verified:0},records:[
+  {id:'a',direct:[{source}],heritage:[],unconfirmed:[]},
+  {id:'b',direct:[],heritage:[{source:{name:'Aiuvarin'},parentSource:null}],unconfirmed:[]}
+ ]};
+ const result=builderAncestryRouteObservations(access,[{name:'Goblin',heritages:[]},{name:'Human',heritages:[{name:'Aiuvarin (Half-Elf)'}]}]);
+ assert.equal(result.summary.rootsWithBuilderOption,1);
+ assert.equal(result.records[1].status,'no-exact-builder-option-observed');
+ assert.equal(result.records[0].readiness.runtimeBound,false);
 });
