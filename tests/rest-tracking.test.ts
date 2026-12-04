@@ -12,6 +12,10 @@ import {
   resolveNodeRestRules,
   takeDailyRest,
   treatWoundsCooldown,
+  takeShortRest,
+  treatWoundsImmunityMinutes,
+  wardMedicCapacity,
+  canTreatWoundsTargets,
 } from '../src/lib/restTracking';
 import { SessionNode } from '../src/types/pf2e';
 
@@ -88,4 +92,39 @@ test('roadmapSessionBuilder gives Act Finales a pre-climax Long Rest camp and mu
   assert.match(builderSource, /level: Math\.min\(22, isActFinale \? lvl \+ 2 : lvl \+ 1\)/);
   assert.match(builderSource, /id: `s\$\{num\}-boss-guard-1`/);
   assert.match(builderSource, /id: `s\$\{num\}-boss-guard-2`/);
+});
+
+test('Continual Recovery records immunity from activity start and does not shorten another medic’s prior immunity',()=>{
+  const medic=(rank:number,names:string[])=>({skills:{medicine:{profRank:rank}},feats:names.map(name=>({name}))}) as unknown as Parameters<typeof treatWoundsImmunityMinutes>[0];
+  const ordinary=medic(4,[]), continual=medic(4,['Continual Recovery']);
+  assert.equal(treatWoundsImmunityMinutes(ordinary),60);
+  assert.equal(treatWoundsImmunityMinutes(continual),10);
+  assert.equal(treatWoundsImmunityMinutes(medic(2,['Continual Recovery'])),60);
+  const start=newRestClock(), end=takeShortRest(start,'treatment');
+  const first=logTreatWounds(end,'ordinary','treated',start.totalMinutes,60);
+  assert.equal(treatWoundsCooldown(first,'ordinary'),50);
+  assert.equal(canTreatWoundsTargets(first,continual,['ordinary']),false);
+  const second=logTreatWounds(first,'continual','treated',start.totalMinutes,10);
+  assert.equal(treatWoundsCooldown(second,'continual'),0);
+  assert.equal(treatWoundsCooldown(second,'ordinary'),50);
+  assert.equal(treatWoundsCooldown(JSON.parse(JSON.stringify(second)),'ordinary'),50);
+  assert.equal(treatWoundsCooldown({...second,treatWoundsUntil:undefined},'ordinary'),50);
+  assert.equal(treatWoundsCooldown(takeDailyRest(second,'rest'),'ordinary'),0);
+});
+test('Ward Medic capacity is rank-gated and rejects duplicate or immune patients before spending time',()=>{
+  const medic=(rank:number,ward:boolean)=>({skills:{medicine:{profRank:rank}},feats:ward?[{name:'Ward Medic'}]:[]}) as unknown as Parameters<typeof wardMedicCapacity>[0];
+  assert.deepEqual([0,2,4,6,8].map(rank=>wardMedicCapacity(medic(rank,true))),[0,1,2,4,8]);
+  assert.equal(wardMedicCapacity(medic(8,false)),1);
+  const clock=newRestClock(), expert=medic(4,true);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','b']),true);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','a']),false);
+  assert.equal(canTreatWoundsTargets(clock,expert,['a','b','c']),false);
+  assert.equal(canTreatWoundsTargets(clock,expert,[]),false);
+  assert.equal(canTreatWoundsTargets(logTreatWounds(clock,'b','treated'),expert,['a','b']),false);
+  const end=takeShortRest(clock,'ward');
+  const result=['a','b'].reduce((c,id)=>logTreatWounds(c,id,'ward',clock.totalMinutes,60),end);
+  assert.equal(result.totalMinutes,10);
+  assert.equal(result.shortRestsToday,1);
+  assert.equal(treatWoundsCooldown(result,'a'),50);
+  assert.equal(treatWoundsCooldown(result,'b'),50);
 });

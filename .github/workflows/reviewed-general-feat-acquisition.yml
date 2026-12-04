@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/restTracking.ts'
+      - 'src/lib/campaigns/sessionRecovery.ts'
+      - 'src/components/SessionRunner.tsx'
+      - 'tests/rest-tracking.test.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/components/CharacterBuilder.tsx'
       - 'src/types/pf2e.ts'
@@ -13,6 +17,10 @@ on:
     branches: [main, integration/agent-a-general-feat-acquisition]
     paths:
       - 'src/lib/generalFeatSlots.ts'
+      - 'src/lib/restTracking.ts'
+      - 'src/lib/campaigns/sessionRecovery.ts'
+      - 'src/components/SessionRunner.tsx'
+      - 'tests/rest-tracking.test.ts'
       - 'src/lib/pf2eBuilderData.ts'
       - 'src/components/CharacterBuilder.tsx'
       - 'src/types/pf2e.ts'
@@ -31,3 +39,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun tests/integration-general-feat-acquisition.test.ts
       - run: bun tests/class-feats.test.ts
+      - run: bun test tests/rest-tracking.test.ts
