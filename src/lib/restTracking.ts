@@ -3,7 +3,7 @@
  * rest with daily preparations. Kept per session; a session starts on a fresh day with
  * daily preparations already done.
  */
-import type { CharacterSheet, ImportedFeat } from '../types/pf2e';
+import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
 import { isPreparedCaster, isSpontaneousCaster } from './spellcasting';
 
@@ -27,6 +27,19 @@ export interface RestClock {
   log: RestLogEntry[];
 }
 
+export const FATIGUE_WARNING_MINUTES = 14 * 60;
+/** PF2e Remastered: going 16 hours without an 8-hour rest makes characters Fatigued. */
+export const FATIGUE_THRESHOLD_MINUTES = 16 * 60;
+/** Prevents back-to-back 8-hour rests immediately after Daily Preparations unless at an explicit overnight camp. */
+export const DAILY_REST_MIN_ELAPSED_MINUTES = 60;
+
+export interface ResolvedNodeRestRules {
+  availability: RestAvailability;
+  maxShortRests: number | null;
+  reason: string;
+  recommendLongRest: boolean;
+}
+
 export function newRestClock(): RestClock {
   return { day: 1, totalMinutes: 0, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, log: [] };
 }
@@ -37,12 +50,13 @@ function withLog(clock: RestClock, kind: RestLogEntry['kind'], text: string): Re
   return { ...clock, log: [{ at: clock.totalMinutes, day: clock.day, kind, text }, ...clock.log].slice(0, MAX_LOG) };
 }
 
-export function advanceMinutes(clock: RestClock, minutes: number): RestClock {
-  return {
+export function advanceMinutes(clock: RestClock, minutes: number, note?: string): RestClock {
+  const next: RestClock = {
     ...clock,
     totalMinutes: clock.totalMinutes + minutes,
     minutesSinceDailyPrep: clock.minutesSinceDailyPrep + minutes,
   };
+  return note ? withLog(next, 'note', note) : next;
 }
 
 /** A 10-minute rest (Refocus, Repair, Treat Wounds, catching breath). */
@@ -70,6 +84,94 @@ export function takeDailyRest(clock: RestClock, text: string): RestClock {
     'daily',
     text
   );
+}
+
+export function isFatiguedFromAwakeTime(clock: RestClock): boolean {
+  return clock.minutesSinceDailyPrep >= FATIGUE_THRESHOLD_MINUTES;
+}
+
+export function resolveNodeRestRules(node: SessionNode): ResolvedNodeRestRules {
+  if (node.type === 'debrief') {
+    return { availability: 'none', maxShortRests: 0, reason: 'Session complete.', recommendLongRest: false };
+  }
+  if (node.type === 'downtime') {
+    return {
+      availability: 'full',
+      maxShortRests: null,
+      reason: 'Safe leave between expeditions — full rest and daily preparations are available.',
+      recommendLongRest: false,
+    };
+  }
+
+  let defaultAvailability: RestAvailability = 'short_only';
+  let defaultMaxShortRests: number | null = null;
+  let defaultReason =
+    'Active field scene — 10-minute recovery activities (Treat Wounds, Refocus, Repair) are available; secure a safe camp for an 8-hour rest.';
+
+  if (node.type === 'chase') {
+    defaultAvailability = 'none';
+    defaultMaxShortRests = 0;
+    defaultReason = 'Active pursuit — no time to stop and rest until the chase resolves.';
+  } else if (node.type === 'influence') {
+    defaultAvailability = 'none';
+    defaultMaxShortRests = 0;
+    defaultReason = 'Social rounds tick in real time — finish the parley before taking a rest.';
+  } else if (node.type === 'hub') {
+    defaultAvailability = 'short_only';
+    defaultReason = 'Timed investigation window — take 10-minute rests between leads, but there is no time for an 8-hour camp.';
+  } else if (node.type === 'combat') {
+    defaultAvailability = node.allowPostCombatRecovery === false ? 'none' : 'short_only';
+    defaultReason =
+      node.allowPostCombatRecovery === false
+        ? 'Immediate action — no recovery window before the next scene.'
+        : 'Hostile ground — catch your breath with 10-minute rests (Treat Wounds, Refocus, Repair) before engaging.';
+  } else if (node.type === 'conversation') {
+    defaultAvailability = 'full';
+    defaultReason = 'Safe briefing or parley — both 10-minute rests and overnight rest are possible here.';
+  }
+
+  const availability = node.restAvailability ?? defaultAvailability;
+  const maxShortRests = node.maxShortRests !== undefined ? node.maxShortRests : availability === 'none' ? 0 : defaultMaxShortRests;
+  const reason = node.restReason ?? defaultReason;
+  const recommendLongRest = Boolean(node.recommendLongRest && availability === 'full');
+  return { availability, maxShortRests, reason, recommendLongRest };
+}
+
+export function canTakeShortRestNow(
+  shortRestsAtScene: number,
+  rules: ResolvedNodeRestRules
+): { allowed: boolean; remaining: number | null; reason?: string } {
+  if (rules.availability === 'none') {
+    return { allowed: false, remaining: 0, reason: rules.reason };
+  }
+  if (rules.maxShortRests !== null) {
+    const remaining = Math.max(0, rules.maxShortRests - shortRestsAtScene);
+    if (remaining <= 0) {
+      return {
+        allowed: false,
+        remaining: 0,
+        reason: `Time window spent (${rules.maxShortRests * 10} min max here) — press onward before the clock runs out!`,
+      };
+    }
+    return { allowed: true, remaining };
+  }
+  return { allowed: true, remaining: null };
+}
+
+export function canTakeDailyRestNow(
+  clock: RestClock,
+  rules: ResolvedNodeRestRules
+): { allowed: boolean; reason?: string } {
+  if (rules.availability !== 'full') {
+    return { allowed: false, reason: rules.reason };
+  }
+  if (!rules.recommendLongRest && clock.minutesSinceDailyPrep < DAILY_REST_MIN_ELAPSED_MINUTES) {
+    return {
+      allowed: false,
+      reason: 'Daily preparations were just completed — PF2e only allows one 8-hour rest & daily prep per day.',
+    };
+  }
+  return { allowed: true };
 }
 
 export function formatDuration(minutes: number): string {
