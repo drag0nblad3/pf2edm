@@ -13,7 +13,12 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
-import { expectedWornSaveAcquisitions } from '../lib/rules/imports/wornItemModifiers';
+import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
+import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
+import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
+import { followupAbility } from '../lib/monsterRules';
+import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
+import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
 import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -452,6 +457,10 @@ export interface CombatCompletionPayload {
   shieldHpByPc?: Record<string, number>;
 }
 
+import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
+import type {RestrictedSpellAuthority} from '../lib/rules/integration/restrictedSpellAuthority';
+import {mergeRestrictedSpellSettlement} from '../lib/rules/integration/restrictedSpellSession';
+
 interface TacticalCombatBoardProps {
   encounter: CombatEncounterData;
   party: CharacterSheet[];
@@ -460,6 +469,8 @@ interface TacticalCombatBoardProps {
   onComplete: (payload: CombatCompletionPayload) => void;
   /** Scoped session checkpoint key; omitted for transient boards. */
   checkpointKey?: string;
+  reviewedInitiativeAuthority?: readonly ReviewedInitiativeAuthority[];
+  restrictedSpellAuthority?: RestrictedSpellAuthority;
 }
 
 const MIN_TILE_PX = 12;
@@ -473,6 +484,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   worldFlags,
   subtierTemplate = 'none',
   checkpointKey,
+  reviewedInitiativeAuthority = [],
+  restrictedSpellAuthority,
   onComplete,
 }) => {
   const { inspect, longPressProps } = useInspect();
@@ -481,16 +494,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
-  const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
+  const trustedSharedSkills=useMemo(()=>expectedSharedEidolonSkills(party),[party]);
+  const trustedEidolonWeapons=useMemo(()=>expectedEidolonWeaponLinks(party),[party]);
+  const trustedEidolonArmor=useMemo(()=>expectedEidolonArmor(party),[party]);
+  const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects),[encounter.enemies,worldFlags,encounter.flagEffects]);
   const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
+  // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
+  const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
   const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   const [initBundle] = useState(() =>
-    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate)
+    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority)
   );
   const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
@@ -882,9 +900,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
       presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions);setCheckpointWarning('');}
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
-  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
+  },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
@@ -1424,7 +1442,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean }
+    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; damageSource?:DamageSourceContext }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
@@ -1781,7 +1799,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     }
 
-    if(attacker.side==='enemy')setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastStrikeHit:degree==='success'||degree==='criticalSuccess'?{targetId:target.id,weaponId:weapon.id}:undefined}:c));
+    if(attacker.side==='enemy'&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastStrikeHit:degree==='success'||degree==='criticalSuccess'?{targetId:target.id,weaponId:weapon.id}:undefined}:c));
     if (degree === 'failure' || degree === 'criticalFailure') {
       if (degree==='failure' && options?.halfPrecisionOnFail && options.bonusPrecisionDice) {
         const halfDmg = Math.max(1, Math.floor(rollFormula(`${options.bonusPrecisionDice}d6`).total / 2));
@@ -1985,6 +2003,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
+      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
@@ -2792,7 +2811,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
         spawnVfx({kind:'spell_bolt',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
-        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{packets:[packet],magical:true,attackerId:activeCombatant.id});
+        applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
         notes.push(target.name+': '+count+' shards ('+packet.amount+' damage)');
       }
       playSfx('hit');
@@ -3035,7 +3054,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const packets=scaleSpellAttackPackets(rollSpellDamagePackets(spell,f=>rollFormula(f).total),deg);
         const dmg=packets.reduce((sum,p)=>sum+p.amount,0);
         const persistent=deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:undefined;
-        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess'});
+        if(dmg>0||persistent)applyDamageToCombatant(primaryTarget.id,dmg,spell.damageType??'force',deg==='criticalSuccess',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false}});
         if(lowerSpellName==='hydraulic push'){
           let x=primaryTarget.x,y=primaryTarget.y;
           const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
@@ -3149,7 +3168,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const outcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:foe.id});
       const dmg=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
       totalDamageDealt+=dmg;
-      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id});
+      if(dmg>0||outcome.persistent.length)applyDamageToCombatant(foe.id,dmg,spell.damageType??'force',deg==='criticalFailure',spell.name,{packets:outcome.packets,persistent:outcome.persistent,magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       if(outcome.conditions.length||spell.saveImmunity){
         setCombatants(prev=>prev.map(c=>c.id===foe.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,outcome.conditions),spell,deg,activeCombatant.id,encounter.id):c));
         for(const condition of outcome.conditions)spawnFloat(foe.x,foe.y,condition.name.toUpperCase()+(condition.value===undefined?'':' '+condition.value),'condition');
@@ -3225,7 +3244,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     spendActions(actor.id,1);
     if(hasCondition(actor,'Grabbed')&&rollD20()<5){pushLog({actorName:actor.name,side:'pc',action:'Interact',detail:'Failed Grabbed flat check.'});return;}
     triggerReactiveStrikes(actor,actor,'Interact with equipment','manipulate');
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c));
+    setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
@@ -5165,6 +5184,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const target=combatants.find(c=>c.id===decision.targetId);
         if(target){
           const kind=decision.followup;
+          const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
@@ -5458,6 +5479,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const handleFinishEncounter = () => {
     if(checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
+    const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
+    if(!restrictedSettlement.ok){setCheckpointWarning('Encounter settlement rejected: '+restrictedSettlement.reason);return;}
+    const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
     const survivingHp: Record<string, number> = {};
     const spellcastersByPc: Record<string, SpellcasterProfile[]> = {};
     const focusByPc: Record<string, number> = {};
@@ -5470,7 +5494,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     for (const c of combatants) {
       if (c.side === 'pc' && c.sourceCharacterId && !c.masterCombatantId) {
         survivingHp[c.sourceCharacterId] = Math.max(1, c.currentHp);
-        if (c.spellcasters) spellcastersByPc[c.sourceCharacterId] = c.spellcasters;
+        if (c.spellcasters) {
+          const expected=initialRestrictedAuthority.get(c.id);
+          const settled=settledParty.get(c.sourceCharacterId);
+          spellcastersByPc[c.sourceCharacterId]=c.spellcasters.map((sc,i)=>expected?.has(i)?settled!.spellcasters[i]:sc);
+        }
         if (typeof c.focusPointsCurrent === 'number') focusByPc[c.sourceCharacterId] = c.focusPointsCurrent;
         if (c.daily) dailyByPc[c.sourceCharacterId] = c.daily;
         heroPointsByPc[c.sourceCharacterId] = Math.max(0, Math.min(3, c.heroPoints ?? 0));
@@ -5808,7 +5836,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   return (
     <>
     <div inert={!!resolverPending||checkpointBlocked} className="combat-workspace gap-1.5 select-none">
-      {checkpointKey&&checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
+      {checkpointWarning&&<div role="alert" className="text-xs text-amber-300 p-2 border border-amber-500/40 rounded">{checkpointWarning}</div>}
       {checkpointKey&&(pendingReaction||pendingHeroReroll)&&<div className="text-xs text-amber-300 p-1">Legacy decision: reloading restores the last stable encounter checkpoint.</div>}
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
       <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -7205,7 +7233,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'
-                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} prep`
+                                    ? `R${opt.defaultRank} · ${opt.remaining}/${opt.prepared} ${opt.preparedPool === 'divine-font' ? 'font' : opt.preparedPool === 'curriculum' ? 'curriculum' : 'prep'}`
                                     : `R${chosenRank} · ${chosen?.free ?? 0} slot${(chosen?.free ?? 0) === 1 ? '' : 's'}`;
                                 const isPending = pendingSpellCast?.spell.name === sp.name;
                                 return (

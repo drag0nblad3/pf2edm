@@ -1,0 +1,27 @@
+name: Reviewed eidolon resilient
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/imports/eidolonEquipment.ts'
+      - 'src/lib/rules/imports/wornItemModifiers.ts'
+      - 'src/lib/rules/imports/wornSaveModifiers.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-eidolon-resilient.test.ts'
+      - '.github/workflows/reviewed-eidolon-resilient.yml'
+  push:
+    branches: [main, integration/agent-a-eidolon-resilient]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared-resilient:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-eidolon-resilient.test.ts
+      - run: bun tests/rules-worn-save-ownership.test.ts
+      - run: bun tests/integration-eidolon-armor.test.ts
+      - run: bun tests/integration-eidolon-progression.test.ts

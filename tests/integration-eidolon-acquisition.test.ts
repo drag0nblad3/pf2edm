@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
+import {NATIVE_EIDOLON_SOURCE_IDS,EIDOLON_PRESETS,acquireNativeEidolon,canAcquireNativeEidolon,resolveNativeEidolonSubtype} from '../src/lib/pf2eCompanions';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
+const root=fileURLToPath(new URL('../data/pf2e-source/',import.meta.url));
+const archive=loadArchive(root);
+assert.equal(archive.manifest.revision,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+const read=(file:string)=>{
+ const info=archive.manifest.packs.flatMap((p:any)=>p.source?.files??[]).find((f:any)=>f.file===file);
+ const bytes=fs.readFileSync(root+file);
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),info.sha256);
+ return bytes.toString('utf8').split('\n').filter(Boolean).map(s=>JSON.parse(s));
+};
+const cls=read('classes-001.jsonl').find(r=>r.id==='classes:YtOm245r8GFSFYeD');
+const features=read('class-features-001.jsonl');
+const eidolon=features.find(r=>r.id==='class-features:qOEpe596B0UjhcG0');
+assert.equal(cls.system.items['0669p'].level,1);
+assert.equal(resolveReference(cls.system.items['0669p'].uuid,archive).targetId,eidolon.id);
+assert.deepEqual(eidolon.system.rules[0].choices,{filter:['item:tag:summoner-eidolon'],itemType:'feat'});
+assert.equal(eidolon.system.rules[1].uuid,'{item|flags.system.rulesSelections.eidolon}');
+assert.equal(Object.keys(NATIVE_EIDOLON_SOURCE_IDS).length,EIDOLON_PRESETS.length);
+for(const p of EIDOLON_PRESETS){
+ const raw=features.find(r=>r.id===NATIVE_EIDOLON_SOURCE_IDS[p.subtype]);
+ assert.ok(raw);assert.ok(raw.system.traits.otherTags.includes('summoner-eidolon'));
+ assert.equal(resolveNativeEidolonSubtype(raw.name),p.subtype);
+ const acquired=acquireNativeEidolon('Summoner',p.subtype,3,30);
+ assert.ok(acquired);
+ assert.equal(acquired.subtype,p.subtype);
+ assert.equal(acquireNativeEidolon('Wizard',p.subtype,3,30),undefined);
+ assert.equal(acquireNativeEidolon('Summoner',p.subtype,3,30,[acquired]),undefined);
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',3),subclassName:p.subtype,companionSubtype:'not the chosen type',attachCompanion:true,companionKind:'eidolon'});
+ assert.equal(sheet.companions?.find(c=>c.kind==='eidolon')?.subtype,p.subtype);
+}
+assert.equal(acquireNativeEidolon('Summoner','Unknown Eidolon',3,30),undefined);
+assert.equal(acquireNativeEidolon('Summoner','Dragon Eidolon',0,30),undefined);
+assert.equal(canAcquireNativeEidolon('Fighter'),false);
+const wrong=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),attachCompanion:true,companionKind:'eidolon',companionSubtype:'Dragon Eidolon'});
+assert.ok(!wrong.companions?.some(c=>c.kind==='eidolon'));
+const pet=(animal:string)=>({type:'Eidolon',animal,name:animal});
+const base={name:'Fixture',class:'Summoner',level:5,ancestry:'Human',abilities:{str:10,dex:10,con:10,int:10,wis:10,cha:10},proficiencies:{perception:4},weapons:[]};
+const parse=(raw:Record<string,unknown>)=>parsePathbuilderJson({build:raw},undefined,undefined,{auditEquipmentWealth:false});
+const explicit=parse({...base,pets:[pet('Beast Eidolon'),pet('Dragon Eidolon')]});
+assert.equal(explicit.companions?.filter(c=>c.kind==='eidolon').length,1);
+assert.equal(explicit.companions?.[0].subtype,'Beast Eidolon');
+assert.ok(explicit.importReport?.warnings.some(w=>w.includes('duplicate eidolon')));
+const restored=sliceCharacterFromBlueprint(JSON.parse(JSON.stringify(explicit)),3);
+assert.equal(restored.companions?.[0].id,explicit.companions?.[0].id);
+assert.equal(restored.companions?.[0].subtype,'Beast Eidolon');
+for(const input of [{...base,pets:[pet('Unsupported Eidolon')]},{...base,class:'Wizard',pets:[pet('Dragon Eidolon')]}]){
+ const sheet=parse(input);
+ assert.ok(!sheet.companions?.some(c=>c.kind==='eidolon'));
+ assert.ok(sheet.importReport?.warnings.some(w=>w.includes('Eidolon not acquired')));
+}
+const fallback=parse(base);
+assert.equal(fallback.companions?.find(c=>c.kind==='eidolon')?.subtype,'Dragon Eidolon');
+assert.ok(fallback.importReport?.warnings.some(w=>w.includes('placeholder')));
+console.log('Pinned five native eidolon choices, owner class, duplicate gate, builder selection and import/reslice boundaries passed.');

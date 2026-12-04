@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -53,8 +53,16 @@ const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall'
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
+import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
+import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+
 interface CharacterBuilderProps {
-  onCreate: (char: CharacterSheet) => void;
+  onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
+  onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
+  restrictedCreationPending?:boolean;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: boolean;
@@ -88,9 +96,12 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCancel, freeArchetype = false }) => {
+export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }) => {
   const [step, setStep] = useState<BuilderStep>(1);
   const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
+  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
+  const restrictedScope=restrictedSpellSelectionScope(draft);
+  useEffect(()=>{setRestrictedSelection(undefined);},[restrictedScope]);
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
@@ -303,8 +314,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       }
     }
     setFeatError(null);
-    const built = buildCharacterSheetFromDraft(draft);
-    onCreate(built);
+    if(restrictedCreationPending)return;
+    if(restrictedSelection){
+      const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
+      if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
+      const issue=onCreateRestricted(draft,pick);
+      if(issue)setFeatError(issue);
+      return;
+    }
+    if(draft.reviewedGeneralChoices?.length){
+      const built=buildReviewedPilotCharacter(draft);
+      if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
+      onCreate(built.sheet,built.approvals);
+      return;
+    }
+    onCreate(buildCharacterSheetFromDraft(draft));
   };
 
   return (
@@ -996,6 +1020,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
               </div>
 
+              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={setRestrictedSelection} disabled={restrictedCreationPending}/>}
               {/* Tradition Spell Picker (if spellcaster) */}
               {tradition && selectedClass.castingType && (
                 <div className="pt-3 border-t border-white/10 space-y-3">
@@ -1099,7 +1124,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                           companionKind: k,
                           companionSubtype:
                             k === 'eidolon'
-                              ? EIDOLON_PRESETS[0].subtype
+                              ? prev.subclassName
                               : k === 'animal_companion'
                               ? ANIMAL_COMPANION_PRESETS[0].subtype
                               : 'Familiar',
@@ -1108,13 +1133,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
                       <option value="animal_companion">Animal Companion</option>
-                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
                     {draft.companionKind !== 'familiar' && (
                       <select
-                        value={draft.companionSubtype}
+                        value={draft.companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
+                        disabled={draft.companionKind === 'eidolon'}
                         onChange={(e) => {
                           const sub = e.target.value;
                           const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === sub);
@@ -1188,6 +1214,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           )}
 
           {/* Step Navigation Footer */}
+          {step!==3&&featError&&<p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
           <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1212,6 +1239,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
+                disabled={restrictedCreationPending}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />

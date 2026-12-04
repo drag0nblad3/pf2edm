@@ -4,6 +4,14 @@ import { buildDeviceBackup, parseDeviceBackup, restoreDeviceBackup } from './lib
 import { rebaseSavedAssets } from './lib/assetPaths';
 import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
+import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
+import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
+import type {CharacterBuilderDraft} from './lib/pf2eBuilderData';
+import type {RestrictedSpellSelection} from './lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {createCombinedCampaignCharacter} from './lib/rules/integration/combinedCampaignAcquisitions';
+import {replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,validateRestrictedSpellCampaign} from './lib/rules/integration/restrictedSpellJournal';
+import {hasRestrictedSpellCandidate} from './lib/rules/integration/restrictedSpellAuthority';
+import {useDmMode} from './lib/dmMode';
 import {
   CampaignState,
   CharacterSheet,
@@ -22,7 +30,8 @@ import { INITIAL_SESSION_THREE } from './data/sessionThree';
 import { INITIAL_SESSION_FOUR } from './data/sessionFour';
 import { INITIAL_SESSION_FIVE } from './data/sessionFive';
 import { INITIAL_SESSION_SIX } from './data/sessionSix';
-import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
+import { matchLootToConsumable } from './data/outfitterCatalog';
+import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
   applyPf2eLevelUp,
   EarnIncomeResult,
@@ -159,7 +168,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     }
   }
 
-  return migrateCampaignState({
+  const migrated = migrateCampaignState({
     ...parsed,
     partyName: deriveDefaultPartyName(parsed, index),
     lastPlayedAt: parsed.lastPlayedAt || new Date().toISOString(),
@@ -170,6 +179,7 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     sessions: upgradedSessions,
     activeSessionId,
   });
+  return {...migrated,reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(migrated)};
 }
 
 function loadCampaignStore(): CampaignSlotStore {
@@ -240,6 +250,7 @@ function clearCampaignScopedSessionStorage(campaignId: string) {
 }
 
 export default function App() {
+  const {dmMode}=useDmMode();
   const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
@@ -283,8 +294,10 @@ export default function App() {
         campaigns: prevStore.campaigns.map((slot) => {
           if (slot.id !== targetId) return slot;
           const next = updater(slot);
+          if(!validateRestrictedSpellCampaign(next).ok)return slot;
           return {
             ...next,
+            reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),
             lastPlayedAt: new Date().toISOString(),
           };
         }),
@@ -441,7 +454,34 @@ export default function App() {
 
   // ---------- Roster & Party Handlers ----------
 
-  const handleAddCharacter = (char: CharacterSheet) => {
+  // Stage outside the React state updater: a human approval prompt must not
+  // replay if React retries an updater. Commit both journals and roster together.
+  const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
+    {ok:true;id:string}|{ok:false;reason:string} => {
+    if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
+    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
+      const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
+      const accepted=window.confirm('GM review required (not automatic rules verification).\nCharacter: '+draft.name+
+        '\nOwner: '+request.ownerId+'\nClass: '+draft.className+' / '+draft.subclassName+' / level '+draft.level+
+        '\nSelected source: '+source+'\nFeature: '+request.featureId+'\nSource revision: '+request.revision+
+        '\nConfirm that you independently checked acquisition, choice and access for this character. Cancel if not reviewed.');
+      return accepted?request:undefined;
+    });
+    if(!staged.ok)return {ok:false,reason:'Restricted creation rejected: '+staged.reason};
+    const id=staged.character.id;
+    setStore(prev=>{
+      if(prev.activeCampaignId!==campaign.id||prev.campaigns.find(c=>c.id===campaign.id)!==campaign)return prev;
+      const next={...staged.state,lastPlayedAt:new Date().toISOString(),
+        activePartyIds:campaign.activePartyIds.length<4?[...campaign.activePartyIds,id]:campaign.activePartyIds};
+      return {...prev,campaigns:prev.campaigns.map(c=>c.id===campaign.id?next:c)};
+    });
+    return {ok:true,id};
+  };
+
+  const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
+    if(char.spellcasters.some(hasRestrictedSpellCandidate)){
+      window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
+    }
     const stipendGp =
       typeof char.startingWealthStipendGp === 'number' && char.startingWealthStipendGp > 0
         ? char.startingWealthStipendGp
@@ -471,11 +511,14 @@ export default function App() {
             ].slice(0, 40)
           : prev.downtimeLog;
 
+      const nextRoster=[...prev.roster,applyClassSpellRules(persistedChar)];
+      const reviewedGeneralAcquisitions=recordGeneralCreation({...prev,roster:nextRoster},persistedChar,approvals);
       return {
         ...prev,
         treasuryGp: nextTreasury,
         downtimeLog: nextDowntimeLog,
-        roster: [...prev.roster, applyClassSpellRules(persistedChar)],
+        reviewedGeneralAcquisitions,
+        roster: nextRoster,
         activePartyIds:
           prev.activePartyIds.length < 4
             ? [...prev.activePartyIds, persistedChar.id]
@@ -503,18 +546,25 @@ export default function App() {
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.map((c) => (c.id === updated.id ? applyClassSpellRules(updated) : c)),
-    }));
+    const normalized=applyClassSpellRules(updated);
+    const checked=replaceRestrictedSpellRosterMember(campaign,normalized);
+    if(!checked.ok){window.alert('Character update rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=replaceRestrictedSpellRosterMember(prev,normalized);
+      return result.ok?result.state:prev;
+    });
   };
 
   const handleDeleteCharacter = (id: string) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.filter((c) => c.id !== id),
-      activePartyIds: prev.activePartyIds.filter((pid) => pid !== id),
-    }));
+    const checked=removeRestrictedSpellRosterMember(campaign,id);
+    if(!checked.ok){window.alert('Character deletion rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=removeRestrictedSpellRosterMember(prev,id);
+      if(!result.ok)return prev;
+      // Legacy campaigns without a journal do not need an empty one.
+      return {...result.state,restrictedSpellJournal:prev.restrictedSpellJournal?result.state.restrictedSpellJournal:undefined,
+        activePartyIds:prev.activePartyIds.filter(pid=>pid!==id)};
+    });
   };
 
   const handleTogglePartyMember = (id: string) => {
@@ -797,19 +847,22 @@ export default function App() {
     });
   };
 
-  const handleBuyLodgeSupply = (item: OutfitterSupplyItem, targetPcId: string) => {
+  const handleBuyLodgeSupply = (offer: MerchantOffer, targetPcId: string) => {
     updateActiveCampaign((prev) => {
       const treasury = prev.treasuryGp ?? 24;
-      if (treasury < item.priceGp) return prev;
+      const level=Math.max(1,...prev.roster.filter(p=>prev.activePartyIds.includes(p.id)).map(p=>p.level));
+      const item=merchantStock(prev.id,nextMerchantSession(prev),level).find(i=>i.id===offer.id);
+      if (!item || treasury < item.priceGp || !prev.activePartyIds.includes(targetPcId)) return prev;
       const targetPc = prev.roster.find((c) => c.id === targetPcId);
       if (!targetPc) return prev;
 
-      const newConsumable: ConsumableItem = {
-        id: `lodge-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      const purchaseId=`lodge-${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const newConsumable: ConsumableItem | undefined = item.kind==='supply' ? {
+        id: purchaseId,
         quantity: 1,
         usedThisSession: 0,
-        ...item.template,
-      };
+        ...item.supply.template,
+      } : undefined;
       const entry: DowntimeActivityRecord = {
         id: `dt-buy-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -824,8 +877,9 @@ export default function App() {
       return {
         ...prev,
         treasuryGp: Math.round((treasury - item.priceGp) * 100) / 100,
+        vaultItems: item.kind==='equipment' ? [...(prev.vaultItems??[]),{...merchantEquipmentLoot(item,purchaseId,targetPcId),originSession:prev.completedSessions.length,isConsumable:false}] : prev.vaultItems,
         roster: prev.roster.map((c) =>
-          c.id === targetPcId
+          c.id === targetPcId && newConsumable
             ? { ...c, consumables: [...(c.consumables ?? []), newConsumable] }
             : c
         ),
@@ -838,7 +892,7 @@ export default function App() {
     updateActiveCampaign((prev) => {
       const item = (prev.vaultItems ?? []).find((v) => v.id === itemId && !v.sold);
       if (!item) return prev;
-      const saleGp = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+      const saleGp = item.equipmentSourceId ? Math.max(0,Math.floor(item.gpValue*50+1e-8)/100) : Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
       const entry: DowntimeActivityRecord = {
         id: `dt-sell-${Date.now()}`,
         timestamp: new Date().toISOString(),
@@ -875,7 +929,7 @@ export default function App() {
       if (!item) return prev;
       const targetPc = prev.roster.find((c) => c.id === pcId) ?? prev.roster[0];
       if (!targetPc) return prev;
-      const consumable = matchLootToConsumable(item.name, `vault-${item.id}`);
+      const consumable = item.equipmentSourceId ? null : matchLootToConsumable(item.name, `vault-${item.id}`);
       if (!consumable) return prev;
 
       return {
@@ -963,6 +1017,7 @@ export default function App() {
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}
+              onCreateRestricted={handleCreateRestricted}
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
               onTogglePartyMember={handleTogglePartyMember}

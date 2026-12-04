@@ -1,0 +1,92 @@
+// Read-only, conservative session roster evidence. No gameplay registration.
+const arr=v=>Array.isArray(v)?v:[];
+const key=(...parts)=>JSON.stringify(parts);
+const sorts=(a,b)=>a.localeCompare(b,'en');
+export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
+ const catalog=new Map(), saves=new Map(), roots=new Map(), placements=[], encounters=[], findings=[];
+ for(const c of creatures){
+  if(!c.id||catalog.has(c.id))throw Error('Duplicate/missing creature source ID: '+c.id);
+  catalog.set(c.id,c);
+ }
+ for(const s of reviewedSaves){
+  if(saves.has(s.id))throw Error('Duplicate reviewed save source: '+s.id);
+  saves.set(s.id,s);
+ }
+ const add=(root,domain,occurrence,name,status,detail)=>root.requirements.push({domain,occurrence,name,status,detail});
+ const seenSessions=new Set(), seenPlacements=new Set();
+ for(const session of sessions){
+  if(seenSessions.has(session.sessionNumber))throw Error('Duplicate session: '+session.sessionNumber);
+  seenSessions.add(session.sessionNumber);
+  for(const [nodeId,node] of Object.entries(session.nodes)){
+   if(node.type!=='combat')continue;
+   const enc=node.encounter;
+   if(!enc?.id||!Array.isArray(enc.enemies)||!enc.enemies.length)throw Error('Invalid encounter '+nodeId);
+   encounters.push({session:session.sessionNumber,nodeId,id:enc.id,title:enc.title,placements:enc.enemies.length});
+   for(const e of enc.enemies){
+    const placement=key(session.sessionNumber,nodeId,e.id);
+    if(!e.id||seenPlacements.has(placement))throw Error('Duplicate/missing placement: '+placement);
+    seenPlacements.add(placement);
+    const rootId=e.compendiumId?key('published',e.compendiumId):key('authored',session.sessionNumber,nodeId,e.id);
+    const source=e.compendiumId?catalog.get(e.compendiumId):undefined;
+    if(e.compendiumId&&!source)findings.push({placement,issue:'Missing compendium source',id:e.compendiumId});
+    const record={placement,rootId,session:session.sessionNumber,nodeId,encounterId:enc.id,id:e.id,name:e.name,level:e.level,sourceId:e.compendiumId??null,conditionalFlag:e.conditionalFlag??null,spawnOnlyIfFlag:e.spawnOnlyIfFlag??null,abilityCount:arr(e.abilities).length};
+    placements.push(record);
+    let root=roots.get(rootId);
+    if(!root){
+     root={id:rootId,kind:e.compendiumId?'published':'authored',name:source?.name??e.name,sourceId:e.compendiumId??null,placementIds:[],sessions:[],requirements:[]};
+     roots.set(rootId,root);
+     add(root,'statblock','base','Base statistics','review','Verify statistics, templates, traits and native instantiation against authoritative source.');
+     add(root,'ai','ai','Tactical action selection','review','Legal action generation and behavior must be independently exercised.');
+     add(root,'persistence','save','Combat checkpoint','review','Verify source, resources and effects across committed and pending restore.');
+     if(source){
+      if(source.size&&!['tiny','sm','med'].includes(source.size))add(root,'geometry','size',source.size,'review','Validate actual occupied squares, reach and targeting.');
+      for(const [i,m] of arr(source.alternateSpeeds).entries())add(root,'movement','speed:'+i,m.type??'Alternate speed','review',m);
+      for(const [i,s] of arr(source.senses).entries())add(root,'senses','sense:'+i,s.type,'review',s);
+      const attrs=source.rawRules?.system?.attributes;
+      for(const kind of ['immunities','resistances','weaknesses']){
+       const rows=Array.isArray(attrs?.[kind])?attrs[kind]:arr(source[kind]);
+       for(const [i,d] of rows.entries())add(root,'defense',kind+':'+i,typeof d==='string'?d:d.type,'review',d);
+      }
+      for(const [i,n] of arr(source.notes).entries())add(root,'source-note','note:'+i,n,'review','Source import warning; may overlap more specific requirements.');
+      for(const [i,item] of arr(source.rawRules?.items).entries()){
+       if(item.type==='spellcastingEntry')add(root,'casting-resource','item:'+i,item.name,'review',{id:item.id,system:item.system});
+       for(const [j,rule] of arr(item.system?.rules).entries())add(root,'declarative-rule','item:'+i+':rule:'+j,rule.key??'Unknown rule','review',{itemId:item.id,rule});
+      }
+     }else{
+      for(const kind of ['immunities','resistances','weaknesses'])for(const [i,d] of arr(e[kind]).entries())add(root,'defense',kind+':'+i,typeof d==='string'?d:d.type,'review',d);
+     }
+     const strikes=source?arr(source.strikes):arr(e.weapons);
+     for(const [i,w] of strikes.entries()){
+      add(root,'strike','strike:'+i,w.name,'review',{id:w.id,traits:w.traits,damageComponents:w.damageComponents});
+      for(const [j,fx] of arr(w.attackEffects).entries())add(root,'strike-rider','strike:'+i+':effect:'+j,fx,'review','Verify trigger, MAP, cost, check and outcome.');
+     }
+     const srcAbilities=arr(source?.abilities),srcSpells=arr(source?.spells);
+     if(source&&srcAbilities.length+srcSpells.length!==arr(e.abilities).length)findings.push({placement,issue:'Ability occurrence count differs from source',expected:srcAbilities.length+srcSpells.length,actual:arr(e.abilities).length});
+     for(const [i,a] of arr(e.abilities).entries()){
+      const original=source?(srcAbilities[i]??srcSpells[i-srcAbilities.length]):undefined;
+      if(original&&original.name!==a.name)findings.push({placement,issue:'Ability occurrence name differs from source',index:i,expected:original.name,actual:a.name});
+      const reviewed=a.publishedSaveSourceId?saves.get(a.publishedSaveSourceId):undefined;
+      const scopedSave=!!(reviewed&&reviewed.parentId===source?.id&&reviewed.name===a.name);
+      if(a.publishedSaveSourceId&&!scopedSave)findings.push({placement,issue:'Invalid reviewed save source',id:a.publishedSaveSourceId});
+      const spell=source?i>=srcAbilities.length:a.type==='spell';
+      const status=scopedSave?'scoped-native-evidence':a.type==='manual'?'manual':a.type==='passive'?'review':'native-candidate';
+      add(root,spell?'spell':'ability','ability:'+i,a.name,status,{actions:a.actions,type:a.type,sourceOccurrence:original??null,saveSourceId:a.publishedSaveSourceId??null,description:a.description});
+     }
+    }else if(source&&(arr(source.abilities).length+arr(source.spells).length!==arr(e.abilities).length)){
+     findings.push({placement,issue:'Repeated placement ability count differs from source'});
+    }
+    root.placementIds.push(placement);
+    if(!root.sessions.includes(session.sessionNumber))root.sessions.push(session.sessionNumber);
+   }
+  }
+ }
+ const rootList=[...roots.values()].sort((a,b)=>sorts(a.id,b.id));
+ const byDomain=new Map(), statuses={};
+ for(const r of rootList)for(const q of r.requirements){
+  statuses[q.status]=(statuses[q.status]??0)+1;
+  const bucket=byDomain.get(q.domain)??{domain:q.domain,roots:new Set(),placements:new Set(),occurrences:0};
+  bucket.roots.add(r.id);r.placementIds.forEach(p=>bucket.placements.add(p));bucket.occurrences++;byDomain.set(q.domain,bucket);
+ }
+ const priorities=[...byDomain.values()].map(b=>({domain:b.domain,uniqueRoots:b.roots.size,placements:b.placements.size,occurrences:b.occurrences})).sort((a,b)=>b.uniqueRoots-a.uniqueRoots||sorts(a.domain,b.domain));
+ return {schemaVersion:1,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
+}

@@ -1,10 +1,14 @@
+import { reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
 import { importedArmorRunes, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { preserveCampaignCharacterState } from './characterSync';
+import { divineFontCount } from './spellcasting';
 import { lookupCompendiumSpell } from './pf2eRulesCompendium';
 import {
   AttributeKey,
   CharacterDiffItem,
   CharacterSheet,
+  ClericDoctrineChoice,
   CompanionProfile,
   ConsumableItem,
   CharacterImportReport,
@@ -24,6 +28,7 @@ import {
 import {
   createAnimalCompanion,
   createEidolon,
+  acquireNativeEidolon,
   createFamiliar,
 } from './pf2eCompanions';
 import {
@@ -36,6 +41,7 @@ import {
   getClassWeaponRank,
   isFighterWeaponGroup,
   type WeaponProficiencyCategory,
+  getReviewedEarlyClericRanks,
   getExpectedWealthGp,
   getMaxArmorPotencyAtLevel,
   getMaxResilientBonusAtLevel,
@@ -56,6 +62,8 @@ export interface PathbuilderParseOptions {
   /** Explicit user confirmation, not inferred from exported equipment or display names. */
   fighterWeaponGroup?: WeaponGroup;
   autoSyncLevel?: boolean;
+  /** Actual user-confirmed Cleric doctrine, not a guessed export label. */
+  clericDoctrine?: ClericDoctrineChoice;
   /** When true (default), audits carried gear value against PF2e starting wealth for targetLevel and clears out-of-band gear for cash. */
   auditEquipmentWealth?: boolean;
   /** Whether the campaign uses the Free Archetype variant rule. When set, the import report checks the character's archetype slots against it. */
@@ -380,6 +388,8 @@ export function parsePathbuilderJson(
   const profile = getClassProgressionProfile(className);
   const confirmedFighterGroup = classLower === 'fighter' && sourceLevel >= 5 && isFighterWeaponGroup(options?.fighterWeaponGroup)
     ? options.fighterWeaponGroup : undefined;
+  const confirmedDoctrine = className === 'Cleric' && (options?.clericDoctrine === 'Warpriest' || options?.clericDoctrine === 'Cloistered Cleric') ? options.clericDoctrine : undefined;
+  const doctrineRanks = confirmedDoctrine ? getReviewedEarlyClericRanks(className,level,confirmedDoctrine) : undefined;
   const ancestry = String(build.ancestry ?? 'Human');
   const heritage = String(build.heritage ?? 'Versatile Human');
 
@@ -507,8 +517,21 @@ export function parsePathbuilderJson(
   const classDcRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.classDc, profile.classDcBumpLevels, level, normalizeProf(rawProfs.classDC ?? 2))
     : normalizeProf(rawProfs.classDC ?? 2);
+  // A confirmed choice establishes the reviewed class floor, not the timing
+  // of unrelated higher imported ranks. Never exceed an explicit source cap.
+  const doctrineRankAtSlice = (expected:ProficiencyRank,raw:unknown,label:string):ProficiencyRank => {
+    if(typeof raw !== 'number' || ![0,2,4,6,8].includes(raw)) {
+      report.warnings.push('Confirmed doctrine: '+label+' source rank missing or invalid; using reviewed class rank for this slice.');
+      return expected;
+    }
+    const cap=normalizeProf(raw);
+    if(cap<expected) report.warnings.push('Confirmed doctrine: '+label+' source rank below reviewed class rank; retaining source cap.');
+    if(cap>expected) report.warnings.push('Confirmed doctrine: '+label+' higher source rank may include other grants; their acquisition timing is unresolved.');
+    return Math.min(expected,cap) as ProficiencyRank;
+  };
   const fortRank = isSlicedDown
-    ? computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
+    ? doctrineRanks ? doctrineRankAtSlice(doctrineRanks.fortitude,rawProfs.fortitude,'Fortitude')
+      : computeProfAtLevel(profile.startProf.fort, profile.fortBumpLevels, level, normalizeProf(rawProfs.fortitude ?? 2))
     : normalizeProf(rawProfs.fortitude ?? 2);
   const refRank = isSlicedDown
     ? computeProfAtLevel(profile.startProf.ref, profile.refBumpLevels, level, normalizeProf(rawProfs.reflex ?? 2))
@@ -594,8 +617,11 @@ export function parsePathbuilderJson(
     const finalArmorRank = normalizeProf(
       rawProfs[armorProfKey] ?? rawProfs.medium ?? rawProfs.light ?? rawProfs.unarmored ?? 2
     );
+    const knownDoctrineArmor = doctrineRanks && !importedArmor.ambiguous && (armorProfKey === 'unarmored' || armorProfKey === 'light' || armorProfKey === 'medium' || armorProfKey === 'heavy')
+      ? doctrineRanks.armor[armorProfKey] : undefined;
     const armorProfRank = isSlicedDown
-      ? computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
+      ? knownDoctrineArmor !== undefined ? doctrineRankAtSlice(knownDoctrineArmor,rawProfs[armorProfKey],armorProfKey+' armor')
+        : computeProfAtLevel(profile.startProf.armor, profile.armorBumpLevels, level, finalArmorRank)
       : finalArmorRank;
 
     const rawItemBonus = typeof rawAc.acItemBonus === 'number' ? rawAc.acItemBonus : 0;
@@ -624,8 +650,8 @@ export function parsePathbuilderJson(
     classLower === 'fighter' ||
     allFeatureLower.some((t) => t.includes('reactive strike') || t.includes('attack of opportunity'));
   const hasShieldBlock =
-    classLower === 'fighter' ||
-    classLower === 'champion' ||
+    classGrantsShieldBlock(className,level) ||
+    Boolean(confirmedDoctrine && reviewedDoctrineShieldGrant(className,confirmedDoctrine,level)) ||
     allFeatureLower.some((t) => t.includes('shield block'));
   const hasNimbleDodge = allFeatureLower.some((t) => t.includes('nimble dodge'));
   const hasChampionsReaction =
@@ -766,6 +792,7 @@ export function parsePathbuilderJson(
         attackBonus,
         potency:pot,
         striking:explicitRuneTier(diceCount-1),
+        ...(Array.isArray(rw.runes)&&rw.runes.length===0?{damageSourceInventory:{propertyRunesKnown:true as const}}:{}),
         attackAttribute:ranged?'dex':usesDex&&attributes.dex>attributes.str?'dex':'str',
         damageDice: diceCount,
         damageDie: dieSides,
@@ -865,6 +892,24 @@ export function parsePathbuilderJson(
         focusPointsMax = Math.max(focusPointsMax, rsc.focusPoints);
       }
 
+      // Recognize only an exact low-level main Cleric total. Other imported
+      // capacity remains opaque; a name or sanctification is not Font choice proof.
+      const sourceTop=Math.ceil(sourceLevel/2);
+      const explicitFontTotal=classLower==='cleric'&&
+        ['cleric','cleric spellcasting','cleric (divine)'].includes(scNameLower)&&
+        tradition==='divine'&&!scIsInnate&&
+        String(rsc.spellcastingType??'prepared').toLowerCase()==='prepared'&&
+        sourceLevel>=1&&sourceLevel<=5&&Array.isArray(rsc.perDay)&&
+        rsc.perDay[sourceTop]===getStandardSlotsForRankAtLevel(sourceLevel,sourceTop,profile)+divineFontCount(sourceLevel);
+      // Exact ordinary-only capacity is not school acquisition.
+      const ordinaryPerDay=Array.isArray(rsc.perDay)?rsc.perDay:[];
+      const explicitOrdinaryWizard=classLower==='wizard'&&
+        ['wizard','wizard spellcasting','wizard (arcane)'].includes(scNameLower)&&
+        tradition==='arcane'&&!scIsInnate&&
+        String(rsc.spellcastingType??'prepared').toLowerCase()==='prepared'&&
+        sourceLevel>=1&&sourceLevel<=5&&
+        Array.from({length:sourceTop},(_,i)=>i+1).every(r=>ordinaryPerDay[r]===(sourceLevel>=2*r?3:2))&&
+        ordinaryPerDay.slice(sourceTop+1).every(n=>n===0);
       const slotsMax: Record<number, number> = {};
       const slotsUsed: Record<number, number> = {};
       if (Array.isArray(rsc.perDay)) {
@@ -882,7 +927,11 @@ export function parsePathbuilderJson(
               // Clerics retain Divine Font extra slots on their highest available rank
               const fontBonus =
                 classLower === 'cleric' && rankIdx === maxSpellRankAtLevel ? 4 : 0;
-              const capped = Math.min(count, stdSlots + fontBonus);
+              const capped = explicitFontTotal
+                ? Math.min(count-(rankIdx===sourceTop?divineFontCount(sourceLevel):0),stdSlots)
+                  +(rankIdx===maxSpellRankAtLevel?divineFontCount(level):0)
+                : explicitOrdinaryWizard ? Math.min(count,level>=2*rankIdx?3:2)
+                : Math.min(count, stdSlots + fontBonus);
               if (capped > 0) {
                 slotsMax[rankIdx] = capped;
                 slotsUsed[rankIdx] = 0;
@@ -1075,6 +1124,7 @@ export function parsePathbuilderJson(
 
   // Import Pathbuilder 2e Pets (Animal Companions, Eidolons, Familiars) + Class/Feat Auto-Detection
   const companions: CompanionProfile[] = [];
+  let explicitEidolonPet=false;
   if (Array.isArray(build.pets)) {
     for (const rawPet of build.pets) {
       if (!rawPet || typeof rawPet !== 'object') continue;
@@ -1083,7 +1133,10 @@ export function parsePathbuilderJson(
       const pName = p.name ? String(p.name) : undefined;
       const pAnimal = String(p.animal ?? p.specific ?? p.subtype ?? 'Wolf');
       if (pType.includes('eidolon')) {
-        companions.push(createEidolon(pAnimal, level, maxHp, pName));
+        explicitEidolonPet=true;
+        const eidolon=acquireNativeEidolon(className,pAnimal,level,maxHp,companions,pName);
+        if(eidolon) companions.push(eidolon);
+        else report.warnings.push('Eidolon not acquired: unsupported owner, duplicate eidolon or unsupported preset '+pAnimal+'. Review manually.');
       } else if (pType.includes('familiar')) {
         companions.push(createFamiliar(level, finalAc, pName ?? 'Familiar'));
       } else if (pType.includes('animal') || pType.includes('companion') || pType.includes('construct')) {
@@ -1101,9 +1154,12 @@ export function parsePathbuilderJson(
   }
 
   // Fallback auto-detection when Pathbuilder JSON omits build.pets
-  if (classLower === 'summoner' && !companions.some((c) => c.kind === 'eidolon')) {
-    const eidSub = specials.find((s) => s.toLowerCase().includes('eidolon')) ?? 'Dragon Eidolon';
-    companions.push(createEidolon(eidSub, level, maxHp));
+  if (classLower === 'summoner' && !explicitEidolonPet && !companions.some((c) => c.kind === 'eidolon')) {
+    const eidSub = specials.find((s) => s.toLowerCase().includes('eidolon'));
+    const eidolon=acquireNativeEidolon(className,eidSub ?? 'Dragon Eidolon',level,maxHp,companions);
+    if(eidolon) companions.push(eidSub ? eidolon : {...eidolon,eidolonArmorBase:undefined});
+    if(!eidSub) report.warnings.push('Eidolon subtype not supplied; legacy Dragon preset is a placeholder, not a confirmed selection.');
+    else if(!eidolon) report.warnings.push('Unrecognized eidolon subtype '+eidSub+'; review manually.');
   }
   if (
     !companions.some((c) => c.kind === 'animal_companion') &&
@@ -1170,6 +1226,7 @@ export function parsePathbuilderJson(
       sourceLevel,
       autoSyncLevel: options?.autoSyncLevel ?? isSlicedDown,
       fighterWeaponGroup: confirmedFighterGroup,
+      clericDoctrine: confirmedDoctrine,
     },
     lastUpdatedAt: new Date().toISOString(),
     name: String(build.name ?? 'Unnamed Pathfinder'),
@@ -1178,6 +1235,7 @@ export function parsePathbuilderJson(
     background: String(build.background ?? 'Field Commissioned'),
     className,
     fighterWeaponGroup: level >= 5 ? confirmedFighterGroup : undefined,
+    subclass: confirmedDoctrine,
     level,
     xp: isSlicedDown ? 0 : typeof build.xp === 'number' ? build.xp : 0,
     faction: 'Grand Archive',
@@ -1255,7 +1313,7 @@ export function sliceCharacterFromBlueprint(
       backgroundSummary: existing.backgroundSummary,
       personalHooks: existing.personalHooks,
     },
-    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup }
+    { targetLevel: clampedTarget, autoSyncLevel: bp.autoSyncLevel, auditEquipmentWealth: false, fighterWeaponGroup: bp.fighterWeaponGroup, clericDoctrine: bp.clericDoctrine }
   );
 
   // Preserve custom companion portraits if names match
@@ -1304,6 +1362,15 @@ export function computePathbuilderUpdateMerge(
 
   if (existing.level !== incoming.level) {
     diffs.push({ field: 'Level', before: `Level ${existing.level}`, after: `Level ${incoming.level}` });
+  }
+  if (existing.pathbuilderBlueprint?.clericDoctrine !== incoming.pathbuilderBlueprint?.clericDoctrine) {
+    diffs.push({ field: 'Confirmed Cleric doctrine', before: existing.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed', after: incoming.pathbuilderBlueprint?.clericDoctrine ?? 'Not confirmed' });
+  }
+  if (existing.saves.fortitude !== incoming.saves.fortitude) {
+    diffs.push({ field: 'Fortitude', before: String(existing.saves.fortitude), after: String(incoming.saves.fortitude) });
+  }
+  if (existing.hasShieldBlock !== incoming.hasShieldBlock) {
+    diffs.push({ field: 'Shield Block', before: existing.hasShieldBlock ? 'Available' : 'Not acquired', after: incoming.hasShieldBlock ? 'Available' : 'Not acquired' });
   }
   if (existing.maxHp !== incoming.maxHp) {
     diffs.push({ field: 'Max HP', before: `${existing.maxHp} HP`, after: `${incoming.maxHp} HP` });
