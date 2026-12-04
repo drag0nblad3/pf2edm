@@ -1314,6 +1314,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
+    const nonlethal=weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -1330,7 +1331,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
         return true;
       }
     }
@@ -1356,6 +1357,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
+      nonlethal,
       damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
 
@@ -3060,7 +3062,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -3259,8 +3261,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(decision.type==='pike'&&decision.targetId&&decision.weapon){
         const geometry=boardStrikeGeometry();
         const target=combatants.find(c=>c.id===decision.targetId);
-        if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,[decision.weapon.id],geometry.strike).length){
-          if(dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,[decision.weapon.id]),geometry))return;
+        const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
+        if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
+          // An admitted transaction owns its outcome; never retry a failed
+          // dispatch through the legacy Strike path.
+          dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry);return;
         }
         if(target)executeStrike(activeCombatant,target,decision.weapon);
         return;

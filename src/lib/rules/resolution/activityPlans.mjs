@@ -27,7 +27,7 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
       break;
     }
     case 'pike-and-strike':
-      p=profile('sequential',[strike('reviewed-naval-pike','selected')]);
+      p=options.followup==='fist'?profile('deferred',[strike('reviewed-naval-pike','selected'),{...strike('reviewed-fist','same-as-first'),optional:true}]):profile('sequential',[strike('reviewed-naval-pike','selected')]);
       break;
     case 'double-slice':
       p=profile('deferred',[grouped('first-melee','selected'),grouped('second-distinct-melee','same-as-first',{nonAgilePenalty:-2})],
