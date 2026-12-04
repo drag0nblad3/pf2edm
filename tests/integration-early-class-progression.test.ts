@@ -57,7 +57,7 @@ import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
 import {computeReachableCells,nativeClassLandSpeedBonus} from '../src/lib/rules/combat/reachability';
 import type {Combatant} from '../src/types/pf2e';
 const speedEncounter={...encounter,gridWidth:24,gridHeight:4};
-const speedTiles=buildTileMap(speedEncounter);
+const speedTiles=buildTileMap(speedEncounter.terrainTiles);
 function speedActor(className:string,level:number,armorId?:string){
  const draft=createRecommendedDraft(className,level);
  const sheet=buildCharacterSheetFromDraft({...draft,...(armorId?{armorId}:{}),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
