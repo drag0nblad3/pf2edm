@@ -501,3 +501,43 @@ assert.throws(()=>decodeEncounterCheckpoint(crateRaw,crateCheckpoint.identity,cr
 const movementTester={...crateTarget,x:4,y:1,actionsRemaining:3};
 assert.equal(computeReachableCells(movementTester,crateEncounter,debris,[movementTester],'stride').get('3,1')?.cost,10,'debris costs extra movement');
 assert.ok(chooseHeftCrate(crateActor,[crateActor,crateTarget],crateEncounter,crateTiles));
+
+import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadRequest,guardReloadIssue} from '../src/lib/rules/integration/guardWeapons';
+const guardEncounter={...defenseEncounter('Guard'),gridWidth:30,gridHeight:2};
+const guardActor:Combatant={...defenseActor('Guard'),x:0,y:0,zFt:0,actionsRemaining:3};
+const guardTarget:Combatant={...bottleTarget,x:4,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,reactionAvailable:false};
+const guardGeometry={encounter:guardEncounter,tileMap:buildTileMap([]),strike:{...bottleGeometry.strike,encounter:guardEncounter,tileMap:buildTileMap([]),turnOwnerId:guardActor.id}};
+const guardBow=reviewedGuardCrossbow(guardActor)!;
+assert.ok(guardBow);
+assert.equal(guardBow.id,GUARD_CROSSBOW_ID);
+assert.equal(guardBow.loaded,true);
+assert.equal(reviewedGuardCrossbow({...guardActor,monsterSaveRoot:undefined}),undefined);
+assert.ok(guardActor.hasReactiveStrike);
+assert.equal(decideEnemyAction(guardActor,[guardActor,guardTarget],guardEncounter,guardGeometry.tileMap,1).weapon?.id,guardBow.id);
+assert.equal(decideEnemyAction(guardActor,[guardActor,{...guardTarget,x:1}],guardEncounter,guardGeometry.tileMap,1).weapon?.name,'Sap');
+let guardSnapshot=initialCombatantSnapshot([guardActor,guardTarget]);
+for(let n=0;n<10;n++){
+ const round=n+1,g={...guardGeometry,strike:{...guardGeometry.strike,round}};
+ guardSnapshot=initialCombatantSnapshot(guardSnapshot.state.map(c=>c.id===guardActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(n>0){
+  assert.ok(strikePilotIssues(guardSnapshot.state,guardActor.id,guardTarget.id,guardBow.id,g.strike,'ordinary',1).length);
+  const reload=dispatchCombatAction(guardSnapshot,guardReloadRequest('guard-reload-'+n,guardActor.id),guardSnapshot.revision,g,{next:()=>0});
+  assert.ok(reload.route.route==='resolver'&&reload.route.result.status==='completed',JSON.stringify(reload.route));
+  assert.equal(reload.snapshot.state[0].actionsRemaining,2);
+  guardSnapshot=reload.snapshot;
+ }
+ const req=strikeRequest('guard-bolt-'+n,guardActor.id,guardTarget.id,guardBow.id);
+ const shot=dispatchCombatAction(guardSnapshot,req,guardSnapshot.revision,g,{next:()=>0});
+ assert.ok(shot.route.route==='resolver'&&shot.route.result.status==='completed',JSON.stringify(shot.route));
+ assert.equal(shot.snapshot.state[0].actionsRemaining,n===0?2:1);
+ assert.equal(shot.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedGuardCrossbow(shot.snapshot.state[0])?.loaded,false);
+ assert.equal(shot.snapshot.state[1].currentHp,100,'miss consumes bolt but deals no damage');
+ assert.deepEqual(dispatchCombatAction(shot.snapshot,req,guardSnapshot.revision,g,{next:()=>0.5}).snapshot,shot.snapshot);
+ guardSnapshot=JSON.parse(JSON.stringify(shot.snapshot));
+}
+const spentGuard=guardSnapshot.state[0],guardClock={encounterId:guardEncounter.id,round:11};
+assert.ok(guardBoltIssue(spentGuard,guardClock));
+assert.ok(guardReloadIssue(spentGuard,guardSnapshot.state,guardClock,guardGeometry.tileMap));
+assert.notEqual(decideEnemyAction({...spentGuard,actionsRemaining:3,attacksThisTurn:0},guardSnapshot.state,guardEncounter,guardGeometry.tileMap,11).weapon?.id,guardBow.id);
+console.log('Guard native crossbow, stronger melee choice, ten bolts, reload and restore passed.');

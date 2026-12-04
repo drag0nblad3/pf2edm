@@ -3,6 +3,7 @@ import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
+import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
 import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
@@ -131,9 +132,9 @@ export function decideEnemyAction(
     }
   }
 
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt);
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID);
+  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID&&w.id!==GUARD_CROSSBOW_ID);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
 
@@ -189,8 +190,17 @@ export function decideEnemyAction(
     }
   }
 
+  const crossbow=reviewedGuardCrossbow(enemy);
+  if(crossbow&&round!==undefined&&enemy.attacksThisTurn<2&&!npcRangedThreat(enemy,allCombatants,tileMap)){
+    const clock={encounterId:encounter.id,round};
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=crossbow.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target&&!guardBoltIssue(enemy,clock)){
+      if(crossbow.loaded===true)return {type:'strike',targetId:target.id,weapon:crossbow};
+      if(!guardReloadIssue(enemy,allCombatants,clock,tileMap))return {type:'reload',weapon:crossbow};
+    }
+  }
   const bottle=reviewedDockhandBottle(enemy);
-  if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants)){
+  if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
     const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=30&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
     if(target&&!bottleStockIssue(enemy,clock)){

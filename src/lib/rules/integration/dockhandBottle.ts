@@ -7,8 +7,7 @@ import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type Ability
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover} from '../combat/visibility';
-import {hasActionGrant} from '../imports/actionGrants';
-import {canOfferReaction} from '../../playerRules';
+import {npcRangedThreat} from './guardWeapons';
 
 export const DOCKHAND_BOTTLE_ID='NQR9pSqVCQqJO0b7';
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
@@ -43,8 +42,8 @@ export function bottleDrawIssue(actor:Combatant,state:readonly Combatant[],clock
  if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked).length)return 'Draw reaction not migrated';
  return bottleStockIssue(actor,clock);
 }
-export function bottleRangedWindowUnsupported(actor:Combatant,state:readonly Combatant[]):boolean{
- return state.some(c=>(c.side==='enemy')!==(actor.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c));
+export function bottleRangedWindowUnsupported(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{
+ return npcRangedThreat(actor,state,tiles);
 }
 export const dockhandBottleDrawDefinition:ActionDefinition={id:DOCKHAND_DRAW_BOTTLE,source,automation:'automated',traits:{action:[{id:'manipulate'}]},costs:[{id:DOCKHAND_DRAW_BOTTLE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:DOCKHAND_DRAW_BOTTLE+':effect',type:DOCKHAND_DRAW_BOTTLE,data:{}}]};
 export function dockhandBottleDrawRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:DOCKHAND_DRAW_BOTTLE,targetIds:[]};}
