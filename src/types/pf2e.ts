@@ -984,7 +984,7 @@ export interface CombatEncounterData {
   /** Enemies lie in wait: they roll Stealth for initiative and start undetected by PCs whose Perception DC they beat. */
   isAmbush?: boolean;
   subtitle: string;
-  severity: 'Low' | 'Moderate' | 'Severe';
+  severity: 'Low' | 'Moderate' | 'Severe' | 'Extreme';
   xpReward: number;
   description: string;
   gridWidth: number; // Standard Paizo Flip-Mat portrait = 24
@@ -1283,7 +1283,20 @@ export interface ExplorationMapConfig {
   markers: ExplorationMapMarker[];
 }
 
-export interface HubScene {
+export type RestAvailability = 'full' | 'short_only' | 'none';
+
+export interface NodeRestRules {
+  /** Whether an 8-hour Long Rest ('full'), only 10-minute short rests ('short_only'), or no rest ('none') is permitted here. */
+  restAvailability?: RestAvailability;
+  /** Optional cap on 10-minute short-rest windows at this scene when time pressure is ticking (e.g. 2 = 20 minutes). */
+  maxShortRests?: number;
+  /** In-fiction explanation shown in the Rest drawer describing time constraints or camp safety. */
+  restReason?: string;
+  /** Highlights a safe overnight camp & Daily Preparations stop (e.g., right before an Extreme Act Finale). */
+  recommendLongRest?: boolean;
+}
+
+export interface HubScene extends NodeRestRules {
   id: string;
   type: 'hub';
   title: string;
@@ -1292,6 +1305,8 @@ export interface HubScene {
   narration: string;
   maxTimeSegments: number; // Creates meaningful choice over which surplus leads to pursue!
   minTimeSegmentsRequired?: number; // Minimum leads/segments required before the climax unlocks
+  /** In-game minutes elapsed per hub time segment (defaults to 60 min). */
+  segmentMinutes?: number;
   leads: HubLead[];
   climaxNodeId: string;
   climaxLabel: string;
@@ -1332,7 +1347,7 @@ export interface DialogueTurn {
   options: DialogueOption[];
 }
 
-export interface ConversationScene {
+export interface ConversationScene extends NodeRestRules {
   id: string;
   type: 'conversation';
   title: string;
@@ -1369,7 +1384,7 @@ export interface ExplorationHotspot {
   };
 }
 
-export interface ExplorationScene {
+export interface ExplorationScene extends NodeRestRules {
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
   requiredAttemptGroups?: string[];
@@ -1412,7 +1427,7 @@ export interface InfluenceNpc {
   }>;
 }
 
-export interface InfluenceScene {
+export interface InfluenceScene extends NodeRestRules {
   id: string;
   type: 'influence';
   title: string;
@@ -1420,6 +1435,8 @@ export interface InfluenceScene {
   backdropUrl?: string;
   narration: string;
   totalRounds: number;
+  /** In-game minutes elapsed for this influence encounter (defaults to 30 min). */
+  durationMinutes?: number;
   npcs: InfluenceNpc[];
   nextNodeId: string;
 }
@@ -1439,7 +1456,7 @@ export interface ChaseObstacle {
   }>;
 }
 
-export interface ChaseScene {
+export interface ChaseScene extends NodeRestRules {
   id: string;
   type: 'chase';
   title: string;
@@ -1449,6 +1466,8 @@ export interface ChaseScene {
   quarryName: string;
   maxRounds: number;
   quarryLeadStart: number;
+  /** In-game minutes elapsed for this chase (defaults to 10 min). */
+  durationMinutes?: number;
   obstacles: ChaseObstacle[];
   winFlag: string;
   loseFlag: string;
@@ -1457,7 +1476,7 @@ export interface ChaseScene {
   nextNodeId: string;
 }
 
-export interface CombatScene {
+export interface CombatScene extends NodeRestRules {
   id: string;
   type: 'combat';
   title: string;
