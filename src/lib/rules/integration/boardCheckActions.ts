@@ -1,0 +1,102 @@
+import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
+import { cannotAct, resolveCombatSkillCheck, statusPenalty } from '../../combatEngine';
+import { rollD20, degreeLabel, evaluateDegreeOfSuccess } from '../../pf2eRules';
+import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
+import { receivedAidBonus, inheritedActionCheckDegree, waivesAidFailurePenalty } from '../imports/inheritedCheckEffects';
+
+type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
+type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
+
+export type HeroCheckTask = {
+    pc: Combatant;
+    label: string;
+    dc: number;
+    nat: number;
+    totalOf: (nat: number) => number;
+    degreeOf: (nat: number) => DegreeOfSuccess;
+    apply: (nat: number) => void;
+  };
+
+interface BoardCheckContext {
+  combatants: Combatant[];
+  setCombatants: CombatantUpdater;
+  setPendingHeroReroll: (prompt: PendingHeroReroll | null) => void;
+  pushLog: PushLog;
+}
+
+/** Sequential hero-point decisions and the legacy prepared Aid reaction. */
+export function createBoardCheckActions({ combatants, setCombatants, setPendingHeroReroll, pushLog }: BoardCheckContext) {
+  const runChecksWithHeroPoints = (tasks: HeroCheckTask[], done?: () => void) => {
+    const heroLeft = new Map(tasks.map((t) => [t.pc.id, combatants.find((c) => c.id === t.pc.id)?.heroPoints ?? 0]));
+    const step = (from: number) => {
+      for (let i = from; i < tasks.length; i++) {
+        const t = tasks[i];
+        const deg = t.degreeOf(t.nat);
+        const left = heroLeft.get(t.pc.id) ?? 0;
+        if (t.pc.side === 'pc' && left > 0 && (deg === 'failure' || deg === 'criticalFailure')) {
+          let decided=false;
+          setPendingHeroReroll({
+            pcId: t.pc.id,
+            pcName: t.pc.name,
+            label: t.label,
+            previousTotal: t.totalOf(t.nat),
+            previousNat: t.nat,
+            dc: t.dc,
+            onReroll: () => {
+              if(decided)return;
+              decided=true;
+              heroLeft.set(t.pc.id, left - 1);
+              setCombatants((prev) => prev.map((c) => (c.id === t.pc.id ? { ...c, heroPoints: Math.max(0, c.heroPoints - 1) } : c)));
+              const second = rollD20();
+              pushLog({
+                actorName: t.pc.name,
+                side: 'pc',
+                action: 'Hero Point Reroll',
+                detail: `${t.label}: ${t.totalOf(t.nat)} rerolled to ${t.totalOf(second)} (d20=${second}) vs DC ${t.dc} → ${degreeLabel(t.degreeOf(second))}.`,
+                degree: t.degreeOf(second),
+              });
+              t.apply(second);
+              step(i + 1);
+            },
+            onKeep: () => {
+              if(decided)return;
+              decided=true;
+              t.apply(t.nat);
+              step(i + 1);
+            },
+          });
+          return;
+        }
+        t.apply(t.nat);
+      }
+      done?.();
+    };
+    step(0);
+  };
+
+  const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
+    const aider = combatants.find(
+      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
+    );
+    if (!aider) return { value: 0 };
+    const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+    const mod = skill
+      ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
+      : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
+    const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
+    const aidNat = rollD20();
+    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
+    const value =
+      aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
+    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
+    pushLog({
+      actorName: aider.name,
+      side: aider.side,
+      action: 'Aid ↺',
+      detail: `Aids ${helped.name}: ${aidNat + mod} vs DC 15 → ${degreeLabel(aidDeg)} (${value >= 0 ? '+' : ''}${value} circumstance).`,
+      degree: aidDeg,
+    });
+    return { value, aiderName: aider.name };
+  };
+  return { runChecksWithHeroPoints, resolvePreparedAid };
+}

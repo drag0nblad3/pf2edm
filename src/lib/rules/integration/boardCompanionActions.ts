@@ -1,0 +1,179 @@
+import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '../../../types/pf2e';
+import type { PlayerActionKind } from '../../playerRules';
+import { findOpenTileNear, getTileElevationFt, getPf2eDistanceFt3D } from '../../combatEngine';
+import { playSfx } from '../../sfx';
+import type { BoardMoveMode } from './combatTargetingPreview';
+
+type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
+type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
+type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
+
+interface BoardCompanionContext {
+  turnOwner: Combatant | undefined;
+  ownerActionsRemaining: number;
+  linkedCompanions: Combatant[];
+  activeCombatant: Combatant | null | undefined;
+  encounter: CombatEncounterData;
+  tileMap: Map<string, GridTile>;
+  combatants: Combatant[];
+  spendActions: SpendActions;
+  setCombatants: CombatantUpdater;
+  setControlledUnitId: (id: string | null) => void;
+  setMoveMode: (mode: BoardMoveMode) => void;
+  centerCameraOn: (x: number, y: number) => void;
+  pushLog: PushLog;
+}
+
+/** Legacy companion control, tandem actions, support and mounting. */
+export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog }: BoardCompanionContext) {
+  const handleCommandOrSustainMinion = (comp: Combatant) => {
+    if (!turnOwner || ownerActionsRemaining < 1 || comp.commandedThisTurn) return;
+    spendActions(turnOwner.id, 1);
+    setCombatants((prev) =>
+      prev.map((c) =>
+        c.id === comp.id
+          ? {
+              ...c,
+              actionsRemaining: 2,
+              commandedThisTurn: true,
+              sustainedThisTurn: c.isSummoned ? true : c.sustainedThisTurn,
+            }
+          : c
+      )
+    );
+    setControlledUnitId(comp.id);
+    setMoveMode('none');
+    centerCameraOn(comp.x, comp.y);
+    playSfx('click');
+    pushLog({
+      actorName: turnOwner.name,
+      side: 'pc',
+      action: comp.isSummoned ? `Sustain ${comp.name} (1◆)` : `Command ${comp.name} (1◆)`,
+      detail: `${comp.name} gained 2 Minion actions (◆ ◆) for this turn!`,
+    });
+  };
+
+  const handleMatureFreeAction = (comp: Combatant) => {
+    if (!turnOwner || !comp.isMature || comp.commandedThisTurn || comp.matureFreeActionUsed) return;
+    setCombatants((prev) =>
+      prev.map((c) =>
+        c.id === comp.id
+          ? { ...c, actionsRemaining: 1, matureFreeActionUsed: true }
+          : c
+      )
+    );
+    setControlledUnitId(comp.id);
+    setMoveMode('none');
+    centerCameraOn(comp.x, comp.y);
+    playSfx('click');
+    pushLog({
+      actorName: turnOwner.name,
+      side: 'pc',
+      action: `Mature Companion (0◆)`,
+      detail: `${comp.name} was not Commanded and takes 1 free action to Stride or Strike!`,
+    });
+  };
+
+  const handleActTogether = () => {
+    if (!turnOwner || turnOwner.actTogetherUsedThisTurn) return;
+    const eidolon = linkedCompanions.find((c) => c.companionKind === 'eidolon');
+    if (!eidolon) return;
+    // Grant the +1 Tandem Bonus Action to whichever partner you are NOT currently focused on (default: Eidolon)
+    const recipient = activeCombatant?.id === eidolon.id ? turnOwner : eidolon;
+    setCombatants((prev) =>
+      prev.map((c) => {
+        if (c.id === turnOwner.id) {
+          return {
+            ...c,
+            actTogetherUsedThisTurn: true,
+            tandemBonusAction: recipient.id === turnOwner.id ? true : c.tandemBonusAction,
+          };
+        }
+        if (c.id === eidolon.id) {
+          return {
+            ...c,
+            tandemBonusAction: recipient.id === eidolon.id ? true : c.tandemBonusAction,
+          };
+        }
+        return c;
+      })
+    );
+    playSfx('heal');
+    pushLog({
+      actorName: turnOwner.name,
+      side: 'pc',
+      action: 'Act Together (1/rd)',
+      detail: `Tandem bond activated! ${recipient.name} gains +1 bonus Tandem action (1◆) this turn.`,
+    });
+  };
+
+  const handleCompanionSupport = (comp: Combatant) => {
+    if (comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive) return;
+    spendActions(comp.id, 1);
+    setCombatants((prev) =>
+      prev.map((c) => (c.id === comp.id ? { ...c, supportBenefitActive: true } : c))
+    );
+    playSfx('heal');
+    pushLog({
+      actorName: comp.name,
+      side: 'pc',
+      action: 'Support Benefit (1◆)',
+      detail: comp.supportBenefitText || 'Supporting master’s Strikes until start of next turn!',
+    });
+  };
+
+  const handleToggleMount = (comp: Combatant) => {
+    if (!turnOwner || !comp.isMount || ownerActionsRemaining < 1) return;
+    if (turnOwner.mountedOnId === comp.id) {
+      const dismountPos = findOpenTileNear(comp.x, comp.y, encounter, tileMap, combatants);
+      const dz = getTileElevationFt(dismountPos.x, dismountPos.y, tileMap);
+      spendActions(turnOwner.id, 1);
+      setCombatants((prev) =>
+        prev.map((c) =>
+          c.id === turnOwner.id
+            ? { ...c, x: dismountPos.x, y: dismountPos.y, zFt: dz, mountedOnId: undefined }
+            : c.id === comp.id
+            ? { ...c, mountedRiderId: undefined }
+            : c
+        )
+      );
+      playSfx('move');
+      pushLog({
+        actorName: turnOwner.name,
+        side: 'pc',
+        action: 'Dismount (1◆)',
+        detail: `Dismounted ${comp.name} into adjacent square (${dismountPos.x}, ${dismountPos.y}).`,
+      });
+      return;
+    }
+
+    const dist = getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, comp.x, comp.y, comp.zFt);
+    if (dist > 5) {
+      pushLog({
+        actorName: turnOwner.name,
+        side: 'pc',
+        action: 'Mount',
+        detail: `Must be adjacent (within 5 ft) to mount ${comp.name} (currently ${dist} ft away).`,
+      });
+      return;
+    }
+    spendActions(turnOwner.id, 1);
+    setCombatants((prev) =>
+      prev.map((c) =>
+        c.id === turnOwner.id
+          ? { ...c, x: comp.x, y: comp.y, zFt: comp.zFt, mountedOnId: comp.id }
+          : c.id === comp.id
+          ? { ...c, mountedRiderId: turnOwner.id }
+          : c
+      )
+    );
+    playSfx('move');
+    pushLog({
+      actorName: turnOwner.name,
+      side: 'pc',
+      action: 'Mount (1◆)',
+      detail: `Mounted ${comp.name}! Rider and Mount now move together and share MAP per PF2e RAW.`,
+    });
+  };
+  return { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport, handleToggleMount };
+}
