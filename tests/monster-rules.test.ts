@@ -245,7 +245,7 @@ assert.equal(twoCross.has('3,0'),false,'one action cannot cross two distinct opp
 
 import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 const flyingWisp:Combatant={...wisp,x:0,y:0,zFt:0,actionsRemaining:3};
 const flightEncounter={...defenseEncounter("Will-o'-Wisp"),gridWidth:14,gridHeight:1};
 const flightTiles=buildTileMap([{x:1,y:0,terrain:'greater_difficult'}]);
@@ -336,3 +336,18 @@ const shockTarget:Combatant={...victim,x:1,y:0,zFt:0,conditions:[],currentHp:100
 const shockState=[flyingWisp,shockTarget];
 assert.deepEqual(strikePilotIssues(shockState,flyingWisp.id,shockTarget.id,shock.id,flightGeometry.strike,'ordinary',1),[]);
 console.log('Wisp working-state illumination and reviewed magical Shock preflight passed.');
+
+const realShockTarget=initializeCombatants([weaponSheet],{...flightEncounter,pcSpawns:[{x:1,y:0}]},[]).find(c=>c.side==='pc')!;
+assert.ok(realShockTarget);
+const durableShockTarget:Combatant={...realShockTarget,x:1,y:0,zFt:0,conditions:[],currentHp:100,maxHp:100,ac:20,shield:undefined,reactionAvailable:false,heroPoints:0,resistances:[],weaknesses:[],immunities:[]};
+const shockInit=initialCombatantSnapshot([flyingWisp,durableShockTarget]);
+const shockReq=strikeRequest('wisp-shock-native',flyingWisp.id,durableShockTarget.id,shock.id);
+const shocked=dispatchCombatAction(shockInit,shockReq,0,flightGeometry,{next:()=>0.5});
+assert.ok(shocked.route.route==='resolver'&&shocked.route.result.status==='completed',JSON.stringify(shocked.route));
+assert.equal(shocked.snapshot.state[0].actionsRemaining,2);
+assert.equal(shocked.snapshot.state[0].attacksThisTurn,1);
+assert.equal(shocked.snapshot.state[1].currentHp,86,'natural 11 hits AC 20; two d8 rolls of 5 plus 4');
+assert.deepEqual(dispatchCombatAction(shocked.snapshot,shockReq,0,flightGeometry,{next:()=>0}).snapshot,shocked.snapshot,'duplicate request must not spend or deal damage again');
+const replayShock=JSON.parse(JSON.stringify(shocked.snapshot)) as typeof shocked.snapshot;
+assert.equal(replayShock.state[1].currentHp,86);
+assert.equal(isReviewedWispShock(replayShock.state[0],replayShock.state[0].weapons[0]),true);
