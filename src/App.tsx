@@ -20,6 +20,8 @@ import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialC
 import { INITIAL_SESSION_TWO } from './data/sessionTwo';
 import { INITIAL_SESSION_THREE } from './data/sessionThree';
 import { INITIAL_SESSION_FOUR } from './data/sessionFour';
+import { INITIAL_SESSION_FIVE } from './data/sessionFive';
+import { INITIAL_SESSION_SIX } from './data/sessionSix';
 import { matchLootToConsumable, OutfitterSupplyItem } from './data/outfitterCatalog';
 import {
   applyPf2eLevelUp,
@@ -136,9 +138,15 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
   let activeSessionId =
     !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
 
-  // Automatically bundle or upgrade built-in Sessions 2–4 for existing saved campaigns
+  // Automatically bundle or upgrade built-in Sessions 2–6 for existing saved campaigns
   // (never overwrites a custom imported session or a resumable mid-session run).
-  for (const builtinSession of [INITIAL_SESSION_TWO, INITIAL_SESSION_THREE, INITIAL_SESSION_FOUR]) {
+  for (const builtinSession of [
+    INITIAL_SESSION_TWO,
+    INITIAL_SESSION_THREE,
+    INITIAL_SESSION_FOUR,
+    INITIAL_SESSION_FIVE,
+    INITIAL_SESSION_SIX,
+  ]) {
     const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
     if (!existing) {
       upgradedSessions = [...upgradedSessions, builtinSession];
