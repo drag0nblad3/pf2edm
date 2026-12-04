@@ -250,7 +250,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
-  if (lvl>=3&&cls.name==='Monk') addFeat('Incredible Movement','Feature',3);
+  if (lvl>=3&&cls.name==='Monk') {
+    addFeat('Incredible Movement','Feature',3);
+    addFeat('Mystic Strikes','Feature',3);
+  }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
