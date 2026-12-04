@@ -1,4 +1,4 @@
-import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview} from '../scripts/foundry-derived-acquisition-review.mjs';
+import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview,buildDerivedDedicationPrerequisiteReview,dedicationPrerequisiteShape} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
@@ -128,11 +128,17 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const acquisition=buildDerivedAcquisitionReview(root,a,r,passiveCompact,policy);
  const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
  const archetypeRoutes=buildDerivedArchetypeRouteReview(acquisition);
+ const dedicationPrerequisites=buildDerivedDedicationPrerequisiteReview(root,a,r,passiveCompact,archetypeRoutes);
+ assert.equal(dedicationPrerequisites.summary.inputRoots,archetypeRoutes.summary.inputRoots);
+ assert.ok(dedicationPrerequisites.summary.boundedPrerequisiteRoots>0);
+ assert.ok(dedicationPrerequisites.summary.unresolvedRoots>0);
+ assert.ok(dedicationPrerequisites.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ console.log('Derived dedication prerequisite evidence '+JSON.stringify({summary:dedicationPrerequisites.summary,records:dedicationPrerequisites.records.map(x=>({id:x.id,name:x.name,source:x.source,printing:x.printing,clauses:x.clauses,status:x.status}))}));
  assert.equal(archetypeRoutes.summary.inputRoots,acquisition.records.filter(x=>x.route==='archetype-slot-and-dedication').length);
  assert.equal(archetypeRoutes.summary.exactPrintingRoots,archetypeRoutes.summary.inputRoots);
  assert.ok(archetypeRoutes.records.every(x=>x.requires.includes('dedication-lock-and-acquisition-history')));
  // CI passes the path to a temporary fixture artifact to a native Bun test.
- if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes}),{flag:'wx'});
+ if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites}),{flag:'wx'});
  console.log('Derived archetype route review '+JSON.stringify({summary:archetypeRoutes.summary,records:archetypeRoutes.records.map(x=>({id:x.id,name:x.name,level:x.level,dedication:x.dedication,skill:x.skill,prerequisites:x.prerequisites}))}));
  assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
  assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
@@ -485,4 +491,10 @@ test('builder option observations never infer source approval or unsupported her
  assert.equal(result.summary.rootsWithBuilderOption,1);
  assert.equal(result.records[1].status,'no-exact-builder-option-observed');
  assert.equal(result.records[0].readiness.runtimeBound,false);
+});
+
+test('dedication prerequisite evidence accepts only bounded conjunctive skills and ability thresholds',()=>{
+ assert.deepEqual(dedicationPrerequisiteShape('trained in Nature and Religion'),{kind:'skill-rank-all',skills:['nature','religion'],minRank:2});
+ assert.deepEqual(dedicationPrerequisiteShape('Intelligence +2'),{kind:'attribute-minimum',attribute:'int',minimum:2});
+ for(const clause of ['trained in Nature or Religion','trained in Unknown Skill','trained in Nature, Religion','evil alignment','way of the spellshot'])assert.equal(dedicationPrerequisiteShape(clause).kind,'unresolved');
 });

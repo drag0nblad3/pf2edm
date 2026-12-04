@@ -150,3 +150,57 @@ export function buildDerivedArchetypeRouteReview(acquisition){
  return {records,summary:{inputRoots:records.length,dedicationRoots:records.filter(r=>r.dedication).length,skillArchetypeRoots:records.filter(r=>r.skill).length,
   exactPrintingRoots:records.filter(r=>r.printing.ownMatch).length,runtimeBound:0,executable:0,verified:0}};
 }
+
+// Bounded prerequisite evidence for the actual dedication cohort. Retains
+// raw clauses, does not translate arbitrary prose or approve access.
+const skillNames=new Set(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const attrNames={strength:'str',dexterity:'dex',constitution:'con',intelligence:'int',wisdom:'wis',charisma:'cha'};
+const rankValues={trained:2,expert:4,master:6,legendary:8};
+export function dedicationPrerequisiteShape(clause){
+ const text=typeof clause==='string'?clause.trim():'';
+ const rank=/^(trained|expert|master|legendary) in (.+)$/i.exec(text);
+ if(rank){
+  const parts=rank[2].toLowerCase().split(/\s+and\s+/);
+  if(parts.every(x=>skillNames.has(x))&&new Set(parts).size===parts.length)
+   return {kind:'skill-rank-all',skills:parts,minRank:rankValues[rank[1].toLowerCase()]};
+  return {kind:'unresolved',reason:'unsupported-rank-expression'};
+ }
+ const attr=/^(strength|dexterity|constitution|intelligence|wisdom|charisma) \+([0-4])$/i.exec(text);
+ if(attr)return {kind:'attribute-minimum',attribute:attrNames[attr[1].toLowerCase()],minimum:Number(attr[2])};
+ return {kind:'unresolved',reason:'explicit-source-or-prose-review'};
+}
+export function buildDerivedDedicationPrerequisiteReview(root,archive,report,compact,archetypeRoutes){
+ check(archive.integrityVerified===true&&archive.manifest.revision===report.revision,'Unverified dedication archive');
+ check(archetypeRoutes.summary?.runtimeBound===0&&archetypeRoutes.summary.executable===0&&archetypeRoutes.summary.verified===0,'Invalid archetype readiness');
+ const feats=readPack(root,archive,'feats'),raw=index(feats,r=>r.id),byName=group(feats,r=>norm(r.name)),docs=index(report.documents,d=>d.id);
+ const compactByName=group(Object.entries(compact).map(([key,entry])=>({key,entry})),x=>norm(x.entry.n));
+ const stamp=id=>{
+  const d=docs.get(id),r=raw.get(id);
+  check(d&&r&&!d.parentId&&d.type==='feat'&&d.revision===report.revision&&hash(d.sourceFingerprint)&&d.archiveFingerprint===archive.documentFingerprints.get(id),'Stale prerequisite source '+id);
+  return {documentId:id,revision:report.revision,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint};
+ };
+ const records=[];
+ for(const r of archetypeRoutes.records){
+  const f=raw.get(r.id),source=stamp(r.id);
+  check(same(r.source,source)&&same(r.prerequisites,f.system.prerequisites?.value??null)&&same(r.traits,f.system.traits.value),'Stale dedication route '+r.id);
+  const clauses=(r.prerequisites??[]).map((p,index)=>{
+   const shape=dedicationPrerequisiteShape(p.value);
+   if(shape.kind!=='unresolved')return {index,raw:p,shape};
+   // Exact normalized feat name is a lookup, not proof of acquired ownership.
+   const key=typeof p.value==='string'?norm(p.value):'',entries=compactByName.get(key)??[],candidates=byName.get(key)??[];
+   if(entries.length===1&&candidates.length){
+    const printing=comparePrinting(entries[0].entry,candidates);
+    if(printing.matchingIds.length===1)return {index,raw:p,shape:{kind:'exact-feat-printing-required',source:stamp(printing.matchingIds[0]),name:entries[0].entry.n,printing:{...printing,compactKey:entries[0].key}}};
+   }
+   return {index,raw:p,shape};
+  });
+  const complete=Array.isArray(r.prerequisites)&&clauses.every(c=>c.shape.kind!=='unresolved');
+  records.push({id:r.id,name:r.name,source,printing:r.printing,level:r.level,rarity:r.rarity,clauses,
+   status:complete?'bounded-prerequisite-fixture-review':'unresolved-prerequisite-prose',
+   requiredPolicy:['historical-pre-acquisition-snapshot','complete-authoritative-prerequisite-facts','exact-feat-ownership','access-and-rarity','dedication-lock-and-slot-budget','variant-setting','native-provider-ownership'],
+   readiness:{runtimeBound:false,executable:false,verified:false}});
+ }
+ return {revision:report.revision,records,summary:{inputRoots:records.length,boundedPrerequisiteRoots:records.filter(r=>r.status==='bounded-prerequisite-fixture-review').length,
+  unresolvedRoots:records.filter(r=>r.status==='unresolved-prerequisite-prose').length,exactFeatPrerequisiteClauses:records.flatMap(r=>r.clauses).filter(c=>c.shape.kind==='exact-feat-printing-required').length,
+  runtimeBound:0,executable:0,verified:0}};
+}
