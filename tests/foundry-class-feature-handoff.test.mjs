@@ -1,3 +1,4 @@
+import {reviewFirstDedicationRequest,firstDedicationFixtureRequest} from '../scripts/foundry-dedication-history-review.mjs';
 import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview,buildDerivedDedicationPrerequisiteReview,dedicationPrerequisiteShape} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
@@ -129,6 +130,14 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
  const archetypeRoutes=buildDerivedArchetypeRouteReview(acquisition);
  const dedicationPrerequisites=buildDerivedDedicationPrerequisiteReview(root,a,r,passiveCompact,archetypeRoutes);
+ let historyCandidates=0,historyRejected=0;
+ for(const record of dedicationPrerequisites.records){
+  const request=firstDedicationFixtureRequest(record),result=reviewFirstDedicationRequest(record,request);
+  if(record.status==='bounded-prerequisite-fixture-review'){assert.equal(result.status,'first-dedication-history-fixture-candidate',record.name);historyCandidates++;}
+  else {assert.equal(result.status,'blocked-history-review');historyRejected++;}
+  assert.equal(result.readiness.runtimeBound,false);
+ }
+ console.log('First dedication historical evidence '+JSON.stringify({historyCandidates,historyRejected,authority:'fixture-only'}));
  assert.equal(dedicationPrerequisites.summary.inputRoots,archetypeRoutes.summary.inputRoots);
  assert.ok(dedicationPrerequisites.summary.boundedPrerequisiteRoots>0);
  assert.ok(dedicationPrerequisites.summary.unresolvedRoots>0);
@@ -138,7 +147,7 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.equal(archetypeRoutes.summary.exactPrintingRoots,archetypeRoutes.summary.inputRoots);
  assert.ok(archetypeRoutes.records.every(x=>x.requires.includes('dedication-lock-and-acquisition-history')));
  // CI passes the path to a temporary fixture artifact to a native Bun test.
- if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites}),{flag:'wx'});
+ if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites,derivedPolicy:policy}),{flag:'wx'});
  console.log('Derived archetype route review '+JSON.stringify({summary:archetypeRoutes.summary,records:archetypeRoutes.records.map(x=>({id:x.id,name:x.name,level:x.level,dedication:x.dedication,skill:x.skill,prerequisites:x.prerequisites}))}));
  assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
  assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
