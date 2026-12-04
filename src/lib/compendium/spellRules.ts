@@ -25,7 +25,7 @@ export function resolveSpellEntry(
 
   if(isSizeSpell({name:rawName})&&effRank>=2){
     const hit=lookupCompendiumSpell(rawName);
-    return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,...sizeSpellPatch({name:rawName},effRank)};
+    return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
   }
   const cache = loadResolvedRulesCache();
   const cached = cache.spells[norm];

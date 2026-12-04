@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint } from './gridGeometry';
+import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter } from './gridGeometry';
 import { removeCondition } from './conditionState';
 
 export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>, tileMap: Map<string, GridTile>): boolean {
@@ -10,8 +10,10 @@ export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEnco
 export function planLegacyForcedMove(target: Combatant, fromX: number, fromY: number, squares: number, combatants: Combatant[], encounter: CombatEncounterData, tileMap: Map<string, GridTile>) {
     if (squares <= 0) return null;
     const t = target;
-    const dx = Math.sign(t.x - fromX);
-    const dy = Math.sign(t.y - fromY);
+    const from=footprintCenter(combatants.find(c=>c.x===fromX&&c.y===fromY&&c.id!==target.id)??{x:fromX,y:fromY});
+    const to=footprintCenter(t);
+    const dx = Math.sign(to.x-from.x);
+    const dy = Math.sign(to.y-from.y);
     if (!dx && !dy) return null;
     let destX = t.x;
     let destY = t.y;

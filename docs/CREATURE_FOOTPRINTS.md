@@ -9,7 +9,11 @@ The shared grid API owns footprint enumeration, bounds, collision, range between
 - New creature-footprints regression checks plus existing basic actions, atomic Strike, bestiary and TypeScript checks run in the dedicated workflow.
 - Larger-than-4 Gargantuan spaces require an explicit spaceSquares override; the compendium does not provide that override today.
 - Tiny sharing (up to four Tiny creatures per cell) and transit through creatures three size categories apart are supported. Prone/incapacitated sharing exceptions and GM adjudication remain manual.
-- Squeezing, exact size-based cover adjudication, dynamic size changes (Enlarge/Shrink/polymorph), reach/damage/status modifications from those spells, and complete three-dimensional spaces are not claimed as automated.
+- Squeezing, exact size-based cover adjudication, other polymorph transformations, and complete three-dimensional spaces are not claimed as automated.
 - Existing encounter placements may be relocated by the legal anchor search. A map with no legal space fails explicitly and requires authoring correction.
 - Existing saves without size metadata may still have unknown size. Checkpoint migration and campaign map-by-map gameplay verification remain separate tasks.
 - Visibility uses clear occupied-square rays as an approximation of cover; not every RAW cover exception is represented.
+
+## Temporary transformations
+
+Enlarge and Shrink use a single persisted size-effect condition, full-footprint placement, source-turn duration, melee reach projection, Clumsy 1 and typed melee damage bonuses. Rank 4 Enlarge uses Huge; rank 6 and higher offer explicit Large/Huge selection and up to ten willing allied targets. The implementation rejects mounted actors, overlapping polymorph transformations requiring counteract adjudication, or casts with no legal space rather than silently corrupting the grid. Returning to natural size searches for a legal anchor; when completely blocked it retains a pending restoration until space is available. Intervening creatures now grant standard cover if two size categories larger than both participants; same-level center-line creature cover is supported, not 3D volume cover.

@@ -1,3 +1,4 @@
+import { meleeReachFt } from './sizeEffects';
 import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
@@ -68,7 +69,7 @@ export function decideEnemyAction(
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
-        (pc) => creatureDistanceFt(enemy,pc) <= meleeWep.reachFt
+        (pc) => creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWep)
       );
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
       if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
@@ -85,7 +86,7 @@ export function decideEnemyAction(
 
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
-  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=lastWeapon.reachFt&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
+  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
     if(followup)return {type:'followup',targetId:lastTarget.id,followup};
   }
@@ -138,7 +139,7 @@ export function decideEnemyAction(
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        creatureDistanceFt(enemy,pc) <= meleeWeapon.reachFt && !checkCreatureLine(enemy,pc,tileMap).blocked
+        creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWeapon) && !checkCreatureLine(enemy,pc,tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
@@ -156,7 +157,7 @@ export function decideEnemyAction(
   const reachable = computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
-    const reach = meleeWeapon?.reachFt ?? 5;
+    const reach = meleeReachFt(enemy,meleeWeapon);
 
     for (const [k] of reachable.entries()) {
       const [cx, cy] = k.split(',').map(Number);
