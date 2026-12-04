@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt, footprintCells, type Footprint } from './gridGeometry';
+import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, footprintCells, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
@@ -158,10 +158,10 @@ export function getTargetVisibilityState(
 }
 
 /** Trace occupied squares instead of treating a large creature as a point. */
-export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>):{blocked:boolean;coverBonus:number} {
+export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity):{blocked:boolean;coverBonus:number} {
   let best=Infinity;
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
-    if(isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    if(getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
     const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }
