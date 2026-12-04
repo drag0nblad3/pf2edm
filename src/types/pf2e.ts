@@ -81,6 +81,8 @@ export interface TurnWeaponAttempt {
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
 }
 export interface WeaponAttack {
+  /** Explicitly closed source inventories; absent fields are unknown. */
+  damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
   /** Published additional strike damage and on-hit effect names. */
   damageComponents?: DamageComponent[];
   attackEffects?: string[];
