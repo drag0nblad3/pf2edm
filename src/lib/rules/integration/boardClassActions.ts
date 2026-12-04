@@ -5,6 +5,7 @@ import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTar
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
+import { godlessHealingBonus } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
@@ -174,7 +175,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       const nat = rollD20();
       const deg = evaluateDegreeOfSuccess(nat, nat + med, tier.dc);
       const heal =
-        deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0;
+        (deg === 'criticalSuccess' ? rollFormula('4d8').total + tier.bonus : deg === 'success' ? rollFormula('2d8').total + tier.bonus : 0)+godlessHealingBonus(ally,deg);
       if (heal > 0) healCombatant(ally.id, heal);
       let hurt = 0;
       if (deg === 'criticalFailure') {
