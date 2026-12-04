@@ -1,3 +1,4 @@
+import {itemFixtureCases,itemCandidateIdsFromComposition,buildIsolatedItemPolicyReview} from '../scripts/foundry-passive-item-policy-review.mjs';
 import {buildPassiveBatch} from '../scripts/build-passive-batch.mjs';
 import {buildCompositionBatch} from '../scripts/build-passive-composition.mjs';
 import {buildIsolatedDerivedPolicyReview,candidateIdsFromComposition,buildRankFloorCompositionReview,planRankFloorScenarios,buildDerivedPolicyFromComposition} from '../scripts/foundry-passive-derived-policy-review.mjs';
@@ -99,6 +100,14 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.equal(policy.summary.inputRoots,composition.summary.additionalShapeCandidates);
  assert.ok(policy.summary.inputRoots>=39);
  assert.equal(policy.summary.runtimeBound,0);
+ // Reuse the unified item review candidates on the merged archive; #160
+ // item operations are not yet landed on this branch.
+ const itemIds=new Set(r.itemReview.filter(e=>e.candidates.length).map(e=>e.id));
+ const itemCandidates=baseline.records.filter(x=>itemIds.has(x.id)).map(x=>x.id);
+ const itemPolicy=buildIsolatedItemPolicyReview(a,r,itemCandidates);
+ assert.equal(itemPolicy.summary.inputRoots,itemCandidates.length);
+ assert.ok(itemPolicy.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ console.log('Isolated item policy review '+JSON.stringify({summary:itemPolicy.summary,drafts:itemPolicy.records.filter(x=>x.status==='isolated-item-shadow-draft').map(x=>({id:x.id,name:x.name,property:x.fixtureHandoff.property,mode:x.fixtureHandoff.mode}))}));
  const derivedPolicy=policy.isolated;
  console.log('Combined derived policy review '+JSON.stringify({summary:policy.summary,isolated:policy.isolated.summary,rankFloors:policy.rankFloors.summary}));
  assert.ok(derivedPolicy.summary.shadowDrafts>0);
@@ -331,4 +340,16 @@ test('rank floor composition keeps explicit choices separate and floors commute'
  assert.equal(planRankFloorScenarios([fixed],[choice]).code,'unused-choice');
  assert.equal(planRankFloorScenarios([{...selected,slots:['rank:nature','rank:arcana']}],[choice]).code,'unresolved-choice-slot');
  assert.equal(planRankFloorScenarios([{...fixed,slots:['rank:nature']}],[]).code,'invalid-literal-slot');
+});
+
+test('isolated item fixtures retain typed bounds and distinguish rejection from sign clamp',()=>{
+ assert.equal(itemFixtureCases('check-penalty','weapon','upgrade',0),null);
+ assert.equal(itemFixtureCases('runes-potency','weapon','upgrade',4),null);
+ const p=itemFixtureCases('check-penalty','armor','add',2);
+ assert.equal(p.find(x=>x.base===-1).expected,0);
+ assert.equal(itemFixtureCases('dex-cap','armor','subtract',2)[0].expected,0);
+ assert.equal(itemFixtureCases('speed-penalty','shield','subtract',5)[0].expectedRejection,'invalid-item-result');
+ assert.equal(itemFixtureCases('runes-potency','weapon','upgrade',2).find(x=>x.base===3).expected,3);
+ const packet={schemaVersion:1,summary:{runtimeBound:0,executable:0,verified:0},records:[{id:'a'},{id:'b'}],nodes:[{id:'a',operations:[{kind:'item'}]},{id:'b',operations:[{kind:'grant'}]},{id:'c',operations:[{kind:'item'}]}]};
+ assert.deepEqual(itemCandidateIdsFromComposition(packet),['a']);
 });
