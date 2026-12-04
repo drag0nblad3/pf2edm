@@ -283,3 +283,22 @@ for(const patch of [{shieldHeld:true},{heldWeaponHands:undefined},{feats:[]},{le
  assert.ok(p.route==='resolver'&&!p.result.allowed);
 }
 console.log('Dueling Parry: activation, typed AC stacking, expiry and equipment invalidation regressions passed.');
+
+// Sorcerous Potency: actual slot provenance, rank, single-type damage,
+// degree scaling and non-duplication across packet components.
+import {sorcerousPotency,addSorcerousPotency,scaleBasicPackets,scaleSpellAttackPackets} from '../src/lib/spellEffects';
+const sorcerer=speedActor('Sorcerer',3);
+assert.ok(sorcerer.sheet.feats.some(f=>f.name==='Sorcerous Potency'&&f.level===1));
+assert.equal(sorcerousPotency(sorcerer.actor,'spontaneous',2),2);
+assert.equal(sorcerousPotency(sorcerer.actor,'prepared',1),1);
+for(const kind of ['cantrip','focus','innate','staff',undefined])assert.equal(sorcerousPotency(sorcerer.actor,kind,2),0);
+assert.equal(sorcerousPotency({...sorcerer.actor,className:'Wizard'},'prepared',2),0);
+const fire=[{type:'fire',amount:5},{type:'fire',amount:3}];
+const empowered=addSorcerousPotency(fire,2);
+assert.equal(empowered.reduce((n,p)=>n+p.amount,0),10);
+assert.equal(fire.reduce((n,p)=>n+p.amount,0),8);
+assert.equal(scaleSpellAttackPackets(empowered,'criticalSuccess').reduce((n,p)=>n+p.amount,0),20);
+assert.deepEqual(scaleBasicPackets([{type:'fire',amount:10}],'success'),[{type:'fire',amount:5}]);
+assert.deepEqual(addSorcerousPotency([{type:'fire',amount:5},{type:'cold',amount:3}],2),[{type:'fire',amount:5},{type:'cold',amount:3}]);
+assert.deepEqual(addSorcerousPotency([{type:'fire',amount:3,precision:3}],2),[{type:'fire',amount:3,precision:3}]);
+console.log('Sorcerous Potency: slot provenance, rank, initial damage and degree scaling regressions passed.');
