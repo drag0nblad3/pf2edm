@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const files = ['initialCampaign','sessionTwo','sessionThree','sessionFour'];
+const files = ['sessionOne','sessionTwo','sessionThree','sessionFour'];
+// The authored session graph and its encounter definitions now live in separate
+// files. Read both sources for the existing balance/route assertions.
+function readSessionSource(file) {
+  const root = '../src/data/campaigns/starstone/';
+  return readFileSync(new URL(root+file+'Encounters.ts',import.meta.url),'utf8')+'\n'+
+    readFileSync(new URL(root+file+'.ts',import.meta.url),'utf8');
+}
 const creatures = new Map(JSON.parse(readFileSync(new URL('../src/data/compendium/creatures.json',import.meta.url),'utf8')).map(c=>[c.id,c]));
 const costs = new Map([[-4,10],[-3,15],[-2,20],[-1,30],[0,40],[1,60],[2,80],[3,120],[4,160]]);
 for (const [index, file] of files.entries()) {
-  const source = readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8');
+  const source = readSessionSource(file);
   const level = [2,2,3,4][index];
   test(file+' base encounter budgets, battle size variety, and XP floor', () => {
     const campaignBattleSizes = new Set();
@@ -51,7 +58,7 @@ for (const [index, file] of files.entries()) {
 }
 
 test('Act I finale has a pre-climax Long Rest camp leading into a multi-foe Extreme (160 XP) encounter', () => {
-  const s4 = readFileSync(new URL('../src/data/sessionFour.ts', import.meta.url), 'utf8');
+  const s4 = readSessionSource('sessionFour');
   assert.match(s4, /RAW_STAKE_CLIMAX_ENCOUNTER:[\s\S]*?severity:\s*'Extreme',[\s\S]*?xpReward:\s*160,/);
   assert.match(s4, /'node-s4-pre-climax-camp':\s*\{[\s\S]*?restAvailability:\s*'full',[\s\S]*?recommendLongRest:\s*true,[\s\S]*?nextNodeId:\s*'node-s4-stake-climax',/);
   assert.match(s4, /'node-s4-watchfort-breach':\s*\{[\s\S]*?nextNodeId:\s*'node-s4-pre-climax-camp',/);
@@ -59,7 +66,7 @@ test('Act I finale has a pre-climax Long Rest camp leading into a multi-foe Extr
 });
 
 test('length trial: no campaign sparring, new encounter routes and painted maps', () => {
- const sources=files.map(file=>readFileSync(new URL('../src/data/'+file+'.ts',import.meta.url),'utf8'));
+ const sources=files.map(file=>readSessionSource(file));
  assert.doesNotMatch(sources[0], /'node-sparring-(conv|combat)':\s*\{/);
  assert.match(sources[0], /RAW_AZLANTI_SANCTUM_ENCOUNTER:[\s\S]*?xpReward: 100,/);
  for (const [s,id,mapConst] of [[sources[2],'node-s3-bonded-yard','puddlesBondedYardMap'],[sources[3],'node-s4-wolf-gully','cairnlandsWolfGullyMap']]) {
@@ -72,7 +79,7 @@ test('length trial: no campaign sparring, new encounter routes and painted maps'
 });
 
 test('Act I encounter sizes (6-7 and 8+ foes), conditional 60 XP hooks, S3 infiltration heist, objectives, and optional puzzles', () => {
-  const sources = files.map((file) => readFileSync(new URL(`../src/data/${file}.ts`, import.meta.url), 'utf8'));
+  const sources = files.map((file) => readSessionSource(file));
 
   // Every Act I session has at least one secondary combat objective and one optional non-blocking puzzle
   for (const [idx, src] of sources.entries()) {
