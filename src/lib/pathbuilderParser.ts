@@ -766,6 +766,7 @@ export function parsePathbuilderJson(
         attackBonus,
         potency:pot,
         striking:explicitRuneTier(diceCount-1),
+        ...(Array.isArray(rw.runes)&&rw.runes.length===0?{damageSourceInventory:{propertyRunesKnown:true as const}}:{}),
         attackAttribute:ranged?'dex':usesDex&&attributes.dex>attributes.str?'dex':'str',
         damageDice: diceCount,
         damageDie: dieSides,
