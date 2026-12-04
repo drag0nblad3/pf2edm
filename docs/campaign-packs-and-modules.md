@@ -56,3 +56,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Tactical skill action execution
 `boardUtilitySkillActions.ts` handles Escape, Aid preparation, Take Cover and Regrip. `boardManeuverActions.ts` handles Demoralize, Trip, Shove, Grapple, Disarm and Feint, retaining the existing Hero Point decision timing, action costs, check modifiers, deductions and consequences. The screen still checks active actor eligibility and restrained-action restrictions before dispatch. This is an extraction of existing behavior, not a new maneuver rules implementation.
+
+### Strike resolution boundary
+`boardStrikeActions.ts` owns resolver-first Strike routing and the legacy fallback, including attack checks, weapon attempt history, defensive reaction prompts, Hero Point rerolls and damage delivery. `boardCriticalSpecialization.ts` owns legacy weapon-group critical specialization effects; class actions now share the Strike options contract rather than defining a duplicate. Screen callbacks remain responsible for state publication, transaction dispatch and presentation. No intentional changes to attack or reaction timing.
