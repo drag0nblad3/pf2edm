@@ -2,6 +2,7 @@ import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisitio
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
 import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
+import {sharedEidolonResilient} from './eidolonEquipment';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
@@ -84,14 +85,21 @@ export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
 export function expectedWornSaveAcquisitions(party:readonly CharacterSheet[]):ReadonlyMap<string,WornSaveAcquisition>{
  const result=new Map<string,WornSaveAcquisition>();
  const counts=new Map<string,number>();
- for(const pc of party)counts.set(pc.id,(counts.get(pc.id)??0)+1);
+ const companionCounts=new Map<string,number>();
+ for(const pc of party){counts.set(pc.id,(counts.get(pc.id)??0)+1);for(const comp of pc.companions??[])companionCounts.set(comp.id,(companionCounts.get(comp.id)??0)+1);}
  for(const pc of party){
   if(!pc.id||counts.get(pc.id)!==1)continue;
   const state=projectWornSaveState(pc);
-  if(!state)continue;
   const actorId=`comb-pc-${pc.id}`;
-  result.set(actorId,{actorId,characterId:pc.id,revision:rawSaves.revision,
+  if(state)result.set(actorId,{actorId,characterId:pc.id,revision:rawSaves.revision,
    resilient:state.resilient,sourceIds:[...state.sourceIds].sort()});
+  for(const comp of pc.companions??[]){
+   if(companionCounts.get(comp.id)!==1)continue;
+   const tier=sharedEidolonResilient(pc,comp);
+   if(tier===undefined)continue;
+   const id=`comb-comp-${comp.id}`;
+   result.set(id,{actorId:id,characterId:pc.id,companionId:comp.id,revision:rawSaves.revision,resilient:tier,sourceIds:[]});
+  }
  }
  return result;
 }
