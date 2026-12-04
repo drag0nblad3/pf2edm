@@ -8,6 +8,9 @@ on:
       - 'scripts/foundry-class-feature-review-pins.json'
       - 'src/lib/rules/traits/traitRegistry.ts'
       - 'tests/foundry-class-feature-handoff.test.mjs'
+      - 'tests/automatic-integration-derived-acquisition-routes.test.mjs'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/classFeatSlots.ts'
       - 'tests/automatic-integration-general-handoff.test.mjs'
       - 'tests/automatic-integration-pilot-registry.test.mjs'
       - 'src/lib/rules/integration/reviewedGeneralPilotRegistry.ts'
@@ -36,7 +39,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-strip-types --test tests/foundry-class-feature-handoff.test.mjs
+      - run: DERIVED_ACQUISITION_REVIEW_OUT="$RUNNER_TEMP/derived-acquisition-review.json" node --experimental-strip-types --test tests/foundry-class-feature-handoff.test.mjs
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun tests/automatic-integration-derived-acquisition-routes.test.mjs "$RUNNER_TEMP/derived-acquisition-review.json"
 
   pilot-packet:
     runs-on: ubuntu-latest
