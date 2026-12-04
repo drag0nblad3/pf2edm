@@ -1,3 +1,4 @@
+import {buildDerivedAcquisitionReview,acquisitionPolicyKind} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
 import * as nativeTraitRegistry from '../src/lib/rules/traits/traitRegistry.ts';
@@ -124,6 +125,16 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  }
  console.log('Native trait mutation review '+JSON.stringify({summary:traitMutations.summary,capabilities:traitMutations.capabilityRequirements.map(({id,scope,owner,transition,uniqueRoots})=>({id,scope,owner,transition,uniqueRoots}))}));
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
+ const acquisition=buildDerivedAcquisitionReview(root,a,r,passiveCompact,policy);
+ assert.equal(acquisition.summary.inputRoots,policy.summary.uniqueShadowDraftRoots);
+ assert.ok(acquisition.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
+ const diehardAcq=acquisition.records.find(x=>x.id==='feats:I0BhPWqYf1bbzEYg');
+ assert.equal(diehardAcq.route,'ordinary-general-slot');
+ assert.equal(diehardAcq.printing.ownMatch,true);
+ assert.equal(diehardAcq.generalSlotDraft.documentId,diehardAcq.id);
+ assert.equal(diehardAcq.generalSlotDraft.slotSchedules.length,29);
+ assert.equal(Object.hasOwn(diehardAcq,'reviewId'),false);
+ console.log('Derived acquisition review '+JSON.stringify({summary:acquisition.summary,generalDrafts:acquisition.records.filter(x=>x.generalSlotDraft).map(x=>({id:x.id,name:x.name,source:x.source,printing:x.printing}))}));
  assert.equal(policy.summary.inputRoots,composition.summary.additionalShapeCandidates);
  assert.ok(policy.summary.inputRoots>=39);
  assert.equal(policy.summary.runtimeBound,0);
@@ -431,4 +442,12 @@ test('tag consumer lexical links preserve namespace and unsupported predicate ev
  assert.deepEqual(d.indicators,['contextual-interpolation','inline-directive','markup','source-reference']);
  assert.equal(d.mechanicallyInert,false);
  assert.deepEqual(d.entryFields,['text']);
+});
+
+test('derived acquisition routing does not treat skill or dedication feats as ordinary general slots',()=>{
+ assert.equal(acquisitionPolicyKind('general',['general'],[],'common'),'ordinary-general-slot');
+ assert.equal(acquisitionPolicyKind('general',['general','skill'],[],'common'),'skill-slot-and-proficiency');
+ assert.equal(acquisitionPolicyKind('general',['general'],[{value:'Expert in a skill'}],'common'),'explicit-acquisition-policy-required');
+ assert.equal(acquisitionPolicyKind('ancestry',['elf'],[],'common'),'ancestry-or-heritage-slot');
+ assert.equal(acquisitionPolicyKind('archetype',['archetype','dedication'],[],'common'),'archetype-slot-and-dedication');
 });
