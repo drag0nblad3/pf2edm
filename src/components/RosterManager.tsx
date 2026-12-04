@@ -178,7 +178,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const selected = roster.find((c) => c.id === selectedId) ?? roster[0];
   const pathbuilder = useRosterPathbuilder({ selected, targetPartyLevel, freeArchetype, defaultShowImport,
     onCloseDefaultImport, onAddCharacter, onUpdateCharacter, setSelectedId });
-  const { showImport, setShowImport, importNotice, setImportNotice, setShowUpdateMerge, setUpdatePbId, setUpdateFighterGroup, setUpdateDoctrine, setUpdateError, setPendingMerge } = pathbuilder;
+  const { showImport, setShowImport, importNotice, setImportNotice, showUpdateMerge, setShowUpdateMerge, setUpdatePbId, setUpdateFighterGroup, setUpdateDoctrine, setUpdateError, setPendingMerge } = pathbuilder;
 
 
   // Bio Inline Editor

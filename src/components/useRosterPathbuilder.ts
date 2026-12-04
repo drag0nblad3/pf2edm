@@ -238,6 +238,7 @@ export function useRosterPathbuilder({
     importError,
     importNotice,
     setImportNotice,
+    showUpdateMerge,
     setShowUpdateMerge,
     updatePbId,
     setUpdatePbId,
