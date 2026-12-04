@@ -267,6 +267,8 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      playerAncestry: pc.ancestry,
+      playerHeritage: pc.heritage,
       name: pc.name,
       side: 'pc',
       level: pc.level,

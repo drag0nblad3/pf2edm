@@ -1,7 +1,8 @@
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
+import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
-import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile } from '../types/pf2e';
+import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
  * heritage has a null ancestry restriction. These rows are source facts, not
@@ -133,4 +134,31 @@ export function heritageInnateCaster(ancestry:string,heritage:string,choice:Heri
   const attackBonus=level+Math.max(2,rank)+cha;
   return {name:heritage+' (Innate)',tradition:magic.tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,
     slotsMax:{},slotsUsed:{},spells:[resolveSpellEntry(magic.name,0,magic.tradition,level,false,true)]};
+}
+
+/** Ancestry identity is projected from the owning character at encounter
+ * initialization. No creature's name, damage type or feat text implies it. */
+type HeritageActor=Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>;
+export function hasActorHeritage(actor:HeritageActor,ancestry:string,heritage:string):boolean{
+ return actor.side==='pc'&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  heritageMatches(actor.playerAncestry,actor.playerHeritage,{ancestry,heritage});
+}
+const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly string[];value:number}[]=[
+ {ancestry:'Orc',heritage:'Grave Orc',traits:['death','void'],value:1},
+ {ancestry:'Orc',heritage:'Rainfall Orc',traits:['disease'],value:1},
+ {ancestry:'Kobold',heritage:'Dragonscaled Kobold',traits:['sleep'],value:1},
+];
+/** Only explicit effect traits. Unsupported origin/condition predicates stay
+ * manual instead of inferring a match from prose or damage. */
+export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly string[]):NumericModifier[]{
+ const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
+ return heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&r.traits.some(t=>observed.has(t)))
+  .map(r=>({source:'heritage:'+r.heritage,type:'circumstance',value:r.value}));
+}
+export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,traits?:readonly string[]):DegreeOfSuccess{
+ if(degree!=='success')return degree;
+ const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
+ if(hasActorHeritage(actor,'Halfling','Gutsy Halfling')&&observed.has('emotion'))return 'criticalSuccess';
+ if(hasActorHeritage(actor,'Dwarf','Death Warden Dwarf')&&observed.has('void'))return 'criticalSuccess';
+ return degree;
 }

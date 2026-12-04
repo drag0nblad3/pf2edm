@@ -45,6 +45,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Rock Dwarf', note: '+2 circumstance bonus vs Shove and Trip.' },
       { name: 'Strong-Blooded Dwarf', note: 'Poison resistance and faster poison recovery.' },
       { name: 'Forge Dwarf', note: 'Fire resistance equal to half your level.' },
+      { name: 'Death Warden Dwarf', note: 'Success against void becomes critical success; undead-origin effects require adjudication.' },
       { name: 'Ancient-Blooded Dwarf', note: 'Reaction to gain +1 vs magical saving throws.' },
     ],
   },
@@ -118,11 +119,11 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 2,
     heritages: [
       { name: 'Hold-Scarred Orc', hpBonus: 2, note: '12 Ancestry HP and Diehard feat.' },
-      { name: 'Grave Orc', note: 'Void resistance equal to half level (minimum 1); conditional save bonus is manual.' },
+      { name: 'Grave Orc', note: 'Void resistance equal to half level (minimum 1); +1 circumstance vs death and void effects.' },
       { name: 'Winter Orc', note: 'Trained in Survival; environmental cold protection is manual.' },
       { name: 'Battle-Ready Orc', note: 'Trained in Intimidation and Intimidating Glare.' },
       { name: 'Badlands Orc', note: 'Ignore harsh heat and Hustle twice as long.' },
-      { name: 'Rainfall Orc', note: '+2 circumstance to Climb or Swim, +1 vs disease (manual).' },
+      { name: 'Rainfall Orc', note: '+1 circumstance to saves vs disease; Climb/Swim bonus remains manual.' },
     ],
   },
   {
@@ -150,7 +151,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     flaw: 'con',
     freeBoosts: 1,
     heritages: [
-      { name: 'Dragonscaled Kobold', hpBonus: 4, note: '10 ancestry HP; conditional bonus against dragon breath, sleep and paralysis is manual.' },
+      { name: 'Dragonscaled Kobold', hpBonus: 4, note: '10 ancestry HP; +1 circumstance against sleep; dragon breath and paralysis predicates remain manual.' },
       { name: 'Spellhorn Kobold', note: 'Choose a common arcane innate cantrip.' },
       { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
