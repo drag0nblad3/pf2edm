@@ -233,3 +233,12 @@ for(const name of ['Unconscious','Paralyzed','Petrified','Dying','Stunned'] as c
 }
 assert.equal(decideEnemyAction(ready,state,encounter,buildTileMap([])).type,'followup','legal follow-up remains available');
 console.log('Movement search state and incapacitated enemy decisions passed.');
+
+const corridor={...encounter,gridWidth:4,gridHeight:1};
+const corridorActor={...routeActor,x:0,y:0,speedFt:25};
+const firstOpponent={...routeVictim,x:1,y:0};
+const secondOpponent={...routeVictim,id:'second-opponent',x:2,y:0};
+const oneCross=computeReachableCells(corridorActor,corridor,buildTileMap([]),[corridorActor,firstOpponent],'tumble');
+assert.equal(oneCross.get('3,0')?.cost,20,'one opponent and two clear squares');
+const twoCross=computeReachableCells(corridorActor,corridor,buildTileMap([]),[corridorActor,firstOpponent,secondOpponent],'tumble');
+assert.equal(twoCross.has('3,0'),false,'one action cannot cross two distinct opponents for a single check');

@@ -98,6 +98,9 @@ export function computeReachableCells(
       const nk = tileKey(nx, ny);
       const enemyIdAtNext = occupiedByEnemy.get(nk);
       if (enemyIdAtNext && mode !== 'tumble') continue;
+      // One Tumble Through action permits crossing one enemy, not an
+      // unchecked chain of enemy spaces. The board resolves one opposed check.
+      if(enemyIdAtNext&&curr.enemyPassed&&curr.enemyPassed!==enemyIdAtNext)continue;
 
       const tile = tileMap.get(nk);
       const nextElev = tile?.elevationFt ?? 0;
