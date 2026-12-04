@@ -7,11 +7,12 @@ export interface GeneralFeatSelection {
   level:number; ancestryName:string; heritageName:string; selectedFeats:string[];
   reviewedGeneralChoices?: readonly {slotLabel:string;documentId:string}[];
 }
-// These two exact source choices are intentionally scoped to the M3 pilots.
+// Exact source choices are intentionally scoped to the reviewed M3/M4 pilots.
 // Other name-only general feats can occupy a normal slot but are not source approvals.
 export const REVIEWED_GENERAL_FEATS = [
   {documentId:'feats:2kwXTUjYYhoAGySr',name:'Incredible Initiative',level:1},
   {documentId:'feats:jM72TjJ965jocBV8',name:'Shield Block',level:1},
+  {documentId:'feats:Ux73dmoF8KnavyUD',name:'Fleet',level:1},
 ] as const;
 export function generalFeatSlots(d:GeneralFeatSelection):GeneralFeatSlot[]{
   const slots:GeneralFeatSlot[]=[];
