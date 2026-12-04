@@ -1,3 +1,4 @@
+import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -21,7 +22,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:weapon.reachFt;
+ const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:meleeReachFt(attacker,weapon);
  if(distance>max)return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
  if(checkCreatureLine(attacker,target,tileMap,max).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};

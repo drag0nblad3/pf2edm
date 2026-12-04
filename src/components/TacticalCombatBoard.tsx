@@ -1,3 +1,4 @@
+import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable } from '../lib/rules/integration/boardConsumableActions';
@@ -1293,7 +1294,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         forcedMoveAway(target.id, attacker.x, attacker.y, Math.floor(spec.pushFt / 5));
       }
       if (spec.splashToAdjacent) {
-        const reach = weapon.reachFt;
+        const reach = meleeReachFt(attacker,weapon);
         const second = combatants.find(
           (c) =>
             c.id !== target.id &&
@@ -1484,7 +1485,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;targetIds?:readonly string[]}
+    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge'}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
@@ -1597,6 +1598,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       selectedTargets=confirmed.targets;
       if(selectedTargets[0]?.id!==chosenTarget?.id)return;
     }
+    let sizePlan:ReturnType<typeof planSizeSpell>|undefined;
+    if(isSizeSpell(spell)&&!spell.manualOnly){
+      const mode=sizeSpellMode(spell,selection?.sizeMode);
+      if(!mode||!chosenTarget)return;
+      sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
+      if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
+    }
     // A reviewed effect binding is exclusive. Unsupported circumstances
     // must never execute its legacy spell branch or spend a second time.
     if(spell.compiledEffect!==undefined){
@@ -1678,6 +1686,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if(sizePlan?.ok){
+      const plan=sizePlan;
+      setCombatants(prev=>applySizeSpellPlan(prev,plan));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:plan.changes.size?Array.from(plan.changes.entries()).map(([id,c])=>(combatants.find(t=>t.id===id)?.name??id)+' becomes '+c.size).join('; ')+' for 5 minutes.':'No effect on the selected size(s).'});
+      return;
+    }
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
       setAdjNote(spell.name+': '+spell.description);
@@ -2544,10 +2558,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       : undefined;
 
     const distFt = creatureDistanceFt(activeCombatant,target);
-    const meleeReachFt = traitWeapon
-      ? traitWeapon.reachFt
-      : activeCombatant.size==='Tiny'?0:5;
-    const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
+    const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon);
+    const maxSkillDistFt = kind === 'demoralize' ? 30 : maneuverReachFt;
     if (distFt > maxSkillDistFt) {
       pushLog({
         actorName: activeCombatant.name,
@@ -3041,7 +3053,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
           const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && creatureDistanceFt(reactor,foe) <= melee.reachFt) {
+          if (melee && creatureDistanceFt(reactor,foe) <= meleeReachFt(reactor,melee)) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -3245,7 +3257,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target){
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>weapon.reachFt||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>meleeReachFt(activeCombatant,weapon)||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
@@ -4115,7 +4127,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     return <div className="flex flex-wrap gap-1 text-xs text-[#FDE68A] items-center">
                       <span>Choose {countRule.min===countRule.max?countRule.max:countRule.min+'–'+countRule.max} targets ({multiSpellTargetIds.length} selected).</span>
                       {multiSpellTargetIds.map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>prev.filter(x=>x!==id))}>{combatants.find(c=>c.id===id)?.name??id} ×</button>)}
-                      <button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>
+                      {pendingSpellCast.spell.name.toLowerCase()==='enlarge'&&pendingSpellCast.spell.rank>=6?(['Large','Huge'] as const).map(sizeMode=><button key={sizeMode} type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds,sizeMode});}}>Grow to {sizeMode}</button>):<button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>}
                     </div>;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">

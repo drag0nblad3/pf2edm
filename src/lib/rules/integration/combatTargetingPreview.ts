@@ -79,7 +79,7 @@ export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, 
       if(['heal','harm','lay on hands'].includes(lower)) {
         if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
       } else {
-        if (mode === 'ally' && c.side !== 'pc') return false;
+        if (mode === 'ally' && (c.side==='enemy')!==(activeCombatant.side==='enemy')) return false;
         if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
       }
       return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
