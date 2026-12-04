@@ -7,6 +7,7 @@ import { resolveInitiativeModifier, hasImprovedScout, type InitiativeStatistic, 
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { playerClassFeatures, canQuickTemper, initialHeldEquipment } from '../../playerRules';
 import { lookupEquipmentByName } from '../../equipmentCompendium';
+import { ARMOR_CATALOG } from '../../../data/characterBuilder/equipment';
 import { classifyImportedFeat } from '../../pf2eCompendium';
 
 import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapLightSource, WeaponAttack } from '../../../types/pf2e';
@@ -255,6 +256,14 @@ export function initializeEncounterWithExploration(
     const armorNames=pc.equipment.map(n=>n.replace(/^\+\d+\s+/,'').replace(/\s*\(×\d+\)$/,''));
     const armorRecords=armorNames.map(lookupEquipmentByName).filter(a=>a?.type==='armor');
     const heavyArmor=armorRecords.some(a=>a?.category==='heavy')||/\b(full plate|half plate|splint mail|banded mail)\b/i.test(armorNames.join(' '));
+    // The native builder's ancestry + Fleet Speed has no baked class bonus.
+    // A Pathbuilder/iconic total may already include it; never add to an opaque baseline.
+    const armored=armorRecords.some(a=>a?.category!=='unarmored')||
+      ARMOR_CATALOG.some(a=>a.category!=='unarmored'&&armorNames.includes(a.name));
+    const nativeClassLandSpeed=pc.source==='builder'
+      ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
+        : pc.className==='Barbarian'?'barbarian' as const:undefined
+      :undefined;
     const quickTemperAvailable=pc.className.toLowerCase()==='barbarian'&&canQuickTemper(heavyArmor,conditions);
     const playerWeapons=pc.weapons.map(w=>{
       const name=w.name.replace(/^\+\d+\s*/,'').replace(/^(?:major |greater )?striking\s+/i,'').trim();
@@ -323,7 +332,7 @@ export function initializeEncounterWithExploration(
       classDC: pc.classDC,
       conMod: pc.attributes?.con ?? 0,
       className: pc.className,
-      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,quickTemperAvailable,
+      playerAttributes:{...pc.attributes},playerSpecials:[...(pc.specials??[])],playerSubclass:pc.subclass,heavyArmor,nativeClassLandSpeed,quickTemperAvailable,
       languages: pc.languages,
       championCause: /champion/i.test(pc.className) ? championCauseFrom(pc.subclass) ?? 'justice' : undefined,
       sneakAttackDice: pc.sneakAttackDice,
