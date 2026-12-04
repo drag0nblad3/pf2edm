@@ -705,7 +705,7 @@ export const SESSION_TWO_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_TWO: SessionModule = {
   id: 'session-02-sunken-lanterns-debt',
-  schemaVersion: 9,
+  schemaVersion: 10,
   sessionNumber: 2,
   advancementXp: 500,
   downtimeDays: 7,
@@ -1916,23 +1916,21 @@ export const INITIAL_SESSION_TWO: SessionModule = {
       },
       optionalPuzzle: {
         id: 'puz-s2-vaelen-safe',
-        title: 'Secret Wainscot: House Vaelen’s Chime-Box Safe',
+        title: "Ghostly Harmonics: Vaelen’s Chime-Box",
         subtitle: 'Optional Non-Blocking Secret · Foyer Bookcase',
-        prompt: 'Behind a loose mahogany panel beside the foyer bookcase sits an inlaid Chelish music-box safe with three brass tumblers. Completely optional—yet Archivist Vaelen never left his finest emergency ward unlocked.',
+        prompt: "Behind the foyer bookcase, Vaelen’s music-box safe responds to a short melody. Tap the engraved chimes in the correct order, including repeated notes. The labels make sound optional.",
         clueFlags: [
-          { flag: 's2_joists_mapped', hint: 'Scratched beside the foyer arch beam: “Flame of Emerald, Seal of the Half-Moon.”' },
-          { flag: 's2_seed_harmonic_lens', hint: 'Milo’s hidden charcoal rubbing hums in the same pitch as a Starstone Hum.' },
-          { flag: 's2_milo_letter_read', hint: 'Milo’s note mentions the broker’s half-moon lantern stamp and an emerald cellar flame.' },
+          { flag: 's2_joists_mapped', hint: "The arch beam’s marginal notation reads: Emerald, Half-Moon, Emerald." },
+          { flag: 's2_seed_harmonic_lens', hint: "Milo’s harmonic rubbing supplies the last phrase: Starstone, Half-Moon." },
+          { flag: 's2_milo_letter_read', hint: "Milo’s letter confirms the lantern begins and returns before the final two notes." },
         ],
-        dials: [
-          { id: 'dial-s2-1', label: 'House Emblem', options: ['Broken Angel', 'Emerald Lantern', 'Crowned Skull'], correctOption: 'Emerald Lantern' },
-          { id: 'dial-s2-2', label: 'Broker Stamp', options: ['Quill & Scale', 'Half-Moon', 'Iron Anchor'], correctOption: 'Half-Moon' },
-          { id: 'dial-s2-3', label: 'Harmonic Pitch', options: ['Low Bell', 'Tide Toll', 'Starstone Hum'], correctOption: 'Starstone Hum' },
-        ],
+        dials: [], // Legacy field retained for save/import compatibility.
+        mechanic: {"kind":"melody","notes":[{"id":"moon","label":"Half-Moon · middle","hz":392},{"id":"star","label":"Starstone · high","hz":523.25},{"id":"emerald","label":"Emerald · low","hz":261.63},{"id":"bell","label":"Tide Bell · highest","hz":659.25}],"target":["emerald","moon","emerald","star","moon"]},
         bypassSkill: 'thievery',
-        bypassDc: 16,
+        bypassDc: 21,
+        failureHint: "The Emerald chime begins the melody and sounds again in its middle.",
         setsFlagOnSolve: 's2_vaelen_safe_opened',
-        solveNarration: 'A delicate silver chime plays three clear notes as the mahogany panel swings wide, revealing a vial of Ghost Oil and an intact Vaelen silver locket!',
+        solveNarration: "The five chimes ring in sympathy with Vaelen’s ward. The mahogany panel opens, revealing Ghost Oil and the silver locket.",
         lootReward: {
           name: 'Ghost Oil & Vaelen Heirloom Locket',
           gpValue: 14,

@@ -478,7 +478,7 @@ const S6_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_SIX: SessionModule = {
   id: 'session-06-cartographers-reef',
-  schemaVersion: 4,
+  schemaVersion: 5,
   sessionNumber: 6,
   title: 'The Cartographer’s Reef',
   subtitle: 'Act II, Side Story · Coastal Salvage, Salt-Marsh Ecology & Reef Predators (Level 6 → 6.5)',
@@ -880,47 +880,27 @@ export const INITIAL_SESSION_SIX: SessionModule = {
       ],
       optionalPuzzle: {
         id: 'puz-s6-echo-vault',
-        title: 'Secret Coral Niche: The Bioluminescent Echo-Vault',
+        title: "Racing the Rising Tide: The Echo-Vault",
         subtitle: 'Optional Non-Blocking Puzzle · Tide-Locked Sea Cave',
-        prompt:
-          'Behind a curtain of glowing coral hangs a First Age Azlanti sounding-coffer sealed by three acoustic chime-dials. Match the three reef-harmonics from your expedition findings—or pick its salt-crusted bronze latch—for a hidden navigator’s cache.',
+        prompt: "The coral coffer lies beyond the dry ledge. Plan a round trip from the ledge to the cache and back within eight tide units. Each passage has a travel cost and a latest safe arrival. It can be traversed in either direction only if you arrive by that limit. Retrieving the cache costs no additional time. Choose a route, undo freely, and test it once back at the ledge.",
         clueFlags: [
-          { flag: 's6_wisp_pattern_read', hint: 'Your Fogfen marsh study identified the blue orbs as fear-feeding will-o’-wisps.' },
-          { flag: 's6_coral_gear_found', hint: 'Diving the wrecked keel turned up a coral-encrusted bronze Azlanti clockwork gear.' },
-          { flag: 's6_cave_echo_mapped', hint: 'Acoustic mapping proved the deep channel feeds through the North Surge Arch.' },
+          { flag: 's6_wisp_pattern_read', hint: "The marsh reading warns against the exposed drift-light passage; it closes after tide unit 4." },
+          { flag: 's6_coral_gear_found', hint: "The recovered keel gear reveals a short maintenance tunnel between the wreck and the cache." },
+          { flag: 's6_cave_echo_mapped', hint: "Echo-mapping confirms the North Surge Arch remains open long enough for a return through the wreck." },
         ],
-        dials: [
-          {
-            id: 'dial-s6-1',
-            label: 'Chime I · True Nature of Fogfen’s Blue Drift-Lights',
-            options: ['Will-o’-Wisp (Fear-Feeder)', 'Marsh Fire-Elemental', 'Gozren Guide-Lamp'],
-            correctOption: 'Will-o’-Wisp (Fear-Feeder)',
-          },
-          {
-            id: 'dial-s6-2',
-            label: 'Chime II · Relic Wedged in the Tide-Needle’s Keel',
-            options: ['Bronze Azlanti Clockwork Gear', 'Iron Aspis Ram-Spike', 'Obsidian Sedacthy Tooth'],
-            correctOption: 'Bronze Azlanti Clockwork Gear',
-          },
-          {
-            id: 'dial-s6-3',
-            label: 'Chime III · Deep Surge Channel Entry Point',
-            options: ['North Surge Arch', 'South Dry Chimney', 'East Basalt Fault'],
-            correctOption: 'North Surge Arch',
-          },
-        ],
+        dials: [], // Legacy field retained for save/import compatibility.
+        mechanic: {"kind":"route","start":"ledge","cache":"cache","budget":8,"places":[{"id":"ledge","label":"Dry ledge"},{"id":"arch","label":"North Surge Arch"},{"id":"wreck","label":"Wrecked keel"},{"id":"lights","label":"Drift-light passage"},{"id":"cache","label":"Coral cache"}],"passages":[{"from":"ledge","to":"arch","cost":2,"closesAt":8},{"from":"arch","to":"wreck","cost":1,"closesAt":8},{"from":"wreck","to":"cache","cost":1,"closesAt":8},{"from":"ledge","to":"lights","cost":1,"closesAt":4},{"from":"lights","to":"cache","cost":3,"closesAt":4},{"from":"arch","to":"cache","cost":4,"closesAt":8}]},
         bypassSkill: 'thievery',
-        bypassDc: 21,
+        bypassDc: 27,
+        failureHint: "The drift-light shortcut closes too early for the return journey. Look for an open route through the wreck.",
         setsFlagOnSolve: 's6_echo_vault_opened',
         lootReward: {
           name: 'Azlanti Coral Sounding-Lens & Pearl Cache (40 gp)',
           gpValue: 40,
           description: 'An iridescent lens carved by First Age navigators alongside a pouch of saltwater pearls.',
         },
-        solveNarration:
-          'Three pure coral notes echo across the cavern and the First Age coffer springs open—revealing an Azlanti sounding-lens and lustrous reef pearls!',
-        failNarration:
-          'The coral chimes ring flat. Review your Fogfen wisp reading, keel shard, and surge-arch echoes—or try Thievery.',
+        solveNarration: "You retrieve the sounding-lens and pearls and return to the dry ledge before the surge seals the passage.",
+        failNarration: 'The secret remains closed. The mission can continue.',
       },
       nextNodeId: 'node-s6-cartographer-parley',
       nextLabel: 'Climb to the Dry Limestone Ledge & Meet Corin Vance',
