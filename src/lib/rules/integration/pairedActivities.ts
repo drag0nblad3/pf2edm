@@ -1,13 +1,13 @@
 import { hasActionGrant } from '../imports/actionGrants';
-import { scopedModifierValue } from '../imports/scopedModifiers';
-import type { Combatant, WeaponAttack } from '../../../types/pf2e';
+import { scopedModifierValue,resolveScopedModifier } from '../imports/scopedModifiers';
+import type { Combatant, WeaponAttack, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
 import { applyChanges } from '../core/transactions';
 import { buildBaselineActivityPlan } from '../resolution/activityPlans.mjs';
 import { createActivity,startActivityStep,finishActivityStep,interruptActivity } from '../resolution/activities.mjs';
-import { canDualWield,combineStrikePackets,weaponReady } from '../../playerRules';
-import { cannotAct,hasCondition } from '../../combatEngine';
+import { canDualWield,combineStrikePackets,weaponReady,consumeGuidance } from '../../playerRules';
+import { cannotAct,hasCondition,getPf2eDistanceFt3D,removeCondition } from '../../combatEngine';
 import { STRIKE,applyStrikeChange,finishStrikeDamage,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry } from './atomicStrike';
 import { createStrikeWindows,type StrikeWindowResult } from './strikeWindows';
 
@@ -133,4 +133,24 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved?.kind!=='paired-activity-v1')throw Error('Invalid paired activity continuation');
      return run(state,invocation,saved,random,decision);
    }};
+}
+
+import { recordWeaponAttempt } from './weaponHistory';
+
+/** Legacy fallback keeps its readiness and range gate separate from the
+ * transactional grant and activity ownership checks above. */
+export function planLegacyPairedWeapons(actor:Combatant,target:Combatant,weapons:WeaponAttack[],sameMAP:boolean){
+ if(weapons.length!==2)return undefined;
+ const dist=getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt);
+ if(weapons.some(w=>!weaponReady(actor,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return undefined;
+ const scoped=sameMAP?resolveScopedModifier(actor,'double-slice-second',weapons[1]):undefined;
+ if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return undefined;
+ return {attackBonusMod:scoped?.total??0,secondMAP:actor.attacksThisTurn+(sameMAP?0:1)};
+}
+export function legacyPairedSecondActor(actor:Combatant,firstAttempt:TurnWeaponAttempt|undefined,hadHit:boolean,round:number):Combatant{
+ return {...actor,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(actor,firstAttempt):actor.weaponAttemptsThisTurn,
+  conditions:consumeGuidance(removeCondition(actor.conditions,'Sure Strike')),devisedRoll:null,
+  devisedTargetId:actor.stratagemMode==='skill'?actor.devisedTargetId:undefined,
+  hunterHitRound:hadHit?round:actor.hunterHitRound,
+  hunterHits:hadHit?(actor.hunterHitRound===round?(actor.hunterHits??0):0)+1:actor.hunterHits};
 }

@@ -352,15 +352,50 @@ assert.equal(canPayLegacyCombatAction(tandemState,tandemState[1],3),true);
 assert.equal(planActTogether(tandemState[0],[tandemState[1]],tandemEidolon.id),undefined);
 const mountPlan=planCompanionMount(companionOwner,matureComp,2,aimEncounter,new Map(),[companionOwner,matureComp]);
 assert.ok(mountPlan&&mountPlan.kind==='mount');
-if(mountPlan&&mountPlan.kind!=='range'){
+if(mountPlan?.kind==='mount'){
  const mounted=applyCompanionMount([companionOwner,matureComp],mountPlan);
  assert.equal(mounted[0].mountedOnId,matureComp.id);
  assert.equal(mounted[1].mountedRiderId,companionOwner.id);
  const dismount=planCompanionMount(mounted[0],mounted[1],1,aimEncounter,new Map(),mounted);
  assert.ok(dismount&&dismount.kind==='dismount');
- if(dismount&&dismount.kind!=='range'){
+ if(dismount?.kind==='dismount'){
   const dismounted=applyCompanionMount(mounted,dismount);
   assert.equal(dismounted[0].mountedOnId,undefined);
   assert.equal(dismounted[1].mountedRiderId,undefined);
  }
 }
+
+import {planRage,applyRage,planBattleMedicine,resolveBattleMedicine,recordBattleMedicine,viciousSwingDice,finishConfidentFinisher,applyDevisedStratagem,applyExploitAttempt} from '../src/lib/rules/combat/classActions';
+import {legacyPairedSecondActor} from '../src/lib/rules/integration/pairedActivities';
+const rageActor={...skillActor,level:4,conMod:2,quickTemperAvailable:true};
+assert.equal(planRage(rageActor,true,false)?.rageTemp,6);
+assert.equal(planRage({...rageActor,rageTempCooldown:1},true,false)?.rageTemp,0);
+const raging=applyRage([rageActor],rageActor.id,6,'spirit')[0];
+assert.equal(raging.tempHp,6);
+assert.equal(raging.quickTemperAvailable,false);
+assert.equal(raging.conditions[0].name,'Raging');
+assert.equal(planRage(raging,false,true),undefined);
+const medic={...skillActor,battleMedicineUsedOn:[],skillRanks:{medicine:4}} as Combatant;
+const medicinePlan=planBattleMedicine(medic,medic,20);
+assert.ok(medicinePlan.ok&&medicinePlan.tier);
+if(medicinePlan.ok&&medicinePlan.tier){
+ const recovered=resolveBattleMedicine(10,medicinePlan.tier,sides=>sides===20?10:4);
+ assert.equal(recovered.heal,18);
+ assert.equal(recovered.hurt,0);
+}
+assert.deepEqual(planBattleMedicine(recordBattleMedicine([medic],medic.id,medic.id)[0],medic),{ok:false,reason:'immune'});
+assert.deepEqual([9,10,17,18].map(viciousSwingDice),[1,2,2,3]);
+const finished=finishConfidentFinisher([{...skillActor,conditions:[{name:'Panache'}]}],skillActor.id)[0];
+assert.equal(finished.finisherUsed,true);
+assert.equal(finished.conditions.length,0);
+const devisedActor=applyDevisedStratagem([{...skillActor,className:'Investigator'}],skillActor.id,skillTarget.id,2,17)[0];
+assert.equal(devisedActor.devisedRoll,17);
+assert.equal(devisedActor.stratagemMode,'pending');
+assert.equal(devisedActor.devisedRound,2);
+const exploited=applyExploitAttempt([skillActor],skillActor.id,2,'criticalFailure')[0];
+assert.equal(exploited.exploitRound,2);
+assert.equal(exploited.conditions[0].name,'Off-Guard');
+const secondSnapshot=legacyPairedSecondActor({...strikeActor,hunterHitRound:2,hunterHits:1},undefined,true,2);
+assert.equal(secondSnapshot.hunterHits,2);
+assert.equal(secondSnapshot.devisedRoll,null);
+assert.ok(!secondSnapshot.conditions.some(c=>c.name==='Sure Strike'));

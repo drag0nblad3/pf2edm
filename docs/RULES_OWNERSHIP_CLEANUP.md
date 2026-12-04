@@ -30,3 +30,6 @@ Enemy AI now owns follow-up validation/checks, Grab and Knockdown transitions, a
 
 ### Companion turn ownership
 Encounter flow owns linked-unit selection, Command/Sustain, Mature Companion, Act Together, Support and mount/dismount planning and state transitions. Shared action-pool views belong to combat action debit. The board still controls camera, selection, timing and debit dispatch. Existing action availability and mount-search behavior are unchanged.
+
+### Class action ownership
+A cohesive class action domain handles Rage preparation and effects, Battle Medicine eligibility and recovery, activity locks, Vicious Swing dice, Confident Finisher, Devise a Stratagem and Exploit Vulnerability. The existing paired activity module owns legacy weapon validation and second-Strike snapshots, while retaining exclusive transaction dispatch and its stricter grant checks. These adapters preserve existing legacy mechanics and do not certify additional published feat automation.

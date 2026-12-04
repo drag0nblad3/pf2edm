@@ -1,3 +1,4 @@
+import { planRage,applyRage,rageNeedsChoice,planBattleMedicine,battleMedicineModifier,resolveBattleMedicine,recordBattleMedicine,legacyClassActivityRestrictions,viciousSwingDice,canConfidentFinisher,finishConfidentFinisher,canDeviseStratagem,applyDevisedStratagem,planExploitVulnerability,resolveExploitVulnerability,applyExploitAttempt } from '../lib/rules/combat/classActions';
 import { linkedTurnCompanions,canCommandCompanion,applyCommandCompanion,canUseMatureCompanion,applyMatureCompanion,planActTogether,applyActTogether,canSupportCompanion,applyCompanionSupport,planCompanionMount,applyCompanionMount } from '../lib/rules/combat/encounterFlow';
 import { effectiveCombatActions,canPayLegacyCombatAction } from '../lib/rules/integration/combatActionDebit';
 import { availableConsumable,planOffensiveConsumable,resolveConsumableBombCheck,resolveConsumableBombDamage,recordConsumableAttack,applyConsumableHitConditions,applyConsumableSupport,recordConsumableUse } from '../lib/rules/combat/consumables';
@@ -10,7 +11,6 @@ import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/int
 import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditions';
 import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/encounterFlow';
 import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/statistics';
-import { resolveMedicineRecovery } from '../lib/rules/resolution/recovery';
 import { weaponGripTraits } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import type { TurnWeaponAttempt } from '../types/pf2e';
@@ -21,10 +21,9 @@ import { RUNNING_RELOAD, planRunningReload } from '../lib/rules/integration/runn
 import { quickDrawRequest } from '../lib/rules/integration/basicCombatActions';
 import { QUICK_DRAW, quickDrawIssues } from '../lib/rules/integration/quickDraw';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
-import { resolveScopedModifier } from '../lib/rules/imports/scopedModifiers';
 import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
-import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
+import { pairedActivityIssues,type PairedActivityId,planLegacyPairedWeapons,legacyPairedSecondActor } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
@@ -114,7 +113,6 @@ import {
   isOffGuardAgainst,
   isShieldBroken,
   statusBonus,
-  statusPenalty,
   unseenStateFor,
   computeReachableCells,
   computeSquareLightLevel,
@@ -3131,10 +3129,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(channel?' · Channel Elements activated.':''),degree:deg});
   };
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
-    const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;
-    const rageTemp=(actor.rageTempCooldown??0)>0?0:Math.max(0,actor.level+(actor.conMod??0));
+    const actor=activeCombatant;if(!actor)return;
+    const plan=planRage(actor,free,canPay(actor,1));
+    if(!plan)return;
+    const {rageTemp}=plan;
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,tempHp:Math.max(c.tempHp,rageTemp),rageTempHp:rageTemp>0&&rageTemp>=c.tempHp,conditions:addOrUpdateCondition(c.conditions,{name:'Raging',durationRounds:10})}:c));
+    setCombatants(prev=>applyRage(prev,actor.id,rageTemp,mode,damageType));
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'});
   };
   const dispatchEquipment=(actor:Combatant,id:EquipmentActionId,selection:EquipmentSelection)=>{
@@ -3183,9 +3183,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
     if(key==='rage'){
-      if(cannotAct(activeCombatant)||hasCondition(activeCombatant,'Raging')||hasCondition(activeCombatant,'Fatigued')||!activeCombatant.quickTemperAvailable&&!canPay(activeCombatant,1))return;
-      const instinct=[activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' ').toLowerCase();
-      if(instinct.includes('spirit'))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
+      if(!planRage(activeCombatant,!!activeCombatant.quickTemperAvailable,canPay(activeCombatant,1)))return;
+      if(rageNeedsChoice(activeCombatant))setRageChoice({actorId:activeCombatant.id,free:!!activeCombatant.quickTemperAvailable});
       else startRage('normal',undefined,!!activeCombatant.quickTemperAvailable);
       return;
     }
@@ -3200,33 +3199,23 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if (activeActionsRemaining < 1) return;
       const ally = chosenMedicineDC!==undefined&&medicineChoice?.actorId===activeCombatant.id?combatants.find(c=>c.id===medicineChoice.targetId):selectedTarget && selectedTarget.side === 'pc' ? selectedTarget : activeCombatant;
       if(!ally)return;
-      const tiers=medicineChoices(activeCombatant.skillRanks?.medicine??2);
-      if(!tiers.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});return;}
-      if (ally.id !== activeCombatant.id && getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, ally.x, ally.y, ally.zFt) > 5) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
-        return;
-      }
-      if (activeCombatant.battleMedicineUsedOn.includes(ally.id)) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
+      const plan=planBattleMedicine(activeCombatant,ally,chosenMedicineDC);
+      if(!plan.ok){
+        if(plan.reason==='untrained')pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Battle Medicine requires trained Medicine.'});
+        if(plan.reason==='range')pushLog({actorName:activeCombatant.name,side:'pc',action:'Battle Medicine',detail:`${ally.name} must be adjacent (or yourself).`});
+        if(plan.reason==='immune')pushLog({actorName:activeCombatant.name,side:'pc',action:'Battle Medicine',detail:`${ally.name} is already immune to your Battle Medicine today.`});
         return;
       }
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
-      const tier=tiers.find(t=>t.dc===chosenMedicineDC);if(!tier)return;
+      const tier=plan.tier;if(!tier)return;
       setMedicineChoice(null);
       spendActions(activeCombatant.id, 1);
-      const med = resolveCombatSkillCheck(activeCombatant,'medicine',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}]).total;
+      const med=battleMedicineModifier(activeCombatant);
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const {nat,degree:deg,hp}=resolveMedicineRecovery(med,tier,rollDie);
-      const heal=Math.max(0,hp),hurt=Math.max(0,-hp);
+      const {nat,degree:deg,heal,hurt}=resolveBattleMedicine(med,tier,rollDie);
       if(heal>0)healCombatant(ally.id,heal);
       if(hurt>0)applyDamageToCombatant(ally.id,hurt,'untyped',false,'Battle Medicine');
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
-            : c
-        )
-      );
+      setCombatants(prev=>recordBattleMedicine(prev,activeCombatant.id,ally.id));
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
@@ -3250,9 +3239,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const flourish=['hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
-    if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    const {flourish,reason}=legacyClassActivityRestrictions(activeCombatant,feat);
+    if(reason==='flourish'){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
+    if(reason==='finisher'){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -3261,23 +3250,21 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
         return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
       }
-      const dist=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
-      if(weapons.some(w=>!weaponReady(activeCombatant,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return false;
-      const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
-      if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
+      const legacyPlan=planLegacyPairedWeapons(activeCombatant,target,weapons,sameMAP);
+      if(!legacyPlan)return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
       const collectDamage=(ps:DamagePacket[],pd:DamageComponent[],c:boolean)=>{hits.push(ps);persistent.push(...pd);crit||=c;allCrit&&=c;};
       let firstAttempt:TurnWeaponAttempt|undefined;
       const first=executeStrike(activeCombatant,target,weapons[0],{actionCost:cost,skipHeroPrompt:true,collectDamage,onWeaponAttempt:attempt=>{firstAttempt=attempt;},labelOverride:label+' (1st)'});
       if(!first)return false;
-      const secondActor={...activeCombatant,weaponAttemptsThisTurn:firstAttempt?recordWeaponAttempt(activeCombatant,firstAttempt):activeCombatant.weaponAttemptsThisTurn,conditions:consumeGuidance(removeCondition(activeCombatant.conditions,'Sure Strike')),devisedRoll:null,devisedTargetId:activeCombatant.stratagemMode==='skill'?activeCombatant.devisedTargetId:undefined,hunterHitRound:hits.length?round:activeCombatant.hunterHitRound,hunterHits:hits.length?(activeCombatant.hunterHitRound===round?(activeCombatant.hunterHits??0):0)+1:activeCombatant.hunterHits};
-      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:activeCombatant.attacksThisTurn+(sameMAP?0:1),attackBonusMod:scoped?.total??0,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
+      const secondActor=legacyPairedSecondActor(activeCombatant,firstAttempt,hits.length>0,round);
+      executeStrike(secondActor,target,weapons[1],{actionCost:0,mapOverride:legacyPlan.secondMAP,attackBonusMod:legacyPlan.attackBonusMod,skipHeroPrompt:true,collectDamage,labelOverride:label+' (2nd)'});
       if(hits.length){const packets=combineStrikePackets(hits,precisionOnce);applyDamageToCombatant(target.id,packets.reduce((n,p)=>n+p.amount,0),weapons[0].damageType,crit,label,{packets,persistent,attackerId:activeCombatant.id,physicalAttack:true,criticalAttack:allCrit,nonlethal:weapons.every(nativeNonlethal)});}
       if(label!=='Double Slice')markFlourish();
       return true;
     };
     if (key === 'vicious_swing' && activeActionsRemaining >= 2 && meleeWpn) {
-      if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: activeCombatant.level >= 18 ? 3 : activeCombatant.level >= 10 ? 2 : 1, mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
+      if(executeStrike(activeCombatant, target, meleeWpn, { actionCost: 2, extraDice: viciousSwingDice(activeCombatant.level), mapIncrement: 2, labelOverride: 'Vicious Swing' })&&flourish)markFlourish();
     } else if (key === 'double_slice' && activeActionsRemaining >= 2 && meleeWpn) {
       // Double Slice: one Strike with each of two melee weapons, both at the current MAP; -2 on the second unless it is agile.
       const melee = activeCombatant.weapons.filter(w=>canDualWield(w)&&weaponReady(activeCombatant,w));
@@ -3307,29 +3294,27 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack.'});return;}
       combined('Flurry of Blows',[unarmed,unarmed],1);
     } else if (key === 'confident_finisher' && activeActionsRemaining >= 1 && meleeWpn) {
-      if(!hasCondition(activeCombatant,'Panache')||!meleeWpn.traits.some(t=>['agile','finesse'].includes(t))){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an agile or finesse melee attack.'});return;}
-      if(executeStrike(activeCombatant,target,meleeWpn,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
+      if(!canConfidentFinisher(activeCombatant,meleeWpn)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and an agile or finesse melee attack.'});return;}
+      if(executeStrike(activeCombatant,target,meleeWpn,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>finishConfidentFinisher(prev,activeCombatant.id));
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
-      if(activeCombatant.devisedRound===round||!canPay(activeCombatant,1))return;
-      if(checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked)return;
+      if(!canPay(activeCombatant,1)||!canDeviseStratagem(activeCombatant,target,round,tileMap))return;
       const preRoll = rollD20();
       spendActions(activeCombatant.id, 1);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
+      setCombatants(prev=>applyDevisedStratagem(prev,activeCombatant.id,target.id,round,preRoll));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Devise a Stratagem (1◆)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
-      if(activeCombatant.exploitRound===round||!canPay(activeCombatant,1)||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked)return;
-      const lore=(activeCombatant.lores??[]).find(l=>/esoteric/i.test(l.name));
-      if(!lore){setAdjNote('Exploit Vulnerability requires Esoteric Lore and a held implement. Check the imported character.');setShowAdjudicate(true);return;}
+      if(!canPay(activeCombatant,1))return;
+      const plan=planExploitVulnerability(activeCombatant,target,round,tileMap);
+      if(plan.kind==='unavailable')return;
+      if(plan.kind==='manual'){setAdjNote('Exploit Vulnerability requires Esoteric Lore and a held implement. Check the imported character.');setShowAdjudicate(true);return;}
       spendActions(activeCombatant.id,1);
-      const mod=lore.modifier-statusPenalty(activeCombatant,'skill-mental');
-      const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+mod,getLevelDC(target.level));
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,exploitRound:round,exploitedVulnerability:undefined,conditions:deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:1,expiresAt:'start'}):c.conditions}:c));
-      const choices=vulnerabilityChoices(activeCombatant.level,deg,target.weaknesses??[]);
+      const {degree:deg,choices}=resolveExploitVulnerability(activeCombatant,target,plan,rollDie);
+      setCombatants(prev=>applyExploitAttempt(prev,activeCombatant.id,round,deg));
       if(choices.length)setVulnerabilityChoice({actorId:activeCombatant.id,targetId:target.id,choices});
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Exploit Vulnerability',detail:degreeLabel(deg)+(choices.length?' — choose vulnerability.':' — Off-Guard until next turn.'),degree:deg});
     } else if (key === 'custom_active' && feat.customRule) {
