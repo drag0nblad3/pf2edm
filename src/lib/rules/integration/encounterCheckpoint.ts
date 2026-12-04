@@ -47,6 +47,16 @@ function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,Monst
      throw Error('Missing expected linked weapon acquisition');
  }
  for(const c of value){
+   const sharedOwnerIds=[c.wornSaveAcquisition?.companionId?c.wornSaveAcquisition.characterId:undefined,
+     c.wornSkillState?.sharedOwner?.characterId,c.eidolonWeaponLink?.characterId].filter(id=>id!==undefined);
+   // Identity strings alone do not prove a master is actually in the encounter.
+   // Validate against the full committed/working actor graph before accepting any linked claim.
+   for(const ownerId of sharedOwnerIds){
+     if(!string(ownerId)||c.masterCombatantId!=='comb-pc-'+ownerId||
+       !value.some(owner=>owner.id===c.masterCombatantId&&owner.side==='pc'&&
+         owner.sourceCharacterId===ownerId&&!owner.masterCombatantId))
+       throw Error('Missing or invalid linked equipment master');
+   }
    if(c.monsterSaveRoot!==undefined){
      if(!expectedMonsterRoots)throw Error('Monster save root requires authoritative encounter placement');
      const issue=monsterSaveOwnershipIssue(c,expectedMonsterRoots);if(issue)throw Error(issue);
