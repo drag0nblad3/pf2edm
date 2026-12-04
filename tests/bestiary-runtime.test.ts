@@ -164,3 +164,6 @@ assert.deepEqual(ancestryHeritageResistances({ancestry:'Human',heritage:'Naari',
 assert.deepEqual(ancestryHeritageResistances({ancestry:'Kobold',heritage:'Elementheart Kobold',level:3}),[]);
 assert.deepEqual(ancestryHeritageResistances({ancestry:'Azarketi',heritage:'Benthic Azarketi',level:1}),[]);
 assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:NaN}),[]);
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+assert.equal(resolveDamagePackets(forgeActor,[{amount:6,type:'fire'},{amount:4,type:'cold'}]).total,9);

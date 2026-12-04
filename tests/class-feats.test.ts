@@ -147,6 +147,7 @@ console.log('Heritage HP, fixed grants and natural Strike regressions passed.');
 
 import { resolveHeritageMagic } from '../src/lib/ancestryHeritageRules';
 import { buildCastOptions } from '../src/lib/spellcasting';
+import { effectiveSpellRank } from '../src/lib/rules/integration/spellChecks';
 assert.equal(resolveHeritageMagic('Gnome','Fey-Touched Gnome').complete,false);
 assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'primal',cantrip:'Detect Magic'}).complete,false);
 assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'arcane',cantrip:'Fireball'}).complete,false);
@@ -154,7 +155,7 @@ const seer=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),
 const innate=seer.spellcasters.find(s=>s.castingType==='innate')!;
 assert.equal(innate.ability,'cha');assert.equal(innate.attackBonus,3+2+seer.attributes.cha);assert.deepEqual(innate.slotsMax,{});
 const cast=buildCastOptions(seer).find(o=>o.spell.name==='Detect Magic')!;
-assert.equal(cast.remaining,Infinity);assert.equal(cast.spell.rank,2);assert.ok(cast.spell.isInnate);
+assert.equal(cast.remaining,Infinity);assert.equal(effectiveSpellRank(cast.spell,seer.level),2);assert.ok(cast.spell.isInnate);
 const spellhorn=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Electric Arc'},selectedFeats:[]});
 assert.ok(buildCastOptions(spellhorn).some(o=>o.spell.name==='Electric Arc'&&o.usable));
 const invalidMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Fireball'},selectedFeats:[]});
@@ -188,3 +189,18 @@ const elfMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'
 assert.ok(buildCastOptions(elfMagic).some(o=>o.spell.name==='Electric Arc'&&o.spell.isInnate&&o.remaining===Infinity));
 const wrongMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Otherworldly Magic'],ancestryMagicChoices:{'Otherworldly Magic':'Fireball'}});
 assert.equal(wrongMagic.spellcasters.some(s=>s.castingType==='innate'),false);
+
+import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
+const youngLore=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Elven Lore']});
+const grownLore=applyPf2eLevelUp(youngLore);
+assert.equal(grownLore.level,3);assert.equal(grownLore.lores.find(l=>l.name==='Elf Lore')?.profRank,4);
+const youngClaw=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Catfolk',heritageName:'Clawed Catfolk',selectedFeats:[]});
+const oldClaw=youngClaw.weapons.find(w=>w.id==='ancestry-heritage-catfolk-claw')!;
+const nextClaw=applyPf2eLevelUp(youngClaw).weapons.find(w=>w.id===oldClaw.id)!;
+assert.equal(nextClaw.attackBonus,oldClaw.attackBonus+1);assert.equal(nextClaw.potency,0);assert.equal(nextClaw.damageDice,1);
+const youngMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',2),ancestryName:'Elf',heritageName:'Seer Elf',selectedFeats:[]});
+const grownMagic=applyPf2eLevelUp(youngMagic);
+const grownInnate=grownMagic.spellcasters.find(s=>s.castingType==='innate')!;
+assert.deepEqual(grownInnate.slotsMax,{});assert.equal(grownInnate.spells.length,1);
+assert.equal(effectiveSpellRank(grownInnate.spells[0],grownMagic.level),2);
+console.log('Ancestry native advancement regressions passed.');
