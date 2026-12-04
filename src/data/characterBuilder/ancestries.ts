@@ -139,7 +139,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Winter Catfolk', note: 'Cold resistance equal to half level (minimum 1); environmental cold protection is manual.' },
       { name: 'Clawed Catfolk', note: '1d6 Agile Finesse Claw unarmed attacks.' },
       { name: 'Liminal Catfolk', note: 'Occult innate Detect Magic; bonus to Recall Knowledge about extraplanar creatures is manual.' },
-      { name: 'Nine Lives Catfolk', note: 'Grants Diehard; recovery check DC is 10 before other modifiers. Death threshold still manual.' },
+      { name: 'Nine Lives Catfolk', note: 'Grants Diehard (Dying 5); recovery check DC is 10 before other modifiers.' },
     ],
   },
   {

@@ -39,3 +39,25 @@ const shared=applyCombatDamage([pc,eidolon],{targetId:eidolon.id,rawDamage:12,da
 assert.equal(getConditionValue(shared.find(c=>c.id===pc.id)!,'Dying'),1);
 assert.equal(shared.find(c=>c.id===eidolon.id)!.defeated,true);
 console.log('Shared dying threshold, all recovery outcomes, actual damage, Wounded, Doomed, absorption, linked HP and JSON fixtures passed.');
+
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {expectedAncestryAuthority,ancestryAuthorityIssue} from '../src/lib/rules/integration/ancestryAuthority';
+const scarred=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Orc',heritageName:'Hold-Scarred Orc',selectedFeats:[]});
+const scarredActor=initializeCombatants([scarred],{id:'diehard',title:'Diehard',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]},[]).find(c=>c.side==='pc')!;
+assert.equal(dyingMaximum(scarredActor),5);
+assert.equal(deathThreshold({...scarredActor,conditions:[condition('Doomed',1)]}),4);
+const d4={...scarredActor,currentHp:0,conditions:[condition('Dying',4)],defeated:false};
+assert.equal(settleDyingRecovery(d4,'failure').actor.defeated,true);
+assert.equal(settleDyingRecovery({...d4,conditions:[condition('Dying',3)]},'failure').actor.defeated,false);
+assert.equal(hit({...d4,conditions:[condition('Dying',3)]},1).defeated,false);
+assert.equal(hit(d4,1).defeated,true);
+assert.equal(dyingMaximum({...scarredActor,heritageDiehard:undefined}),4);
+assert.equal(dyingMaximum({...scarredActor,playerAncestry:'Human'}),4);
+assert.equal(dyingMaximum({...scarredActor,heritageDiehard:{...scarredActor.heritageDiehard!,characterId:'another'}}),4);
+const ancestryAuthority=expectedAncestryAuthority([scarred]);
+assert.equal(ancestryAuthorityIssue(scarredActor,ancestryAuthority),undefined);
+assert.ok(ancestryAuthorityIssue(scarredActor));
+assert.ok(ancestryAuthorityIssue({...scarredActor,heritageDiehard:undefined},ancestryAuthority));
+assert.ok(ancestryAuthorityIssue({...scarredActor,playerHeritage:'Battle-Ready Orc'},ancestryAuthority));
+console.log('Exact heritage Diehard damage, recovery and ownership boundaries passed.');
