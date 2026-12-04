@@ -33,6 +33,7 @@ for(const preset of EIDOLON_PRESETS)for(const level of [1,3,5,8,14,20]){
     assert.equal(resolveEffectiveSave(restored,save,extra).total,comp.saves[save]+Math.max(item,tier)+1);
    }
   }
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===eid.id?{...c,wornSaveAcquisition:undefined}:c))),'shared-resilient',new Map(),expected),/Missing expected linked save acquisition/);
   const changed={...sheet,armorResilient:((tier+1)%4) as 0|1|2|3};
   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-resilient',new Map(),expectedWornSaveAcquisitions([changed])),/differs from character sheet/);
   assert.ok(wornSaveOwnershipIssue({...eid,masterCombatantId:'foreign'},expected));
