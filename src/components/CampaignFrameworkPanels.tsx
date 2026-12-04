@@ -42,7 +42,8 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
-import { ABSALOM_OUTFITTER_CATALOG, OutfitterSupplyItem } from '../data/outfitterCatalog';
+import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
+import { MerchantShop } from './MerchantShop';
 import {
   buildCampaignBackupJson,
   EarnIncomeResult,
@@ -695,7 +696,7 @@ interface DowntimeVaultPanelProps {
   onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
@@ -852,16 +853,9 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
 
   // Quartermaster state
   const [shopPcId, setShopPcId] = useState<string>(activeParty[0]?.id ?? '');
-  const [shopCategory, setShopCategory] = useState<'all' | OutfitterSupplyItem['category']>('all');
   const [shopNotice, setShopNotice] = useState<string | null>(null);
 
   const highestPartyLevel = Math.max(...activeParty.map((p) => p.level), 1);
-  const availableSupplies = ABSALOM_OUTFITTER_CATALOG.filter((item) => {
-    const levelOk = (item.minLevel ?? 1) <= highestPartyLevel + 1;
-    const catOk = shopCategory === 'all' || item.category === shopCategory;
-    return levelOk && catOk;
-  });
-
   const alreadyDidDowntime =
     selectedDtPc != null && selectedDtPc.downtimeCompletedSession === latestSessionNum;
 
@@ -878,8 +872,8 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
     if (res) setLastEarnResult(res);
   };
 
-  const handleBuyClick = (item: OutfitterSupplyItem) => {
-    const targetId = shopPcId || activeParty[0]?.id;
+  const handleBuyClick = (item: MerchantOffer) => {
+    const targetId = activeParty.find(p=>p.id===shopPcId)?.id ?? activeParty[0]?.id;
     if (!targetId || treasuryGp < item.priceGp) return;
     onBuyLodgeSupply(item, targetId);
     const targetName = activeParty.find((p) => p.id === targetId)?.name ?? 'Agent';
@@ -1171,7 +1165,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
                 <span>Grand Lodge Quartermaster</span>
               </h3>
               <p className="text-xs text-[#9CA3AF]">
-                Stock scales automatically as your squad levels up (currently stocking up to Level {highestPartyLevel + 1} gear).
+                Rotating equipment and supply stock for the upcoming expedition.
               </p>
             </div>
             <select
@@ -1187,72 +1181,10 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
             </select>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-xs">
-            {(['all', 'potion', 'bomb', 'scroll', 'elixir', 'talisman'] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setShopCategory(cat)}
-                className={`px-2.5 py-1 min-h-[30px] rounded-md font-medium capitalize transition-colors cursor-pointer ${
-                  shopCategory === cat
-                    ? 'bg-[#D4A24C]/20 text-[#E5B85C] border border-[#D4A24C]/45'
-                    : 'bg-[#11141B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-white/10'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {shopNotice && (
-            <div className="text-xs text-[#62C38E] bg-[#62C38E]/10 border border-[#62C38E]/30 rounded-md px-3 py-1.5">
-              {shopNotice}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[380px] overflow-y-auto pr-1">
-            {availableSupplies.map((item) => {
-              const canAfford = treasuryGp >= item.priceGp;
-              return (
-                <div
-                  key={item.catalogId}
-                  {...longPressProps(() =>
-                    buildConsumableInspect({
-                      id: item.catalogId,
-                      quantity: 1,
-                      usedThisSession: 0,
-                      ...item.template,
-                    })
-                  )}
-                  className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 flex flex-col justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
-                      <span className="font-mono font-bold text-[#E5B85C] shrink-0 tabular-nums">
-                        {item.priceGp} gp
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[#9CA3AF]">
-                      {item.shortTag}
-                      {(item.minLevel ?? 1) > 1 ? ` · Lvl ${item.minLevel}+` : ''}
-                    </div>
-                    <p className="text-[11px] text-[#B4BAC6] leading-snug">{item.description}</p>
-                  </div>
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      disabled={!canAfford}
-                      onClick={() => handleBuyClick(item)}
-                      className="px-3 py-1 min-h-[30px] rounded bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] disabled:opacity-40 text-[#E5B85C] text-[11px] font-semibold transition-colors cursor-pointer"
-                    >
-                      Requisition
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {shopNotice && <p className="text-xs text-[#62C38E]">{shopNotice}</p>}
+          <MerchantShop campaignId={campaign.id} sessionNumber={nextMerchantSession(campaign)} partyLevel={highestPartyLevel}
+            gold={treasuryGp} recipient={activeParty.find(p=>p.id===shopPcId)?.id??activeParty[0]?.id??''}
+            onBuy={(item)=>handleBuyClick(item)} />
         </section>
 
         {/* Right 5 Cols: Shared Party Expedition Vault */}
@@ -1274,7 +1206,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           ) : (
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
               {vaultItems.map((item: CampaignVaultItem) => {
-                const sellValue = Math.max(1, Math.round(item.gpValue * 0.5 * 100) / 100);
+                const sellValue = Math.max(item.equipmentSourceId ? 0 : 1, Math.floor(item.gpValue * 50 + 1e-8) / 100);
                 return (
                   <div
                     key={item.id}

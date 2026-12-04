@@ -91,7 +91,9 @@ import { ExplorationMapBoard } from './ExplorationMapBoard';
 import { buildChatHandoffPacket } from '../lib/handoffPacket';
 import { findNextRoadmapSessionInfo } from '../lib/roadmapSessionBuilder';
 import { NPC_PORTRAITS } from '../data/initialCampaign';
-import { ABSALOM_OUTFITTER_CATALOG, matchLootToConsumable, OutfitterSupplyItem } from '../data/outfitterCatalog';
+import { matchLootToConsumable } from '../data/outfitterCatalog';
+import { merchantStock, merchantEquipmentLoot, type MerchantOffer } from '../lib/merchantStock';
+import { MerchantShop } from './MerchantShop';
 import { getCharacterInitials } from '../lib/portraitRenderer';
 import { buildCharacterInspect, buildConsumableInspect, useInspect } from './InspectOverlay';
 import { DM_DIM_CLASS, DM_DIM_TEXT_CLASS, DmOnly, DmTag, useDmMode } from '../lib/dmMode';
@@ -223,7 +225,7 @@ interface SavedSessionProgress {
   noticedSeeds: string[];
   adjudicationNotes: string[];
   consumablesUsedByPc: Record<string, string[]>;
-  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string }>;
+  lootFound: Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>;
   partyHp: Record<string, number>;
   partyFocus: Record<string, number>;
   partyCasters?: Record<string, SpellcasterProfile[]>;
@@ -449,7 +451,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     () => savedProgress?.consumablesUsedByPc ?? {}
   );
   const [lootFound, setLootFound] = useState<
-    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string }>
+    Array<{ id: string; name: string; gpValue: number; description: string; assignedToPcId: string; equipmentSourceId?: string }>
   >(() => savedProgress?.lootFound ?? []);
   const [partyHp, setPartyHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.map((p) => [p.id, p.maxHp]));
@@ -537,16 +539,23 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
     });
   };
 
-  const handleBuySupply = (item: OutfitterSupplyItem, targetPcId: string) => {
-    if (goldPurseGp < item.priceGp) return;
-    setGoldPurseGp((g) => g - item.priceGp);
+  const handleBuySupply = (offer: MerchantOffer, targetPcId: string) => {
+    const item=merchantStock(campaign.id,session.sessionNumber,Math.max(1,...party.map(p=>p.level))).find(i=>i.id===offer.id);
+    if (!item || goldPurseGp < item.priceGp || !party.some(p=>p.id===targetPcId)) return;
+    setGoldPurseGp((g) => Math.round((g - item.priceGp)*100)/100);
+    if(item.kind==='equipment'){
+      const id='bought-gear-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+      setLootFound(prev=>[...prev,merchantEquipmentLoot(item,id,targetPcId)]);
+      playSfx('click');return;
+    }
+    const supply=item.supply;
     setPurchasedConsumablesByPc((prev) => {
       const existing = prev[targetPcId] ?? [];
       const newConsumable: ConsumableItem = {
-        id: `bought-${item.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        id: `bought-${supply.catalogId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         quantity: 1,
         usedThisSession: 0,
-        ...item.template,
+        ...supply.template,
       };
       return {
         ...prev,
@@ -559,7 +568,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
   const handleRefundSupply = (targetPcId: string, consumableId: string) => {
     const existing = purchasedConsumablesByPc[targetPcId] ?? [];
     const target = existing.find((c) => c.id === consumableId);
-    if (!target) return;
+    if (!target || (consumablesUsedByPc[targetPcId]??[]).includes(target.name)) return;
     const refund = target.priceGp ?? 0;
     setGoldPurseGp((g) => g + refund);
     setPurchasedConsumablesByPc((prev) => ({
@@ -1865,7 +1874,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 sections: [
                   {
                     heading: 'Supply Stipend',
-                    body: `Your squad currently holds ${goldPurseGp} gp for Level 1–2 potions, alchemical bombs, scrolls, and talismans. Purchased items appear immediately inside combat.`,
+                    body: `Your squad currently holds ${goldPurseGp} gp for rotating supplies and equipment. Combat-ready supplies appear inside combat; other equipment goes to the vault.`,
                   },
                 ],
               }))}
@@ -2010,7 +2019,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                 <span>Quartermaster Bramble &amp; Grand Bazaar Outfitter</span>
               </h3>
               <p className="text-xs text-[#B4BAC6]">
-                Stock up on PF2e Level 1–2 potions, alchemical bombs, scrolls, and talismans. Purchased items appear immediately in that agent’s combat action bar.
+                Buy rotating supplies and equipment. Combat-ready supplies enter the agent’s pack; other gear is held for the vault after the expedition.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/45 text-xs font-mono tabular-nums text-[#E5B85C]">
@@ -2047,61 +2056,9 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
             })}
           </div>
 
-          {/* Curated PF2e Supply Catalog Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {ABSALOM_OUTFITTER_CATALOG.filter((item) => (item.minLevel ?? 1) <= highestPartyLevel + 1).map((item) => {
-              const recipientId = outfitterPcId || party[0]?.id || '';
-              const canAfford = goldPurseGp >= item.priceGp;
-              return (
-                <div
-                  key={item.catalogId}
-                  {...longPressProps(() => ({
-                    title: item.name,
-                    subtitle: `${item.shortTag} · Outfitter Supply`,
-                    badge: `${item.priceGp} gp`,
-                    accent: item.template.damageFormula ? 'red' : 'green',
-                    stats: [
-                      { label: 'Price', value: `${item.priceGp} gp` },
-                      { label: 'Category', value: item.template.category },
-                      ...(item.template.damageFormula
-                        ? [{ label: 'Damage', value: `${item.template.damageFormula} ${item.template.damageType ?? ''}` }]
-                        : []),
-                      ...(item.template.healFormula
-                        ? [{ label: 'Healing', value: `${item.template.healFormula} HP` }]
-                        : []),
-                    ],
-                    sections: [
-                      { heading: 'Item Rules', body: item.description },
-                      { heading: 'Tactical Tip', body: item.tacticalTip },
-                    ],
-                  }))}
-                  className="rounded-lg bg-[#11141B] border border-white/10 p-2.5 flex flex-col justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#F3F4F6]">{item.name}</span>
-                      <span className="font-mono tabular-nums text-[#E5B85C] font-semibold shrink-0">
-                        {item.priceGp} gp
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[#67D5E8] font-medium">{item.shortTag}</div>
-                    <p className="text-[11px] text-[#B4BAC6] leading-snug">{item.description}</p>
-                    <p className="text-[10px] text-[#9CA3AF] italic">{item.tacticalTip}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={!canAfford || !recipientId}
-                    onClick={() => handleBuySupply(item, recipientId)}
-                    className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 hover:bg-[#D4A24C] hover:text-[#11141B] disabled:bg-white/5 disabled:text-[#6B7280] disabled:cursor-not-allowed border border-[#D4A24C]/40 text-[#E5B85C] text-xs font-semibold cursor-pointer transition-colors"
-                  >
-                    {canAfford
-                      ? `Buy for ${party.find((p) => p.id === recipientId)?.name ?? 'Agent'} (${item.priceGp} gp)`
-                      : `Need ${item.priceGp} gp`}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <MerchantShop campaignId={campaign.id} sessionNumber={session.sessionNumber} partyLevel={highestPartyLevel}
+            gold={goldPurseGp} recipient={party.find(p=>p.id===outfitterPcId)?.id??party[0]?.id??''} onBuy={handleBuySupply}/>
+          {lootFound.some(l=>l.equipmentSourceId)&&<div className="text-xs text-[#9CA3AF]">Purchased gear for the vault: {lootFound.filter(l=>l.equipmentSourceId).map(l=>l.name).join(', ')}</div>}
 
           {/* Squad Purchased Pack Summary with Refund Option */}
           {Object.values(purchasedConsumablesByPc).some((list) => list.length > 0) && (
@@ -2122,6 +2079,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
                       </span>
                       <button
                         type="button"
+                        disabled={(consumablesUsedByPc[pc.id]??[]).includes(bought.name)}
                         onClick={() => handleRefundSupply(pc.id, bought.id)}
                         className="text-[#E5B85C] hover:underline font-medium cursor-pointer"
                       >
@@ -3295,7 +3253,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = ({
               const usedNames = [...(consumablesUsedByPc[p.id] ?? [])];
               const lootConsumables = lootFound
                 .filter((l) => l.assignedToPcId === p.id)
-                .map((l) => matchLootToConsumable(l.name, l.id))
+                .map((l) => l.equipmentSourceId ? null : matchLootToConsumable(l.name, l.id))
                 .filter((c): c is ConsumableItem => Boolean(c));
               const combinedConsumables: ConsumableItem[] = [
                 ...(p.consumables ?? []),
