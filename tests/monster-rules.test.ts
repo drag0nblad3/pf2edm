@@ -170,6 +170,26 @@ const restoredDelta=JSON.parse(JSON.stringify(settlement.changes[0]));
 assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'replayed Strike retains contextual mitigation');
 console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
 
+// Authored frequency policies share the checkpoint-compatible resource ledger.
+import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../src/lib/rules/combat/enemyAbilityLimits';
+import type { EnemyAbility } from '../src/types/pf2e';
+const limited:EnemyAbility={name:'Test canister',actions:2,type:'aoe',description:'Two uses',frequency:{kind:'scope',scope:'encounter',limit:2}};
+const resourceActor={...ready,abilityResources:undefined};
+const use=(a:Combatant,ab:EnemyAbility,round:number,target='hero')=>spendEnemyAbility(a,ab,0,'balance-test',round,target,()=>3);
+const firstLimitedUse=use(resourceActor,limited,1),secondLimitedUse=use(firstLimitedUse,limited,2);
+assert.ok(enemyAbilityIssue(JSON.parse(JSON.stringify(secondLimitedUse)),limited,0,'balance-test',3,'hero'));
+assert.equal(resourceActor.abilityResources,undefined);
+const cooldown:EnemyAbility={...limited,frequency:{kind:'recharge',delay:{kind:'die',sides:4}}};
+const cooling=use(resourceActor,cooldown,2);
+assert.ok(enemyAbilityIssue(cooling,cooldown,0,'balance-test',4,'hero'));
+assert.equal(enemyAbilityIssue(cooling,cooldown,0,'balance-test',5,'hero'),undefined);
+const hex:EnemyAbility={name:'Test hex',actions:1,type:'debuff',description:'Once per target',oncePerTargetPerEncounter:true};
+const hexed=use(resourceActor,hex,1);
+assert.ok(enemyAbilityIssue(hexed,hex,0,'balance-test',2,'hero'));
+assert.equal(enemyAbilityIssue(hexed,hex,0,'balance-test',2,'other'),undefined);
+const construct={...resourceActor,id:'construct',traits:['Construct'],currentHp:10,maxHp:40,x:2,y:1};
+assert.equal(enemyMendingTargets(resourceActor,{...limited,type:'heal'},[resourceActor,construct,victim],new Map())[0]?.id,'construct');
+
 const lightEncounter={...defenseEncounter('Shadow'),ambientLight:'dark' as const};
 const litAttacker={id:'lit-attacker',x:2,y:2};
 const lightBearer={id:'light-bearer',x:2,y:3};

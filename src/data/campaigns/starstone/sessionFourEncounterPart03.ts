@@ -143,9 +143,10 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Starstone Resonance Howl',
+          frequency: { kind: 'recharge', delay: { kind: 'die', sides: 4 } },
           actions: 2,
           description:
-            'Unleashes a devastating 20-ft sonic shockwave synchronized to the brass survey stake (DC 22 basic Fortitude): 3d8 sonic damage and Frightened 1 on a failed save.',
+            'Unleashes a devastating 20-ft sonic shockwave synchronized to the brass survey stake (DC 22 basic Fortitude): 3d8 sonic damage and Frightened 1 on a failed save. Recharges in 1d4 rounds.',
           type: 'aoe',
           areaShape: 'emanation',
           rangeFt: 20,
@@ -227,9 +228,10 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
       abilities: [
         {
           name: 'Resonance Tuning Pulse',
+          frequency: { kind: 'scope', scope: 'round', limit: 1 },
           actions: 2,
           description:
-            'Taps the brass survey stake to fire a 10-ft burst of harmonic force (40 ft range, DC 23 basic Reflex): 3d8+4 sonic damage and Dazzled 1 round.',
+            'Taps the brass survey stake to fire a 10-ft burst of harmonic force (40 ft range, DC 23 basic Reflex): 3d8+4 sonic damage and Dazzled for 1 round on a failed save. Once per round.',
           type: 'aoe',
           areaShape: 'burst',
           rangeFt: 40,
@@ -242,9 +244,10 @@ const RAW_STAKE_CLIMAX_ENCOUNTER: CombatEncounterData = {
         },
         {
           name: 'Harmonic Mending Pulse',
+          frequency: { kind: 'scope', scope: 'encounter', limit: 2 },
           actions: 2,
           description:
-            'Channels arcane calibration into an allied construct within 30 ft, restoring 3d8+10 HP.',
+            'Channels arcane calibration into an allied construct within 30 ft, restoring 3d8+10 HP. Twice per encounter.',
           type: 'heal',
           rangeFt: 30,
           damageFormula: '3d8+10',
