@@ -1,7 +1,7 @@
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getPf2eDistanceFt3D,getTileElevationFt,checkLineAndCover,tileKey} from '../../combatEngine';
+import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getPf2eDistanceFt3D,getTileElevationFt,checkLineAndCover,tileKey,occupiedSquareKeys,sizeSquares} from '../../combatEngine';
 
-type Point={x:number;y:number;zFt?:number};
+type Point={x:number;y:number;zFt?:number;size?:string};
 type Shape='burst'|'cone'|'line'|'emanation';
 type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'>;
 export interface SpellArea {shape:Shape;sizeFt:number;origin:Point;aim:Point;cells:Set<string>}
@@ -23,27 +23,29 @@ export function validateSpellPoint(caster:Point,point:Point,rangeFt:number,encou
  return {ok:true as const,distance};
 }
 /** Same board geometry for preview and execution. A directional aim point
- * specifies direction only, not a target or a ranged burst origin. Retains
- * existing grid approximations; no claims about full 3D area volumes. */
+ * specifies direction only. Bursts start at the aimed square's top-left grid
+ * corner; cones, lines and emanations start from the caster's space (size-aware).
+ * Creatures are hit if any square of their space is in the area. No 3D volumes. */
 export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|undefined,rangeFt:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,includeEmanationOrigin=false):SpellArea|undefined{
  const shape=spellAreaShape(spell);
  if(!shape||!inBounds(caster,encounter))return;
  const sizeFt=shape==='burst'?spell.areaRadiusFt??15:shape==='cone'?spell.areaRadiusFt??rangeFt:rangeFt;
  if(!Number.isFinite(sizeFt)||sizeFt<=0)return;
- if(shape==='emanation')return {shape,sizeFt,origin:caster,aim:caster,cells:getEmanationCells(caster.x,caster.y,sizeFt,encounter,tileMap,includeEmanationOrigin)};
+ if(shape==='emanation')return {shape,sizeFt,origin:caster,aim:caster,cells:getEmanationCells(caster.x,caster.y,sizeFt,encounter,tileMap,includeEmanationOrigin,caster.size)};
  if(!aim||!inBounds(aim,encounter))return;
  if(shape==='burst'){
    if(!validateSpellPoint(caster,aim,rangeFt,encounter,tileMap).ok)return;
    return {shape,sizeFt,origin:aim,aim,cells:getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
  }
- if(aim.x===caster.x&&aim.y===caster.y)return;
- const cells=shape==='cone'?getConeCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap):getLineCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap);
+ const n=sizeSquares(caster.size);
+ if(aim.x>=caster.x&&aim.x<caster.x+n&&aim.y>=caster.y&&aim.y<caster.y+n)return;
+ const cells=shape==='cone'?getConeCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size):getLineCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size);
  return {shape,sizeFt,origin:caster,aim,cells};
 }
-export function spellAreaTargets<T extends Pick<Combatant,'id'|'x'|'y'|'defeated'>>(area:SpellArea,actors:readonly T[],casterId:string,includeCaster=false):T[]{
+export function spellAreaTargets<T extends Pick<Combatant,'id'|'x'|'y'|'defeated'>&{size?:string}>(area:SpellArea,actors:readonly T[],casterId:string,includeCaster=false):T[]{
  const seen=new Set<string>();
  return actors.filter(a=>{
-   if(a.defeated||seen.has(a.id)||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!area.cells.has(tileKey(a.x,a.y)))return false;
+   if(a.defeated||seen.has(a.id)||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!occupiedSquareKeys(a).some(k=>area.cells.has(k)))return false;
    seen.add(a.id);return true;
  });
 }

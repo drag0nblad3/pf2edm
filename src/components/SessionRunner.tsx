@@ -70,6 +70,7 @@ import { ensureDailyResources, familiarFocusAvailable, refreshDailyResources, re
 import { DailyPreparationsPanel, DailyPrepPatch } from './DailyPreparationsPanel';
 import {
   applySubtierTemplate,
+  templateForCreature,
   chooseMedicineTier,
   creatureXp,
   degreeLabel,
@@ -242,6 +243,8 @@ interface SavedSessionProgress {
   battleMedicineImmunity?: Record<string, string[]>;
   /** Current shield HP per PC (shields stay damaged until Repaired). */
   partyShieldHp?: Record<string, number>;
+  /** GM's per-creature Weak/Elite choices, by combat node and enemy id. */
+  creatureTemplatesByNode?: Record<string, Record<string, 'none' | 'weak' | 'elite'>>;
   restClock?: RestClock;
   shortRestsAtNode?: Record<string, number>;
   hotspotResults: Record<string, string>;
@@ -519,6 +522,9 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
   const [battleMedicineImmunity, setBattleMedicineImmunity] = useState<Record<string, string[]>>(
     () => savedProgress?.battleMedicineImmunity ?? {}
   );
+  const [creatureTemplatesByNode, setCreatureTemplatesByNode] = useState<Record<string, Record<string, 'none' | 'weak' | 'elite'>>>(
+    () => savedProgress?.creatureTemplatesByNode ?? {}
+  );
   const [partyShieldHp, setPartyShieldHp] = useState<Record<string, number>>(() => {
     const defaults = Object.fromEntries(party.filter((p) => p.shield).map((p) => [p.id, p.shield!.currentHp]));
     return savedProgress?.partyShieldHp ? { ...defaults, ...savedProgress.partyShieldHp } : defaults;
@@ -683,6 +689,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
         partyConditions,
         battleMedicineImmunity,
         partyShieldHp,
+        creatureTemplatesByNode,
         restClock,
         shortRestsAtNode,
         hotspotResults,
@@ -738,6 +745,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     partyConditions,
     battleMedicineImmunity,
     partyShieldHp,
+    creatureTemplatesByNode,
     restClock,
     shortRestsAtNode,
     hotspotResults,
@@ -3286,10 +3294,43 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
           sceneKey={currentNode.id}
           onRecoverToHub={() => navigateToNode(currentNode.nextNodeId)}
         >
+          <DmOnly label="Weak / Elite" className="mb-2">
+            <div className="space-y-1">
+              <div>GM Core templates are per creature. Changing one restarts the encounter; existing saved combat progress requires explicit discard confirmation.</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {currentNode.encounter.enemies.map((enemy) => {
+                  const chosen = templateForCreature(enemy, creatureTemplatesByNode[currentNode.id], subtierTemplate);
+                  return (
+                    <label key={enemy.id} className="inline-flex items-center gap-1">
+                      <span>{enemy.name} (L{enemy.level})</span>
+                      {enemy.appliedTemplate ? (
+                        <span className="capitalize">· {enemy.appliedTemplate} (built in)</span>
+                      ) : (
+                        <select
+                          value={chosen}
+                          onChange={(e) =>
+                            setCreatureTemplatesByNode((prev) => ({
+                              ...prev,
+                              [currentNode.id]: { ...(prev[currentNode.id] ?? {}), [enemy.id]: e.target.value as 'none' | 'weak' | 'elite' },
+                            }))
+                          }
+                          className="bg-[#11141B] border border-white/15 rounded px-1 py-0.5"
+                        >
+                          <option value="none">Normal</option>
+                          <option value="weak">Weak</option>
+                          <option value="elite">Elite</option>
+                        </select>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </DmOnly>
           <TacticalCombatBoard
-            key={currentNode.id}
+            key={currentNode.id + ':' + JSON.stringify(Object.entries(creatureTemplatesByNode[currentNode.id] ?? {}).sort())}
             checkpointKey={sessionProgressKey(campaign.id,session.id)+':combat:'+encodeURIComponent(currentNode.id)+':v'+(session.schemaVersion??0)}
-            encounter={currentNode.encounter}
+            encounter={{ ...currentNode.encounter, creatureTemplates: creatureTemplatesByNode[currentNode.id] }}
             reviewedInitiativeAuthority={campaignInitiativeAuthority(campaign,party)}
             restrictedSpellAuthority={restrictedAuthority.authority}
             party={party.map((p) => {
@@ -3351,7 +3392,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 // XP comes from each creature's level against the party's level (after Weak/Elite adjustments).
                 const partyLevel = Math.round(avgLevel);
                 const creatureXpTotal = currentNode.encounter.enemies.filter((enemy) => !enemy.conditionalFlag || sessionFlags.includes(enemy.conditionalFlag) === (enemy.spawnOnlyIfFlag !== false)).reduce(
-                  (sum, e) => sum + creatureXp(applySubtierTemplate(e, subtierTemplate).level, partyLevel),
+                  (sum, e) => sum + creatureXp(applySubtierTemplate(e, templateForCreature(e, creatureTemplatesByNode[currentNode.id], subtierTemplate)).level, partyLevel),
                   0
                 );
                 awardXp({
