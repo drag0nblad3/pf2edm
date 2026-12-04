@@ -9,6 +9,7 @@ import {loadArchive} from '../scripts/foundry-content-automation.mjs';
 import {compileArchive} from '../scripts/foundry-unified-compiler.mjs';
 import {buildStructuredClassReview,structuredProficiencyFields,tagGrantShape,classSuppressionReview} from '../scripts/foundry-structured-class-review.mjs';
 import {buildSubclassResourceReview} from '../scripts/foundry-subclass-resource-review.mjs';
+import {reviewOptionDependencies} from '../scripts/foundry-class-option-dependencies.mjs';
 import {reviewConditionalGrants} from '../scripts/foundry-class-conditional-grants.mjs';
 import {buildClassGrantGraph,literalClassGrantShape} from '../scripts/foundry-class-grant-graph.mjs';
 import {buildClassFeatureHandoff} from '../scripts/foundry-class-feature-handoff.mjs';
@@ -80,6 +81,13 @@ test('pinned class feature handoff on actual licensed archive',()=>{
    const actual=r.dependencies.find(d=>d.id===edge.id);
    assert.equal(actual.sourceId,record.source.id);assert.equal(actual.targetId,edge.target.id);
   }
+ }
+ assert.ok(structured.optionDependencies.summary.consumers>0);
+ assert.ok(structured.optionDependencies.summary.matchingProducers>0);
+ assert.deepEqual([structured.optionDependencies.summary.runtimeBound,structured.optionDependencies.summary.executable,structured.optionDependencies.summary.verified],[0,0,0]);
+ const producerMap=new Map(structured.optionDependencies.producers.map(p=>[p.occurrenceId,p]));
+ for(const c of structured.optionDependencies.consumers)for(const requirement of c.requirements)for(const match of requirement.matches){
+  assert.equal(producerMap.get(match.occurrenceId).option,requirement.option);
  }
  assert.deepEqual(buildStructuredClassReview(root,a,r),structured);
  const structuredRow=r.occurrences.find(x=>x.id===racket.choice.id);
@@ -245,4 +253,24 @@ test('conditional grant source review keeps explicit alternatives and producer r
  assert.equal(run([{...choice,choices:[a,a]},consumer]).records[0].consumers[0].status,'blocked');
  assert.equal(run([{...conditional,reevaluateOnUpdate:true}]).records[0].conditionalGrants[0].status,'blocked');
  assert.equal(packet.inventoryComplete,false);
+});
+
+test('option producer census preserves source, ordering, domain and unresolved requirements',()=>{
+ const rows=[
+  {sourceId:'a',index:0,raw:{key:'RollOption',option:'ready',domain:'all',toggleable:true}},
+  {sourceId:'a',index:1,raw:{key:'GrantItem',predicate:['ready','missing']},syntax:{predicate:{status:'syntax-only',requiredOptions:['ready','missing'],requiredNumericDomains:['self:level']}}},
+  {sourceId:'a',index:2,raw:{key:'RollOption',option:'ready',domain:'attack-roll'}},
+  {sourceId:'b',index:0,raw:{key:'RollOption',option:'ready',predicate:['ready']},syntax:{predicate:{status:'syntax-only',requiredOptions:['ready']}}},
+  {sourceId:'c',index:0,raw:{key:'RollOption',option:'ready',ignored:true}},
+  {sourceId:'d',index:0,raw:{key:'RollOption',option:'{actor|dynamic}'}},
+  {sourceId:'e',index:0,raw:{key:'ChoiceSet',rollOption:'ready'}}
+ ].map(r=>({...r,id:r.sourceId+'/rule:'+r.index,key:r.raw.key,rawFingerprint:'fixture',reviewOperation:{status:'lowered-review'}}));
+ const p=reviewOptionDependencies(['a'],rows,{verify:r=>({id:r.sourceId}),closures:[{rootId:'a',documentIds:['a','b']}]});
+ const c=p.consumers[0],ready=c.requirements.find(x=>x.option==='ready');
+ assert.deepEqual(ready.matches.map(x=>x.relation),['same-source-earlier','same-source-later','shared-literal-closure']);
+ assert.equal(c.requirements.find(x=>x.option==='missing').status,'no-literal-producer-observed');
+ assert.deepEqual(c.numericDomains,['self:level']);assert.equal(c.status,'context-requirements-unresolved');
+ assert.ok(p.producers[0].issues.includes('explicit-toggle-state-required'));
+ assert.equal(p.summary.disabledProducers,1);assert.equal(p.summary.dynamicOrMalformedProducers,1);
+ assert.equal(p.summary.otherPotentialProducerOccurrences,1);assert.equal(p.inventoryComplete,false);
 });
