@@ -1,0 +1,84 @@
+import type {Combatant,DamagePacket} from '../../../types/pf2e';
+import {mitigateDamage,type DamageDefenses,type DamageComponent,type ValuedDefense} from '../resolution/damage';
+
+export const monsterDamageRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+/** Exact reviewed actor attribute rows, not name/trait heuristics. */
+const rows={
+ 'pathfinder-monster-core:VotlWUsFKdOrHWF6':{file:'pathfinder-monster-core/shadow.json',type:'all-damage',value:5,except:['force','ghost-touch','vitality','spirit'],doubleIf:['non-magical']},
+ 'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG':{file:'pathfinder-monster-core-2/stalker-automaton.json',type:'physical',value:5,except:['adamantine'],doubleIf:[]},
+ 'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm':{file:'pathfinder-monster-core-2/clockwork-soldier.json',type:'physical',value:5,except:['adamantine','orichalcum'],doubleIf:[]}
+} as const;
+type ParentId=keyof typeof rows;
+export const hasReviewedMonsterDamageDefense=(id:string):id is ParentId=>Object.prototype.hasOwnProperty.call(rows,id);
+export const reviewedMonsterDamageRows=rows;
+/** Closed source facts. Missing is unknown, not false or an empty inventory.
+ * Whole-event context must not be used for a mixed-source activity unless all
+ * components share these facts. The direct spell adapter supplies only facts
+ * actually inherent in a direct spell effect. */
+export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
+type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
+ Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
+const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
+const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
+const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
+const knownDamage=(s:string)=>damageTypes.has(s);
+const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
+const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all'].includes(s)||materialTokens.has(s);
+const selector=(s:string)=>s==='all'?'all-damage':s;
+const sourceTag=(s:string)=>'material:'+s;
+const defenseId=(kind:string,index:number)=>kind+':'+index;
+/** Reuse the native generalized IWR core only for exact reviewed roots with
+ * sufficiently complete incoming context. Legacy targets stay on their
+ * existing resolver. Unsupported/mixed/unknown events remain explicitly
+ * unresolved rather than pretending exceptions are absent. */
+export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext){
+ const root=target.monsterSaveRoot;
+ if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
+    root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
+ const row=rows[root.parentId];
+ if(root.resistanceSuppressed!==undefined&&root.resistanceSuppressed!==true)return;
+ const normalized=packets.map(p=>({...p,type:canonical(p.type)})).filter(p=>p.amount>0);
+ if(!normalized.length||normalized.some(p=>!knownDamage(p.type)||!Number.isSafeInteger(p.amount)||p.precision!==undefined&&(!Number.isSafeInteger(p.precision)||p.precision<0||p.precision>p.amount)))return;
+ const materials=context?.materials?.map(canonical);
+ if(materials?.some(m=>!materialTokens.has(m)))return;
+ const suppress=root.resistanceSuppressed===true;
+ // Only an explicit exception can decide without the missing context.
+ const eligible=normalized.filter(p=>row.type==='all-damage'?!row.except.some(x=>x===p.type):isPhysical(p.type));
+ if(!suppress&&eligible.length){
+  if(row.type==='physical'&&materials===undefined)return;
+  if(row.type==='all-damage'&&(context?.ghostTouch===undefined||context.ghostTouch===false&&context.magical===undefined))return;
+ }
+ // Material weaknesses must not be applied to unrelated damage components.
+ // A closed material inventory is needed for a physical effect that can
+ // carry a material weakness (even when the resistance is suppressed).
+ const simpleWeak=(target.weaknesses??[]).map(w=>({...w,type:canonical(w.type)}));
+ if(simpleWeak.some(w=>materialTokens.has(w.type))&&normalized.some(p=>isPhysical(p.type))&&materials===undefined)return;
+ const simpleRes=(target.resistances??[]).map(r=>({...r,type:canonical(r.type)}));
+ if([...simpleWeak,...simpleRes].some(x=>!supportedSelector(x.type)||!Number.isSafeInteger(x.value)||x.value<0))return;
+ const tags=[...(context?.magical===false?['non-magical']:[]),...(context?.magical===true?['magical']:[]),...(context?.ghostTouch===true?['ghost-touch']:[])];
+ const components:DamageComponent[]=normalized.flatMap((p,i)=>{
+  const precision=p.precision??0;
+  const partTags=isPhysical(p.type)?(materials??[]).map(sourceTag):[];
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags}]:[]),
+   ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags}]:[])];
+ });
+ const labels=new Map<string,string>();
+ const valued=(kind:string,defs:readonly {type:string;value:number}[]):ValuedDefense[]=>defs.map((d,i)=>{
+  const id=defenseId(kind,i);labels.set(id,d.type);
+  return {id,value:d.value,require:[materialTokens.has(d.type)?sourceTag(d.type):selector(d.type)]};
+ });
+ const immuneTypes=[...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])];
+ const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
+ const weaknesses=valued('weakness',[...simpleWeak,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
+ const resistances=valued('resistance',[...simpleRes,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))]);
+ if(!suppress){
+  const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
+  resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
+ }
+ const defenses:DamageDefenses={immunities,weaknesses,resistances};
+ const result=mitigateDamage({components,tags},defenses);
+ return {total:result.total,weaknesses:result.weaknesses.map(x=>({type:labels.get(x.id)!,value:x.amount})),
+  resistances:result.resistances.map(x=>({type:labels.get(x.id)!,value:x.amount})),
+  immunities:[...new Set(result.immunityTrace.flatMap(x=>x.immune).map(id=>labels.get(id)!))],
+  mitigatedPackets:result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final})),conditionalSource:root.parentId};
+}

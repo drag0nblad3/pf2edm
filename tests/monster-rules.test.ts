@@ -20,3 +20,152 @@ import {publishedEnemyCantrip} from '../src/lib/monsterSpells';
 const adept=enemy('Adept');assert.ok(adept.abilities.some(a=>a.name==='Daze'&&a.type==='spell'&&a.dc===15));
 assert.equal(publishedEnemyCantrip('Daze',1,['Manual spellcasting: Arcane (DC 16, attack 8).','Manual spellcasting: Occult (DC 15, attack 7).']),undefined);
 assert.equal(publishedEnemyCantrip('Fireball',5,['Manual spellcasting: Arcane (DC 21, attack 11).']),undefined);
+
+import {planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const ready={...c,side:'enemy' as const,actionsRemaining:3,attacksThisTurn:1,conditions:[],defeated:false,x:1,y:1,zFt:0};
+const victim={...target,side:'pc' as const,x:2,y:1,zFt:0,currentHp:20,maxHp:20};
+const state=[ready,victim];
+const pay=(cost:number,attacks=0)=>{
+ const debit=planCombatActionDebit(state,ready.id,cost,attacks);
+ assert.ok(debit);
+ return applyCombatActionDebit(state,debit)[0];
+};
+assert.equal(followupAbility(ready,victim,w),'knockdown');
+assert.equal(pay(1).lastStrikeHit,undefined,'intervening action clears preceding hit');
+assert.equal(pay(1,1).lastStrikeHit,undefined,'new Strike clears prior hit before any roll, including flat-check failure');
+assert.equal(pay(1,1).attacksThisTurn,2);
+assert.equal(pay(0).lastStrikeHit,ready.lastStrikeHit,'off-turn reaction payment does not grant or consume the preceding hit');
+assert.equal(pay(1).attacksThisTurn,1,'follow-up action debit does not advance MAP');
+assert.equal(followupAbility(pay(1),victim,w),undefined);
+assert.equal(followupAbility({...ready,skills:{athletics:NaN}},victim,w),undefined);
+assert.equal(followupAbility({...ready,conditions:[{name:'Restrained'}]},victim,w),undefined);
+assert.equal(followupAbility({...ready,defeated:true},victim,w),undefined);
+assert.equal(followupAbility(ready,victim,{...w,isRanged:true}),undefined);
+assert.equal(followupAbility({...ready,abilities:[...ready.abilities!,...ready.abilities!]},victim,w),undefined);
+const encounter={gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData;
+assert.equal(decideEnemyAction(ready,state,encounter,buildTileMap([])).type,'followup');
+const longReach={...w,reachFt:10};
+const longEnemy={...ready,weapons:[longReach]};
+const farVictim={...victim,x:3};
+const wall=buildTileMap([{x:2,y:1,terrain:'wall'}]);
+assert.notEqual(decideEnemyAction(longEnemy,[longEnemy,farVictim],encounter,wall).type,'followup','blocked line of effect prevents follow-up');
+assert.notEqual(decideEnemyAction(ready,[ready,{...victim,x:4}],encounter,buildTileMap([])).type,'followup','out of reach prevents follow-up');
+console.log('Monster immediate-Strike follow-up, debit and geometry regressions passed.');
+
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from '../src/lib/rules/integration/creatureImmunity';
+import {spellEffectImmunity} from '../src/lib/rules/integration/spellDisruption';
+import {applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+for(const name of ['Shadow','Brine Shark','Living Waterfall','Mist Stalker']){
+ const actor={...ready,...enemy(name),conditions:[]} as unknown as Combatant;
+ assert.deepEqual(spellEffectImmunity(actor,{id:'poison-effect',traits:['poison']}),['poison'],name);
+ assert.deepEqual(spellEffectImmunity(actor,{id:'poison-name-only'}),[],name+' unknown trait');
+ assert.deepEqual(spellEffectImmunity(actor,{id:'unrelated',traits:['fire']}),[],name+' damage resistance is not effect immunity');
+ assert.equal(explicitConditionImmunity(actor,{name:'Paralyzed'}),'paralyzed',name);
+ assert.equal(explicitConditionImmunity(actor,{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}),'bleed',name);
+ const result=applySpellOutcomeConditions(actor,[{name:'Paralyzed'},{name:'Clumsy',value:1}]);
+ assert.deepEqual(result.conditions,[{name:'Clumsy',value:1}],name);
+ assert.deepEqual(actor.conditions,[],name+' immutable input');
+ const restored=JSON.parse(JSON.stringify(actor)) as Combatant;
+ assert.equal(explicitConditionImmunity(restored,{name:'Paralyzed'}),'paralyzed',name+' JSON restore');
+ if(name==='Shadow'){
+  assert.deepEqual(explicitEffectTraitImmunities(actor,['death','disease','poison']),['poison','disease','death-effects']);
+  assert.equal(explicitConditionImmunity(actor,{name:'Unconscious'}),'unconscious');
+ }else{
+  assert.deepEqual(explicitEffectTraitImmunities(actor,['sleep']),['sleep']);
+  assert.equal(explicitConditionImmunity(actor,{name:'Unconscious'}),undefined,'sleep immunity is not unconditional unconscious immunity');
+ }
+}
+assert.deepEqual(explicitEffectTraitImmunities({immunities:['mental','poison']},['mental','poison','poison']),['mental','poison']);
+assert.deepEqual(explicitEffectTraitImmunities({immunities:['disease']},undefined),[]);
+assert.equal(explicitConditionImmunity({immunities:['poison']},{name:'Sickened',value:2}),undefined,'condition does not prove poison origin');
+assert.equal(explicitConditionImmunity({immunities:['mental']},{name:'Frightened',value:1}),undefined,'condition does not prove mental origin');
+console.log('Exact creature condition and trait immunities passed.');
+
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {resolveReviewedMonsterDamage} from '../src/lib/rules/imports/monsterDamageDefenses';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+const defenseEncounter=(name:string,flag=false):CombatEncounterData=>({
+ id:'defense',title:'Defense fixture',subtitle:'test',description:'test',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,
+ ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[enemy(name)],
+ flagEffects:flag?[{flag:'suppress',description:'Fixture',effectType:'remove_construct_resistance'}]:[]
+});
+const defenseActor=(name:string,flags:string[]=[],flag=false)=>initializeCombatants([],defenseEncounter(name,flag),flags).find(a=>a.side==='enemy')!;
+const shadow=defenseActor('Shadow'),automaton=defenseActor('Stalker Automaton'),soldier=defenseActor('Clockwork Soldier');
+const mundane={magical:false,ghostTouch:false,materials:[]};
+const magic={magical:true,ghostTouch:false,materials:[]};
+const one=(type:string,amount=15)=>[{type,amount}];
+const reviewed=(a:Combatant,type:string,ctx:Parameters<typeof resolveReviewedMonsterDamage>[2],amount=15)=>{
+ const result=resolveReviewedMonsterDamage(a,one(type,amount),ctx);
+ assert.ok(result,a.name+' '+type+' expected reviewed settlement');
+ return result.total;
+};
+assert.equal(reviewed(shadow,'fire',magic),10);
+assert.equal(reviewed(shadow,'slashing',mundane),5);
+assert.equal(reviewed(shadow,'slashing',{...magic,ghostTouch:true}),15);
+for(const type of ['force','vitality','spirit'])assert.equal(reviewed(shadow,type,undefined),15);
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),undefined),undefined,'unknown magic is not nonmagical');
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),{magical:true}),undefined,'unknown ghost touch is not false');
+assert.equal(resolveReviewedMonsterDamage(shadow,one('fire'),{ghostTouch:false}),undefined,'unknown magical light context stays unresolved');
+const mixed=resolveReviewedMonsterDamage(shadow,[{type:'fire',amount:12},{type:'cold',amount:8}],magic)!;
+assert.equal(mixed.total,15,'one application of broad resistance per effect');
+assert.equal(mixed.resistances.length,1);
+assert.equal(resolveReviewedMonsterDamage(shadow,[{type:'piercing',amount:15,precision:5}],mundane)?.total,0);
+assert.equal(reviewed(automaton,'slashing',mundane),10);
+assert.equal(reviewed(automaton,'slashing',{...mundane,materials:['adamantine']}),15);
+assert.equal(reviewed(soldier,'slashing',{...mundane,materials:['orichalcum']}),20);
+assert.equal(reviewed(soldier,'electricity',undefined),20);
+assert.equal(resolveReviewedMonsterDamage(soldier,one('slashing'),{magical:false}),undefined,'unknown material is not ordinary material');
+const suppressed=defenseActor('Clockwork Soldier',['suppress'],true);
+assert.equal(suppressed.monsterSaveRoot?.resistanceSuppressed,true);
+assert.equal(reviewed(suppressed,'slashing',mundane),15);
+assert.equal(reviewed(suppressed,'slashing',{...mundane,materials:['orichalcum']}),20);
+const expected=expectedMonsterSaveRoots(defenseEncounter('Clockwork Soldier',true).enemies,['suppress'],defenseEncounter('Clockwork Soldier',true).flagEffects);
+assert.equal(monsterSaveOwnershipIssue(suppressed,expected),undefined);
+assert.ok(monsterSaveOwnershipIssue({...suppressed,monsterSaveRoot:{...suppressed.monsterSaveRoot!,resistanceSuppressed:undefined}},expected));
+assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:undefined},one('fire'),magic),undefined,'legacy remains inert');
+assert.equal(resolveReviewedMonsterDamage({...shadow,monsterSaveRoot:{...shadow.monsterSaveRoot!,revision:'old'}},one('fire'),magic),undefined);
+assert.equal(resolveReviewedMonsterDamage({...shadow,id:'other'},one('fire'),magic),undefined);
+assert.equal(resolveDamagePackets(shadow,one('fire'),undefined,magic).total,10);
+const hit=applyCombatDamage([shadow],{targetId:shadow.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
+assert.equal(hit.damage,10);
+assert.equal(hit.state[0].currentHp,shadow.currentHp-10);
+console.log('Reviewed monster damage contexts, resistance exceptions, suppression and HP settlement passed.');
+
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {finishStrikeDamage,applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+const weaponDraft=createRecommendedDraft('Fighter',2);
+const weaponSheet=buildCharacterSheetFromDraft({...weaponDraft,level:2,primaryWeaponId:'longsword'});
+const sourceWeapon=weaponSheet.weapons.find(w=>w.id==='wpn-b-longsword')!;
+assert.ok(sourceWeapon);
+assert.deepEqual(strikeDamageSource({conditions:[]},sourceWeapon),{magical:true,ghostTouch:false,materials:[]});
+const ordinary={...sourceWeapon,potency:0 as const,striking:0 as const};
+assert.deepEqual(strikeDamageSource({conditions:[]},ordinary),{ghostTouch:false,materials:[]});
+assert.deepEqual(strikeDamageSource({conditions:[]},ordinary,{magicalLight:false}),mundane);
+assert.equal(strikeDamageSource({conditions:[]},{...ordinary,damageSourceInventory:undefined}),undefined);
+assert.deepEqual(strikeDamageSource({conditions:[]},{...ordinary,name:'Ghost Touch Adamantine Sword'}),{ghostTouch:false,materials:[]});
+const ghost={...ordinary,propertyRunes:[{name:'Ghost Touch'}]};
+assert.deepEqual(strikeDamageSource({conditions:[]},ghost),{magical:true,ghostTouch:true,materials:[]});
+const adamantine={...ordinary,damageSourceInventory:{materials:['adamantine'],propertyRunesKnown:true as const}};
+assert.equal(reviewed(automaton,'slashing',strikeDamageSource({conditions:[]},adamantine)),15);
+assert.equal(reviewed(automaton,'slashing',strikeDamageSource({conditions:[]},ordinary)),10);
+assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},sourceWeapon)),10);
+assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ghost)),15);
+assert.equal(strikeDamageSource({conditions:[]},sourceWeapon,{mixed:true}),undefined);
+assert.equal(strikeDamageSource({conditions:[]},{...sourceWeapon,isRanged:true}),undefined);
+assert.equal(strikeDamageSource({conditions:[{name:'Runic Weapon',weaponId:'other'}]},ordinary)?.magical,undefined);
+assert.equal(strikeDamageSource({conditions:[{name:'Runic Weapon',weaponId:ordinary.id}]},ordinary)?.magical,true);
+assert.deepEqual(strikeDamageSource({conditions:[]},JSON.parse(JSON.stringify(sourceWeapon))),strikeDamageSource({conditions:[]},sourceWeapon));
+const strikeState=[shadow];
+const strikePlan={targetId:shadow.id,damageType:'slashing',packets:one('slashing'),persistent:[],critical:false,attackerId:'fixture-weapon-owner',turnOwnerId:'fixture-weapon-owner',damageSource:strikeDamageSource({conditions:[]},sourceWeapon)};
+const actionInstance={id:'defense-strike',rootId:'defense-strike',actorId:'fixture-weapon-owner',actionId:'basic:strike',mode:'ordinary' as const};
+const settlement=finishStrikeDamage(strikeState,actionInstance,strikePlan,new SeededRandom(42));
+assert.equal(settlement.state[0].currentHp,shadow.currentHp-10);
+const restoredDelta=JSON.parse(JSON.stringify(settlement.changes[0]));
+assert.deepEqual(applyStrikeChange(strikeState,restoredDelta),settlement.state,'replayed Strike retains contextual mitigation');
+console.log('Weapon source facts, actual native builder inventory, unknown/mixed source gates and deterministic Strike replay passed.');
