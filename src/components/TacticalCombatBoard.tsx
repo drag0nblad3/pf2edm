@@ -14,6 +14,7 @@ import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } 
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import { expectedWornSaveAcquisitions } from '../lib/rules/imports/wornItemModifiers';
+import { followupAbility } from '../lib/monsterRules';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
 import { dispatchCombatAction, resumeCombatAction, strikeRequest } from '../lib/rules/integration/basicCombatActions';
@@ -1781,7 +1782,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       });
     }
 
-    if(attacker.side==='enemy')setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastStrikeHit:degree==='success'||degree==='criticalSuccess'?{targetId:target.id,weaponId:weapon.id}:undefined}:c));
+    if(attacker.side==='enemy'&&actionCost>0)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,lastStrikeHit:degree==='success'||degree==='criticalSuccess'?{targetId:target.id,weaponId:weapon.id}:undefined}:c));
     if (degree === 'failure' || degree === 'criticalFailure') {
       if (degree==='failure' && options?.halfPrecisionOnFail && options.bonusPrecisionDice) {
         const halfDmg = Math.max(1, Math.floor(rollFormula(`${options.bonusPrecisionDice}d6`).total / 2));
@@ -5165,6 +5166,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const target=combatants.find(c=>c.id===decision.targetId);
         if(target){
           const kind=decision.followup;
+          const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
