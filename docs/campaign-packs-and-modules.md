@@ -50,3 +50,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Consumable execution and turn lifecycle
 `boardConsumableActions.ts` owns the legacy offensive and restorative consumable paths, their targeting, condition effects, action expenditure and inventory ledger. `boardTurnLifecycle.ts` owns persistent-damage ticks, summon expiration, initiative progression, action refresh, linked companion resets, duration ticks and recovery checks. Screen-specific selection resets and pending prompt/transaction guards remain in TacticalCombatBoard. Existing ordering and mechanics are intentionally preserved; this extraction does not increase automation coverage.
+
+### Active class features and secret checks
+`boardClassActions.ts` owns active class feat execution, including kinetic blasts, rage, Battle Medicine, paired strikes and class action selection. Resolver-supported activities retain their existing transaction dispatch. `boardSecretChecks.ts` owns Recall Knowledge, Hide and Seek, including the separation between public log text and GM detail. Board state and UI prompts remain under the original screen's control.
