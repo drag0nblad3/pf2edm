@@ -1,11 +1,14 @@
-import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
-import {resolveRolledEffectSave} from '../../combatEngine';
-import {guidanceBonus} from '../../playerRules';
-import {liveCompiledModifiers} from './liveCompiledEffects';
-import {combatConditionCandidates,combatStatusCandidates} from './combatConditionModifiers';
-import {applyDegreeAdjustments,evaluateCheckDegree,multipleAttackPenalty} from '../resolution/checks';
-import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
+import type { AttributeKey, Combatant, DegreeOfSuccess, SaveKey, SpellEntry, GridTile } from '../../../types/pf2e';
+import { resolveRolledEffectSave, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
+import { guidanceBonus, baneAffected, withinSpellAura } from '../../playerRules';
+import { liveCompiledModifiers } from './liveCompiledEffects';
+import { combatConditionCandidates, combatStatusCandidates } from './combatConditionModifiers';
+import { applyDegreeAdjustments, evaluateCheckDegree, multipleAttackPenalty } from '../resolution/checks';
+import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
+import { evaluateDegreeOfSuccess } from '../../pf2eRules';
+import type { DieRoller } from '../resolution/checks';
 
+// Spell Checks
 type SpellRankSource=Pick<SpellEntry,'rank'|'isCantrip'|'isFocus'|'traits'>;
 /** Rank of this actual cast, not the spell's minimum compendium rank. */
 export function effectiveSpellRank(spell:SpellRankSource,casterLevel:number):number{
@@ -67,4 +70,21 @@ export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'l
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'attack',rawDegree);
  return {...result,natural,rollTotal,dc:ac,rawDegree,...adjusted};
+}
+
+// Spell Auras
+export function planBaneSaves(caster:Combatant,combatants:Combatant[],radius:number,dc:number,previous:string[],tileMap:Map<string,GridTile>,roll:DieRoller){
+ const checks=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
+  const nat=roll(20),degree=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
+  return {id:c.id,name:c.name,degree,failed:degree==='failure'||degree==='criticalFailure'};
+ });
+ return {checks,affected:baneAffected(previous,checks)};
+}
+export function auraExpansion(caster:Combatant,name:'Bless Aura'|'Bane Aura',round:number){
+ const aura=caster.conditions.find(c=>c.name===name);
+ if(!aura||aura.sustainedRound===round)return;
+ return {radius:(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10,dc:aura.spellDC??0,previous:aura.affectedIds??[]};
+}
+export function applyAuraExpansion(state:Combatant[],actorId:string,name:'Bless Aura'|'Bane Aura',radius:number,round:number,affected?:string[]){
+ return state.map(c=>c.id===actorId?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c);
 }

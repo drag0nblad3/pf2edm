@@ -1,4 +1,4 @@
-import {fatigueParty,planParallelRecovery,applyRefocus,applyGatherVials,clearPartyWounded,planNightRecovery,applyNightConditions} from '../lib/rules/resolution/explorationRecovery';
+import {fatigueParty,planParallelRecovery,applyRefocus,applyGatherVials,clearPartyWounded,planNightRecovery,applyNightConditions} from '../lib/rules/resolution/recovery';
 import { resolveMedicineRecovery, resolveRepair } from '../lib/rules/resolution/recovery';
 import { linkLootReference } from '../lib/campaigns/contentReferences';
 import React, { Component, ErrorInfo, ReactNode, useEffect, useMemo, useRef, useState } from 'react';

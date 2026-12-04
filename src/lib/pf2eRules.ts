@@ -1,4 +1,4 @@
-import { medicineChoices } from './rules/resolution/medicineTiers';
+import { medicineChoices } from './rules/resolution/recovery';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
 import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';

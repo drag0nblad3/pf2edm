@@ -1,9 +1,15 @@
-import type {Combatant,PendingReaction} from '../../../types/pf2e';
-import {hasCondition,getConditionValue,cannotAct,addOrUpdateCondition,removeCondition} from '../combat/conditionState';
-import {isShieldBroken} from '../combat/statistics';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {canOfferReaction,weaponReady} from '../../playerRules';
-import {physicalDamage,reduceDamagePackets} from '../../damagePackets';
+import type { Combatant, PendingReaction, SkillKey } from '../../../types/pf2e';
+import { hasCondition, getConditionValue, cannotAct, addOrUpdateCondition, removeCondition } from '../combat/conditionState';
+import { isShieldBroken, resolveCombatSkillCheck, statusPenalty } from '../combat/statistics';
+import { getPf2eDistanceFt3D } from '../combat/gridGeometry';
+import { canOfferReaction, weaponReady } from '../../playerRules';
+import { physicalDamage, reduceDamagePackets } from '../../damagePackets';
+import { resolveContextualFeatCheck } from '../imports/runtimeModifiers';
+import { inheritedActionCheckDegree, receivedAidBonus, waivesAidFailurePenalty } from '../imports/inheritedCheckEffects';
+import { evaluateDegreeOfSuccess } from '../../pf2eRules';
+import type { DieRoller } from '../resolution/checks';
+
+// Defensive Reactions
 /** Legacy reaction path for windows not yet owned by the transactional driver.
  * This function plans the entire response; the board only presents the result.
  * Retains the existing raw-packet mitigation and Champion choice policy. */
@@ -52,4 +58,19 @@ export function applyDefensiveReactionPlan(state:Combatant[],plan:ReturnType<typ
   if(plan.enfeeble&&c.id===plan.attacker?.id)return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Enfeebled',value:2,durationRounds:1,expiresOnId:c.id,expiresAt:'end'})};
   return c;
  });
+}
+
+// Prepared Aid
+export function planPreparedAid(state:readonly Combatant[],helped:Combatant,skill:SkillKey|undefined,roll:DieRoller){
+ const aider=state.find(c=>c.preparedAidForId===helped.id&&c.id!==helped.id&&c.reactionAvailable&&!cannotAct(c)&&!(c.side==='pc'&&c.reserveAid));
+ if(!aider)return;
+ const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
+ const mod=skill?resolveCombatSkillCheck(aider,skill,cooperation,'aid').total:resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;
+ const rank=skill?aider.skillRanks?.[skill]??2:aider.attackProfRank??2;
+ const nat=roll(20),degree=inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(nat,nat+mod,15)).degree;
+ const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
+ return {aider,nat,mod,degree,value};
+}
+export function consumePreparedAid(state:Combatant[],aiderId:string){
+ return state.map(c=>c.id===aiderId?{...c,reactionAvailable:false,preparedAidForId:undefined}:c);
 }

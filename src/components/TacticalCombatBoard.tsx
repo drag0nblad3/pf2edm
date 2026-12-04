@@ -1,10 +1,10 @@
-import {planPreparedAid,consumePreparedAid} from '../lib/rules/integration/preparedAid';
-import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/forcedMovement';
-import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/objectives';
-import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellAuras';
-import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/defensiveReactions';
+import {planPreparedAid,consumePreparedAid} from '../lib/rules/integration/combatReactions';
+import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachability';
+import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/encounterFlow';
+import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellChecks';
+import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/combatReactions';
 import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditionCatalog';
-import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/turnAdvance';
+import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/encounterFlow';
 import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/nonlethal';
 import { resolveMedicineRecovery } from '../lib/rules/resolution/recovery';
 import { weaponGripTraits } from '../lib/playerRules';
