@@ -17,3 +17,6 @@ Run `bun run campaign:test`, `bun run lint`, existing rules regressions and the 
 
 ## Authored story library
 The player first chooses an authored campaign story, then one of that story's independent playthrough saves. Register stories in AUTHORED_CAMPAIGN_DEFINITIONS and provide an initializer in factory.ts. Stories with no saves appear in the library too. The underlying save store remains flat for backward compatibility, grouped by campaign definition ID in library.ts. Custom and unknown imported saves remain readable but are not offered as authored new-playthrough choices. No placeholder campaign is presented as playable.
+
+## File boundaries (second pass)
+Starstone's six session graphs and their encounter data live under `src/data/campaigns/starstone/`; initial state, artwork lookup and standalone arena encounter selection are separate. Original source paths re-export unchanged names. Shared domain types live under `src/types/pf2e/`, and combat condition state, visibility, movement reachability and area geometry are independent modules. Iconic leveling priorities are in individual hero files under `src/data/characterBuilder/iconics/`. Do not edit compatibility facades for new content. Generated compendium snapshots are not rewritten in this pass.

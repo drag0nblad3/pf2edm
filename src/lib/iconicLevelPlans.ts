@@ -4,29 +4,11 @@ import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from '.
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from './rulesFilter';
 
 export const ICONIC_LEVEL_CAP = 20;
-interface IconicPlan {
-  boosts: readonly AttributeKey[];
-  skills: readonly SkillKey[];
-  preferred: readonly string[];
-}
-/** Native build priorities: fixed per hero, with deterministic legal fallbacks when
- * a player has already taken a choice or a prerequisite isn't satisfied. */
-export const ICONIC_PLANS: Readonly<Record<string, IconicPlan>> = {
-  'iconic-valeros': { boosts: ['str','con','dex','wis'], skills: ['athletics','intimidation','medicine','acrobatics'], preferred: ['Reactive Shield','Intimidating Strike','Slam Down','Shield Warden','Quick Shield Block','Combat Reflexes','Aggressive Block','Shield Paragon','Titan Wrestler','Intimidating Prowess','Battle Cry'] },
-  'iconic-kyra': { boosts: ['wis','str','con','cha'], skills: ['medicine','religion','diplomacy','athletics'], preferred: ['Continual Recovery','Ward Medic','Treat Condition','Selective Energy','Restorative Channel','Cast Down','Channel Smite','Heroic Recovery','Divine Effusion','Fast Recovery'] },
-  'iconic-ezren': { boosts: ['int','dex','con','wis'], skills: ['arcana','crafting','society','occultism'], preferred: ['Conceal Spell','Spell Penetration','Advanced School Spell','Quickened Casting','Effortless Concentration','Spell Mastery','Unified Theory','Recognize Spell','Magical Shorthand'] },
-  'iconic-merisiel': { boosts: ['dex','con','wis','cha'], skills: ['stealth','thievery','acrobatics','deception','society'], preferred: ['Dread Striker','Gang Up','Opportune Backstab','Precise Debilitations','Preparation','Instant Opening','Hidden Paragon','Quiet Allies','Foil Senses','Swift Sneak','Legendary Sneak','Quick Unlock'] },
-  'iconic-harsk': { boosts: ['dex','con','wis','str'], skills: ['survival','nature','stealth','medicine'], preferred: ['Mature Animal Companion','Incredible Companion','Specialized Companion','Running Reload','Crossbow Ace','Swift Prey','Masterful Hunter','Terrain Expertise','Experienced Tracker','Forager'] },
-  'iconic-talia': { boosts: ['cha','dex','con','wis'], skills: ['intimidation','diplomacy','arcana','medicine'], preferred: ['Reinforce Eidolon','Protective Bond','Tandem Movement','Eidolon Opportunity','Effortless Concentration','Legendary Negotiation','Battle Cry'] },
-  'iconic-amiri': { boosts: ['str','con','dex','wis'], skills: ['athletics','intimidation','survival','acrobatics'], preferred: ['Raging Intimidation','Swipe','Giant\'s Stature','Furious Bully','Titan\'s Stature','Whirlwind Strike','Brutal Critical','Unstoppable Juggernaut','Titan Wrestler','Intimidating Prowess','Scare to Death'] },
-  'iconic-seelah': { boosts: ['str','cha','con','wis'], skills: ['athletics','religion','diplomacy','medicine'], preferred: ['Shield Warden','Quick Shield Block','Shield of Reckoning','Divine Reflexes','Shield Paragon','Titan Wrestler','Glad-Hand','Group Impression'] },
-  'iconic-lem': { boosts: ['cha','dex','con','wis'], skills: ['performance','diplomacy','occultism','deception'], preferred: ['Hymn of Healing','Courageous Advance','Dirge of Doom','Inspire Heroics','Quickened Casting','Effortless Concentration','Eternal Composition','Virtuosic Performer','Bon Mot','Legendary Performer'] },
-  'iconic-lini': { boosts: ['wis','dex','con','int'], skills: ['nature','medicine','survival','athletics'], preferred: ['Mature Animal Companion','Incredible Companion','Specialized Companion','Primal Focus','Effortless Concentration','Primal Aegis','Continual Recovery','Ward Medic','Natural Medicine'] },
-  'iconic-seoni': { boosts: ['cha','dex','con','wis'], skills: ['intimidation','diplomacy','arcana','deception'], preferred: ['Dangerous Sorcery','Advanced Bloodline','Greater Bloodline','Quickened Casting','Overwhelming Energy','Effortless Concentration','Bloodline Conduit','Bon Mot','Battle Cry','Scare to Death'] },
-  'iconic-sajan': { boosts: ['str','dex','con','wis'], skills: ['athletics','acrobatics','medicine','stealth'], preferred: ['Flurry of Maneuvers','Stand Still','Whirling Throw','Dragon Roar','Mixed Maneuver','Timeless Body','Perfected Form','Titan Wrestler','Quick Climb','Cloud Jump'] },
-  'iconic-fumbus': { boosts: ['int','dex','con','wis'], skills: ['crafting','medicine','stealth','thievery'], preferred: ['Calculated Splash','Directional Bombs','Sticky Bomb','Expanded Splash','Uncanny Bombs','Eternal Elixir','Craft Anything','Magical Crafting','Impeccable Crafting','Rapid Affixture'] },
-  'iconic-feiya': { boosts: ['int','dex','con','wis'], skills: ['occultism','arcana','medicine','society'], preferred: ['Greater Lesson','Major Lesson','Incredible Familiar','Quickened Casting','Effortless Concentration','Hex Master','Continual Recovery','Ward Medic','Unified Theory'] },
-};
+import type { IconicPlan } from '../data/characterBuilder/iconics/types';
+import { ICONIC_PLANS, spellPreferences } from '../data/characterBuilder/iconics';
+export { ICONIC_PLANS };
+
+
 
 export function getIconicPlan(pc: CharacterSheet): IconicPlan | undefined {
   return pc.source === 'iconic' && !pc.pathbuilderBlueprint ? ICONIC_PLANS[pc.id] : undefined;
@@ -86,15 +68,7 @@ export function applyIconicFeatPlan(pc: CharacterSheet): { character: CharacterS
   return { character, highlights };
 }
 
-const spellPreferences: Record<string, string[]> = {
-  'iconic-kyra': ['Heal','Restoration','Dispel Magic','Heroism','Breath of Life','Spirit Blast','Divine Wrath','Bless'],
-  'iconic-ezren': ['Fireball','Lightning Bolt','Slow','Haste','Fly','Wall of Force','Chain Lightning','Disintegrate','Meteor Swarm'],
-  'iconic-lem': ['Soothe','Haste','Slow','Fear','Heroism','Synesthesia','Invisibility','Dispel Magic'],
-  'iconic-lini': ['Heal','Entangle','Fireball','Lightning Bolt','Fly','Wall of Stone','Chain Lightning','Earthquake'],
-  'iconic-seoni': ['Fireball','Lightning Bolt','Haste','Slow','Fly','Chain Lightning','Disintegrate','Meteor Swarm'],
-  'iconic-feiya': ['Fear','Slow','Haste','Dispel Magic','Synesthesia','Phantasmal Killer','Fly'],
-  'iconic-talia': ['Haste','Slow','Fly','Dispel Magic','Dimension Door','Heroism'],
-};
+
 /** Prefer thematic spells, then legal common spells of the exact unlocked rank.
  * A heightened lower-rank spell is a fallback, never an off-tradition invention. */
 export function iconicRankSpells(pc: CharacterSheet, tradition: SpellEntry['tradition'], rank: number, level: number, count: number, existing: readonly SpellEntry[]): SpellEntry[] {
