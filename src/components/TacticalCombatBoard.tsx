@@ -565,6 +565,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           spawnFloat(t.x,t.y,String(event.data.condition),'condition');
           pushLog({actorName:a.name,side:a.side,action:'Critical specialization',detail:t.name+' gains '+String(event.data.condition)+'.'});
         }
+        if(event.type==='damage.after'&&event.actionId==='creature:bone-armor'&&a&&t){
+          const amount=Number(event.data.amount);
+          const col=vfxColorForDamageType('piercing');
+          spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:t.x,toY:t.y,color:col.primary,secondaryColor:col.secondary,damageType:'piercing',affectedCells:cellsForCombatant(t),diceCount:2},760);
+          spawnFloat(t.x,t.y,'-'+amount,amount?'hit':'miss');
+          pushLog({actorName:a.name,side:a.side,action:'Bone Armor',detail:t.name+' takes '+amount+' piercing damage.'});
+        }
         if(event.type==='damage.after'&&event.actionId==='basic:strike'&&a&&t){
           const amount=Number(event.data.amount);
           const strikeDmgType=typeof event.data.damageType==='string'?event.data.damageType:a.weapons[0]?.damageType??'slashing';
@@ -1018,7 +1025,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
   };
 
-  const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, spawnFloat, spawnVfx, setReachSpellActive });
+  const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, tileMap, spawnFloat, spawnVfx, setReachSpellActive });
 
   /**
    * Core Strike Executor (handles Sure Strike, Devise a Stratagem, Concealed/Hidden flat checks,
