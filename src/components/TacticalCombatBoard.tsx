@@ -116,6 +116,7 @@ import {
   isFlankedBy,
   removeCondition,
   tileKey,
+  occupiedSquareKeys,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -482,7 +483,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
   const trustedMonsterRoots=useMemo(()=>expectedMonsterSaveRoots(encounter.enemies,worldFlags),[encounter.enemies,worldFlags]);
-  const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,subtierTemplate,party,worldFlags);
+  const checkpointIdentity=encounterCheckpointIdentity(checkpointKey??'',encounter.id,encounter.creatureTemplates&&Object.keys(encounter.creatureTemplates).length?subtierTemplate+':'+JSON.stringify(Object.entries(encounter.creatureTemplates).sort()):subtierTemplate,party,worldFlags);
   const [restoration,setRestoration]=useState(()=>{
     try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
@@ -1498,6 +1499,63 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Aid (RAW): an ally who prepared to Aid this creature uses their reaction when it attempts the check.
    * DC 15; success +1, critical success +2 (+3 master, +4 legendary), critical failure -1.
    */
+  /**
+   * Hero Points (Player Core): a PC may spend 1 to reroll any check and must use the second result.
+   * Each task's outcome is applied only after the player decides on a failed check, so effects come
+   * from the roll that counts. Enemy turns wait while the prompt is open.
+   */
+  type HeroCheckTask = {
+    pc: Combatant;
+    label: string;
+    dc: number;
+    nat: number;
+    totalOf: (nat: number) => number;
+    degreeOf: (nat: number) => DegreeOfSuccess;
+    apply: (nat: number) => void;
+  };
+  const runChecksWithHeroPoints = (tasks: HeroCheckTask[], done?: () => void) => {
+    const heroLeft = new Map(tasks.map((t) => [t.pc.id, combatants.find((c) => c.id === t.pc.id)?.heroPoints ?? 0]));
+    const step = (from: number) => {
+      for (let i = from; i < tasks.length; i++) {
+        const t = tasks[i];
+        const deg = t.degreeOf(t.nat);
+        const left = heroLeft.get(t.pc.id) ?? 0;
+        if (t.pc.side === 'pc' && left > 0 && (deg === 'failure' || deg === 'criticalFailure')) {
+          setPendingHeroReroll({
+            pcId: t.pc.id,
+            pcName: t.pc.name,
+            label: t.label,
+            previousTotal: t.totalOf(t.nat),
+            previousNat: t.nat,
+            dc: t.dc,
+            onReroll: () => {
+              heroLeft.set(t.pc.id, left - 1);
+              setCombatants((prev) => prev.map((c) => (c.id === t.pc.id ? { ...c, heroPoints: Math.max(0, c.heroPoints - 1) } : c)));
+              const second = rollD20();
+              pushLog({
+                actorName: t.pc.name,
+                side: 'pc',
+                action: 'Hero Point Reroll',
+                detail: `${t.label}: ${t.totalOf(t.nat)} rerolled to ${t.totalOf(second)} (d20=${second}) vs DC ${t.dc} → ${degreeLabel(t.degreeOf(second))}.`,
+                degree: t.degreeOf(second),
+              });
+              t.apply(second);
+              step(i + 1);
+            },
+            onKeep: () => {
+              t.apply(t.nat);
+              step(i + 1);
+            },
+          });
+          return;
+        }
+        t.apply(t.nat);
+      }
+      done?.();
+    };
+    step(0);
+  };
+
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
     const aider = combatants.find(
       (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
@@ -2878,7 +2936,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true)
+            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size)
             : null;
         const targets = linkedEidolon
           ? [linkedEidolon]
@@ -3026,10 +3084,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           return;
         }
       }
-      const nat = sure?Math.max(rollD20(),rollD20()):rollD20();
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
-      const { ac } = getEffectiveAC(primaryTarget, activeCombatant, combatants, tileMap, { ranged: true });
-      const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=resolveSpellAttackRoll(activeCombatant,primaryTarget,spell,spellAtk,nat,ac,{onOwnTurn:true,attribute:sc?.ability,ignoreCircumstancePenalties:sure,guidance:true});
+      const firstNat = sure?Math.max(rollD20(),rollD20()):rollD20();
+      const spellCaster = activeCombatant;
+      const spellTarget = primaryTarget;
+      const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true });
+      const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,attribute:sc?.ability,ignoreCircumstancePenalties:sure,guidance:true});
+      setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeGuidance(removeCondition(c.conditions,'Sure Strike'))}:c));
+      // Hero Point reroll on a missed spell attack (not with Sure Strike, which is already a fortune effect).
+      const finishSpellAttack = (nat: number) => {
+      const activeCombatant = spellCaster;
+      const primaryTarget = spellTarget;
+      const {total:atkMod,rollTotal:total,degree:deg,rawDegree,mapPenalty:spellMap}=attackOf(nat);
       const acNote = recordEnemyAcDeduction(primaryTarget, nat, total, rawDegree, ac);
       if (deg === 'success' || deg === 'criticalSuccess') {
         const packets=scaleSpellAttackPackets(rollSpellDamagePackets(spell,f=>rollFormula(f).total),deg);
@@ -3088,6 +3153,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           degree: deg,
         });
       }
+      };
+      if (sure) finishSpellAttack(firstNat);
+      else runChecksWithHeroPoints([{ pc: spellCaster, label: `${spell.name} spell attack vs ${spellTarget.name}`, dc: ac, nat: firstNat, totalOf: (n) => attackOf(n).rollTotal, degreeOf: (n) => attackOf(n).degree, apply: finishSpellAttack }]);
       return;
     }
 
@@ -3682,9 +3750,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const mod = bestBase + mapPen;
 
       spendActions(activeCombatant.id, 1, 1);
-      const nat = rollD20();
+      const escapee = activeCombatant;
+      const escapeDegreeOf = (n: number) =>
+        inheritedActionCheckDegree(escapee,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
+      runChecksWithHeroPoints([{ pc: escapee, label: 'Escape', dc: escapeDc, nat: rollD20(), totalOf: (n) => n + mod, degreeOf: escapeDegreeOf, apply: (nat) => {
+      const activeCombatant = escapee;
       const total = nat + mod;
-      const deg = inheritedActionCheckDegree(activeCombatant,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(nat,total,escapeDc)).degree;
+      const deg = escapeDegreeOf(nat);
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -3732,6 +3804,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         }`,
         degree: deg,
       });
+      } }]);
       return;
     }
 
@@ -3869,7 +3942,19 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
     ]).total;
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-    const nat = rollD20();
+    // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
+    const maneuverActor = activeCombatant;
+    runChecksWithHeroPoints([{
+      pc: maneuverActor,
+      label: `${skillMap.label} vs ${target.name}`,
+      dc: skillMap.dc,
+      nat: rollD20(),
+      totalOf: (n) => n + effectiveMod,
+      degreeOf: (n) => evaluateDegreeOfSuccess(n, n + effectiveMod, skillMap.dc),
+      apply: (n) => finishManeuver(n),
+    }]);
+    function finishManeuver(nat: number) {
+    if (!activeCombatant || !target || !skillMap) return;
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
     if(bravado||skillStratagem)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:bravado?panacheAfterBravado(c.conditions,deg,c.id):c.conditions,devisedRoll:skillStratagem?null:c.devisedRoll}:c));
@@ -4112,6 +4197,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
       degree: deg,
     });
+    }
   };
 
   /**
@@ -5035,16 +5121,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       if (decision.type === 'regrip') {
         spendActions(activeCombatant.id, 1);
+        // Interact is a manipulate action: grabbed creatures need a DC 5 flat check.
+        if (hasCondition(activeCombatant, 'Grabbed')) {
+          const flat = rollD20();
+          if (flat < 5) {
+            pushLog({ actorName: activeCombatant.name, side: 'enemy', action: 'Interact (Pick Up)', detail: `Grabbed: flat check ${flat} vs DC 5 failed.` });
+            return;
+          }
+        }
         setCombatants((prev) =>
           prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: removeCondition(c.conditions, 'Disarmed') } : c))
         );
         playSfx('click');
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'REGRIP', 'info');
+        spawnFloat(activeCombatant.x, activeCombatant.y, 'PICKS UP WEAPON', 'info');
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
-          action: 'Interact (Regrip)',
-          detail: 'Spent 1◆ to adjust weapon grip and clear Disarmed.',
+          action: 'Interact (Pick Up)',
+          detail: 'Spent 1◆ to pick its dropped weapon back up from its space.',
         });
         return;
       }
@@ -5216,34 +5310,45 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const spellPackets=rollSpellDamagePackets(spell,f=>rollFormula(f).total);
             const notes:string[]=[];
             if(spell.isSpellAttack)spendActions(activeCombatant.id,0,1);
+            const caster=activeCombatant;
+            const spellTasks:HeroCheckTask[]=[];
             for(const pc of candidates){
-              if(isImmuneToSpell(pc,spell,activeCombatant.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
+              if(isImmuneToSpell(pc,spell,caster.id,encounter.id)){notes.push(pc.name+' temporarily immune');continue;}
               const immunities=spellEffectImmunity(pc,spell);
               if(immunities.length){notes.push(pc.name+' immune ('+immunities.join(', ')+')');continue;}
-              const vis=getTargetVisibilityState(activeCombatant,pc,encounter,tileMap,lightSources,darknessZones);
+              const vis=getTargetVisibilityState(caster,pc,encounter,tileMap,lightSources,darknessZones);
               if(!area&&vis.flatCheckDC&&rollD20()<vis.flatCheckDC){notes.push(pc.name+' missed (flat check)');continue;}
-              const nat=rollD20();
               const save=spell.saveType??'will';
-              let deg:DegreeOfSuccess;
-              let packets:DamagePacket[];
-              let saveOutcome:ReturnType<typeof resolveSpellSaveOutcome>|undefined;
-              if(spell.isSpellAttack){
-                deg=resolveSpellAttackRoll(activeCombatant,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,activeCombatant,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
-                packets=scaleSpellAttackPackets(spellPackets,deg);
-              }else{
-                const cover=area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
-                deg=resolveSpellSave(activeCombatant,pc,spell,save,nat,resolveSpellDC(activeCombatant,ab.dc??0).total,[{source:'area:cover',type:'circumstance',value:cover}]).degree;
-                saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:activeCombatant.id,casterLevel:activeCombatant.level,targetId:pc.id});
-                packets=saveOutcome.packets;
-              }
-              const damage=packets.reduce((sum,p)=>sum+p.amount,0);
-              const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
-              if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:activeCombatant.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
-              if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,activeCombatant.id,encounter.id):c));}
-              notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
+              const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
+              const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
+              const saveOf=(n:number)=>resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover}]);
+              const applyFor=(nat:number)=>{
+                let deg:DegreeOfSuccess;
+                let packets:DamagePacket[];
+                let saveOutcome:ReturnType<typeof resolveSpellSaveOutcome>|undefined;
+                if(spell.isSpellAttack){
+                  deg=resolveSpellAttackRoll(caster,pc,spell,ab.spellAttackBonus??0,nat,getEffectiveAC(pc,caster,combatants,tileMap,{ranged:true}).ac,{onOwnTurn:true}).degree;
+                  packets=scaleSpellAttackPackets(spellPackets,deg);
+                }else{
+                  deg=saveOf(nat).degree;
+                  saveOutcome=resolveSpellSaveOutcome(spell,deg,spellPackets,{casterId:caster.id,casterLevel:caster.level,targetId:pc.id});
+                  packets=saveOutcome.packets;
+                }
+                const damage=packets.reduce((sum,p)=>sum+p.amount,0);
+                const persistent=saveOutcome?saveOutcome.persistent:deg==='criticalSuccess'&&spell.persistentDamage?[spell.persistentDamage]:[];
+                if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',spell.isSpellAttack?deg==='criticalSuccess':deg==='criticalFailure',spell.name,{packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+                if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){const conditions=saveOutcome.conditions;setCombatants(prev=>prev.map(c=>c.id===pc.id?applySpellSaveImmunity(applySpellOutcomeConditions(c,conditions),spell,deg,caster.id,encounter.id):c));}
+                notes.push(pc.name+' '+degreeLabel(deg)+' ('+damage+' damage)');
+              };
+              const nat=rollD20();
+              // The caster's spell attack roll isn't the PC's check; a saving throw is, so it can be rerolled with a Hero Point.
+              if(spell.isSpellAttack){applyFor(nat);continue;}
+              spellTasks.push({pc,label:spell.name+' ('+save+' save)',dc:spellDcTotal,nat,totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:applyFor});
             }
-            pushLog({actorName:activeCombatant.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
-            showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
+            runChecksWithHeroPoints(spellTasks,()=>{
+              pushLog({actorName:caster.name,side:'enemy',action:spell.name,detail:notes.join(' · ')});
+              showResultBanner({actorName:caster.name,actionName:spell.name,headline:spell.name+' cast',detail:notes.join(' · '),tone:'hit'});
+            });
             return;
           }
           if (ab.type === 'aoe') {
@@ -5260,15 +5365,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
             const affectedCells =
               shape === 'cone'
-                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap)
+                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size)
                 : shape === 'line'
-                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap)
+                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size)
                 : shape === 'emanation'
-                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false)
+                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size)
                 : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
             const victims = combatants.filter(
-              (c) => c.side === 'pc' && !c.defeated && affectedCells.has(tileKey(c.x, c.y))
+              (c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some((k) => affectedCells.has(k))
             );
             const abCol = vfxColorForDamageType(ab.damageType ?? 'fire');
             spawnVfx(
@@ -5293,10 +5398,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
+            const aoeTasks:HeroCheckTask[]=[];
             for (const pc of victims) {
               const saveKey=ab.saveType??'reflex';
               const cover=saveKey==='reflex'?getAreaCoverBonus(pc,origin.x,origin.y,tileMap):0;
-              const {degree:deg}=resolveRolledEffectSave(pc,saveKey,rollD20(),ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
+              const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
+              aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
+              const deg=saveOf(n).degree;
               const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -5323,7 +5431,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                   prevRes.isCritFail = deg === 'criticalFailure';
                 }
               }
+              }});
             }
+            const abilityName=ab.name;
+            runChecksWithHeroPoints(aoeTasks,()=>{
             const parts: string[] = [];
             let maxDmg = 0;
             for (const res of poolResults.values()) {
@@ -5364,14 +5475,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               detail: parts.join(' · ') || 'No targets caught.',
               tone: 'hit',
             });
-            pushLog({ actorName: activeCombatant.name, side: 'enemy', action: ab.name, detail: parts.join(' · ') });
+            pushLog({ actorName: activeCombatant.name, side: 'enemy', action: abilityName, detail: parts.join(' · ') });
+            });
             return;
           }
           if (ab.type === 'debuff' && decision.targetId && ab.conditionApplied) {
             const pc = combatants.find((c) => c.id === decision.targetId);
+            const applied = ab.conditionApplied;
             if (pc) {
-              const nat=rollD20();
-              const {total:saveMod,degree:deg}=resolveRolledEffectSave(pc,ab.saveType??'will',nat,ab.dc??16,ab.traits);
+              const debuffSaveOf=(n:number)=>resolveRolledEffectSave(pc,ab.saveType??'will',n,ab.dc??16,ab.traits);
+              const firstNat=rollD20();
+              runChecksWithHeroPoints([{pc,label:ab.name+' ('+(ab.saveType??'will')+' save)',dc:ab.dc??16,nat:firstNat,totalOf:n=>debuffSaveOf(n).rollTotal,degreeOf:n=>debuffSaveOf(n).degree,apply:(nat)=>{
+              const {total:saveMod,degree:deg}=debuffSaveOf(nat);
               const failed = deg === 'failure' || deg === 'criticalFailure';
               spawnVfx(
                 {
@@ -5388,13 +5503,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               if (failed) {
                 setCombatants((prev) =>
                   prev.map((c) =>
-                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, ab.conditionApplied!, c.hasBravery) } : c
+                    c.id === pc.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, applied, c.hasBravery) } : c
                   )
                 );
                 spawnFloat(
                   pc.x,
                   pc.y,
-                  `${ab.conditionApplied.name.toUpperCase()}${ab.conditionApplied.value ? ` ${ab.conditionApplied.value}` : ''}`,
+                  `${applied.name.toUpperCase()}${applied.value ? ` ${applied.value}` : ''}`,
                   'condition'
                 );
               } else {
@@ -5404,7 +5519,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 actorName: activeCombatant.name,
                 actionName: ab.name,
                 headline: failed
-                  ? `${pc.name} Afflicted: ${ab.conditionApplied.name}${ab.conditionApplied.value ? ` ${ab.conditionApplied.value}` : ''}`
+                  ? `${pc.name} Afflicted: ${applied.name}${applied.value ? ` ${applied.value}` : ''}`
                   : `${pc.name} Resisted ${ab.name}`,
                 highlightValue: `${nat + saveMod} vs DC ${ab.dc ?? 16}`,
                 detail: `${pc.name} ${ab.saveType ?? 'Will'} save → ${degreeLabel(deg)}.`,
@@ -5418,6 +5533,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 detail: `${pc.name} ${ab.saveType ?? 'Will'} ${nat + saveMod} vs DC ${ab.dc ?? 16} → ${degreeLabel(deg)}.`,
                 degree: deg,
               });
+              }}]);
               return;
             }
           }
@@ -6073,7 +6189,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 backdrop-blur-md border border-[#D4A24C]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
                   <div className="text-xs text-[#F3F4F6] min-w-0 flex-1">
                     <strong className="text-[#E5B85C]">Hero Point:</strong> {pendingHeroReroll.pcName} rolled{' '}
-                    {pendingHeroReroll.previousTotal} (d20={pendingHeroReroll.previousNat}) and missed.
+                    {pendingHeroReroll.previousTotal} (d20={pendingHeroReroll.previousNat}) on {pendingHeroReroll.label} and failed (DC {pendingHeroReroll.dc}). Spend 1 to reroll and use the new result?
                   </div>
                   <div className="flex gap-1.5 shrink-0">
                     <button
@@ -6090,7 +6206,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPendingHeroReroll(null)}
+                      onClick={() => {
+                        const keep = pendingHeroReroll.onKeep;
+                        setPendingHeroReroll(null);
+                        keep?.();
+                      }}
                       className="px-2.5 py-1.5 min-h-[34px] rounded-md bg-white/10 text-xs text-[#F3F4F6] cursor-pointer"
                     >
                       Keep
