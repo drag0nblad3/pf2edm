@@ -1,3 +1,4 @@
+import type {CastKind} from '../../spellcasting';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -7,7 +8,7 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 
 export type SpellCastDebitResult=
  | {ok:false;reason:string}
- | {ok:true;spell:SpellEntry;state:Combatant[];casterIndex:number};
+ | {ok:true;spell:SpellEntry;state:Combatant[];casterIndex:number;castKind:CastKind};
 /** Resource debit and action economy debit must succeed against the SAME
  * authoritative combatant snapshot. This is a pure pre-effect transition,
  * not a commit receipt or a completed spell. */
@@ -29,5 +30,5 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.
  const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,...plan.resources}:c);
- return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex};
+ return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
 }
