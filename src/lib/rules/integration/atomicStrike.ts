@@ -27,6 +27,14 @@ import { dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree } from '../res
 import { planCombatActionDebit,applyCombatActionDebit } from './combatActionDebit';
 
 export const STRIKE='basic:strike';
+export const EXACTING_STRIKE='feat:exacting-strike';
+/** Exacting Strike, feats:8tS5NzytLmgbq5hF. Only a failed attack roll
+ * (not a critical failure or failed targeting flat check) skips MAP. */
+export function exactingStrikeAvailable(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=1&&actor.attacksThisTurn>0&&!actor.finisherUsed&&
+   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='exacting strike'&&f.level<=actor.level);
+}
+
 export const strikeSource:RuleSource={id:STRIKE,kind:'basic',name:'Strike'};
 export interface StrikeGeometry {
  encounter:Parameters<typeof getTargetVisibilityState>[2];
@@ -188,6 +196,8 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid);
  if(issues.length)throw Error(issues.join('; '));
  const attacker=state.find(c=>c.id===instance.actorId)!,target=state.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+ const exacting=instance.actionId===EXACTING_STRIKE;
+ if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[],events:RuleEvent[]=[];
  let working=[...state];
@@ -196,7 +206,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    working=applyStrikeChange(working,change);changes.push(change);
  };
  if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
- else if(!options.deferMap)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
+ else if(!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(weaponId===DOCKHAND_BOTTLE_ID)append('strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
@@ -206,6 +216,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(vis.flatCheckDC>0&&!sure){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
+     if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
@@ -240,6 +251,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const check={nat:plan.natural,total:plan.natural+plan.bonus,degree:evaluateCheckDegree(plan.natural,plan.natural+plan.bonus,ac)};
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
+ if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction'});
