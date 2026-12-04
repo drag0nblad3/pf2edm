@@ -1,4 +1,5 @@
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
+import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
 import {reviewedBosunPike} from './bosunPike';
 import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
@@ -45,7 +46,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(mode==='reaction'&&(!reactionPaid&&!canOfferReaction(a)||cannotAct(a)))return ['Reaction unavailable'];
  if(w.attackEffects?.length||!criticalSpecializationSupported(a,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&(mode==='reaction'||state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c))))return ['Ranged reaction trigger not migrated'];
- if(w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
+ if(!isReviewedWispShock(a,w)&&w.traits.some(v=>! /^(agile|finesse|unarmed|nonlethal|forceful|sweep|backswing|backstabber|reach(?: \d+)?|range(?: increment)? \d+|volley \d+|thrown \d+|deadly d\d+|fatal d\d+|two-hand d\d+|fatal aim d\d+|fatal-aim d\d+|versatile [bps]|trip|shove|disarm|grapple)$/i.test(v.trim())))return ['Unsupported weapon trait'];
  if(a.conditions.some(c=>['Confused','Fleeing','Hidden','Undetected'].includes(c.name)))return ['Forced action or hidden actor not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForTarget(a,t.id)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
@@ -179,7 +180,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones);
+ const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
  if(vis.flatCheckDC>0&&!sure){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
@@ -239,7 +240,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const packets=groupDamage([{amount:primary,type:weapon.damageType,precision:Math.min(primary,damage.precisionDmg)},...damage.extraPackets]);
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,nonlethal:weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{mixed:damage.extraPackets.length>0||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones)})};
+   const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])],critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,nonlethal:weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&damage.extraPackets.length===0&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:strikeDamageSource(attacker,weapon,{mixed:damage.extraPackets.length>0||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)})};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random);
