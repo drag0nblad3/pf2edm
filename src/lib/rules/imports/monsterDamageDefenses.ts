@@ -16,7 +16,7 @@ export const reviewedMonsterDamageRows=rows;
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
 export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
-type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'|'conditions'> &
+type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};
 const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
@@ -36,6 +36,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
  const row=rows[root.parentId];
+ if(root.resistanceSuppressed!==undefined&&root.resistanceSuppressed!==true)return;
  const normalized=packets.map(p=>({...p,type:canonical(p.type)})).filter(p=>p.amount>0);
  if(!normalized.length||normalized.some(p=>!knownDamage(p.type)||!Number.isSafeInteger(p.amount)||p.precision!==undefined&&(!Number.isSafeInteger(p.precision)||p.precision<0||p.precision>p.amount)))return;
  const materials=context?.materials?.map(canonical);
