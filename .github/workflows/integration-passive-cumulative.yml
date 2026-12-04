@@ -25,6 +25,8 @@ jobs:
             revision: 22b14997c19ba09d724afc82fd91200b8644a2b3
           - batch: 6
             revision: 3a3be7fdb7dfe9c3d7d9e09d7055929d55c9ac8c
+          - batch: 7
+            revision: 3ecd713cf12276c042648aa5e9da0bfc3fc36f9b
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -72,7 +74,7 @@ jobs:
           pattern: passive-batch-*
           merge-multiple: true
           path: evidence
-      - run: node scripts/compare-passive-batch-evidence.mjs "$RUNNER_TEMP/transitions.json" evidence/batch-{2,3,4,5,6}.json
+      - run: node scripts/compare-passive-batch-evidence.mjs "$RUNNER_TEMP/transitions.json" evidence/batch-{2,3,4,5,6,7}.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
