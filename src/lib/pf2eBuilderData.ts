@@ -22,7 +22,7 @@ import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './p
 import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
-import { auditGeneralFeatSlots } from './generalFeatSlots';
+import { auditGeneralFeatSlots, isSkillSlotFeat } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -265,8 +265,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
-    if(kind==='general'&&!assigned)continue;
+    const skillSlotFeat=isSkillSlotFeat(hit);
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : skillSlotFeat ? generalAudit.skillAssigned.get(index) : slotAudit.assigned.get(index);
+    if((kind==='general'||skillSlotFeat)&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.

@@ -299,6 +299,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
 
   const handleFinish = () => {
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
+    if(generalAudit.skillUnmatched.length){setFeatError('No eligible skill or general feat slot for: '+generalAudit.skillUnmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
@@ -776,7 +777,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <div className="pt-2 border-t border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#E5B85C]">
-                    Class &amp; General Feats (All Automated in Combat)
+                    Class, General &amp; Skill Feats
                   </span>
                   <span className="text-[11px] text-[#9CA3AF] tabular-nums">
                     {draft.selectedFeats.length} selected + {selectedClass.autoFeats.length + 1} automatic
@@ -822,6 +823,8 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   ))}
                   {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
                 </div>
+                <p className="text-[11px] text-[#9CA3AF]">Skill feat slots: {generalAudit.skillUsed} / {generalAudit.skillSlots.length} assigned (background grant separate).</p>
+                {generalAudit.skillUnmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible skill or general feat slot for: {generalAudit.skillUnmatched.join(', ')}. Restricted bonus slots require a known associated skill.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
