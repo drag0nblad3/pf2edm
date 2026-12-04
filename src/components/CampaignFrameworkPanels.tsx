@@ -41,7 +41,7 @@ import {
   SessionValidationReport,
   SkillKey,
 } from '../types/pf2e';
-import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
+import { campaignRoadmap, describeCampaignFlag } from '../data/campaigns/definitions';
 import { nextMerchantSession, type MerchantOffer } from '../lib/merchantStock';
 import { MerchantShop } from './MerchantShop';
 import {
@@ -113,9 +113,7 @@ export const ArcRoadmapPanel: React.FC<ArcRoadmapPanelProps> = ({
     [campaign.currentAct]: true,
   }));
 
-  const arc = campaign.campaignArc && campaign.campaignArc.length > 0
-    ? campaign.campaignArc
-    : STARSTONE_ECHOES_ROADMAP;
+  const arc = campaignRoadmap(campaign);
 
   const completedSessionNums = new Set(campaign.completedSessions.map((c) => c.sessionNumber));
 
@@ -1884,7 +1882,7 @@ export const ChronicleSavesPanel: React.FC<ChronicleSavesPanelProps> = ({
     setTimeout(() => setCopiedParty(false), 2500);
   };
 
-  const flagEntries = campaign.worldFlags.filter((flag) => !isChoiceFlag(flag)).map((flag) => describeWorldFlag(flag));
+  const flagEntries = campaign.worldFlags.filter((flag) => !isChoiceFlag(flag)).map((flag) => describeCampaignFlag(campaign, flag));
 
   return (
     <div className="space-y-4">

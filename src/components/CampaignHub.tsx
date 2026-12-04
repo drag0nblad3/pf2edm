@@ -1,3 +1,4 @@
+import { CAMPAIGN_DEFINITIONS, STARSTONE_CAMPAIGN_ID, CUSTOM_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import type { DowntimeProject } from '../lib/campaignDowntime';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -59,6 +60,8 @@ type LodgeTab = 'desk' | 'roadmap' | 'downtime' | 'chronicle';
 
 export interface NewCampaignSlotOptions {
   partyName: string;
+  campaignDefinitionId?: string;
+  campaignTitle?: string;
   mode: 'pick_iconics' | 'custom_empty' | 'clone_roster';
   selectedIconicIds?: string[];
   includeReserveIconics?: boolean;
@@ -132,6 +135,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   // New Campaign Save Slot Creator state
   const [showNewSlotCreator, setShowNewSlotCreator] = useState(false);
   const [newPartyName, setNewPartyName] = useState('');
+  const [newDefinitionId, setNewDefinitionId] = useState(STARSTONE_CAMPAIGN_ID);
+  const [newCampaignTitle, setNewCampaignTitle] = useState('');
   const [newPartyMode, setNewPartyMode] = useState<NewCampaignSlotOptions['mode']>('pick_iconics');
   const [selectedIconicIds, setSelectedIconicIds] = useState<string[]>([]);
   const [includeReserveIconics, setIncludeReserveIconics] = useState<boolean>(false);
@@ -200,6 +205,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
   const handleCreateSlotSubmit = () => {
     onCreateCampaignSlot({
       partyName: newPartyName,
+      campaignDefinitionId: newDefinitionId,
+      campaignTitle: newCampaignTitle,
       mode: newPartyMode,
       selectedIconicIds,
       includeReserveIconics,
@@ -208,6 +215,8 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
     setNewFreeArchetype(false);
     setShowNewSlotCreator(false);
     setNewPartyName('');
+    setNewDefinitionId(STARSTONE_CAMPAIGN_ID);
+    setNewCampaignTitle('');
     setNewPartyMode('pick_iconics');
     setSelectedIconicIds([]);
     setIncludeReserveIconics(false);
@@ -398,6 +407,17 @@ export const CampaignHub: React.FC<CampaignHubProps> = ({
               </button>
             </div>
 
+            <label className="block space-y-1 text-xs">
+              <span className="text-[#B4BAC6] font-medium">Campaign</span>
+              <select value={newDefinitionId} onChange={e => setNewDefinitionId(e.target.value)} className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]">
+                {CAMPAIGN_DEFINITIONS.map(def => <option key={def.id} value={def.id}>{def.title}</option>)}
+              </select>
+            </label>
+            {newDefinitionId === CUSTOM_CAMPAIGN_ID && <label className="block space-y-1 text-xs">
+              <span className="text-[#B4BAC6] font-medium">Custom Campaign Title</span>
+              <input value={newCampaignTitle} onChange={e => setNewCampaignTitle(e.target.value)} placeholder="Your adventure's title" className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-sm text-[#F3F4F6]" />
+              <span className="text-[#9CA3AF]">Starts without story sessions. Import your own session modules.</span>
+            </label>}
             <label className="block space-y-1 text-xs">
               <span className="text-[#B4BAC6] font-medium">Party / Campaign Slot Name</span>
               <input

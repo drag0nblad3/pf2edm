@@ -1,0 +1,79 @@
+import type { AttributeKey, VisionType, SkillKey, SaveKey, ProficiencyRank, CompanionKind, WeaponGroup } from '../../types/pf2e';
+import type { WeaponProficiencyCategory } from '../../lib/pf2eClassProgression';
+
+export interface AncestryOption {
+  name: string;
+  hp: number;
+  speedFt: number;
+  vision: VisionType;
+  fixedBoosts: AttributeKey[];
+  flaw?: AttributeKey;
+  freeBoosts: number;
+  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string }>;
+}
+
+export interface BackgroundOption {
+  name: string;
+  boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
+  trainedSkill: SkillKey;
+  loreName: string;
+  bonusFeat: string;
+  summary: string;
+}
+
+export interface ClassOption {
+  name: string;
+  hpPerLevel: number;
+  keyAbilities: AttributeKey[];
+  subclasses: string[];
+  perceptionRank: ProficiencyRank;
+  saves: Record<SaveKey, ProficiencyRank>;
+  weaponProfLvl1: ProficiencyRank;
+  armorProfLvl1: ProficiencyRank;
+  baseTrainedSkills: number;
+  autoSkills: SkillKey[];
+  tradition?: 'arcane' | 'divine' | 'occult' | 'primal';
+  castingType?: 'prepared' | 'spontaneous';
+  isBoundedCaster?: boolean;
+  defaultFocusSpells?: string[];
+  autoFeats: string[];
+  recommendedFeats: string[];
+  defaultWeaponId: string;
+  defaultSecondaryWeaponId?: string;
+  defaultArmorId: string;
+  defaultShieldId: string;
+  defaultCompanionKind?: CompanionKind;
+  portraitColor: string;
+  roleSummary: string;
+}
+
+export interface WeaponCatalogItem {
+  category: WeaponProficiencyCategory;
+  id: string;
+  name: string;
+  group: WeaponGroup;
+  die: number;
+  damageType: string;
+  isRanged: boolean;
+  rangeIncrementFt?: number;
+  reachFt: number;
+  reload: number;
+  traits: string[];
+  hands: 1 | 2;
+}
+
+export interface ArmorCatalogItem {
+  id: string;
+  name: string;
+  category: 'unarmored' | 'light' | 'medium' | 'heavy';
+  acBonus: number;
+  dexCap: number;
+}
+
+export interface ShieldCatalogItem {
+  id: string;
+  name: string;
+  acBonus: number;
+  hardness: number;
+  maxHp: number;
+}

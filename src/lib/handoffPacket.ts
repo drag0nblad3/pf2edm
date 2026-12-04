@@ -8,7 +8,7 @@ import {
   CompletedSessionRecord,
   SessionModule,
 } from '../types/pf2e';
-import { describeWorldFlag, STARSTONE_ECHOES_ROADMAP } from '../data/campaignFramework';
+import { campaignRoadmap, describeCampaignFlag } from '../data/campaigns/definitions';
 import { formatGpAmount } from './campaignEngine';
 import { formatSessionLevelLabel } from './pf2eRules';
 
@@ -149,9 +149,7 @@ export function buildChatHandoffPacket(
   const deployed = campaign.roster.filter((c) => campaign.activePartyIds.includes(c.id));
 
   const nextSessionNum = (rec?.sessionNumber ?? campaign.sessions.length) + 1;
-  const arc = campaign.campaignArc && campaign.campaignArc.length > 0
-    ? campaign.campaignArc
-    : STARSTONE_ECHOES_ROADMAP;
+  const arc = campaignRoadmap(campaign);
   const nextChapter = arc
     .flatMap((a) => a.chapters)
     .find((ch) => ch.sessionNumber === nextSessionNum);
@@ -171,7 +169,7 @@ export function buildChatHandoffPacket(
       ? [
           `## Key World Consequences & Ripples`,
           ...campaign.worldFlags.filter((f) => !isChoiceFlag(f)).map((f) => {
-            const meta = describeWorldFlag(f);
+            const meta = describeCampaignFlag(campaign, f);
             return `- **${meta.title}** (\`${f}\`): ${meta.rippleEffect}`;
           }),
           ``,

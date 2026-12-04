@@ -24,12 +24,8 @@ import {
   SessionModule,
   SkillKey,
 } from './types/pf2e';
-import { createInitialCampaignState, INITIAL_SESSION_ONE } from './data/initialCampaign';
-import { INITIAL_SESSION_TWO } from './data/sessionTwo';
-import { INITIAL_SESSION_THREE } from './data/sessionThree';
-import { INITIAL_SESSION_FOUR } from './data/sessionFour';
-import { INITIAL_SESSION_FIVE } from './data/sessionFive';
-import { INITIAL_SESSION_SIX } from './data/sessionSix';
+import { createCampaignState } from './data/campaigns/factory';
+import { campaignDefinition, supportsGeneratedSessions } from './data/campaigns/definitions';
 import { matchLootToConsumable } from './data/outfitterCatalog';
 import { merchantStock, nextMerchantSession, merchantEquipmentLoot, type MerchantOffer } from './lib/merchantStock';
 import {
@@ -88,7 +84,7 @@ function deriveDefaultPartyName(campaign: CampaignState, index: number): string 
 
 function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSessions = false): CampaignState {
   parsed = rebaseSavedAssets(parsed);
-  const freshDefaults = createInitialCampaignState();
+  const freshDefaults = createCampaignState(campaignDefinition(parsed.campaignDefinitionId).id);
 
   const sanitizedRoster = parsed.roster.map((pc) => {
     const def = freshDefaults.roster.find((d) => d.id === pc.id);
@@ -137,34 +133,18 @@ function sanitizeAndMigrateSlot(parsed: CampaignState, index: number, preserveSe
     }
   };
 
-  const s1 = parsed.sessions.find((s) => s.sessionNumber === 1 && s.authoredBy === 'builtin');
-  const s1Resumable = hasResumableProgress(s1);
-  let upgradedSessions =
-    !s1Resumable && s1 && (s1.schemaVersion ?? 0) < (INITIAL_SESSION_ONE.schemaVersion ?? 10)
-      ? parsed.sessions.map((s) => (s.id === s1.id ? INITIAL_SESSION_ONE : s))
-      : [...parsed.sessions];
-
-  let activeSessionId =
-    !s1Resumable && s1 && parsed.activeSessionId === s1.id ? INITIAL_SESSION_ONE.id : parsed.activeSessionId;
-
-  // Automatically bundle or upgrade built-in Sessions 2–6 for existing saved campaigns
-  // (never overwrites a custom imported session or a resumable mid-session run).
-  for (const builtinSession of [
-    INITIAL_SESSION_TWO,
-    INITIAL_SESSION_THREE,
-    INITIAL_SESSION_FOUR,
-    INITIAL_SESSION_FIVE,
-    INITIAL_SESSION_SIX,
-  ]) {
-    const existing = upgradedSessions.find((s) => s.sessionNumber === builtinSession.sessionNumber);
+  let upgradedSessions = [...parsed.sessions];
+  let activeSessionId = parsed.activeSessionId;
+  // Only upgrade built-in sessions belonging to this save's own content pack.
+  for (const builtinSession of freshDefaults.sessions) {
+    const existing = upgradedSessions.find(session => session.sessionNumber === builtinSession.sessionNumber);
     if (!existing) {
-      upgradedSessions = [...upgradedSessions, builtinSession];
-    } else if (existing.authoredBy === 'builtin') {
-      const isResumable = hasResumableProgress(existing);
-      if (!isResumable && (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
-        upgradedSessions = upgradedSessions.map((s) => (s.id === existing.id ? builtinSession : s));
-        if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
-      }
+      // Preserve legacy Session 1 deletion behavior.
+      if (builtinSession.sessionNumber !== 1) upgradedSessions.push(builtinSession);
+    } else if (existing.authoredBy === 'builtin' && !hasResumableProgress(existing) &&
+      (existing.schemaVersion ?? 0) < (builtinSession.schemaVersion ?? 1)) {
+      upgradedSessions = upgradedSessions.map(session => session.id === existing.id ? builtinSession : session);
+      if (activeSessionId === existing.id) activeSessionId = builtinSession.id;
     }
   }
 
@@ -222,7 +202,7 @@ function loadCampaignStore(): CampaignSlotStore {
     // fallback to clean initial campaign
   }
 
-  const fresh = createInitialCampaignState();
+  const fresh = createCampaignState();
   const initial: CampaignState = {
     ...fresh,
     roster: fresh.roster.map(applyClassSpellRules),
@@ -325,7 +305,7 @@ export default function App() {
   };
 
   const handleCreateCampaignSlot = (options: NewCampaignSlotOptions) => {
-    const fresh = createInitialCampaignState();
+    const fresh = createCampaignState(options.campaignDefinitionId, options.campaignTitle);
     const allIconics = fresh.roster;
     const slotNum = store.campaigns.length + 1;
     const cleanName =
@@ -412,7 +392,7 @@ export default function App() {
     setStore((prev) => {
       const remaining = prev.campaigns.filter((c) => c.id !== campaignId);
       if (remaining.length === 0) {
-        const base = createInitialCampaignState();
+        const base = createCampaignState();
         const fresh: CampaignState = {
           ...base,
           roster: base.roster.map(applyClassSpellRules),
@@ -667,6 +647,7 @@ export default function App() {
     let addedNewSession = false;
 
     if (!targetSession) {
+      if (!supportsGeneratedSessions(prev)) return prev;
       const chapter = findRoadmapChapterByNumber(prev, targetSessionNumber);
       if (!chapter) return prev;
       targetSession = buildRoadmapSessionModule(chapter, prev);

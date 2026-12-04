@@ -11,6 +11,7 @@ const validId = (v: unknown): v is string => typeof v === 'string' && v.length >
 function fail(message: string): never { throw new Error(message); }
 export function validateBackupCampaign(c: unknown): CampaignState {
   if (!record(c) || !validId(c.id) || typeof c.campaignTitle !== 'string' || !Array.isArray(c.roster) || !Array.isArray(c.sessions)) fail('Invalid campaign identity or roster.');
+  if (c.campaignDefinitionId !== undefined && !validId(c.campaignDefinitionId)) fail('Invalid campaign definition identity.');
   for (const field of ['activePartyIds','worldFlags','foreshadowingLedger','knownNpcs','completedSessions']) if (!Array.isArray(c[field])) fail('Missing campaign '+field);
   if (!record(c.factionReputation)) fail('Missing faction reputation');
   const ids = new Set<string>();
