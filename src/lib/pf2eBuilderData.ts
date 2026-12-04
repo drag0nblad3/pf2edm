@@ -22,7 +22,7 @@ import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './p
 import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
 import { classGrantsShieldBlock } from './rules/imports/actionGrants';
-import { auditGeneralFeatSlots, isSkillSlotFeat } from './generalFeatSlots';
+import { auditGeneralFeatSlots, generalSkillFeatIdentity, isSkillSlotFeat } from './generalFeatSlots';
 import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
 import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
@@ -238,7 +238,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const seen = new Set<string>();
   const addFeat = (name: string, category: ImportedFeat['category'], level: number, slot?: string) => {
     if (!name) return;
-    const key = canonicalFeatName(name);
+    const key = generalSkillFeatIdentity(name);
     if (seen.has(key)) return;
     seen.add(key);
     feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
@@ -255,7 +255,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
-  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...cls.autoSkills,bg.trainedSkill,...draft.trainedSkills]))},feats.map(f=>f.name));
   for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);

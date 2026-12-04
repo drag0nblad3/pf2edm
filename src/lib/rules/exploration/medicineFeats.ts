@@ -1,5 +1,6 @@
 import type {DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {evaluateCheckDegree} from '../resolution/checks';
+import {ALL_SKILLS} from '../../pf2eRules';
 type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
 const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
 export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
@@ -7,11 +8,14 @@ export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
 }
 /** Never infer a chosen skill from an unparameterized feat. Pathbuilder stores
  * its choice separately; explicit parenthetical names are also supported. */
+export function assuranceSkill(name:string,extra?:string):SkillKey|undefined{
+ const n=normalize(name),e=normalize(extra??'');
+ const choice=n==='assurance'?e:/^assurance\s*\(([^)]+)\)$/.exec(n)?.[1]??/^assurance\s*[:\-]\s*(.+)$/.exec(n)?.[1];
+ if(!choice||(e&&e!==choice))return undefined;
+ return ALL_SKILLS.find(s=>s.key===choice)?.key;
+}
 export function hasSkillAssurance(owner:FeatOwner,skill:SkillKey):boolean{
- return !!owner.feats?.some(f=>{
-  const name=normalize(f.name),extra=normalize(f.extra??'');
-  return (name==='assurance'&&extra===skill)||(name==='assurance ('+skill+')'&&(!extra||extra===skill));
- });
+ return !!owner.feats?.some(f=>assuranceSkill(f.name,f.extra)===skill);
 }
 export function assuranceResult(owner:FeatOwner,skill:SkillKey,level:number,rank:number):number|undefined{
  if(!Number.isSafeInteger(level)||level<1||level>20||![2,4,6,8].includes(rank)||!hasSkillAssurance(owner,skill))return undefined;
