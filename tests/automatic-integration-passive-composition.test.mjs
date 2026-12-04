@@ -29,6 +29,9 @@ for(const n of c.nodes){
   const row=r.system.rules[i];assert.equal(o.rawFingerprint,digest(row));
   if(o.kind==='disabled')assert.equal(row.ignored,true);
   if(o.kind==='modifier')assert.equal(row.key,'FlatModifier');
+  if(o.kind==='item'){assert.equal(row.key,'ItemAlteration');assert.equal(o.candidate.sourceProperty,row.property);assert.equal(o.candidate.itemType,row.itemType);assert.equal(o.candidate.mode,row.mode);assert.equal(o.candidate.value,row.value);assert.ok(o.requiredPolicy.includes('physical-item-selection'));}
+  if(o.kind==='degree'){assert.equal(row.key,'AdjustDegreeOfSuccess');assert.deepEqual(o.adjustments,Object.keys(row.adjustment).sort().map(from=>({from,shift:1})));}
+  if(o.kind==='note'){assert.equal(row.key,'Note');assert.equal(o.text,row.text);assert.deepEqual(o.outcomes,row.outcome??null);assert.ok(o.requiredPolicy.includes('prose-mechanical-overlap'));}
   if(o.kind==='derived'){assert.equal(row.key,'ActiveEffectLike');assert.equal(o.candidate.value,row.value);assert.equal(o.candidate.mode,row.mode);assert.equal(o.candidate.rawFingerprint,o.rawFingerprint);assert.ok(o.requiredPolicy.includes('freshBase'))}
   if(o.kind==='choice'){assert.equal(row.key,'ChoiceSet');assert.deepEqual(o.definition.alternatives.map(a=>a.value),row.choices.map(a=>typeof a==='object'?a.value:a))}
   if(o.kind==='grant'){assert.equal(row.key,'GrantItem');assert.ok(o.requiredPolicy.includes('lifecycle'));if(o.target.documentId)assert.ok(n.targets.some(t=>t.documentId===o.target.documentId&&t.referenceId===o.target.referenceId));else assert.ok(n.choices.some(x=>x.occurrenceId===o.target.choiceOccurrenceId))}
@@ -47,7 +50,8 @@ for(const r of c.records){
 }
 const candidates=c.records.filter(r=>r.status==='complete-operation-shape-candidate');
 assert.equal(c.summary.closureShapeCandidates,candidates.length);assert.equal(c.summary.additionalShapeCandidates,candidates.filter(r=>r.baselineStatus==='blocked').length);
-assert.ok(c.summary.additionalShapeCandidates>0);
+assert.ok(c.summary.additionalShapeCandidates>=39);
+assert.ok(c.summary.checkShapeCandidates>0);
 assert.ok(c.nodes.some(n=>n.operations.some(o=>o.kind==='grant')));
 assert.ok(c.nodes.some(n=>n.operations.some(o=>o.kind==='derived')));
 assert.ok(c.nodes.some(n=>n.operations.some(o=>o.kind==='choice')));
