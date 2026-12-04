@@ -2,7 +2,8 @@ import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
 import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
-import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
+import { ancestryFallingDamage } from '../../ancestryHeritageRules';
+import { rollD20, evaluateDegreeOfSuccess, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
 import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
@@ -174,7 +175,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
 
     // Apply Falling Damage if dropping >= 5 ft voluntarily without Flying
     if (cellInfo.dropFt && cellInfo.dropFt >= 5 && moveMode !== 'fly') {
-      const fallDmg = calculateFallingDamage(cellInfo.dropFt, activeCombatant.hasCatFall, activeCombatant.skillRanks?.acrobatics ?? 2);
+      const fallDmg = ancestryFallingDamage(activeCombatant,cellInfo.dropFt);
       if (fallDmg > 0) {
         applyDamageToCombatant(activeCombatant.id, fallDmg, 'bludgeoning', false, 'Falling');
         pushLog({

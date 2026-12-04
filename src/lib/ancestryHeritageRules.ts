@@ -1,5 +1,6 @@
 import { listCompendiumSpells, lookupCompendiumSpell } from './pf2eRulesCompendium';
 import { resolveSpellEntry } from './pf2eCompendium';
+import { calculateFallingDamage } from './pf2eRules';
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import type { CharacterSheet, Combatant, SkillKey, WeaponAttack, AttributeKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
@@ -172,4 +173,12 @@ export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):nu
  * adjustment is preserved. Death-threshold authorization is independent. */
 export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughness:boolean):number{
  return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness);
+}
+
+/** Exact heritage fall effects. Cat Fall and distance reduction both apply
+ * before damage; zero damage means no fall-induced prone condition. */
+export function ancestryFallingDamage(actor:HeritageActor&Pick<Combatant,'hasCatFall'|'skillRanks'>,dropFt:number):number{
+ if(hasActorHeritage(actor,'Leshy','Leaf Leshy'))return 0;
+ const distance=hasActorHeritage(actor,'Goblin','Unbreakable Goblin')?dropFt/2:dropFt;
+ return calculateFallingDamage(distance,actor.hasCatFall,actor.skillRanks?.acrobatics??0);
 }

@@ -209,3 +209,11 @@ assert.equal(restoreNine(nineRaw).snapshot.state[0].heritageDiehard?.sourceId,ni
 assert.throws(()=>decodeEncounterCheckpoint(nineRaw,'nine-lives'),/authoritative character acquisition/);
 assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,heritageDiehard:undefined}))}})),/acquisition differs/);
 assert.throws(()=>restoreNine(JSON.stringify({...nineCheckpoint,snapshot:{...nineCheckpoint.snapshot,state:nineState.map(c=>({...c,playerHeritage:'Clawed Catfolk'}))}})),/identity differs/);
+
+import {ancestryFallingDamage} from '../src/lib/ancestryHeritageRules';
+const leaf=heritageActor('Leshy','Leaf Leshy'),unbreakable=heritageActor('Goblin','Unbreakable Goblin');
+assert.equal(ancestryFallingDamage(leaf,100),0);
+assert.equal(ancestryFallingDamage(unbreakable,40),10);
+assert.equal(ancestryFallingDamage(charhide,40),20);
+assert.equal(ancestryFallingDamage({...unbreakable,hasCatFall:true,skillRanks:{acrobatics:2}},40),5);
+assert.equal(ancestryFallingDamage({...leaf,playerAncestry:'Human'},40),20);

@@ -28,3 +28,4 @@ jobs:
       - run: bun tests/class-feats.test.ts
       - run: bun tests/bestiary-runtime.test.ts
       - run: bun tests/rules-combat-damage.test.ts
+      - run: bun tests/rules-dying-state.test.ts
