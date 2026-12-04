@@ -4,10 +4,12 @@ on:
     paths:
       - 'src/lib/rules/imports/**'
       - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/components/TacticalCombatBoard.tsx'
       - 'tests/integration-linked-equipment-authority.test.ts'
       - '.github/workflows/reviewed-linked-equipment-combined.yml'
   push:
-    branches: [main, integration/agent-a-linked-equipment-combined]
+    branches: [main, integration/agent-a-linked-equipment-combined, integration/agent-a-linked-armor-authority]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,4 +26,5 @@ jobs:
       - run: bun tests/integration-eidolon-weapons.test.ts
       - run: bun tests/integration-eidolon-skills.test.ts
       - run: bun tests/integration-eidolon-resilient.test.ts
+      - run: bun tests/integration-eidolon-armor.test.ts
       - run: bun tests/rules-worn-save-ownership.test.ts

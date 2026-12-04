@@ -3,6 +3,7 @@ import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {activeWornItems,setWornItemRule,setEidolonInvestment,expectedSharedEidolonSkills,expectedWornSaveAcquisitions,reviewedInvestmentUsage} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import {expectedEidolonWeaponLinks} from '../src/lib/rules/imports/eidolonWeaponLink';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
@@ -27,13 +28,29 @@ assert.ok(eid.wornSaveAcquisition?.companionId);
 assert.ok(eid.wornSkillState?.sharedOwner);
 assert.ok(eid.eidolonWeaponLink?.handwraps);
 const checkpoint=(state:Combatant[]):EncounterCheckpoint=>({version:1,identity:'combined-link',snapshot:initialCombatantSnapshot(state),ownerId:id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
-const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedSharedEidolonSkills([pc]),expectedEidolonWeaponLinks([pc]));
+const decode=(state:Combatant[],pc:CharacterSheet=selected)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(state)),'combined-link',new Map(),expectedWornSaveAcquisitions([pc]),expectedSharedEidolonSkills([pc]),expectedEidolonWeaponLinks([pc]),expectedEidolonArmor([pc]));
 assert.equal(decode(actors).snapshot.state.length,actors.length);
+const armor=expectedEidolonArmor([selected]);
+assert.equal(armor.get(id)?.ac,eid.ac);
+assert.equal(armor.get(id)?.characterId,selected.id);
+assert.equal(expectedEidolonArmor([selected,{...selected,id:'other-owner'}]).size,0);
+assert.equal(expectedEidolonArmor([selected,{...selected,companions:[]}]).size,0);
+assert.equal(expectedEidolonArmor([{...selected,armorPotency:undefined}]).size,0);
+assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,ac:c.ac+1}:c)),/Linked armor AC differs/);
+assert.throws(()=>decode(actors.filter(c=>c.id!==id)),/Missing or invalid expected linked armor recipient/);
+assert.throws(()=>decode(actors,{...selected,armorPotency:3}),/Linked armor AC differs/);
+// A pending snapshot is validated before its transaction metadata. A corrupted
+// working AC must be rejected by the same external party authority.
+const corruptPending=checkpoint(actors);
+const corruptWorking=actors.map(c=>c.id===id?{...c,ac:c.ac+1}:c);
+const pendingRaw=JSON.stringify({...corruptPending,snapshot:{...corruptPending.snapshot,pending:{workingState:corruptWorking}}});
+assert.throws(()=>decodeEncounterCheckpoint(pendingRaw,'combined-link',new Map(),expectedWornSaveAcquisitions([selected]),expectedSharedEidolonSkills([selected]),expectedEidolonWeaponLinks([selected]),armor),/Linked armor AC differs/);
+
 for(const key of ['wornSaveAcquisition','wornSkillState','eidolonWeaponLink'] as const){
  assert.throws(()=>decode(actors.map(c=>c.id===id?{...c,[key]:undefined}:c)),/Missing expected linked/);
 }
-assert.throws(()=>decode(actors.filter(c=>c.id!==master)),/Missing or invalid linked equipment master/);
-assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,sourceCharacterId:'foreign'}:c)),/Missing or invalid linked equipment master|Invalid or stale/);
+assert.throws(()=>decode(actors.filter(c=>c.id!==master)),/Missing or invalid linked (?:equipment|armor) master/);
+assert.throws(()=>decode(actors.map(c=>c.id===master?{...c,sourceCharacterId:'foreign'}:c)),/Missing or invalid linked (?:equipment|armor) master|Invalid or stale/);
 assert.strictEqual(setWornItemRule(selected,other[8].id,true),selected);
 const stale={...selected,wornItemRules:[...selected.wornItemRules!,{sourceId:other[8].id,invested:true}]};
 assert.equal(activeWornItems(stale).active.length,10);

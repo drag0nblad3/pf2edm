@@ -1,5 +1,5 @@
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from './rules/imports/eidolonWeaponLink';
-import {projectEidolonArmor} from './rules/imports/eidolonEquipment';
+import {expectedEidolonArmor} from './rules/imports/eidolonEquipment';
 import { mergePersistentCondition } from './rules/integration/persistentDamage';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from './rules/integration/liveCompiledEffects';
 import {planMonsterSpellTargets} from './rules/integration/monsterSpellTargeting';
@@ -1037,6 +1037,7 @@ export function initializeEncounterWithExploration(
   const wornSkillStates=new Map(party.map(pc=>[pc.id,projectWornSkillState(pc)]));
   const sharedSkillStates=expectedSharedEidolonSkills(party);
   const eidolonWeaponLinks=expectedEidolonWeaponLinks(party);
+  const eidolonArmor=expectedEidolonArmor(party);
   party=party.map(projectWornItemStatistics);
   const tileMap = buildTileMap(encounter.terrainTiles);
   const flagSet = new Set(worldFlags);
@@ -1329,7 +1330,7 @@ export function initializeEncounterWithExploration(
           currentHp: isEidolon ? Math.max(1, pc.currentHp) : comp.maxHp,
           tempHp: 0,
           // Familiars use the master's AC and save modifiers; Perception, Acrobatics and Stealth are level + spellcasting modifier.
-          ac: comp.kind === 'familiar' ? pc.ac : projectEidolonArmor(pc,comp),
+          ac: comp.kind === 'familiar' ? pc.ac : (eidolonArmor.get(`comb-comp-${comp.id}`)?.ac??comp.ac),
           speedFt: comp.speedFt,
           perception: comp.kind === 'familiar' ? pc.level + (pc.attributes?.[pc.keyAbility] ?? 3) : comp.perception+(sharedSkills?.included.perception??0),
           wornSkillState:sharedSkills,
