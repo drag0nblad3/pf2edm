@@ -260,13 +260,30 @@ const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
   flagEffects: [
     {
       flag: 's5_gozreh_omen',
-      description: 'Gozreh’s harbor shrine blessing grants the squad Blessed (+1 attacks) at combat start!',
+      description: 'Gozreh’s harbor shrine blessing calms the tide—driving the chum-baited brine shark back to deep water (-20 XP, 60 XP Low Threat) and granting Blessed (+1 attacks)!',
       effectType: 'pc_start_blessed',
     },
     {
       flag: 's5_dock_cover_intact',
       description: 'Approaching under harbor cover catches the wharf raiders Off-Guard on Round 1!',
       effectType: 'enemies_off_guard_round1',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s5-wharf-morale',
+      kind: 'morale_surrender',
+      title: 'Break the Wharf Crew’s Nerve',
+      description:
+        'Once the raiders and oyster-pen beasts drop below 55% combined HP, demand the cutthroats’ surrender to end the brawl early without bloodshed.',
+      skills: ['intimidation', 'diplomacy', 'deception'],
+      dc: 20,
+      actions: 1,
+      unlockWhenEnemyHpPctBelow: 55,
+      requiredSuccesses: 1,
+      endsCombatOnComplete: true,
+      setsFlagOnComplete: 's5_wharf_surrendered',
+      completionText: 'The rattled wharf cutthroats toss down their cutlasses and bolt down the breakwater, leaving the divers free!',
     },
   ],
   enemies: [
@@ -288,6 +305,8 @@ const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       spawnY: 12,
       portraitUrl: FULLBODY_TOKEN_ASSETS.brinePredator,
       tokenColor: '#0369a1',
+      conditionalFlag: 's5_gozreh_omen',
+      spawnOnlyIfFlag: false,
       falseRecallFact: 'Brine sharks are ordinary beasts vulnerable to mental fear effects and incapable of dragging prey under.',
     }),
     instantiateCreature({
@@ -322,8 +341,8 @@ const RAW_WHARF_SHAKEDOWN_ENCOUNTER: CombatEncounterData = {
       description: 'Restores 3d6+6 HP and grants a +1 item bonus to saves against diseases and poisons for 10 minutes.',
     },
     {
-      name: 'Diobel Wharf Coin-Purse (45 gp)',
-      gpValue: 45,
+      name: 'Diobel Wharf Coin-Purse (25 gp)',
+      gpValue: 25,
       description: 'Stamped silver trade-bars and pearl chits skimming off Diobel harbor tolls.',
     },
   ],
@@ -388,8 +407,8 @@ const RAW_CUSTOMS_LOCKUP_ENCOUNTER: CombatEncounterData = {
       description: 'Primal/Arcane scroll enabling up to five allies to breathe beneath the tide for an hour.',
     },
     {
-      name: 'Bonded Silver Bullion (70 gp)',
-      gpValue: 70,
+      name: 'Bonded Silver Bullion (35 gp)',
+      gpValue: 35,
       description: 'Stamped Kortos customs bars confiscated from the Aspis smuggling locker.',
     },
   ],
@@ -478,8 +497,8 @@ const RAW_COVE_AMBUSH_ENCOUNTER: CombatEncounterData = {
       description: 'Alchemical cold bombs dealing 2d6 cold damage, 2 splash, and imposing a -10 ft speed penalty.',
     },
     {
-      name: 'Salvaged Black-Pearl Pouch (65 gp)',
-      gpValue: 65,
+      name: 'Salvaged Black-Pearl Pouch (35 gp)',
+      gpValue: 35,
       description: 'Lustrous Kortos oyster pearls recovered from a sunken smuggler net.',
     },
   ],
@@ -548,9 +567,9 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
       description: 'Two alchemical flasks packed in waterproof oilskin.',
     },
     {
-      name: 'Signal-Officer’s Brass Spyglass & Coin (55 gp)',
-      gpValue: 55,
-      description: 'Etched maritime spyglass plus 55 gp in Aspis bronze-badge hazard pay.',
+      name: 'Signal-Officer’s Brass Spyglass & Coin (30 gp)',
+      gpValue: 30,
+      description: 'Etched maritime spyglass plus 30 gp in Aspis bronze-badge hazard pay.',
     },
   ],
 };
@@ -598,6 +617,30 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       flag: 's5_cove_bypass_ready',
       description: 'Slipping past the cove picket unnoticed lets you board with Gozreh’s wind at your backs (+1 Blessed attacks)!',
       effectType: 'pc_start_blessed',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s5-stabilize-prism',
+      kind: 'interact_check',
+      title: 'Stabilize the Cracked Tuning Prism',
+      description:
+        'Move adjacent to the humming prism cage amidships (11,15) and dampen its sonic fracture twice before Round 5 to neutralize all deck hazards and claim a crystal sliver.',
+      x: 11,
+      y: 15,
+      skills: ['arcana', 'crafting', 'occultism', 'thievery'],
+      dc: 21,
+      actions: 1,
+      requiredSuccesses: 2,
+      maxRound: 5,
+      tacticalReward: 'disable_hazards',
+      setsFlagOnComplete: 's5_prism_stabilized_midfight',
+      bonusLoot: {
+        name: 'Resonant Azlanti Prism Sliver',
+        gpValue: 30,
+        description: 'A thumb-sized crystal shard humming with clean harmonic resonance.',
+      },
+      completionText: 'The cracked prism’s jagged static smooths into a pure sea-blue chime—all sonic deck hazards neutralize immediately!',
     },
   ],
   enemies: [
@@ -662,8 +705,8 @@ const RAW_GILDED_BARNACLE_ENCOUNTER: CombatEncounterData = {
       description: 'Well-balanced Aspis officer’s saber etched with +1 Potency and Striking runes (2d6 slashing).',
     },
     {
-      name: 'Gilded Barnacle Prize Chest (90 gp)',
-      gpValue: 90,
+      name: 'Gilded Barnacle Prize Chest (55 gp)',
+      gpValue: 55,
       description: 'Gold Chelish sails, Absalom bullion, and Consortium salvage warrants bound for Escadar.',
     },
   ],
@@ -704,7 +747,7 @@ const S5_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FIVE: SessionModule = {
   id: 'session-05-shadows-over-diobel',
-  schemaVersion: 3,
+  schemaVersion: 4,
   sessionNumber: 5,
   title: 'Shadows Over Diobel',
   subtitle: 'Act II, Chapter 1 · Maritime Intrigue, Smuggler Coves & Naval Boarding (Level 5 → 6)',
@@ -1105,16 +1148,22 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
               dc: 20,
               reveals: 'The Azlanti prism’s hum has been killing her prize black-pearl beds all week—she wants it off her coast tonight.',
             },
+            {
+              skill: 'society',
+              dc: 20,
+              reveals: 'Diobel’s Pearl-House compact lets any oyster-baron void an Aspis slip-bond whenever foreign cargo harms local beds.',
+            },
           ],
           influenceSkills: [
             { skill: 'performance', dc: 20, note: 'Deliver a theatrical toast or witty salon barb that dazzles her rival brokers.' },
             { skill: 'deception', dc: 19, note: 'Float a credible rumor that Absalom’s Harbormaster is auditing Aspis hulls unless she cooperates.' },
+            { skill: 'diplomacy', dc: 21, note: 'Propose a clean Pathfinder salvage charter protecting her west-wharf pearl beds.' },
             { skill: 'intimidation', dc: 21, note: 'Warn her coldly that the cracked Azlanti prism will ruin every oyster bed in Diobel if it discharges.' },
             { skill: 'religion', dc: 20, note: 'Appeal to Abadar’s fair-weight laws and Gozreh’s stewardship of the pearl beds.' },
           ],
           biases: ['Delights in theatrical confidence, sharp leverage, and protecting Diobel’s pearl beds.'],
           weaknesses: ['Losing black-pearl yields to the prism’s sonic discharge terrifies her ledger-keepers.'],
-          resistances: ['Bored by stiff bureaucratic pleas (-2 DC penalty to dry Society lectures).'],
+          resistances: ['Dislikes blunt Absalom threats that treat Diobel like a subordinate borough.'],
           thresholds: [
             {
               points: 2,
@@ -1186,9 +1235,9 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
         },
         {
           id: 'hs-s5-cantina-bluff',
-          label: 'Counterfeit a Bosun’s Shift-Change Chalk Slate (Deception)',
-          description: 'Slip behind the rum-bar and rewrite the Aspis wharf watch-rotation board so the customs slip crew swaps shifts early.',
-          skill: 'deception',
+          label: 'Pick the Back-Room Watch-Slate Locker & Swap the Shift Order (Thievery)',
+          description: 'Slip behind the rum-bar, pop the brass padlock on the Aspis watch-board, and alter the Pier Four shift rotation.',
+          skill: 'thievery',
           dc: 20,
           alternateLore: { names: ['Mercantile', 'Underworld'], dc: 18 },
           setFlagOnSuccess: 's5_cantina_bluff',
@@ -1196,9 +1245,9 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
             criticalSuccess:
               'Two Aspis deckhands wander off to the wrong pier—giving your squad a clean jump on the customs slip!',
             success:
-              'Your chalked shift change buys precious confusion along Pier Four.',
+              'Your altered shift order buys precious confusion along Pier Four.',
             failure:
-              'The tavern-keeper wipes the slate clean before anyone reads your forged entry.',
+              'The brass lock clicks loudly and the tavern-keeper wipes the slate clean before anyone reads your entry.',
           },
         },
         {
@@ -1210,9 +1259,9 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
           setFlagOnSuccess: 's5_escadar_cipher_found',
           noticesSeedId: 'seed-s5-escadar-relay',
           lootFound: {
-            name: 'Smuggler’s Coin-Belt & Salt-Stained Semaphore Note (35 gp)',
-            gpValue: 35,
-            description: '35 gp in Chelish silver plus a schedule linking Diobel’s prism shipment to Escadar’s semaphore towers.',
+            name: 'Smuggler’s Coin-Belt & Salt-Stained Semaphore Note (25 gp)',
+            gpValue: 25,
+            description: '25 gp in Chelish silver plus a schedule linking Diobel’s prism shipment to Escadar’s semaphore towers.',
           },
           outcomes: {
             criticalSuccess:
@@ -1276,13 +1325,13 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
           setFlagOnSuccess: 's5_customs_secured',
           noticesSeedId: 'seed-s5-escadar-relay',
           lootFound: {
-            name: '+1 Armor Potency Runestone & Bonded Silver (230 gp)',
-            gpValue: 230,
-            description: 'Fundamental +1 Armor Potency Runestone (160 gp) plus 70 gp in confiscated Kortos customs bars.',
+            name: '+1 Armor Potency Runestone & Bonded Silver (195 gp)',
+            gpValue: 195,
+            description: 'Fundamental +1 Armor Potency Runestone (160 gp) plus 35 gp in confiscated Kortos customs bars.',
           },
           outcomes: {
             success:
-              'You pocket the +1 Armor Potency Runestone, 70 gp in customs silver, and the exact cove bearings without spilling a drop of blood!',
+              'You pocket the +1 Armor Potency Runestone, 35 gp in customs silver, and the exact cove bearings without spilling a drop of blood!',
           },
         },
       ],
@@ -1319,10 +1368,10 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
           approaches: [
             {
               id: 'app-s5-1-acro',
-              label: 'Pole-Vault & Shift Ballast Across the Gunwales',
-              skill: 'acrobatics',
-              dc: 20,
-              flavor: 'Lean hard into the turn and hop the piling line without scraping the hull.',
+              label: 'Read the Shoal-Markers & Steer by Coastal Swell',
+              skill: 'survival',
+              dc: 19,
+              flavor: 'Track the breaking foam line to pilot cleanly between jagged oyster stakes.',
             },
             {
               id: 'app-s5-1-nat',
@@ -1557,6 +1606,50 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
           },
         },
       ],
+      optionalPuzzle: {
+        id: 'puz-s5-tide-bell',
+        title: 'Secret Cache: Smuggler Tide-Bell Lockbox',
+        subtitle: 'Optional Non-Blocking Puzzle · Sea-Stack Cove Alcove',
+        prompt:
+          'Wedged inside a salt-crusted sea-stack niche sits a watertight brass courier box fitted with three shutter-coded combination dials. Align the dials from Diobel’s wharf clues—or crack the brass tumblers directly—to claim a pearl-merchant’s hidden stash.',
+        clueFlags: [
+          { flag: 's5_semaphore_code', hint: 'Won at the Barnacle & Bell dice table: “Two green, pause, one amber.”' },
+          { flag: 's5_prism_attuned', hint: 'Your harbor compass reading clocked the prism’s discharge at every 12 seconds.' },
+          { flag: 's5_baron_writ', hint: 'Lady Marissa Varn’s pearl-house vault honors Gozreh and Abadar.' },
+        ],
+        dials: [
+          {
+            id: 'dial-s5-1',
+            label: 'Dial I · Cove Semaphore Shutter Code',
+            options: ['Two Green, One Amber', 'Three Red, Two Blue', 'One White, Three Green'],
+            correctOption: 'Two Green, One Amber',
+          },
+          {
+            id: 'dial-s5-2',
+            label: 'Dial II · Cracked Prism Sonic Pulse Interval',
+            options: ['Every 6 Seconds', 'Every 12 Seconds', 'Every 30 Seconds'],
+            correctOption: 'Every 12 Seconds',
+          },
+          {
+            id: 'dial-s5-3',
+            label: 'Dial III · Patron Deities of Diobel’s Pearl-Houses',
+            options: ['Gozreh & Abadar', 'Norgorber & Urgathoa', 'Cayden & Desna'],
+            correctOption: 'Gozreh & Abadar',
+          },
+        ],
+        bypassSkill: 'thievery',
+        bypassDc: 21,
+        setsFlagOnSolve: 's5_tide_bell_vault_opened',
+        lootReward: {
+          name: 'Diobel Pearl-Merchant Cipher Lockbox (40 gp)',
+          gpValue: 40,
+          description: 'Black-pearl trade chits and a waxed scroll of Haste hidden for emergencies.',
+        },
+        solveNarration:
+          'The three brass tumblers align with a crisp sea-bell chime! Inside rest pearl trade chits and a waxed scroll of Haste—extra edge before boarding the brig.',
+        failNarration:
+          'The brass catch clicks shut unharmed. Check your semaphore notes, prism rhythm, and pearl-house shrine lore—or try Thievery.',
+      },
       nextNodeId: 'node-s5-cove-picket',
       nextLabel: 'Advance Through the Anchorage Channel Toward the Brig',
     },
@@ -1592,9 +1685,9 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
           description: 'Quietly secure your grappling lines and claim the spare signal-gear left on the boarding ladder.',
           setFlagOnSuccess: 's5_picket_cleared',
           lootFound: {
-            name: 'Signal-Officer’s Spyglass & Oilskin Flasks (90 gp)',
-            gpValue: 90,
-            description: 'Etched brass spyglass, hazard-pay coin (55 gp), and alchemical oilskin flasks (35 gp).',
+            name: 'Signal-Officer’s Spyglass & Oilskin Flasks (65 gp)',
+            gpValue: 65,
+            description: 'Etched brass spyglass, hazard-pay coin (30 gp), and alchemical oilskin flasks (35 gp).',
           },
           outcomes: {
             success:
@@ -1821,17 +1914,32 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
         },
         {
           id: 'hs-s5-reckon-ward',
-          label: 'Consecrate & Seal the Cracked Prism’s Sea-Chest (Religion / Occultism)',
-          description: 'Inscribe Gozreh’s calm-water ward over the tuning prism’s case so its residual static fades.',
-          skill: 'religion',
+          label: 'Dampen the Cracked Prism’s Ley-Line Resonance (Arcana)',
+          description: 'Trace Azlanti counter-glyphs onto the iron containment cage so the prism’s residual static fades.',
+          skill: 'arcana',
           dc: 20,
-          alternateLore: { names: ['Gozreh', 'Azlanti'], dc: 18 },
+          alternateLore: { names: ['Azlanti', 'Engineering'], dc: 18 },
           setFlagOnSuccess: 's5_prism_quieted',
           outcomes: {
             success:
               'The blue shimmer ebbs into harmless moonlight; the prism is safe for overland or sea transport.',
             failure:
               'The box still buzzes faintly, requiring extra cork packing from Calisro’s stores.',
+          },
+        },
+        {
+          id: 'hs-s5-reckon-craft',
+          label: 'Jury-Rig the Brig’s Splintered Rudder & Prism Crate (Crafting)',
+          description: 'Brace the steering tiller and lash copper grounding straps across the salvaged Azlanti crate.',
+          skill: 'crafting',
+          dc: 19,
+          alternateLore: { names: ['Sailing', 'Engineering'], dc: 17 },
+          setFlagOnSuccess: 's5_brig_repaired',
+          outcomes: {
+            success:
+              'Your quick shipwright repairs hold firm through the harbor chop, impressing Calisro’s bosun.',
+            failure:
+              'The rudder groans all the way to Pier Two, though the hull stays dry.',
           },
         },
       ],
@@ -1994,7 +2102,7 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
       baseSummary:
         'The Aspis salvage brig "Gilded Barnacle" rides under Pathfinder colors, Captain Merek Varnish is in irons, and the cracked Azlanti tuning prism has been secured before it could leave the Isle of Kortos. Diobel’s oyster wharves stand safe—and the prism’s harmonic pulse points straight toward the sunken Arch of Aroden, while a rescued distress buoy calls urgently from Otari’s Fogfen Reef.',
       xpAward: 1000,
-      goldAwardPerPc: 90,
+      goldAwardPerPc: 60,
       reputationAward: 4,
       factionAffected: 'Horizon Hunters',
       nextArcTeaser:

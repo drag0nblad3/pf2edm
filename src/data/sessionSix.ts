@@ -191,7 +191,7 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
     },
     {
       flag: 's6_gozren_blessing',
-      description: 'Honoring the Gozren marsh-totems steadies your strikes against the bog ambush (+1 Blessed attacks)!',
+      description: 'Honoring the Gozren marsh-totems disperses the eastern mist stalker (-20 XP, 60 XP Low Threat) and grants Blessed (+1 attacks)!',
       effectType: 'pc_start_blessed',
     },
   ],
@@ -224,6 +224,8 @@ const RAW_FOGFEN_AMBUSH_ENCOUNTER: CombatEncounterData = {
       spawnY: 16,
       portraitUrl: FULLBODY_TOKEN_ASSETS.feyStalker,
       tokenColor: '#0f766e',
+      conditionalFlag: 's6_gozren_blessing',
+      spawnOnlyIfFlag: false,
     }),
   ],
   lootDrops: [
@@ -275,6 +277,21 @@ const RAW_SEA_DEVIL_CLAIM_ENCOUNTER: CombatEncounterData = {
       flag: 's6_cave_echo_mapped',
       description: 'Your acoustic echo-mapping reveals the raiders’ approach through the surge channel—they start Off-Guard on Round 1!',
       effectType: 'enemies_off_guard_round1',
+    },
+  ],
+  objectives: [
+    {
+      id: 'obj-s6-hold-ledge',
+      kind: 'survive_rounds',
+      title: 'Hold the Dry Ledge Against the Surge',
+      description:
+        'Hold the cavern floor through 3 full rounds so Corin’s survey crew can hoist the remaining rescue flare-crates onto the sanctuary shelf!',
+      skills: ['athletics', 'intimidation'],
+      dc: 21,
+      requiredSuccesses: 3,
+      tacticalReward: 'pc_blessed',
+      setsFlagOnComplete: 's6_ledge_held_clean',
+      completionText: 'Corin’s crew hauls the last flare crate safely onto the high shelf and cheers your line—every Pathfinder gains Blessed (+1 attacks)!',
     },
   ],
   enemies: [
@@ -390,6 +407,25 @@ const RAW_APEX_PREDATOR_ENCOUNTER: CombatEncounterData = {
       effectType: 'enemies_off_guard_round1',
     },
   ],
+  objectives: [
+    {
+      id: 'obj-s6-boom-snare',
+      kind: 'interact_check',
+      title: 'Spring the Overhead Boom Snare',
+      description:
+        'Move adjacent to the snapped mainmast & sail-boom (16,11) and release its counterweight line before Round 4 to slam the oak spar across Old Saltjaw!',
+      x: 16,
+      y: 11,
+      skills: ['acrobatics', 'athletics', 'crafting', 'survival'],
+      dc: 21,
+      actions: 1,
+      requiredSuccesses: 1,
+      maxRound: 4,
+      tacticalReward: 'enemy_boss_off_guard',
+      setsFlagOnComplete: 's6_boom_snare_sprung',
+      completionText: 'The weighted oak boom swings down with a cracking splash, tangling Old Saltjaw in wet rigging and leaving the apex krooth Off-Guard!',
+    },
+  ],
   enemies: [
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:f15mNNhOT3aq66VQ',
@@ -442,7 +478,7 @@ const S6_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_SIX: SessionModule = {
   id: 'session-06-cartographers-reef',
-  schemaVersion: 3,
+  schemaVersion: 4,
   sessionNumber: 6,
   title: 'The Cartographer’s Reef',
   subtitle: 'Act II, Side Story · Coastal Salvage, Salt-Marsh Ecology & Reef Predators (Level 6 → 6.5)',
@@ -649,9 +685,26 @@ export const INITIAL_SESSION_SIX: SessionModule = {
           setFlagOnSuccess: 's6_gozren_blessing',
           outcomes: {
             success:
-              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s steady sea-wind!',
+              'Fresh salt-reed poultices soothe brine-stings—and leaving a clean shell at the shrine earns Gozreh’s sea-wind, dispersing one lurking mist stalker if trouble strikes!',
             failure:
               'Brackish rot has ruined this patch of reeds.',
+          },
+        },
+        {
+          id: 'hs-s6-marsh-tracks',
+          label: 'Track the Tide-Needle’s Dragged Skiff Marks Through the Reeds (Survival)',
+          description: 'Follow bruised sedge and dry sandbar footprints left by Corin’s lookout on the way to the sea caves.',
+          skill: 'survival',
+          dc: 20,
+          alternateLore: { names: ['Swamp', 'Sailing'], dc: 18 },
+          setFlagOnSuccess: 's6_marsh_bypass',
+          outcomes: {
+            criticalSuccess:
+              'You trace the dry sandbar trail straight past the drift-light hollow without sinking an inch!',
+            success:
+              'Your keen marsh-tracking finds firm footing that skirts the bog predators cleanly.',
+            failure:
+              'Rising salt-foam washes out the tracks near the boardwalk fork.',
           },
         },
       ],
@@ -779,6 +832,23 @@ export const INITIAL_SESSION_SIX: SessionModule = {
           },
         },
         {
+          id: 'hs-s6-wreck-haul',
+          exclusiveGroup: 's6-wreck-salvage',
+          label: 'Heave the Snapped Mainmast Into a Rescue Bridge (Athletics)',
+          description: 'Brace against the slippery reef rock and lever the heavy oak spar into place across the surge pool.',
+          skill: 'athletics',
+          dc: 21,
+          setFlagOnSuccess: 's6_wreck_rigged',
+          outcomes: {
+            criticalSuccess:
+              'You wedge the spar solid across the channel AND rig its trailing rigging as a counterweight trip-snare!',
+            success:
+              'Raw muscle bridges the foaming channel cleanly so Corin’s crew can cross safely.',
+            failure:
+              'The wet timber slides short of the lip, leaving only a makeshift footing.',
+          },
+        },
+        {
           id: 'hs-s6-cave-triage',
           label: 'Stabilize Corin’s Hypothermic Lookout on the Lower Step (Medicine)',
           description: 'Warm and splint the shivering young sailor clinging to a wet barrel below Corin’s ledge.',
@@ -792,7 +862,66 @@ export const INITIAL_SESSION_SIX: SessionModule = {
               'You wrap the sailor in a dry cloak, though they remain too rattled to climb unassisted.',
           },
         },
+        {
+          id: 'hs-s6-wreck-patch',
+          label: 'Seal the Cracked Hydrographic Chart-Tube & Patch Spare Oars (Crafting)',
+          description: 'Melt tar-pitch onto the split waterproof cylinder seams before high tide reaches the lower shelves.',
+          skill: 'crafting',
+          dc: 20,
+          alternateLore: { names: ['Sailing', 'Engineering'], dc: 18 },
+          setFlagOnSuccess: 's6_longboat_patched',
+          outcomes: {
+            success:
+              'Your quick resin patch seals the backup soundings dry and earns Corin’s lasting respect.',
+            failure:
+              'Damp sea-spray cools the pitch early, forcing you to wrap the charts in oilcloth instead.',
+          },
+        },
       ],
+      optionalPuzzle: {
+        id: 'puz-s6-echo-vault',
+        title: 'Secret Coral Niche: The Bioluminescent Echo-Vault',
+        subtitle: 'Optional Non-Blocking Puzzle · Tide-Locked Sea Cave',
+        prompt:
+          'Behind a curtain of glowing coral hangs a First Age Azlanti sounding-coffer sealed by three acoustic chime-dials. Match the three reef-harmonics from your expedition findings—or pick its salt-crusted bronze latch—for a hidden navigator’s cache.',
+        clueFlags: [
+          { flag: 's6_wisp_pattern_read', hint: 'Your Fogfen marsh study identified the blue orbs as fear-feeding will-o’-wisps.' },
+          { flag: 's6_coral_gear_found', hint: 'Diving the wrecked keel turned up a coral-encrusted bronze Azlanti clockwork gear.' },
+          { flag: 's6_cave_echo_mapped', hint: 'Acoustic mapping proved the deep channel feeds through the North Surge Arch.' },
+        ],
+        dials: [
+          {
+            id: 'dial-s6-1',
+            label: 'Chime I · True Nature of Fogfen’s Blue Drift-Lights',
+            options: ['Will-o’-Wisp (Fear-Feeder)', 'Marsh Fire-Elemental', 'Gozren Guide-Lamp'],
+            correctOption: 'Will-o’-Wisp (Fear-Feeder)',
+          },
+          {
+            id: 'dial-s6-2',
+            label: 'Chime II · Relic Wedged in the Tide-Needle’s Keel',
+            options: ['Bronze Azlanti Clockwork Gear', 'Iron Aspis Ram-Spike', 'Obsidian Sedacthy Tooth'],
+            correctOption: 'Bronze Azlanti Clockwork Gear',
+          },
+          {
+            id: 'dial-s6-3',
+            label: 'Chime III · Deep Surge Channel Entry Point',
+            options: ['North Surge Arch', 'South Dry Chimney', 'East Basalt Fault'],
+            correctOption: 'North Surge Arch',
+          },
+        ],
+        bypassSkill: 'thievery',
+        bypassDc: 21,
+        setsFlagOnSolve: 's6_echo_vault_opened',
+        lootReward: {
+          name: 'Azlanti Coral Sounding-Lens & Pearl Cache (40 gp)',
+          gpValue: 40,
+          description: 'An iridescent lens carved by First Age navigators alongside a pouch of saltwater pearls.',
+        },
+        solveNarration:
+          'Three pure coral notes echo across the cavern and the First Age coffer springs open—revealing an Azlanti sounding-lens and lustrous reef pearls!',
+        failNarration:
+          'The coral chimes ring flat. Review your Fogfen wisp reading, keel shard, and surge-arch echoes—or try Thievery.',
+      },
       nextNodeId: 'node-s6-cartographer-parley',
       nextLabel: 'Climb to the Dry Limestone Ledge & Meet Corin Vance',
     },
@@ -832,8 +961,14 @@ export const INITIAL_SESSION_SIX: SessionModule = {
               dc: 21,
               reveals: 'His brass sextant has been vibrating in sympathy with a submerged beacon beneath Aroden’s Arch.',
             },
+            {
+              skill: 'society',
+              dc: 20,
+              reveals: 'His folio bears the Pathfinder Hydrographic Guild seal—he prizes careful chroniclers who safeguard charts as fiercely as lives.',
+            },
           ],
           influenceSkills: [
+            { skill: 'diplomacy', dc: 20, note: 'Reassure Corin calmly that Calisro’s cutter stands ready to haul every sailor and chart clear.' },
             { skill: 'performance', dc: 21, note: 'Lead a calm, rhythmic sailor’s cadence that steadies his rattled crew.' },
             { skill: 'religion', dc: 20, note: 'Offer a genuine Gozren or Open Road sea-oath promising neither sailor nor chart gets left behind.' },
             { skill: 'nature', dc: 20, note: 'Calculate the exact remaining slack-tide minutes to prove your extraction route is sound.' },

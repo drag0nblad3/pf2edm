@@ -26,6 +26,12 @@ test('rest rules default safely by scene type and respect explicit overrides', (
   assert.equal(canTakeShortRestNow(0, hubRules).allowed, true);
   assert.equal(canTakeDailyRestNow(advanceMinutes(newRestClock(), 120), hubRules).allowed, false);
 
+  const infiltrationRules = resolveNodeRestRules({ type: 'infiltration' } as SessionNode);
+  assert.equal(infiltrationRules.availability, 'short_only');
+  assert.equal(infiltrationRules.maxShortRests, 1);
+  assert.equal(canTakeShortRestNow(0, infiltrationRules).allowed, true);
+  assert.equal(canTakeShortRestNow(1, infiltrationRules).allowed, false);
+
   const timedRules = resolveNodeRestRules({
     type: 'exploration',
     restAvailability: 'short_only',

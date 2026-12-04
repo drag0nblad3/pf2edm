@@ -70,3 +70,32 @@ test('length trial: no campaign sparring, new encounter routes and painted maps'
  assert.doesNotMatch(sources[3], /s4-gully-.*guardMastiff/);
  assert.match(sources[3], /s4-gully-dire-1[\s\S]*?FULLBODY_TOKEN_ASSETS\.direWolf/);
 });
+
+test('Act I encounter sizes (6-7 and 8+ foes), conditional 60 XP hooks, S3 infiltration heist, objectives, and optional puzzles', () => {
+  const sources = files.map((file) => readFileSync(new URL(`../src/data/${file}.ts`, import.meta.url), 'utf8'));
+
+  // Every Act I session has at least one secondary combat objective and one optional non-blocking puzzle
+  for (const [idx, src] of sources.entries()) {
+    assert.match(src, /objectives:\s*\[/, `${files[idx]} should include at least one secondary combat objective`);
+    assert.match(src, /optionalPuzzle:\s*\{/, `${files[idx]} should include an optional non-blocking puzzle`);
+  }
+
+  // Session 2 has a 6-7 enemy fight with a conditional 60 XP reduction (90 -> 60 XP)
+  const s2Alley = sources[1].match(/const RAW_LANTERN_ALLEY_AMBUSH_ENCOUNTER:[\s\S]*?\n\};/)?.[0] ?? '';
+  const s2Foes = [...s2Alley.matchAll(/instantiateCreature\(/g)].length;
+  assert.ok(s2Foes >= 6 && s2Foes <= 7, `S2 Lantern Alley should have 6-7 foes (got ${s2Foes})`);
+  assert.ok((s2Alley.match(/spawnOnlyIfFlag:\s*false/g) ?? []).length === 2, 'S2 Lantern Alley should peel 2 foes (90 -> 60 XP) when witnesses warn the squad');
+
+  // Session 3 uses the PF2e Timed Infiltration Heist instead of the hub+chase template and has a conditional 60 XP pier ambush
+  assert.match(sources[2], /type:\s*'infiltration'/, 'Session 3 should use the timed infiltration heist subsystem');
+  assert.doesNotMatch(sources[2], /type:\s*'chase'/, 'Session 3 should no longer repeat the hub+chase structure');
+  const s3Pier = sources[2].match(/const RAW_PIER_AMBUSH_ENCOUNTER:[\s\S]*?\n\};/)?.[0] ?? '';
+  assert.ok((s3Pier.match(/spawnOnlyIfFlag:\s*false/g) ?? []).length === 2, 'S3 Pier Ambush should peel 2 skiff hands (90 -> 60 XP) with watch warrant');
+
+  // Session 4 has an 8+ enemy fight with a conditional 60 XP reduction (90 -> 60 XP)
+  const s4Camp = sources[3].match(/const RAW_RAIDER_CAMP_ENCOUNTER:[\s\S]*?\n\};/)?.[0] ?? '';
+  const s4Foes = [...s4Camp.matchAll(/instantiateCreature\(/g)].length;
+  assert.ok(s4Foes >= 8, `S4 Raider Camp should have 8+ foes (got ${s4Foes})`);
+  assert.ok((s4Camp.match(/spawnOnlyIfFlag:\s*false/g) ?? []).length === 3, 'S4 Raider Camp should peel 3 foes (90 -> 60 XP) with gully shortcuts');
+});
+

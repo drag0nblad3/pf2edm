@@ -116,6 +116,10 @@ export function resolveNodeRestRules(node: SessionNode): ResolvedNodeRestRules {
     defaultAvailability = 'none';
     defaultMaxShortRests = 0;
     defaultReason = 'Social rounds tick in real time — finish the parley before taking a rest.';
+  } else if (node.type === 'infiltration') {
+    defaultAvailability = 'short_only';
+    defaultMaxShortRests = 1;
+    defaultReason = 'Active covert infiltration — at most one 10-minute breather in cover before patrols sweep the compound.';
   } else if (node.type === 'hub') {
     defaultAvailability = 'short_only';
     defaultReason = 'Timed investigation window — take 10-minute rests between leads, but there is no time for an 8-hour camp.';
