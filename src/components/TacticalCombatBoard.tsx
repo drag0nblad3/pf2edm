@@ -1,3 +1,5 @@
+import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
+import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
 import { executeBoardMovement } from '../lib/rules/integration/boardMovementActions';
 import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
 import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
@@ -879,76 +881,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
   };
 
-  const applyDamageToCombatant = (
-    targetId: string,
-    rawDamage: number,
-    damageType: string,
-    isCrit = false,
-    sourceName = 'Attack',
-    extra?: { precision?: number; attackerId?: string; physicalAttack?: boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; magical?:boolean; criticalAttack?:boolean; damageSource?:DamageSourceContext }
-  ): number => {
-    const receiver=combatants.find(c=>c.id===targetId);
-    if(extra?.magical&&rawDamage>0&&receiver?.side==='pc'&&receiver.reactionAvailable&&hasCondition(receiver,'Magic Shield')&&!cannotAct(receiver)){
-      setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
-    }
-    let finalApplied=0;
-    // The existing React caller remains the state owner for legacy damage.
-    // Cache the optional recovery roll across updater re-execution.
-    let recoveryRoll:number|undefined;
-    setCombatants(prev=>{
-      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra},prev[turnIndexRef.current]?.id,
-        sides=>recoveryRoll??=(rollDie(sides)));
-      const {target,mitigation,damage,initiativeShift}=result;
-      finalApplied=damage;
-      if(!target||!mitigation)return prev;
-      if(mitigation.immunities.length&&damage===0)spawnFloat(target.x,target.y,'IMMUNE!','miss');
-      else{
-        const tag=mitigation.weaknesses.length?' (WEAK +'+mitigation.weaknesses.reduce((n,w)=>n+w.value,0)+')':
-          mitigation.resistances.length?' (RESIST)':'';
-        spawnFloat(target.x,target.y,'-'+damage+tag,isCrit?'crit':'hit');
-      }
-      if(initiativeShift){
-        turnIndexRef.current=initiativeShift.ownerIndex;
-        setTurnIndex(initiativeShift.ownerIndex);
-        const dying=result.state.find(c=>c.id===initiativeShift.actorId);
-        if(dying)spawnFloat(dying.x,dying.y,'INIT SHIFT','condition');
-        setLogs(prevLogs=>[...prevLogs,{id:'log-dying-init-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,
-          actorName:initiativeShift.actorName,side:'system',action:'Initiative Shift (Dying)',detail:initiativeShift.detail}]);
-      }
-      return result.state;
-    });
-    return finalApplied;
-  };
-
-  const healCombatant = (targetId: string, amount: number) => {
-    setCombatants((prev) => {
-      const target = prev.find((c) => c.id === targetId);
-      if (!target) return prev;
-      spawnFloat(target.x, target.y, `+${amount} HP`, 'heal');
-      spawnVfx(
-        {
-          kind: 'heal_aura',
-          fromX: target.x,
-          fromY: target.y,
-          toX: target.x,
-          toY: target.y,
-          color: '#62C38E',
-          secondaryColor: '#DCFCE7',
-        },
-        820
-      );
-      return applyCombatHealing(prev,targetId,amount).state;
-    });
-    playSfx('heal');
-  };
-
-  const spendActions = (actorId: string, cost: number, addAttacks = 0, kind:PlayerActionKind='ordinary',preserveSpellshape=false) => {
-    if(cost>0&&!preserveSpellshape&&actorId===activeCombatant?.id)setReachSpellActive(false);
-    setCombatants(prev=>{
-      const debit=planCombatActionDebit(prev,actorId,cost,addAttacks,kind);
-      return debit?applyCombatActionDebit(prev,debit):prev;
-    });
-  };
+  const { applyDamageToCombatant, healCombatant, spendActions } = createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, spawnFloat, spawnVfx, setReachSpellActive });
 
   /**
    * Core Strike Executor (handles Sure Strike, Devise a Stratagem, Concealed/Hidden flat checks,
@@ -1534,115 +1467,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spell Casting Entry Point: enters interactive target selection on the Flip-Mat
    * for targeted / AoE / Darkness / Summon / Single-Ally spells, or casts immediately for Self/Emanation/Light.
    */
-  const initiateSpellCast = (
-    spellOrOption: SpellEntry | CastOption,
-    actionOverride?: 1 | 2 | 3,
-    slotRank?: number
-  ) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc') return;
-    const requestedOption:CastOption|null='kind' in spellOrOption&&'spell' in spellOrOption?spellOrOption:null;
-    const selection=requestedOption?{actorId:activeCombatant.id,optionKey:requestedOption.key,rank:slotRank??requestedOption.defaultRank??requestedOption.spell.rank}:null;
-    const plan=selection?planCastResources(activeCombatant,selection):null;
-    if(plan&&!plan.ok)return;
-    const option=plan?.ok?plan.option:null;
-    const rank=selection?.rank;
-    let spell:SpellEntry=plan?.ok?plan.spell:spellOrOption as SpellEntry;
-    if(spellstrikeTarget?.actorId===activeCombatant.id){
-      const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.defeated);
-      const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
-      if(!option||!eligibleSpellstrike(option)||!target||!weapon||activeCombatant.spellstrikeSpent||activeActionsRemaining<2)return;
-      const rankUsed=rank??spell.rank;
-      if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
-      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
-      setSpellstrikeTarget(null);return;
-    }
-    // Choose a reviewed variant at the actual cast rank, never a default
-    // action count for a missing/invalid explicit table.
-    if(spell.castVariants!==undefined){
-      if(actionOverride===undefined)return;
-      const variant=resolveCastVariant(spell,actionOverride,activeCombatant.level);
-      if(!variant.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:variant.reason});return;}
-      spell=variant.spell;
-    }
-    if(spell.manualOnly&&spell.actions==='variable'&&actionOverride!==undefined){
-      if(!canPay(activeCombatant,actionOverride))return;
-      // Numeric selection for a manual variable spell is an explicit player decision.
-      castChoiceRef.current=selection;
-      executeSpellCast(spell,actionOverride,null,null);return;
-    }
-    if (spell.manualOnly && typeof spell.actions !== 'number') {
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: 'Manual rule: '+spell.description+' Resolve the casting time or trigger at the table.' });
-      setAdjNote(spell.name+': '+spell.description);
-      setShowAdjudicate(true);
-      return;
-    }
-    const cost = (actionOverride ?? (typeof spell.actions === 'number' ? spell.actions : 2)) as 1 | 2 | 3;
-    if (!canPay(activeCombatant,cost)) return;
-    if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
-
-    if (spell.isFocus && !spell.isCantrip && (activeCombatant.focusPointsCurrent ?? 0) <= 0) return;
-    if (option && (option.kind === 'prepared' || option.kind === 'spontaneous')) {
-      const choice = option.ranks.find((r) => r.rank === rank);
-      if (!choice || choice.free <= 0) return;
-    }
-    castChoiceRef.current = selection;
-
-    const lower = spell.name.toLowerCase();
-    const isImmediateNoTarget =
-      spell.manualOnly || spell.targetType === 'self' ||
-      spell.targetType === 'emanation' ||
-      (['heal','harm'].includes(lower) && cost === 3) ||
-      (Boolean(spell.lightEffect) && typeof spell.lightEffect === 'object') ||
-      lower.includes('eidolon');
-
-    if (isImmediateNoTarget) {
-      setPendingSpellCast(null);
-      setSpellHoverTile(null);
-      executeSpellCast(spell, cost, null, null);
-      return;
-    }
-
-    setMoveMode('none');
-    setRunicTargetId(null);setMultiSpellTargetIds([]);
-    setPendingSpellCast({ spell, actionCost: cost });
-    setSpellHoverTile(null);
-
-    // Smoothly zoom/pan if needed so the caster & closest potential targets are clearly visible
-    const isAlly =
-      !spell.summonSubtype &&
-      spell.lightEffect !== 'darkness' &&
-      spell.targetType !== 'aoeBurst' &&
-      spell.targetType !== 'aoeLine' &&
-      spell.targetType !== 'aoeCone' &&
-      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-    const cands = combatants.filter((c) => !c.defeated && (isAlly ? c.side === 'pc' : c.side === 'enemy'));
-    if (cands.length > 0) {
-      focusActionAndReturn(
-        [{ x: activeCombatant.x, y: activeCombatant.y }, ...cands.slice(0, 3).map((c) => ({ x: c.x, y: c.y }))],
-        1200
-      );
-    }
-  };
+  const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number) =>
+    initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank);
 
   /**
    * Spell Casting Execution Engine (called after target selection or immediately for Self/Emanation spells)
    */
-  const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
-    const results=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
-      const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
-      pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
-    });return baneAffected(previous,results);
-  };
-  const sustainAura=(caster:Combatant,name:'Bless Aura'|'Bane Aura')=>{
-    const aura=caster.conditions.find(c=>c.name===name);
-    if(!aura||aura.sustainedRound===round||!canPay(caster,1))return;
-    const radius=(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10;
-    const affected=name==='Bane Aura'?rollBaneSaves(caster,radius,aura.spellDC??0,aura.affectedIds??[]):undefined;
-    spendActions(caster.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===caster.id?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c));
-    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
-  };
+  const { rollBaneSaves, sustainAura } = createBoardAuraActions({ combatants, tileMap, pushLog, round, canPay, spendActions, setCombatants });
   const executeSpellCast = (
     spell: SpellEntry,
     cost: 1 | 2 | 3,

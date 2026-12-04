@@ -222,3 +222,14 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.deepEqual(results, [4]);
   assert.equal(finished, 1);
 }
+
+// Aura sustains must not spend a second action during the same round.
+{
+  const { createBoardAuraActions } = await import('../src/lib/rules/integration/boardSpellEntry');
+  const caster = { id: 'caster', conditions: [{ name: 'Bless Aura', sustainedRound: 2, auraRadiusFt: 15 }] } as import('../src/types/pf2e').Combatant;
+  let spent = 0, updated = 0;
+  const aura = createBoardAuraActions({ combatants: [caster], tileMap: new Map(), pushLog: () => {}, round: 2, canPay: () => true, spendActions: () => { spent++; }, setCombatants: () => { updated++; } });
+  aura.sustainAura(caster, 'Bless Aura');
+  assert.equal(spent, 0);
+  assert.equal(updated, 0);
+}

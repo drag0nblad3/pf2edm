@@ -44,3 +44,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Board action execution boundaries
 `boardMovementActions.ts` owns the selected destination execution pipeline (resolver-first Stride/Step, staged Sudden Charge, Running Reload, and legacy skill movement, falling, hazards and reaction dispatch). Tile selection and target inspection remain in the board. `boardCompanionActions.ts` owns companion command, free actions, Act Together, support and mounting. `boardCheckActions.ts` owns sequential Hero Point prompts and prepared Aid. These are explicit adapters over existing state update and transaction ports, not new implementations of the resolver; existing execution order and rule coverage are retained.
+
+### Spell entry and shared combat effects
+`boardSpellEntry.ts` handles cast-option validation, spellstrike entry, variable action choices, target selection and aura sustain; spell execution still uses the existing board callback. `boardEffectActions.ts` centralizes legacy damage, healing and action-debit adapters over the shared resolvers, preserving pending Magic Shield reactions, dying initiative shifts and presentation callbacks. The remaining spell resolution pipeline is not duplicated or moved in this batch.
