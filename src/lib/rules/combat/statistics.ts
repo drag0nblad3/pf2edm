@@ -1,4 +1,3 @@
-import { strikeLethality } from './nonlethal';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
@@ -371,4 +370,11 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized});
  return {...result,natural,rollTotal,dc,rawDegree,degree};
+}
+
+export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');}
+/** Reversing the weapon's normal lethality costs -2 circumstance. */
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>,requested?:boolean){
+ const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
+ return {nonlethal,penalty:nonlethal===natural?0:-2};
 }

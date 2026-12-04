@@ -7,8 +7,8 @@ import type { ImportedFeat, ConsumableItem, ShieldProfile, CompanionKind, Suppor
 
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
-import type { ConditionName } from '../../lib/rules/effects/conditionCatalog';
-export type { ConditionName } from '../../lib/rules/effects/conditionCatalog';
+import type { ConditionName } from '../../lib/rules/effects/conditions';
+export type { ConditionName } from '../../lib/rules/effects/conditions';
 
 export interface ConditionInstance {
   name: ConditionName;

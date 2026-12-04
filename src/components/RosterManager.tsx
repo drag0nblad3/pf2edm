@@ -1,4 +1,4 @@
-import { featAutomationStatus } from '../lib/rules/integration/featAutomationStatus';
+import { featAutomationStatus } from '../lib/rules/integration/persistedFeatSources';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
 import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
 import React, { useEffect, useState } from 'react';

@@ -3,9 +3,9 @@ import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachabili
 import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/encounterFlow';
 import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellChecks';
 import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/combatReactions';
-import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditionCatalog';
+import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditions';
 import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/encounterFlow';
-import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/nonlethal';
+import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/statistics';
 import { resolveMedicineRecovery } from '../lib/rules/resolution/recovery';
 import { weaponGripTraits } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';

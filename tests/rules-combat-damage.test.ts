@@ -104,7 +104,7 @@ assert.equal(knockout.state[1].defeated,false);
 assert.ok(knockout.state[1].conditions.some(c=>c.name==='Unconscious'));
 assert.ok(!knockout.state[1].conditions.some(c=>c.name==='Dying'));
 assert.equal(knockout.initiativeShift,undefined);
-import {strikeLethality} from '../src/lib/rules/combat/nonlethal';
+import {strikeLethality} from '../src/lib/rules/combat/statistics';
 assert.deepEqual(strikeLethality({traits:['Nonlethal']}),{nonlethal:true,penalty:0});
 assert.deepEqual(strikeLethality({traits:[]},true),{nonlethal:true,penalty:-2});
 assert.deepEqual(strikeLethality({traits:['Nonlethal']},false),{nonlethal:false,penalty:-2});

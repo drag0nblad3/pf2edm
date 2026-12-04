@@ -1,4 +1,4 @@
-import { featAutomationStatus } from '../lib/rules/integration/featAutomationStatus';
+import { featAutomationStatus } from '../lib/rules/integration/persistedFeatSources';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Eye, X } from 'lucide-react';
 import { CharacterSheet, Combatant, ConditionInstance, ConsumableItem, ImportedFeat, SpellEntry, WeaponAttack } from '../types/pf2e';

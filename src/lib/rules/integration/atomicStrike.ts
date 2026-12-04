@@ -1,4 +1,4 @@
-import { strikeLethality } from '../combat/nonlethal';
+import { strikeLethality } from '../combat/statistics';
 import {strikeDamageSource} from './strikeDamageSource';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import { recordWeaponAttempt, weaponTurnId } from './weaponHistory';

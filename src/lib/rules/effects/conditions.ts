@@ -1,10 +1,81 @@
 import type { ConditionInstance } from '../../../types/pf2e';
-import { conditionKey } from './conditionCatalog';
 import type { EffectDuration } from './durations';
 
 /** Local payload (not a replacement for Agent A's shared transaction contracts).
  * IDs identify individual applications. Sources remain separate even if their
  * effective values overlap; expire/remove them independently. */
+/** Canonical condition names used by persisted actors and screen controls. */
+export const CONDITION_NAMES = [
+  "Off-Guard",
+  "Frightened",
+  "Prone",
+  "Grabbed",
+  "Restrained",
+  "Sickened",
+  "Slowed",
+  "Quickened",
+  "Stunned",
+  "Clumsy",
+  "Enfeebled",
+  "Dazzled",
+  "Concealed",
+  "Hidden",
+  "Blessed",
+  "Courageous",
+  "Sure Strike",
+  "Panache",
+  "Raging",
+  "Flying",
+  "Hunted Prey",
+  "Exploited Vulnerability",
+  "Dying",
+  "Wounded",
+  "Persistent Damage",
+  "Shield Raised",
+  "Taking Cover",
+  "Immobilized",
+  "Boosted",
+  "Disarmed",
+  "Aided",
+  "Blinded",
+  "Confused",
+  "Controlled",
+  "Deafened",
+  "Doomed",
+  "Drained",
+  "Fascinated",
+  "Fatigued",
+  "Fleeing",
+  "Paralyzed",
+  "Petrified",
+  "Stupefied",
+  "Unconscious",
+  "Undetected",
+  "Unnoticed",
+  "Encumbered",
+  "Climbing",
+  "Lay on Hands AC",
+  "Lay on Hands Penalty",
+  "Soothe",
+  "Frostbite Weakness",
+  "Chilling Spray",
+  "Bless Aura",
+  "Sure Strike Immunity",
+  "Guidance",
+  "Guidance Immunity",
+  "Guidance Armed",
+  "Runic Weapon",
+  "Magic Shield",
+  "Shield Spell Immunity",
+  "Bane Aura",
+  "Baned",
+  "Reinforced"
+] as const;
+export type ConditionName = typeof CONDITION_NAMES[number];
+export const conditionKey = (name:string) => name.trim().toLowerCase().replace(/\s+/g,'-');
+/** Conditions supported by the basic adjudication control. Complex payloads require specific actions. */
+export const ADJUDICATION_CONDITIONS:readonly ConditionName[] = ['Off-Guard','Prone','Frightened','Slowed','Dazzled','Concealed','Clumsy','Enfeebled','Sickened','Stupefied','Blinded','Deafened','Fatigued','Fleeing','Confused','Immobilized','Paralyzed','Petrified','Stunned','Unconscious'];
+
 export interface ConditionEffect {
   id: string;
   name: string; // canonical lower-case hyphenated condition identifier

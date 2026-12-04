@@ -101,7 +101,7 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
 
 import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
 import {linkLootReference} from '../src/lib/campaigns/contentReferences';
-import {featAutomationStatus} from '../src/lib/rules/integration/featAutomationStatus';
+import {featAutomationStatus} from '../src/lib/rules/integration/persistedFeatSources';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 const eq=lookupEquipmentByName('Longsword');
 assert.ok(eq);
