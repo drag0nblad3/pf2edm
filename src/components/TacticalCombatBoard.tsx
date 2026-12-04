@@ -321,7 +321,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
-  const [moveMode, setMoveMode] = useState<BoardMoveMode>('none');
+  const [moveMode, setMoveModeRaw] = useState<BoardMoveMode>('none');
+  const [moveAssurance,setMoveAssurance]=useState<{actorId:string;mode:'climb'|'tumble'}|null>(null);
+  const setMoveMode=useCallback((mode:BoardMoveMode)=>{setMoveAssurance(null);setMoveModeRaw(mode);},[]);
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
@@ -1524,7 +1526,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    executeBoardMovement({ activeCombatant, moveMode, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }, x, y);
+    executeBoardMovement({ activeCombatant, moveMode, assuranceChoice:moveAssurance, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }, x, y);
   };
 
   /**
@@ -5227,9 +5229,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   sections: [{ heading: 'PF2e Movement Rule', body: m.rules }],
                                 }))}
                                 disabled={!canPay(activeCombatant,1,m.mode==='stride'?'stride':'ordinary')}
-                                onClick={() => setMoveMode(moveMode === m.mode ? 'none' : m.mode)}
+                                onClick={() => setMoveMode(moveMode === m.mode&&!moveAssurance ? 'none' : m.mode)}
                                 className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs cursor-pointer ${
-                                  moveMode === m.mode
+                                  moveMode === m.mode&&!moveAssurance
                                     ? 'bg-[#62C38E]/20 border-[#62C38E] text-[#F3F4F6]'
                                     : 'bg-[#11141B] border-white/10 text-[#F3F4F6]'
                                 }`}
@@ -5238,6 +5240,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 <div className="text-[10px] text-[#9CA3AF] truncate">{m.shortDesc}</div>
                               </button>
                             ))}
+                            {!hasCondition(activeCombatant,'Prone')&&(['climb','tumble'] as const).map(mode=>{
+                              const skill=mode==='climb'?'athletics':'acrobatics';
+                              const fixed=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              if(fixed===undefined)return null;
+                              const chosen=moveAssurance?.actorId===activeCombatant.id&&moveAssurance.mode===mode&&moveMode===mode;
+                              return <button key={'assurance-'+mode} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>{if(chosen){setMoveMode('none');return;}setMoveModeRaw(mode);setMoveAssurance({actorId:activeCombatant.id,mode});}} className={`px-2 py-2 min-h-[44px] rounded-lg text-left border text-xs disabled:opacity-40 ${chosen?'bg-[#62C38E]/20 border-[#62C38E]':'bg-[#D4A24C]/10 border-[#D4A24C]/50'}`}><div className="font-semibold">{mode==='climb'?'Climb':'Tumble'} Assurance</div><div className="text-[10px] text-[#E5B85C]">{skill} · {fixed}</div></button>;
+                            })}
                             {hasCondition(activeCombatant, 'Prone') ? (
                               <button
                                 type="button"
