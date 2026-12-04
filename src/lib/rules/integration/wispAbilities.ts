@@ -6,10 +6,11 @@ import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type Ability
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
 import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {checkLineAndCover} from '../combat/visibility';
+import {checkLineAndCover,getTargetVisibilityState} from '../combat/visibility';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatHealing} from './combatHealing';
 import type {StrikeGeometry} from './atomicStrike';
+import {WISP_DARK,ownsWispGoDark,wispDarkState,toggleWispDark,clearWispDark} from './wispVisibility';
 
 export const WISP_FEED='creature:wisp-feed-on-fear';
 const source={id:WISP_FEED,kind:'creature' as const,name:'Feed on Fear'};
@@ -29,7 +30,7 @@ export function hasReviewedWispGlow(actor:Combatant):boolean{
  * object. The pinned Glow aura is bright light out to 20 feet, with no
  * separate dim radius or assertion of magical-light provenance. */
 export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
- return state.filter(hasReviewedWispGlow).map(c=>({id:'reviewed-wisp-glow:'+c.id,x:c.x,y:c.y,brightRadiusFt:20,dimRadiusFt:20,label:'Wisp Glow',attachedToCombatantId:c.id}));
+ return state.filter(c=>hasReviewedWispGlow(c)&&!wispDarkState(c)).map(c=>({id:'reviewed-wisp-glow:'+c.id,x:c.x,y:c.y,brightRadiusFt:20,dimRadiusFt:20,label:'Wisp Glow',attachedToCombatantId:c.id}));
 }
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
@@ -79,5 +80,35 @@ export function applyWispFeedChange(state:readonly Combatant[],change:StateChang
  const actor=state.find(c=>c.id===change.entityId),d=change.data;
  if(change.type!=='wisp.feed'||!actor||!ownsFeed(actor)||!hasReviewedWispGlow(actor)||typeof d.encounterId!=='string'||typeof d.round!=='number'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<2||d.amount>8)throw Error('Invalid Feed on Fear mutation');
  const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,feedKey,frequency,{encounterId:d.encounterId,round:d.round});
- return applyCombatHealing(state.map(c=>c.id===actor.id?{...c,abilityResources}:c),actor.id,d.amount).state;
+ return applyCombatHealing(state.map(c=>c.id===actor.id?{...c,abilityResources,conditions:clearWispDark(c.conditions)}:c),actor.id,d.amount).state;
+}
+
+const darkSource={id:WISP_DARK,kind:'creature' as const,name:'Go Dark'};
+export function wispGoDarkIssue(actor:Combatant):string|undefined{
+ if(!ownsWispGoDark(actor)||!hasReviewedWispGlow(actor))return 'Exact Go Dark and Glow source unavailable';
+ if(combatActionRestrictions(actor,{id:WISP_DARK,traits:['concentrate'],relatedToFascination:false}).length||
+ actor.conditions.some(c=>['Confused','Fleeing','Controlled','Raging'].includes(c.name)))return 'Cannot concentrate on Go Dark';
+}
+export const wispGoDarkDefinition:ActionDefinition={id:WISP_DARK,source:darkSource,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_DARK+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_DARK+':effect',type:WISP_DARK,data:{}}]};
+export function wispGoDarkRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:WISP_DARK,targetIds:[]};}
+export function createWispGoDarkHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ const check=(state:readonly Combatant[],id:string)=>{
+  const actor=state.find(c=>c.id===id);return !actor||g.turnOwnerId!==id?'Not the acting Wisp':wispGoDarkIssue(actor);
+ };
+ return {type:WISP_DARK,validate(state,i):RuleIssue[]{const issue=check(state,i.action.context.actorId);return issue?[{code:'go-dark-unavailable',ruleId:WISP_DARK,message:issue,source:darkSource}]:[];},
+ begin(state,i){
+  const id=i.action.context.actorId,actor=state.find(c=>c.id===id),issue=check(state,id);
+  if(issue||!actor)throw Error(issue??'Invalid Wisp');
+  const ending=!!wispDarkState(actor);
+  const lights=combatLightsForState(g.lightSources,state);
+  const known=ending?[]:state.filter(c=>c.id!==id&&!c.defeated&&!checkLineAndCover(c.x,c.y,actor.x,actor.y,g.tileMap).blocked&&
+   !hasCondition(c,'Blinded')&&getTargetVisibilityState(c,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden').map(c=>c.id);
+  return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.dark',entityId:id,source:darkSource,data:{ending,known}}],events:[],trace:[{phase:'effect',ruleId:WISP_DARK,outcome:'applied',detail:ending?'Glow reignited':'Glow extinguished; observer-relative invisibility',source:darkSource}]};
+ }};
+}
+export function applyWispGoDarkChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const actor=state.find(c=>c.id===change.entityId),d=change.data;
+ if(change.type!=='wisp.dark'||!actor||wispGoDarkIssue(actor)||d.ending!==!!wispDarkState(actor)||!Array.isArray(d.known)||
+ d.known.some(id=>typeof id!=='string'||id===actor.id||!state.some(c=>c.id===id)))throw Error('Invalid Go Dark mutation');
+ return state.map(c=>c.id===actor.id?{...c,conditions:toggleWispDark(c,d.known as string[])}:c);
 }

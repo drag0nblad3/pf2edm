@@ -1,5 +1,6 @@
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
+import {revealWispShock} from './wispVisibility';
 import {reviewedBosunPike} from './bosunPike';
 import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
 import {occupiedSquareKeys} from '../combat/areaGeometry';
@@ -91,7 +92,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
  }
  if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...c,
-     conditions:removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),
+     conditions:(c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
      weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
    }:c);
