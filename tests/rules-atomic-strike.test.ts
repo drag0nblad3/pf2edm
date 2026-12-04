@@ -915,7 +915,7 @@ for(const [candidate,snapshot] of [
 const areaAbility:ReviewedSaveAbility={...reviewedAbility,target:{kind:'area',shape:'burst',rangeFt:30,sizeFt:10,includeOrigin:false}};
 const areaRecipient={...abilityRecipient,id:'second-area-recipient',x:2,y:0};
 const areaSnapshot=initialCombatantSnapshot([abilityOrigin,abilityRecipient,areaRecipient]);
-const areaRequest=reviewedSaveAbilityRequest('monster-area-1',abilityOrigin.id,areaAbility.id,{kind:'area',aim:{x:0,y:0}});
+const areaRequest=reviewedSaveAbilityRequest('monster-area-1',abilityOrigin.id,areaAbility.id,{kind:'area',aim:{x:1,y:0}});
 let areaAbilityRolls=0;
 const areaAbilityResult=executeReviewedSaveAbility(areaSnapshot,areaAbility,areaRequest,0,abilityGeometry,{next:()=>{areaAbilityRolls++;return .2;}});
 assert.equal(areaAbilityResult.status,'completed',JSON.stringify(areaAbilityResult));
