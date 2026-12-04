@@ -118,3 +118,35 @@ export function buildDerivedAncestryAccessReview(root,archive,report,acquisition
   summary:{inputRoots:records.length,directAncestryDrafts:counts('direct-ancestry-source-review'),alternativeAccessDrafts:counts('alternative-access-policy-review'),
    noExactAccessRoute:counts('no-exact-access-route'),printingUnresolved:counts('printing-unresolved'),runtimeBound:0,executable:0,verified:0}};
 }
+
+// Match archive evidence to exposed builder options only. Exact display name
+// equality here is not an independently reviewed archive source selection.
+export function builderAncestryRouteObservations(access,builderAncestries){
+ check(access.summary?.runtimeBound===0&&access.summary.executable===0&&access.summary.verified===0,'Invalid ancestry route readiness');
+ const options=index(builderAncestries,a=>a.name);
+ const records=access.records.map(r=>{
+  const direct=r.direct.map(x=>({source:x.source,builderOption:options.has(x.source.name)?x.source.name:null}));
+  const heritage=r.heritage.map(x=>({source:x.source,parentSource:x.parentSource,
+   builderOptions:[...options.values()].filter(a=>a.heritages.some(h=>h.name===x.source.name)&&(!x.parentSource||x.parentSource.name===a.name)).map(a=>a.name).sort(cmp)}));
+  const supported=direct.some(x=>x.builderOption)||heritage.some(x=>x.builderOptions.length);
+  return {id:r.id,name:r.name,source:r.source,printing:r.printing,level:r.level,direct,heritage,unconfirmed:r.unconfirmed,
+   prerequisites:r.prerequisites,rarity:r.rarity,status:supported?'builder-option-observed':'no-exact-builder-option-observed',
+   requires:['explicit-reviewed-ancestry-source-mapping','historical-slot-and-eligibility','native-materialization-and-ownership'],
+   readiness:{runtimeBound:false,executable:false,verified:false}};
+ });
+ return {records,summary:{inputRoots:records.length,rootsWithBuilderOption:records.filter(r=>r.status==='builder-option-observed').length,
+  rootsWithoutBuilderOption:records.filter(r=>r.status==='no-exact-builder-option-observed').length,runtimeBound:0,executable:0,verified:0}};
+}
+export function buildDerivedArchetypeRouteReview(acquisition){
+ check(acquisition.summary?.runtimeBound===0&&acquisition.summary.executable===0&&acquisition.summary.verified===0,'Invalid acquisition readiness');
+ const records=acquisition.records.filter(r=>r.route==='archetype-slot-and-dedication').map(r=>{
+  const dedication=r.traits.includes('dedication'),skill=r.category==='skill'||r.traits.includes('skill');
+  const routes=skill?['skill-feat-slot-review']:['ordinary-class-feat-slot-review','optional-free-archetype-slot-review'];
+  return {id:r.id,name:r.name,source:r.source,printing:r.printing,level:r.level,category:r.category,traits:r.traits,rarity:r.rarity,prerequisites:r.prerequisites,
+   dedication,skill,routes,status:r.printing.ownMatch?'archetype-source-route-review':'printing-unresolved',
+   requires:['explicit-variant-setting','historical-slot-and-level','prerequisite-and-access-review','dedication-lock-and-acquisition-history','native-materialization-and-ownership'],
+   readiness:{runtimeBound:false,executable:false,verified:false}};
+ });
+ return {records,summary:{inputRoots:records.length,dedicationRoots:records.filter(r=>r.dedication).length,skillArchetypeRoots:records.filter(r=>r.skill).length,
+  exactPrintingRoots:records.filter(r=>r.printing.ownMatch).length,runtimeBound:0,executable:0,verified:0}};
+}
