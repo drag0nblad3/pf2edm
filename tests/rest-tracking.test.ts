@@ -210,3 +210,10 @@ test('combat Assurance uses only chosen proficiency; fixed check has no natural 
  assert.equal(resolveSkillAssurance({...actor,skillRanks:{athletics:0}},'athletics',15),undefined);
  assert.equal(resolveSkillAssurance(actor,'athletics',NaN),undefined);
 });
+
+test('movement Assurance fixed totals respect selected skill and rank',()=>{
+ const climber={level:3,skillRanks:{athletics:2,acrobatics:4},feats:[{name:'Assurance (Athletics)'},{name:'Assurance (Acrobatics)'}]};
+ assert.deepEqual(resolveSkillAssurance(climber,'athletics',15),{total:15,degree:'success'});
+ assert.deepEqual(resolveSkillAssurance(climber,'acrobatics',18),{total:17,degree:'failure'});
+ assert.equal(resolveSkillAssurance({...climber,feats:[{name:'Assurance (Athletics)'}]},'acrobatics',18),undefined);
+});

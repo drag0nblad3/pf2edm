@@ -12,6 +12,7 @@ import { runningReloadRequest } from './basicCombatActions';
 import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
+import {assuranceResult,resolveSkillAssurance} from '../exploration/medicineFeats';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
@@ -20,6 +21,7 @@ type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: 
 interface BoardMovementContext {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
+  assuranceChoice?:{actorId:string;mode:'climb'|'tumble'}|null;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
   pushLog: PushLog;
   setMoveMode: (mode: BoardMoveMode) => void;
@@ -43,7 +45,7 @@ interface BoardMovementContext {
 }
 
 /** Execute a selected movement destination, preserving resolver-first routing and legacy fallback. */
-export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
+export function executeBoardMovement({ activeCombatant, moveMode, assuranceChoice, canPay, pushLog, setMoveMode, reachableCells, chargeDraft, boardStrikeGeometry, storedCombatants, setChargeDraft, reloadMoveChoice, dispatchBoardTransaction, pilotSequence, tileMap, dispatchGroundMove, combatants, setCombatants, spendActions, applyDamageToCombatant, triggerUnitSlide, encounterLevel, triggerReactiveStrikes }: BoardMovementContext, x: number, y: number): void {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(!canPay(activeCombatant,moveMode==='sudden_charge'?2:1,moveMode==='stride'?'stride':'ordinary'))return;
     if (activeCombatant.mountedOnId) {
@@ -58,6 +60,12 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     }
     const cellInfo = reachableCells.get(tileKey(x, y));
     if (!cellInfo) return;
+    if(assuranceChoice){
+      const skill=moveMode==='climb'?'athletics':'acrobatics';
+      if(assuranceChoice.actorId!==activeCombatant.id||assuranceChoice.mode!==moveMode||assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0)===undefined){setMoveMode('none');return;}
+      // A Tumble Assurance choice is a check, not an implicit free Stride.
+      if(moveMode==='tumble'&&!combatants.some(c=>c.id===cellInfo.passedEnemyId&&!c.defeated))return;
+    }
 
     if(moveMode==='sudden_charge'){
       if(!chargeDraft||chargeDraft.actorId!==activeCombatant.id||chargeDraft.second){return;}
@@ -94,11 +102,15 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
       const foe = combatants.find((c) => c.id === cellInfo.passedEnemyId);
       if (foe) {
         const swash=activeCombatant.className?.toLowerCase()==='swashbuckler';
-        const acro = resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}],'tumble-through').total;
-        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-        const nat = rollD20();
         const refDC = 10 + getEffectiveSave(foe, 'reflex');
-        const deg = evaluateDegreeOfSuccess(nat, nat + acro, refDC);
+        const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'acrobatics',refDC):undefined;
+        if(assuranceChoice&&!fixed)return;
+        const acro = fixed?0:resolveCombatSkillCheck(activeCombatant,'acrobatics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},{source:'stylish',type:'circumstance',value:swash?stylishBonus(activeCombatant.level):0}],'tumble-through').total;
+        if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+        const nat = fixed?10:rollD20();
+        const total=fixed?.total??nat+acro;
+        const deg = fixed?.degree??evaluateDegreeOfSuccess(nat,total,refDC);
+        const rollDetail=fixed?'Assurance '+total:String(total);
         spendActions(activeCombatant.id, 1);
         if(swash)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:panacheAfterBravado(c.conditions,deg,c.id)}:c));
         if (deg === 'failure' || deg === 'criticalFailure') {
@@ -107,7 +119,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
             actorName: activeCombatant.name,
             side: 'pc',
             action: 'Tumble Through',
-            detail: `Acrobatics ${nat + acro} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
+            detail: `Acrobatics ${rollDetail} vs ${foe.name}’s Reflex DC ${refDC} failed — movement halted.`,
             degree: deg,
           });
           setMoveMode('none');
@@ -127,15 +139,19 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Tumble Through',
-          detail: `Acrobatics ${nat + acro} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
+          detail: `Acrobatics ${rollDetail} vs DC ${refDC} succeeded past ${foe.name}${hasTumbleBehind ? ' (Tumble Behind → Off-Guard!)' : ''}!`,
           degree: deg,
         });
       }
     } else if (moveMode === 'climb') {
-      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
-      const nat = rollD20();
-      const deg = evaluateDegreeOfSuccess(nat, nat + ath, 15);
+      const fixed=assuranceChoice?resolveSkillAssurance(activeCombatant,'athletics',15):undefined;
+      if(assuranceChoice&&!fixed)return;
+      const ath = fixed?0:resolveCombatSkillCheck(activeCombatant,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)}],'climb').total;
+      if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+      const nat = fixed?10:rollD20();
+      const total=fixed?.total??nat+ath;
+      const deg = fixed?.degree??evaluateDegreeOfSuccess(nat,total,15);
+      const rollDetail=fixed?'Assurance '+total:String(total);
       spendActions(activeCombatant.id, 1);
       if (deg === 'failure' || deg === 'criticalFailure') {
         playSfx('miss');
@@ -143,7 +159,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
           actorName: activeCombatant.name,
           side: 'pc',
           action: 'Climb',
-          detail: `Athletics ${nat + ath} vs DC 15 failed to scale the ledge.`,
+          detail: `Athletics ${rollDetail} vs DC 15 failed to scale the ledge.`,
           degree: deg,
         });
         setMoveMode('none');
@@ -153,7 +169,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Climb',
-        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${nat + ath} vs DC 15).`,
+        detail: `Scaled elevation to ${nextZ > 0 ? `+${nextZ}` : nextZ} ft (Athletics ${rollDetail} vs DC 15).`,
         degree: deg,
       });
     } else {
