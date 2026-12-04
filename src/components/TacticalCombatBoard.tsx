@@ -1708,7 +1708,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Summon Spells
     if (spell.summonSubtype && turnOwner) {
       const anchor = chosenTile ?? (chosenTarget ? { x: chosenTarget.x, y: chosenTarget.y } : { x: activeCombatant.x, y: activeCombatant.y });
-      const openPos = findOpenTileNear(anchor.x, anchor.y, encounter, tileMap, combatants);
+      const openPos = nearestLegalAnchor({...anchor,size:'Medium'},encounter,tileMap,combatants,4);
+      if(!openPos){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No legal space for the summoned creature.'});return;}
       const spawnZ = getTileElevationFt(openPos.x, openPos.y, tileMap);
       const summoned = createSummonedMinionCombatant(
         spell.summonSubtype,
@@ -1956,7 +1957,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size)
+            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
             : null;
         const targets = linkedEidolon
           ? [linkedEidolon]

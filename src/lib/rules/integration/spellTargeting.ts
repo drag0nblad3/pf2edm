@@ -21,7 +21,7 @@ export function validateSpellPoint(caster:Point,point:Point,rangeFt:number,encou
  const distance=creatureDistanceFt({...caster,zFt:caster.zFt??getTileElevationFt(caster.x,caster.y,tileMap)},{...point,zFt:point.zFt??getTileElevationFt(point.x,point.y,tileMap)});
  if(!Number.isFinite(distance))return {ok:false as const,reason:'invalid-point' as const};
  if(distance>rangeFt)return {ok:false as const,reason:'out-of-range' as const,distance};
- if(!footprintFits(point,encounter,tileMap)||checkCreatureLine(caster,point,tileMap).blocked)return {ok:false as const,reason:'blocked' as const,distance};
+ if(!footprintFits(point,encounter,tileMap)||checkCreatureLine({...caster,zFt:caster.zFt??getTileElevationFt(caster.x,caster.y,tileMap)},{...point,zFt:point.zFt??getTileElevationFt(point.x,point.y,tileMap)},tileMap,rangeFt).blocked)return {ok:false as const,reason:'blocked' as const,distance};
  return {ok:true as const,distance};
 }
 /** Same board geometry for preview and execution. A directional aim point

@@ -157,8 +157,10 @@ export function isFlankedBy(
       c.weapons.some((w) => !w.isRanged)
   );
 
-  const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
-  const attackerReach = attackerMelee?.reachFt ?? 5;
+  if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
+  const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
+  if(!attackerMelee.length)return false;
+  const attackerReach = Math.max(...attackerMelee.map(w=>w.reachFt));
   if (creatureDistanceFt(attacker,target) > attackerReach) {
     return false;
   }
@@ -166,14 +168,14 @@ export function isFlankedBy(
   // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
-      const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
+      const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt));
       return creatureDistanceFt(ally,target) <= allyReach;
     });
   }
 
 
   return allies.some((ally) => {
-    const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
+    const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt));
     if (creatureDistanceFt(ally,target) > allyReach) {
       return false;
     }
