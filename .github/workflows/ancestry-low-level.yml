@@ -1,0 +1,30 @@
+name: Low-level ancestry regression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/ancestry*.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/campaigns/characterAdvancement.ts'
+      - 'src/lib/rules/combat/**'
+      - 'src/lib/rules/integration/boardTurnLifecycle.ts'
+      - 'src/lib/rules/integration/persistentDamage.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/data/characterBuilder/**'
+      - 'tests/class-feats.test.ts'
+      - 'tests/bestiary-runtime.test.ts'
+      - '.github/workflows/ancestry-low-level.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ancestry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      # These pure runtime regression scripts consume checked-in data and
+      # require no third-party packages. Existing frozen install/build gates remain.
+      - run: bun tests/class-feats.test.ts
+      - run: bun tests/bestiary-runtime.test.ts
+      - run: bun tests/rules-combat-damage.test.ts
