@@ -142,3 +142,11 @@ const recoveryActor={...base,currentHp:0,heroPoints:2,conditions:[{name:'Dying' 
 assert.equal(heroicRecovery(recoveryActor).heroPoints,0);
 assert.equal(heroicRecovery(recoveryActor).conditions.some(c=>c.name==='Dying'),false);
 assert.equal(planDyingRecovery(recoveryActor,()=>20).value,0);
+
+import {planDefensiveReaction,applyDefensiveReactionPlan} from '../src/lib/rules/integration/defensiveReactions';
+const magicDefender={...base,conditions:[{name:'Magic Shield' as const,value:5}]};
+const shieldTrigger={type:'magic_shield_block' as const,reactorId:base.id,triggerActorId:owner.id,triggerActionLabel:'Strike',incomingDamage:8,damageType:'slashing'};
+const magicPlan=planDefensiveReaction([magicDefender,owner],shieldTrigger,true);
+assert.equal(magicPlan.damage,3);
+assert.equal(applyDefensiveReactionPlan([magicDefender,owner],magicPlan)[0].reactionAvailable,false);
+assert.equal(planDefensiveReaction([magicDefender,owner],shieldTrigger,false).damage,8);

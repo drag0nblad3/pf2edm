@@ -1,0 +1,55 @@
+import type {Combatant,PendingReaction} from '../../../types/pf2e';
+import {hasCondition,getConditionValue,cannotAct,addOrUpdateCondition,removeCondition} from '../combat/conditionState';
+import {isShieldBroken} from '../combat/statistics';
+import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
+import {canOfferReaction,weaponReady} from '../../playerRules';
+import {physicalDamage,reduceDamagePackets} from '../../damagePackets';
+/** Legacy reaction path for windows not yet owned by the transactional driver.
+ * This function plans the entire response; the board only presents the result.
+ * Retains the existing raw-packet mitigation and Champion choice policy. */
+export function planDefensiveReaction(state:readonly Combatant[],pr:PendingReaction,accept:boolean){
+ const reactor=state.find(c=>c.id===pr.reactorId),targetId=pr.allyProtectedId??pr.reactorId;
+ const attacker=state.find(c=>c.id===pr.triggerActorId);
+ let damage=pr.incomingDamage??0,packets=pr.damagePackets??[{amount:damage,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
+ let kind:'none'|'magic'|'shield'|'champion'='none',hardness=0,shieldDamage=0,resistance=0,detail='',enfeeble=false;
+ let protectedUnit:Combatant|undefined,retaliation:Combatant['weapons'][number]|undefined;
+ if(accept&&reactor&&canOfferReaction(reactor)&&!cannotAct(reactor)){
+  if(pr.type==='magic_shield_block'&&reactor.reactionAvailable&&hasCondition(reactor,'Magic Shield')){
+   kind='magic';hardness=getConditionValue(reactor,'Magic Shield');
+   packets=reduceDamagePackets(packets,hardness,!pr.magicalDamage);damage=packets.reduce((n,p)=>n+p.amount,0);
+   detail='Hardness '+hardness+'; '+damage+' damage remaining. Cannot cast Shield for 10 minutes.';
+  }else if(pr.type==='shield_block'&&reactor.shield&&reactor.shieldHeld!==false&&hasCondition(reactor,'Shield Raised')&&!isShieldBroken(reactor.shield)){
+   kind='shield';hardness=reactor.shield.hardness;packets=reduceDamagePackets(packets,hardness,true);
+   shieldDamage=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);damage=packets.reduce((n,p)=>n+p.amount,0);
+   detail=`Hardness ${hardness} absorbed damage (${damage} HP to self & ${shieldDamage} HP to shield).`;
+  }else if(pr.type==='champions_reaction'){
+   kind='champion';const cause=(reactor.championCause??'justice').toLowerCase();resistance=2+reactor.level;
+   protectedUnit=state.find(c=>c.id===targetId)??reactor;
+   if(cause.includes('redemption')){
+    enfeeble=damage-resistance>0;damage=Math.max(0,damage-resistance);
+    detail=enfeeble?`Glimpse of Redemption: ${attacker?.name??'the foe'} presses on — ${protectedUnit.name} resists ${resistance} and the foe is Enfeebled 2 until the end of its turn.`:`Glimpse of Redemption: ${attacker?.name??'the foe'} relents — ${protectedUnit.name} takes no damage.`;
+   }else{
+    damage=Math.max(0,damage-resistance);
+    detail=cause.includes('liberation')?`Liberating Step: ${protectedUnit.name} resists ${resistance} damage and may Step as a free action (or attempt to Escape if grabbed, restrained or immobilized).`:cause.includes('justice')||cause===''?`Retributive Strike: ${protectedUnit.name} resists ${resistance} damage.`:`${reactor.championCause} reaction: ${protectedUnit.name} resists ${resistance} damage. Apply the rest of your cause's reaction by hand.`;
+   }
+   if((cause.includes('justice')||cause==='')&&attacker&&!attacker.defeated){
+    const melee=reactor.weapons.find(w=>!w.isRanged&&weaponReady(reactor,w));
+    if(melee&&getPf2eDistanceFt3D(reactor.x,reactor.y,reactor.zFt,attacker.x,attacker.y,attacker.zFt)<=melee.reachFt)retaliation=melee;
+   }
+  }
+ }
+ if(kind==='champion')packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-damage));
+ return {reactor,attacker,targetId,damage,packets,kind,hardness,shieldDamage,resistance,detail,enfeeble,protectedUnit,retaliation};
+}
+export function applyDefensiveReactionPlan(state:Combatant[],plan:ReturnType<typeof planDefensiveReaction>):Combatant[]{
+ if(plan.kind==='none'||!plan.reactor)return state;
+ return state.map(c=>{
+  if(c.id===plan.reactor!.id){
+   if(plan.kind==='magic')return {...c,reactionAvailable:false,conditions:addOrUpdateCondition(removeCondition(c.conditions,'Magic Shield'),{name:'Shield Spell Immunity',durationRounds:100})};
+   if(plan.kind==='shield'&&c.shield)return {...c,reactionAvailable:false,shield:{...c.shield,currentHp:Math.max(0,c.shield.currentHp-plan.shieldDamage)}};
+   return {...c,reactionAvailable:false};
+  }
+  if(plan.enfeeble&&c.id===plan.attacker?.id)return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Enfeebled',value:2,durationRounds:1,expiresOnId:c.id,expiresAt:'end'})};
+  return c;
+ });
+}
