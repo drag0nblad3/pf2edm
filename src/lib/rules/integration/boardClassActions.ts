@@ -8,7 +8,7 @@ import { hasActionGrant } from '../imports/actionGrants';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
-import { pairedActivityRequest } from './basicCombatActions';
+import { pairedActivityRequest, duelingParryRequest } from './basicCombatActions';
 import { recordWeaponAttempt } from './weaponHistory';
 import type { GroundGeometry } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
@@ -123,6 +123,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(key==='dueling_parry'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(duelingParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
     if(key==='lay_on_hands'){
       const opt=buildCastOptions(activeCombatant).find(o=>o.spell.name.toLowerCase()==='lay on hands');
       if(opt)initiateSpellCast(opt);else {setAdjNote('Lay on Hands is not in the focus spell list. Check the imported character.');setShowAdjudicate(true);}return;

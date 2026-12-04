@@ -21,6 +21,18 @@ export function monkFlurryWeaponEligible(actor:Pick<Combatant,'className'|'level
  return traits.includes('unarmed')||traits.includes('monk')&&actor.className?.trim().toLowerCase()==='monk'&&
   !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='monastic weaponry'&&f.level<=actor.level);
 }
+/** Dueling Parry, feats:n7nQQR940OvFbw7T. Requires explicit held inventory. */
+export function duelingParryWeapon(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):WeaponAttack|undefined{
+ if(!actor.heldWeaponHands||actor.shieldHeld||actor.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const held=Object.entries(actor.heldWeaponHands).filter(([,n])=>n!==0);
+ if(held.length!==1||held[0][1]!==1)return;
+ const weapon=actor.weapons.find(w=>w.id===held[0][0]);
+ return weapon&&!weapon.isRanged&&weaponHands(weapon)===1?weapon:undefined;
+}
+export function duelingParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):number{
+ const weapon=duelingParryWeapon(actor);
+ return weapon&&actor.conditions.some(c=>c.name==='Dueling Parry'&&c.weaponId===weapon.id)?2:0;
+}
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
 }

@@ -258,3 +258,28 @@ assert.equal(monkFlurryWeaponEligible(staffActor,{...staff,traits:['finesse']}),
 assert.equal(monkFlurryWeaponEligible(staffActor,{...staff,traits:['Unarmed']}),true);
 assert.equal(monkFlurryWeaponEligible({...staffActor,className:'Fighter'},staff),false);
 console.log('Monastic Weaponry: acquired feat and generic Flurry weapon eligibility regressions passed.');
+
+// Dueling Parry: transactional activation, typed AC and hand loss.
+import {duelingParryWeapon,duelingParryBonus} from '../src/lib/playerRules';
+import {duelingParryRequest,initialCombatantSnapshot,executeBasicAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {applyEquipmentChange} from '../src/lib/rules/integration/equipmentActions';
+const parrySheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),selectedFeats:['Dueling Parry'],primaryWeaponId:'rapier',secondaryWeaponId:'',shieldId:'none',attachCompanion:false});
+const parrier=initializeCombatants([parrySheet],speedEncounter,[]).find(c=>c.side==='pc');
+assert.ok(parrier);
+assert.ok(duelingParryWeapon(parrier));
+const parryStart=initialCombatantSnapshot([parrier]);
+const parryReq=duelingParryRequest('test-parry',parrier.id);
+const parried=executeBasicAction(parryStart,parryReq,0).state[0];
+assert.equal(parried.actionsRemaining,parrier.actionsRemaining-1);
+assert.equal(duelingParryBonus(parried),2);
+assert.equal(getEffectiveAC(parried,null,[parried],speedTiles,{extraCircumstanceAC:2}).ac,getEffectiveAC(parrier,null,[parrier],speedTiles).ac+2);
+assert.equal(duelingParryBonus(tickConditionDurations([parried],[parrier.id],'start').combatants[0]),0);
+const stowed=applyEquipmentChange([parried],{id:'stow',type:'equipment.change',entityId:parrier.id,source:{id:'test',kind:'basic',name:'test'},data:{actionId:'basic:stow',kind:'weapon',weaponId:parrier.weapons[0].id}})[0];
+assert.equal(duelingParryBonus(stowed),0);
+assert.equal(stowed.conditions.some(c=>c.name==='Dueling Parry'),false);
+for(const patch of [{shieldHeld:true},{heldWeaponHands:undefined},{feats:[]},{level:1}]){
+ const p=previewBasicAction(initialCombatantSnapshot([{...parrier,...patch}]),parryReq);
+ assert.ok(p.route==='resolver'&&!p.result.allowed);
+}
+console.log('Dueling Parry: activation, typed AC stacking, expiry and equipment invalidation regressions passed.');

@@ -40,6 +40,7 @@ export interface ImportedFeat {
   sourceBook?: string;
   combatActionKey?:
     | 'sudden_charge'
+    | 'dueling_parry'
     | 'vicious_swing'
     | 'double_slice'
     | 'slam_down'
