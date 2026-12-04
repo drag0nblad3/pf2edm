@@ -233,3 +233,15 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(spent, 0);
   assert.equal(updated, 0);
 }
+
+// Heroic recovery spends the remaining points and stabilizes without adding Wounded.
+{
+  const { executeBoardDyingRecovery } = await import('../src/lib/rules/integration/boardTurnLifecycle');
+  const actor = { id: 'hero', name: 'Hero', side: 'pc', heroPoints: 2, currentHp: 0, conditions: [{ name: 'Dying', value: 2 }] } as import('../src/types/pf2e').Combatant;
+  let state = [actor], ended = 0;
+  executeBoardDyingRecovery({ activeCombatant: actor, setCombatants: update => { state = update(state); }, pushLog: () => {}, handleEndTurn: () => { ended++; } }, true);
+  assert.equal(state[0].heroPoints, 0);
+  assert.equal(state[0].currentHp, 0);
+  assert.equal(state[0].conditions.length, 0);
+  assert.equal(ended, 1);
+}

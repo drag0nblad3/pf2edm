@@ -47,3 +47,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Spell entry and shared combat effects
 `boardSpellEntry.ts` handles cast-option validation, spellstrike entry, variable action choices, target selection and aura sustain; spell execution still uses the existing board callback. `boardEffectActions.ts` centralizes legacy damage, healing and action-debit adapters over the shared resolvers, preserving pending Magic Shield reactions, dying initiative shifts and presentation callbacks. The remaining spell resolution pipeline is not duplicated or moved in this batch.
+
+### Consumable execution and turn lifecycle
+`boardConsumableActions.ts` owns the legacy offensive and restorative consumable paths, their targeting, condition effects, action expenditure and inventory ledger. `boardTurnLifecycle.ts` owns persistent-damage ticks, summon expiration, initiative progression, action refresh, linked companion resets, duration ticks and recovery checks. Screen-specific selection resets and pending prompt/transaction guards remain in TacticalCombatBoard. Existing ordering and mechanics are intentionally preserved; this extraction does not increase automation coverage.
