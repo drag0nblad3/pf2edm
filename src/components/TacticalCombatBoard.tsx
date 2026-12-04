@@ -1,3 +1,5 @@
+import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/objectives';
+import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellAuras';
 import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/defensiveReactions';
 import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditionCatalog';
 import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/turnAdvance';
@@ -1349,54 +1351,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   }, [round, battleOutcome, encounter.objectives, completedObjectiveIds]);
 
   const handleAttemptObjective = (obj: CombatObjective) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || battleOutcome !== 'active') return;
-    if (completedObjectiveIds.includes(obj.id)) return;
-    if (obj.maxRound && round > obj.maxRound) return;
-    const cost = obj.actions ?? 1;
-    if (activeCombatant.actionsRemaining < cost) return;
-
-    if (typeof obj.x === 'number' && typeof obj.y === 'number') {
-      const dist = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0);
-      if (dist > (obj.rangeFt ?? 10)) return;
-    }
-
-    const skills = obj.skills && obj.skills.length > 0 ? obj.skills : (['thievery'] as const);
-    let chosenSkill = skills[0];
-    let bestMod = -99;
-    for (const sk of skills) {
-      const m = getEffectiveSkill(activeCombatant, sk);
-      if (m > bestMod) {
-        bestMod = m;
-        chosenSkill = sk;
-      }
-    }
-    const dc = obj.dc ?? 18;
-    const nat = rollD20();
-    const total = nat + bestMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, dc);
-    const gain = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : 0;
-    const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : 2);
-    const nextProg = (objectiveProgress[obj.id] ?? 0) + gain;
-    const nowComplete = gain > 0 && nextProg >= req;
-
-    setCombatants((prev) =>
-      prev.map((c) => {
-        let updated = c.id === activeCombatant.id ? { ...c, actionsRemaining: Math.max(0, c.actionsRemaining - cost) } : c;
-        if (nowComplete) {
-          if (obj.tacticalReward === 'strip_enemy_resistance' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, resistances: [] };
-          } else if (obj.tacticalReward === 'enemies_frightened_1' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: 1 }) };
-          } else if (obj.tacticalReward === 'pc_blessed' && updated.side === 'pc' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Blessed' }) };
-          } else if (obj.tacticalReward === 'enemy_boss_off_guard' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Off-Guard', durationRounds: 2 }) };
-          }
-        }
-        return updated;
-      })
-    );
-
+    if (!activeCombatant||battleOutcome!=='active')return;
+    const attempt=planObjectiveAttempt(activeCombatant,obj,round,completedObjectiveIds,objectiveProgress[obj.id]??0,rollDie);
+    if(!attempt)return;
+    const {chosenSkill,total,dc,deg,gain,req,nextProg,nowComplete}=attempt;
+    setCombatants(prev=>applyObjectiveAttempt(prev,obj,attempt));
     setObjectiveProgress((prev) => ({ ...prev, [obj.id]: nextProg }));
     if (nowComplete) {
       setCompletedObjectiveIds((prev) => (prev.includes(obj.id) ? prev : [...prev, obj.id]));
@@ -2594,19 +2553,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spell Casting Execution Engine (called after target selection or immediately for Self/Emanation spells)
    */
   const rollBaneSaves=(caster:Combatant,radius:number,dc:number,previous:string[])=>{
-    const results=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&!previous.includes(c.id)&&!c.immunities?.includes('mental')&&withinSpellAura(radius,getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,c.x,c.y,c.zFt),checkLineAndCover(caster.x,caster.y,c.x,c.y,tileMap).blocked)).map(c=>{
-      const nat=rollD20(),deg=evaluateDegreeOfSuccess(nat,nat+getEffectiveSave(c,'will'),dc);
-      pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:c.name+' — '+degreeLabel(deg),degree:deg});return {id:c.id,failed:deg==='failure'||deg==='criticalFailure'};
-    });return baneAffected(previous,results);
+    const plan=planBaneSaves(caster,combatants,radius,dc,previous,tileMap,rollDie);
+    for(const check of plan.checks)pushLog({actorName:caster.name,side:'pc',action:'Bane',detail:check.name+' — '+degreeLabel(check.degree),degree:check.degree});
+    return plan.affected;
   };
   const sustainAura=(caster:Combatant,name:'Bless Aura'|'Bane Aura')=>{
-    const aura=caster.conditions.find(c=>c.name===name);
-    if(!aura||aura.sustainedRound===round||!canPay(caster,1))return;
-    const radius=(aura.auraRadiusFt??(name==='Bless Aura'?15:10))+10;
-    const affected=name==='Bane Aura'?rollBaneSaves(caster,radius,aura.spellDC??0,aura.affectedIds??[]):undefined;
+    const plan=auraExpansion(caster,name,round);
+    if(!plan||!canPay(caster,1))return;
+    const affected=name==='Bane Aura'?rollBaneSaves(caster,plan.radius,plan.dc,plan.previous):undefined;
     spendActions(caster.id,1);
-    setCombatants(prev=>prev.map(c=>c.id===caster.id?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c));
-    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+radius+' ft.'});
+    setCombatants(prev=>applyAuraExpansion(prev,caster.id,name,plan.radius,round,affected));
+    pushLog({actorName:caster.name,side:'pc',action:'Sustain '+name.replace(' Aura',''),detail:'Aura expands to '+plan.radius+' ft.'});
   };
   const executeSpellCast = (
     spell: SpellEntry,
