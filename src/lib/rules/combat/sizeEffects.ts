@@ -1,0 +1,76 @@
+import type { Combatant, CombatEncounterData, GridTile, ConditionInstance, SpellEntry, WeaponAttack } from '../../../types/pf2e';
+import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
+
+export type SizeSpellMode='Large'|'Huge'|'Tiny';
+export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
+type SizeOwner=Pick<Combatant,'size'|'conditions'>;
+export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
+export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>):number{
+  const effect=sizeEffect(actor);
+  const base=weapon?.reachFt??(actor.size==='Tiny'?0:5);
+  if(weapon?.isRanged)return base;
+  if(effect?.name==='Shrunken')return 0;
+  if(effect?.name==='Enlarged')return (effect.sizeChange?.originalSize==='Tiny'&&weapon?.reachFt===5?0:weapon?.reachFt??(effect.sizeChange?.originalSize==='Tiny'?0:5))+(effect.sizeChange?.reachBonusFt??0);
+  return actor.size==='Tiny'&&base===5?0:base;
+}
+export function sizeMeleeDamageBonus(actor:SizeOwner):number{return sizeEffect(actor)?.sizeChange?.meleeDamageBonus??0;}
+export function isSizeSpell(spell:Pick<SpellEntry,'name'>):boolean{return ['enlarge','shrink'].includes(spell.name.trim().toLowerCase());}
+export function sizeSpellMode(spell:Pick<SpellEntry,'name'|'rank'>,choice?:'Large'|'Huge'):SizeSpellMode|undefined{
+  if(!isSizeSpell(spell)||spell.rank<2)return;
+  if(spell.name.trim().toLowerCase()==='shrink')return 'Tiny';
+  if(spell.rank>=6)return choice;
+  return spell.rank>=4?'Huge':'Large';
+}
+export function sizeSpellPatch(spell:Pick<SpellEntry,'name'>,rank:number):Partial<SpellEntry>{
+  return isSizeSpell(spell)&&rank>=2?{actions:2,targetType:'singleAlly',rangeFt:30,manualOnly:false,ruleStatus:'automated',traits:['concentrate','manipulate','polymorph'],...(rank>=6?{targetCount:{min:1,max:10}}:{})}:{};
+}
+/** Legal resizing retains at least one current square; never grows through a wall or another creature. */
+function resizeAnchor(actor:Combatant,size:Combatant['size'],spaceSquares:number|undefined,state:readonly Combatant[],geometry:SizeGeometry){
+  const projected={...actor,size,spaceSquares};
+  if(canPlaceFootprint(projected,geometry.encounter,geometry.tileMap,state))return {x:actor.x,y:actor.y};
+  const old=footprintWidth(actor),n=footprintWidth(projected);
+  const candidates:{x:number;y:number}[]=[];
+  for(let y=actor.y-n+1;y<actor.y+old;y++)for(let x=actor.x-n+1;x<actor.x+old;x++)
+    if(canPlaceFootprint({...projected,x,y},geometry.encounter,geometry.tileMap,state))candidates.push({x,y});
+  return candidates.sort((a,b)=>Math.abs(a.x-actor.x)+Math.abs(a.y-actor.y)-Math.abs(b.x-actor.x)-Math.abs(b.y-actor.y)||a.y-b.y||a.x-b.x)[0];
+}
+export type SizePlan={ok:false;reason:string}|{ok:true;changes:ReadonlyMap<string,{x:number;y:number;zFt:number;size:SizeSpellMode;condition:ConditionInstance}>};
+export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:readonly string[],mode:SizeSpellMode,geometry:SizeGeometry):SizePlan{
+  const changes=new Map<string,{x:number;y:number;zFt:number;size:SizeSpellMode;condition:ConditionInstance}>();
+  let projected=[...state];
+  for(const id of ids){
+    const target=projected.find(c=>c.id===id);
+    if(!target||target.defeated||(target.side==='enemy')!==(caster.side==='enemy'))return {ok:false,reason:'Choose willing allies only.'};
+    if(mode==='Tiny'?target.size==='Tiny':creatureSizeRank(target.size)>=creatureSizeRank(mode))continue;
+    if(sizeEffect(target))return {ok:false,reason:'Existing polymorph requires counteract adjudication.'};
+    if(target.mountedOnId||target.mountedRiderId)return {ok:false,reason:'Dismount before changing size.'};
+    const pos=resizeAnchor(target,mode,undefined,projected,geometry);
+    if(!pos)return {ok:false,reason:'Not enough legal space for '+target.name+' to become '+mode+'.'};
+    const tiny=target.size==='Tiny';
+    const condition:ConditionInstance={name:mode==='Tiny'?'Shrunken':'Enlarged',sourceId:caster.id,durationRounds:50,expiresOnId:caster.id,expiresAt:'start',
+      sizeChange:{originalSize:target.size,originalSpaceSquares:target.spaceSquares,reachBonusFt:mode==='Tiny'?0:mode==='Huge'?(tiny?15:10):(tiny?10:5),meleeDamageBonus:mode==='Huge'?4:mode==='Large'?2:0}};
+    const change={...pos,zFt:target.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(target.x,target.y,geometry.tileMap),size:mode,condition};
+    changes.set(id,change);
+    projected=applySizeSpellPlan(projected,{ok:true,changes:new Map([[id,change]])});
+  }
+  return {ok:true,changes};
+}
+export function applySizeSpellPlan(state:readonly Combatant[],plan:Extract<SizePlan,{ok:true}>):Combatant[]{
+  return state.map(c=>{
+    const change=plan.changes.get(c.id);if(!change)return c;
+    const {condition,...placement}=change;
+    return {...c,...placement,spaceSquares:undefined,conditions:[...c.conditions,condition]};
+  });
+}
+/** Return to the natural space after the condition is removed. If completely boxed in,
+ * preserve the pending restoration rather than create overlapping tokens. */
+export function restoreExpiredSize(before:Combatant,after:Combatant,state:readonly Combatant[],geometry?:SizeGeometry):Combatant{
+  const effect=sizeEffect(before);
+  if(!effect?.sizeChange||sizeEffect(after))return after;
+  const {originalSize,originalSpaceSquares}=effect.sizeChange;
+  const original={...after,size:originalSize,spaceSquares:originalSpaceSquares};
+  if(!geometry||after.defeated)return original;
+  const pos=resizeAnchor(after,originalSize,originalSpaceSquares,state,geometry)??nearestLegalAnchor(original,geometry.encounter,geometry.tileMap,state);
+  if(!pos||after.mountedOnId||after.mountedRiderId)return {...after,conditions:[...after.conditions,{...effect,durationRounds:1,expiresOnId:after.id,expiresAt:'start'}]};
+  return {...original,...pos,zFt:after.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(after.x,after.y,geometry.tileMap)};
+}

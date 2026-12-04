@@ -1,3 +1,4 @@
+import { diagonalSteps, countPathDiagonals } from '../combat/gridGeometry';
 import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleTrace,StateChange } from '../core/contracts';
@@ -22,7 +23,7 @@ type Point={x:number;y:number};
 export type ChargeSelection={actorId:string;first:Point;second:Point;strike?:{targetId:string;weaponId:string}};
 type Move=Extract<GroundPlan,{route:'resolver'}>;
 type Plan={ok:false;reason:string}|{ok:true;first:Move;second:Move;projected:Combatant[]};
-const moveProjection=(state:readonly Combatant[],id:string,move:Move)=>state.map(c=>c.id===id?{...c,x:move.x,y:move.y,zFt:move.zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:c);
+const moveProjection=(state:readonly Combatant[],id:string,move:Move)=>state.map(c=>c.id===id?{...c,x:move.x,y:move.y,zFt:move.zFt,diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(move.path),conditions:removeCondition(c.conditions,'Taking Cover')}:c);
 function strikeIssues(state:readonly Combatant[],s:ChargeSelection,geometry:GroundGeometry):string[]{
  if(!s.strike)return [];
  const a=state.find(c=>c.id===s.actorId),w=a?.weapons.find(w=>w.id===s.strike!.weaponId);

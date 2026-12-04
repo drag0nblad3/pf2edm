@@ -1,3 +1,4 @@
+import type { SizeGeometry } from '../combat/sizeEffects';
 import type { Combatant, CombatLogEntry, ConditionName, FloatingText } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
@@ -15,6 +16,7 @@ type ShowResultBanner = (banner: Omit<CombatResultBanner, 'id'>, durationMs?: nu
 interface BoardTurnContext {
   turnOwner: Combatant;
   combatants: Combatant[];
+  sizeGeometry?:SizeGeometry;
   turnIndex: number;
   setRound: (update: (prev: number) => number) => void;
   setCombatants: CombatantUpdater;
@@ -27,7 +29,7 @@ interface BoardTurnContext {
 }
 
 /** End-of-turn processing and start-of-turn state reset. The board owns prompt and transaction guards. */
-export function executeBoardTurnTransition({ turnOwner, combatants, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
+export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog }: BoardTurnContext): void {
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
@@ -153,6 +155,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, turnIndex, s
 
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
+          updated={...updated,diagonalStepsThisTurn:0};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
@@ -173,6 +176,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, turnIndex, s
             quickenedAction:updated.side==='pc'&&playerPool.quickened,
             reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
             attacksThisTurn: 0,
+            diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
             finisherUsed:false,
@@ -194,6 +198,7 @@ export function executeBoardTurnTransition({ turnOwner, combatants, turnIndex, s
             ...updated,
             actionsRemaining: 0,
             attacksThisTurn: 0,
+            diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             reactionAvailable: !cannotAct(updated),
             commandedThisTurn: false,
@@ -208,8 +213,8 @@ export function executeBoardTurnTransition({ turnOwner, combatants, turnIndex, s
         return updated;
       });
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end');
-      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
+      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end',sizeGeometry);
+      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       return startTick.combatants.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};

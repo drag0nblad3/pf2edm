@@ -20,3 +20,19 @@ assert.equal(getDowntimeBudget(campaign,{...a,downtimeUsage:{sessionNumber:4,day
 assert.equal(getDowntimeBudget(campaign,{...a,downtimeCompletedSession:4}).remaining,0);
 assert.equal(getDowntimeBudget(campaign,{...a,downtimeUsage:{sessionNumber:3,days:8}}).remaining,12);
 console.log('Campaign exploration and downtime assertions passed');
+
+import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
+const gymnast={...a,ancestry:'Human',size:'Medium',skills:{acrobatics:{modifier:10,profRank:2}}} as unknown as CharacterSheet;
+const narrow={distanceFt:15,dc:20,minimumRank:2 as const,fitsWithoutCheckAtOrBelow:'Small' as const,largestSqueezableSize:'Medium' as const};
+assert.deepEqual(resolveSqueeze(gymnast,narrow,undefined,10),{ok:true,crossed:true,stuck:false,minutes:3,degree:'success',total:20});
+assert.deepEqual(resolveSqueeze(gymnast,narrow,undefined,20),{ok:true,crossed:true,stuck:false,minutes:2,degree:'criticalSuccess',total:30});
+assert.equal(resolveSqueeze(gymnast,narrow,undefined,1).ok,true);
+const stuck={actorId:gymnast.id,stuck:true,message:'Stuck'};
+assert.deepEqual(resolveSqueeze(gymnast,narrow,stuck,1),{ok:true,crossed:false,stuck:true,minutes:1,degree:'criticalFailure',total:11});
+assert.deepEqual(resolveSqueeze(gymnast,narrow,stuck,10),{ok:true,crossed:false,stuck:false,minutes:1,degree:'success',total:20});
+assert.equal(resolveSqueeze({...gymnast,id:'another'},narrow,stuck,20).ok,false);
+assert.deepEqual(resolveSqueeze({...gymnast,size:'Small'},narrow,undefined),{ok:true,crossed:true,stuck:false,minutes:0});
+assert.equal(squeezeEligibility({...gymnast,size:'Large'},narrow).ok,false);
+assert.equal(squeezeEligibility(gymnast,{...narrow,minimumRank:6}).ok,false);
+assert.equal(explorationLock(scene,result,{x:stuck}),'Free the stuck Pathfinder before leaving this scene.');
+console.log('Authored Squeeze passage, skill gates, crossing time, and stuck recovery passed');

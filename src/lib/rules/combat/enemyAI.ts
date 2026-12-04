@@ -1,4 +1,7 @@
 import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
+import { meleeReachFt } from './sizeEffects';
+import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
@@ -39,6 +42,7 @@ import { isFlankedBy } from './statistics';
 export interface EnemyDecision {
   type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
+  moveMode?:'stride'|'crawl';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -72,7 +76,11 @@ export function decideEnemyAction(
   }
 
   if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
-    return { type: 'stand' };
+    if(canStandInFootprint(enemy,allCombatants))return { type: 'stand' };
+    const choices=[...computeReachableCells(enemy,encounter,tileMap,allCombatants,'crawl').keys()].map(k=>k.split(',').map(Number));
+    const dest=choices.find(([x,y])=>canStandInFootprint({...enemy,x,y},allCombatants));
+    if(dest)return {type:'move',moveMode:'crawl',destX:dest[0],destY:dest[1]};
+    return {type:'end'};
   }
 
   // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
@@ -95,7 +103,7 @@ export function decideEnemyAction(
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
-        (pc) => getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWep.reachFt
+        (pc) => creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWep)
       );
     if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
       if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
@@ -104,23 +112,16 @@ export function decideEnemyAction(
 
   const sortedByDist = [...livePcs].sort(
     (a, b) =>
-      getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, a.x, a.y, a.zFt) -
-      getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, b.x, b.y, b.zFt)
+      creatureDistanceFt(enemy,a) -
+      creatureDistanceFt(enemy,b)
   );
   const nearestPc = sortedByDist[0];
-  const distToNearest = getPf2eDistanceFt3D(
-    enemy.x,
-    enemy.y,
-    enemy.zFt,
-    nearestPc.x,
-    nearestPc.y,
-    nearestPc.zFt
-  );
+  const distToNearest = creatureDistanceFt(enemy,nearestPc);
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
-  if(lastTarget&&lastWeapon&&getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,lastTarget.x,lastTarget.y,lastTarget.zFt)<=lastWeapon.reachFt&&!checkLineAndCover(enemy.x,enemy.y,lastTarget.x,lastTarget.y,tileMap).blocked){
+  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
     if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
   }
@@ -159,10 +160,10 @@ export function decideEnemyAction(
   // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
   if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
     const losTarget = sortedByDist.find((pc) => {
-      const d = getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt);
+      const d = creatureDistanceFt(enemy,pc);
       return (
         d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
+        !checkCreatureLine(enemy,pc,tileMap).blocked
       );
     });
     if (losTarget) {
@@ -202,7 +203,7 @@ export function decideEnemyAction(
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= meleeWeapon.reachFt && !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
+        creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWeapon) && !checkCreatureLine(enemy,pc,tileMap).blocked
     );
     if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
@@ -243,16 +244,16 @@ export function decideEnemyAction(
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
-    const reach = meleeWeapon?.reachFt ?? 5;
+    const reach = meleeReachFt(enemy,meleeWeapon);
 
     for (const [k] of reachable.entries()) {
       const [cx, cy] = k.split(',').map(Number);
       const cz = getTileElevationFt(cx, cy, tileMap);
-      const d = getPf2eDistanceFt3D(cx, cy, cz, nearestPc.x, nearestPc.y, nearestPc.zFt);
+      const d = creatureDistanceFt({...enemy,x:cx,y:cy,zFt:cz},nearestPc);
 
       let score = -d;
       if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
-        const hasLos = !checkLineAndCover(cx, cy, nearestPc.x, nearestPc.y, tileMap).blocked;
+        const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
         score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
       } else {
         if (d <= reach) {
@@ -270,7 +271,7 @@ export function decideEnemyAction(
     }
 
     if (bestCell) {
-      const currentHasLos = !checkLineAndCover(enemy.x, enemy.y, nearestPc.x, nearestPc.y, tileMap).blocked;
+      const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
       const currentScore =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
@@ -285,8 +286,8 @@ export function decideEnemyAction(
   if (rangedWeapon && !rangedNeedsReload && enemy.attacksThisTurn < 2) {
     const losTarget = sortedByDist.find(
       (pc) =>
-        getPf2eDistanceFt3D(enemy.x, enemy.y, enemy.zFt, pc.x, pc.y, pc.zFt) <= rangedMaxRangeFt &&
-        !checkLineAndCover(enemy.x, enemy.y, pc.x, pc.y, tileMap).blocked
+        creatureDistanceFt(enemy,pc) <= rangedMaxRangeFt &&
+        !checkCreatureLine(enemy,pc,tileMap).blocked
     );
     if (losTarget) {
       return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };

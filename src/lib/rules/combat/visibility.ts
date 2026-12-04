@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt } from './gridGeometry';
+import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, footprintCells, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 
@@ -132,14 +132,8 @@ export function getTargetVisibilityState(
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Hidden (DC ${hiddenDC} flat check)` };
   }
 
-  const sqLight = computeSquareLightLevel(
-    target.x,
-    target.y,
-    encounter,
-    tileMap,
-    lightSources,
-    darknessZones
-  );
+  const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
+  const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
   if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
@@ -163,4 +157,15 @@ export function getTargetVisibilityState(
   }
 
   return { state: 'observed', flatCheckDC: 0 };
+}
+
+/** Trace occupied squares instead of treating a large creature as a point. */
+export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity):{blocked:boolean;coverBonus:number} {
+  let best=Infinity;
+  for(const p of footprintCells(a))for(const q of footprintCells(b)){
+    if(getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
+    if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
+  }
+  return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
 }

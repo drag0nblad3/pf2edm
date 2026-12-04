@@ -5,8 +5,8 @@ import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {hasCondition} from '../combat/conditionState';
-import {getPf2eDistanceFt3D} from '../combat/gridGeometry';
-import {checkLineAndCover,getTargetVisibilityState} from '../combat/visibility';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatHealing} from './combatHealing';
 import type {StrikeGeometry} from './atomicStrike';
@@ -56,8 +56,8 @@ export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:A
  // The condition list establishes Frightened or Dying, not arbitrary
  // ongoing fear-effect provenance. Other fear effects remain manual.
  if(!state.some(c=>c.side!==actor.side&&!c.defeated&&(hasCondition(c,'Dying')||c.conditions.some(k=>k.name==='Frightened'&&(k.value??1)>0))&&
-  getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,c.x,c.y,c.zFt)<=15&&
-  !checkLineAndCover(actor.x,actor.y,c.x,c.y,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
+  creatureDistanceFt(actor,c)<=15&&
+  !checkCreatureLine(actor,c,tileMap).blocked))return 'No confirmed frightened or dying opponent within 15 feet';
  return abilityResourceIssue(actor.abilityResources,actor.id,feedKey,frequency,clock);
 }
 export const wispFeedDefinition:ActionDefinition={id:WISP_FEED,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:WISP_FEED+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:WISP_FEED+':effect',type:WISP_FEED,data:{}}]};
@@ -101,7 +101,7 @@ export function createWispGoDarkHandler(g:StrikeGeometry):EffectHandler<Combatan
   if(issue||!actor)throw Error(issue??'Invalid Wisp');
   const ending=!!wispDarkState(actor);
   const lights=combatLightsForState(g.lightSources,state);
-  const known=ending?[]:state.filter(c=>c.id!==id&&!c.defeated&&!checkLineAndCover(c.x,c.y,actor.x,actor.y,g.tileMap).blocked&&
+  const known=ending?[]:state.filter(c=>c.id!==id&&!c.defeated&&!checkCreatureLine(c,actor,g.tileMap).blocked&&
    !hasCondition(c,'Blinded')&&getTargetVisibilityState(c,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden').map(c=>c.id);
   return {status:'continue',changes:[{id:i.occurrenceId,type:'wisp.dark',entityId:id,source:darkSource,data:{ending,known}}],events:[],trace:[{phase:'effect',ruleId:WISP_DARK,outcome:'applied',detail:ending?'Glow reignited':'Glow extinguished; observer-relative invisibility',source:darkSource}]};
  }};

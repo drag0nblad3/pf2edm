@@ -1,10 +1,12 @@
+import { occupiedSquareKeys } from '../combat/gridGeometry';
+import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { computeReachableCells, getTileElevationFt, tileKey, checkLineAndCover, hasCondition } from '../../combatEngine';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 import { reviewedHorizontalFlightCells } from '../combat/reachability';
-export type GroundMoveMode='step'|'stride';
+export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly';
 export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
@@ -25,14 +27,14 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
   if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
     return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
-  if(cell.dropFt||cell.path.slice(1).some(k=>tileMap.get(k)?.terrain==='hazard'))
+  if(cell.dropFt||cell.path.slice(1).some(k=>{const [x,y]=k.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(key=>tileMap.get(key)?.terrain==='hazard');}))
     return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
   const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
   if(mode!=='step'&&!mobility){
     for(const key of cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
-      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked);
+      const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked);
       if(candidates.length){
         if(!geometry.strike)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);

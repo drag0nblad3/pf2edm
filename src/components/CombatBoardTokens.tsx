@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { Combatant } from '../types/pf2e';
-import { hasCondition } from '../lib/combatEngine';
+import { hasCondition, footprintWidth } from '../lib/combatEngine';
 import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
@@ -40,6 +40,7 @@ export const CombatAvatarThumb: React.FC<CombatAvatarThumbProps> = ({ src, name,
 interface CombatantStandeeTokenProps {
   combatant: Combatant;
   tilePx: number;
+  tinySlot?: number;
   isActive: boolean;
   isTarget: boolean;
   flanked: boolean;
@@ -53,6 +54,7 @@ interface CombatantStandeeTokenProps {
 export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   combatant: c,
   tilePx,
+  tinySlot=0,
   isActive,
   isTarget,
   flanked,
@@ -75,10 +77,11 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
   const debuffBadges = condSummary.statBadges.filter((b) => b.polarity === 'debuff').slice(0, 2);
 
-  const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tilePx;
+  const tiny=c.size==='Tiny'&&!isMountedRider;
+  const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tiny?tilePx*.46:tilePx * footprintWidth(c);
   const tokenH = tokenW;
-  const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx;
-  const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx;
+  const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx+(tiny?(tinySlot%2)*tilePx*.5:0);
+  const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx+(tiny?Math.floor(tinySlot/2)*tilePx*.5:0);
 
   const roleTag =
     c.companionKind === 'eidolon'
@@ -150,7 +153,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         transition: transitionStyle,
       }}
       className={`absolute overflow-visible bg-transparent ${
-        isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider ? 'z-20' : 'z-15'
+        isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider || tiny ? 'z-20' : 'z-15'
       } ${isDying ? 'opacity-60 grayscale' : ''}`}
     >
       {/* Pulsing Spell Target Reticle */}

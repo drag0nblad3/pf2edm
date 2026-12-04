@@ -1,3 +1,5 @@
+import { meleeReachFt } from '../combat/sizeEffects';
+import { creatureDistanceFt } from '../combat/gridGeometry';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { hasActionGrant } from '../imports/actionGrants';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
@@ -23,7 +25,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
       combatActionRestrictions(reactor,{id:'strike',traits:['attack']}).length||reactor.conditions.some(c=>c.name==='Confused')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&
-      getPf2eDistanceFt3D(from.x,from.y,from.zFt,reactor.x,reactor.y,reactor.zFt)<=w.reachFt)
+      creatureDistanceFt({...actor,...from},reactor)<=meleeReachFt(reactor,w))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
     const match=matchReactionTrigger('reactive-strike',event,reactor.id,{
