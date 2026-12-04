@@ -213,9 +213,15 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   offGuard: boolean;
   flanked: boolean;
 } {
-  const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
+  // Rogue level 3, progression edge sjjee, class-features:PNpmVmD21zViDtGC.
+  // This protects against the individual attacker, not against the geometry
+  // they provide to a higher-level ally. Explicit Off-Guard remains separate.
+  const denies=!!attacker&&target.side==='pc'&&target.className?.trim().toLowerCase()==='rogue'&&
+    Number.isSafeInteger(target.level)&&target.level>=3&&Number.isSafeInteger(attacker.level)&&attacker.level<=target.level;
+  const flanked = attacker ? !denies&&isFlankedBy(target, attacker, allCombatants) : false;
+  const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
-  const offGuard=flanked||names.has('off-guard')||names.has('climbing');
+  const offGuard=flanked||hidden||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }
 
