@@ -2,6 +2,7 @@ import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
+import {wispFeedIssue} from '../integration/wispAbilities';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
   CharacterSheet,
@@ -24,7 +25,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'feed' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -69,6 +70,7 @@ export function decideEnemyAction(
     (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
   );
   if (livePcs.length === 0) return { type: 'end' };
+  if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
   // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
