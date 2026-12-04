@@ -121,7 +121,7 @@ export interface CompanionProfile {
   name: string;
   kind: CompanionKind;
   subtype: string;
-  size: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
   isMature?: boolean;
   isMount?: boolean;
   supportBenefit?: string;
@@ -181,6 +181,7 @@ export interface CharacterSheet {
   lastUpdatedAt: string;
   name: string;
   ancestry: string;
+  size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
   heritage: string;
   background: string;
   className: string;
