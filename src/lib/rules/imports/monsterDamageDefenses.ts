@@ -15,7 +15,7 @@ export const reviewedMonsterDamageRows=rows;
  * Whole-event context must not be used for a mixed-source activity unless all
  * components share these facts. The direct spell adapter supplies only facts
  * actually inherent in a direct spell effect. */
-export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[]}
+export interface DamageSourceContext {magical?:boolean;ghostTouch?:boolean;materials?:readonly string[];nonlethal?:boolean}
 type Target=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} &
  Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>;
 const canonical=(s:string)=>{const t=s.trim().toLowerCase();return t==='negative'?'void':t==='positive'?'vitality':t;};

@@ -7,7 +7,7 @@ import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wor
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
 import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
-import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
+import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
 import { resolveInitiativeModifier,hasImprovedScout,resolveContextualFeatCheck,type ContextualFeatAction,type InitiativeStatistic,type NativeInitiativeObservation } from '../imports/runtimeModifiers';
@@ -88,12 +88,12 @@ export interface PerceptionCheckContext {
  againstActorId?:string;
 }
 export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext,extra:readonly NumericModifier[]=[]){
- const effects=projectCombatConditions(c);
+ const effects=c.conditions;
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,[...extra,...liveCompiledModifiers(c,'perception')]);
  const result=stackModifiers(candidates);
- const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
+ const sensory=sensoryConsequences(effects,{againstActorId:context.againstActorId,
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
  return {base,total:base+result.total,trace:result.trace,automaticCriticalFailure:sensory.automaticCriticalFailure};
 }
@@ -106,7 +106,7 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
 /** Passive Perception DC is not a sensory check. Check-only conditions
  * (deafened, blinded, fascinated) do not reduce it. */
 export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
- const conditions=conditionModifiers(projectCombatConditions(c),{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
+ const conditions=conditionModifiers(c.conditions,{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
  const {base,candidates}=combatStatisticCandidates(c,'perception',conditions,extra);
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
@@ -219,7 +219,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   flanked: boolean;
 } {
   const flanked = attacker ? isFlankedBy(target, attacker, allCombatants) : false;
-  const names=effectiveConditions(projectCombatConditions(target),attacker?.id);
+  const names=effectiveConditions(target.conditions,attacker?.id);
   const offGuard=flanked||names.has('off-guard')||names.has('climbing');
   return { offGuard, flanked };
 }

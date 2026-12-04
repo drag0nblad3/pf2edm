@@ -1,3 +1,4 @@
+import { medicineChoices } from './rules/resolution/medicineTiers';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
 import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
@@ -42,12 +43,7 @@ export function getLevelDC(level: number): number {
  * master DC 30 (+30 HP), legendary DC 40 (+50 HP). Picks the tier with the best expected healing for this modifier.
  */
 export function chooseMedicineTier(mod: number, rank: number): { dc: number; bonus: number } {
-  const tiers = [
-    { dc: 15, bonus: 0, rank: 2 },
-    { dc: 20, bonus: 10, rank: 4 },
-    { dc: 30, bonus: 30, rank: 6 },
-    { dc: 40, bonus: 50, rank: 8 },
-  ].filter((t) => rank >= t.rank);
+  const tiers = medicineChoices(rank);
   if (tiers.length === 0) return { dc: 15, bonus: 0 };
   const expected = (t: { dc: number; bonus: number }) => {
     let total = 0;

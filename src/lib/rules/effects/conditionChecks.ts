@@ -1,4 +1,4 @@
-import {effectiveConditions,conditionValue,removeCondition,type ConditionEffect,type ConditionAction} from './conditions';
+import {effectiveConditions,conditionValue,removeCondition,type ConditionEffect,type ConditionView,type ConditionAction} from './conditions';
 
 export interface FlatCheckRequirement {dc:number; sources:readonly string[]; secret:boolean}
 function combine(checks:readonly {dc:number;source:string}[],secret=false):FlatCheckRequirement|null {
@@ -6,7 +6,7 @@ function combine(checks:readonly {dc:number;source:string}[],secret=false):FlatC
 }
 /** Roll after action/resource debit and before applying effects. One check for
  * a shared consequence; targeting a creature is a separate consequence. */
-export function actionDisruption(effects:readonly ConditionEffect[],action:ConditionAction & {castsSpell?:boolean}):FlatCheckRequirement|null {
+export function actionDisruption(effects:readonly ConditionView[],action:ConditionAction & {castsSpell?:boolean}):FlatCheckRequirement|null {
   const names=effectiveConditions(effects);
   const checks:{dc:number;source:string}[]=[];
   if(names.has('grabbed')&&action.traits.includes('manipulate'))checks.push({dc:5,source:'grabbed'});
@@ -36,8 +36,8 @@ export function targetingRequirement(c:TargetingContext):{allowed:boolean;check:
 }
 /** Caller computes detection from actual available senses, geometry and stealth.
  * Blinded/dazzled do not negate alternative precise senses. */
-export function sensoryConsequences(effects:readonly ConditionEffect[],context:{visionOnlyPrecise:boolean;requiresVision?:boolean;requiresHearing?:boolean;incomingTraits?:readonly string[]}) {
-  const n=effectiveConditions(effects);
+export function sensoryConsequences(effects:readonly ConditionView[],context:{visionOnlyPrecise:boolean;requiresVision?:boolean;requiresHearing?:boolean;incomingTraits?:readonly string[];againstActorId?:string}) {
+  const n=effectiveConditions(effects,context.againstActorId);
   return {automaticCriticalFailure:(n.has('blinded')&&!!context.requiresVision)||(n.has('deafened')&&!!context.requiresHearing),
     auditoryImmune:n.has('deafened')&&!!context.incomingTraits?.includes('auditory'),
     visualImmune:n.has('blinded')&&!!context.incomingTraits?.includes('visual'),

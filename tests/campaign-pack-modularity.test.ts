@@ -98,3 +98,18 @@ assert.equal(castsFacade, castsDirect);
 assert.equal(rosterDirect().length, 14);
 assert.equal(new Set(rosterDirect().map(c => c.id)).size,14);
 assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
+
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {linkLootReference} from '../src/lib/campaigns/contentReferences';
+import {featAutomationStatus} from '../src/lib/rules/integration/featAutomationStatus';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const eq=lookupEquipmentByName('Longsword');
+assert.ok(eq);
+const linkedLoot=linkLootReference({name:eq.n,gpValue:123,description:'Authored value'});
+assert.equal(linkedLoot.equipmentCompendiumId,eq.id);
+assert.equal(linkedLoot.gpValue,123);
+assert.equal(linkLootReference({name:'Unique Starstone Story Relic Unlisted'}).equipmentCompendiumId,undefined);
+const autoFeat=classifyImportedFeat('Reactive Strike','Class',1);
+assert.equal(featAutomationStatus(autoFeat).automated,true);
+assert.equal(featAutomationStatus({...autoFeat,ruleStatus:'resolved'}).automated,false);
+assert.equal(featAutomationStatus({...autoFeat,combatActionKey:'custom_active'}).automated,false);

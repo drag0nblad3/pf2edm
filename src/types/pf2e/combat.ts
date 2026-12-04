@@ -221,6 +221,8 @@ export interface Combatant {
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
   sourceCharacterId?: string;
   sourceEnemyId?: string;
+  /** DM-only compendium reference; never a rules authority. */
+  creatureReferenceId?: string;
   monsterSaveRoot?: MonsterSaveRoot;
   manualReview?: string[];
   name: string;

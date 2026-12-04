@@ -35,6 +35,7 @@ export function spawnEncounterEnemies(
     combatants.push({
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      creatureReferenceId: enemy.compendiumId??enemy.referenceCompendiumId,
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
       name: enemy.name,
       side: 'enemy',

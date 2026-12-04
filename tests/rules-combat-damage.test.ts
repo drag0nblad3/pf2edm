@@ -125,3 +125,9 @@ const turnState=[frightenedEnemy,base];
 const turnPlan=planTurnAdvance(turnState,0)!;
 assert.equal(turnPlan.nextActor.id,base.id);
 assert.equal(applyTurnAdvance(turnState,turnPlan,new Set([owner.id]),new Set())[0].conditions.find(c=>c.name==='Frightened')?.value,1);
+
+const nonlethalImmune={...base,immunities:['nonlethal']};
+const blockedNonlethal=applyCombatDamage([nonlethalImmune],{...input,rawDamage:99,extra:{nonlethal:true}},'owner',noRoll);
+assert.equal(blockedNonlethal.damage,0);
+assert.equal(blockedNonlethal.state[0].currentHp,base.currentHp);
+assert.equal(applyCombatDamage([nonlethalImmune],input,'owner',noRoll).damage,5);

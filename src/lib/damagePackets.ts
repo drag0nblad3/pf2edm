@@ -25,6 +25,8 @@ export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealin
  return (target.immunities??[]).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
 }
 export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
+ // Nonlethal is an attack trait, not a damage type. Explicit immunity blocks the event before IWR.
+ if(context?.nonlethal&&target.immunities?.some(i=>['nonlethal','nonlethal-attacks','nonlethal attacks'].includes(i.trim().toLowerCase())))return {total:0,weaknesses:[],resistances:[],immunities:['nonlethal'],mitigatedPackets:[]};
  // Exact-source cohort uses the generalized IWR core, never a second pass.
  // Existing exploit routing remains with the legacy resolver until migrated.
  const reviewed=!exploit?resolveReviewedMonsterDamage(target,packets,context):undefined;

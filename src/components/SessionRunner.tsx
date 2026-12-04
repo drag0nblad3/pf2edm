@@ -83,7 +83,6 @@ import {
   getLevelDC,
   rollD20,
   rollDie,
-  rollFormula,
   rollSecretCheck,
   formatSecretRollText,
 } from '../lib/pf2eRules';
@@ -3498,7 +3497,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                     if (gpMatch) coinGain += parseInt(gpMatch[1], 10);
                     return {
                       id: `drop-${Date.now()}-${idx}`,
-                      ...d,
+                      ...linkLootReference(d),
                       assignedToPcId: party[idx % Math.max(1, party.length)]?.id ?? party[0]?.id ?? '',
                     };
                   });
