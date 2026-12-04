@@ -1,4 +1,5 @@
-import type {Combatant,EnemyAbility,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
+import {hasReviewedMonsterDamageDefense} from './monsterDamageDefenses';
+import type {Combatant,CombatEncounterData,EnemyAbility,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
 import type {RuleContext,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -14,14 +15,15 @@ for(const r of catalog.records){
 }
 /** Derive the acquired root from the authoritative encounter placement,
  * never from an ability or a saved combatant's asserted source. */
-export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],worldFlags:readonly string[]=[]):ReadonlyMap<string,MonsterSaveRoot>{
+export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],worldFlags:readonly string[]=[],flagEffects:CombatEncounterData['flagEffects']=[]):ReadonlyMap<string,MonsterSaveRoot>{
  const roots=new Map<string,MonsterSaveRoot>();
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||!byParent.has(enemy.compendiumId)||!enemy.id)return;
+  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
-  roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId});
+  const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
+  roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
  });
  return roots;
 }
@@ -29,7 +31,8 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||!byParent.has(root.parentId))return;
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId))||
+   (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }
 /** Saved provenance is a claim, not authority. Independently compare against
@@ -42,7 +45,7 @@ export function monsterSaveOwnershipIssue(actor:MonsterOwner,expected?:ReadonlyM
  if(expected){
   const trusted=expected.get(actor.id);
   if(!trusted||trusted.parentId!==root.parentId||trusted.revision!==root.revision||
-    trusted.placementId!==root.placementId||trusted.actorId!==root.actorId)return 'Monster save root differs from encounter placement';
+    trusted.placementId!==root.placementId||trusted.actorId!==root.actorId||trusted.resistanceSuppressed!==root.resistanceSuppressed)return 'Monster save root differs from encounter placement';
  }
  if(!Array.isArray(actor.abilities))return 'Missing monster ability inventory';
  const ids=new Set<string>();
