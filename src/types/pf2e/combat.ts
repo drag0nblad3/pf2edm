@@ -140,6 +140,10 @@ export interface DarknessZone {
 }
 
 export interface EnemyAbility {
+  /** Explicit authored encounter resource; never inferred from prose. */
+  frequency?: import('../../lib/rules/integration/abilityResources').AbilityFrequency;
+  /** The same user cannot target this creature with this ability again this encounter. */
+  oncePerTargetPerEncounter?: boolean;
   name: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
