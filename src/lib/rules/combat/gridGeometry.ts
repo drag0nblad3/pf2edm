@@ -53,7 +53,9 @@ export function getPf2eDistanceFt3D(
 export type CreatureSize='Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 export interface Footprint { x:number; y:number; zFt?:number; size?:string; spaceSquares?:number }
 export function normalizeCreatureSize(size?:string):CreatureSize|undefined {
-  return ({tiny:'Tiny',small:'Small',medium:'Medium',large:'Large',huge:'Huge',gargantuan:'Gargantuan',sm:'Small',med:'Medium',lg:'Large',grg:'Gargantuan'} as Record<string,CreatureSize>)[(size??'').trim().toLowerCase()];
+  switch((size??'').trim().toLowerCase()){
+    case 'tiny':return 'Tiny';case 'small':case 'sm':return 'Small';case 'medium':case 'med':return 'Medium';case 'large':case 'lg':return 'Large';case 'huge':return 'Huge';case 'gargantuan':case 'grg':return 'Gargantuan';default:return undefined;
+  }
 }
 export function sizeSquares(size?:string):number {
   switch(normalizeCreatureSize(size)){case 'Large':return 2;case 'Huge':return 3;case 'Gargantuan':return 4;default:return 1;}

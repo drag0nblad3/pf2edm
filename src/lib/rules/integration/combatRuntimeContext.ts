@@ -2,7 +2,7 @@ import type { Combatant } from '../../../types/pf2e';
 import type { Json, RuleContext, RuleRollScope, TraitDomain, TraitRef, TraitSets } from '../core/contracts';
 import type { RuntimeContext } from '../core/runtimeOwnership';
 import { combatConditionOptions } from './combatConditionProjection';
-import { getPf2eDistanceFt3D } from '../../combatEngine';
+import { creatureDistanceFt } from '../../combatEngine';
 
 /** A narrow adapter for a trusted transaction, never ActionRequest. Choices,
  * arbitrary user options, action aliases and source-specific facts are not
@@ -67,7 +67,7 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   if(Number.isSafeInteger(subject.maxHp)&&subject.maxHp>0)facts['self:hp:max']=subject.maxHp;
   if(opposing&&Number.isSafeInteger(opposing.level)&&opposing.level>=-1)facts['target:level']=opposing.level;
   if(opposing&&[subject.x,subject.y,subject.zFt,opposing.x,opposing.y,opposing.zFt].every(Number.isFinite)){
-    const distance=getPf2eDistanceFt3D(subject.x,subject.y,subject.zFt,opposing.x,opposing.y,opposing.zFt);
+    const distance=creatureDistanceFt(subject,opposing);
     if(Number.isFinite(distance)&&distance>=0)facts['target:distance']=distance;
   }
   // Observer-specific conditions are not globally false when opponent is unknown.

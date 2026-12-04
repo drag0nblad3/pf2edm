@@ -2561,7 +2561,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
     if(isAttackManeuver){
       const titan=activeCombatant.feats?.some(f=>f.name.toLowerCase()==='titan wrestler');
-      const maxDifference=titan?((activeCombatant.skillRanks?.athletics??0)>=4?3:2):1;
+      const maxDifference=titan?((activeCombatant.skillRanks?.athletics??0)>=8?3:2):1;
       if(creatureSizeRank(target.size)-creatureSizeRank(activeCombatant.size)>maxDifference){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
     }

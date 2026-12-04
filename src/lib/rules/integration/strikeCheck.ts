@@ -23,7 +23,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const distance=creatureDistanceFt(attacker,target);
  const max=weapon.isRanged?(weapon.rangeIncrementFt??60)*6:weapon.reachFt;
  if(distance>max)return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
- if(checkCreatureLine(attacker,target,tileMap).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
+ if(checkCreatureLine(attacker,target,tileMap,max).blocked)return reject('line-of-effect','Line of sight to '+target.name+' is blocked by solid stone.');
  return {allowed:true,distance};
 }
 /** Explicit RNG. A previously devised natural result consumes no additional
