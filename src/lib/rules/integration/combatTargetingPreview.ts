@@ -1,0 +1,143 @@
+import type { Combatant, CombatEncounterData, GridTile, SpellEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import { hasCondition } from '../combat/conditionState';
+import { tileKey, getTileElevationFt } from '../combat/gridGeometry';
+import { getBurstCells } from '../combat/areaGeometry';
+import { computeReachableCells } from '../combat/reachability';
+import { computeSquareLightLevel } from '../combat/visibility';
+import { vitalSpellMode } from '../../spellEffects';
+import { runicWeaponEligible } from '../../playerRules';
+import { validateSpellPoint, spellAreaShape, resolveSpellArea, spellAreaTargets } from './spellTargeting';
+
+type Point = { x: number; y: number };
+export type BoardMoveMode = 'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step';
+export interface ChargePreviewDraft { actorId: string; first?: Point; second?: Point }
+
+interface MapContext {
+  encounter: CombatEncounterData;
+  tileMap: Map<string, GridTile>;
+}
+interface SpellPreviewContext extends MapContext {
+  pendingSpellCast: { spell: SpellEntry; actionCost: 1 | 2 | 3 } | null;
+  activeCombatant: Combatant | null | undefined;
+  combatants: Combatant[];
+  reachSpellActive: boolean;
+  spellHoverTile: Point | null;
+}
+
+/** Read-only targeting projections; execution remains in the action resolver. */
+export function buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile }: SpellPreviewContext) {
+    if (!pendingSpellCast || !activeCombatant) {
+      return {
+        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
+        effectiveRangeFt: 0,
+        validTargets: [] as Combatant[],
+        previewCells: new Set<string>(),
+        previewEnemyCount: 0,
+        previewAllyCount: 0,
+        shapeLabel: '',
+      };
+    }
+    const { spell, actionCost } = pendingSpellCast;
+    const lower = spell.name.toLowerCase();
+    const baseRange =
+      (lower === 'heal'||lower==='harm'||lower==='heal animal')
+        ? actionCost === 1
+          ? 5
+          : 30
+        : spell.rangeFt > 0
+        ? spell.rangeFt
+        : 30;
+    const effectiveRangeFt = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
+
+    const isTileSpell =
+      spell.targetType === 'aoeBurst' ||
+      spell.targetType === 'aoeCone' ||
+      spell.targetType === 'aoeLine' ||
+      spell.lightEffect === 'darkness' ||
+      Boolean(spell.summonSubtype);
+
+    const isAllySpell =
+      !isTileSpell &&
+      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
+
+    const mode: 'enemy' | 'ally' | 'tile' = isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
+
+    const shapeLabel =
+      spell.targetType === 'aoeCone'
+        ? `${spell.areaRadiusFt ?? effectiveRangeFt}-ft Cone`
+        : spell.targetType === 'aoeLine'
+        ? `${effectiveRangeFt}-ft Line`
+        : spell.targetType === 'aoeBurst'
+        ? `${spell.areaRadiusFt ?? 15}-ft Burst`
+        : '';
+
+    const validTargets = combatants.filter((c) => {
+      if (c.defeated) return false;
+      if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
+      if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
+      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
+      if(['heal','harm','lay on hands'].includes(lower)) {
+        if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
+      } else {
+        if (mode === 'ally' && c.side !== 'pc') return false;
+        if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
+      }
+      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
+    });
+
+    const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
+      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
+    const previewCells=previewArea?.cells??new Set<string>();
+    if(mode==='tile'&&spellHoverTile&&!previewArea&&(spell.summonSubtype||spell.lightEffect==='darkness')&&
+      validateSpellPoint(activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap).ok){
+      if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
+      else getBurstCells(spellHoverTile.x,spellHoverTile.y,spell.areaRadiusFt??15,encounter,tileMap).forEach(k=>previewCells.add(k));
+    }
+    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id):[];
+    const previewEnemyCount=previewTargets.filter(c=>c.side==='enemy').length;
+    const previewAllyCount=previewTargets.filter(c=>c.side!=='enemy').length;
+
+    return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
+}
+
+export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }: MapContext & {
+  activeCombatant: Combatant | null | undefined;
+  moveMode: BoardMoveMode;
+  combatants: Combatant[];
+  chargeDraft: ChargePreviewDraft | null;
+}) {
+    if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
+      return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
+    }
+    const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
+    if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
+      if(chargeDraft.second)return new Map<string,{cost:number;passedEnemyId?:string;dropFt?:number}>();
+      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap)};
+      return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
+    }
+    return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
+}
+
+  // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist
+export function buildCombatLightGrid({ encounter, tileMap, lightSources, darknessZones }: MapContext & {
+  lightSources: MapLightSource[];
+  darknessZones: DarknessZone[];
+}) {
+    const map = new Map<string, 'bright' | 'dim' | 'dark'>();
+    const hasLightVariation =
+      encounter.ambientLight !== 'bright' ||
+      lightSources.length > 0 ||
+      darknessZones.length > 0 ||
+      encounter.terrainTiles.some((t) => Boolean(t.lightOverride));
+    if (!hasLightVariation) return map;
+
+    for (let y = 0; y < encounter.gridHeight; y++) {
+      for (let x = 0; x < encounter.gridWidth; x++) {
+        const lvl = computeSquareLightLevel(x, y, encounter, tileMap, lightSources, darknessZones);
+        if (lvl !== 'bright') {
+          map.set(tileKey(x, y), lvl);
+        }
+      }
+    }
+    return map;
+}
