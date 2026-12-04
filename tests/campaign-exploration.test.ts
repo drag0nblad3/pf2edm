@@ -43,7 +43,7 @@ const expert={...assured,id:'expert',skills:{arcana:{modifier:-10,profRank:4}}} 
 assert.equal(resolveExplorationAssurance(h,[assured,expert],'auto')?.actor.id,'expert');
 assert.equal(resolveExplorationAssurance(h,[assured,expert],'a')?.fixedTotal,15);
 assert.equal(resolveExplorationAssurance(h,[expert],'a'),undefined);
-assert.equal(resolveExplorationAssurance({...h,isSecret:true},[expert],'auto'),undefined);
+assert.equal(resolveExplorationAssurance({...h,isSecret:true},[expert],'auto')?.fixedTotal,17);
 assert.equal(resolveExplorationAssurance(h,[{...expert,currentHp:0}],'auto'),undefined);
 assert.equal(resolveExplorationAssurance(h,[{...expert,feats:[]}],'auto'),undefined);
 const assuredGymnast={...gymnast,level:3,feats:[{name:'Assurance (Acrobatics)'}],skills:{acrobatics:{modifier:99,profRank:4}}} as unknown as CharacterSheet;
@@ -53,3 +53,16 @@ assert.equal(resolveSqueeze(gymnast,narrow,undefined,undefined,true).ok,false);
 assert.equal(resolveSqueeze(assuredGymnast,{...narrow,minimumRank:6},undefined,undefined,true).ok,false);
 assert.equal(resolveSqueeze(assuredGymnast,{...narrow,dc:17},stuck,undefined,true).ok,true);
 console.log('Exploration and Squeeze Assurance: explicit choices, fixed totals, no training bypass or secret DC disclosure passed.');
+
+import {loreAssuranceResult} from '../src/lib/rules/exploration/skillTrainingFeats';
+const loreActor={...expert,id:'lore',lores:[{name:'Sailing Lore',profRank:4,modifier:99}],feats:[{name:'Assurance (Sailing Lore)'}]} as unknown as CharacterSheet;
+assert.equal(loreAssuranceResult(loreActor,'sailing'),17);
+assert.equal(loreAssuranceResult(loreActor,'Warfare Lore'),undefined);
+assert.equal(loreAssuranceResult({...loreActor,lores:[...loreActor.lores,...loreActor.lores]},'Sailing Lore'),undefined);
+const loreHotspot={...h,alternateLore:{names:['Sailing'],dc:13}};
+assert.equal(resolveExplorationAssurance(loreHotspot,[loreActor,expert],'auto')?.actor.id,'lore');
+assert.equal(resolveExplorationAssurance(loreHotspot,[loreActor],'auto')?.label,'Sailing Lore');
+assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternateLore:{names:['Sailing'],dc:1}},[expert,loreActor],'auto')?.actor.id,'expert');
+assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternateLore:{names:['Sailing'],dc:100}},[expert,loreActor],'auto')?.actor.id,'expert');
+assert.equal(resolveExplorationAssurance({...loreHotspot,alternateLore:{names:['Warfare'],dc:13}},[loreActor],'auto'),undefined);
+console.log('Specific Lore Assurance and secret-check candidate independence passed.');

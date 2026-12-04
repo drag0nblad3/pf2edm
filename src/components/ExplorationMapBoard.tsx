@@ -1061,7 +1061,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                           <span className="ml-1 opacity-60 italic">[DM: DC {(hsCheck?.dc ?? activeHotspot.dc)}]</span>
                         )}
                       </span>
-                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · Assurance {assurance.fixedTotal}</button>}</div>
+                    </button>{assurance&&<button type="button" onClick={()=>onInspectHotspot?.(activeHotspot.id,true)} className="px-3 py-2 rounded-md border border-[#D4A24C]/45 text-xs text-[#E5B85C]">{assurance.actor.name} · {assurance.label} Assurance {assurance.fixedTotal}{activeHotspot.isSecret?' (Secret)':''}</button>}</div>
                   )}
                 </div>
               );
