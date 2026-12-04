@@ -35,3 +35,6 @@ Enemy deduction, Recall Knowledge answer construction and check resolution now h
 
 ### Session recovery and encounter settlement
 Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and preparations) live in `lib/campaigns/sessionRecovery.ts` with explicit inputs and setters; the screen continues to own state and persistence. Debrief record and reflection construction are in `lib/campaigns/sessionDebrief.ts`. Starstone relationship rewards are scoped to the Starstone definition, so other stories do not automatically gain its NPC ties. Encounter settlement in `lib/rules/integration/encounterSettlement.ts` validates restricted spell resources before creating the same completion payload; the board retains its input guards and warning display.
+
+### Tactical camera and session presentation
+`useTacticalCamera.ts` owns pan, zoom, gesture handling, animation frames, fit-to-map and camera cleanup without access to combat rules. The tactical board retains movement transactions and token effects. `useSessionTrialClock.ts` owns foreground trial timing; session progress retains its saved counters. `sessionPresentation.ts` resolves campaign NPC artwork and shopping access: only Starstone uses its authored fallback portraits and specific shopping node IDs; other stories retain their own NPC portraits and generic later-session merchant access.
