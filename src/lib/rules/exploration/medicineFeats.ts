@@ -45,3 +45,20 @@ export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:nu
  const degree=mode==='risky-surgery'&&raw==='success'?'criticalSuccess':raw;
  return {total,degree};
 }
+
+/** A six-second round; the patient's feat, not the medic's, determines duration. */
+export const GODLESS_BATTLE_MEDICINE_ROUNDS=600;
+type MedicineImmunityOwner={battleMedicineUsedOn?:readonly string[];battleMedicineUntilRound?:Readonly<Record<string,number>>};
+export function battleMedicineImmune(medic:MedicineImmunityOwner,patientId:string,round:number):boolean{
+ return !!medic.battleMedicineUsedOn?.includes(patientId)||(medic.battleMedicineUntilRound?.[patientId]??0)>round;
+}
+export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient:FeatOwner&{id:string},round:number){
+ if(!Number.isSafeInteger(round)||round<1||!patient.id)throw Error('Invalid Battle Medicine immunity');
+ const battleMedicineUsedOn=[...(medic.battleMedicineUsedOn??[])];
+ const battleMedicineUntilRound={...medic.battleMedicineUntilRound};
+ if(!battleMedicineImmune(medic,patient.id,round)){
+   if(ownsMedicineFeat(patient,'godless healing'))battleMedicineUntilRound[patient.id]=round+GODLESS_BATTLE_MEDICINE_ROUNDS;
+   else {delete battleMedicineUntilRound[patient.id];battleMedicineUsedOn.push(patient.id);}
+ }
+ return {battleMedicineUsedOn,battleMedicineUntilRound};
+}

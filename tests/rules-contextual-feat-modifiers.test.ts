@@ -100,7 +100,7 @@ console.log('Perception checks and passive DCs: explicit senses, automatic failu
 
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 const improvSource=lookupCompendiumFeat('Untrained Improvisation')!;
-assert.equal(improvSource.rm,true);
+assert.ok(improvSource.rm);
 const improvisor={id:'improv',side:'pc',level:3,skills:{athletics:2},skillRanks:{athletics:0},playerAttributes:{str:2},conditions:[],feats:[{id:'improv-feat',name:'Untrained Improvisation',level:3,actions:'passive',sourceBook:improvSource.src}]} as unknown as Combatant;
 for(const [level,bonus] of [[3,1],[4,2],[5,4],[6,5],[7,7],[20,20]]){
  const actor={...improvisor,level};

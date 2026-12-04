@@ -314,6 +314,11 @@ export function initializeEncounterWithExploration(
       battleMedicineUsedOn: party
         .filter((patient) => (patient.battleMedicineImmuneFrom ?? []).includes(pc.id))
         .map((patient) => `comb-pc-${patient.id}`),
+      battleMedicineUntilRound: Object.fromEntries(party.flatMap(patient=>{
+        const expiry=patient.battleMedicineImmuneUntilRound?.[pc.id];
+        return typeof expiry==='number'&&Number.isSafeInteger(expiry)&&expiry>1
+          ? [[`comb-pc-${patient.id}`,expiry] as const] : [];
+      })),
       demoralizedTargetIds: [],
       skillRanks: Object.fromEntries(
         Object.entries(pc.skills).map(([k, v]) => [k, v.profRank])

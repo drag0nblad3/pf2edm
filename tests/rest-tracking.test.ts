@@ -169,3 +169,33 @@ test('Assurance works for a Medicine check at any eligible DC, even when the fix
  assert.equal(treatWoundsDegree('assurance',20,20,undefined,fixed).degree,'failure');
  assert.equal(treatWoundsDegree('assurance',20,30,undefined,fixed).degree,'criticalFailure');
 });
+
+import {battleMedicineImmune,recordBattleMedicineImmunity} from '../src/lib/rules/exploration/medicineFeats';
+import {battleMedicineEncounterRounds,settleBattleMedicineClock} from '../src/lib/restTracking';
+test('Godless Healing one-hour immunity belongs to the patient and is medic-specific',()=>{
+ const patient={id:'patient',feats:[{name:'Godless Healing'}]},normal={id:'normal',feats:[]};
+ const medic=recordBattleMedicineImmunity({},patient,4);
+ assert.deepEqual(medic.battleMedicineUsedOn,[]);
+ assert.equal(medic.battleMedicineUntilRound.patient,604);
+ assert.equal(battleMedicineImmune(medic,'patient',603),true);
+ assert.equal(battleMedicineImmune(medic,'patient',604),false);
+ assert.equal(battleMedicineImmune({},'patient',603),false);
+ assert.deepEqual(recordBattleMedicineImmunity(medic,patient,5),medic);
+ assert.equal(recordBattleMedicineImmunity(medic,patient,604).battleMedicineUntilRound.patient,1204);
+ const both=recordBattleMedicineImmunity(medic,normal,4);
+ assert.equal(battleMedicineImmune(both,'normal',900),true);
+ assert.deepEqual(recordBattleMedicineImmunity({battleMedicineUsedOn:['patient']},patient,4).battleMedicineUsedOn,['patient']);
+});
+test('Timed Battle Medicine immunity survives save and encounters without restarting',()=>{
+ const start=advanceMinutes(newRestClock(),20);
+ const end=advanceMinutes(start,10);
+ const clock=settleBattleMedicineClock(end,start.totalMinutes,{patient:{medic:604,other:601}});
+ const loaded=JSON.parse(JSON.stringify(clock)) as typeof clock;
+ assert.deepEqual(battleMedicineEncounterRounds(loaded,'patient'),{medic:504,other:501});
+ const nextEnd=advanceMinutes(loaded,10);
+ const next=settleBattleMedicineClock(nextEnd,loaded.totalMinutes,{patient:battleMedicineEncounterRounds(loaded,'patient')});
+ assert.deepEqual(next.battleMedicineUntilTick,clock.battleMedicineUntilTick);
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(next,40),'patient'),{medic:4});
+ assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(next,41),'patient'),{});
+ assert.deepEqual(battleMedicineEncounterRounds(takeDailyRest(next,'rest'),'patient'),{});
+});

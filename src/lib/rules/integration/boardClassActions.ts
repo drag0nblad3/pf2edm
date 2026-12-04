@@ -5,7 +5,7 @@ import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTar
 import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';
-import { assuranceResult, godlessHealingBonus, treatWoundsDegree } from '../exploration/medicineFeats';
+import { assuranceResult, godlessHealingBonus, treatWoundsDegree, battleMedicineImmune, recordBattleMedicineImmunity, ownsMedicineFeat } from '../exploration/medicineFeats';
 import { resolveScopedModifier } from '../imports/scopedModifiers';
 import { SUDDEN_CHARGE } from './suddenCharge';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
@@ -163,8 +163,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} must be adjacent (or yourself).` });
         return;
       }
-      if (activeCombatant.battleMedicineUsedOn.includes(ally.id)) {
-        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is already immune to your Battle Medicine today.` });
+      if (battleMedicineImmune(activeCombatant,ally.id,round)) {
+        pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Battle Medicine', detail: `${ally.name} is still immune to your Battle Medicine.` });
         return;
       }
       if(chosenMedicineDC===undefined){setMedicineChoice({actorId:activeCombatant.id,targetId:ally.id,feat});return;}
@@ -191,7 +191,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, battleMedicineUsedOn: [...c.battleMedicineUsedOn, ally.id] }
+            ? { ...c, ...recordBattleMedicineImmunity(c,ally,round) }
             : c
         )
       );
@@ -199,7 +199,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Battle Medicine (1◆)',
-        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for a day.`,
+        detail: `Medicine ${check.total}${useMedicineAssurance?' (Assurance)':''} vs DC ${tier.dc} → ${degreeLabel(deg)}${heal > 0 ? ` (+${heal} HP to ${ally.name})` : ''}${hurt > 0 ? ` (${ally.name} takes ${hurt} damage)` : ''}. ${ally.name} is immune to this medic's Battle Medicine for ${ownsMedicineFeat(ally,'godless healing')?'1 hour':'a day'}.`,
         degree: deg,
       });
       return;
