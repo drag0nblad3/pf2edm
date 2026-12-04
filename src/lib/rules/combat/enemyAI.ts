@@ -1,6 +1,8 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
+import type {GroundGeometry} from '../integration/groundMovement';
 import {chooseAstralBlink} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
@@ -31,7 +33,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -41,6 +43,7 @@ export interface EnemyDecision {
   followupWeaponId?:string;
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
+  pounce?:PounceSelection;
 }
 
 /**
@@ -52,7 +55,7 @@ export function decideEnemyAction(
   encounter: CombatEncounterData,
   tileMap: Map<string, GridTile>,
   round?:number,
-  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[]
+  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[],nativeGeometry?:GroundGeometry
 ): EnemyDecision {
   // Legacy AI can otherwise choose a Strike or special action despite a
   // hard condition restriction. This AI has no mental-only action choices.
@@ -178,6 +181,9 @@ export function decideEnemyAction(
       if(shift)return {type:'pike',targetId:target.id,weapon:pike};
     }
   }
+
+  const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
+  if(pounce)return {type:'astral-pounce',pounce};
 
   // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {

@@ -21,13 +21,13 @@ export function ownsAstralBlink(actor:Combatant):boolean{
  return actor.side==='enemy'&&root?.parentId==='pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'&&root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&actor.abilities?.filter(a=>a.name==='Astral Blink'&&a.actions===1&&a.description===description&&a.traits?.length===traits.length&&traits.every(t=>a.traits!.includes(t))).length===1;
 }
 type BlinkGeometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:readonly MapLightSource[];darknessZones:readonly DarknessZone[];round:number};
-function actorIssue(actor:Combatant,clock:AbilityClock):string|undefined{
+export function astralBlinkActorIssue(actor:Combatant,clock:AbilityClock):string|undefined{
  if(!ownsAstralBlink(actor))return 'Exact Stalker Astral Blink source unavailable';
  if(actor.defeated||actor.currentHp<=0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Raging','Hidden','Undetected','Invisible'].includes(c.name))||combatActionRestrictions(actor,{id:ASTRAL_BLINK,traits,relatedToFascination:false}).length)return 'Unsupported teleport actor state';
  return abilityResourceIssue(actor.abilityResources,actor.id,ASTRAL_BLINK,policy,clock);
 }
 export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number):string|undefined{
- const issue=actorIssue(actor,{encounterId:g.encounter.id,round:g.round});
+ const issue=astralBlinkActorIssue(actor,{encounterId:g.encounter.id,round:g.round});
  if(issue)return issue;
  const {encounter,tileMap}=g;
  if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||x<0||y<0||x>=encounter.gridWidth||y>=encounter.gridHeight||getPf2eDistanceFt(actor.x,actor.y,x,y)>15||(x===actor.x&&y===actor.y))return 'Destination outside 15-foot blink range';
@@ -40,7 +40,7 @@ export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:Bl
  if(npcRangedThreat(actor,state,tileMap))return 'Manipulate reaction window not migrated';
 }
 export function chooseAstralBlink(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,target:Combatant,reachable:ReadonlyMap<string,unknown>){
- if(actor.actionsRemaining<1||actorIssue(actor,{encounterId:g.encounter.id,round:g.round}))return;
+ if(actor.actionsRemaining<1||astralBlinkActorIssue(actor,{encounterId:g.encounter.id,round:g.round}))return;
  const distance=(x:number,y:number)=>getPf2eDistanceFt(x,y,target.x,target.y);
  const score=(x:number,y:number)=>-distance(x,y)-(checkLineAndCover(x,y,target.x,target.y,g.tileMap).blocked?50:0);
  let bestScore=score(actor.x,actor.y),best:{x:number;y:number}|undefined;
@@ -69,7 +69,7 @@ export function createAstralBlinkHandler(g:StrikeGeometry):EffectHandler<Combata
 }
 export function applyAstralBlinkChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,actor=state.find(c=>c.id===change.entityId);
- if(change.type!=='stalker.blink'||change.source.id!==ASTRAL_BLINK||!actor||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>15||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||actorIssue(actor,{encounterId:d.encounterId,round:d.round})||state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(tileKey(Number(d.x),Number(d.y)))))throw Error('Invalid Astral Blink delta');
+ if(change.type!=='stalker.blink'||change.source.id!==ASTRAL_BLINK||!actor||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>15||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||astralBlinkActorIssue(actor,{encounterId:d.encounterId,round:d.round})||state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(tileKey(Number(d.x),Number(d.y)))))throw Error('Invalid Astral Blink delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,ASTRAL_BLINK,policy,{encounterId:d.encounterId,round:d.round});
  return state.map(c=>c.id===actor.id?{...c,x:Number(d.x),y:Number(d.y),conditions:removeCondition(c.conditions,'Taking Cover'),abilityResources:resources}:c);
 }

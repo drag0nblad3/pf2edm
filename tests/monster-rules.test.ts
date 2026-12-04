@@ -627,3 +627,32 @@ const blinkAgain=dispatchCombatAction(blinkRestored,astralBlinkRequest('blink-ne
 assert.ok(blinkAgain.route.route==='resolver'&&blinkAgain.route.result.status==='completed');
 assert.deepEqual(dispatchCombatAction(blinked.snapshot,blinkReq,0,blinkG,{next:()=>0}).snapshot,blinked.snapshot);
 console.log('Stalker Astral Blink native debit, sight, range, occupancy, cooldown, restore and AI planning passed.');
+
+import {astralPounceRequest,astralPounceIssue,ownsAstralPounce,chooseAstralPounce} from '../src/lib/rules/integration/astralPounce';
+const pounceEncounter={...blinkEncounter,id:'pounce-fight',gridWidth:10,gridHeight:5,terrainTiles:[]};
+const pounceTiles=buildTileMap(pounceEncounter.terrainTiles);
+const pounceG={encounter:pounceEncounter,tileMap:pounceTiles,strike:{...blinkG.strike,encounter:pounceEncounter,tileMap:pounceTiles,round:1,turnOwnerId:blinkActor.id}};
+const pounceActor={...blinkActor,x:1,y:1},pounceTarget={...blinkTarget,x:5,y:1,currentHp:100,maxHp:100};
+const pounceState=[pounceActor,pounceTarget];
+const pounceBase={actorId:pounceActor.id,targetId:pounceTarget.id,weaponId:'gCj4jckwLaBUrTPE',first:{x:4,y:1},second:{x:3,y:2}};
+assert.ok(ownsAstralPounce(pounceActor));
+assert.equal(ownsAstralPounce({...pounceActor,abilities:pounceActor.abilities?.filter(a=>a.name!=='Astral Pounce')}),false);
+for(const firstMode of ['blink','stride'] as const){
+ const selection={...pounceBase,firstMode};
+ assert.equal(astralPounceIssue(pounceState,selection,pounceG),undefined);
+ const start=initialCombatantSnapshot(pounceState),request=astralPounceRequest('pounce-'+firstMode,selection);
+ const result=dispatchCombatAction(start,request,0,pounceG,{next:()=>0.99});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[0].x,3);
+ assert.equal(result.snapshot.state[0].y,2);
+ assert.ok(result.snapshot.state[1].currentHp<100);
+ const restored=JSON.parse(JSON.stringify(result.snapshot)) as typeof result.snapshot;
+ assert.ok(astralPounceIssue(restored.state,selection,pounceG),'shared Blink cooldown');
+ assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,pounceG,{next:()=>0}).snapshot,result.snapshot);
+}
+assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Hidden'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
+assert.ok(astralPounceIssue(pounceState,{...pounceBase,firstMode:'blink',second:{x:5,y:1}},pounceG));
+assert.ok(chooseAstralPounce(pounceActor,pounceState,pounceTarget,pounceG));
+console.log('Stalker Astral Pounce both movement orders, action/MAP debit, shared Blink cooldown and target validation passed.');
