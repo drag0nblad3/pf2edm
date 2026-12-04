@@ -10,6 +10,8 @@ import {
   rollD20,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import { VariedPuzzleControls } from './VariedPuzzleControls';
+import { bypassOutcome } from '../lib/optionalPuzzleMechanics';
 
 export interface OptionalPuzzleSolvePayload {
   flag: string;
@@ -24,6 +26,7 @@ interface OptionalPuzzlePanelProps {
   sessionFlags: string[];
   solved: boolean;
   onSolve: (payload: OptionalPuzzleSolvePayload) => void;
+  onBypassAttempt: (revealedHint: boolean) => void;
 }
 
 export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
@@ -32,14 +35,18 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
   sessionFlags,
   solved,
   onSolve,
+  onBypassAttempt,
 }) => {
   const [open, setOpen] = useState(false);
   const [selections, setSelections] = useState<Record<string, string>>(() =>
     Object.fromEntries(puzzle.dials.map((d) => [d.id, d.options[0] ?? ''])),
   );
   const [attemptsLeft, setAttemptsLeft] = useState(puzzle.maxAttempts ?? 3);
-  const [bypassRolled, setBypassRolled] = useState(false);
+  const [localBypassRolled, setBypassRolled] = useState(false);
+  const bypassRolled = localBypassRolled || sessionFlags.includes('puzzle-bypass-attempt:' + puzzle.id);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [localHint, setRevealedHint] = useState<string | undefined>();
+  const revealedHint = localHint ?? (sessionFlags.includes('puzzle-bypass-hint:' + puzzle.id) ? puzzle.failureHint : undefined);
 
   const unlockedClues = useMemo(
     () => (puzzle.clueFlags ?? []).filter((c) => sessionFlags.includes(c.flag)),
@@ -54,8 +61,19 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
     return { pc, bonus };
   }, [puzzle.bypassSkill, party]);
 
-  const handleTestMechanism = () => {
+  const submitVaried = (correct: boolean) => {
     if (solved || attemptsLeft <= 0) return;
+    if (correct) {
+      playSfx('victory'); setFeedback(puzzle.solveNarration);
+      onSolve({flag:puzzle.setsFlagOnSolve, noticesSeedId:puzzle.noticesSeedId, lootReward:puzzle.lootReward, detail:puzzle.solveNarration});
+    } else {
+      playSfx('click'); const left=attemptsLeft-1; setAttemptsLeft(left);
+      setFeedback(left>0 ? 'The solution is not quite right. Review the clues and try again.' : (puzzle.failNarration || 'The secret remains sealed, but the mission can continue.'));
+    }
+  };
+
+  const handleTestMechanism = () => {
+    if (solved || attemptsLeft <= 0 || puzzle.mechanic || !puzzle.dials.length) return;
     let correctCount = 0;
     for (const d of puzzle.dials) {
       if (selections[d.id] === d.correctOption) correctCount += 1;
@@ -89,7 +107,9 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
     const nat = rollD20();
     const total = nat + bestBypass.bonus;
     const deg = evaluateDegreeOfSuccess(nat, total, puzzle.bypassDc);
-    if (deg === 'criticalSuccess' || deg === 'success') {
+    const outcome = bypassOutcome(deg, puzzle.failureHint);
+    onBypassAttempt(!!outcome.hint);
+    if (outcome.solved) {
       playSfx('victory');
       const msg = `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}): ${puzzle.solveNarration}`;
       setFeedback(msg);
@@ -101,8 +121,9 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
       });
     } else {
       playSfx('miss');
+      setRevealedHint(outcome.hint);
       setFeedback(
-        `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}) — couldn't force the catch, though you can still deduce the dials directly!`,
+        `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}) — couldn't resolve the puzzle through skill alone, though you can still solve it directly!${outcome.hint ? ' A useful clue is revealed.' : ''}`,
       );
     }
   };
@@ -142,8 +163,8 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
         )}
       </button>
 
-      {open && (
-        <div className="px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-3">
+      {
+        <div hidden={!open} className="px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-3">
           <p className="text-xs text-[#D1D5DB] leading-relaxed">{puzzle.prompt}</p>
 
           {unlockedClues.length > 0 && (
@@ -160,7 +181,13 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
             </div>
           )}
 
-          {!solved && attemptsLeft > 0 && (
+          {!solved && revealedHint && <div className="rounded-lg border border-[#D4A24C]/30 bg-[#D4A24C]/10 p-2.5 text-xs text-[#FDE68A]">Character hint: {revealedHint}</div>}
+
+          {!solved && attemptsLeft > 0 && puzzle.mechanic && (
+            <VariedPuzzleControls mechanic={puzzle.mechanic} flags={sessionFlags} attemptsLeft={attemptsLeft} submit={submitVaried} />
+          )}
+
+          {!solved && attemptsLeft > 0 && !puzzle.mechanic && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {puzzle.dials.map((dial) => (
                 <label
@@ -186,15 +213,15 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
 
           {!solved && (
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              {!puzzle.mechanic && <button
                 type="button"
-                disabled={attemptsLeft <= 0}
+                disabled={attemptsLeft <= 0 || !puzzle.dials.length}
                 onClick={handleTestMechanism}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] disabled:bg-white/10 disabled:text-[#6B7280] text-[#11141B] text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Test Alignment ({attemptsLeft} left)</span>
-              </button>
+              </button>}
 
               {puzzle.bypassSkill && puzzle.bypassDc && bestBypass && !bypassRolled && (
                 <button
@@ -203,7 +230,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/5 hover:bg-white/10 border border-white/15 text-xs text-[#E5E7EB] cursor-pointer"
                 >
                   <span>
-                    Crack via {puzzle.bypassSkill.charAt(0).toUpperCase() + puzzle.bypassSkill.slice(1)} (
+                    Attempt skill bypass via {puzzle.bypassSkill.charAt(0).toUpperCase() + puzzle.bypassSkill.slice(1)} (
                     {bestBypass.pc.name} {formatMod(bestBypass.bonus)} vs DC {puzzle.bypassDc})
                   </span>
                 </button>
@@ -228,7 +255,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
             </div>
           )}
         </div>
-      )}
+      }
     </div>
   );
 };
