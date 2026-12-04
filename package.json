@@ -20,6 +20,7 @@
     "campaign:test": "bun tests/campaign-pack-modularity.test.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
