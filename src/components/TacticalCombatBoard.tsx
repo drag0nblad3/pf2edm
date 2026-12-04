@@ -2,7 +2,7 @@ import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverP
 import {planPreparedAid,consumePreparedAid,selectAidRecipient,prepareAidFor} from '../lib/rules/integration/combatReactions';
 import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachability';
 import {planObjectiveAttempt,applyObjectiveAttempt,resolveTileHazard} from '../lib/rules/combat/encounterFlow';
-import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellChecks';
+import {planBaneSaves,auraExpansion,applyAuraExpansion,planElementalBlast,applyElementalBlastPreparation,resolveElementalBlast} from '../lib/rules/integration/spellChecks';
 import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/combatReactions';
 import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditions';
 import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/encounterFlow';
@@ -3325,22 +3325,18 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
-    if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
-    const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
-    if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
-    const range=mode==='melee'?5:profile.range;
-    if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
-    if(a.classDC===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
+    if(!activeCombatant||!blastChoice||!canPay(activeCombatant,cost))return;
+    const plan=planElementalBlast(activeCombatant,combatants,blastChoice,element,type,mode,cost,tileMap);
+    if(!plan)return;
+    if(plan.kind==='manual'){setAdjNote(plan.reason);setShowAdjudicate(true);return;}
+    const {actor:a,target,channel}=plan;
     spendActions(a.id,cost,1);
-    setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c));setBlastChoice(null);
-    const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
-    if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
-    const nat=rollD20(),mod=a.classDC-10+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'));
-    const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged'}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
-    const hit=deg==='success'||deg==='criticalSuccess';
-    const damage=hit?Math.max(1,rollFormula(blastDamageDice(a.level)+'d'+profile.die).total+(mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),cost===2?(a.conMod??0):0))*(deg==='criticalSuccess'?2:1):0;
+    setCombatants(prev=>applyElementalBlastPreparation(prev,a.id));setBlastChoice(null);
+    const result=resolveElementalBlast(plan,combatants,encounter,tileMap,lightSources,darknessZones,rollDie);
+    if(result.kind==='targeting-failure'){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
+    const {degree:deg,damage}=result;
     if(damage)applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess'});
-    pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
+    pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(channel?' · Channel Elements activated.':''),degree:deg});
   };
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'='normal',damageType?:string,free=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&!actor.quickTemperAvailable||!free&&!canPay(actor,1))return;

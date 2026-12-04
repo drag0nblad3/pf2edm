@@ -1,6 +1,6 @@
 import { medicineChoices } from './rules/resolution/recovery';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
-import { evaluateCheckDegree, multipleAttackPenalty } from './rules/resolution/checks';
+import { evaluateCheckDegree, multipleAttackPenalty, resolveSimpleCheck } from './rules/resolution/checks';
 import { normalizeTraits, hasTrait } from './rules/traits/traitRegistry';
 import {
   CharacterSheet,
@@ -159,11 +159,8 @@ export interface SecretRollResult {
 }
 
 export function rollSecretCheck(modifier: number, dc: number): SecretRollResult {
-  const nat = rollD20();
-  const total = nat + modifier;
-  const degree = evaluateDegreeOfSuccess(nat, total, dc);
   // Raw numbers are only ever surfaced in DM Mode (see lib/dmMode.tsx)
-  return { degree, natural: nat, modifier, total, dc };
+  return resolveSimpleCheck(modifier,dc,rollDie);
 }
 
 /** "d20 14 +7 = 21 vs DC 20 → Success" (DM Mode only) */

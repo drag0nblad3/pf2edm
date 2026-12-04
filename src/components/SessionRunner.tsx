@@ -1,3 +1,4 @@
+import { resolveNarrativeCheck } from '../lib/rules/resolution/checks';
 import {fatigueParty,planParallelRecovery,applyRefocus,applyGatherVials,clearPartyWounded,planNightRecovery,applyNightConditions} from '../lib/rules/resolution/recovery';
 import { resolveMedicineRecovery, resolveRepair } from '../lib/rules/resolution/recovery';
 import { linkLootReference } from '../lib/campaigns/contentReferences';
@@ -1436,36 +1437,16 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (!hs || hs.utilitySpell || !actor || hotspotResults[hsId]) return;
     if (hs.exclusiveGroup && scene.hotspots.some((other) => other.id !== hsId && other.exclusiveGroup === hs.exclusiveGroup && hotspotResults[other.id])) return;
 
-    let resultText = hs.outcomes.success;
-    let succeeded = true;
-
-    if (check) {
-      const mod = check.modifier;
-      if (hs.isSecret) {
-        const secretRoll = rollSecretCheck(mod, check.dc);
-        const { degree } = secretRoll;
-        const gmLine = `${actor.name} · ${check.label}: ${formatSecretRollText(secretRoll)}${
-          degree === 'criticalFailure' ? ' (finding may be misleading)' : ''
-        }`;
-        setHotspotGmDetails((prev) => ({ ...prev, [hsId]: gmLine }));
-        succeeded = degree === 'success' || degree === 'criticalSuccess';
-        resultText =
-          (degree === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
-          (degree === 'success' && hs.outcomes.success) ||
-          (degree === 'criticalFailure' && hs.outcomes.criticalFailure) ||
-          hs.outcomes.failure ||
-          hs.outcomes.success;
-      } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, check.dc);
-        succeeded = deg === 'success' || deg === 'criticalSuccess';
-        const narrative =
-          (deg === 'criticalSuccess' && hs.outcomes.criticalSuccess) ||
-          (deg === 'success' && hs.outcomes.success) ||
-          (deg === 'criticalFailure' && hs.outcomes.criticalFailure) ||
-          hs.outcomes.failure ||
-          hs.outcomes.success;
-        resultText = `${actor.name} rolled ${nat + mod} (${check.label} vs DC ${check.dc}, ${degreeLabel(deg)}): ${narrative}`;
+    const result=resolveNarrativeCheck(hs.outcomes,check,rollDie);
+    const succeeded=result.succeeded;
+    let resultText=result.narrative;
+    if(check&&result.check){
+      const resolved=result.check;
+      if(hs.isSecret){
+        const gmLine=`${actor.name} · ${check.label}: ${formatSecretRollText(resolved)}${resolved.degree==='criticalFailure'?' (finding may be misleading)':''}`;
+        setHotspotGmDetails(prev=>({...prev,[hsId]:gmLine}));
+      }else{
+        resultText=`${actor.name} rolled ${resolved.total} (${check.label} vs DC ${resolved.dc}, ${degreeLabel(resolved.degree)}): ${result.narrative}`;
       }
     }
 
@@ -1542,38 +1523,15 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     if (!turn || !opt || !actor) return;
     if (askedOptionIds.includes(opt.id)) return;
 
-    let text = opt.outcomes.success;
-    let succeeded = true;
-    const secret = Boolean(opt.isSecret);
-    let gmDetail: string | undefined;
-
-    if (opt.skill && opt.dc) {
-      const mod = actor.skills?.[opt.skill]?.modifier ?? 0;
-      if (opt.isSecret) {
-        const secretRoll = rollSecretCheck(mod, opt.dc);
-        const { degree } = secretRoll;
-        gmDetail = `${actor.name} · ${opt.skill}: ${formatSecretRollText(secretRoll)}${
-          degree === 'criticalFailure' ? ' (impression may be misleading)' : ''
-        }`;
-        succeeded = degree === 'success' || degree === 'criticalSuccess';
-        text =
-          (degree === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
-          (degree === 'success' && opt.outcomes.success) ||
-          (degree === 'criticalFailure' && opt.outcomes.criticalFailure) ||
-          opt.outcomes.failure ||
-          opt.outcomes.success;
-      } else {
-        const nat = rollD20();
-        const deg = evaluateDegreeOfSuccess(nat, nat + mod, opt.dc);
-        succeeded = deg === 'success' || deg === 'criticalSuccess';
-        const narrative =
-          (deg === 'criticalSuccess' && opt.outcomes.criticalSuccess) ||
-          (deg === 'success' && opt.outcomes.success) ||
-          (deg === 'criticalFailure' && opt.outcomes.criticalFailure) ||
-          opt.outcomes.failure ||
-          opt.outcomes.success;
-        text = `[${actor.name}: ${opt.skill} ${nat + mod} vs DC ${opt.dc} → ${degreeLabel(deg)}] ${narrative}`;
-      }
+    const secret=Boolean(opt.isSecret);
+    const result=resolveNarrativeCheck(opt.outcomes,opt.skill&&opt.dc?{modifier:actor.skills?.[opt.skill]?.modifier??0,dc:opt.dc}:undefined,rollDie);
+    const succeeded=result.succeeded;
+    let text=result.narrative;
+    let gmDetail:string|undefined;
+    if(result.check){
+      const resolved=result.check;
+      if(secret)gmDetail=`${actor.name} · ${opt.skill}: ${formatSecretRollText(resolved)}${resolved.degree==='criticalFailure'?' (impression may be misleading)':''}`;
+      else text=`[${actor.name}: ${opt.skill} ${resolved.total} vs DC ${resolved.dc} → ${degreeLabel(resolved.degree)}] ${result.narrative}`;
     }
 
     if (opt.choice) {

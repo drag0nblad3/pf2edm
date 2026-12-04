@@ -112,3 +112,25 @@ export function multipleAttackPenalty(input: MAPInput): number {
   if (input.flurry === 'edge') return first ? (input.agile ? -2 : -3) : (input.agile ? -4 : -6);
   return first ? (input.agile ? -4 : -5) : (input.agile ? -8 : -10);
 }
+
+/** One ordinary d20 check record, usable for public and secret checks.
+ * Visibility of the roll is a presentation concern; the die and degree are identical. */
+export function resolveSimpleCheck(modifier:number,dc:number,roll:DieRoller){
+ const natural=checkedDie(roll,20),total=natural+modifier;
+ return {natural,total,modifier,dc,degree:evaluateCheckDegree(natural,total,dc)};
+}
+export interface NarrativeOutcomes {
+ success:string;
+ criticalSuccess?:string;
+ failure?:string;
+ criticalFailure?:string;
+}
+/** Dialogue and exploration use the same authored outcome fallback policy.
+ * Unchecked interaction succeeds without consuming a random value. */
+export function resolveNarrativeCheck(outcomes:NarrativeOutcomes,check:{modifier:number;dc:number}|undefined,roll:DieRoller){
+ if(!check)return {narrative:outcomes.success,succeeded:true,check:undefined};
+ const result=resolveSimpleCheck(check.modifier,check.dc,roll);
+ const {degree}=result;
+ const narrative=(degree==='criticalSuccess'&&outcomes.criticalSuccess)||(degree==='success'&&outcomes.success)||(degree==='criticalFailure'&&outcomes.criticalFailure)||outcomes.failure||outcomes.success;
+ return {narrative,succeeded:degree==='success'||degree==='criticalSuccess',check:result};
+}

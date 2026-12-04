@@ -12,3 +12,6 @@ Keep new rules within the existing domain files. Avoid one-file-per-action fragm
 
 ### Tactical skill ownership
 The tactical skill domain owns Escape, maneuver eligibility and check construction, degree-based condition changes, Regrip and Take Cover. Aid preparation joins reaction rules. Voluntary movement and Shove use the same tile hazard roll, and Shove reuses forced displacement. The board retains hero-point prompts, state dispatch and visual feedback.
+
+### Shared spell and narrative checks
+Elemental Blast validates targeting and calculates its attack/damage in the existing spell-check module. Dialogue, hotspot and secret checks share the generic check resolver and authored outcome selection; the SessionRunner still controls secret GM-only presentation. No new per-action files are needed.

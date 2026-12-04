@@ -1,11 +1,12 @@
-import type { AttributeKey, Combatant, DegreeOfSuccess, SaveKey, SpellEntry, GridTile } from '../../../types/pf2e';
-import { resolveRolledEffectSave, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave } from '../../combatEngine';
-import { guidanceBonus, baneAffected, withinSpellAura } from '../../playerRules';
+import type { AttributeKey, Combatant, DegreeOfSuccess, SaveKey, SpellEntry, GridTile, CombatEncounterData, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import { resolveRolledEffectSave, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSave, getEffectiveAC, getTargetVisibilityState, statusPenalty, statusBonus } from '../../combatEngine';
+import { guidanceBonus, baneAffected, withinSpellAura, consumeGuidance, knownKineticElements, blastElements, blastDamageDice, type BlastElement } from '../../playerRules';
 import { liveCompiledModifiers } from './liveCompiledEffects';
 import { combatConditionCandidates, combatStatusCandidates } from './combatConditionModifiers';
 import { applyDegreeAdjustments, evaluateCheckDegree, multipleAttackPenalty } from '../resolution/checks';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
-import { evaluateDegreeOfSuccess } from '../../pf2eRules';
+import { evaluateDegreeOfSuccess, computeMAP, rollFormula } from '../../pf2eRules';
+import { cannotAct, hasCondition } from '../combat/conditionState';
 import type { DieRoller } from '../resolution/checks';
 
 // Spell Checks
@@ -87,4 +88,32 @@ export function auraExpansion(caster:Combatant,name:'Bless Aura'|'Bane Aura',rou
 }
 export function applyAuraExpansion(state:Combatant[],actorId:string,name:'Bless Aura'|'Bane Aura',radius:number,round:number,affected?:string[]){
  return state.map(c=>c.id===actorId?{...c,conditions:c.conditions.map(k=>k.name===name?{...k,auraRadiusFt:radius,sustainedRound:round,affectedIds:affected}:k)}:c);
+}
+
+/** Elemental Blast uses a class DC and its own damage profile, not spell slots.
+ * Planning performs validation without consuming actions, aura state or dice. */
+export function planElementalBlast(actor:Combatant,combatants:readonly Combatant[],choice:{actorId:string;targetId:string;channel:boolean},element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,tileMap:Map<string,GridTile>){
+ if(choice.actorId!==actor.id||actor.finisherUsed||cannotAct(actor)||hasCondition(actor,'Restrained')||actor.freeHands===0)return;
+ const target=combatants.find(c=>c.id===choice.targetId&&!c.defeated);
+ const profile=blastElements[element];
+ if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element)||(choice.channel&&cost!==1)||(!choice.channel&&!actor.kineticAuraActive))return;
+ const range=mode==='melee'?5:profile.range;
+ if(getPf2eDistanceFt3D(actor.x,actor.y,actor.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(actor.x,actor.y,target.x,target.y,tileMap).blocked)return;
+ if(actor.classDC===undefined)return {kind:'manual' as const,reason:'Kineticist class DC is missing. Check the imported build.'};
+ return {kind:'ready' as const,actor,target,element,type,mode,cost,channel:choice.channel,classDC:actor.classDC,profile};
+}
+type ElementalBlastPlan=Extract<NonNullable<ReturnType<typeof planElementalBlast>>,{kind:'ready'}>;
+export function applyElementalBlastPreparation(state:Combatant[],actorId:string){
+ return state.map(c=>c.id===actorId?{...c,kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))}:c);
+}
+export function resolveElementalBlast(plan:ElementalBlastPlan,combatants:Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:MapLightSource[],darknessZones:DarknessZone[],roll:DieRoller){
+ const {actor,target,mode,cost,profile,classDC}=plan;
+ const visibility=getTargetVisibilityState(actor,target,encounter,tileMap,lightSources,darknessZones);
+ if(visibility.flatCheckDC&&roll(20)<visibility.flatCheckDC)return {kind:'targeting-failure' as const};
+ const nat=roll(20),mod=classDC-10+computeMAP(actor.attacksThisTurn,[])-statusPenalty(actor,'attack-spell')+statusBonus(actor,'attack')+guidanceBonus(actor.conditions,statusBonus(actor,'attack'));
+ const ac=getEffectiveAC(target,actor,combatants,tileMap,{ranged:mode==='ranged'}).ac;
+ const degree=evaluateDegreeOfSuccess(nat,nat+mod,ac);
+ const hit=degree==='success'||degree==='criticalSuccess';
+ const damage=hit?Math.max(1,rollFormula(blastDamageDice(actor.level)+'d'+profile.die,roll).total+(mode==='melee'?(actor.playerAttributes?.str??0):0)+Math.max(statusBonus(actor,'damage'),cost===2?(actor.conMod??0):0))*(degree==='criticalSuccess'?2:1):0;
+ return {kind:'resolved' as const,nat,mod,ac,degree,damage};
 }

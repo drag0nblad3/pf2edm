@@ -205,3 +205,17 @@ const aidAlly={...owner,x:3,y:1,zFt:0};
 assert.equal(selectAidRecipient(skillActor,[skillActor,aidAlly,skillTarget])?.id,aidAlly.id);
 assert.equal(prepareAidFor([skillActor,aidAlly],skillActor.id,aidAlly.id)[0].preparedAidForId,aidAlly.id);
 assert.equal(resolveTileHazard(skillActor,undefined,1,noRoll),undefined);
+
+import {resolveNarrativeCheck,resolveSimpleCheck} from '../src/lib/rules/resolution/checks';
+const authoredOutcomes={success:'Found',criticalSuccess:'More',failure:'Nothing',criticalFailure:'False clue'};
+assert.equal(resolveNarrativeCheck(authoredOutcomes,undefined,noRoll).narrative,'Found');
+assert.deepEqual(resolveSimpleCheck(5,15,()=>10),{natural:10,total:15,modifier:5,dc:15,degree:'success'});
+assert.equal(resolveNarrativeCheck(authoredOutcomes,{modifier:5,dc:15},()=>20).narrative,'More');
+assert.equal(resolveNarrativeCheck(authoredOutcomes,{modifier:5,dc:15},()=>1).narrative,'False clue');
+assert.equal(resolveNarrativeCheck({success:'Found',failure:'Nothing'},{modifier:5,dc:15},()=>20).narrative,'Nothing');
+import {applyElementalBlastPreparation} from '../src/lib/rules/integration/spellChecks';
+const blastActor:Combatant={...base,kineticAuraActive:false,conditions:[{name:'Hidden'},{name:'Guidance'},{name:'Guidance Armed'}]};
+const primed=applyElementalBlastPreparation([blastActor],blastActor.id)[0];
+assert.equal(primed.kineticAuraActive,true);
+assert.equal(primed.conditions.length,0);
+assert.equal(blastActor.conditions.length,3);
