@@ -144,3 +144,6 @@ Pinned Monster Core FWLTPQZzrVsokXHb occurrence 48CFcDY5R0rTxFmv. Stamp exact en
 
 ## Batch 22 — crate impact geometry correction
 Resolve Reflex cover using the map after the lifted crate is removed, but before debris is deposited. Keep the authored map immutable. Add regression assertions distinguishing pre-impact and post-impact terrain. Fresh CI required; no new root certification.
+
+## Batch 23 — encounter-only NPC inventory
+User clarified inventory only needs tracking during the fight (interpreted from "flight"). Centralize three reviewed consumable stock profiles (Dockhand empty bottles and whiskey, Guard crossbow bolts) without adding a second inventory store. Existing native draw/reload/throw/Swig operations use the same encounter-scoped ability resource policies. Add DM-only readout of remaining/starting stock and loaded/held state. Validate known stock keys, owner and exact quantity policy, depleted weapon readiness, encounter and round on checkpoint restore. Normal fresh combatant initialization creates independent stock, including same-root multiple placements and a subsequent encounter; no inventory persists into campaign state or changes authored loot. Regression fixtures cover independent owners, exhaustion, JSON restore, wrong fight and fresh battle. No vertical flight. Fresh CI required.

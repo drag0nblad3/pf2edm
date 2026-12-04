@@ -570,3 +570,30 @@ const impactPlan=planHeftCrate(crateActor,crateState,crateEncounter,crateTiles,c
 assert.equal(impactPlan.impactTiles.get('1,2')?.terrain,'open');
 assert.equal(impactPlan.impactTiles.get('3,2')?.terrain,undefined,'debris begins after impact');
 assert.equal(crateTiles.get('1,2')?.terrain,'cover','impact geometry must not mutate original map');
+
+import {npcCombatInventory,npcCombatStockIssue,npcStockKey,npcStockPolicy} from '../src/lib/rules/integration/npcCombatInventory';
+// Spawn a second instance of the exact same source in the same encounter.
+// Each gets its own stock; no sharing and no alteration of the statblock.
+const twinFight={...bottleEncounter,enemies:[enemy('Dockhand'),{...enemy('Dockhand'),id:'dockhand-second',spawnX:4,spawnY:0}]};
+const twins=initializeCombatants([],twinFight,[]).filter(c=>c.side==='enemy');
+assert.equal(twins.length,2);
+assert.deepEqual(npcCombatInventory(twins[0],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(emptyBottles,bottleEncounter.id).map(i=>[i.id,i.remaining]),[['bottle',0],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(twins[1],twinFight.id).map(i=>[i.id,i.remaining]),[['bottle',3],['whiskey',1]]);
+assert.deepEqual(npcCombatInventory(spentGuard,guardEncounter.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',0,false]]);
+const newFight={...guardEncounter,id:'next-fight'};
+const freshGuard=initializeCombatants([],newFight,[]).find(c=>c.side==='enemy')!;
+assert.deepEqual(npcCombatInventory(freshGuard,newFight.id).map(i=>[i.id,i.remaining,i.ready]),[['bolt',10,true]]);
+assert.equal(freshGuard.abilityResources,undefined);
+assert.ok(npcCombatStockIssue(spentGuard,newFight.id,11));
+assert.ok(npcCombatStockIssue(spentGuard,guardEncounter.id,1));
+assert.ok(npcCombatStockIssue({...spentGuard,weapons:spentGuard.weapons.map(w=>w.id===guardBow.id?{...w,loaded:true}:w)},guardEncounter.id,11));
+assert.ok(npcCombatStockIssue({...spentGuard,monsterSaveRoot:undefined},guardEncounter.id,11));
+assert.equal(npcStockKey('bolt'),'pathfinder-npc-core:Aktz95gNNzfAiTzk/item:IHyqTYfxD95yGZQe');
+assert.deepEqual(npcStockPolicy('whiskey'),{kind:'scope',scope:'encounter',limit:1});
+assert.deepEqual(npcCombatInventory(JSON.parse(JSON.stringify(spentGuard)),guardEncounter.id),npcCombatInventory(spentGuard,guardEncounter.id));
+const guardSave:EncounterCheckpoint={...crateCheckpoint,identity:'guard-stock',snapshot:{...guardSnapshot,state:guardSnapshot.state.map(c=>({...c,wornSaveAcquisition:undefined,wornSkillState:undefined,eidolonWeaponLink:undefined}))},ownerId:spentGuard.id,round:11,presentedReceipts:0};
+const guardSaveRaw=JSON.stringify(guardSave),guardAuthority=expectedMonsterSaveRoots(guardEncounter.enemies);
+assert.equal(npcCombatInventory(decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,guardEncounter).snapshot.state[0],guardEncounter.id)[0].remaining,0);
+assert.throws(()=>decodeEncounterCheckpoint(guardSaveRaw,guardSave.identity,guardAuthority,undefined,undefined,undefined,undefined,undefined,newFight),/another fight/);
+console.log('Encounter-only stock, independent owners, fresh battle, checkpoint and DM quantities passed.');

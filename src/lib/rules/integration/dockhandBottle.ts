@@ -3,7 +3,8 @@ import type {ActionDefinition,ActionRequest,RuleIssue,StateChange} from '../core
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {dockhandRootId} from './dockhandSwig';
-import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,spendAbilityResource,type AbilityClock} from './abilityResources';
+import {npcStockKey,npcStockPolicy} from './npcCombatInventory';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkLineAndCover} from '../combat/visibility';
@@ -11,8 +12,8 @@ import {npcRangedThreat} from './guardWeapons';
 
 export const DOCKHAND_BOTTLE_ID='NQR9pSqVCQqJO0b7';
 export const DOCKHAND_DRAW_BOTTLE='creature:dockhand-draw-bottle';
-const stockKey=()=>dockhandRootId+'/item:lh7skf3SdSowZIzD';
-const stock:AbilityFrequency={kind:'scope',scope:'encounter',limit:3};
+const stockKey=()=>npcStockKey('bottle');
+const stock=npcStockPolicy('bottle');
 const source={id:DOCKHAND_DRAW_BOTTLE,kind:'creature' as const,name:'Draw Bottle'};
 /** Pinned NPC Core strike omitted from compact bestiary because the
  * range field is null and thrown-15 supplies the increment. */

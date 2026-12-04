@@ -29,6 +29,8 @@ Track imported, compiled, bound, executable and mechanically verified separately
 
 For each wave, record exact root IDs and affected placements/builds, source references, changed production route, limitations, regression case and passing workflow URL. No content readiness promotion until all applicable mechanics of that root have a reviewed disposition and runtime evidence. Keep manual support visible in the character sheet and encounter controls. Follow [session enemy completion](SESSION_ENEMY_COMPLETION.md), [independent integration verification](AUTOMATIC_INTEGRATION_VERIFICATION.md) and [residual closure gap review](RESIDUAL_CLOSURE_GAP_REVIEW.md).
 
+Enemy combat inventory is encounter-local only (user direction, interpreted as fight). Initialize each enemy from authored/source-backed starting stock; retain only combat-relevant quantities, held/loaded status, and expenditure in active battle snapshots and their checkpoints. New fights get fresh inventories even if a statblock or placement ID recurs. Do not create persistent NPC inventory, simulate shopping or retain leftovers in campaign state. Existing authored campaign loot remains independent. Conditions and other mechanics with a printed cross-encounter duration are a separate issue.
+
 Vertical flight (3D positioning, altitude changes, hovering, airborne occupancy and related falling rules) is explicitly deferred per user direction; retain the bounded horizontal Fly route. Other creature mechanics and campaign progression continue.
 
 Refactoring is paused unless required for a specific correctness repair. Existing refactor PRs #215–#218 overlap and require reconciliation separately. Current priority is working mechanics, not more file splitting.
