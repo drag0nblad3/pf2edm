@@ -34,15 +34,20 @@ export function compareProbeLedgers(kind,baseline,candidate){
  const a=indexProbes(kind,baseline),b=indexProbes(kind,candidate);
  if(baseline.revision!==candidate.revision||baseline.scope!==candidate.scope)throw Error('Incomparable archive or scope');
  if(a.size!==b.size||[...a.keys()].some(k=>!b.has(k)))throw Error('Individual probe identity inventory changed');
- const changed=[],newReview=[],matchedAfterReview=[];
+ const changed=[],newReview=[],matchedAfterReview=[],projectionInputChanges=[];
  for(const [id,x] of a){
   const y=b.get(id);
-  if(x.kind!==y.kind||canonical(x.sourceIds)!==canonical(y.sourceIds)||canonical(x.expected)!==canonical(y.expected)||(x.status==='skipped'&&x.reason!==y.reason))throw Error('Probe oracle changed: '+id);
+  const transfer=x.kind==='projection'||x.kind.endsWith('-projection');
+  const expectedChanged=canonical(x.expected)!==canonical(y.expected);
+  if(x.kind!==y.kind||canonical(x.sourceIds)!==canonical(y.sourceIds)||(!transfer&&expectedChanged)||(x.status==='skipped'&&x.reason!==y.reason))throw Error('Probe oracle changed: '+id);
+  // Transfer expectations come from each candidate's own sheet, not the
+  // independent RAW oracle. Both reports must already prove exact transfer.
+  if(transfer&&expectedChanged)projectionInputChanges.push(id);
   if(canonical(x.actual)!==canonical(y.actual)||x.status!==y.status||x.reason!==y.reason)changed.push({id,before:x,after:y});
   if(x.status==='match'&&y.status==='review')newReview.push(id);
   if(x.status==='review'&&y.status==='match')matchedAfterReview.push(id);
  }
- return {kind,revision:baseline.revision,baselineCommit:baseline.commit,candidateCommit:candidate.commit,summary:{probes:a.size,changed:changed.length,newReview:newReview.length,matchedAfterReview:matchedAfterReview.length},changed,newReview,matchedAfterReview,limitation:'Scoped controlled-probe agreement only; no legal-build, source acquisition or whole-entry certification.'};
+ return {kind,revision:baseline.revision,baselineCommit:baseline.commit,candidateCommit:candidate.commit,summary:{probes:a.size,changed:changed.length,newReview:newReview.length,matchedAfterReview:matchedAfterReview.length},changed,newReview,matchedAfterReview,projectionInputChanges,limitation:'Scoped controlled-probe agreement only; no legal-build, source acquisition or whole-entry certification.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [kind,path,candidate,out]=process.argv.slice(2);
