@@ -6,6 +6,12 @@ import { downloadTextFile } from './lib/handoffPacket';
 import { applyClassSpellRules } from './lib/spellcasting';
 import {recordGeneralCreation,validCampaignGeneralAcquisitions} from './lib/rules/integration/campaignGeneralAcquisitions';
 import type {ReviewedFeatAcquisition} from './lib/rules/integration/persistedFeatSources';
+import type {CharacterBuilderDraft} from './lib/pf2eBuilderData';
+import type {RestrictedSpellSelection} from './lib/rules/integration/reviewedRestrictedSpellAcquisition';
+import {createCombinedCampaignCharacter} from './lib/rules/integration/combinedCampaignAcquisitions';
+import {replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,validateRestrictedSpellCampaign} from './lib/rules/integration/restrictedSpellJournal';
+import {hasRestrictedSpellCandidate} from './lib/rules/integration/restrictedSpellAuthority';
+import {useDmMode} from './lib/dmMode';
 import {
   CampaignState,
   CharacterSheet,
@@ -243,6 +249,7 @@ function clearCampaignScopedSessionStorage(campaignId: string) {
 }
 
 export default function App() {
+  const {dmMode}=useDmMode();
   const [store, setStore] = useState<CampaignSlotStore>(loadCampaignStore);
   const [activeView, setActiveView] = useState<AppView>('lodge');
   const [openImportModal, setOpenImportModal] = useState(false);
@@ -286,6 +293,7 @@ export default function App() {
         campaigns: prevStore.campaigns.map((slot) => {
           if (slot.id !== targetId) return slot;
           const next = updater(slot);
+          if(!validateRestrictedSpellCampaign(next).ok)return slot;
           return {
             ...next,
             reviewedGeneralAcquisitions:validCampaignGeneralAcquisitions(next),
@@ -445,7 +453,34 @@ export default function App() {
 
   // ---------- Roster & Party Handlers ----------
 
+  // Stage outside the React state updater: a human approval prompt must not
+  // replay if React retries an updater. Commit both journals and roster together.
+  const handleCreateRestricted = (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection):
+    {ok:true;id:string}|{ok:false;reason:string} => {
+    if(!dmMode)return {ok:false,reason:'Enable DM Mode and ask the GM to review access and the selected source before creating this character.'};
+    const staged=createCombinedCampaignCharacter(campaign,draft,pick,request=>{
+      const source=request.kind==='curriculum'?request.schoolId:request.deityId+' / '+request.choice;
+      const accepted=window.confirm('GM review required (not automatic rules verification).\nCharacter: '+draft.name+
+        '\nOwner: '+request.ownerId+'\nClass: '+draft.className+' / '+draft.subclassName+' / level '+draft.level+
+        '\nSelected source: '+source+'\nFeature: '+request.featureId+'\nSource revision: '+request.revision+
+        '\nConfirm that you independently checked acquisition, choice and access for this character. Cancel if not reviewed.');
+      return accepted?request:undefined;
+    });
+    if(!staged.ok)return {ok:false,reason:'Restricted creation rejected: '+staged.reason};
+    const id=staged.character.id;
+    setStore(prev=>{
+      if(prev.activeCampaignId!==campaign.id||prev.campaigns.find(c=>c.id===campaign.id)!==campaign)return prev;
+      const next={...staged.state,lastPlayedAt:new Date().toISOString(),
+        activePartyIds:campaign.activePartyIds.length<4?[...campaign.activePartyIds,id]:campaign.activePartyIds};
+      return {...prev,campaigns:prev.campaigns.map(c=>c.id===campaign.id?next:c)};
+    });
+    return {ok:true,id};
+  };
+
   const handleAddCharacter = (char: CharacterSheet, approvals:readonly ReviewedFeatAcquisition[] = []) => {
+    if(char.spellcasters.some(hasRestrictedSpellCandidate)){
+      window.alert('Restricted acquisitions must be created through the reviewed native builder, not imported as a character sheet.');return;
+    }
     const stipendGp =
       typeof char.startingWealthStipendGp === 'number' && char.startingWealthStipendGp > 0
         ? char.startingWealthStipendGp
@@ -510,18 +545,25 @@ export default function App() {
   };
 
   const handleUpdateCharacter = (updated: CharacterSheet) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.map((c) => (c.id === updated.id ? applyClassSpellRules(updated) : c)),
-    }));
+    const normalized=applyClassSpellRules(updated);
+    const checked=replaceRestrictedSpellRosterMember(campaign,normalized);
+    if(!checked.ok){window.alert('Character update rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=replaceRestrictedSpellRosterMember(prev,normalized);
+      return result.ok?result.state:prev;
+    });
   };
 
   const handleDeleteCharacter = (id: string) => {
-    updateActiveCampaign((prev) => ({
-      ...prev,
-      roster: prev.roster.filter((c) => c.id !== id),
-      activePartyIds: prev.activePartyIds.filter((pid) => pid !== id),
-    }));
+    const checked=removeRestrictedSpellRosterMember(campaign,id);
+    if(!checked.ok){window.alert('Character deletion rejected: '+checked.reason);return;}
+    updateActiveCampaign(prev=>{
+      const result=removeRestrictedSpellRosterMember(prev,id);
+      if(!result.ok)return prev;
+      // Legacy campaigns without a journal do not need an empty one.
+      return {...result.state,restrictedSpellJournal:prev.restrictedSpellJournal?result.state.restrictedSpellJournal:undefined,
+        activePartyIds:prev.activePartyIds.filter(pid=>pid!==id)};
+    });
   };
 
   const handleTogglePartyMember = (id: string) => {
@@ -970,6 +1012,7 @@ export default function App() {
               defaultShowImport={openImportModal}
               onCloseDefaultImport={() => setOpenImportModal(false)}
               onAddCharacter={handleAddCharacter}
+              onCreateRestricted={handleCreateRestricted}
               onUpdateCharacter={handleUpdateCharacter}
               onDeleteCharacter={handleDeleteCharacter}
               onTogglePartyMember={handleTogglePartyMember}
