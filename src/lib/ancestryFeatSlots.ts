@@ -1,3 +1,4 @@
+import type { AttributeKey, VisionType } from '../types/pf2e';
 import { lookupCompendiumFeat, normalizeRulesName } from './pf2eRulesCompendium';
 
 const key = (value:string) => value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
@@ -60,4 +61,109 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
     assigned.set(index,slot);seen.add(nameKey);lineage ||= isLineage;
   }
   return {slots,assigned,unmatched,used:assigned.size};
+}
+
+/** Compact reviewed base facts from the pinned offline ancestry and heritage
+ * archive (ancestries-001.jsonl, heritages-001.jsonl). These are factual
+ * identity/sight defaults, not compiler approvals or a full ancestry import.
+ * Only exact unconditional senses and the explicit ancestry-low-light
+ * upgrade predicate are projected here. No free-form feature text inference. */
+const baseFacts: Record<string, {vision:VisionType;languages:readonly string[]}> = {
+  "anadi":{vision:"normal",languages:["Anadi","Mwangi"]},
+  "android":{vision:"low-light",languages:["Common","Androffan"]},
+  "athamaru":{vision:"low-light",languages:["Common","Thalassic"]},
+  "automaton":{vision:"low-light",languages:["Common","Utopian"]},
+  "awakened animal":{vision:"normal",languages:["Common"]},
+  "azarketi":{vision:"low-light",languages:["Common","Alghollthu"]},
+  "bugbear":{vision:"darkvision",languages:["Common","Goblin"]},
+  "catfolk":{vision:"low-light",languages:["Common","Amurrun"]},
+  "centaur":{vision:"darkvision",languages:["Common","Fey"]},
+  "conrasu":{vision:"normal",languages:["Mwangi","Rasu"]},
+  "dragonet":{vision:"darkvision",languages:["Common","Draconic"]},
+  "dwarf":{vision:"darkvision",languages:["Common","Dwarven"]},
+  "elf":{vision:"low-light",languages:["Common","Elven"]},
+  "faun":{vision:"low-light",languages:["Common","Fey"]},
+  "fetchling":{vision:"darkvision",languages:["Common","Shadowtongue"]},
+  "fleshwarp":{vision:"low-light",languages:["Common"]},
+  "ghoran":{vision:"low-light",languages:["Common","Fey"]},
+  "gnome":{vision:"low-light",languages:["Common","Fey","Gnomish"]},
+  "goblin":{vision:"darkvision",languages:["Common","Goblin"]},
+  "goloma":{vision:"normal",languages:["Goloma","Mwangi"]},
+  "gremlin":{vision:"darkvision",languages:["Common","Fey"]},
+  "halfling":{vision:"normal",languages:["Common","Halfling"]},
+  "hobgoblin":{vision:"darkvision",languages:["Common","Goblin"]},
+  "human":{vision:"normal",languages:["Common"]},
+  "jotunborn":{vision:"low-light",languages:["Common","Jotun"]},
+  "kashrishi":{vision:"normal",languages:["Common"]},
+  "kholo":{vision:"low-light",languages:["Common","Kholo"]},
+  "kitsune":{vision:"low-light",languages:["Common"]},
+  "kobold":{vision:"darkvision",languages:["Common","Sakvroth"]},
+  "leshy":{vision:"low-light",languages:["Common","Fey"]},
+  "lizardfolk":{vision:"normal",languages:["Common","Iruxi"]},
+  "merfolk":{vision:"low-light",languages:["Common","Thalassic"]},
+  "minotaur":{vision:"darkvision",languages:["Common","Jotun"]},
+  "nagaji":{vision:"low-light",languages:["Common","Nagaji"]},
+  "nymph":{vision:"low-light",languages:["Common","Fey"]},
+  "orc":{vision:"darkvision",languages:["Common","Orcish"]},
+  "poppet":{vision:"darkvision",languages:["Common"]},
+  "ratfolk":{vision:"low-light",languages:["Common","Ysoki"]},
+  "samsaran":{vision:"low-light",languages:["Common","Samsaran"]},
+  "sarangay":{vision:"normal",languages:["Common"]},
+  "shisk":{vision:"darkvision",languages:["Mwangi","Shisk"]},
+  "shoony":{vision:"low-light",languages:["Common","Shoony"]},
+  "skeleton":{vision:"normal",languages:["Common","Necril"]},
+  "sprite":{vision:"low-light",languages:["Common","Fey"]},
+  "strix":{vision:"low-light",languages:["Common","Strix"]},
+  "surki":{vision:"darkvision",languages:["Common","Surki"]},
+  "tanuki":{vision:"normal",languages:["Common","Tanuki"]},
+  "tengu":{vision:"low-light",languages:["Common","Tengu"]},
+  "tripkee":{vision:"low-light",languages:["Common","Tripkee"]},
+  "vanara":{vision:"normal",languages:["Common","Vanara"]},
+  "vishkanya":{vision:"low-light",languages:["Common","Vishkanyan"]},
+  "wayang":{vision:"darkvision",languages:["Common","Shadowtongue","Wayang"]},
+  "yaksha":{vision:"low-light",languages:["Common","Fey","Yaksha"]},
+  "yaoguai":{vision:"normal",languages:["Common"]},
+};
+const heritageSight: readonly {name:string;ancestry:string|null;vision:VisionType|'upgrade'}[] = [
+  {"name":"abyssal merfolk","ancestry":"merfolk","vision":"darkvision"},
+  {"name":"aiuvarin","ancestry":null,"vision":"low-light"},
+  {"name":"ancient scale azarketi","ancestry":"azarketi","vision":"darkvision"},
+  {"name":"ardande","ancestry":null,"vision":"upgrade"},
+  {"name":"benthic athamaru","ancestry":"athamaru","vision":"darkvision"},
+  {"name":"cave kholo","ancestry":"kholo","vision":"darkvision"},
+  {"name":"cavern elf","ancestry":"elf","vision":"darkvision"},
+  {"name":"changeling","ancestry":null,"vision":"upgrade"},
+  {"name":"deep rat","ancestry":"ratfolk","vision":"darkvision"},
+  {"name":"deny the traitor's rebirth","ancestry":"yaksha","vision":"darkvision"},
+  {"name":"dhampir","ancestry":null,"vision":"upgrade"},
+  {"name":"dromaar","ancestry":null,"vision":"low-light"},
+  {"name":"duskwalker","ancestry":null,"vision":"upgrade"},
+  {"name":"fadrim","ancestry":null,"vision":"upgrade"},
+  {"name":"farsight goloma","ancestry":"goloma","vision":"low-light"},
+  {"name":"fungus leshy","ancestry":"leshy","vision":"darkvision"},
+  {"name":"nephilim","ancestry":null,"vision":"upgrade"},
+  {"name":"nightglider strix","ancestry":"strix","vision":"darkvision"},
+  {"name":"oread","ancestry":null,"vision":"upgrade"},
+  {"name":"suli","ancestry":null,"vision":"upgrade"},
+  {"name":"sylph","ancestry":null,"vision":"upgrade"},
+  {"name":"twilight halfling","ancestry":"halfling","vision":"low-light"},
+  {"name":"umbral gnome","ancestry":"gnome","vision":"darkvision"},
+];
+export function ancestryStartingLanguages(ancestry:string):string[]{
+  return [...(baseFacts[identity(ancestry)]?.languages??['Common'])];
+}
+export function resolveAncestryVision(ancestry:string,heritage:string,features:readonly string[]=[],fallback:VisionType='normal'):VisionType{
+  const a=identity(ancestry), h=identity(heritage);
+  const base=baseFacts[a]?.vision??fallback;
+  if(base==='darkvision')return base;
+  const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
+  const names=new Set(features.map(key));
+  if(row?.vision==='darkvision'||(row?.vision==='upgrade'&&base==='low-light')||names.has('darkvision')||names.has('greater darkvision'))return 'darkvision';
+  if(base==='low-light'||row?.vision==='low-light'||row?.vision==='upgrade'||names.has('low light vision'))return 'low-light';
+  return base;
+}
+const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
+/** An ancestry free boost may offset a flaw, but cannot double a fixed boost. */
+export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly AttributeKey[],count:number):AttributeKey[]{
+  return [...new Set(picks)].filter(k=>attributes.has(k)&&!fixed.includes(k)).slice(0,count);
 }
