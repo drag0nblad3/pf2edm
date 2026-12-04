@@ -703,6 +703,14 @@ export function buildRoadmapSessionModule(
     ? resolveBattlemapAsset(theme.climaxMapHint, num) ?? mapUrl
     : mapUrl;
   const nextChapter = findRoadmapChapterByNumber(campaign, num + 1);
+  const roadmap = campaign.campaignArc ?? STARSTONE_ECHOES_ROADMAP;
+  const parentAct = roadmap.find((act) =>
+    act.chapters.some((ch) => ch.sessionNumber === num)
+  );
+  const isActFinale = Boolean(
+    parentAct &&
+      parentAct.chapters[parentAct.chapters.length - 1]?.sessionNumber === num
+  );
   const recentChronicle = campaign.completedSessions[campaign.completedSessions.length - 1];
   const continuitySummary = recentChronicle
     ? `Following Session ${recentChronicle.sessionNumber} (${recentChronicle.title}), ${chapter.ventureCaptain} dispatches the squad to ${chapter.region}.`
@@ -819,6 +827,8 @@ export function buildRoadmapSessionModule(
       },
       returnNodeId: `node-s${num}-recon`,
       nextNodeId: `node-s${num}-recon`,
+      restAvailability: 'full',
+      restReason: 'Safe Pathfinder staging point — adjust daily preparations or take a full rest before deploying.',
     },
 
     [`node-s${num}-recon`]: {
@@ -828,6 +838,10 @@ export function buildRoadmapSessionModule(
       location: chapter.region,
       narration: `Arriving at the outer perimeter of ${chapter.region}, your squad spots fresh boot tracks, muffled lantern signals, and covert markers tied to the enemy operation. Investigate at least two leads before closing on their forward picket.`,
       allowExplorationActivityPick: true,
+      travelMinutes: 30,
+      restAvailability: 'short_only',
+      maxShortRests: 2,
+      restReason: `Enemy pickets patrol the approach into ${chapter.region} — at most 20 minutes (2 short rests) before closing in.`,
       minHotspotsRequired: 2,
       minHotspotsHint: 'Investigate at least 2 field leads before advancing into the picket ambush.',
       hotspots: [
@@ -965,6 +979,9 @@ export function buildRoadmapSessionModule(
       victoryFlag: `s${num}_picket_cleared`,
       victoryNarration: `The outer picket collapses, opening the inner route into the heart of ${chapter.region}. Your squad catches its breath and presses onward.`,
       allowPostCombatRecovery: true,
+      restAvailability: 'short_only',
+      maxShortRests: 2,
+      restReason: 'Inner guards will notice the missing picket soon — up to 20 minutes (2 short rests) to treat wounds and refocus.',
       nextNodeId: `node-s${num}-gauntlet`,
     },
 
@@ -1023,22 +1040,65 @@ export function buildRoadmapSessionModule(
         lootDrops: [mainLoot],
       },
       victoryFlag: `s${num}_guardhouse_cleared`,
-      victoryNarration: `With the inner guardhouse silenced, the sealed chamber doors groan open—revealing the operation’s commander preparing a final harmonic discharge!`,
+      victoryNarration: isActFinale
+        ? `With the inner guardhouse silenced, your squad secures a fortified staging chamber ahead of the sanctum core. Take an overnight bivouac before confronting the Act Finale!`
+        : `With the inner guardhouse silenced, the sealed chamber doors groan open—revealing the operation’s commander preparing a final harmonic discharge!`,
       allowPostCombatRecovery: true,
-      nextNodeId: `node-s${num}-climax`,
+      restAvailability: 'short_only',
+      maxShortRests: 2,
+      restReason: isActFinale
+        ? 'You can patch up here briefly before securing the pre-climax camp ahead.'
+        : 'The commander is charging their final harmonic array — up to 20 minutes (2 short rests) before breaching.',
+      nextNodeId: isActFinale ? `node-s${num}-camp` : `node-s${num}-climax`,
     },
+
+    ...(isActFinale
+      ? {
+          [`node-s${num}-camp`]: {
+            id: `node-s${num}-camp`,
+            type: 'exploration' as const,
+            title: `Pre-Climax Bivouac: Eve of ${chapter.title}`,
+            location: `${chapter.region} · Sheltered Staging Camp`,
+            narration: `With the inner guardhouse cleared and the sanctum’s outer wards locked from your side, ${chapter.ventureCaptain}’s field team holds the perimeter through the night. Use the Rest drawer for an 8-hour Long Rest (Daily Preparations) to restore full HP, spells, and daily abilities before facing the Extreme Act Finale!`,
+            allowExplorationActivityPick: true,
+            travelMinutes: 30,
+            restAvailability: 'full' as const,
+            recommendLongRest: true,
+            restReason: 'Secured forward camp ahead of the Act Finale — take an 8-hour Long Rest (Daily Preparations) to enter the Extreme clash at full strength.',
+            minHotspotsRequired: 0,
+            hotspots: [
+              {
+                id: `hs-s${num}-camp-prep`,
+                label: 'Study Sanctum Harmonic Patterns Before Dawn',
+                description: 'Review your captured cipher notes and calibrate your squad’s wayfinders for the final clash.',
+                skill: 'arcana' as const,
+                dc,
+                setFlagOnSuccess: `s${num}_archive_briefing`,
+                outcomes: {
+                  success: 'You pinpoint the sanctum’s resonant cycle, granting crisp timing (+2 Initiative) in the Extreme finale!',
+                  failure: 'The frequency drifts overnight, though your squad still enters well-rested and ready.',
+                },
+              },
+            ],
+            nextNodeId: `node-s${num}-climax`,
+            nextLabel: `Assault the Sanctum Core (Extreme Act Finale · 160 XP)`,
+          },
+        }
+      : {}),
 
     [`node-s${num}-climax`]: {
       id: `node-s${num}-climax`,
       type: 'combat',
-      title: `Climax: ${chapter.title}`,
+      title: isActFinale ? `Act Finale: ${chapter.title}` : `Climax: ${chapter.title}`,
       location: `${chapter.region} · Sanctum Core`,
       encounter: {
         id: `enc-s${num}-climax`,
         title: `${chapter.title} · Final Confrontation`,
-        subtitle: `${chapter.region} · Severe Climax`,
-        severity: 'Severe',
-        xpReward: 120,
+        subtitle: isActFinale
+          ? `${chapter.region} · Extreme Act Finale (160 XP)`
+          : `${chapter.region} · Severe Climax (120 XP)`,
+        severity: isActFinale ? 'Extreme' : 'Severe',
+        xpReward: isActFinale ? 160 : 120,
         description: `${theme.bossName} stands at the heart of the operation, flanked by loyal bodyguards. Defeat them and secure the evidence!`,
         gridWidth: 24,
         gridHeight: 30,
@@ -1055,7 +1115,7 @@ export function buildRoadmapSessionModule(
           buildScaledEnemy({
             id: `s${num}-boss`,
             name: theme.bossName,
-            level: Math.min(22, lvl + 1),
+            level: Math.min(22, isActFinale ? lvl + 2 : lvl + 1),
             traits: theme.bossTraits,
             tactics: 'brute',
             weaponName: theme.bossWeapon,
@@ -1069,8 +1129,8 @@ export function buildRoadmapSessionModule(
           }),
           buildScaledEnemy({
             id: `s${num}-boss-guard-1`,
-            name: `${theme.scoutName} Guard`,
-            level: Math.max(0, lvl - 1),
+            name: isActFinale ? `${theme.scoutName} Vanguard` : `${theme.scoutName} Guard`,
+            level: Math.max(0, isActFinale ? lvl : lvl - 1),
             traits: theme.scoutTraits,
             tactics: 'melee_flanker',
             weaponName: theme.scoutWeapon,
@@ -1081,8 +1141,8 @@ export function buildRoadmapSessionModule(
           }),
           buildScaledEnemy({
             id: `s${num}-boss-guard-2`,
-            name: `${theme.casterName} Attendant`,
-            level: Math.max(0, lvl - 1),
+            name: isActFinale ? `${theme.casterName} Lieutenant` : `${theme.casterName} Attendant`,
+            level: Math.max(0, isActFinale ? lvl : lvl - 1),
             traits: theme.casterTraits,
             tactics: 'ranged_skirmisher',
             weaponName: theme.casterWeapon,
@@ -1098,6 +1158,13 @@ export function buildRoadmapSessionModule(
             name: `${Math.round(skirmishCash * 1.5)} gp Sealed Operations Coffer`,
             gpValue: Math.round(skirmishCash * 1.5),
             description: 'Encrypted ledgers and trade bullion secured from the commander’s vault.',
+          },
+        ],
+        flagEffects: [
+          {
+            flag: `s${num}_archive_briefing`,
+            description: 'Dawn harmonic calibration grants +2 circumstance bonus to squad Initiative.',
+            effectType: 'pc_bonus_initiative',
           },
         ],
       },
