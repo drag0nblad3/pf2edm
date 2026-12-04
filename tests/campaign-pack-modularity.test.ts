@@ -98,3 +98,47 @@ assert.equal(castsFacade, castsDirect);
 assert.equal(rosterDirect().length, 14);
 assert.equal(new Set(rosterDirect().map(c => c.id)).size,14);
 assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
+
+// Session progress remains isolated by playthrough, even for the same authored session.
+{
+  const { sessionProgressKey, loadSessionProgress, saveSessionProgress, clearSessionProgress } = await import('../src/lib/campaigns/sessionProgress');
+  const { resolveSpellEntry: directSpell } = await import('../src/lib/compendium/spellRules');
+  const { resolveSpellEntry: facadeSpell } = await import('../src/lib/pf2eCompendium');
+  assert.equal(directSpell, facadeSpell);
+  const map = new Map<string, string>();
+  const storage = {
+    get length() { return map.size; },
+    key: (index: number) => [...map.keys()][index] ?? null,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => { map.set(key, value); },
+    removeItem: (key: string) => { map.delete(key); },
+  };
+  const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  try {
+    const session = pack1;
+    const currentNodeId = Object.keys(session.nodes)[0];
+    const payload = { currentNodeId, schemaVersion: session.schemaVersion ?? 0 } as import('../src/lib/campaigns/sessionProgress').SavedSessionProgress;
+    const a = sessionProgressKey('save-a', session.id);
+    const b = sessionProgressKey('save-b', session.id);
+    const current = ':combat:' + encodeURIComponent(currentNodeId) + ':v' + (session.schemaVersion ?? 0);
+    map.set(a + current, 'active');
+    map.set(a + ':combat:obsolete', 'obsolete');
+    map.set(b + ':combat:obsolete', 'other save');
+    saveSessionProgress('save-a', session, payload);
+    saveSessionProgress('save-b', session, payload);
+    map.set(b + ':combat:obsolete', 'other save');
+    assert.deepEqual(loadSessionProgress('save-a', session), payload);
+    assert.equal(map.get(a + current), 'active');
+    assert.equal(map.has(a + ':combat:obsolete'), false);
+    assert.equal(loadSessionProgress('save-a', { ...session, schemaVersion: (session.schemaVersion ?? 0) + 1 }), null);
+    clearSessionProgress('save-a', session.id);
+    assert.equal(map.has(a), false);
+    assert.equal(map.has(a + current), false);
+    assert.deepEqual(loadSessionProgress('save-b', session), payload);
+    assert.equal(map.get(b + ':combat:obsolete'), 'other save');
+  } finally {
+    if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+}

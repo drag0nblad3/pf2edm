@@ -26,3 +26,6 @@ Aim for 200–500 lines of hand-authored code or story content. Short facades an
 
 ### Character data and spellcasting
 Each iconic's initial sheet is created independently from `src/data/characterBuilder/iconics/roster/<hero>.ts`, with a separate starter/extended registry. The progression priorities remain separate. Spellcasting preparation/heightening and cast option/resource expenditure live under `src/lib/rules/spellcasting/`. Keep existing imports stable through compatibility exports.
+
+### Screen and session boundaries
+The campaign framework facade re-exports independent roadmap, downtime/vault and chronicle panels. Tactical token presentation is isolated in CombatBoardTokens; the scene error boundary is independent of SessionRunner. Session progress serialization, validation, transcript initialization and checkpoint pruning live in `src/lib/campaigns/sessionProgress.ts`. Keep scoped save-slot keys and prune obsolete combat checkpoints only after a successful parent write. Compendium cache, character rule inference and spell resolution are separated under `src/lib/compendium/`; the original compendium module remains a compatibility facade. Larger stateful screen controllers are deliberately retained until their dependencies can be extracted safely.

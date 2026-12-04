@@ -1,0 +1,241 @@
+import React, { useMemo } from 'react';
+import type { Combatant } from '../types/pf2e';
+import { hasCondition } from '../lib/combatEngine';
+import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
+import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
+import { getCombatantConditionSummary } from '../lib/conditionBadges';
+import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
+import { buildCombatantInspect, useInspect } from './InspectOverlay';
+
+interface CombatAvatarThumbProps {
+  src?: string;
+  name: string;
+  color: string;
+  className?: string;
+}
+
+export const CombatAvatarThumb: React.FC<CombatAvatarThumbProps> = ({ src, name, color, className = 'w-5 h-5' }) => {
+  const transparentSrc = useTransparentTokenSrc(src);
+  if (transparentSrc) {
+    return (
+      <img
+        src={transparentSrc}
+        alt={name}
+        draggable={false}
+        referrerPolicy="no-referrer"
+        className={`${className} rounded-full object-cover object-top bg-[#141824] shrink-0`}
+      />
+    );
+  }
+  return (
+    <span
+      style={{ backgroundColor: color }}
+      className={`${className} rounded-full inline-flex items-center justify-center text-[9px] font-bold text-[#11141B] shrink-0 select-none`}
+    >
+      {getCharacterInitials(name)}
+    </span>
+  );
+};
+
+interface CombatantStandeeTokenProps {
+  combatant: Combatant;
+  tilePx: number;
+  isActive: boolean;
+  isTarget: boolean;
+  flanked: boolean;
+  moveTransitionMs?: number;
+  isSpellTargetable?: boolean;
+  spellTargetTone?: 'enemy' | 'ally';
+  onSelect: () => void;
+  onInspect?: () => void;
+}
+
+export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
+  combatant: c,
+  tilePx,
+  isActive,
+  isTarget,
+  flanked,
+  moveTransitionMs,
+  isSpellTargetable,
+  spellTargetTone,
+  onSelect,
+  onInspect,
+}) => {
+  const transparentSrc = useTransparentTokenSrc(c.portraitUrl);
+  const { longPressProps } = useInspect();
+  const tokenLongPress = longPressProps(() => (onInspect ? null : buildCombatantInspect(c, flanked)));
+  const hpPct =
+    c.side === 'enemy'
+      ? getEnemyWoundStatus(c).barPct
+      : Math.round((c.currentHp / Math.max(1, c.maxHp)) * 100);
+  const isMountedRider = Boolean(c.mountedOnId);
+  const isCompanionUnit = Boolean(c.masterCombatantId);
+  const isDying = hasCondition(c, 'Dying');
+  const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
+  const debuffBadges = condSummary.statBadges.filter((b) => b.polarity === 'debuff').slice(0, 2);
+
+  const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tilePx;
+  const tokenH = tokenW;
+  const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx;
+  const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx;
+
+  const roleTag =
+    c.companionKind === 'eidolon'
+      ? 'EID'
+      : c.companionKind === 'animal_companion'
+      ? c.mountedRiderId
+        ? 'MNT'
+        : 'CMP'
+      : c.isSummoned
+      ? 'SUM'
+      : c.companionKind === 'familiar'
+      ? 'FAM'
+      : null;
+
+  const baseRingColor = isSpellTargetable
+    ? spellTargetTone === 'ally'
+      ? '#62C38E'
+      : '#F5C563'
+    : isActive
+    ? '#E5B85C'
+    : isTarget
+    ? '#F3F4F6'
+    : isCompanionUnit
+    ? '#60A5FA'
+    : c.side === 'pc'
+    ? '#62C38E'
+    : '#E26A66';
+
+  const transitionStyle =
+    moveTransitionMs && moveTransitionMs > 0
+      ? `left ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), top ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms ease`
+      : 'transform 180ms ease';
+
+  const tokenTitle =
+    c.side === 'enemy'
+      ? `${c.name} (${formatEnemyHpStatus(c)} · AC ${formatEnemyAcLabel(c)}) — Hold or right-click to inspect`
+      : `${c.name} (HP ${c.currentHp}/${c.maxHp} · AC ${c.ac}) — Hold or right-click to inspect`;
+
+  return (
+    <button
+      type="button"
+      title={tokenTitle}
+      onPointerDown={(e) => {
+        tokenLongPress.onPointerDown(e);
+      }}
+      onPointerMove={tokenLongPress.onPointerMove}
+      onPointerUp={tokenLongPress.onPointerUp}
+      onPointerCancel={tokenLongPress.onPointerCancel}
+      onPointerLeave={tokenLongPress.onPointerLeave}
+      onContextMenu={(e) => {
+        if (onInspect) {
+          e.preventDefault();
+          e.stopPropagation();
+          onInspect();
+        } else {
+          tokenLongPress.onContextMenu(e);
+        }
+      }}
+      onClickCapture={tokenLongPress.onClickCapture}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      style={{
+        left: leftPx,
+        top: topPx,
+        width: tokenW,
+        height: tokenH,
+        transition: transitionStyle,
+      }}
+      className={`absolute overflow-visible bg-transparent ${
+        isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider ? 'z-20' : 'z-15'
+      } ${isDying ? 'opacity-60 grayscale' : ''}`}
+    >
+      {/* Pulsing Spell Target Reticle */}
+      {isSpellTargetable && (
+        <span
+          className={`absolute -inset-1.5 rounded-full border-2 border-dashed animate-pulse pointer-events-none ${
+            spellTargetTone === 'ally'
+              ? 'border-[#62C38E] bg-[#62C38E]/15 shadow-[0_0_16px_rgba(98,195,142,0.55)]'
+              : 'border-[#F5C563] bg-[#F5C563]/15 shadow-[0_0_16px_rgba(245,197,99,0.6)]'
+          }`}
+        />
+      )}
+
+      {/* Subtle Ground Base Disc (under feet) */}
+      <span
+        style={{
+          borderColor: baseRingColor,
+          boxShadow: isActive
+            ? '0 0 10px rgba(229,184,92,0.85), inset 0 0 6px rgba(229,184,92,0.35)'
+            : isTarget
+            ? '0 0 8px rgba(243,244,246,0.65)'
+            : '0 2px 4px rgba(0,0,0,0.7)',
+        }}
+        className="absolute bottom-[2px] left-[8%] right-[8%] h-[34%] rounded-full border-2 bg-[#0B0E16]/65 pointer-events-none"
+      />
+
+      {/* Full-Body Transparent Standee Figure (or crisp monogram disc if custom unit has no art yet) */}
+      {transparentSrc ? (
+        <img
+          src={transparentSrc}
+          alt={c.name}
+          draggable={false}
+          referrerPolicy="no-referrer"
+          style={{
+            filter: isActive
+              ? 'drop-shadow(0 0 2px rgba(229,184,92,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.9))'
+              : 'drop-shadow(0 2px 3px rgba(0,0,0,0.92))',
+          }}
+          className="absolute left-1/2 -translate-x-1/2 bottom-[4px] w-[114%] h-[132%] max-w-none object-contain object-bottom pointer-events-none select-none"
+        />
+      ) : (
+        <span
+          style={{
+            backgroundColor: c.tokenColor,
+            borderColor: baseRingColor,
+          }}
+          className="absolute inset-1 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-[#11141B] shadow-md pointer-events-none"
+        >
+          {getCharacterInitials(c.name)}
+        </span>
+      )}
+
+      {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}
+      {tilePx >= 24 && (condSummary.persistentDamages.length > 0 || debuffBadges.length > 0) && (
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap pointer-events-none z-20">
+          {condSummary.persistentDamages.slice(0, 1).map((pd) => (
+            <PersistentDamageIcon key={pd.id} item={pd} compact />
+          ))}
+          {debuffBadges.map((b) => (
+            <StatModifierIcon key={b.id} item={b} compact />
+          ))}
+        </div>
+      )}
+
+      {/* Slim HP Bar Along Base */}
+      {tilePx >= 22 && !isMountedRider && (
+        <div className="absolute -bottom-[2px] left-[10%] right-[10%] h-[4px] rounded-full bg-black/85 overflow-hidden border border-black/70 pointer-events-none">
+          <div
+            className={`h-full ${
+              isCompanionUnit
+                ? 'bg-[#60A5FA]'
+                : c.side === 'pc'
+                ? 'bg-[#62C38E]'
+                : 'bg-[#E26A66]'
+            }`}
+            style={{ width: `${hpPct}%` }}
+          />
+        </div>
+      )}
+
+      {roleTag && tilePx >= 26 && (
+        <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[7px] font-mono bg-[#11141B]/95 text-[#E5B85C] border border-[#E5B85C]/60 px-1 rounded leading-tight pointer-events-none">
+          {roleTag}
+        </span>
+      )}
+    </button>
+  );
+};
