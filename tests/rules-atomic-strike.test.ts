@@ -1239,7 +1239,7 @@ console.log('Bosun conditional second Strike, deferred MAP and nonlethal knockou
 
 import {bosunCommandRequest,chooseBosunCommand} from '../src/lib/rules/integration/bosunCommand';
 import {combatStatusCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
-import {tickConditionDurations,computeReachableCells} from '../src/lib/combatEngine';
+import {computeReachableCells} from '../src/lib/combatEngine';
 const commandEncounter={...bosunEncounter,enemies:[...bosunEncounter.enemies,instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'dockhand-fixture',spawnX:2,spawnY:3})]};
 const commandState=initializeCombatants([],commandEncounter,[]);
 const commander=commandState.find(c=>c.sourceEnemyId==='bosun-fixture')!;
@@ -1250,7 +1250,7 @@ const cmdSnapshot=initialCombatantSnapshot([commander,recipient]);
 const cmd=dispatchCombatAction(cmdSnapshot,cmdReq,0,cmdGeometry,new SeededRandom(42));
 const cmdActor=cmd.snapshot.state.find(c=>c.id===commander.id)!;
 const cmdRecipient=cmd.snapshot.state.find(c=>c.id===recipient.id)!;
-assert.equal(cmdActor.actionsRemaining,commander.actionsRemaining-1);
+assert.equal(cmdActor.actionsRemaining,commander.actionsRemaining-1,JSON.stringify(cmd.route));
 assert.equal(cmdActor.attacksThisTurn,commander.attacksThisTurn);
 assert.equal(combatStatusCandidates(cmdRecipient,'attack').find(m=>m.source==='bosun-command')?.value,2);
 assert.equal(dispatchCombatAction(cmd.snapshot,{...cmdReq,id:'command-repeat'},cmd.snapshot.revision,cmdGeometry,new SeededRandom(42)).snapshot.revision,cmd.snapshot.revision);

@@ -256,7 +256,16 @@ const isMovement=(action:PreparedAction)=>action.definition.id===BOSUN_COMMAND||
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
-    if(d.id===BOSUN_COMMAND&&(r.choices?.mode==='attack'||r.choices?.mode==='speed'))facts['command.mode']=r.choices.mode;
+    if(d.id===BOSUN_COMMAND){
+      if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
+      const speaker=actorFor(state,r.actorId);
+      if(speaker){
+        // This reviewed spoken action uses the actual speaker's native
+        // incapacity/language inventory. Deafened affects disruption, not production.
+        facts['trait.canProduceRequiredSound']=!cannotAct(speaker)&&!!speaker.languages?.length;
+        facts['trait.raging']=hasCondition(speaker,'Raging');
+      }
+    }
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
