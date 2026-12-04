@@ -135,6 +135,7 @@ export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):Rea
     comp.skills.acrobatics!==preset.dexMod+def||comp.skills.intimidation!==2+def)continue;
   const selectors=['perception','athletics','acrobatics','intimidation'] as const;
   const active=activeWornItems(pc).active.filter(i=>i.invested&&i.modifiers.some(m=>selectors.includes(m.selector as typeof selectors[number])));
+  if(!active.length)continue;
   const included:WornSkillState['included']={};
   for(const selector of selectors)included[selector]=stackModifiers(wornCandidates(active,selector)).total;
   result.set('comb-comp-'+comp.id,{sourceIds:active.map(i=>i.id).sort(),included,sharedOwner:{characterId:pc.id,companionId:comp.id,revision:raw.revision}});
