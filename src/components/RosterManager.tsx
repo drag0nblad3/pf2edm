@@ -1,3 +1,4 @@
+import {eligibleEidolonWeapon} from '../lib/rules/imports/eidolonWeaponLink';
 import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import React, { useState } from 'react';
 import {
@@ -1440,6 +1441,13 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
                   </button>
                   {showStrikesSection && (
                     <div className="space-y-2">
+                      {selected.className.trim().toLowerCase()==='summoner'&&<label className="block text-xs text-[#B4BAC6]">
+                        Invested weapon for eidolon (fundamental runes while held)
+                        <select value={selected.eidolonInvestedWeaponId??''} onChange={e=>onUpdateCharacter({...selected,eidolonInvestedWeaponId:e.target.value||undefined})} className="w-full mt-1 px-3 py-2 rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]">
+                          <option value="">No confirmed weapon (legacy stats)</option>
+                          {selected.weapons.filter(eligibleEidolonWeapon).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+                        </select>
+                      </label>}
                       {selected.weapons.map((w) => (
                         <div
                           key={w.id}
