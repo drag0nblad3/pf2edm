@@ -59,7 +59,8 @@ const negatives=[
  [{...row(base,'other-tags','add','bad',4),target:{...rows[0].target,itemId:'foreign'}},'unbound-set-target'],
  [{...row(base,'other-tags','add','bad',4),ownership:'unresolved'},'unsupported-set-binding'],
  [{...row(base,'other-tags','add','bad',4),stamp:{...rows[0].stamp,revision:'stale'}},'invalid-set-source'],
- [{...row(base,'other-tags','add','bad',4),stamp:{...rows[0].stamp,acquisition:{...rows[0].stamp.acquisition,activation:'unknown'}}},'unknown-set-activation'],
+ [(()=>{const r=row(base,'other-tags','add','bad',4);return {...r,stamp:{...r.stamp,acquisition:{...r.stamp.acquisition,activation:'unknown'}}};})(),'unknown-set-activation'],
+ [{...row(base,'other-tags','add','bad',4),stamp:rows[0].stamp},'invalid-set-source'],
 ];
 for(const [bad,code] of negatives){
  const x=project([base,sibling],[rows[0],bad]);assert.ok(x.issues.some(i=>i.code===code),JSON.stringify(x.issues));assert.deepEqual(x.items,[base,sibling]);assert.deepEqual(x.trace,[]);negative++;

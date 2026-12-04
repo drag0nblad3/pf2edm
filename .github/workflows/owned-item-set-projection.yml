@@ -6,6 +6,8 @@ on:
       - 'scripts/foundry-*.mjs'
       - 'scripts/build-passive-*.mjs'
       - 'tests/automatic-integration-item-set-runtime.test.mjs'
+      - 'tests/automatic-integration-weapon-trait-consumer.test.mjs'
+      - 'src/lib/pf2eRules.ts'
       - 'data/pf2e-source/**'
       - '.github/workflows/owned-item-set-projection.yml'
   push:
@@ -26,4 +28,5 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun tests/automatic-integration-item-set-runtime.test.mjs
+      - run: bun tests/automatic-integration-weapon-trait-consumer.test.mjs
       - run: bun run lint
