@@ -1,7 +1,7 @@
 import { combatActionRestrictions } from './combatConditionProjection';
 import type { Combatant, WeaponAttack, GridTile } from '../../../types/pf2e';
-import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
-import { playerActionPayment, weaponReady, devisedForTarget } from '../../playerRules';
+import { hasCondition, getPf2eDistanceFt3D, checkLineAndCover, removeCondition, getEffectiveAC, unseenStateFor } from '../../combatEngine';
+import { playerActionPayment, weaponReady, devisedForTarget, consumeGuidance } from '../../playerRules';
 import { checkedDie, evaluateCheckDegree, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -36,4 +36,44 @@ export function rollStrikeCheck(attacker:Combatant,targetId:string,bonus:number,
  }
  const total=nat+bonus;
  return {nat,rollNote,total,degree:evaluateCheckDegree(nat,total,ac)};
+}
+
+/** Shared consumption for the pre-roll snapshot. Both legacy and transaction
+ * callers supply the original devised/reload facts, not a recomputed roll. */
+export function consumeStrikePreparation(state:readonly Combatant[],actorId:string,weaponId:string,devised:boolean,reload:boolean):Combatant[]{
+ return state.map(c=>c.id===actorId?{...c,
+  conditions:removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),
+  devisedRoll:devised?null:c.devisedRoll,devisedTargetId:devised?undefined:c.devisedTargetId,aidBonus:undefined,
+  weapons:reload?c.weapons.map(w=>w.id===weaponId?{...w,loaded:false}:w):c.weapons,
+ }:c);
+}
+
+interface StrikeCheckSettlement {
+ targetId:string;
+ weaponId:string;
+ ranged:boolean;
+ recordTarget:boolean;
+ consumeGuidance:boolean;
+ recordEnemyHit?:boolean;
+ hit?:boolean;
+}
+/** Keep the legacy Guidance timing separate: it is consumed before the
+ * check there, but in the transactional path at check settlement.
+ * Only the transactional ordinary check records the enemy follow-up receipt. */
+export function settleStrikeCheckState(state:readonly Combatant[],actorId:string,options:StrikeCheckSettlement):Combatant[]{
+ return state.map(c=>{
+  if(c.id===actorId)return {...c,
+   conditions:removeCondition(options.consumeGuidance&&c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),
+   targetsAttackedThisTurn:options.recordTarget?[...new Set([...(c.targetsAttackedThisTurn??[]),options.targetId])]:c.targetsAttackedThisTurn,
+   ...(c.side==='enemy'&&options.recordEnemyHit?{lastStrikeHit:options.hit?{targetId:options.targetId,weaponId:options.weaponId}:undefined}:{}),
+  };
+  if(c.id===options.targetId&&!options.ranged)return {...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===actorId))};
+  return c;
+ });
+}
+
+export function resolveStrikeAC(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:Combatant[],tileMap:Map<string,GridTile>,extraCircumstanceAC:number){
+ const acInfo=getEffectiveAC(target,attacker,state,tileMap,{ranged:weapon.isRanged,extraCircumstanceAC});
+ const hidden=unseenStateFor(attacker,target)!==null;
+ return {ac:acInfo.ac-(hidden&&!acInfo.isOffGuard?2:0),isOffGuard:acInfo.isOffGuard||hidden};
 }

@@ -42,7 +42,7 @@ import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../lib/rule
 import type { ActionRequest } from '../lib/rules/core/contracts';
 import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
-import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import { validateStrike, rollStrikeCheck, consumeStrikePreparation, settleStrikeCheckState, resolveStrikeAC } from '../lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
@@ -151,7 +151,7 @@ import {
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
 import { createSummonedMinionCombatant } from '../lib/pf2eCompanions';
-import { getCritSpecDescription } from '../lib/pf2eCompendium';
+import { planLegacyCriticalSpecialization } from '../lib/rules/integration/criticalSpecialization';
 import {
   calculateFallingDamage,
   computeMAP,
@@ -1754,29 +1754,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
-    // An attacker the target can't see (hidden or undetected) makes the target off-guard; attacking reveals it.
-    const attackedFromHidden = unseenStateFor(attacker, target) !== null;
-
-    // Spend actions (handles Eidolon shared pool/MAP, Act Together tandem action, Mounted shared MAP) & consume Sure Strike / Aided / Hidden
+    // Spend actions and consume the shared pre-roll state from the original attacker snapshot.
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id !== attacker.id) return c;
-        let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
-        nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
-        return {
-          ...c,
-          devisedRoll: devisedForTarget(attacker,target.id)!==undefined?null:c.devisedRoll,
-          devisedTargetId:devisedForTarget(attacker,target.id)!==undefined?undefined:c.devisedTargetId,
-          aidBonus: undefined,
-          conditions: nextConds,
-          weapons:
-            weapon.reload > 0
-              ? c.weapons.map((w) => (w.id === weapon.id ? { ...w, loaded: false } : w))
-              : c.weapons,
-        };
-      })
-    );
+    setCombatants(prev=>consumeStrikePreparation(prev,attacker.id,weapon.id,devisedForTarget(attacker,target.id)!==undefined,weapon.reload>0));
 
     // Smoothly frame attacker & target if either is near/off the viewport edge
     focusActionAndReturn([{ x: attacker.x, y: attacker.y }, { x: target.x, y: target.y }], 900);
@@ -1852,30 +1832,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
-    const isOffGuard = baseAcRes.isOffGuard || attackedFromHidden;
-    const ac = baseAcRes.ac - (attackedFromHidden && !baseAcRes.isOffGuard ? 2 : 0);
+    const {ac,isOffGuard}=resolveStrikeAC(attacker,target,weapon,combatants,tileMap,nimbleDodgeUsed?2:0);
 
     const devised=devisedForTarget(attacker,target.id);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,bonus,ac,rollDie);
     recordAttempt(degree);
 
-    // An attack ends Take Cover; a melee attack uses up a Feint against this target; remember the target (sweep).
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id === attacker.id) {
-          return {
-            ...c,
-            conditions: removeCondition(c.conditions, 'Taking Cover'),
-            targetsAttackedThisTurn: Array.from(new Set([...(c.targetsAttackedThisTurn ?? []), target.id])),
-          };
-        }
-        if (c.id === target.id && !weapon.isRanged) {
-          return { ...c, conditions: c.conditions.filter((k) => !(k.consumeOnAttack && k.vsId === attacker.id)) };
-        }
-        return c;
-      })
-    );
+    // Share check settlement without moving the legacy Guidance or reaction windows.
+    setCombatants(prev=>settleStrikeCheckState(prev,attacker.id,{targetId:target.id,weaponId:weapon.id,ranged:weapon.isRanged,recordTarget:true,consumeGuidance:false}));
 
     // Record observed enemy weapon or tighten enemy AC deduction bounds
     if (attacker.side === 'enemy') {
@@ -1997,88 +1961,29 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
     if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
 
-    // Critical specialization (only for creatures with the feature)
+    // Critical specialization mechanics are planned from the pre-hit snapshot.
     let critSpecText = '';
-    const critSpecActive =
-      attacker.hasCritSpecialization &&
-      (!/barbarian/i.test(attacker.className ?? '') || (hasCondition(attacker, 'Raging') && !weapon.isRanged));
-    if (isCrit && critSpecActive) {
-      const spec = getCritSpecDescription(weapon.group);
-      if (spec.label) critSpecText = ` ${spec.label}`;
-      const classDc = attacker.classDC ?? weapon.attackBonus + 10;
-      const saved = (() => {
-        if (!spec.saveType) return false;
-        const sm = getEffectiveSave(target, spec.saveType);
-        const sn = rollD20();
-        const sd = evaluateDegreeOfSuccess(sn, sn + sm, classDc);
-        critSpecText += ` (${spec.saveType === 'fortitude' ? 'Fort' : 'Reflex'} ${sn + sm} vs DC ${classDc}: ${degreeLabel(sd)})`;
-        return sd === 'success' || sd === 'criticalSuccess';
-      })();
-      if (spec.extraDamagePerDie) {
-        baseDmg += spec.extraDamagePerDie * weapon.damageDice;
+    const specialization=isCrit?planLegacyCriticalSpecialization(attacker,target,weapon,total,combatants,tileMap,isWallTile,rollDie):undefined;
+    if(specialization){
+      if(specialization.label)critSpecText=' '+specialization.label;
+      if(specialization.save){
+        const {type,total,dc,degree}=specialization.save;
+        critSpecText+=` (${type==='fortitude'?'Fort':'Reflex'} ${total} vs DC ${dc}: ${degreeLabel(degree)})`;
       }
-      const nearSurface =
-        !spec.needsAdjacentSurface ||
-        [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => (dx || dy) && isWallTile(target.x + dx, target.y + dy)));
-      if (spec.condition && !saved && nearSurface) {
-        const timing =
-          spec.until === 'startOfYourNextTurn'
-            ? { durationRounds: 1, expiresOnId: attacker.id, expiresAt: 'start' as const }
-            : spec.until === 'endOfYourNextTurn'
-            ? { durationRounds: 2, expiresOnId: attacker.id, expiresAt: 'end' as const }
-            : {};
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(
-                    c.conditions,
-                    { name: spec.condition!, value: spec.conditionValue, sourceId: spec.needsAdjacentSurface ? 'pinned-missile' : attacker.id, ...timing },
-                    c.hasBravery
-                  ),
-                }
-              : c
-          )
-        );
-      } else if (spec.needsAdjacentSurface && !nearSurface) {
-        critSpecText += ' (no surface to pin to)';
+      baseDmg+=specialization.extraDamage;
+      if(specialization.condition){
+        const condition=specialization.condition;
+        setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)}:c));
+      }else if(specialization.noSurface)critSpecText+=' (no surface to pin to)';
+      if(specialization.bleed){
+        const bleed=specialization.bleed;
+        setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,bleed)}:c));
       }
-      if (spec.bleedDice) {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Persistent Damage',
-                    damageFormula: spec.bleedDice,
-                    damageType: 'bleed',
-                  }),
-                }
-              : c
-          )
-        );
-      }
-      if (spec.pushFt) {
-        forcedMoveAway(target.id, attacker.x, attacker.y, Math.floor(spec.pushFt / 5));
-      }
-      if (spec.splashToAdjacent) {
-        const reach = weapon.reachFt;
-        const second = combatants.find(
-          (c) =>
-            c.id !== target.id &&
-            c.id !== attacker.id &&
-            !c.defeated &&
-            Math.max(Math.abs(c.x - target.x), Math.abs(c.y - target.y)) === 1 &&
-            getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, c.x, c.y, c.zFt) <= reach &&
-            c.side !== attacker.side &&
-            getEffectiveAC(c, attacker, combatants, tileMap).ac < total
-        );
-        if (second) {
-          applyDamageToCombatant(second.id, diceRolled, weapon.damageType, false, `${weapon.name} (axe)`);
-          critSpecText += ` ${second.name} takes ${diceRolled}.`;
-        }
+      if(specialization.pushSquares)forcedMoveAway(target.id,attacker.x,attacker.y,specialization.pushSquares);
+      if(specialization.secondary){
+        const second=specialization.secondary;
+        applyDamageToCombatant(second.id,diceRolled,weapon.damageType,false,`${weapon.name} (axe)`);
+        critSpecText+=` ${second.name} takes ${diceRolled}.`;
       }
     }
 

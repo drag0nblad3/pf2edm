@@ -18,3 +18,6 @@ Elemental Blast validates targeting and calculates its attack/damage in the exis
 
 ### Consumable ownership
 The shared combat consumable module owns availability, target fallback and range, authored bomb checks and damage, attack count, condition application, inventory expenditure and session ledger reconciliation. The board still handles action dispatch, healing/damage dispatch, hidden AC knowledge and presentation. Legacy range, target-only splash and name-ledger behavior are preserved; this is not a RAW expansion or a migration to published transactional item execution.
+
+### Strike ownership
+The legacy and transactional Strike paths share pre-roll state consumption, check settlement and hidden/off-guard AC resolution. Explicit settlement options preserve existing Guidance timing, reaction target history and enemy follow-up receipt differences. Legacy critical specialization planning shares activation and duration rules with the transactional planner, and owns the legacy save fallback, pinning surface, bleed, displacement and secondary-target eligibility. The transaction's unsupported-choice gate remains intact. No new per-action modules are introduced.

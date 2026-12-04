@@ -7,9 +7,9 @@ import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance, TurnWeaponAttempt } from '../../../types/pf2e';
 import type { ActionInstance, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
-import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,removeCondition,unseenStateFor,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
-import { canOfferReaction,consumeGuidance,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
-import { validateStrike,rollStrikeCheck } from './strikeCheck';
+import { getEffectiveAttackBonus,getTargetVisibilityState,hasCondition,cannotAct,addOrUpdateCondition,isShieldBroken } from '../../combatEngine';
+import { canOfferReaction,devisedForTarget,investigatorWeapon,stratagemAttributeDelta } from '../../playerRules';
+import { validateStrike,rollStrikeCheck,consumeStrikePreparation,settleStrikeCheckState,resolveStrikeAC } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
 import { applyCombatDamage } from './combatDamage';
 import { groupDamage } from '../../damagePackets';
@@ -87,11 +87,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
  }
  if(change.type==='strike.consume'){
-   return state.map(c=>c.id===change.entityId?{...c,
-     conditions:removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'),
-     devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
-     weapons:d.reload===true?c.weapons.map(w=>w.id===d.weaponId?{...w,loaded:false}:w):c.weapons,
-   }:c);
+   return consumeStrikePreparation(state,change.entityId,String(d.weaponId),d.devised===true,d.reload===true);
  }
  if(change.type==='strike.attempt'){
    const actor=state.find(c=>c.id===change.entityId);
@@ -101,13 +97,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    return state.map(c=>c.id===actor.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
  if(change.type==='strike.check'){
-   let next=state.map(c=>{
-     if(c.id===change.entityId)return {...c,conditions:removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),
-       targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
-       ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
-     if(c.id===d.targetId&&d.ranged!==true)return {...c,conditions:c.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId))};
-     return c;
-   });
+   let next=settleStrikeCheckState(state,change.entityId,{targetId:String(d.targetId),weaponId:String(d.weaponId),ranged:d.ranged===true,recordTarget:d.ordinary===true,consumeGuidance:true,recordEnemyHit:d.ordinary===true,hit:d.hit===true});
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);
    if(attacker?.side==='enemy')next=updateCombatantsWithEnemyIntel(next,attacker.id,intel=>({...intel,observedWeapons:[...new Set([...intel.observedWeapons,String(d.weaponName)])]}));
    if(target?.side==='enemy'){
@@ -184,12 +174,10 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForTarget(attacker,targetId)!==undefined&&investigatorWeapon(weapon);
  let bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{ignoreCircumstancePenalties:sure,includeGuidance:true,nonlethal:options.nonlethal,weaponHistoryTurnId:historyTurn,...(useInt?{attackAttributeOverride:'int' as const}:{}),extraModifiers:[{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0}]}).bonus;
  if(useInt)bonus+=stratagemAttributeDelta(attacker,weapon);
- const acInfo=getEffectiveAC(target,attacker,[...state],geometry.tileMap,{ranged:weapon.isRanged,extraCircumstanceAC:options.dodge?scopedModifierValue(target,'nimble-dodge'):0});
- const hidden=unseenStateFor(attacker,target)!==null;
- const ac=acInfo.ac-(hidden&&!acInfo.isOffGuard?2:0);
+ const {ac,isOffGuard}=resolveStrikeAC(attacker,target,weapon,[...state],geometry.tileMap,options.dodge?scopedModifierValue(target,'nimble-dodge'):0);
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac}));
  const check=rollStrikeCheck(attacker,targetId,bonus,ac,roll);
- const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:acInfo.isOffGuard||hidden,dodge:!!options.dodge,fortune:sure||devisedForTarget(attacker,targetId)!==undefined,heroPoints:attacker.heroPoints,nonlethal:strikeLethality(weapon,options.nonlethal).nonlethal};
+ const plan:PendingStrikeCheck={attacker,target,weaponId,map,bonus,ac,natural:check.nat,useInt,offGuard:isOffGuard,dodge:!!options.dodge,fortune:sure||devisedForTarget(attacker,targetId)!==undefined,heroPoints:attacker.heroPoints,nonlethal:strikeLethality(weapon,options.nonlethal).nonlethal};
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
  const finished=finishStrikeCheck(working,instance,plan,geometry,random,!!options.deferDamage);
  return {...finished,changes:[...changes,...finished.changes],events:[...events,...finished.events]};
