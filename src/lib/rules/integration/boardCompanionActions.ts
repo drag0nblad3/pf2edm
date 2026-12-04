@@ -1,3 +1,4 @@
+import { creatureDistanceFt, nearestLegalAnchor, footprintWidth, creatureSizeRank } from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { findOpenTileNear, getTileElevationFt, getPf2eDistanceFt3D } from '../../combatEngine';
@@ -125,7 +126,8 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
   const handleToggleMount = (comp: Combatant) => {
     if (!turnOwner || !comp.isMount || ownerActionsRemaining < 1) return;
     if (turnOwner.mountedOnId === comp.id) {
-      const dismountPos = findOpenTileNear(comp.x, comp.y, encounter, tileMap, combatants);
+      const dismountPos = nearestLegalAnchor({...turnOwner,x:comp.x,y:comp.y},encounter,tileMap,combatants,footprintWidth(comp)+footprintWidth(turnOwner),false);
+      if(!dismountPos||creatureDistanceFt({...turnOwner,...dismountPos},comp)>5)return;
       const dz = getTileElevationFt(dismountPos.x, dismountPos.y, tileMap);
       spendActions(turnOwner.id, 1);
       setCombatants((prev) =>
@@ -147,7 +149,8 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
       return;
     }
 
-    const dist = getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, comp.x, comp.y, comp.zFt);
+    if(creatureSizeRank(comp.size)<=creatureSizeRank(turnOwner.size))return;
+    const dist = creatureDistanceFt(turnOwner,comp);
     if (dist > 5) {
       pushLog({
         actorName: turnOwner.name,

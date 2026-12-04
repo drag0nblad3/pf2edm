@@ -1,6 +1,7 @@
+import { meleeReachFt } from '../combat/sizeEffects';
 import type { Combatant, GridTile, WeaponAttack } from '../../../types/pf2e';
 import { getCritSpecDescription } from '../../pf2eCompendium';
-import { hasCondition, getEffectiveSave, addOrUpdateCondition, getPf2eDistanceFt3D, getEffectiveAC } from '../../combatEngine';
+import { hasCondition, getEffectiveSave, addOrUpdateCondition, getPf2eDistanceFt3D, getEffectiveAC, creatureDistanceFt } from '../../combatEngine';
 import { rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
 
 interface BoardCriticalContext {
@@ -88,14 +89,14 @@ export function applyBoardCriticalSpecialization({ attacker, target, weapon, com
         forcedMoveAway(target.id, attacker.x, attacker.y, Math.floor(spec.pushFt / 5));
       }
       if (spec.splashToAdjacent) {
-        const reach = weapon.reachFt;
+        const reach = meleeReachFt(attacker,weapon);
         const second = combatants.find(
           (c) =>
             c.id !== target.id &&
             c.id !== attacker.id &&
             !c.defeated &&
-            Math.max(Math.abs(c.x - target.x), Math.abs(c.y - target.y)) === 1 &&
-            getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, c.x, c.y, c.zFt) <= reach &&
+            creatureDistanceFt(c,target) === 5 &&
+            creatureDistanceFt(attacker,c) <= reach &&
             c.side !== attacker.side &&
             getEffectiveAC(c, attacker, combatants, tileMap).ac < total
         );
@@ -105,5 +106,6 @@ export function applyBoardCriticalSpecialization({ attacker, target, weapon, com
         }
       }
     }
+
   return { extraDamage: baseDmg, critSpecText };
 }

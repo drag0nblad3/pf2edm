@@ -1,14 +1,26 @@
+import { repositionOptions, repositionResult } from '../combat/reposition';
+import { footprintCenter } from '../combat/gridGeometry';
+import { meleeReachFt } from '../combat/sizeEffects';
+import { applyLegacyMovementPlacement } from '../combat/legacyBoardMovement';
 import type { Combatant, CombatEncounterData, ConditionName, DegreeOfSuccess, SaveKey, SkillKey } from '../../../types/pf2e';
-import { hasCondition, removeCondition, addOrUpdateCondition, getConditionValue, getEffectiveSave, resolveCombatPerceptionDC, resolveCombatSkillCheck, getPf2eDistanceFt3D, getTileElevationFt, tileKey } from '../../combatEngine';
+import { hasCondition, removeCondition, addOrUpdateCondition, getConditionValue, getEffectiveSave, resolveCombatPerceptionDC, resolveCombatSkillCheck, getPf2eDistanceFt3D, getTileElevationFt, tileKey, creatureDistanceFt, creatureSizeRank, checkCreatureLine, canPlaceFootprint, occupiedSquareKeys } from '../../combatEngine';
 import { weaponReady, availableHands, styleBravado, activeSkillStratagem, stylishBonus, guidanceBonus, consumeGuidance, panacheAfterBravado } from '../../playerRules';
 import { rollD20, rollDie, rollFormula, computeMAP, calculateFallingDamage, getLevelDC, evaluateDegreeOfSuccess, degreeLabel, formatMod } from '../../pf2eRules';
 import { maneuverWeaponItemModifier } from '../imports/wornItemModifiers';
 import { playSfx } from '../../sfx';
 import type { BoardSkillContext } from './boardUtilitySkillActions';
 
-export type TargetedManeuverAction = 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint';
+export type TargetedManeuverAction = 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint';
 interface BoardManeuverContext extends BoardSkillContext {
   encounter: CombatEncounterData;
+  canPay: (actor:Combatant,cost:number)=>boolean;
+  checkpointBlocked: boolean;
+  pendingReaction: unknown;
+  resolverPending: unknown;
+  pilotBusyRef: {current:boolean};
+  repositionDraft: {actorId:string;targetId:string}|null;
+  setRepositionDraft: (draft:{actorId:string;targetId:string}|null)=>void;
+  setMoveMode: (mode:'none')=>void;
   encounterLevel: number;
   resolvePreparedAid: (actor: Combatant, skill?: SkillKey) => { value: number; aiderName?: string };
   recordEnemySaveOrPercDeduction: (target: Combatant, stat: SaveKey | 'perception', nat: number, total: number, degree: DegreeOfSuccess, dc: number) => string;
@@ -18,9 +30,9 @@ interface BoardManeuverContext extends BoardSkillContext {
 }
 
 /** Resolve enemy-targeted maneuvers with the same check, Hero Point and effect ordering. */
-export function executeBoardManeuver({ activeCombatant, combatants, selectedTarget, tileMap, spendActions, setCombatants, spawnFloat, spawnVfx, pushLog, showResultBanner, runChecksWithHeroPoints, encounter, encounterLevel, resolvePreparedAid, recordEnemySaveOrPercDeduction, focusActionAndReturn, applyDamageToCombatant, triggerUnitSlide }: BoardManeuverContext, kind: TargetedManeuverAction): void {
+export function executeBoardManeuver({ activeCombatant, combatants, selectedTarget, tileMap, spendActions, setCombatants, spawnFloat, spawnVfx, pushLog, showResultBanner, runChecksWithHeroPoints, encounter, encounterLevel, resolvePreparedAid, recordEnemySaveOrPercDeduction, focusActionAndReturn, applyDamageToCombatant, triggerUnitSlide, canPay, checkpointBlocked, pendingReaction, resolverPending, pilotBusyRef, repositionDraft, setRepositionDraft, setMoveMode }: BoardManeuverContext, kind: TargetedManeuverAction, repositionKey?:string): void {
     // Enemy-targeted maneuvers: Demoralize, Trip, Shove, Grapple, Disarm, Feint
-    const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
+    const target = selectedTarget && (selectedTarget.side==='enemy'||kind==='reposition'&&selectedTarget.id!==activeCombatant.id) && !selectedTarget.defeated ? selectedTarget : null;
     if (!target) return;
 
     // PF2e RAW: Demoralize 10-minute per-target temporary immunity!
@@ -43,18 +55,16 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
 
     // Weapon maneuver trait synergy (Trip / Shove / Grapple / Disarm) -> reach + Agile MAP!
     const maneuverTraitName =
-      kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
+      kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind==='reposition'?'reposition':kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
     const traitWeapon = maneuverTraitName
       ? activeCombatant.weapons.find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;
 
-    const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
-    const meleeReachFt = traitWeapon
-      ? traitWeapon.reachFt
-      : 5;
-    const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
+    const distFt = creatureDistanceFt(activeCombatant,target);
+    const maneuverReachFt = meleeReachFt(activeCombatant,traitWeapon);
+    const maxSkillDistFt = kind === 'demoralize' ? 30 : maneuverReachFt;
     if (distFt > maxSkillDistFt) {
       pushLog({
         actorName: activeCombatant.name,
@@ -65,9 +75,25 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
       return;
     }
 
-    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
+    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind==='reposition' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    if(isAttackManeuver){
+      const titan=activeCombatant.feats?.some(f=>f.name.toLowerCase()==='titan wrestler');
+      const maxDifference=titan?((activeCombatant.skillRanks?.athletics??0)>=8?3:2):1;
+      if(creatureSizeRank(target.size)-creatureSizeRank(activeCombatant.size)>maxDifference){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
+    }
+    const holdingTarget=target.conditions.some(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===activeCombatant.id);
+    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1&&!(kind==='reposition'&&holdingTarget)){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
+    let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
+    if(kind==='reposition'){
+      if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
+      if(!repositionKey){setRepositionDraft({actorId:activeCombatant.id,targetId:target.id});setMoveMode('none');return;}
+      if(repositionDraft?.actorId!==activeCombatant.id||repositionDraft.targetId!==target.id)return;
+      repositionPath=repositionOptions(activeCombatant,target,maneuverReachFt,10,combatants,encounter,tileMap).find(p=>tileKey(p.x,p.y)===repositionKey);
+      if(!repositionPath)return;
+      setRepositionDraft(null);
+    }
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
     const mapPenalty = isAttackManeuver
@@ -106,6 +132,7 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
       demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
       trip: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
+      reposition:{dc:10+getEffectiveSave(target,'fortitude'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
       feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
@@ -177,19 +204,20 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
           applyDamageToCombatant(target.id, tripDmg, 'bludgeoning', false, 'Trip');
           extraNote = ` Critical Trip dealt ${tripDmg} bludgeoning damage!`;
         }
+      } else if(kind==='reposition'&&repositionPath){
+        const dest=repositionResult(repositionPath,deg==='criticalSuccess');
+        if(dest){triggerUnitSlide([target.id],target.x,target.y,dest.x,dest.y,target.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,target,dest.x,dest.y,dest.zFt));appliedLabel='REPOSITIONED '+dest.cost+'FT';extraNote=' Moved to ('+dest.x+', '+dest.y+').';}
       } else if (kind === 'shove') {
-        const dx = Math.sign(target.x - activeCombatant.x);
-        const dy = Math.sign(target.y - activeCombatant.y);
+        const fromCenter=footprintCenter(activeCombatant),toCenter=footprintCenter(target);
+        const dx = Math.sign(toCenter.x-fromCenter.x);
+        const dy = Math.sign(toCenter.y-fromCenter.y);
         const steps = deg === 'criticalSuccess' ? 2 : 1;
         let destX = target.x;
         let destY = target.y;
         for (let s = 1; s <= steps; s++) {
           const nx = target.x + dx * s;
           const ny = target.y + dy * s;
-          if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) break;
-          const tile = tileMap.get(tileKey(nx, ny));
-          if (tile?.terrain === 'wall') break;
-          if (combatants.some((c) => !c.defeated && c.id !== target.id && c.x === nx && c.y === ny)) break;
+          if(!canPlaceFootprint({...target,x:nx,y:ny},encounter,tileMap,combatants))break;
           destX = nx;
           destY = ny;
         }
@@ -200,7 +228,7 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
           setCombatants((prev) =>
             prev.map((c) => (c.id === target.id ? { ...c, x: destX, y: destY, zFt: nz } : c))
           );
-          appliedLabel = `SHOVED ${steps * 5}FT`;
+          appliedLabel = `SHOVED ${Math.max(Math.abs(destX-target.x),Math.abs(destY-target.y))*5}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
 
           // Check Shove into Elevation Drop or Hazard!
@@ -215,7 +243,7 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
               extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
             }
           }
-          const destTile = tileMap.get(tileKey(destX, destY));
+          const destTile = occupiedSquareKeys({...target,x:destX,y:destY}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
           if (destTile?.terrain === 'hazard') {
             // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
             const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);
@@ -296,7 +324,11 @@ export function executeBoardManeuver({ activeCombatant, combatants, selectedTarg
       if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
     } else if (deg === 'criticalFailure') {
       // PF2e Remastered RAW Critical Failure penalties!
-      if (kind === 'trip' || kind === 'shove') {
+      if(kind==='reposition'){
+        const choice=repositionOptions(target,activeCombatant,meleeReachFt(target),5,combatants,encounter,tileMap)[0];
+        if(choice){triggerUnitSlide([activeCombatant.id],activeCombatant.x,activeCombatant.y,choice.x,choice.y,activeCombatant.side);setCombatants(prev=>applyLegacyMovementPlacement(prev,activeCombatant,choice.x,choice.y,choice.zFt));extraNote=' Target repositions you 5 ft.';}
+        else extraNote=' Target has no legal counter-reposition.';
+      } else if (kind === 'trip' || kind === 'shove') {
         setCombatants((prev) =>
           prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
         );

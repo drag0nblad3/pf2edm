@@ -1,3 +1,5 @@
+import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
+import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -22,6 +24,10 @@ export function resolveSpellEntry(
   const effRank = rank === 0 || isFocus ? Math.max(rank, cantripRank) : rank;
   const id = `${tradition}-${rank}-${norm.replace(/[^a-z0-9]/g, '_')}`;
 
+  if(isSizeSpell({name:rawName})&&effRank>=2){
+    const hit=lookupCompendiumSpell(rawName);
+    return {id,name:rawName,rank:effRank,tradition:isFocus?'focus':isInnate?'innate':tradition,isFocus,isInnate,isCantrip:false,actions:2,targetType:'singleAlly',rangeFt:30,description:hit?.d??'Change the size of a willing creature for 5 minutes.',sourceBook:hit?.src,ruleStatus:'automated',...sizeSpellPatch({name:rawName},effRank)};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.spells[norm];
   if (cached) {
@@ -55,6 +61,7 @@ export function resolveSpellEntry(
     name: rawName,
     traits: compendiumHit?.t,
     sourceBook: compendiumHit?.src,
+    publishedSpellSourceId:compendiumHit?reviewedWispExceptionSource(compendiumHit,rawName):undefined,
     rank: isFocus&&rank!==0 ? effRank : rank,
     tradition: isFocus ? ('focus' as const) : isInnate ? ('innate' as const) : tradition,
     isFocus,

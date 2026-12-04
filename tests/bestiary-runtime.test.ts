@@ -1,4 +1,7 @@
+import {normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
 import assert from 'node:assert/strict';
+import {DOCKHAND_BOTTLE_ID,makeDockhandBottle} from '../src/lib/rules/integration/dockhandBottle';
+import {dockhandRootId} from '../src/lib/rules/integration/dockhandSwig';
 import {publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature} from '../src/lib/bestiary';
 import {resolveCreatureReferences} from '../src/lib/bestiary';
@@ -25,10 +28,15 @@ for (const ability of wolf.abilities) assert.ok(enemy.abilities.some(a => a.name
 for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.length)) {
  const instantiated=instantiateCreature({compendiumId:c.id,id:'audit',spawnX:0,spawnY:0});
  assert.equal(instantiated.maxHp,c.hp); assert.equal(instantiated.ac,c.ac); assert.deepEqual(instantiated.saves,c.saves);
- assert.equal(instantiated.weapons.length,c.strikes.length);
+ // The exact reviewed archive-only Bottle is the sole additional strike;
+ // every compact strike and all other creatures retain the original parity check.
+ const addedBottle=c.id===dockhandRootId&&!c.strikes.some(w=>w.id===DOCKHAND_BOTTLE_ID);
+ assert.equal(instantiated.weapons.length,c.strikes.length+(addedBottle?1:0));
+ if(addedBottle)assert.deepEqual(instantiated.weapons[c.strikes.length],makeDockhandBottle());
  for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);} assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length);
  for (const [i,ability] of c.abilities.entries()) assert.deepEqual(instantiated.abilities[i].traits,ability.traits);
- assert.deepEqual(instantiated.manualReview,c.notes);
+ assert.deepEqual(instantiated.manualReview,c.notes.filter(n=>n!=='Large creature footprint requires adjudication.'));
+ assert.equal(instantiated.size,normalizeCreatureSize(c.size));
 }
 // Source-text audit: verify every actual passive occurrence, including the
 // one published ordinary-damage Sneak Attack and untyped markup on Pack Attack.

@@ -19,7 +19,46 @@ import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
 type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
+port type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
+import type { BlastElement, PlayerActionKind } from '../../playerRules';
+import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
+import { cannotAct, hasCondition, getPf2eDistanceFt3D, checkLineAndCover, getTargetVisibilityState, statusPenalty, statusBonus, getEffectiveAC, addOrUpdateCondition, resolveCombatSkillCheck, removeCondition } from '../../combatEngine';
+import { rollD20, rollFormula, computeMAP, evaluateDegreeOfSuccess, degreeLabel, getLevelDC } from '../../pf2eRules';
+import { buildCastOptions, type CastOption } from '../../spellcasting';
+import { hasActionGrant } from '../imports/actionGrants';
+import { resolveScopedModifier } from '../imports/scopedModifiers';
+import { SUDDEN_CHARGE } from './suddenCharge';
+import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
+import { pairedActivityRequest } from './basicCombatActions';
+import { recordWeaponAttempt } from './weaponHistory';
+import type { GroundGeometry } from './groundMovement';
+import type { ActionRequest } from '../core/contracts';
+import { DEFAULT_ACTION_LIST_QUERY, type ActionListQuery } from '../../rulesFilter';
+import type { BoardMoveMode, ChargePreviewDraft } from './combatTargetingPreview';
 
+type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
+type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
+type SpendActions = (actorId: string, cost: number, addAttacks?: number, kind?: PlayerActionKind, preserveSpellshape?: boolean) => void;
+type StrikeOptions = {
+      actionCost?: number;
+      extraDice?: number;
+      mapOverride?: number;
+      mapIncrement?: number;
+      bonusPrecisionDice?: number;
+      halfPrecisionOnFail?: boolean;
+      autoTripOnHit?: boolean;
+      frightenOnHit?: boolean;
+      extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
+      /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
+      attackBonusMod?: number;
+      skipHeroPrompt?: boolean;
+      labelOverride?: string;
+      collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
+      basicStrike?: boolean;
+      dodgeDecision?:boolean;
+      historyAttemptId?:string;
+      onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
+    };
 type BlastChoice = {actorId:string;channel:boolean;targetId:string|null};
 type RageChoice = {actorId:string;free:boolean};
 type MedicineChoice = {actorId:string;targetId:string;feat:ImportedFeat};

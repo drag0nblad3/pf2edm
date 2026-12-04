@@ -1,3 +1,5 @@
+import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
+import { sizeSpellPatch } from './rules/combat/sizeEffects';
 /**
  * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
  * ranks 1–10 and focus spells), generated from the
@@ -418,6 +420,7 @@ export function spellFromCompendium(
 
   return {
     ...base,
+    publishedSpellSourceId:reviewedWispExceptionSource(hit,base.name),
     actions: spellActions(hit.a),
     targetType,
     rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
@@ -439,5 +442,6 @@ export function spellFromCompendium(
     manualOnly: (!damageFormula && !healFormula) || Boolean(hit.sv && !hit.b) || (hit.dm?.length ?? 0) > 1 || Boolean(hit.dm?.some(d => d.m)) || spellActions(hit.a) === 'variable' || spellActions(hit.a) === 'reaction' || spellActions(hit.a) === 'free',
     traits,
     ...reviewedSpellSavePatch(hit,base,effRank),
+    ...sizeSpellPatch(base,effRank),
   };
 }

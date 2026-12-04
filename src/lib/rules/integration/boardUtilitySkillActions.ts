@@ -1,6 +1,6 @@
 import type { Combatant, CombatLogEntry, FloatingText, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
-import { hasCondition, removeCondition, addOrUpdateCondition, tileKey, getPf2eDistanceFt3D, resolveCombatSkillCheck } from '../../combatEngine';
+import { hasCondition, removeCondition, addOrUpdateCondition, tileKey, getPf2eDistanceFt3D, resolveCombatSkillCheck, creatureDistanceFt } from '../../combatEngine';
 import { rollD20, computeMAP, evaluateDegreeOfSuccess, degreeLabel, formatMod } from '../../pf2eRules';
 import { inheritedActionCheckDegree } from '../imports/inheritedCheckEffects';
 import { playSfx } from '../../sfx';
@@ -111,8 +111,8 @@ export function executeBoardUtilitySkill({ activeCombatant, combatants, selected
         .filter((c) => c.side !== activeCombatant.side && !c.defeated)
         .sort(
           (a, b) =>
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+            creatureDistanceFt(activeCombatant,a) -
+            creatureDistanceFt(activeCombatant,b)
         )[0];
       const escapeDc = grappler
         ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
@@ -194,8 +194,8 @@ export function executeBoardUtilitySkill({ activeCombatant, combatants, selected
               .filter((c) => c.side === 'pc' && c.id !== activeCombatant.id && !c.defeated && !hasCondition(c, 'Dying'))
               .sort(
                 (a, b) =>
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+                  creatureDistanceFt(activeCombatant,a) -
+                  creatureDistanceFt(activeCombatant,b)
               )[0];
       if (!chosenAlly) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Aid', detail: 'No standing ally available to Aid.' });
@@ -212,4 +212,5 @@ export function executeBoardUtilitySkill({ activeCombatant, combatants, selected
       });
       return;
     }
+
 }

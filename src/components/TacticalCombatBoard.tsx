@@ -1,6 +1,9 @@
 import { createBoardStrikeActions } from '../lib/rules/integration/boardStrikeActions';
 import { executeBoardUtilitySkill, type UtilitySkillAction } from '../lib/rules/integration/boardUtilitySkillActions';
 import { executeBoardManeuver, type TargetedManeuverAction } from '../lib/rules/integration/boardManeuverActions';
+import { repositionOptions, repositionResult } from '../lib/rules/combat/reposition';
+import { footprintCenter } from '../lib/rules/combat/gridGeometry';
+import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
 import { executeBoardConsumable } from '../lib/rules/integration/boardConsumableActions';
@@ -29,12 +32,26 @@ import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
 import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
 import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integration/pairedActivities';
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
+import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
+import {PACK_SEEK,packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {WOLF_KNOCKDOWN,reviewedWolfJaws,wolfKnockdownRequest} from '../lib/rules/integration/packAnimals';
+import {ASTRAL_POUNCE,astralPounceRequest} from '../lib/rules/integration/astralPounce';
+import {ASTRAL_BLINK,astralBlinkRequest} from '../lib/rules/integration/astralBlink';
+import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
+import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
+import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
+import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
+import {DOCKHAND_BOTTLE_ID,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
+import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
+import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
+import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
+import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
-import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
 import { loadEncounterCheckpoint, saveEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../lib/rules/integration/encounterCheckpoint';
@@ -52,7 +69,7 @@ import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
 import { applyCombatDamage } from '../lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../lib/rules/integration/combatHealing';
 import { planPersistentDamageTicks, removePersistentDamageType } from '../lib/rules/integration/persistentDamage';
-import { planGroundMovement, type GroundMoveMode } from '../lib/rules/integration/groundMovement';
+import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
 import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../lib/rules/integration/basicCombatActions';
@@ -140,6 +157,7 @@ import {
   removeCondition,
   tileKey,
   occupiedSquareKeys,
+  creatureDistanceFt, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -255,7 +273,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 }) => {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
-  const tileMap = useMemo(() => buildTileMap(encounter.terrainTiles), [encounter]);
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
@@ -267,7 +284,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   // Freeze trusted encounter-start authority, never derive it from a restored snapshot.
   const [initialRestrictedAuthority]=useState<RestrictedSpellAuthority>(()=>restrictedSpellAuthority??new Map());
   const [restoration,setRestoration]=useState(()=>{
-    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority):{status:'empty' as const};}
+    try{return checkpointKey?loadEncounterCheckpoint(localStorage,checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter):{status:'empty' as const};}
     catch(e){return {status:'invalid' as const,reason:e instanceof Error?e.message:String(e)};}
   });
   const restored=restoration.status==='loaded'?restoration.value:undefined;
@@ -277,6 +294,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   );
   const [combatantSnapshot, setCombatantSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const storedCombatants = combatantSnapshot.state;
+  const tileMap=useMemo(()=>projectBattlefieldTiles(encounter,combatantSnapshot.receipts,storedCombatants),[encounter,combatantSnapshot.receipts,storedCombatants]);
   const setCombatants = useCallback((update: React.SetStateAction<Combatant[]>) => {
     setCombatantSnapshot(previous => updateLegacyCombatants(previous, state => typeof update === 'function' ? update(state) : update));
   }, []);
@@ -289,7 +307,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
     if(c.defeated)return c;
-    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt),checkLineAndCover(a.x,a.y,c.x,c.y,tileMap).blocked);
+    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
     const bane=storedCombatants.find(a=>a.side==='pc'&&c.side==='enemy'&&!a.defeated&&a.conditions.some(k=>k.name==='Bane Aura'&&k.affectedIds?.includes(c.id)&&inAura(a,k.auraRadiusFt??10)));
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
     const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
@@ -302,6 +320,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string}|null>(null);
   const [moveMode, setMoveMode] = useState<BoardMoveMode>('none');
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
@@ -316,10 +335,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const [spellstrikeTarget,setSpellstrikeTarget]=useState<{actorId:string;targetId:string;weaponId:string}|null>(null);
 
   // Dynamic per-square lighting state (mutable via Light & Darkness spells + Exploration Repeat a Spell!)
-  const [lightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
+  const [storedLightSources, setLightSources] = useState<MapLightSource[]>(() => restored?.lightSources??[
     ...(encounter.lightSources ?? []),
     ...initBundle.extraLightSources,
   ]);
+  const lightSources=useMemo(()=>combatLightsForState(storedLightSources,storedCombatants),[storedLightSources,storedCombatants]);
   const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
   const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>({});
   const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>([]);
@@ -495,7 +515,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return ()=>clearTimeout(timer);
     }
   },[resolverPending?.windowId,resolverPending?.revision,pilotError]);
-  const dispatchGroundMove=(actor:Combatant,mode:GroundMoveMode,x:number,y:number)=>{
+  const dispatchGroundMove=(actor:Combatant,mode:ResolverMoveMode,x:number,y:number)=>{
     if(resolverPending||pilotBusyRef.current)return true;
     const geometry=boardStrikeGeometry();
     const plan=planGroundMovement(combatantSnapshot.state,actor.id,mode,x,y,geometry);
@@ -614,7 +634,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const action=receipt.request.actionId==='basic:draw'?'Draw':receipt.request.actionId==='basic:stow'?'Stow':receipt.request.actionId==='basic:reload'?'Reload':receipt.request.actionId==='basic:grip-two'?'Two-hand grip (1◆)':receipt.request.actionId==='basic:grip-one'?'One-hand grip (1◆)':'Release grip (free)';
         pushLog({actorName:actor.name,side:actor.side,action,detail:receipt.status==='disrupted'?(receipt.request.actionId==='basic:release-grip'?'Release disrupted.':'Manipulate action disrupted; action spent.'):String(change?.data.name??'Equipment updated')});
       }
-      else if(receipt.request.actionId==='basic:step'||receipt.request.actionId==='basic:stride'){
+      else if(['basic:step','basic:stride','basic:fly','basic:crawl'].includes(receipt.request.actionId)){
         const move=receipt.changes.find(c=>c.type==='ground.move')?.data;
         if(!move||typeof move.fromX!=='number'||typeof move.fromY!=='number'){
           if(receipt.status==='disrupted')pushLog({actorName:actor.name,side:actor.side,action:'Movement interrupted',detail:'Could not leave the starting square.'});
@@ -623,8 +643,40 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const ms=triggerUnitSlide([actor.id],move.fromX,move.fromY,actor.x,actor.y,actor.side);
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':'Stride',
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+') at '+actor.zFt+' ft elevation.'});
+      }
+      else if(receipt.request.actionId===PACK_SEEK){
+        pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
+      }
+      else if(receipt.request.actionId===WOLF_KNOCKDOWN){
+        const result=receipt.changes.find(c=>c.type==='wolf.knockdown');
+        pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
+      }
+      else if(receipt.request.actionId===ASTRAL_POUNCE){
+        const hits=receipt.events.filter(e=>e.type==='damage.after');
+        pushLog({actorName:actor.name,side:actor.side,action:'Astral Pounce (2◆)',detail:(receipt.status==='disrupted'?'Interrupted; ':'')+hits.map(e=>String(combatants.find(c=>c.id===e.targetIds[0])?.name??'Creature')+': '+String(e.data.amount)+' damage; ').join('')+'Ended at ('+actor.x+', '+actor.y+').'});
+      }
+      else if(receipt.request.actionId===ASTRAL_BLINK){
+        spawnFloat(actor.x,actor.y,'ASTRAL BLINK','info');
+        pushLog({actorName:actor.name,side:actor.side,action:'Astral Blink (1◆)',detail:'Teleported to ('+actor.x+', '+actor.y+').'});
+      }
+      else if(receipt.request.actionId===HEFT_CRATE){
+        const hits=receipt.events.filter(e=>e.type==='damage.after');
+        pushLog({actorName:actor.name,side:actor.side,action:'Heft Crate (2◆)',detail:'Crate breaks; area is difficult terrain. '+hits.map(e=>String(combatants.find(c=>c.id===e.targetIds[0])?.name??'Creature')+': '+String(e.data.amount)+' damage').join('; ')});
+      }
+      else if(receipt.request.actionId===GUARD_RELOAD){
+        playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
+      }
+      else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
+        pushLog({actorName:actor.name,side:actor.side,action:'Draw Bottle (1◆)',detail:'Draws a carried empty bottle.'});
+      }
+      else if(receipt.request.actionId==='creature:wisp-go-dark'){
+        pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
+      }
+      else if(receipt.request.actionId==='creature:wisp-feed-on-fear'){
+        const amount=receipt.changes.find(c=>c.type==='wisp.feed')?.data.amount;
+        playSfx('heal');pushLog({actorName:actor.name,side:actor.side,action:'Feed on Fear (1◆)',detail:'Rolled '+String(amount??0)+' healing (limited by maximum HP).'});
       }
       else if(receipt.request.actionId==='basic:stand'){
         spawnFloat(actor.x,actor.y,'STOOD UP','info');
@@ -642,8 +694,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(!checkpointKey||checkpointBlocked||!turnOwner||pendingReaction||pendingHeroReroll)return;
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,
       ownerId:pilotOwnerRef.current??turnOwner.id,round,sequence:pilotSequence.current,
-      presentedReceipts:presentedPilotReceipts.current,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
-    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority);setCheckpointWarning('');}
+      presentedReceipts:presentedPilotReceipts.current,lightSources:storedLightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,outcome:battleOutcome};
+    try{saveEncounterCheckpoint(localStorage,checkpointKey,value,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,encounter);setCheckpointWarning('');}
     catch(e){setCheckpointWarning('Encounter checkpoint not saved: '+(e instanceof Error?e.message:String(e)));}
   },[checkpointKey,checkpointIdentity,trustedMonsterRoots,trustedWornAcquisitions,trustedSharedSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,checkpointBlocked,combatantSnapshot,turnOwner?.id,round,lightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,pendingReaction,pendingHeroReroll]);
 
@@ -734,8 +786,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .filter((c) => c.side === 'enemy' && !c.defeated)
           .sort(
             (a, b) =>
-              getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, a.x, a.y, a.zFt) -
-              getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, b.x, b.y, b.zFt)
+              creatureDistanceFt(turnOwner,a) -
+              creatureDistanceFt(turnOwner,b)
           )[0];
         if (nearestEnemy) setSelectedTargetId(nearestEnemy.id);
       }
@@ -752,7 +804,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (battleOutcome !== 'active') return;
     const liveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
     const livePcs = combatants.filter(
-      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying')
+      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
     );
     if (liveEnemies.length === 0) {
       setBattleOutcome('victory');
@@ -801,7 +853,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (activeCombatant.actionsRemaining < cost) return;
 
     if (typeof obj.x === 'number' && typeof obj.y === 'number') {
-      const dist = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0);
+      const dist = creatureDistanceFt(activeCombatant,{x:obj.x,y:obj.y,zFt:0});
       if (dist > (obj.rangeFt ?? 10)) return;
     }
 
@@ -909,7 +961,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     phase: LegacyTriggerPhase,
     strikeTarget: Combatant = actor
   ) => {
-    const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked);
+    const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkCreatureLine(r,p,tileMap).blocked);
     for(const {reactor:r,weapon:melee} of reactors){
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
@@ -933,7 +985,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
-      const occupant = combatants.find((c) => !c.defeated && c.x === x && c.y === y);
+      const occupant = combatants.find((c) => !c.defeated && occupiesSquare(c,x,y));
       if (spellTargetingInfo.mode === 'tile') {
         executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, occupant ?? null, { x, y });
         return;
@@ -945,7 +997,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const occupant = combatants.find((c) => !c.defeated && c.x === x && c.y === y);
+    const occupant = combatants.find((c) => !c.defeated && occupiesSquare(c,x,y));
     if (occupant && moveMode === 'none') {
       setSelectedTargetId(occupant.id);
       setInspectedTile(null);
@@ -976,7 +1028,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;targetIds?:readonly string[]}
+    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge'}
   ) => {
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return;
@@ -1012,7 +1064,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
-    if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked))return;
+    if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
@@ -1088,6 +1140,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       if(!confirmed.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid target selection: '+confirmed.reason});return;}
       selectedTargets=confirmed.targets;
       if(selectedTargets[0]?.id!==chosenTarget?.id)return;
+    }
+    let sizePlan:ReturnType<typeof planSizeSpell>|undefined;
+    if(isSizeSpell(spell)&&!spell.manualOnly){
+      const mode=sizeSpellMode(spell,selection?.sizeMode);
+      if(!mode||!chosenTarget)return;
+      sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
+      if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
     // A reviewed effect binding is exclusive. Unsupported circumstances
     // must never execute its legacy spell branch or spend a second time.
@@ -1170,6 +1229,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
+    if(sizePlan?.ok){
+      const plan=sizePlan;
+      setCombatants(prev=>applySizeSpellPlan(prev,plan));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:plan.changes.size?Array.from(plan.changes.entries()).map(([id,c])=>(combatants.find(t=>t.id===id)?.name??id)+' becomes '+c.size).join('; ')+' for 5 minutes.':'No effect on the selected size(s).'});
+      return;
+    }
     if (spell.manualOnly) {
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: spell.name, detail: `Manual cast (${cost} actions spent; resources tracked). Apply published effects by adjudication: ${spell.description}` });
       setAdjNote(spell.name+': '+spell.description);
@@ -1200,7 +1265,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     // Summon Spells
     if (spell.summonSubtype && turnOwner) {
       const anchor = chosenTile ?? (chosenTarget ? { x: chosenTarget.x, y: chosenTarget.y } : { x: activeCombatant.x, y: activeCombatant.y });
-      const openPos = findOpenTileNear(anchor.x, anchor.y, encounter, tileMap, combatants);
+      const openPos = nearestLegalAnchor({...anchor,size:'Medium'},encounter,tileMap,combatants,4);
+      if(!openPos){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No legal space for the summoned creature.'});return;}
       const spawnZ = getTileElevationFt(openPos.x, openPos.y, tileMap);
       const summoned = createSummonedMinionCombatant(
         spell.summonSubtype,
@@ -1286,6 +1352,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         ...prev.filter((l) => l.attachedToCombatantId !== activeCombatant.id),
         {
           id: `ls-spell-${Date.now()}`,
+          magical: true,
           x: activeCombatant.x,
           y: activeCombatant.y,
           brightRadiusFt: spell.lightEffect && typeof spell.lightEffect === 'object' ? spell.lightEffect.brightRadiusFt : 20,
@@ -1330,9 +1397,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const area=!lay&&cost===3;
       const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
       const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
-      const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
+      const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       for(const target of targets){
+        if(spellEffectImmunity(target,spell).length){notes.push(target.name+': immune');continue;}
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
@@ -1377,6 +1445,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           ? chosenTarget
           : combatants.find((c) => c.side === 'enemy' && !c.defeated);
       if (!target) return;
+      if(spellEffectImmunity(target,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(spell.damageFormula ?? '1d4+1').total;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
@@ -1448,7 +1517,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size)
+            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
             : null;
         const targets = linkedEidolon
           ? [linkedEidolon]
@@ -1618,7 +1687,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
           for(let i=0;i<(deg==='criticalSuccess'?2:1);i++){
             const nx=x+dx,ny=y+dy;
-            if(nx<0||ny<0||nx>=encounter.gridWidth||ny>=encounter.gridHeight||tileMap.get(tileKey(nx,ny))?.terrain==='wall'||combatants.some(c=>c.id!==primaryTarget.id&&!c.defeated&&c.x===nx&&c.y===ny))break;
+            if(!canPlaceFootprint({...primaryTarget,x:nx,y:ny},encounter,tileMap,combatants))break;
             x=nx;y=ny;
           }
           if(x!==primaryTarget.x||y!==primaryTarget.y){
@@ -1788,7 +1857,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler
    */
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget });
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
@@ -1797,7 +1866,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Full MAP, Agile/Flurry/Weapon Maneuver Traits, Status penalties, and RAW Crit Failure penalties!
    */
   const handleTacticalSkill = (
-    kind: UtilitySkillAction | TargetedManeuverAction
+    kind: UtilitySkillAction | TargetedManeuverAction,
+    repositionKey?:string
   ) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
@@ -1817,7 +1887,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       executeBoardUtilitySkill({ activeCombatant, combatants, selectedTarget, tileMap, spendActions, setCombatants, spawnFloat, spawnVfx, pushLog, showResultBanner, runChecksWithHeroPoints }, kind);
       return;
     }
-    executeBoardManeuver({ activeCombatant, combatants, selectedTarget, tileMap, spendActions, setCombatants, spawnFloat, spawnVfx, pushLog, showResultBanner, runChecksWithHeroPoints, encounter, encounterLevel, resolvePreparedAid, recordEnemySaveOrPercDeduction, focusActionAndReturn, applyDamageToCombatant, triggerUnitSlide }, kind);
+    executeBoardManeuver({ activeCombatant, combatants, selectedTarget, tileMap, spendActions, setCombatants, spawnFloat, spawnVfx, pushLog, showResultBanner, runChecksWithHeroPoints, encounter, encounterLevel, resolvePreparedAid, recordEnemySaveOrPercDeduction, focusActionAndReturn, applyDamageToCombatant, triggerUnitSlide, canPay, checkpointBlocked, pendingReaction, resolverPending, pilotBusyRef, repositionDraft, setRepositionDraft, setMoveMode }, kind, repositionKey);
   };
 
   /**
@@ -1844,7 +1914,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     setSpellstrikeTarget(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setMedicineChoice(null);setVulnerabilityChoice(null);setBlastChoice(null);setRageChoice(null);
     setControlledUnitId(null);
 
-    executeBoardTurnTransition({ turnOwner, combatants, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
+    executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry:{encounter,tileMap}, turnIndex, setRound, setCombatants, setTurnIndex, applyDamageToCombatant, spawnVfx, spawnFloat, showResultBanner, pushLog });
   };
 
   /**
@@ -1982,7 +2052,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
           const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && getPf2eDistanceFt3D(reactor.x, reactor.y, reactor.zFt, foe.x, foe.y, foe.zFt) <= melee.reachFt) {
+          if (melee && creatureDistanceFt(reactor,foe) <= meleeReachFt(reactor,melee)) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -2005,7 +2075,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if(pr.type!=='shield_block'&&pr.type!=='magic_shield_block') packets=reduceDamagePackets(packets,Math.max(0,(pr.incomingDamage??0)-dmg));
     if (dmg > 0 || pr.persistentOnHit?.length) {
       playSfx(pr.isCrit ? 'crit' : 'hit');
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,attackerId:attacker?.id,physicalAttack:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true });
     } else if (accept) {
       playSfx('shieldBlock');
     }
@@ -2035,7 +2105,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
-      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap);
+      const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,boardStrikeGeometry());
       if (decision.type === 'end') {
         handleEndTurn();
         return;
@@ -2073,8 +2143,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .filter((c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying'))
           .sort(
             (a, b) =>
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+              creatureDistanceFt(activeCombatant,a) -
+              creatureDistanceFt(activeCombatant,b)
           )[0];
         const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
         const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
@@ -2118,6 +2188,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         return;
       }
       if (decision.type === 'reload' && decision.weapon) {
+        if(decision.weapon.id===GUARD_CROSSBOW_ID){if(!dispatchBoardTransaction(guardReloadRequest('board:guard-reload:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;}
         const reloadCost = Math.max(1, decision.weapon.reload);
         spendActions(activeCombatant.id, reloadCost);
         setCombatants((prev) =>
@@ -2140,8 +2211,15 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
+      if(decision.type==='fly'&&decision.destX!==undefined&&decision.destY!==undefined){
+        // Never downgrade a reviewed Fly request to a legacy Stride.
+        if(!dispatchGroundMove(activeCombatant,'fly',decision.destX,decision.destY))handleEndTurn();
+        return;
+      }
       if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
-        if(dispatchGroundMove(activeCombatant,'stride',decision.destX,decision.destY))return;
+        if(dispatchGroundMove(activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
+        const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
+        if(!route){handleEndTurn();return;}
         const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);
         const movedDistFt = getPf2eDistanceFt3D(
           activeCombatant.x,
@@ -2163,9 +2241,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         spendActions(activeCombatant.id, 1);
         triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
         setCombatants((prev) => {
-          const moved = prev.map((c) =>
-            c.id === activeCombatant.id ? { ...c, x: decision.destX!, y: decision.destY!, zFt: nz } : c
-          );
+          const moved = applyLegacyMovementPlacement(prev,activeCombatant,decision.destX!,decision.destY!,nz,route.path);
           if (movedDistFt <= 0) return moved;
           return updateCombatantsWithEnemyIntel(moved, activeCombatant.id, (intel) => ({
             ...intel,
@@ -2176,7 +2252,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         pushLog({
           actorName: activeCombatant.name,
           side: 'enemy',
-          action: 'Stride',
+          action: decision.moveMode==='crawl'?'Crawl':'Stride',
           detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
         });
         return;
@@ -2186,7 +2262,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target){
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>meleeReachFt(activeCombatant,weapon)||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
+          if(kind==='knockdown'&&reviewedWolfJaws(activeCombatant,weapon)){
+            if(!dispatchBoardTransaction(wolfKnockdownRequest('board:wolf-knockdown:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry()))handleEndTurn();return;
+          }
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
@@ -2200,6 +2279,46 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           pushLog({actorName:activeCombatant.name,side:'enemy',action:kind==='grab'?'Grab':'Knockdown',detail:'Athletics '+total+' vs DC '+dc+' — '+degreeLabel(deg),degree:deg});
           enemyStepDelayRef.current=900;return;
         }
+      }
+      if(decision.type==='go-dark'){
+        if(!dispatchBoardTransaction(wispGoDarkRequest('board:go-dark:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='feed'){
+        if(!dispatchBoardTransaction(wispFeedRequest('board:feed:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='pack-seek'){
+        if(!dispatchBoardTransaction(packSeekRequest('board:pack-seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='astral-pounce'&&decision.pounce){
+        if(!dispatchBoardTransaction(astralPounceRequest('board:astral-pounce:'+(++pilotSequence.current),decision.pounce),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
+        if(!dispatchBoardTransaction(astralBlinkRequest('board:astral-blink:'+(++pilotSequence.current),activeCombatant.id,decision.destX,decision.destY),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='heft-crate'&&decision.crateThrow){
+        if(!dispatchBoardTransaction(heftCrateRequest('board:heft-crate:'+(++pilotSequence.current),activeCombatant.id,decision.crateThrow),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='draw-bottle'){
+        if(!dispatchBoardTransaction(dockhandBottleDrawRequest('board:draw-bottle:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry()))handleEndTurn();return;
+      }
+      if(decision.type==='swig'){
+        dispatchBoardTransaction(dockhandSwigRequest('board:swig:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());return;
+      }
+      if(decision.type==='command'&&decision.targetId&&decision.commandMode){
+        const geometry=boardStrikeGeometry();
+        dispatchBoardTransaction(bosunCommandRequest('board:command:'+(++pilotSequence.current),activeCombatant.id,decision.targetId,decision.commandMode),geometry);return;
+      }
+      if(decision.type==='pike'&&decision.targetId&&decision.weapon){
+        const geometry=boardStrikeGeometry();
+        const target=combatants.find(c=>c.id===decision.targetId);
+        const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
+        if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
+          // An admitted transaction owns its outcome; never retry a failed
+          // dispatch through the legacy Strike path.
+          dispatchBoardTransaction(pairedActivityRequest('board:pike:'+(++pilotSequence.current),'pike-and-strike',activeCombatant.id,decision.targetId,weapons),geometry);return;
+        }
+        if(target)executeStrike(activeCombatant,target,decision.weapon);
+        return;
       }
       if (decision.type === 'strike' && decision.targetId && decision.weapon) {
         const target = combatants.find((c) => c.id === decision.targetId);
@@ -2217,8 +2336,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}
           const outcomeIssue=ab.type==='spell'&&ab.spell?(validateSpellSaveOutcomes(ab.spell,activeCombatant.level)??validateSpellImmunity(ab.spell)):undefined;
           if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:outcomeIssue+' — manual resolution required.'});handleEndTurn();return;}
+          const index=decision.abilityIndex;
+          if(typeof ab.actions!=='number'||cost>activeCombatant.actionsRemaining||enemyAbilityIssue(activeCombatant,ab,index,encounter.id,round,decision.targetId)){handleEndTurn();return;}
+          const mendTarget=ab.type==='heal'&&ab.frequency?enemyMendingTargets(activeCombatant,ab,combatants,tileMap).find(c=>c.id===decision.targetId):undefined;
+          if(ab.type==='heal'&&!mendTarget){handleEndTurn();return;}
+          const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
           enemyStepDelayRef.current = 940;
-          spendActions(activeCombatant.id, cost);
+          if(spent!==activeCombatant){
+            // Debit the action and persist the resource in the same state transition.
+            setCombatants(prev=>{
+              const debit=planCombatActionDebit(prev,activeCombatant.id,cost,0);
+              if(!debit)return prev;
+              return applyCombatActionDebit(prev,debit).map(c=>c.id===activeCombatant.id?{...c,abilityResources:spent.abilityResources}:c);
+            });
+          }else spendActions(activeCombatant.id,cost);
           setCombatants((prev) =>
             updateCombatantsWithEnemyIntel(prev, activeCombatant.id, (intel) => ({
               ...intel,
@@ -2279,6 +2410,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             });
             return;
           }
+          if(mendTarget){
+            const amount=rollFormula(ab.damageFormula??'0').total;
+            healCombatant(mendTarget.id,amount);
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:ab.name,detail:mendTarget.name+' restored up to '+amount+' HP.'});
+            showResultBanner({actorName:activeCombatant.name,actionName:ab.name,headline:mendTarget.name+' mended',detail:'Restores up to '+amount+' HP.',tone:'hit'});
+            return;
+          }
           if (ab.type === 'aoe') {
             const centerTarget = decision.targetId ? combatants.find((c) => c.id === decision.targetId) : null;
             const shape = ab.areaShape ?? ((ab.rangeFt ?? 0) > (ab.areaRadiusFt ?? 15) ? 'burst' : 'emanation');
@@ -2293,11 +2431,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
             const affectedCells =
               shape === 'cone'
-                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size)
+                ? getConeCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, radiusFt, encounter, tileMap, activeCombatant.size,activeCombatant.spaceSquares)
                 : shape === 'line'
-                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size)
+                ? getLineCells(activeCombatant.x, activeCombatant.y, aimPoint.x, aimPoint.y, ab.rangeFt ?? 30, encounter, tileMap, activeCombatant.size,activeCombatant.spaceSquares)
                 : shape === 'emanation'
-                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size)
+                ? getEmanationCells(activeCombatant.x, activeCombatant.y, radiusFt, encounter, tileMap, false, activeCombatant.size,activeCombatant.spaceSquares)
                 : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
             const victims = combatants.filter(
@@ -2325,6 +2463,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             // PF2e Summoner RAW: If Summoner & Eidolon are both caught in an AoE, both roll saves and their Shared HP pool takes ONLY the worse damage once!
             const poolResults = new Map<string, { targetId: string; dmg: number; isCritFail: boolean; notes: string[] }>();
             const persistentVictimIds: string[] = [];
+            const conditionVictimIds: string[] = [];
             const sharedAbilityDamage=rollFormula(ab.damageFormula??'0').total;
             const aoeTasks:HeroCheckTask[]=[];
             for (const pc of victims) {
@@ -2333,6 +2472,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const saveOf=(n:number)=>resolveRolledEffectSave(pc,saveKey,n,ab.dc??17,ab.traits,[{source:'area:cover',type:'circumstance',value:cover}]);
               aoeTasks.push({pc,label:ab.name+' ('+saveKey+' save)',dc:ab.dc??17,nat:rollD20(),totalOf:n=>saveOf(n).rollTotal,degreeOf:n=>saveOf(n).degree,apply:(n)=>{
               const deg=saveOf(n).degree;
+              if(ab.frequency&&ab.conditionApplied&&(deg==='failure'||deg==='criticalFailure'))conditionVictimIds.push(pc.id);
               const base = sharedAbilityDamage;
               const dmg = deg === 'criticalSuccess' ? 0 : deg === 'success' ? Math.floor(base / 2) : deg === 'criticalFailure' ? base * 2 : base;
               if (ab.persistentDamage && (deg === 'failure' || deg === 'criticalFailure')) {
@@ -2371,6 +2511,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 applyDamageToCombatant(res.targetId, res.dmg, ab.damageType ?? 'fire', res.isCritFail, ab.name);
               }
               parts.push(res.notes.join(' / '));
+            }
+            if(ab.conditionApplied&&conditionVictimIds.length){
+              const applied=ab.conditionApplied;
+              const ids=new Set(conditionVictimIds);
+              setCombatants(prev=>prev.map(c=>ids.has(c.id)&&!(applied.name==='Dazzled'&&hasCondition(c,'Dazzled'))?{...c,conditions:addOrUpdateCondition(c.conditions,applied.name==='Dazzled'?{...applied,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}:applied,c.hasBravery)}:c));
             }
             if (ab.persistentDamage && persistentVictimIds.length > 0) {
               const pIds = new Set(persistentVictimIds);
@@ -2606,7 +2751,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const movementActions: Array<{
-    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly';
+    mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl';
     label: string;
     shortDesc: string;
     rules: string;
@@ -2622,6 +2767,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       label: 'Step',
       shortDesc: '5 ft Safe',
       rules: 'Carefully move 5 feet into an open square without triggering reactions such as Reactive Strike. Cannot Step into difficult terrain.',
+    },
+    {
+      mode: 'crawl',
+      label: 'Crawl',
+      shortDesc: '5 ft · Prone',
+      rules: 'While prone, move 5 feet and remain prone. This can leave an occupied space so you can stand on a later action. Triggers movement reactions.',
     },
     {
       mode: 'tumble',
@@ -2644,7 +2795,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   ];
 
   const tacticalSkillInfos: Record<
-    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
+    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
     { title: string; subtitle: string; body: string }
   > = {
     recall: {
@@ -2677,6 +2828,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       subtitle: 'Athletics vs Target Fortitude DC (Attack · MAP)',
       body: 'Push a foe 5 ft away (10 ft on Crit Success), triggering hazards or ledge falls. Crit Failure: You fall Prone!',
     },
+    reposition:{title:'Reposition (1◆)',subtitle:'Athletics vs Target Fortitude DC (Attack · MAP)',body:'Choose a legal destination. Success moves the target up to 5 ft along the route; critical success up to 10 ft. The target must remain within reach and avoid obstacles. Critical failure lets the target move you.'},
     grapple: {
       title: 'Grapple (1◆)',
       subtitle: 'Athletics vs Target Fortitude DC (Attack · MAP)',
@@ -2802,14 +2954,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const targetSummary = getCombatantConditionSummary(selectedTarget, targetFlanked);
               const distFt =
                 activeCombatant && activeCombatant.id !== selectedTarget.id
-                  ? getPf2eDistanceFt3D(
-                      activeCombatant.x,
-                      activeCombatant.y,
-                      activeCombatant.zFt,
-                      selectedTarget.x,
-                      selectedTarget.y,
-                      selectedTarget.zFt
-                    )
+                  ? creatureDistanceFt(activeCombatant,selectedTarget)
                   : undefined;
               const targetLp = longPressProps(() =>
                 buildCombatantInspect(selectedTarget, targetFlanked, distFt)
@@ -2877,6 +3022,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       </div>
                     )}
                   </button>
+                  {dmMode && selectedTarget.side==='enemy' && npcCombatInventory(selectedTarget,encounter.id).length>0 && (
+                    <div className="text-[10px] font-mono mt-1 p-1.5 bg-[#11141B] rounded text-[#E5B85C]">
+                      <div className="font-semibold mb-0.5">DM: Encounter supplies</div>
+                      {npcCombatInventory(selectedTarget,encounter.id).map(item=><div key={item.id}>{item.name}: {item.remaining}/{item.quantity}{item.ready!==undefined?(item.ready?' · ready':' · stowed/unloaded'):''}</div>)}
+                    </div>
+                  )}
                   {dmMode && selectedTarget.side === 'enemy' && ((selectedTarget.manualReview?.length ?? 0)>0 || selectedTarget.abilities?.some(a=>a.type==='manual')) && (
                     <details className="text-xs text-[#E5B85C] mt-1 max-h-36 overflow-y-auto p-2 bg-[#11141B] rounded">
                       <summary>DM: published abilities and review notes</summary>
@@ -2977,6 +3128,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 </div>
               )}
 
+              {repositionDraft&&activeCombatant?.id===repositionDraft.actorId&&selectedTarget?.id===repositionDraft.targetId&&!pendingReaction&&!pendingHeroReroll&&!pendingSpellCast&&(()=>{
+                const weapon=activeCombatant.weapons.find(w=>!w.isRanged&&weaponReady(activeCombatant,w)&&w.traits.some(t=>t.toLowerCase()==='reposition'));
+                const choices=repositionOptions(activeCombatant,selectedTarget,meleeReachFt(activeCombatant,weapon),10,combatants,encounter,tileMap);
+                return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 border border-[#D4A24C]/70 px-3 py-2 text-xs text-[#F3F4F6]">
+                  <div className="flex justify-between items-center"><strong>Reposition {selectedTarget.name}: choose destination</strong><button type="button" onClick={()=>setRepositionDraft(null)} className="px-2 py-1">Cancel</button></div>
+                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">{choices.map(p=><button key={tileKey(p.x,p.y)} type="button" onClick={()=>handleTacticalSkill('reposition',tileKey(p.x,p.y))} className="px-2 py-1 rounded border border-[#D4A24C]/70">({p.x+1}, {p.y+1}) · {p.distanceFt} ft</button>)}{!choices.length&&<span>No legal destinations within reach.</span>}</div>
+                </div>;})()}
               {/* Pending Hero Point Reroll */}
               {pendingHeroReroll && (
                 <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 backdrop-blur-md border border-[#D4A24C]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
@@ -3063,7 +3221,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                     return <div className="flex flex-wrap gap-1 text-xs text-[#FDE68A] items-center">
                       <span>Choose {countRule.min===countRule.max?countRule.max:countRule.min+'–'+countRule.max} targets ({multiSpellTargetIds.length} selected).</span>
                       {multiSpellTargetIds.map(id=><button key={id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={()=>setMultiSpellTargetIds(prev=>prev.filter(x=>x!==id))}>{combatants.find(c=>c.id===id)?.name??id} ×</button>)}
-                      <button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>
+                      {pendingSpellCast.spell.name.toLowerCase()==='enlarge'&&pendingSpellCast.spell.rank>=6?(['Large','Huge'] as const).map(sizeMode=><button key={sizeMode} type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds,sizeMode});}}>Grow to {sizeMode}</button>):<button type="button" disabled={!confirmed.ok||!first} className="px-2 py-1 rounded border border-[#E5B85C] disabled:opacity-35" onClick={()=>{if(first)executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,first,{x:first.x,y:first.y},{targetIds:multiSpellTargetIds});}}>Cast on selected</button>}
                     </div>;})()}
                   {spellTargetingInfo.validTargets.length > 0 ? (
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -3481,6 +3639,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       key={c.id}
                       combatant={c}
                       tilePx={tilePx}
+                      tinySlot={c.size==='Tiny'?Math.max(0,combatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
                       isActive={isActive}
                       isTarget={isTarget}
                       flanked={flanked}
@@ -3962,7 +4121,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
-                            {movementActions.map((m) => (
+                            {movementActions.filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl').map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
@@ -3992,7 +4151,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   title: 'Stand Up (1◆)',
                                   subtitle: 'Move Action',
                                   accent: 'gold',
-                                  sections: [{ heading: 'PF2e Rule', body: 'Remove the Prone condition. Triggers Reactive Strike from adjacent foes.' }],
+                                  sections: [{ heading: 'PF2e Rule', body: 'Remove Prone if your space is not occupied by another non-Tiny creature. Crawl or Shove to clear your space first. Triggers Reactive Strike from foes within reach.' }],
                                 }))}
                                 disabled={!canStand}
                                 onClick={stand}
@@ -4311,6 +4470,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                   },
                                   { key: 'trip', label: 'Trip (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('trip') },
                                   { key: 'shove', label: 'Shove (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('shove') },
+                                  { key: 'reposition', label:'Reposition (1◆)',needsEnemy:false,secret:false,onClick:()=>handleTacticalSkill('reposition') },
                                   { key: 'grapple', label: 'Grapple (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('grapple') },
                                   { key: 'disarm', label: 'Disarm (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('disarm') },
                                   { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
@@ -4481,7 +4641,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           <div className="text-xs uppercase tracking-wide text-[#E5B85C] font-bold">{resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'Hero Point':'Reaction window'}</div>
           <div className="text-sm text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> may {resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'reroll the failed attack':'react'} during {resolverPending.rootActorName}'s {resolverPending.actionLabel}.</div>
           {resolverPending.roll&&<div className="text-xs text-[#F3F4F6]">Original d20: {resolverPending.roll.natural} · Total: {resolverPending.roll.total}. The new result must be used.</div>}
-          {resolverPending.position&&resolverPending.actionId==='basic:stride'&&<div className="text-xs text-[#B4BAC6]">Movement paused at square ({resolverPending.position.x}, {resolverPending.position.y}).</div>}
+          {resolverPending.position&&['basic:stride','basic:crawl'].includes(resolverPending.actionId)&&<div className="text-xs text-[#B4BAC6]">Movement paused at square ({resolverPending.position.x}, {resolverPending.position.y}).</div>}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
           {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy reaction…</div>:(
             <div className="flex flex-wrap gap-2">

@@ -1,3 +1,7 @@
+import { meleeReachFt } from './sizeEffects';
+import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
+import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import { expectedMonsterSaveRoots, monsterEffectSaveModifiers } from '../imports/monsterSaveModifiers';
@@ -5,7 +9,7 @@ import { wornSaveModifiers } from '../imports/wornSaveModifiers';
 import {projectWornItemStatistics,projectWornSaveState,projectWornSkillState,wornSkillModifiers,expectedWornSaveAcquisitions,expectedSharedEidolonSkills} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
-import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
+import { combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, dockhandSwigModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { combatActionRestrictions, projectCombatConditions } from '../integration/combatConditionProjection';
 import { effectiveConditions,conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
@@ -134,7 +138,7 @@ export function applySaveFeatures(
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
  */
 function tinyHasReach(c: Combatant): boolean {
-  return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
+  return c.weapons.some((w) => !w.isRanged && meleeReachFt(c,w)>0);
 }
 
 export function isFlankedBy(
@@ -155,61 +159,53 @@ export function isFlankedBy(
       c.weapons.some((w) => !w.isRanged)
   );
 
-  const attackerMelee = attacker.weapons.find((w) => !w.isRanged);
-  const attackerReach = attackerMelee?.reachFt ?? 5;
-  if (getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, target.x, target.y, target.zFt) > attackerReach) {
+  if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
+  const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
+  if(!attackerMelee.length)return false;
+  const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
+  if (creatureDistanceFt(attacker,target) > attackerReach) {
     return false;
   }
 
   // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
-      const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-      return getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) <= allyReach;
+      const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+      return creatureDistanceFt(ally,target) <= allyReach;
     });
   }
 
-  const dxA = Math.sign(attacker.x - target.x);
-  const dyA = Math.sign(attacker.y - target.y);
 
   return allies.some((ally) => {
-    const allyReach = ally.weapons.find((w) => !w.isRanged)?.reachFt ?? 5;
-    if (getPf2eDistanceFt3D(ally.x, ally.y, ally.zFt, target.x, target.y, target.zFt) > allyReach) {
+    const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
+    if (creatureDistanceFt(ally,target) > allyReach) {
       return false;
     }
-    const dxB = Math.sign(ally.x - target.x);
-    const dyB = Math.sign(ally.y - target.y);
-    return dxA === -dxB && dyA === -dyB;
+    return oppositeSides(attacker,ally,target);
   });
 }
 
-/** Creatures standing between attacker and target give lesser cover (+1). */
-function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[]): boolean {
-  const occupied = new Set(
-    all.filter((c) => !c.defeated && c.id !== attacker.id && c.id !== target.id).map((c) => tileKey(c.x, c.y))
-  );
-  if (occupied.size === 0) return false;
-  let x0 = attacker.x;
-  let y0 = attacker.y;
-  const dx = Math.abs(target.x - attacker.x);
-  const dy = Math.abs(target.y - attacker.y);
-  const sx = attacker.x < target.x ? 1 : -1;
-  const sy = attacker.y < target.y ? 1 : -1;
-  let err = dx - dy;
-  while (!(x0 === target.x && y0 === target.y)) {
-    const e2 = 2 * err;
-    if (e2 > -dy) {
-      err -= dy;
-      x0 += sx;
+/** Cover by intervening creatures uses the center-to-center line through
+ * their spaces. A creature two or more size categories larger than both
+ * participants grants standard cover instead of lesser cover. */
+export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[]):number {
+  const a=footprintCenter(attacker),b=footprintCenter(target);
+  let cover=0;
+  for(const c of all){
+    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
+    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
+    const n=footprintWidth(c);
+    let lo=0,hi=1;
+    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
+      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
+      const t1=(min-start)/delta,t2=(max-start)/delta;
+      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
     }
-    if (e2 < dx) {
-      err += dx;
-      y0 += sy;
-    }
-    if (x0 === target.x && y0 === target.y) break;
-    if (occupied.has(tileKey(x0, y0))) return true;
+    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
+    const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
+    cover=Math.max(cover,rank-largest>=2?2:1);
   }
-  return false;
+  return cover;
 }
 
 /** Is the target off-guard against this attacker? */
@@ -252,9 +248,9 @@ export function getEffectiveAC(
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
   let coverBonus = 0;
   if (attacker) {
-    const los = checkLineAndCover(attacker.x, attacker.y, target.x, target.y, tileMap);
+    const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
-    if (coverBonus === 0 && creatureBetween(attacker, target, allCombatants)) coverBonus = 1;
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants));
   }
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;
@@ -276,7 +272,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = checkLineAndCover(ox, oy, target.x, target.y, tileMap).coverBonus;
+  let cover = checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus;
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }
@@ -314,7 +310,7 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Guidance',type:'status',value:1});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
-    const dist=getPf2eDistanceFt3D(attacker.x,attacker.y,attacker.zFt,target.x,target.y,target.zFt);
+    const dist=creatureDistanceFt(attacker,target);
     if(weapon.rangeIncrementFt){
       const increments=Math.max(0,Math.ceil(dist/weapon.rangeIncrementFt)-1);
       if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
@@ -339,6 +335,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  const resolved=stackModifiers([
    ...worn.candidates,
    ...combatConditionCandidates(c,save),
+   ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    ...extra,
  ]);

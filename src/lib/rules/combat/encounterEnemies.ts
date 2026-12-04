@@ -1,8 +1,11 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
+import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
+import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
 import { applySubtierTemplate, templateForCreature, rollD20 } from '../../pf2eRules';
-import { getTileElevationFt } from './gridGeometry';
+import { enemyCreatureSize } from '../../bestiary';
+import { getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { hasCondition } from './conditionState';
@@ -32,7 +35,11 @@ export function spawnEncounterEnemies(
         ? []
         : enemy.resistances;
 
+    const size=enemyCreatureSize(enemy);
+    const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
+    if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     combatants.push({
+      size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
       monsterSaveRoot: monsterSaveRoots.get(`comb-en-${enemy.id}-${idx}`),
@@ -40,10 +47,11 @@ export function spawnEncounterEnemies(
       side: 'enemy',
       level: enemy.level,
       traits: [...enemy.traits],
+      languages: reviewedNpcLanguages(rawEnemy.compendiumId),
       vision: enemy.vision ?? 'low-light',
-      x: enemy.spawnX,
-      y: enemy.spawnY,
-      zFt: enemy.spawnElevationFt ?? getTileElevationFt(enemy.spawnX, enemy.spawnY, tileMap),
+      x: pos.x,
+      y: pos.y,
+      zFt: (pos.x===enemy.spawnX&&pos.y===enemy.spawnY?enemy.spawnElevationFt:undefined) ?? getTileElevationFt(pos.x,pos.y,tileMap),
       maxHp: enemy.maxHp,
       currentHp: enemy.maxHp,
       tempHp: 0,
@@ -54,7 +62,7 @@ export function spawnEncounterEnemies(
       initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
-      weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
+      weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id!==DOCKHAND_BOTTLE_ID })),
       abilities: enemy.abilities,
       ...features,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,

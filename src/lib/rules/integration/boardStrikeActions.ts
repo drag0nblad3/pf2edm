@@ -1,7 +1,11 @@
+import { DOCKHAND_BOTTLE_ID } from './dockhandBottle';
+import { GUARD_CROSSBOW_ID } from './guardWeapons';
+import { isReviewedWispShock } from './wispAbilities';
+import { revealWispShock } from './wispVisibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamageComponent, DamagePacket, DarknessZone, DefensiveReactionChoice, DegreeOfSuccess, FloatingText, GridTile, MapLightSource, PendingHeroReroll, PendingReaction, SaveKey, SkillKey, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
-import { hasCondition, cannotAct, getEffectiveAC, unseenStateFor, removeCondition, getTargetVisibilityState, getEffectiveAttackBonus, addOrUpdateCondition, getConditionValue, isShieldBroken, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSkill, getEffectiveSave } from '../../combatEngine';
+import { hasCondition, cannotAct, getEffectiveAC, unseenStateFor, removeCondition, getTargetVisibilityState, getEffectiveAttackBonus, addOrUpdateCondition, getConditionValue, isShieldBroken, getPf2eDistanceFt3D, checkLineAndCover, getEffectiveSkill, getEffectiveSave, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
 import { devisedForTarget, canOfferReaction, investigatorWeapon, consumeGuidance, stratagemAttributeDelta, championReactionInRange, type PlayerActionKind } from '../../playerRules';
 import { rollD20, rollDie, rollFormula, degreeLabel, formatMod, computeMAP, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
@@ -12,7 +16,7 @@ import { strikePilotIssues } from './atomicStrike';
 import { strikeRequest } from './basicCombatActions';
 import { validateStrike, rollStrikeCheck } from './strikeCheck';
 import { planStrikeDamage } from './strikeDamage';
-import { strikeDamageSource } from './strikeDamageSource';
+import { strikeDamageSource, shadowStrikeLight } from './strikeDamageSource';
 import { applyBoardCriticalSpecialization } from './boardCriticalSpecialization';
 import type { DamageSourceContext } from '../imports/monsterDamageDefenses';
 import type { ActionRequest } from '../core/contracts';
@@ -21,7 +25,7 @@ import type { LegacyTriggerPhase } from './legacyReactiveStrike';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
 type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
-type ApplyDamage = (id:string,damage:number,type:string,crit?:boolean,source?:string,extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];criticalAttack?:boolean;damageSource?:DamageSourceContext})=>number;
+type ApplyDamage = (id:string,damage:number,type:string,crit?:boolean,source?:string,extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext})=>number;
 export interface BoardStrikeOptions {
       actionCost?: number;
       extraDice?: number;
@@ -68,7 +72,7 @@ interface BoardStrikeContext {
   spawnVfx: (event:Omit<CombatVfxEvent,'id'>,durationMs?:number)=>void;
   spawnFloat: (x:number,y:number,text:string,tone:FloatingText['tone'])=>void;
   showResultBanner: (banner:Omit<CombatResultBanner,'id'>,durationMs?:number)=>void;
-  triggerReactiveStrikes: (actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase)=>void;
+  triggerReactiveStrikes: (actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant)=>void;
   resolvePreparedAid: (actor:Combatant,skill?:SkillKey)=>{value:number;aiderName?:string};
   recordEnemyAcDeduction: (target:Combatant,nat:number,total:number,degree:DegreeOfSuccess,ac:number)=>string;
   setPendingHeroReroll: (prompt:PendingHeroReroll|null)=>void;
@@ -107,6 +111,8 @@ export function createBoardStrikeActions({ resolverPending, pilotBusyRef, combat
       }
     }
 
+    // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
+    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
@@ -133,6 +139,7 @@ export function createBoardStrikeActions({ resolverPending, pilotBusyRef, combat
         if (c.id !== attacker.id) return c;
         let nextConds = removeCondition(removeCondition(c.conditions, 'Sure Strike'), 'Aided');
         nextConds = nextConds.filter((k) => k.name !== 'Hidden' && k.name !== 'Undetected');
+        if(isReviewedWispShock(c,weapon))nextConds=revealWispShock(c,nextConds);
         return {
           ...c,
           devisedRoll: devisedForTarget(attacker,target.id)!==undefined?null:c.devisedRoll,
@@ -366,14 +373,14 @@ export function createBoardStrikeActions({ resolverPending, pilotBusyRef, combat
     const {precisionDmg,diceRolled,runeBonus,extraPackets,persistentOnHit,runeNotes,supportConditionsToApply,hunterUpdate}=damagePlan;
     if(hunterUpdate)setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...hunterUpdate}:c));
 
-    const specialization = applyBoardCriticalSpecialization({ attacker, target, weapon, combatants, tileMap, total, diceRolled, isCrit, setCombatants, isWallTile, forcedMoveAway, applyDamageToCombatant });
-    baseDmg += specialization.extraDamage;
-    const critSpecText = specialization.critSpecText;
+    const {extraDamage,critSpecText}=applyBoardCriticalSpecialization({attacker,target,weapon,combatants,tileMap,total,diceRolled,isCrit,setCombatants,isWallTile,forcedMoveAway,applyDamageToCombatant});
+    baseDmg+=extraDamage;
 
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
+    const nonlethal=weapon.traits.some(t=>t.toLowerCase()==='nonlethal')&&!extraPackets.length&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
 
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -386,11 +393,11 @@ export function createBoardStrikeActions({ resolverPending, pilotBusyRef, combat
       }
       for(const c of combatants){
         if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
-        if(!championReactionInRange(getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt),getPf2eDistanceFt3D(c.x,c.y,c.zFt,attacker.x,attacker.y,attacker.zFt),checkLineAndCover(c.x,c.y,target.x,target.y,tileMap).blocked,checkLineAndCover(c.x,c.y,attacker.x,attacker.y,tileMap).blocked))continue;
+        if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
         return true;
       }
     }
@@ -416,7 +423,8 @@ export function createBoardStrikeActions({ resolverPending, pilotBusyRef, combat
       attackerId: attacker.id,
       physicalAttack:true,
       criticalAttack:isCrit,
-      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage)}),
+      nonlethal,
+      damageSource:strikeDamageSource(attacker,weapon,{mixed:extraPackets.length>0||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
 
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)

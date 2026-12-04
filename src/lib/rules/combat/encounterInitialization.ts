@@ -14,7 +14,7 @@ import { rollD20 } from '../../pf2eRules';
 import type { DegreeOfSuccess, ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
-import { buildTileMap, getTileElevationFt } from './gridGeometry';
+import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
 
@@ -115,11 +115,14 @@ export function initializeEncounterWithExploration(
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
 
   party.forEach((pc, idx) => {
-    const spawn = encounter.pcSpawns[idx] ?? {
+    const intended = encounter.pcSpawns[idx] ?? {
       x: Math.min(encounter.gridWidth - 2, 10 + idx),
       y: encounter.gridHeight - 3,
     };
 
+    const size=pc.size??defaultAncestrySize(pc.ancestry);
+    const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
+    if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const activity = pc.explorationActivity;
     const conditions: ConditionInstance[] = (pc.persistentConditions ?? []).map((c) => ({ ...c }));
     if (startBlessed) {
@@ -227,6 +230,7 @@ export function initializeEncounterWithExploration(
       } else if (hasSpell('light')) {
         extraLightSources.push({
           id: `exp-light-${pc.id}`,
+          magical: true,
           label: `${pc.name}’s Light`,
           x: spawn.x,
           y: spawn.y,
@@ -337,14 +341,14 @@ export function initializeEncounterWithExploration(
         resolveGeneratedTokenUrl({ id: pc.id, name: pc.name, className: pc.className }),
       subtitle: `Lvl ${pc.level} ${pc.className}`,
       defeated: false,
-      size: 'Medium',
+      size,
     });
 
     // Spawn any attached Animal Companions, Eidolons, or Familiars adjacent to their Master!
     if (pc.companions && pc.companions.length > 0) {
       const masterId = `comb-pc-${pc.id}`;
       for (const comp of pc.companions) {
-        const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, 3);
+        const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;

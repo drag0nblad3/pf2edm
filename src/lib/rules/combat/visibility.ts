@@ -1,6 +1,7 @@
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt } from './gridGeometry';
+import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, footprintCells, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
+import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -118,47 +119,53 @@ export function getTargetVisibilityState(
   tileMap: Map<string, GridTile>,
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[]
-): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: 0 | 5 | 11; reason?: string } {
+): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
+  const hiddenDC=keenEyesTargetDC(attacker,11),concealedDC=keenEyesTargetDC(attacker,5);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Undetected (guess its square; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
   if (hasCondition(attacker, 'Blinded')) {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Attacker is Blinded (everything is hidden; DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Attacker is Blinded (everything is hidden; DC ${hiddenDC} flat check)` };
   }
   if (unseen === 'hidden') {
-    return { state: 'hidden', flatCheckDC: 11, reason: 'Target is Hidden (DC 11 flat check)' };
+    return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Hidden (DC ${hiddenDC} flat check)` };
   }
 
-  const sqLight = computeSquareLightLevel(
-    target.x,
-    target.y,
-    encounter,
-    tileMap,
-    lightSources,
-    darknessZones
-  );
+  const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
+  const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
   if (sqLight === 'dark' && attacker.vision !== 'darkvision') {
     return {
       state: 'hidden',
-      flatCheckDC: 11,
-      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC 11 flat check)`,
+      flatCheckDC: hiddenDC,
+      reason: `Target is in Darkness (${attacker.vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
   if (hasCondition(target, 'Concealed')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Target is Concealed (DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   if (hasCondition(attacker, 'Dazzled')) {
-    return { state: 'concealed', flatCheckDC: 5, reason: 'Attacker is Dazzled (everything is concealed; DC 5 flat check)' };
+    return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
   if (sqLight === 'dim' && attacker.vision === 'normal') {
     return {
       state: 'concealed',
-      flatCheckDC: 5,
-      reason: 'Target is in Dim Light (Normal vision → Concealed, DC 5 flat check)',
+      flatCheckDC: concealedDC,
+      reason: `Target is in Dim Light (Normal vision → Concealed, DC ${concealedDC} flat check)`,
     };
   }
 
   return { state: 'observed', flatCheckDC: 0 };
+}
+
+/** Trace occupied squares instead of treating a large creature as a point. */
+export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity):{blocked:boolean;coverBonus:number} {
+  let best=Infinity;
+  for(const p of footprintCells(a))for(const q of footprintCells(b)){
+    if(getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
+    if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
+  }
+  return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
 }
