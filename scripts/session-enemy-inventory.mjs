@@ -2,8 +2,13 @@
 const arr=v=>Array.isArray(v)?v:[];
 const key=(...parts)=>JSON.stringify(parts);
 const sorts=(a,b)=>a.localeCompare(b,'en');
+// Compare semantic JSON values without treating key insertion order as a change.
+const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort(sorts).map(k=>[k,stable(v[k])])):v;
+const signature=v=>JSON.stringify(stable(v));
+const abilityDefinition=a=>Object.fromEntries(Object.entries(a).filter(([k])=>k!=='id'));
+
 export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
- const catalog=new Map(), saves=new Map(), roots=new Map(), placements=[], encounters=[], findings=[];
+ const catalog=new Map(), saves=new Map(), roots=new Map(), abilityBaselines=new Map(), placements=[], encounters=[], findings=[];
  for(const c of creatures){
   if(!c.id||catalog.has(c.id))throw Error('Duplicate/missing creature source ID: '+c.id);
   catalog.set(c.id,c);
@@ -35,6 +40,7 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
     if(!root){
      root={id:rootId,kind:e.compendiumId?'published':'authored',name:source?.name??e.name,sourceId:e.compendiumId??null,placementIds:[],sessions:[],requirements:[]};
      roots.set(rootId,root);
+     abilityBaselines.set(rootId,arr(e.abilities).map(abilityDefinition));
      add(root,'statblock','base','Base statistics','review','Verify statistics, templates, traits and native instantiation against authoritative source.');
      add(root,'ai','ai','Tactical action selection','review','Legal action generation and behavior must be independently exercised.');
      add(root,'persistence','save','Combat checkpoint','review','Verify source, resources and effects across committed and pending restore.');
@@ -72,8 +78,16 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
       const status=scopedSave?'scoped-native-evidence':a.type==='manual'?'manual':a.type==='passive'?'review':'native-candidate';
       add(root,spell?'spell':'ability','ability:'+i,a.name,status,{actions:a.actions,type:a.type,sourceOccurrence:original??null,saveSourceId:a.publishedSaveSourceId??null,description:a.description});
      }
-    }else if(source&&(arr(source.abilities).length+arr(source.spells).length!==arr(e.abilities).length)){
-     findings.push({placement,issue:'Repeated placement ability count differs from source'});
+    }else if(source){
+     const expected=[...arr(source.abilities),...arr(source.spells)];
+     const current=arr(e.abilities);
+     if(expected.length!==current.length)findings.push({placement,issue:'Repeated placement ability count differs from source',expected:expected.length,actual:current.length});
+     for(const [i,a] of current.entries()){
+      if(expected[i]&&expected[i].name!==a.name)findings.push({placement,issue:'Repeated placement ability occurrence name differs from source',index:i,expected:expected[i].name,actual:a.name});
+      const reviewed=a.publishedSaveSourceId?saves.get(a.publishedSaveSourceId):undefined;
+      if(a.publishedSaveSourceId&&!(reviewed&&reviewed.parentId===source.id&&reviewed.name===a.name))findings.push({placement,issue:'Invalid reviewed save source',id:a.publishedSaveSourceId});
+      if(signature(abilityBaselines.get(rootId)[i])!==signature(abilityDefinition(a)))add(root,'placement-variation','placement:'+placement+':ability:'+i,a.name,'review',{placement,baseline:abilityBaselines.get(rootId)[i]??null,actual:abilityDefinition(a)});
+     }
     }
     root.placementIds.push(placement);
     if(!root.sessions.includes(session.sessionNumber))root.sessions.push(session.sessionNumber);
@@ -88,5 +102,13 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[]){
   bucket.roots.add(r.id);r.placementIds.forEach(p=>bucket.placements.add(p));bucket.occurrences++;byDomain.set(q.domain,bucket);
  }
  const priorities=[...byDomain.values()].map(b=>({domain:b.domain,uniqueRoots:b.roots.size,placements:b.placements.size,occurrences:b.occurrences})).sort((a,b)=>b.uniqueRoots-a.uniqueRoots||sorts(a.domain,b.domain));
- return {schemaVersion:1,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
+ // Prioritize unresolved/manual work by first session, then encounter exposure.
+ const worklist=rootList.map(r=>{
+  const unresolved=r.requirements.filter(q=>q.status!=='scoped-native-evidence');
+  return {rootId:r.id,name:r.name,kind:r.kind,firstSession:Math.min(...r.sessions),placements:r.placementIds.length,
+   manual:unresolved.filter(q=>q.status==='manual').length,unresolved:unresolved.length,
+   variations:unresolved.filter(q=>q.domain==='placement-variation').length,
+   requirements:unresolved.map(q=>({domain:q.domain,occurrence:q.occurrence,name:q.name,status:q.status}))};
+ }).sort((a,b)=>a.firstSession-b.firstSession||b.placements-a.placements||b.manual-a.manual||b.unresolved-a.unresolved||sorts(a.rootId,b.rootId));
+ return {schemaVersion:1,worklist,scope:'Campaign combat nodes only, all conditional placements included; no mechanical readiness inferred',counts:{sessions:seenSessions.size,encounters:encounters.length,placements:placements.length,publishedPlacements:placements.filter(p=>p.sourceId).length,authoredPlacements:placements.filter(p=>!p.sourceId).length,publishedRoots:rootList.filter(r=>r.kind==='published').length,authoredRoots:rootList.filter(r=>r.kind==='authored').length,verifiedCompleteRoots:0},statuses,priorities,encounters,placements,roots:rootList,findings};
 }

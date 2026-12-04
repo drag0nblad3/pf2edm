@@ -33,6 +33,6 @@ try{
  const {report}=await import(pathToFileURL(output).href);
  const dest=process.argv[2];
  if(dest)writeFileSync(dest,JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify({counts:report.counts,statuses:report.statuses,priorities:report.priorities,findings:report.findings},null,2));
+ console.log(JSON.stringify({counts:report.counts,statuses:report.statuses,priorities:report.priorities,worklist:report.worklist.map(({requirements,...summary})=>summary),findings:report.findings},null,2));
  if(report.findings.length||report.counts.sessions!==6||!report.counts.encounters)process.exitCode=1;
 }finally{rmSync(temp,{recursive:true,force:true});}

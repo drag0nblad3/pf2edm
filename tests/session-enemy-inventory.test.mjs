@@ -34,3 +34,28 @@ test('retains source rules, conditional defense, alternate movement and spell re
  for(const domain of ['geometry','movement','defense','casting-resource','declarative-rule'])assert.ok(r.priorities.some(p=>p.domain===domain));
  assert.deepEqual(r.roots[0].requirements.find(q=>q.domain==='defense').detail.exceptions,['silver']);
 });
+
+test('ranks actual campaign review work by earliest session and exposure',()=>{
+ const later={...creature,id:'pack:later',name:'Later'};
+ const report=auditSessionEnemies([session(3,[placement('l',{compendiumId:later.id})]),session(1,[placement('a'),placement('b')])],[creature,later]);
+ assert.deepEqual(report.worklist.map(x=>[x.name,x.firstSession,x.placements]),[['Wolf',1,2],['Later',3,1]]);
+ assert.ok(report.worklist.every(x=>x.unresolved===x.requirements.length));
+ assert.equal(report.counts.verifiedCompleteRoots,0);
+});
+test('checks repeated placement names and exact evidence and records mechanical variations',()=>{
+ const first=placement('a'), second=placement('b',{abilities:[{name:'Different',type:'manual',actions:2,publishedSaveSourceId:'foreign'}]});
+ const report=auditSessionEnemies([session(1,[first,second])],[creature],[{id:'foreign',parentId:'other',name:'Different'}]);
+ assert.ok(report.findings.some(f=>f.issue==='Repeated placement ability occurrence name differs from source'));
+ assert.ok(report.findings.some(f=>f.issue==='Invalid reviewed save source'));
+ assert.equal(report.worklist[0].variations,1);
+ assert.equal(report.roots[0].requirements.find(q=>q.domain==='placement-variation').detail.actual.actions,2);
+});
+test('ignores incidental ability IDs and property order but preserves changed action costs',()=>{
+ const first=placement('a',{abilities:[{id:'a1',name:'Pack Attack',type:'passive',actions:'free',traits:['attack']}]});
+ const same=placement('b',{abilities:[{traits:['attack'],actions:'free',type:'passive',name:'Pack Attack',id:'b1'}]});
+ const changed=placement('c',{abilities:[{...first.abilities[0],actions:1}]});
+ const report=auditSessionEnemies([session(1,[first,same,changed])],[creature]);
+ assert.equal(report.findings.length,0);
+ assert.equal(report.worklist[0].variations,1);
+ assert.equal(report.roots[0].requirements.find(q=>q.domain==='placement-variation').name,'Pack Attack');
+});
