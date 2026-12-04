@@ -882,7 +882,7 @@ function stepsFromSpaceFt(x0: number, y0: number, n: number, x: number, y: numbe
  * Where a cone or line leaves the caster's space: the side facing the aim for straight directions,
  * or the facing corner for diagonal ones (Player Core: cones start at a corner or side of your space).
  */
-function directionalOrigin(ox: number, oy: number, n: number, aimX: number, aimY: number): { px: number; py: number } {
+function directionalOrigin(ox: number, oy: number, n: number, aimX: number, aimY: number): { px: number; py: number; sx:number; sy:number } {
   const cx = ox + n / 2;
   const cy = oy + n / 2;
   const dx = aimX + 0.5 - cx;
@@ -894,6 +894,7 @@ function directionalOrigin(ox: number, oy: number, n: number, aimX: number, aimY
   return {
     px: sx > 0 ? ox + n : sx < 0 ? ox : cx,
     py: sy > 0 ? oy + n : sy < 0 ? oy : cy,
+    sx,sy,
   };
 }
 
@@ -977,19 +978,13 @@ export function getLineCells(
 ): Set<string> {
   const cells = new Set<string>();
   const n = sizeSquares(casterSize);
-  const { px, py } = directionalOrigin(ax, ay, n, bx, by);
-  const dx = bx + 0.5 - px;
-  const dy = by + 0.5 - py;
-  const len = Math.hypot(dx, dy);
-  if (len === 0) return cells;
-  const ux = dx / len;
-  const uy = dy / len;
-  const maxSteps = Math.ceil((maxRangeFt / 5) * 4) + 4;
-
-  for (let i = 1; i <= maxSteps; i++) {
-    const t = i / 4;
-    const x = Math.floor(px + ux * t);
-    const y = Math.floor(py + uy * t);
+  if(bx>=ax&&bx<ax+n&&by>=ay&&by<ay+n)return cells;
+  const { px, py, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
+  // The direction and origin must use the same octant, even for off-axis aims.
+  const maxSteps = Math.ceil(maxRangeFt / 5);
+  for (let i = 0; i < maxSteps; i++) {
+    const x = Math.floor(px + sx * (i+0.5));
+    const y = Math.floor(py + sy * (i+0.5));
     if (x >= ax && x < ax + n && y >= ay && y < ay + n) continue;
     if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
     if (stepsFromPointFt(px, py, x, y) > maxRangeFt) break;

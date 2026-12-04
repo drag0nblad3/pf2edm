@@ -1539,6 +1539,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const deg = t.degreeOf(t.nat);
         const left = heroLeft.get(t.pc.id) ?? 0;
         if (t.pc.side === 'pc' && left > 0 && (deg === 'failure' || deg === 'criticalFailure')) {
+          let decided=false;
           setPendingHeroReroll({
             pcId: t.pc.id,
             pcName: t.pc.name,
@@ -1547,6 +1548,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             previousNat: t.nat,
             dc: t.dc,
             onReroll: () => {
+              if(decided)return;
+              decided=true;
               heroLeft.set(t.pc.id, left - 1);
               setCombatants((prev) => prev.map((c) => (c.id === t.pc.id ? { ...c, heroPoints: Math.max(0, c.heroPoints - 1) } : c)));
               const second = rollD20();
@@ -1561,6 +1564,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               step(i + 1);
             },
             onKeep: () => {
+              if(decided)return;
+              decided=true;
               t.apply(t.nat);
               step(i + 1);
             },
@@ -2141,7 +2146,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
    */
   const handleTileClick = (x: number, y: number) => {
-    if (dragStateRef.current.moved||resolverPending||pilotBusyRef.current) return;
+    if (dragStateRef.current.moved||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
@@ -2960,7 +2965,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         const targets = linkedEidolon
           ? [linkedEidolon]
           : emanationCells
-          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && emanationCells.has(tileKey(c.x, c.y)))
+          ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
         const targetIds = new Set(targets.map((t) => t.id));
         setCombatants((prev) =>
@@ -3316,6 +3321,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number) => {
+    if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
@@ -3574,6 +3580,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * NEVER leaks raw d20, modifier, or DC!
    */
   const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek') => {
+    if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const recallTarget =
       kind === 'recall' && selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
@@ -3652,6 +3659,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip'
   ) => {
+    if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
 
     // Restrained PCs may only attempt Escape!
@@ -4223,6 +4231,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Use Consumable (tracks expended items for Post-Session Character Changes!)
    */
   const handleUseConsumable = (itemId: string) => {
+    if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item) return;
@@ -4681,7 +4690,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Auto-Dismissal of unsustained Summons, and Turn Advance (skipping minions/companions/eidolons!)
    */
   const handleEndTurn = () => {
-    if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||resolverPending||pilotBusyRef.current) return;
+    if (checkpointBlocked||!turnOwner || battleOutcome !== 'active'||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current) return;
     setMoveMode('none');
     setPendingSpellCast(null);
     setSpellHoverTile(null);
@@ -5571,6 +5580,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    * Inline GM Adjudication Drawer Apply
    */
   const handleApplyAdjudication = () => {
+    if(pendingHeroReroll)return;
     if (!adjNote.trim() && adjHpDelta === 0 && !adjCondition) return;
     const target = selectedTarget ?? activeCombatant;
     if (target && adjHpDelta !== 0) {
@@ -5594,7 +5604,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   const handleFinishEncounter = () => {
-    if(checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
+    if(checkpointBlocked||pendingReaction||pendingHeroReroll||resolverPending||pilotBusyRef.current)return;
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
     if(!restrictedSettlement.ok){setCheckpointWarning('Encounter settlement rejected: '+restrictedSettlement.reason);return;}
     const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));

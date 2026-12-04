@@ -326,14 +326,16 @@ export function templateForCreature(
   sessionTemplate: 'none' | 'weak' | 'elite'
 ): 'none' | 'weak' | 'elite' {
   if (enemy.appliedTemplate) return 'none';
-  return creatureTemplates?.[enemy.id] ?? sessionTemplate;
+  const chosen=creatureTemplates?.[enemy.id];
+  if(chosen==='none'||chosen==='weak'||chosen==='elite')return chosen;
+  return sessionTemplate==='weak'||sessionTemplate==='elite'?sessionTemplate:'none';
 }
 
 export function applySubtierTemplate(
   enemy: EnemyStatblock,
   template: 'none' | 'weak' | 'elite'
 ): EnemyStatblock {
-  if (template === 'none' || enemy.appliedTemplate) return enemy;
+  if ((template !== 'weak' && template !== 'elite') || enemy.appliedTemplate) return enemy;
   const isElite = template === 'elite';
   const delta = isElite ? 2 : -2;
   // GM Core: Elite on a level -1 or 0 creature raises it 2 levels; Weak on a level 1 creature lowers it 2 levels.
