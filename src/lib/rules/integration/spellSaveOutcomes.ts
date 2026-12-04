@@ -1,4 +1,5 @@
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition} from '../../../types/pf2e';
+import {explicitConditionImmunity} from './creatureImmunity';
 import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
@@ -106,5 +107,5 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  * once to the target. Source-grouped condition lifetimes remain future work. */
 export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
  if(!conditions.length)return target;
- return {...target,conditions:conditions.reduce((active,condition)=>addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
+ return {...target,conditions:conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
 }
