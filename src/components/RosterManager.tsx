@@ -1,3 +1,5 @@
+import { useRosterPathbuilder } from './useRosterPathbuilder';
+import { PathbuilderImportPanel, PathbuilderUpdatePanel } from './RosterPathbuilderPanels';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
 import { ownedWornItemSources, setWornItemRule, resolveWornItemModifier, reviewedInvestmentUsage, setEidolonInvestment } from '../lib/rules/imports/wornItemModifiers';
 import React, { useEffect, useState } from 'react';
@@ -21,7 +23,6 @@ import {
   Sparkles,
   Swords,
   Trash2,
-  Upload,
   UserPlus,
   Wand2,
 } from 'lucide-react';
@@ -29,23 +30,16 @@ import { CharacterBuilder } from './CharacterBuilder';
 import { resolveRequestedTokenAsset } from '../data/tokenAssets';
 import { CharacterJournal } from './CharacterJournal';
 import {
-  CharacterDiffItem,
   CharacterSheet,
-  ClericDoctrineChoice,
   CompanionKind,
   ImportedFeat,
-  PfsFaction,
   SpellEntry,
   CharacterNote,
   StoryChoiceRecord,
-  WeaponGroup,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod, profRankLabel } from '../lib/pf2eRules';
-import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup } from '../lib/pf2eClassProgression';
 import {
-  computePathbuilderUpdateMerge,
   createStarterRoster,
-  parsePathbuilderJson,
   sliceCharacterFromBlueprint,
 } from '../lib/pathbuilderParser';
 import { classifyImportedFeat } from '../lib/pf2eCompendium';
@@ -105,15 +99,6 @@ interface RosterManagerProps {
   characterNotes?: CharacterNote[];
   choiceLog?: StoryChoiceRecord[];
 }
-
-const FACTIONS: PfsFaction[] = [
-  "Envoy's Alliance",
-  'Grand Archive',
-  'Horizon Hunters',
-  'Radiant Oath',
-  'Verdant Wheel',
-  'Vigilant Seal',
-];
 
 const FullBodyStandeePreview: React.FC<{ src?: string; name: string; color: string }> = ({
   src,
@@ -190,33 +175,11 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   },[pendingRestrictedId,roster]);
   const [showIconicPicker, setShowIconicPicker] = useState<boolean>(false);
   const [showIconicPlanFor, setShowIconicPlanFor] = useState<string | null>(null);
-  const [showImport, setShowImport] = useState<boolean>(defaultShowImport);
-  const [importMethod, setImportMethod] = useState<'id' | 'json'>('json');
-  const [pbIdInput, setPbIdInput] = useState('');
-  const [rawJsonInput, setRawJsonInput] = useState('');
-  const [newFaction, setNewFaction] = useState<PfsFaction>('Grand Archive');
-  const [newDescription, setNewDescription] = useState('');
-  const [newBackground, setNewBackground] = useState('');
-  const [newHooks, setNewHooks] = useState('');
-  const [importFighterGroup, setImportFighterGroup] = useState<WeaponGroup | ''>('');
-  const [autoScaleToPartyLevel, setAutoScaleToPartyLevel] = useState<boolean>(true);
-  const [importDoctrine, setImportDoctrine] = useState<ClericDoctrineChoice | ''>('');
-  const [importBusy, setImportBusy] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const selected = roster.find((c) => c.id === selectedId) ?? roster[0];
+  const pathbuilder = useRosterPathbuilder({ selected, targetPartyLevel, freeArchetype, defaultShowImport,
+    onCloseDefaultImport, onAddCharacter, onUpdateCharacter, setSelectedId });
+  const { showImport, setShowImport, importNotice, setImportNotice, setShowUpdateMerge, setUpdatePbId, setUpdateFighterGroup, setUpdateDoctrine, setUpdateError, setPendingMerge } = pathbuilder;
 
-  // Update Existing Character from Pathbuilder
-  const [showUpdateMerge, setShowUpdateMerge] = useState(false);
-  const [updatePbId, setUpdatePbId] = useState('');
-  const [updateRawJson, setUpdateRawJson] = useState('');
-  const [updateFighterGroup, setUpdateFighterGroup] = useState<WeaponGroup | ''>('');
-  const [updateDoctrine, setUpdateDoctrine] = useState<ClericDoctrineChoice | ''>('');
-  const [updateBusy, setUpdateBusy] = useState(false);
-  const [updateError, setUpdateError] = useState<string | null>(null);
-  const [pendingMerge, setPendingMerge] = useState<{
-    merged: CharacterSheet;
-    diffs: CharacterDiffItem[];
-  } | null>(null);
 
   // Bio Inline Editor
   const [editingBio, setEditingBio] = useState(false);
@@ -240,7 +203,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
   const [showStrikesSection, setShowStrikesSection] = useState(true);
   const [showSkillsSection, setShowSkillsSection] = useState(true);
 
-  const selected = roster.find((c) => c.id === selectedId) ?? roster[0];
   const deployedParty = roster.filter((c) => activePartyIds.includes(c.id));
   const exportableParty = deployedParty.length > 0 ? deployedParty : roster.slice(0, 4);
 
@@ -339,170 +301,6 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
     }
   };
 
-  const fetchPathbuilderJson = async (idStr: string) => {
-    const clean = idStr.trim();
-    if (!/^\d{1,10}$/.test(clean)) {
-      throw new Error('Enter a numeric Pathbuilder 2e Export JSON ID (1–10 digits).');
-    }
-    const direct = `https://pathbuilder2e.com/json.php?id=${clean}`;
-    // Direct browser import where the upstream permits CORS; optional same-origin
-    // proxy for server-hosted deployments. Neither is necessary for file/paste.
-    for (const url of [direct, ...(import.meta.env.BASE_URL === '/' ? [`/api/pathbuilder/${clean}`] : [])]) {
-      try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(10000), credentials: 'omit' });
-        const payload = await response.json();
-        if (response.ok && payload?.success !== false && payload?.build && !payload.error) return payload;
-      } catch { /* Try next route, then give manual instructions. */ }
-    }
-    throw new Error('Automatic ID import unavailable. Open the Pathbuilder JSON link, copy the complete JSON, then use File / Paste JSON (or paste into the update form).');
-  };
-
-  const handleImportNew = async () => {
-    setImportError(null);
-    setImportNotice(null);
-    setImportBusy(true);
-    try {
-      let rawObj: unknown;
-      let cleanId: string | undefined;
-      if (importMethod === 'id') {
-        cleanId = pbIdInput.trim();
-        rawObj = await fetchPathbuilderJson(cleanId);
-      } else {
-        if (!rawJsonInput.trim()) throw new Error('Paste Pathbuilder 2e JSON or choose a .json file.');
-        rawObj = JSON.parse(rawJsonInput);
-      }
-      const parsed = parsePathbuilderJson(
-        rawObj,
-        cleanId,
-        {
-          physicalDescription: newDescription,
-          backgroundSummary: newBackground,
-          personalHooks: newHooks,
-        },
-        {
-          targetLevel: autoScaleToPartyLevel ? targetPartyLevel : undefined,
-          autoSyncLevel: autoScaleToPartyLevel,
-          fighterWeaponGroup: importFighterGroup || undefined,
-          auditEquipmentWealth: true,
-          clericDoctrine: importDoctrine || undefined,
-          freeArchetype,
-        }
-      );
-      parsed.faction = newFaction;
-      onAddCharacter(parsed);
-
-      const notes: string[] = [];
-      if (parsed.pathbuilderBlueprint && parsed.pathbuilderBlueprint.sourceLevel > parsed.level) {
-        notes.push(
-          `${parsed.name} imported from a Level ${parsed.pathbuilderBlueprint.sourceLevel} Pathbuilder plan and auto-scaled to Level ${parsed.level} (future feats, boosts, and spells unlock automatically on level-up).`
-        );
-      }
-      if (parsed.equipmentResetNote) {
-        notes.push(parsed.equipmentResetNote);
-      }
-      const rep = parsed.importReport;
-      if (rep) {
-        if (rep.needsAdjudication.length > 0) {
-          notes.push(
-            `${rep.needsAdjudication.length} choice${rep.needsAdjudication.length === 1 ? ' has' : 's have'} no built-in rules and need external review or GM review: ${rep.needsAdjudication.join(', ')}.`
-          );
-        }
-        if (rep.skipped.length > 0) {
-          notes.push(`${rep.skipped.length} unreadable entr${rep.skipped.length === 1 ? 'y was' : 'ies were'} skipped.`);
-        }
-        notes.push(...rep.warnings);
-      }
-      if (notes.length > 0) {
-        setImportNotice(notes.join(' '));
-      }
-
-      setSelectedId(parsed.id);
-      setShowImport(false);
-      onCloseDefaultImport?.();
-      setPbIdInput('');
-      setRawJsonInput('');
-      setImportFighterGroup('');
-      setImportDoctrine('');
-      setNewDescription('');
-      setNewBackground('');
-      setNewHooks('');
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Failed to parse Pathbuilder character.');
-    } finally {
-      setImportBusy(false);
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, target: 'new' | 'update') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result ?? '');
-      if (target === 'new') {
-        setRawJsonInput(text);
-        setImportMethod('json');
-      } else {
-        setUpdateRawJson(text);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handlePreviewUpdateMerge = async () => {
-    if (!selected) return;
-    setUpdateError(null);
-    setUpdateBusy(true);
-    try {
-      let rawObj: unknown;
-      let cleanId = updatePbId.trim() || selected.pathbuilderId;
-      if (updateRawJson.trim()) {
-        rawObj = JSON.parse(updateRawJson);
-      } else if (cleanId) {
-        rawObj = await fetchPathbuilderJson(cleanId);
-      } else {
-        throw new Error('Provide a Pathbuilder ID or upload/paste updated JSON.');
-      }
-      const rootObj = rawObj as Record<string, unknown>;
-      const rawBuild = (rootObj?.build && typeof rootObj.build === 'object' ? rootObj.build : rootObj) as Record<string, unknown>;
-      const incomingSourceLevel =
-        typeof rawBuild?.level === 'number' ? Math.max(1, Math.min(20, Math.trunc(rawBuild.level))) : selected.level;
-      const keepActiveLevel =
-        Boolean(selected.pathbuilderBlueprint?.autoSyncLevel) || selected.level < incomingSourceLevel;
-      const incoming = parsePathbuilderJson(
-        rawObj,
-        cleanId,
-        undefined,
-        keepActiveLevel
-          ? {
-              targetLevel: selected.level,
-              autoSyncLevel: selected.pathbuilderBlueprint?.autoSyncLevel ?? true,
-              fighterWeaponGroup: updateFighterGroup || undefined,
-              auditEquipmentWealth: false,
-              clericDoctrine: updateDoctrine || undefined,
-              freeArchetype,
-            }
-          : { auditEquipmentWealth: false, freeArchetype, fighterWeaponGroup: updateFighterGroup || undefined, clericDoctrine: updateDoctrine || undefined }
-      );
-      const preview = computePathbuilderUpdateMerge(selected, incoming);
-      setPendingMerge(preview);
-    } catch (err) {
-      setUpdateError(err instanceof Error ? err.message : 'Failed to compute Pathbuilder update.');
-    } finally {
-      setUpdateBusy(false);
-    }
-  };
-
-  const handleConfirmUpdateMerge = () => {
-    if (!pendingMerge) return;
-    onUpdateCharacter(pendingMerge.merged);
-    setPendingMerge(null);
-    setShowUpdateMerge(false);
-    setUpdatePbId('');
-    setUpdateRawJson('');
-    setUpdateFighterGroup('');
-    setUpdateDoctrine('');
-  };
 
   const handleAutoFillRule = (kind: 'spell' | 'feat', item: SpellEntry | ImportedFeat) => {
     if (!selected) return;
@@ -788,202 +586,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
       )}
 
       {/* Import New Character Panel */}
-      {showImport && (
-        <section className="rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/35 p-4 md:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-base md:text-lg font-semibold text-[#F3F4F6]">
-                Import Pathbuilder 2e Character (All Rulebooks)
-              </h2>
-              <p className="text-xs text-[#9CA3AF]">
-                Imports character mechanics from exported JSON. Review the import report for unsupported rules and choices. Add your character’s look &amp; story so sessions can weave them in.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setImportMethod('id')}
-                className={`px-3 py-1.5 min-h-[36px] rounded-md font-medium ${
-                  importMethod === 'id' ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-white/5 text-[#B4BAC6]'
-                }`}
-              >
-                Export JSON ID
-              </button>
-              <button
-                type="button"
-                onClick={() => setImportMethod('json')}
-                className={`px-3 py-1.5 min-h-[36px] rounded-md font-medium ${
-                  importMethod === 'json' ? 'bg-[#D4A24C] text-[#11141B]' : 'bg-white/5 text-[#B4BAC6]'
-                }`}
-              >
-                File / Paste JSON
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="space-y-3">
-              {importMethod === 'id' ? (
-                <div>
-                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                    Pathbuilder 2e Export JSON ID (Menu → Export Character → Export JSON)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={pbIdInput}
-                    onChange={(e) => setPbIdInput(e.target.value)}
-                    placeholder="e.g. 123456"
-                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                  />
-                  {/^[0-9]{1,10}$/.test(pbIdInput.trim()) && (
-                    <a href={`https://pathbuilder2e.com/json.php?id=${pbIdInput.trim()}`} target="_blank" rel="noopener noreferrer" className="text-xs text-[#E5B85C] underline inline-block mt-2">Open raw JSON in Pathbuilder</a>
-                  )}
-                  <p className="text-xs text-[#9CA3AF] mt-2">If automatic import fails, open the raw JSON link, copy or save the JSON, and select File / Paste JSON.</p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <label className="inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#E5B85C] cursor-pointer">
-                    <Upload className="w-4 h-4" />
-                    <span>Upload .json File</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      onChange={(e) => handleFileUpload(e, 'new')}
-                      className="hidden"
-                    />
-                  </label>
-                  <p className="text-xs text-[#9CA3AF]">In Pathbuilder: Menu → Export Character → Export JSON. Open its JSON link if only an ID is shown, then copy or save the complete JSON.</p>
-                  <textarea
-                    rows={4}
-                    value={rawJsonInput}
-                    onChange={(e) => setRawJsonInput(e.target.value)}
-                    placeholder='Paste raw Pathbuilder 2e JSON here ({"success":true,"build":{...}})'
-                    className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs font-mono text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                  />
-                </div>
-              )}
-
-              <label className="block text-xs text-[#B4BAC6]">
-                  Cleric doctrine (confirm only if this export is a Cleric)
-                  <select value={importDoctrine} onChange={e => { const v = e.target.value; setImportDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                    <option value="">Not confirmed / not applicable</option>
-                    <option value="Warpriest">Warpriest</option>
-                    <option value="Cloistered Cleric">Cloistered Cleric</option>
-                  </select>
-                </label>
-              <div>
-                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                  Pathfinder Society Faction
-                </label>
-                <select
-                  value={newFaction}
-                  onChange={(e) => setNewFaction(e.target.value as PfsFaction)}
-                  className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
-                >
-                  {FACTIONS.map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="block text-xs text-[#B4BAC6]">
-                Confirm Fighter mastery group (optional, level 5+ source build)
-                <select value={importFighterGroup} onChange={e=>{const v=e.target.value; setImportFighterGroup(isFighterWeaponGroup(v)?v:'');}}
-                  className="w-full mt-1 px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]">
-                  <option value="">Unconfirmed — category rank only when resliced</option>
-                  {FIGHTER_WEAPON_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}
-                </select>
-              </label>
-              <label className="flex items-start gap-2.5 rounded-lg bg-[#11141B] border border-[#D4A24C]/30 p-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoScaleToPartyLevel}
-                  onChange={(e) => setAutoScaleToPartyLevel(e.target.checked)}
-                  className="mt-0.5 accent-[#D4A24C] w-4 h-4 shrink-0"
-                />
-                <span className="text-xs leading-relaxed">
-                  <span className="font-semibold text-[#E5B85C] block">
-                    Auto-scale to party level (Level {targetPartyLevel}) &amp; audit equipment wealth
-                  </span>
-                  <span className="text-[#9CA3AF]">
-                    Higher-level builds (e.g. Level 20) slice down to Level {targetPartyLevel}, unlock planned feats/boosts/spells as you level up, and swap out-of-band gear for PF2e starting cash in your Campaign Treasury.
-                  </span>
-                </span>
-              </label>
-            </div>
-
-            {/* Player-Authored Story Identity */}
-            <div className="space-y-2.5">
-              <div>
-                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                  Physical Description (incorporated into story &amp; NPC reactions)
-                </label>
-                <input
-                  type="text"
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="Appearance, armor, distinctive gear, mannerisms..."
-                  className="w-full px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                  Short Background Summary
-                </label>
-                <textarea
-                  rows={2}
-                  value={newBackground}
-                  onChange={(e) => setNewBackground(e.target.value)}
-                  placeholder="Where they came from on Golarion and why they joined the Pathfinder Society..."
-                  className="w-full px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#B4BAC6] mb-1">
-                  Personal Story Hooks (optional)
-                </label>
-                <input
-                  type="text"
-                  value={newHooks}
-                  onChange={(e) => setNewHooks(e.target.value)}
-                  placeholder="Rivals, mentors, unanswered mysteries..."
-                  className="w-full px-3 py-2 min-h-[42px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
-                />
-              </div>
-            </div>
-          </div>
-
-          {importError && (
-            <div className="flex items-center gap-2 text-xs text-[#E26A66] bg-[#E26A66]/10 border border-[#E26A66]/30 rounded-md px-3 py-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{importError}</span>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setShowImport(false);
-                onCloseDefaultImport?.();
-              }}
-              className="px-4 py-2 min-h-[44px] rounded-md bg-white/5 hover:bg-white/10 text-xs font-medium text-[#B4BAC6]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={importBusy}
-              onClick={handleImportNew}
-              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-sm font-semibold disabled:opacity-50"
-            >
-              <Download className="w-4 h-4" />
-              <span>{importBusy ? 'Importing…' : 'Add Agent to Lodge'}</span>
-            </button>
-          </div>
-        </section>
-      )}
+      {showImport && <PathbuilderImportPanel workflow={pathbuilder} targetPartyLevel={targetPartyLevel} onCloseDefaultImport={onCloseDefaultImport} />}
 
       {/* Main Split: Agent Strip / Grid + Selected Character Sheet */}
       {roster.length === 0 ? (
@@ -1320,117 +923,7 @@ export const RosterManager: React.FC<RosterManagerProps> = ({
             </div>
 
             {/* Update-Merge from Pathbuilder Panel */}
-            {showUpdateMerge && (
-              <div className="rounded-lg bg-[#11141B] border border-[#D4A24C]/40 p-3.5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[#E5B85C]">
-                    Update {selected.name} from Pathbuilder 2e (Preserves Bio &amp; History)
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowUpdateMerge(false)}
-                    className="text-xs text-[#9CA3AF] hover:text-white"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                {!pendingMerge ? (
-                  <div className="space-y-2.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={updatePbId}
-                        onChange={(e) => setUpdatePbId(e.target.value)}
-                        placeholder="Pathbuilder Export ID (e.g. 123456)"
-                        className="px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
-                      />
-                      <label className="inline-flex items-center justify-center gap-2 px-3 py-2 min-h-[42px] rounded-md bg-white/5 hover:bg-white/10 text-xs text-[#B4BAC6] cursor-pointer">
-                        <FileJson className="w-4 h-4 text-[#D4A24C]" />
-                        <span>Or Upload Updated .json</span>
-                        <input
-                          type="file"
-                          accept=".json,application/json"
-                          onChange={(e) => handleFileUpload(e, 'update')}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                    {/^[0-9]{1,10}$/.test(updatePbId.trim()) && (
-                      <a href={`https://pathbuilder2e.com/json.php?id=${updatePbId.trim()}`} target="_blank" rel="noopener noreferrer" className="text-xs text-[#E5B85C] underline">Open raw Pathbuilder JSON to copy or save</a>
-                    )}
-                    <textarea
-                      rows={2}
-                      value={updateRawJson}
-                      onChange={(e) => setUpdateRawJson(e.target.value)}
-                      placeholder="Or paste updated Pathbuilder JSON..."
-                      className="w-full px-3 py-2 rounded-md bg-[#1A1F2B] border border-white/15 text-xs font-mono text-[#F3F4F6]"
-                    />
-                    {selected.className==='Fighter' && (<label className="block text-xs text-[#B4BAC6]">
-                Confirm Fighter mastery group (optional, level 5+ source build)
-                <select value={updateFighterGroup} onChange={e=>{const v=e.target.value; setUpdateFighterGroup(isFighterWeaponGroup(v)?v:'');}}
-                  className="w-full mt-1 px-3 py-2 min-h-[42px] rounded-md bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]">
-                  <option value="">Unconfirmed — category rank only when resliced</option>
-                  {FIGHTER_WEAPON_GROUPS.map(g=><option key={g} value={g}>{g}</option>)}
-                </select>
-              </label>)}
-                    <label className="block text-xs text-[#B4BAC6]">
-                  Cleric doctrine (confirm only if this export is a Cleric)
-                  <select value={updateDoctrine} onChange={e => { const v = e.target.value; setUpdateDoctrine(v === 'Warpriest' || v === 'Cloistered Cleric' ? v : ''); }} className="w-full mt-1 px-3 py-2 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
-                    <option value="">Not confirmed / not applicable</option>
-                    <option value="Warpriest">Warpriest</option>
-                    <option value="Cloistered Cleric">Cloistered Cleric</option>
-                  </select>
-                </label>
-                    {updateError && <p className="text-xs text-[#E26A66]">{updateError}</p>}
-                    <button
-                      type="button"
-                      disabled={updateBusy}
-                      onClick={handlePreviewUpdateMerge}
-                      className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
-                    >
-                      {updateBusy ? 'Comparing…' : 'Preview Before → After Diff'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      {pendingMerge.diffs.map((d, i) => (
-                        <div key={i} className="flex flex-wrap items-center justify-between text-xs bg-[#1A1F2B] px-3 py-2 rounded border border-white/10">
-                          <span className="font-medium text-[#B4BAC6]">{d.field}</span>
-                          <span className="tabular-nums">
-                            <span className="text-[#9CA3AF]">{d.before}</span>
-                            <span className="mx-2 text-[#D4A24C]">→</span>
-                            <span className="text-[#62C38E] font-semibold">{d.after}</span>
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="text-[11px] text-[#9CA3AF]">
-                      Physical description, background, personal hooks, faction, and campaign history will remain intact.
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={handleConfirmUpdateMerge}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#62C38E] text-[#11141B] text-xs font-semibold"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>Apply Merged Update</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingMerge(null)}
-                        className="px-3 py-2 min-h-[40px] rounded-md bg-white/5 text-xs text-[#B4BAC6]"
-                      >
-                        Back
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            {showUpdateMerge && <PathbuilderUpdatePanel workflow={pathbuilder} selected={selected} />}
 
             {/* Vital Strip */}
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
