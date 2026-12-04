@@ -56,12 +56,15 @@ export function computeReachableCells(
     }
   }
 
+  // A square is not the full search state: the next diagonal's price
+  // depends on parity, and Tumble Through requires a crossed enemy.
+  // Keep distinct state costs until projecting the final destination map.
   const bestCost = new Map<string, number>();
-  const passedEnemy = new Map<string, string | undefined>();
-  const maxDropMap = new Map<string, number>();
-  const paths = new Map<string, readonly string[]>();
+  const result = new Map<string, ReachableCell>();
   const startKey = tileKey(actor.x, actor.y);
-  bestCost.set(startKey, 0);
+  const stateKey = (key:string,diagCount:number,enemyPassed?:string) =>
+    JSON.stringify([key,diagCount%2,enemyPassed??null]);
+  bestCost.set(stateKey(startKey,0), 0);
 
   const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number }> = [
     { x: actor.x, y: actor.y, cost: 0, diagCount: 0, path:[startKey], dropFt:0 },
@@ -75,6 +78,15 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
+    const currentKey = tileKey(curr.x,curr.y);
+    if(curr.cost!==bestCost.get(stateKey(currentKey,curr.diagCount,curr.enemyPassed)))continue;
+    if(currentKey!==startKey&&!occupiedByAlly.has(currentKey)&&!occupiedByEnemy.has(currentKey)&&
+       (mode!=='tumble'||curr.enemyPassed)){
+      const previous=result.get(currentKey);
+      if(!previous||curr.cost<previous.cost)result.set(currentKey,{
+        cost:curr.cost,passedEnemyId:curr.enemyPassed,dropFt:curr.dropFt||undefined,path:curr.path
+      });
+    }
     const currElev = getTileElevationFt(curr.x, curr.y, tileMap);
 
     for (const [dx, dy] of dirs) {
@@ -124,28 +136,17 @@ export function computeReachableCells(
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
 
-      const prevBest = bestCost.get(nk);
+      const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
+      const nextKey=stateKey(nk,nextDiagCount,carryEnemy);
+      const prevBest = bestCost.get(nextKey);
       if (prevBest === undefined || nextCost < prevBest) {
-        bestCost.set(nk, nextCost);
-        const carryEnemy = curr.enemyPassed ?? enemyIdAtNext;
-        passedEnemy.set(nk, carryEnemy);
+        bestCost.set(nextKey, nextCost);
         const dropFt=Math.max(curr.dropFt,!isFlying&&deltaZ<=-5?Math.abs(deltaZ):0);
         const path=[...curr.path,nk];
-        if(dropFt)maxDropMap.set(nk,dropFt);else maxDropMap.delete(nk);
-        paths.set(nk,path);
         queue.push({ x: nx, y: ny, cost: nextCost, diagCount: nextDiagCount, enemyPassed: carryEnemy,path,dropFt });
       }
     }
   }
 
-  // Cannot END movement on an occupied square or starting square
-  const result = new Map<string, ReachableCell>();
-  for (const [k, cost] of bestCost.entries()) {
-    if (k === startKey) continue;
-    if (occupiedByAlly.has(k) || occupiedByEnemy.has(k)) continue;
-    const ep = passedEnemy.get(k);
-    if (mode === 'tumble' && !ep) continue; // Tumble Through highlights destinations that actually cross an enemy!
-    result.set(k, { cost, passedEnemyId: ep, dropFt: maxDropMap.get(k),path:paths.get(k)! });
-  }
   return result;
 }
