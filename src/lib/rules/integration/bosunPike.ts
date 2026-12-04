@@ -8,7 +8,7 @@ const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const pikeId='FXduVQD4iGJxgXX2';
 const text="Published rule (manual unless separately automated): The bosun makes a melee Strike with their naval pike.\n\nIf this Strike hits, the bosun can either move the target 5 feet within the pike's reach or make a fist Strike against the target without increasing their multiple attack penalty until after the fist Strike.";
 /** Exact archived root and melee occurrence, never display-name matching.
- * This cohort supports only the reposition option, not the optional fist Strike. */
+ * The activity handler independently validates the optional fist occurrence. */
 export function reviewedBosunPike(actor:Combatant):WeaponAttack|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||actor.defeated||root?.parentId!==bosunRootId||root.revision!==revision||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId)return;
@@ -40,4 +40,10 @@ export function bosunPikeShift(actor:Combatant,target:Combatant,state:readonly C
  }
  const best=candidates.sort((a,b)=>b.score-a.score||a.y-b.y||a.x-b.x)[0];
  return best?{x:best.x,y:best.y,zFt:best.zFt}:undefined;
+}
+
+export function reviewedBosunFist(actor:Combatant):WeaponAttack|undefined{
+ if(!reviewedBosunPike(actor))return;
+ const matches=actor.weapons.filter(w=>w.id==='598qUP8bkS1TdMEY'&&!w.isRanged&&w.reachFt===5&&w.damageType==='bludgeoning'&&['unarmed','agile','nonlethal'].every(t=>w.traits.includes(t)));
+ return matches.length===1?matches[0]:undefined;
 }

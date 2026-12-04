@@ -1,5 +1,5 @@
 import { hasActionGrant } from '../imports/actionGrants';
-import {reviewedBosunPike,bosunPikeShift} from './bosunPike';
+import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from './bosunPike';
 import { scopedModifierValue } from '../imports/scopedModifiers';
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange } from '../core/contracts';
@@ -33,9 +33,10 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponIds:readonly string[],geometry:StrikeGeometry):string[]{
  const a=find(state,actorId),t=find(state,targetId);
  if(id==='pike-and-strike'){
-   if(!a||!t||geometry.turnOwnerId!==a.id||cannotAct(a)||hasCondition(a,'Stunned')||weaponIds.length!==1||reviewedBosunPike(a)?.id!==weaponIds[0])return ['Exact Bosun pike activity unavailable'];
-   if(!bosunPikeShift(a,t,state,geometry.encounter,geometry.tileMap))return ['No supported reposition destination'];
-   return strikePilotIssues(state,a.id,t.id,weaponIds[0],geometry,'subordinate',0);
+   if(!a||!t||geometry.turnOwnerId!==a.id||cannotAct(a)||hasCondition(a,'Stunned')||(weaponIds.length!==1&&weaponIds.length!==2)||reviewedBosunPike(a)?.id!==weaponIds[0])return ['Exact Bosun pike activity unavailable'];
+   if(weaponIds.length===1&&!bosunPikeShift(a,t,state,geometry.encounter,geometry.tileMap))return ['No supported reposition destination'];
+   if(weaponIds.length===2&&reviewedBosunFist(a)?.id!==weaponIds[1])return ['Exact Bosun fist occurrence unavailable'];
+   return weaponIds.flatMap(w=>strikePilotIssues(state,a.id,t.id,w,geometry,'subordinate',0));
  }
  if(!a||a.side!=='pc'||!t||t.side!=='enemy'||t.defeated||geometry.turnOwnerId!==a.id)return ['Requires an active PC and hostile target'];
  if(!hasActionGrant(a,pairedActionId(id)))return ['Required feat or class feature unavailable'];
@@ -97,7 +98,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(r.collected)saved.hits.push(r.collected);
      const done=finishActivityStep(saved.activity,saved.activity.revision,childId,r.status==='disrupted'?'disrupted':'completed',1,r.status==='disrupted');
      saved.activity=done.activity;delete saved.child;map(done.applyMapAdvance);
-     if(saved.id==='pike-and-strike'&&saved.pikeHit&&r.status!=='disrupted'){
+     if(saved.id==='pike-and-strike'&&saved.weapons.length===1&&saved.pikeHit&&r.status!=='disrupted'){
        const actor=find(working,saved.actorId),target=find(working,saved.targetId);
        const dest=actor&&target?bosunPikeShift(actor,target,working,geometry.encounter,geometry.tileMap):undefined;
        if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:'strike.pike-shift',entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
@@ -113,6 +114,11 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    while(saved.activity.status==='running'){
      const actor=find(working,saved.actorId),target=find(working,saved.targetId),index=saved.activity.index;
+     if(saved.id==='pike-and-strike'&&index===1&&!saved.pikeHit){
+       const skipped=startActivityStep(saved.activity,saved.activity.revision);saved.activity=skipped.activity;
+       const done=finishActivityStep(saved.activity,saved.activity.revision,skipped.child.instanceId,'skipped',0);
+       saved.activity=done.activity;map(done.applyMapAdvance);break;
+     }
      const weapon=actor?.weapons.find(w=>w.id===saved.weapons[index]);
      if(!actor||!target||!weapon||strikePilotIssues(working,actor.id,target.id,weapon.id,geometry,'subordinate',0).length){
        const interrupted=interruptActivity(saved.activity,saved.activity.revision);
@@ -127,7 +133,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    if(saved.hits.length){
      const first=saved.hits[0];
-     const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
+     const plan:PendingStrikeDamage={...first,damageSource:saved.hits.length===1?first.damageSource:undefined,nonlethal:saved.hits.every(h=>h.nonlethal===true),packets:combineStrikePackets(saved.hits.map(h=>h.packets),saved.id==='double-slice'),persistent:saved.hits.flatMap(h=>h.persistent),critical:saved.hits.some(h=>h.critical),criticalAttack:saved.hits.every(h=>h.critical)};
      const amount=plan.packets.reduce((n,p)=>n+p.amount,0);
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
      append(finishStrikeDamage(working,parent,plan,random));
@@ -139,7 +145,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
-     const plan=buildBaselineActivityPlan(s.id,()=>STRIKE);
+     const plan=buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
      const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[]};
      return run(state,invocation,saved,random);
    },

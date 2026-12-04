@@ -1,5 +1,5 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
-import {reviewedBosunPike,bosunPikeShift} from '../integration/bosunPike';
+import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
 import {
   CharacterSheet,
@@ -28,6 +28,7 @@ export interface EnemyDecision {
   destY?: number;
   weapon?: WeaponAttack;
   abilityIndex?: number;
+  followupWeaponId?:string;
 }
 
 /**
@@ -142,8 +143,16 @@ export function decideEnemyAction(
 
   const pike=reviewedBosunPike(enemy);
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
-    const target=sortedByDist.find(pc=>bosunPikeShift(enemy,pc,allCombatants,encounter,tileMap));
-    if(target)return {type:'pike',targetId:target.id,weapon:pike};
+    const fist=reviewedBosunFist(enemy);
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=pike.reachFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target){
+      // Prefer reposition against a flanked target; otherwise follow up with
+      // the exact fist if supported. Board performs authoritative preflight.
+      const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
+      if(shift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
+      if(fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
+      if(shift)return {type:'pike',targetId:target.id,weapon:pike};
+    }
   }
 
   // Melee strike if within reach
