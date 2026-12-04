@@ -1,4 +1,4 @@
-import { ProficiencyRank } from '../types/pf2e';
+import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 
 export interface ClassProgressionProfile {
   weaponBumpLevels: number[];
@@ -51,7 +51,37 @@ export function getClassHpPerLevel(className: string): number {
   return 8;
 }
 
+// Reviewed direct class-feature rank increases (pinned archive, issue #127).
+// Move the existing first bump rather than introduce a second expert increase.
+// The builder and Pathbuilder reslicer consume the same profile. Later bumps
+// retain existing behavior pending a separate higher-level source review.
+const reviewedEarlyRanks: Readonly<Record<string, Partial<Record<
+  'fortBumpLevels' | 'refBumpLevels' | 'willBumpLevels' | 'perceptionBumpLevels', number
+>>>> = {
+  cleric: { perceptionBumpLevels: 5 }, // BhM5T: Perception Expertise
+  bard: { refBumpLevels: 3 }, // UKinY: Reflex Expertise
+  druid: { fortBumpLevels: 3, perceptionBumpLevels: 3 }, // ZdbqS, XOa0H
+  sorcerer: { fortBumpLevels: 5 }, // tr1s2: Magical Fortitude
+  summoner: { perceptionBumpLevels: 3 }, // 4mev6: Shared Vigilance (summoner's own rank)
+  magus: { refBumpLevels: 5 }, // yKZAU: Reflex Expertise
+  swashbuckler: { fortBumpLevels: 3 }, // t8VSZ: Fortitude Expertise
+  thaumaturge: { refBumpLevels: 3 }, // o1UCf: Reflex Expertise
+  witch: { fortBumpLevels: 5 }, // vkt9a: Magical Fortitude
+  kineticist: { willBumpLevels: 3 }, // lS1AZ: Will Expertise
+};
+
 export function getClassProgressionProfile(className: string): ClassProgressionProfile {
+  const profile = getBaseClassProgressionProfile(className);
+  const review = reviewedEarlyRanks[className.trim().toLowerCase()];
+  if (!review) return profile;
+  for (const key of Object.keys(review) as Array<keyof typeof review>) {
+    const level = review[key];
+    if (level !== undefined) profile[key] = [level, ...profile[key].slice(1)];
+  }
+  return profile;
+}
+
+function getBaseClassProgressionProfile(className: string): ClassProgressionProfile {
   const lower = className.toLowerCase();
   if (lower.includes('fighter')) {
     return {
@@ -578,4 +608,38 @@ export function getArchetypeSlotsForRankAtLevel(
 /** Number of free archetype feat slots a character has at a level (one per even level). */
 export function getFreeArchetypeSlotCount(level: number): number {
   return Math.floor(Math.max(0, level) / 2);
+}
+
+// Exact starting category ranks from pinned remaster class records, plus
+// reviewed low-level feature gates. Conditional item/deity/feat grants are
+// not inferred from a weapon name or category.
+export type WeaponProficiencyCategory = 'simple' | 'martial' | 'advanced' | 'unarmed';
+const simpleOnly = new Set(['cleric','druid','monk','sorcerer','summoner','witch','wizard','kineticist']);
+const martialClasses = new Set(['barbarian','bard','champion','investigator','magus','ranger','rogue','swashbuckler','thaumaturge']);
+export const FIGHTER_WEAPON_GROUPS: readonly WeaponGroup[] = ['sword','axe','hammer','flail','knife','bow','spear','polearm','pick','brawling','club','firearm','sling','crossbow','dart','shield','bomb'];
+export function isFighterWeaponGroup(value: unknown): value is WeaponGroup {
+  return typeof value === 'string' && FIGHTER_WEAPON_GROUPS.some(group => group === value);
+}
+export function getClassWeaponRank(
+  className: string, level: number, category: WeaponProficiencyCategory,
+  group: WeaponGroup, selectedGroup?: WeaponGroup, subclass?: string
+): ProficiencyRank {
+  const name = className.trim().toLowerCase();
+  if (name === 'fighter') {
+    const advanced = category === 'advanced';
+    const selected = isFighterWeaponGroup(selectedGroup) && selectedGroup === group;
+    // Fighter Weapon Mastery (5) and Weapon Legend (13).
+    return clampProfRank((advanced ? 2 : 4) + (level >= 13 ? 2 : 0) + (selected && level >= 5 ? 2 : 0));
+  }
+  if (simpleOnly.has(name) || martialClasses.has(name)) {
+    if (category === 'advanced') return 0;
+    if (name === 'cleric' && subclass === 'Warpriest' && level >= 7) return 4;
+    if (category === 'martial' && simpleOnly.has(name)) return 0;
+    // The summoner's level-five upgrade is eidolon-only. Kinetic Expertise
+    // is likewise not a weapon upgrade. Both have weapon expertise at 11.
+    const bumps = name === 'summoner' || name === 'kineticist' ? [11] : getClassProgressionProfile(name).weaponBumpLevels;
+    return computeProfAtLevel(2, bumps, level);
+  }
+  // No new claims about classes outside the current native builder roster.
+  return 0;
 }

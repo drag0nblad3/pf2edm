@@ -1,0 +1,48 @@
+name: Reviewed weapon category progression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/components/RosterManager.tsx'
+      - 'tests/integration-imported-weapon-progression.test.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-weapon-category-choice.test.ts'
+      - 'tests/integration-weapon-slot-progression.test.ts'
+      - '.github/workflows/reviewed-weapon-category.yml'
+  push:
+    branches: [main, integration/agent-a-weapon-proficiency, integration/agent-a-imported-weapon-ranks]
+    paths:
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'src/components/RosterManager.tsx'
+      - 'tests/integration-imported-weapon-progression.test.ts'
+      - 'src/components/CharacterBuilder.tsx'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-weapon-category-choice.test.ts'
+      - 'tests/integration-weapon-slot-progression.test.ts'
+      - '.github/workflows/reviewed-weapon-category.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-weapon-category-choice.test.ts
+      - run: bun tests/integration-imported-weapon-progression.test.ts
+      - name: Independent archive weapon census
+        run: |
+          bun tests/integration-weapon-slot-progression.test.ts "$RUNNER_TEMP/weapon-slot-statistics.json"
+          node -e 'const r=require(process.argv[1]);const remaining=r.diagnostics.filter(d=>d.scope.startsWith("weapon:")||d.scope==="fighter-single-weapon-group");if(remaining.length)throw Error(JSON.stringify(remaining));console.log("No reviewed weapon diagnostics remain");' "$RUNNER_TEMP/weapon-slot-statistics.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: weapon-category-census
+          path: ${{ runner.temp }}/weapon-slot-statistics.json

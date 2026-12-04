@@ -18,6 +18,13 @@ assert.equal(resolveInitiativeModifier({...owner,feats:[feat,{...feat,id:'duplic
 assert.notEqual(collectFeatModifiers(owner,initiative).modifiers[0].id,collectFeatModifiers({...owner,id:'other'},initiative).modifiers[0].id);
 assert.equal(resolveInitiativeModifier({...owner,feats:[{...feat,name:'Incredible Initiative (homebrew)'}]},7).total,7);
 assert.equal(resolveInitiativeModifier({...owner,feats:[{...feat,actions:1}]},7).total,7);
+assert.equal(resolveInitiativeModifier({...owner,feats:[{...feat,actions:1}]},7).issues[0].code,'activation-unknown');
+const shieldBlock={id:'shield-block',name:'Shield Block',level:1,actions:'reaction' as const,sourceBook:'Pathfinder Player Core'};
+const withReaction=resolveInitiativeModifier({...owner,feats:[shieldBlock,feat]},7);
+assert.deepEqual(withReaction.issues,[]);
+assert.equal(withReaction.total,9);assert.equal(withReaction.modifiers.length,1);
+const unrelatedActive={...owner,feats:[{...feat,name:'Fleet',actions:1 as const}]};
+assert.deepEqual(resolveInitiativeModifier(unrelatedActive,7).issues,[]);
 assert.equal(resolveInitiativeModifier({...owner,feats:[{...feat,sourceBook:'Other Book'}]},7).total,7);
 const fleet={id:'hero',feats:[{...feat,id:'fleet',name:'Fleet'}]};
 const speedBinding={...initiative,selector:'land-speed' as const,baseIncludesFeatModifiers:true};
