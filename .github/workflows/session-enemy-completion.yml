@@ -5,6 +5,7 @@ on:
       - 'scripts/*session-enemy*'
       - 'tests/session-enemy-inventory.test.mjs'
       - 'src/data/**'
+      - 'data/pf2e-source/**'
       - 'src/lib/**'
       - 'src/types/**'
       - '.github/workflows/session-enemy-completion.yml'
