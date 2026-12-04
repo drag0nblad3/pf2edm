@@ -1,3 +1,4 @@
+import {normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
 import assert from 'node:assert/strict';
 import {publishedMonsterStrikeRider} from '../src/lib/monsterRules';
 import {searchCreatures,instantiateCreature,creatureHandoff,lookupCreature} from '../src/lib/bestiary';
@@ -28,7 +29,8 @@ for (const c of searchCreatures({minLevel:-1,maxLevel:4}).filter(c=>c.strikes.le
  assert.equal(instantiated.weapons.length,c.strikes.length);
  for(let i=0;i<c.strikes.length;i++){assert.deepEqual(instantiated.weapons[i].damageComponents,c.strikes[i].damageComponents);assert.deepEqual(instantiated.weapons[i].attackEffects,c.strikes[i].attackEffects);} assert.equal(instantiated.abilities.length,c.abilities.length+c.spells.length);
  for (const [i,ability] of c.abilities.entries()) assert.deepEqual(instantiated.abilities[i].traits,ability.traits);
- assert.deepEqual(instantiated.manualReview,c.notes);
+ assert.deepEqual(instantiated.manualReview,c.notes.filter(n=>n!=='Large creature footprint requires adjudication.'));
+ assert.equal(instantiated.size,normalizeCreatureSize(c.size));
 }
 // Source-text audit: verify every actual passive occurrence, including the
 // one published ordinary-damage Sneak Attack and untyped markup on Pack Attack.
