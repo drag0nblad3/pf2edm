@@ -1,4 +1,4 @@
-import type {Combatant,GridTile,MapLightSource} from '../../../types/pf2e';
+import type {Combatant,GridTile,MapLightSource,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import {hasReviewedWispImmunity,wispRootId} from './wispSpellImmunity';
@@ -30,6 +30,23 @@ export function hasReviewedWispGlow(actor:Combatant):boolean{
  * separate dim radius or assertion of magical-light provenance. */
 export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
  return state.filter(hasReviewedWispGlow).map(c=>({id:'reviewed-wisp-glow:'+c.id,x:c.x,y:c.y,brightRadiusFt:20,dimRadiusFt:20,label:'Wisp Glow',attachedToCombatantId:c.id}));
+}
+/** Reproject derived auras against the current working state. A pending
+ * move or reaction may have moved or defeated a bearer since UI preflight. */
+export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
+ return [...lights.filter(l=>!l.id.startsWith('reviewed-wisp-glow:')),...reviewedWispLights(state)];
+}
+type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
+export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{
+ // Pinned Monster Core Shock occurrence 2rAKighB6Ywhk5s3. Accept the
+ // normal and existing +/-2 weak/elite projections of its base statistics.
+ return hasReviewedWispImmunity(actor)&&actor.weapons?.filter(w=>w.id===weapon.id).length===1&&
+  weapon.id==='2rAKighB6Ywhk5s3'&&weapon.name==='Shock'&&!weapon.isRanged&&weapon.reachFt===5&&
+  weapon.reload===0&&weapon.damageType==='electricity'&&weapon.damageDice===2&&weapon.damageDie===8&&
+  [-2,0,2].includes(weapon.attackBonus-17)&&weapon.damageBonus===4+weapon.attackBonus-17&&
+  weapon.traits.length===2&&weapon.traits.includes('electricity')&&weapon.traits.includes('magical')&&
+  !weapon.attackEffects?.length&&!weapon.propertyRunes.length&&weapon.damageComponents?.length===1&&
+  weapon.damageComponents[0].type==='electricity'&&weapon.damageComponents[0].formula==='2d8+4'&&!weapon.damageComponents[0].category;
 }
 export function wispFeedIssue(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
  if(!ownsFeed(actor)||!hasReviewedWispGlow(actor))return 'Exact glowing Wisp source unavailable';

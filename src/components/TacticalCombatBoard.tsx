@@ -28,7 +28,7 @@ import { pairedActivityIssues,type PairedActivityId } from '../lib/rules/integra
 import { pairedActivityRequest } from '../lib/rules/integration/basicCombatActions';
 import {bosunCommandRequest} from '../lib/rules/integration/bosunCommand';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
-import {reviewedWispLights,wispFeedRequest} from '../lib/rules/integration/wispAbilities';
+import {combatLightsForState,wispFeedRequest} from '../lib/rules/integration/wispAbilities';
 import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
@@ -320,7 +320,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     ...(encounter.lightSources ?? []),
     ...initBundle.extraLightSources,
   ]);
-  const lightSources=useMemo(()=>[...storedLightSources,...reviewedWispLights(storedCombatants)],[storedLightSources,storedCombatants]);
+  const lightSources=useMemo(()=>combatLightsForState(storedLightSources,storedCombatants),[storedLightSources,storedCombatants]);
   const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
   const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>({});
   const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>([]);

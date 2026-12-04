@@ -314,3 +314,25 @@ assert.ok(wispFeedIssue(restoredFed.state[0],restoredFed.state,feedClock,flightT
 assert.equal(wispFeedIssue(restoredFed.state[0],restoredFed.state,{...feedClock,round:2},flightTiles),undefined);
 assert.equal(dispatchCombatAction(restoredFed,wispFeedRequest('wisp-feed-2',hungry.id),restoredFed.revision,flightGeometry,new SeededRandom(42)).snapshot.revision,restoredFed.revision);
 console.log('Wisp Glow and bounded Feed on Fear source, healing, frequency, AI and persistence passed.');
+
+import {combatLightsForState,isReviewedWispShock} from '../src/lib/rules/integration/wispAbilities';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+const relocatedGlow=combatLightsForState(glowLights,[{...flyingWisp,x:8}]);
+assert.equal(relocatedGlow.length,1,'no duplicated derived light');
+assert.equal(computeSquareLightLevel(0,0,glowMap,buildTileMap([]),relocatedGlow,[]),'dark','stale aura removed');
+assert.equal(computeSquareLightLevel(8,0,glowMap,buildTileMap([]),relocatedGlow,[]),'bright');
+assert.equal(combatLightsForState(relocatedGlow,[{...flyingWisp,defeated:true}]).length,0);
+const otherLight={id:'torch-test',x:0,y:0,brightRadiusFt:10,dimRadiusFt:20};
+assert.deepEqual(combatLightsForState([otherLight,...glowLights],[]),[otherLight]);
+const shock=flyingWisp.weapons.find(w=>w.id==='2rAKighB6Ywhk5s3')!;
+assert.ok(isReviewedWispShock(flyingWisp,shock));
+assert.deepEqual(strikeDamageSource(flyingWisp,shock),{magical:true,ghostTouch:false,materials:[]});
+assert.equal(strikeDamageSource(flyingWisp,shock,{mixed:true}),undefined);
+assert.equal(isReviewedWispShock({...flyingWisp,monsterSaveRoot:undefined},shock),false);
+assert.equal(isReviewedWispShock(flyingWisp,{...shock,id:'foreign'}),false);
+assert.equal(isReviewedWispShock({...flyingWisp,weapons:[shock,shock]},shock),false);
+assert.equal(isReviewedWispShock(flyingWisp,{...shock,traits:['magical','fire']}),false);
+const shockTarget:Combatant={...victim,x:1,y:0,zFt:0,conditions:[],currentHp:100,maxHp:100,ac:20,reactionAvailable:false,heroPoints:0};
+const shockState=[flyingWisp,shockTarget];
+assert.deepEqual(strikePilotIssues(shockState,flyingWisp.id,shockTarget.id,shock.id,flightGeometry.strike,'ordinary',1),[]);
+console.log('Wisp working-state illumination and reviewed magical Shock preflight passed.');
