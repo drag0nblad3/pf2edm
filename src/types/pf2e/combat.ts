@@ -154,6 +154,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  size?: 'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
+  spaceSquares?: number;
   /** Set when a Weak or Elite template is already baked into this statblock (it is never applied twice). */
   appliedTemplate?: 'weak' | 'elite';
   compendiumId?: string;
@@ -378,7 +380,8 @@ export interface Combatant {
   // Minion, Eidolon & Animal Companion RAW fields
   companionKind?: CompanionKind;
   masterCombatantId?: string;
-  size?: 'Tiny' | 'Small' | 'Medium' | 'Large';
+  size?: 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Huge' | 'Gargantuan';
+  spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
   mountedOnId?: string;
