@@ -892,7 +892,7 @@ const SESSION_FOUR_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FOUR: SessionModule = {
   id: 'session-04-wolves-of-the-cairnlands',
-  schemaVersion: 9,
+  schemaVersion: 10,
   sessionNumber: 4,
   advancementXp: 1000,
   downtimeDays: 12,
@@ -1630,24 +1630,22 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
       ],
       optionalPuzzle: {
         id: 'puz-s4-triangulation-cairn',
-        title: 'Secret Dead-Drop: First Age Triangulation Cairn',
+        title: "The Forgotten Surveyor: Bonekeep Bearings",
         subtitle: 'Optional Non-Blocking Secret · Bonekeep Ridge Mile-Marker',
-        prompt: 'Wedged beneath a collapsed mile-marker on the ridge overlooks is a sealed brass surveyor’s dead-drop locked by three azimuth dials. Completely optional, but Horizon Hunters caches rarely disappoint.',
+        prompt: "A brass survey plate beside the cairn depicts a five-by-five local grid. The dead-drop lies where three forward sight-lines intersect. Select a square, then test the location. North is toward the top; diagonals advance one square on each axis. A character versed in historic surveying conventions may reconstruct the surveyor’s bearings from the plate.",
         clueFlags: [
-          { flag: 's4_ring_mapped', hint: 'Your azimuth rubbings confirm a 7-Point Heptagon ring anchored on Absalom.' },
-          { flag: 's4_diobel_manifest_confirmed', hint: 'The captured shipping bill points west toward Diobel’s harbor.' },
-          { flag: 's4_traps_bypassed', hint: 'The bastion charges use Alkenstar Pyrite copper primers.' },
+          { flag: 's4_ring_mapped', hint: "The ring survey notes add a local bearing: from the ruined tower, sight due east." },
+          { flag: 's4_diobel_manifest_confirmed', hint: "The westbound courier’s margin note identifies the milestone sight-line: due north." },
+          { flag: 's4_traps_bypassed', hint: "The bastion survey mark records the ridge cairn’s sight-line: northeast." },
         ],
-        dials: [
-          { id: 'dial-s4-1', label: 'Ring Geometry', options: ['5-Point Star', '7-Point Heptagon', '9-Point Crown'], correctOption: '7-Point Heptagon' },
-          { id: 'dial-s4-2', label: 'Westward Bearing', options: ['Escadar', 'Diobel', 'Otari'], correctOption: 'Diobel' },
-          { id: 'dial-s4-3', label: 'Primer Compound', options: ['Black Powder', 'Alkenstar Pyrite', 'Cold Iron'], correctOption: 'Alkenstar Pyrite' },
-        ],
-        bypassSkill: 'thievery',
-        bypassDc: 20,
+        dials: [], // Legacy field retained for save/import compatibility.
+        mechanic: {"kind":"triangulation","size":5,"bearings":[{"name":"Ruined tower","x":0,"y":1,"dx":1,"dy":0,"flag":"s4_ring_mapped","direction":"E"},{"name":"Milestone","x":3,"y":4,"dx":0,"dy":-1,"flag":"s4_diobel_manifest_confirmed","direction":"N"},{"name":"Ridge cairn","x":0,"y":4,"dx":1,"dy":-1,"flag":"s4_traps_bypassed","direction":"NE"}]},
+        bypassSkill: 'society',
+        bypassDc: 24,
+        failureHint: "The ruined tower’s sight-line runs due east.",
         setsFlagOnSolve: 's4_triangulation_cache_opened',
         noticesSeedId: 'seed-s4-diobel-prism',
-        solveNarration: 'The weathered cairn cap lifts smoothly, revealing an untouched Horizon Hunters emergency satchel and an etched Diobel harbor bearing!',
+        solveNarration: "At the intersection, the survey plate releases the cairn cap, revealing the Horizon Hunters emergency satchel and etched Diobel bearing.",
         lootReward: {
           name: 'Horizon Hunters Trail-Stow & Moderate Healing Potion',
           gpValue: 24,

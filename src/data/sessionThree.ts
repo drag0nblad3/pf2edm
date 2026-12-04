@@ -843,7 +843,7 @@ const SESSION_THREE_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_THREE: SessionModule = {
   id: 'session-03-alkenstar-ledger',
-  schemaVersion: 9,
+  schemaVersion: 10,
   sessionNumber: 3,
   advancementXp: 1000,
   downtimeDays: 3,
@@ -1623,23 +1623,21 @@ export const INITIAL_SESSION_THREE: SessionModule = {
       ],
       optionalPuzzle: {
         id: 'puz-s3-pyrite-valve-safe',
-        title: 'Secret Steam-Panel: Transfer House Pyrite Valve Safe',
+        title: "The Pyrite Pressure Regulator",
         subtitle: 'Optional Non-Blocking Secret · Freight Crane Housing',
-        prompt: 'Bolted beside the freight crane housing is an Alkenstar brass pressure-box sealed by three rotary steam valves. Completely optional, but Vexen’s finest shock-munitions rarely leave Transfer House Four unguarded.',
+        prompt: "The crane’s pressure-box has three linked chambers. A valve transfers one unit from a chosen chamber to another; no steam is created or lost. Bring all three gauges to four units within four transfers, then release the latch. Reset freely before testing.",
         clueFlags: [
-          { flag: 's3_alkenstar_broker_traced', hint: 'Your pyrite-wax analysis confirms a Copper-Pyrite bleed line.' },
-          { flag: 's3_ward_disarmed', hint: 'The lintel alarm rune anchors to Wharf Four’s Midnight Tide pulse.' },
-          { flag: 's3_heist_clean', hint: 'The intercepted cipher key lists Valve Order: Bleed → Lock → Vent.' },
+          { flag: 's3_alkenstar_broker_traced', hint: "The Copper-Pyrite bleed line transfers pressure; the gauges must settle at four units each." },
+          { flag: 's3_ward_disarmed', hint: "The Midnight Tide anchor allows four transfers before the lock cycle resets." },
+          { flag: 's3_heist_clean', hint: "The cipher key confirms pressure can be transferred from either outer chamber into the low center chamber." },
         ],
-        dials: [
-          { id: 'dial-s3-1', label: 'Feed Alloy Valve', options: ['Lead-Tin', 'Copper-Pyrite', 'Iron-Slag'], correctOption: 'Copper-Pyrite' },
-          { id: 'dial-s3-2', label: 'Tide Anchor Dial', options: ['Dawn Ebb', 'Noon Slack', 'Midnight Tide'], correctOption: 'Midnight Tide' },
-          { id: 'dial-s3-3', label: 'Release Cycle', options: ['Vent → Lock → Bleed', 'Bleed → Lock → Vent', 'Lock → Vent → Bleed'], correctOption: 'Bleed → Lock → Vent' },
-        ],
+        dials: [], // Legacy field retained for save/import compatibility.
+        mechanic: {"kind":"pressure","chambers":["Bleed","Lock","Vent"],"initial":[6,1,5],"target":[4,4,4],"maxMoves":4},
         bypassSkill: 'crafting',
-        bypassDc: 19,
+        bypassDc: 23,
+        failureHint: "The center chamber needs three units. Transfer from the outer chambers that are above target.",
         setsFlagOnSolve: 's3_pyrite_safe_opened',
-        solveNarration: 'With a quiet puff of dry steam, the brass hatch swings open—revealing a Moderate Bottled Lightning flask and a stamped Alkenstar pyrite resonator!',
+        solveNarration: "The gauges settle together; a quiet puff of dry steam releases the hatch and its pyrite resonator and Bottled Lightning.",
         lootReward: {
           name: 'Alkenstar Pyrite Resonator & Moderate Bottled Lightning',
           gpValue: 16,
