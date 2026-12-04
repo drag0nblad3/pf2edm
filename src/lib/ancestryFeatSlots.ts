@@ -6,17 +6,17 @@ const aliases:Record<string,string> = {
   gnoll:'kholo', grippli:'tripkee', 'half elf':'aiuvarin', 'half orc':'dromaar',
   'aiuvarin (half elf)':'aiuvarin', 'dromaar (half orc)':'dromaar',
 };
-const identity = (value:string) => aliases[key(value)] ?? key(value);
+export const ancestryIdentity = (value:string) => aliases[key(value)] ?? key(value);
 const versatile = new Set(['aiuvarin','dromaar','ardande','beastkin','changeling','dhampir','dragonblood','duskwalker','fadrim','hungerseed','naari','nephilim','oread','reflection','suli','sylph','talos','undine','aasimar','tiefling','ganzi','aphorite','ifrit']);
 
 /** Exact identity only: ordinary heritage names never confer another ancestry. */
 export function matchesAncestryFeat(traits:readonly string[], ancestry:string, heritage:string):boolean {
-  const a=identity(ancestry), h=identity(heritage);
+  const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
   const access=new Set([a]);
   if(versatile.has(h))access.add(h);
   if(h==='aiuvarin'||a==='aiuvarin'){access.add('elf');access.add('aiuvarin');}
   if(h==='dromaar'||a==='dromaar'){access.add('orc');access.add('dromaar');}
-  return traits.some(t=>access.has(identity(t)));
+  return traits.some(t=>access.has(ancestryIdentity(t)));
 }
 
 export interface AncestryFeatSlot { level:number; label:string; paragon?:boolean }
@@ -46,7 +46,7 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
     const firstOnly=isLineage||(feat.t.includes('orc')&&['tusks','tusks (orc)'].includes(nameKey))||/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
     if(!slot||feat.l>slot.level||!matchesAncestryFeat(feat.t,d.ancestryName,d.heritageName)||seen.has(nameKey)||
        (firstOnly&&slot.level!==1)||(isLineage&&lineage)||(slot.paragon&&(feat.l!==1||isLineage))||
-       (identity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
+       (ancestryIdentity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
       unmatched.push(name);continue;
     }
     // Only reject prerequisite clauses entirely resolved to known ancestry feats.
@@ -150,10 +150,10 @@ const heritageSight: readonly {name:string;ancestry:string|null;vision:VisionTyp
   {"name":"umbral gnome","ancestry":"gnome","vision":"darkvision"},
 ];
 export function ancestryStartingLanguages(ancestry:string):string[]{
-  return [...(baseFacts[identity(ancestry)]?.languages??['Common'])];
+  return [...(baseFacts[ancestryIdentity(ancestry)]?.languages??['Common'])];
 }
 export function resolveAncestryVision(ancestry:string,heritage:string,features:readonly string[]=[],fallback:VisionType='normal'):VisionType{
-  const a=identity(ancestry), h=identity(heritage);
+  const a=ancestryIdentity(ancestry), h=ancestryIdentity(heritage);
   const base=baseFacts[a]?.vision??fallback;
   if(base==='darkvision')return base;
   const row=heritageSight.find(r=>r.name===h&&(r.ancestry===null||r.ancestry===a));
