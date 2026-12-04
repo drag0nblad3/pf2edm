@@ -1,0 +1,27 @@
+name: Reviewed linked equipment combined
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/imports/**'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'tests/integration-linked-equipment-authority.test.ts'
+      - '.github/workflows/reviewed-linked-equipment-combined.yml'
+  push:
+    branches: [main, integration/agent-a-linked-equipment-combined]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linked-equipment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-linked-equipment-authority.test.ts
+      - run: bun tests/integration-investment-budget.test.ts
+      - run: bun tests/integration-eidolon-handwraps.test.ts
+      - run: bun tests/integration-eidolon-weapons.test.ts
+      - run: bun tests/integration-eidolon-skills.test.ts
+      - run: bun tests/integration-eidolon-resilient.test.ts
+      - run: bun tests/rules-worn-save-ownership.test.ts
