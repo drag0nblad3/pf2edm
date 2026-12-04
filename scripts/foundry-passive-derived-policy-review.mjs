@@ -64,3 +64,86 @@ export function candidateIdsFromComposition(packet){
  check(new Set(ids).size===ids.length&&ids.length===c.summary.additionalShapeCandidates,'Composition candidate census mismatch');
  return ids.sort(cmp);
 }
+
+// Multiple unconditional rank floors commute: max(max(base,a),b).
+// No inference of choice eligibility, other slots, or owner-wide ordering.
+export function planRankFloorScenarios(operations,choices,{maxScenarios=128}={}){
+ const reject=code=>({status:'blocked',code});
+ if(!operations.length||operations.some(o=>o.mode!=='upgrade'||!Number.isSafeInteger(o.value)||o.value<0||o.value>4||!o.slots.length||o.slots.some(s=>!s.startsWith('rank:'))))return reject('noncommuting-or-nonrank-operation');
+ const byChoice=new Map(choices.map(c=>[c.occurrenceId,c]));
+ if(byChoice.size!==choices.length||choices.some(c=>!c.alternatives.length||new Set(c.alternatives).size!==c.alternatives.length))return reject('invalid-choice-inventory');
+ const used=new Set();
+ for(const o of operations){
+  if(o.path.literal){if(o.slots.length!==1)return reject('invalid-literal-slot');continue;}
+  const c=byChoice.get(o.path.choiceOccurrenceId);
+  if(!c||c.alternatives.length!==o.slots.length)return reject('unresolved-choice-slot');
+  used.add(c.occurrenceId);
+ }
+ if(used.size!==choices.length)return reject('unused-choice');
+ let selections=[[]];
+ for(const c of choices){
+  if(selections.length*c.alternatives.length>maxScenarios)return reject('choice-scenario-budget');
+  selections=selections.flatMap(s=>c.alternatives.map((value,index)=>[...s,{occurrenceId:c.occurrenceId,value,index}]));
+ }
+ const scenarios=selections.map(selection=>{
+  const floors=new Map();
+  for(const o of operations){
+   const i=o.path.literal?0:selection.find(s=>s.occurrenceId===o.path.choiceOccurrenceId).index;
+   const slot=o.slots[i],operand=o.value*2;
+   floors.set(slot,Math.max(floors.get(slot)??0,operand));
+  }
+  return {selection:selection.map(({occurrenceId,value})=>({occurrenceId,value})),slots:[...floors].sort(([a],[b])=>cmp(a,b)).map(([slot,floor])=>({slot,floor,fixtureCases:[0,2,4,6,8].map(base=>({base,expected:Math.max(base,floor)}))}))};
+ });
+ return {status:'commuting-rank-floor-shadow-review',scenarios};
+}
+export function buildRankFloorCompositionReview(archive,report,candidateIds){
+ check(archive.integrityVerified===true&&archive.manifest.revision===report.revision,'Unverified archive revision');
+ check(Array.isArray(candidateIds)&&new Set(candidateIds).size===candidateIds.length,'Duplicate candidate identity');
+ const docs=index(report.documents,x=>x.id),entries=index(report.derivedReview,x=>x.id),raw=index(archive.rules,x=>x.record.id),rows=group(report.occurrences,x=>x.sourceId),edges=group(report.dependencies,x=>x.sourceId);
+ const records=[];
+ const readiness=()=>({runtimeBound:false,executable:false,verified:false});
+ for(const id of [...candidateIds].sort(cmp)){
+  const d=docs.get(id),r=raw.get(id)?.record,e=entries.get(id),rs=rows.get(id)??[],es=edges.get(id)??[];
+  const blocked=code=>records.push({id,status:'blocked',code,readiness:readiness()});
+  check(d&&!d.parentId&&d.type==='feat'&&id.startsWith('feats:')&&d.revision===report.revision&&d.archiveFingerprint===archive.documentFingerprints.get(id),'Invalid rank candidate '+id);
+  if(!r||r.system.actionType?.value!=='passive'||r.items?.length||es.length){blocked('non-independent-passive-root');continue;}
+  check(Number.isSafeInteger(r.system.level?.value)&&r.system.level.value>=1&&r.system.level.value<=5,'Out-of-scope candidate '+id);
+  check(same(d.occurrenceIds,rs.map(x=>x.id))&&rs.length===r.system.rules.length&&same(d.dependencyIds,[]),'Incomplete rank inventory '+id);
+  for(const [i,row] of rs.entries())check(row.sourceId===id&&row.index===i&&row.id===id+'/rule:'+i&&same(row.raw,r.system.rules[i])&&row.rawFingerprint===digest(row.raw),'Stale rank occurrence '+row.id);
+  const active=rs.filter(x=>x.raw.ignored!==true),mutations=active.filter(x=>x.key==='ActiveEffectLike'),providers=active.filter(x=>x.key==='ChoiceSet');
+  if(!mutations.length||mutations.length+providers.length!==active.length){blocked('unsupported-sibling');continue;}
+  if(!e||e.revision!==report.revision||e.fingerprint!==d.sourceFingerprint||!same(e.inventory,rs.map(x=>({id:x.id,rawFingerprint:x.rawFingerprint})))||!same(e.dependencyIds,d.dependencyIds))throw Error('Stale rank review '+id);
+  if(e.issues.length||e.candidates.length!==mutations.length||e.choices.length!==providers.length||
+    active.some(x=>x.raw.predicate!==undefined&&(!Array.isArray(x.raw.predicate)||x.raw.predicate.length))){blocked('incomplete-or-conditional-derived-review');continue;}
+  // Existing derived index intentionally has broader syntax support; refuse
+  // alternate predicates or hidden choice fields here rather than dropping them.
+  if(providers.some(p=>{
+   const c=e.choices.find(c=>c.occurrenceId===p.id&&c.rawFingerprint===p.rawFingerprint);
+   return !c||!Array.isArray(p.raw.choices)||p.raw.choices.some(a=>typeof a!=='string'&&(!a||typeof a!=='object'||Object.keys(a).some(k=>!['value','label'].includes(k))))||
+    !same(c.alternatives,p.raw.choices.map(a=>typeof a==='string'?a:a.value));
+  })){blocked('unsupported-choice-alternative-policy');continue;}
+  if(mutations.some(row=>{
+   const c=e.candidates.find(c=>c.id===row.id);
+   return !c||c.rawFingerprint!==row.rawFingerprint||c.path.choiceOccurrenceId&&providers.find(p=>p.id===c.path.choiceOccurrenceId)?.index>=row.index;
+  })){blocked('unresolved-or-late-choice-provider');continue;}
+  const scenario=planRankFloorScenarios(e.candidates,e.choices);
+  if(scenario.status==='blocked'){blocked(scenario.code);continue;}
+  const handoffs=new Map();
+  for(const row of mutations){
+   const c=e.candidates.find(c=>c.id===row.id);
+   const h=buildDerivedHandoff(d,row,e,{sourceFingerprint:d.sourceFingerprint,rawFingerprint:row.rawFingerprint,phase:isolatedShadowPolicy.phase,
+    priority:c.sourcePriority??isolatedShadowPolicy.priorities[c.mode],order:row.index,options:new Map(),numericFacts:new Map()});
+   if(h.status==='native-derived-shape-review')handoffs.set(row.id,h);
+  }
+  if(handoffs.size!==mutations.length){blocked('native-derived-handoff-rejected');continue;}
+  records.push({id,name:d.name,status:'rank-floor-composition-shadow-draft',source:{id,kind:'feat',name:d.name,origin:'foundryvtt/pf2e@'+report.revision+':'+d.file},
+   revision:report.revision,fingerprint:d.sourceFingerprint,archiveFingerprint:d.archiveFingerprint,
+   inventory:rs.map(x=>({id:x.id,rawFingerprint:x.rawFingerprint})),
+   rows:rs.map(row=>({id:row.id,rawFingerprint:row.rawFingerprint,...(row.raw.ignored===true?{disposition:'disabled'}:row.key==='ChoiceSet'?{choiceDraft:e.choices.find(c=>c.occurrenceId===row.id)}:{binding:handoffs.get(row.id).binding,ownership:'unresolved'})})),
+   scenarios:scenario.scenarios,policy:{...isolatedShadowPolicy,orderScope:'within one root fixture only; commuting rank floors'},
+   requires:['actual-owner-and-acquisition','reviewed-choice-eligibility','fresh-native-base','exclusive-native-provider','noncommuting-owner-wide-order','source-prose-and-parity'],readiness:readiness()});
+ }
+ return {revision:report.revision,scope:'Independent root commuting rank floors, explicit alternatives only; not approved runtime roots',records,
+  summary:{inputRoots:records.length,shadowDrafts:records.filter(x=>x.status==='rank-floor-composition-shadow-draft').length,
+   multiOperationDrafts:records.filter(x=>x.rows?.filter(r=>r.binding).length>1).length,choiceDrafts:records.filter(x=>x.rows?.some(r=>r.choiceDraft)).length,runtimeBound:0,executable:0,verified:0}};
+}
