@@ -1,3 +1,6 @@
+import { meleeReachFt } from '../combat/sizeEffects';
+import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
+import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { BlastElement, PlayerActionKind } from '../../playerRules';
 import { knownKineticElements, blastElements, blastDamageDice, consumeGuidance, guidanceBonus, weaponReady, medicineChoices, combineStrikePackets, canDualWield, swashbucklerPrecision, eligibleSpellstrike, vulnerabilityChoices } from '../../playerRules';
@@ -222,8 +225,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
         return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
       }
-      const dist=getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt);
-      if(weapons.some(w=>!weaponReady(activeCombatant,w)||dist>(w.isRanged?(w.rangeIncrementFt??60)*6:w.reachFt)||w.reload>0&&w.loaded===false))return false;
+      const dist=creatureDistanceFt(activeCombatant,target);
+      if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(w.rangeIncrementFt??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;
       const scoped=sameMAP?resolveScopedModifier(activeCombatant,'double-slice-second',weapons[1]):undefined;
       if(scoped&&(scoped.provenance==='unsupported'||scoped.provenance==='not-granted'))return false;
       const hits:DamagePacket[][]=[],persistent:DamageComponent[]=[];let crit=false,allCrit=true;
@@ -272,7 +275,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, canPay, 
       if(executeStrike(activeCombatant,target,meleeWpn,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
-      if(getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>meleeWpn.reachFt)return;
+      if(!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,meleeWpn))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,meleeWpn),true).blocked)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
