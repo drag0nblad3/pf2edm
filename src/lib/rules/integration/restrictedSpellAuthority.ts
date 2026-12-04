@@ -5,9 +5,18 @@ import {fontChoiceShapeValid} from './fontChoice';
 /** Expected profiles must come from independently authorized encounter inputs,
  * never from a restored snapshot. This port does not mint acquisition approval. */
 export type RestrictedSpellAuthority=ReadonlyMap<string,ReadonlyMap<number,Readonly<SpellcasterProfile>>>;
-const candidate=(sc:SpellcasterProfile|undefined)=>Boolean(sc&&(sc.curriculum!==undefined||sc.fontAcquisition!==undefined||
+export const hasRestrictedSpellCandidate=(sc:SpellcasterProfile|undefined)=>Boolean(sc&&(sc.curriculum!==undefined||sc.fontAcquisition!==undefined||
  Object.values(sc.preparedSlots??{}).some(list=>list.some(s=>s.curriculum))));
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+/** All immutable casting data must be supplied by the campaign roster, not a
+ * resumed session or checkpoint. Daily choices and expenditure are separate. */
+export function sameRestrictedSpellBaseline(a:SpellcasterProfile,b:SpellcasterProfile):boolean{
+ const baseline=(s:SpellcasterProfile)=>{
+  const {slotsUsed:_used,preparedSlots:_slots,preparedCantrips:_cantrips,curriculum,...rest}=s;
+  return {...rest,curriculum:curriculum&&{...curriculum,cantripName:null}};
+ };
+ return same(baseline(a),baseline(b));
+}
 function validFont(sc:SpellcasterProfile,level:number):boolean{
  if(!sc.fontAcquisition||!fontChoiceShapeValid(sc)||sc.curriculum||sc.batterySlotRank!==undefined||
   !Number.isSafeInteger(level)||level<1||level>5||sc.fontSlots!==(level===5?5:4))return false;
@@ -32,11 +41,11 @@ export function restrictedSpellCheckpointIssue(actor:Combatant,authority?:Restri
  const indices=new Set([...profiles.map((_,i)=>i),...(expected?.keys()??[])]);
  for(const i of indices){
   const actual=profiles[i],initial=expected?.get(i);
-  if(!candidate(actual)&&!initial)continue;
+  if(!hasRestrictedSpellCandidate(actual)&&!initial)continue;
   const fail='Restricted spell acquisition or prepared state differs from authoritative encounter input';
-  if(!actual||!initial||!candidate(initial)||actor.side!=='pc'||!actor.sourceCharacterId||
+  if(!actual||!initial||!hasRestrictedSpellCandidate(initial)||actor.side!=='pc'||!actor.sourceCharacterId||
     actor.id!=='comb-pc-'+actor.sourceCharacterId||!validateRestrictedSpellProfile(actual,actor.level,actor.sourceCharacterId)||
-    !validateRestrictedSpellProfile(initial,actor.level,actor.sourceCharacterId)||actual.name!==initial.name||
+    !validateRestrictedSpellProfile(initial,actor.level,actor.sourceCharacterId)||!sameRestrictedSpellBaseline(actual,initial)||!same(actual.preparedCantrips,initial.preparedCantrips)||
     !same(actual.curriculum,initial.curriculum)||!same(actual.fontAcquisition,initial.fontAcquisition)||
     actual.fontSpell!==initial.fontSpell||actual.fontSlots!==initial.fontSlots||
     !same(actual.slotsMax,initial.slotsMax))return fail;
