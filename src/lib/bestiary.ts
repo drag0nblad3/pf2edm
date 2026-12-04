@@ -1,4 +1,6 @@
 import raw from '../data/compendium/creatures.json';
+import {makeDockhandBottle,DOCKHAND_BOTTLE_ID} from './rules/integration/dockhandBottle';
+import {dockhandRootId} from './rules/integration/dockhandSwig';
 import {publishedEnemyCantrip} from './monsterSpells';
 import {publishedMonsterSaveSource} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
@@ -37,6 +39,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
  const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged?true:undefined}));
+ if(c.id===dockhandRootId&&!weapons.some(w=>w.id===DOCKHAND_BOTTLE_ID))weapons.push(makeDockhandBottle());
  const rarity=c.rarity==='uncommon'?2:c.rarity==='rare'?5:c.rarity==='unique'?10:0;
  const enemy:EnemyStatblock={id:ref.id,name:ref.name||c.name,compendiumId:c.id,sourceBook:c.source,manualReview:[...c.notes],
   level:c.level,traits:[...c.traits],maxHp:c.hp,ac:c.ac,speedFt:c.speed,perception:c.perception,

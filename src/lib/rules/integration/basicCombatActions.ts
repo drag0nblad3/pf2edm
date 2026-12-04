@@ -4,6 +4,7 @@ import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quick
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import {BOSUN_COMMAND,bosunCommandDefinition,createBosunCommandHandler,applyBosunCommandChange} from './bosunCommand';
+import {DOCKHAND_DRAW_BOTTLE,dockhandBottleDrawDefinition,createDockhandBottleDrawHandler,applyDockhandBottleDraw} from './dockhandBottle';
 import {DOCKHAND_SWIG,dockhandSwigDefinition,createDockhandSwigHandler,applyDockhandSwigChange} from './dockhandSwig';
 import {WISP_FEED,wispFeedDefinition,createWispFeedHandler,applyWispFeedChange,wispGoDarkDefinition,createWispGoDarkHandler,applyWispGoDarkChange} from './wispAbilities';
 import {WISP_DARK,afterWispMove} from './wispVisibility';
@@ -71,6 +72,7 @@ registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(dockhandSwigDefinition);
+registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
@@ -123,6 +125,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
   if(change.type==='wisp.feed')return applyWispFeedChange(state,change);
+  if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
   if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type==='equipment.change')return applyEquipmentChange(state,change);
@@ -181,7 +184,7 @@ const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
-if(geometry?.strike){localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));}
+if(geometry?.strike){localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));}
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -266,7 +269,7 @@ localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
@@ -354,7 +357,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };

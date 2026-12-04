@@ -399,3 +399,40 @@ for(const degree of ['success','criticalSuccess'] as const){
  assert.equal(reviewedWispLights([sought]).length,0,'Seek does not restore glow');
 }
 for(const degree of ['failure','criticalFailure'] as const)assert.equal(settleWispSeek(darkWisp,darkObserver.id,degree),darkWisp.conditions);
+
+import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,dockhandBottleDrawRequest,bottleDrawIssue} from '../src/lib/rules/integration/dockhandBottle';
+const bottleEncounter={...defenseEncounter('Dockhand'),gridWidth:20,gridHeight:2};
+const bottleActor={...defenseActor('Dockhand'),x:0,y:0,zFt:0,actionsRemaining:3};
+const bottleTarget={...durableShockTarget,x:3,y:0,zFt:0,ac:15,hasReactiveStrike:false,hasChampionsReaction:false};
+const bottleGeometry={encounter:bottleEncounter,tileMap:buildTileMap([]),strike:{encounter:bottleEncounter,tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:bottleActor.id}};
+const bottle=reviewedDockhandBottle(bottleActor)!;
+assert.ok(bottle);
+assert.equal(bottle.id,DOCKHAND_BOTTLE_ID);
+assert.equal(bottle.loaded,false);
+assert.equal(bottle.rangeIncrementFt,15);
+assert.equal(reviewedDockhandBottle({...bottleActor,monsterSaveRoot:undefined}),undefined);
+const bottleInit=initialCombatantSnapshot([bottleActor,bottleTarget]);
+assert.equal(dispatchCombatAction(bottleInit,strikeRequest('unheld-bottle',bottleActor.id,bottleTarget.id,bottle.id),0,bottleGeometry,{next:()=>0.5}).snapshot.revision,0);
+let bottleSnapshot=bottleInit;
+for(let n=0;n<3;n++){
+ const round=n+1,g={...bottleGeometry,strike:{...bottleGeometry.strike,round}};
+ bottleSnapshot=initialCombatantSnapshot(bottleSnapshot.state.map(c=>c.id===bottleActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ const drawn=dispatchCombatAction(bottleSnapshot,dockhandBottleDrawRequest('draw-bottle-'+n,bottleActor.id),0,g,{next:()=>0.5});
+ assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+ assert.equal(drawn.snapshot.state[0].actionsRemaining,2);
+ assert.equal(reviewedDockhandBottle(drawn.snapshot.state[0])?.loaded,true);
+ assert.ok(bottleDrawIssue(drawn.snapshot.state[0],drawn.snapshot.state,{encounterId:bottleEncounter.id,round},g.tileMap));
+ const thrownReq=strikeRequest('throw-bottle-'+n,bottleActor.id,bottleTarget.id,bottle.id);
+ const thrown=dispatchCombatAction(drawn.snapshot,thrownReq,drawn.snapshot.revision,g,{next:()=>n===0?0:0.5});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].actionsRemaining,1);
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedDockhandBottle(thrown.snapshot.state[0])?.loaded,false);
+ if(n===0)assert.equal(thrown.snapshot.state[1].currentHp,bottleTarget.currentHp,'miss still consumes bottle');
+ assert.deepEqual(dispatchCombatAction(thrown.snapshot,thrownReq,drawn.snapshot.revision,g,{next:()=>0}).snapshot,thrown.snapshot);
+ bottleSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+const emptyBottles=bottleSnapshot.state[0];
+assert.ok(bottleStockIssue(emptyBottles,{encounterId:bottleEncounter.id,round:4}),'three carried empty bottles exhausted across rounds and restore');
+assert.ok(bottleDrawIssue(emptyBottles,bottleSnapshot.state,{encounterId:bottleEncounter.id,round:4},bottleGeometry.tileMap));
+console.log('Dockhand carried Bottle draw, native throws, miss, finite stock and restore passed.');

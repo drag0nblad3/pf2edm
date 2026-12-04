@@ -1,4 +1,5 @@
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
+import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import { expectedMonsterSaveRoots } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
 import { publishedMonsterFeatures } from '../../monsterRules';
@@ -56,7 +57,7 @@ export function spawnEncounterEnemies(
       initiative: rollD20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
-      weapons: enemy.weapons.map((w) => ({ ...w, loaded: true })),
+      weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id!==DOCKHAND_BOTTLE_ID })),
       abilities: enemy.abilities,
       ...features,
       manualReview: enemy.manualReview ? [...enemy.manualReview] : undefined,
