@@ -1,3 +1,6 @@
+import { buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid, type BoardMoveMode, type ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
+import { isBoardWallTile, planLegacyForcedMove, applyLegacyMovementPlacement } from '../lib/rules/combat/legacyBoardMovement';
+import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
 import { useTacticalCamera } from './useTacticalCamera';
 import { weaponGripTraits } from '../lib/playerRules';
 import { recordWeaponAttempt, weaponTurnId } from '../lib/rules/integration/weaponHistory';
@@ -287,8 +290,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [moveMode, setMoveMode] = useState<'none' | 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'sudden_charge' | 'running_reload_stride' | 'running_reload_step'>('none');
-  const [chargeDraft,setChargeDraft]=useState<{actorId:string;first?:{x:number;y:number};second?:{x:number;y:number}}|null>(null);
+  const [moveMode, setMoveMode] = useState<BoardMoveMode>('none');
+  const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [reachSpellActive, setReachSpellActive] = useState(false);
@@ -730,80 +733,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
 
   // Spell Target Selection helper info (valid tokens & live AoE/Cone/Line/Emanation preview cells with LoE!)
-  const spellTargetingInfo = useMemo(() => {
-    if (!pendingSpellCast || !activeCombatant) {
-      return {
-        mode: 'none' as 'none' | 'enemy' | 'ally' | 'tile',
-        effectiveRangeFt: 0,
-        validTargets: [] as Combatant[],
-        previewCells: new Set<string>(),
-        previewEnemyCount: 0,
-        previewAllyCount: 0,
-        shapeLabel: '',
-      };
-    }
-    const { spell, actionCost } = pendingSpellCast;
-    const lower = spell.name.toLowerCase();
-    const baseRange =
-      (lower === 'heal'||lower==='harm'||lower==='heal animal')
-        ? actionCost === 1
-          ? 5
-          : 30
-        : spell.rangeFt > 0
-        ? spell.rangeFt
-        : 30;
-    const effectiveRangeFt = reachSpellActive&&spell.rangeFt>0?(baseRange===5?30:baseRange+30):baseRange;
-
-    const isTileSpell =
-      spell.targetType === 'aoeBurst' ||
-      spell.targetType === 'aoeCone' ||
-      spell.targetType === 'aoeLine' ||
-      spell.lightEffect === 'darkness' ||
-      Boolean(spell.summonSubtype);
-
-    const isAllySpell =
-      !isTileSpell &&
-      (lower === 'heal' || Boolean(spell.healFormula) || spell.targetType === 'singleAlly');
-
-    const mode: 'enemy' | 'ally' | 'tile' = isTileSpell ? 'tile' : isAllySpell ? 'ally' : 'enemy';
-
-    const shapeLabel =
-      spell.targetType === 'aoeCone'
-        ? `${spell.areaRadiusFt ?? effectiveRangeFt}-ft Cone`
-        : spell.targetType === 'aoeLine'
-        ? `${effectiveRangeFt}-ft Line`
-        : spell.targetType === 'aoeBurst'
-        ? `${spell.areaRadiusFt ?? 15}-ft Burst`
-        : '';
-
-    const validTargets = combatants.filter((c) => {
-      if (c.defeated) return false;
-      if(lower==='guidance'&&hasCondition(c,'Guidance Immunity'))return false;
-      if(lower==='heal animal'&&!(c.companionKind==='animal_companion'||c.traits?.includes('animal')))return false;
-      if(['runic weapon','magic weapon'].includes(lower)&&!c.weapons.some(runicWeaponEligible))return false;
-      if(['heal','harm','lay on hands'].includes(lower)) {
-        if(vitalSpellMode(lower,c,c.side===activeCombatant.side)==='none')return false;
-      } else {
-        if (mode === 'ally' && c.side !== 'pc') return false;
-        if ((mode === 'enemy' || mode === 'tile') && c.side !== 'enemy') return false;
-      }
-      return validateSpellPoint(activeCombatant,c,effectiveRangeFt,encounter,tileMap).ok;
-    });
-
-    const previewArea=mode==='tile'&&spellHoverTile&&spellAreaShape(spell)&&!spell.summonSubtype&&spell.lightEffect!=='darkness'
-      ?resolveSpellArea(spell,activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap):undefined;
-    const previewCells=previewArea?.cells??new Set<string>();
-    if(mode==='tile'&&spellHoverTile&&!previewArea&&(spell.summonSubtype||spell.lightEffect==='darkness')&&
-      validateSpellPoint(activeCombatant,spellHoverTile,effectiveRangeFt,encounter,tileMap).ok){
-      if(spell.summonSubtype)previewCells.add(tileKey(spellHoverTile.x,spellHoverTile.y));
-      else getBurstCells(spellHoverTile.x,spellHoverTile.y,spell.areaRadiusFt??15,encounter,tileMap).forEach(k=>previewCells.add(k));
-    }
-    const previewTargets=previewArea?spellAreaTargets(previewArea,combatants,activeCombatant.id):[];
-    const previewEnemyCount=previewTargets.filter(c=>c.side==='enemy').length;
-    const previewAllyCount=previewTargets.filter(c=>c.side!=='enemy').length;
-
-    return { mode, effectiveRangeFt, validTargets, previewCells, previewEnemyCount, previewAllyCount, shapeLabel };
-  }, [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
+  const spellTargetingInfo = useMemo(() => buildSpellTargetingPreview({ pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile }), [pendingSpellCast, activeCombatant, combatants, tileMap, encounter, reachSpellActive, spellHoverTile]);
 
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
@@ -930,136 +860,20 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   };
 
   // Reachable cells for active PC movement mode
-  const reachableCells = useMemo(() => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
-      return new Map<string, { cost: number; passedEnemyId?: string; dropFt?: number }>();
-    }
-    const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
-    if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
-      if(chargeDraft.second)return new Map<string,{cost:number;passedEnemyId?:string;dropFt?:number}>();
-      const projected={...activeCombatant,...chargeDraft.first,zFt:getTileElevationFt(chargeDraft.first.x,chargeDraft.first.y,tileMap)};
-      return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
-    }
-    return computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
-  }, [activeCombatant, moveMode, encounter, tileMap, combatants,chargeDraft]);
+  const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft]);
 
-  // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist
-  const lightGrid = useMemo(() => {
-    const map = new Map<string, 'bright' | 'dim' | 'dark'>();
-    const hasLightVariation =
-      encounter.ambientLight !== 'bright' ||
-      lightSources.length > 0 ||
-      darknessZones.length > 0 ||
-      encounter.terrainTiles.some((t) => Boolean(t.lightOverride));
-    if (!hasLightVariation) return map;
+  const lightGrid = useMemo(() => buildCombatLightGrid({ encounter, tileMap, lightSources, darknessZones }), [encounter, tileMap, lightSources, darknessZones]);
 
-    for (let y = 0; y < encounter.gridHeight; y++) {
-      for (let x = 0; x < encounter.gridWidth; x++) {
-        const lvl = computeSquareLightLevel(x, y, encounter, tileMap, lightSources, darknessZones);
-        if (lvl !== 'bright') {
-          map.set(tileKey(x, y), lvl);
-        }
-      }
-    }
-    return map;
-  }, [encounter, tileMap, lightSources, darknessZones]);
+  const { recordEnemyAcDeduction, recordEnemySaveOrPercDeduction } = createEnemyDeductionActions(setCombatants);
 
-  /**
-   * Mathematically tightens an enemy's deduced Base AC / Save / Perception bounds
-   * from public combat roll outcomes without ever revealing un-deduced values.
-   */
-  const recordEnemyAcDeduction = (
-    target: Combatant,
-    nat: number,
-    total: number,
-    degree: DegreeOfSuccess,
-    effAc: number
-  ): string => {
-    if (target.side !== 'enemy') return '';
-    const prevBound = getEnemyKnowledge(target).baseAc;
-    const prevStr = formatNumericBound(prevBound, false);
-    const incoming = deduceBaseTargetFromRoll(nat, total, degree, effAc - target.ac);
-    const merged = mergeBound(prevBound, incoming);
-    const nextStr = formatNumericBound(merged, false);
-
-    setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, (intel) => ({
-        ...intel,
-        baseAc: mergeBound(intel.baseAc, incoming),
-      }))
-    );
-
-    if (nextStr !== '?' && nextStr !== prevStr) {
-      return merged.exact !== undefined
-        ? ` (Deduced Base AC ${merged.exact})`
-        : ` (Base AC narrowed to ${nextStr})`;
-    }
-    return '';
-  };
-
-  const recordEnemySaveOrPercDeduction = (
-    target: Combatant,
-    stat: SaveKey | 'perception',
-    nat: number,
-    total: number,
-    degree: DegreeOfSuccess,
-    effDc: number
-  ): string => {
-    if (target.side !== 'enemy') return '';
-    const baseDc = 10 + (stat === 'perception' ? target.perception : target.saves[stat]);
-    const dcIncoming = deduceBaseTargetFromRoll(nat, total, degree, effDc - baseDc);
-    const modIncoming = dcBoundToModBound(dcIncoming);
-    const prevIntel = getEnemyKnowledge(target);
-    const prevBound = stat === 'perception' ? prevIntel.perception : prevIntel.saves[stat];
-    const prevStr = formatNumericBound(prevBound, true);
-    const merged = mergeBound(prevBound, modIncoming);
-    const nextStr = formatNumericBound(merged, true);
-
-    setCombatants((prev) =>
-      updateCombatantsWithEnemyIntel(prev, target.id, (intel) =>
-        stat === 'perception'
-          ? { ...intel, perception: mergeBound(intel.perception, modIncoming) }
-          : {
-              ...intel,
-              saves: {
-                ...intel.saves,
-                [stat]: mergeBound(intel.saves[stat], modIncoming),
-              },
-            }
-      )
-    );
-
-    const label = stat === 'perception' ? 'Perception' : stat.charAt(0).toUpperCase() + stat.slice(1);
-    if (nextStr !== '?' && nextStr !== prevStr) {
-      return ` (${label} narrowed to ${nextStr})`;
-    }
-    return '';
-  };
-
-  const isWallTile = (x: number, y: number): boolean =>
-    x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
-
-  /** Forced movement straight away from (fromX, fromY), stopping at walls, edges and creatures. */
+  const isWallTile = (x: number, y: number) => isBoardWallTile(x, y, encounter, tileMap);
   const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
-    const t = combatants.find((c) => c.id === targetId);
-    if (!t || squares <= 0) return;
-    const dx = Math.sign(t.x - fromX);
-    const dy = Math.sign(t.y - fromY);
-    if (!dx && !dy) return;
-    let destX = t.x;
-    let destY = t.y;
-    for (let step = 1; step <= squares; step++) {
-      const nx = t.x + dx * step;
-      const ny = t.y + dy * step;
-      if (isWallTile(nx, ny)) break;
-      if (combatants.some((c) => !c.defeated && c.id !== t.id && c.x === nx && c.y === ny)) break;
-      destX = nx;
-      destY = ny;
-    }
-    if (destX === t.x && destY === t.y) return;
-    triggerUnitSlide([t.id], t.x, t.y, destX, destY, t.side);
-    const nz = getTileElevationFt(destX, destY, tileMap);
-    setCombatants((prev) => prev.map((c) => (c.id === t.id ? { ...c, x: destX, y: destY, zFt: nz } : c)));
+    const target = combatants.find(c => c.id === targetId);
+    if (!target) return;
+    const destination = planLegacyForcedMove(target, fromX, fromY, squares, combatants, encounter, tileMap);
+    if (!destination) return;
+    triggerUnitSlide([target.id], target.x, target.y, destination.x, destination.y, target.side);
+    setCombatants(prev => prev.map(c => c.id === target.id ? { ...c, ...destination } : c));
   };
 
   const applyDamageToCombatant = (
@@ -1946,24 +1760,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const riderId = activeCombatant.mountedRiderId;
     const movingIds = riderId ? [activeCombatant.id, riderId] : [activeCombatant.id];
     triggerUnitSlide(movingIds, activeCombatant.x, activeCombatant.y, x, y, activeCombatant.side);
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
-          // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, conditions: removeCondition(c.conditions, 'Taking Cover') };
-        }
-        // A grappler that moves away releases its hold (Grabbed/Restrained end).
-        if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {
-          return {
-            ...c,
-            conditions: c.conditions.filter(
-              (k) => !((k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)
-            ),
-          };
-        }
-        return c;
-      })
-    );
+    setCombatants(prev => applyLegacyMovementPlacement(prev, activeCombatant, x, y, nextZ));
     playSfx('move');
 
     // Check Arcane Sigil Hazard

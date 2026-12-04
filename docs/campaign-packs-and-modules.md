@@ -38,3 +38,6 @@ Session recovery actions (Treat Wounds, Repair, Refocus, fatigue, daily rest and
 
 ### Tactical camera and session presentation
 `useTacticalCamera.ts` owns pan, zoom, gesture handling, animation frames, fit-to-map and camera cleanup without access to combat rules. The tactical board retains movement transactions and token effects. `useSessionTrialClock.ts` owns foreground trial timing; session progress retains its saved counters. `sessionPresentation.ts` resolves campaign NPC artwork and shopping access: only Starstone uses its authored fallback portraits and specific shopping node IDs; other stories retain their own NPC portraits and generic later-session merchant access.
+
+### Combat targeting and movement projections
+`rules/integration/combatTargetingPreview.ts` calculates spell targeting, movement reachability (including staged Sudden Charge and Running Reload), and lighting previews without screen state. `rules/combat/legacyBoardMovement.ts` centralizes existing forced-movement collision and placement rules, including mounted riders and grapple release. `enemyDeductionUpdates.ts` applies shared public-outcome deductions. The board continues to own transaction dispatch, prompts, and animation. Legacy movement semantics are deliberately preserved rather than expanding supported resolver actions in this refactor.
