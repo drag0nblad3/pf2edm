@@ -805,9 +805,9 @@ export function settleCompletedSession(
     for (const drop of extras.lootFound) {
       // Skip pure coin pouches already converted into goldPurseGp during combat
       const isPureCoin = /^\d+\s*gp\b/i.test(drop.name.trim()) || /\bcoin(s| pouch)?\b/i.test(drop.name);
-      if (isPureCoin) continue;
+      if (isPureCoin && !drop.equipmentSourceId) continue;
       if (existingVault.some((v) => v.id === drop.id)) continue;
-      const matchedConsumable = matchLootToConsumable(drop.name, drop.id);
+      const matchedConsumable = drop.equipmentSourceId ? null : matchLootToConsumable(drop.name, drop.id);
       newVaultItems.push({
         id: drop.id,
         name: drop.name,
@@ -816,6 +816,7 @@ export function settleCompletedSession(
         originSession: record.sessionNumber,
         assignedToPcId: drop.assignedToPcId || undefined,
         isConsumable: Boolean(matchedConsumable),
+        equipmentSourceId: drop.equipmentSourceId,
       });
     }
   }
