@@ -170,3 +170,10 @@ const completed=applyObjectiveAttempt([objectiveHero,objectiveEnemy],testObjecti
 assert.equal(completed[0].actionsRemaining,2);
 assert.ok(completed[1].conditions.some(c=>c.name==='Frightened'));
 assert.equal(planObjectiveAttempt(objectiveHero,testObjective,1,['test-obj'],0,noRoll),undefined);
+
+import {applyForcedMove as commitDisplacement,planForcedMoveAway as planDisplacement} from '../src/lib/rules/combat/forcedMovement';
+const edgeActor={...base,x:2,y:1,zFt:0};
+assert.equal(planDisplacement([edgeActor],edgeActor.id,1,1,2,new Map(),{gridWidth:3,gridHeight:3}),undefined);
+const displacement=planDisplacement([edgeActor],edgeActor.id,1,1,2,new Map(),{gridWidth:4,gridHeight:3})!;
+assert.equal(commitDisplacement([edgeActor],displacement)[0].x,3);
+assert.equal(edgeActor.x,2);

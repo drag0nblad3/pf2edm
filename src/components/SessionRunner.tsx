@@ -1362,14 +1362,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
     const nextClock = takeShortRest(restClock, line);
     setRestClock(nextClock);
     if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
-      setPartyConditions((prev) =>
-        Object.fromEntries(
-          party.map((p) => {
-            const cur = prev[p.id] ?? [];
-            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
-          })
-        )
-      );
+      setPartyConditions(prev=>fatigueParty(party,prev));
     }
     setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
   };

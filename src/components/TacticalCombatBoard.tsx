@@ -1,3 +1,5 @@
+import {planPreparedAid,consumePreparedAid} from '../lib/rules/integration/preparedAid';
+import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/forcedMovement';
 import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/objectives';
 import {planBaneSaves,auraExpansion,applyAuraExpansion} from '../lib/rules/integration/spellAuras';
 import {planDefensiveReaction,applyDefensiveReactionPlan} from '../lib/rules/integration/defensiveReactions';
@@ -24,7 +26,7 @@ import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
 import { followupAbility } from '../lib/monsterRules';
-import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
+import { settleDyingRecovery, heroicRecovery, planDyingRecovery } from '../lib/rules/integration/dyingState';
 import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
@@ -1496,26 +1498,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight || tileMap.get(tileKey(x, y))?.terrain === 'wall';
 
   /** Forced movement straight away from (fromX, fromY), stopping at walls, edges and creatures. */
-  const forcedMoveAway = (targetId: string, fromX: number, fromY: number, squares: number) => {
-    const t = combatants.find((c) => c.id === targetId);
-    if (!t || squares <= 0) return;
-    const dx = Math.sign(t.x - fromX);
-    const dy = Math.sign(t.y - fromY);
-    if (!dx && !dy) return;
-    let destX = t.x;
-    let destY = t.y;
-    for (let step = 1; step <= squares; step++) {
-      const nx = t.x + dx * step;
-      const ny = t.y + dy * step;
-      if (isWallTile(nx, ny)) break;
-      if (combatants.some((c) => !c.defeated && c.id !== t.id && c.x === nx && c.y === ny)) break;
-      destX = nx;
-      destY = ny;
-    }
-    if (destX === t.x && destY === t.y) return;
-    triggerUnitSlide([t.id], t.x, t.y, destX, destY, t.side);
-    const nz = getTileElevationFt(destX, destY, tileMap);
-    setCombatants((prev) => prev.map((c) => (c.id === t.id ? { ...c, x: destX, y: destY, zFt: nz } : c)));
+  const forcedMoveAway = (targetId:string,fromX:number,fromY:number,squares:number)=>{
+    const plan=planForcedMoveAway(combatants,targetId,fromX,fromY,squares,tileMap,encounter);
+    if(!plan)return;
+    triggerUnitSlide([plan.target.id],plan.target.x,plan.target.y,plan.x,plan.y,plan.target.side);
+    setCombatants(prev=>applyForcedMove(prev,plan));
   };
 
   const applyDamageToCombatant = (
@@ -1660,21 +1647,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     step(0);
   };
 
-  const resolvePreparedAid = (helped: Combatant, skill?: SkillKey): { value: number; aiderName?: string } => {
-    const aider = combatants.find(
-      (c) => c.preparedAidForId === helped.id && c.id !== helped.id && c.reactionAvailable && !cannotAct(c)&&!(c.side==='pc'&&c.reserveAid)
-    );
-    if (!aider) return { value: 0 };
-    const cooperation = [{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)}];
-    const mod = skill
-      ? resolveCombatSkillCheck(aider,skill,cooperation,'aid').total
-      : resolveContextualFeatCheck(aider,'aid','attack',Math.max(0, ...aider.weapons.map((w) => w.attackBonus)) - statusPenalty(aider, 'attack-melee'),cooperation).total;
-    const rank = skill ? aider.skillRanks?.[skill] ?? 2 : aider.attackProfRank ?? 2;
-    const aidNat = rollD20();
-    const aidDeg = inheritedActionCheckDegree(aider,'aid',skill??'attack',evaluateDegreeOfSuccess(aidNat, aidNat + mod, 15)).degree;
-    const value =
-      aidDeg === 'criticalSuccess' ? (rank >= 8 ? 4 : rank >= 6 ? 3 : 2) : aidDeg === 'success' ? 1 : aidDeg === 'criticalFailure' && !waivesAidFailurePenalty(aider) ? -1 : 0;
-    setCombatants((prev) => prev.map((c) => (c.id === aider.id ? { ...c, reactionAvailable: false, preparedAidForId: undefined } : c)));
+  const resolvePreparedAid = (helped:Combatant,skill?:SkillKey):{value:number;aiderName?:string}=>{
+    const plan=planPreparedAid(combatants,helped,skill,rollDie);
+    if(!plan)return {value:0};
+    const {aider,nat:aidNat,mod,degree:aidDeg,value}=plan;
+    setCombatants(prev=>consumePreparedAid(prev,aider.id));
     pushLog({
       actorName: aider.name,
       side: aider.side,
@@ -4873,44 +4850,17 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   /**
    * Dying Recovery Check or Hero Point Stabilize
    */
-  const handleDyingRecovery = (spendHeroPoint: boolean) => {
-    if (!activeCombatant || !hasCondition(activeCombatant, 'Dying')) return;
-    if (spendHeroPoint && activeCombatant.heroPoints > 0) {
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === activeCombatant.id
-            ? {
-                ...c,
-                heroPoints: 0,
-                currentHp: 0,
-                conditions: removeCondition(c.conditions, 'Dying'),
-              }
-            : c
-        )
-      );
-      pushLog({
-        actorName: activeCombatant.name,
-        side: 'pc',
-        action: 'Heroic Recovery',
-        detail: 'Spent remaining Hero Points to immediately stabilize (no Wounded increase)!',
-      });
+  const handleDyingRecovery = (spendHeroPoint:boolean)=>{
+    if(!activeCombatant||!hasCondition(activeCombatant,'Dying'))return;
+    if(spendHeroPoint&&activeCombatant.heroPoints>0){
+      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?heroicRecovery(c):c));
+      pushLog({actorName:activeCombatant.name,side:'pc',action:'Heroic Recovery',detail:'Spent remaining Hero Points to immediately stabilize (no Wounded increase)!'});
       handleEndTurn();
       return;
     }
-
-    const dyingVal = getConditionValue(activeCombatant, 'Dying');
-    const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
-    const nat = rollD20();
-    const deg = evaluateDegreeOfSuccess(nat, nat, dc);
-    const newDying=settleDyingRecovery(activeCombatant,deg).value;
+    const {dc,nat,degree:deg,value:newDying}=planDyingRecovery(activeCombatant,rollDie);
     setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleDyingRecovery(c,deg).actor:c));
-    pushLog({
-      actorName: activeCombatant.name,
-      side: 'pc',
-      action: 'Recovery Check',
-      detail: `Flat check ${nat} vs DC ${dc} → ${degreeLabel(deg)} (Dying ${newDying}).`,
-      degree: deg,
-    });
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Recovery Check',detail:`Flat check ${nat} vs DC ${dc} → ${degreeLabel(deg)} (Dying ${newDying}).`,degree:deg});
     handleEndTurn();
   };
 
