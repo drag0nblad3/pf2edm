@@ -1,0 +1,334 @@
+import type { Combatant, CombatLogEntry, DegreeOfSuccess, FloatingText, GridTile, PendingHeroReroll, WeaponAttack } from '../../../types/pf2e';
+import type { CombatResultBanner, CombatVfxEvent } from '../../../components/CombatVfxLayer';
+import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
+import { getPf2eDistanceFt3D, getEffectiveAttackBonus, getEffectiveAC, addOrUpdateCondition, removeCondition } from '../../combatEngine';
+import { rollD20, rollFormula, evaluateDegreeOfSuccess, formatMod, degreeLabel } from '../../pf2eRules';
+import { playSfx } from '../../sfx';
+
+type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
+type PushLog = (entry: Omit<CombatLogEntry, 'id' | 'round'>) => void;
+type SpawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => void;
+type SpawnVfx = (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
+type ShowResultBanner = (banner: Omit<CombatResultBanner, 'id'>, durationMs?: number) => void;
+interface BoardConsumableContext {
+  pendingHeroReroll: PendingHeroReroll | null;
+  activeCombatant: Combatant | null | undefined;
+  activeActionsRemaining: number;
+  combatants: Combatant[];
+  selectedTarget: Combatant | null | undefined;
+  showResultBanner: ShowResultBanner;
+  spendActions: (actorId: string, cost: number) => void;
+  focusActionAndReturn: (points: { x: number; y: number }[], holdMs?: number) => void;
+  spawnVfx: SpawnVfx;
+  applyDamageToCombatant: (targetId: string, damage: number, damageType: string, isCrit?: boolean, sourceName?: string, extra?: { attackerId?: string; criticalAttack?: boolean }) => number;
+  pushLog: PushLog;
+  tileMap: Map<string, GridTile>;
+  recordEnemyAcDeduction: (target: Combatant, nat: number, total: number, degree: DegreeOfSuccess, effAc: number) => string;
+  setCombatants: CombatantUpdater;
+  healCombatant: (targetId: string, amount: number) => void;
+  spawnFloat: SpawnFloat;
+  setConsumablesUsedByPc: (update: (prev: Record<string, string[]>) => Record<string, string[]>) => void;
+}
+
+/** Legacy consumable execution, preserving targeting, action spending and inventory accounting. */
+export function executeBoardConsumable({ pendingHeroReroll, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string): void {
+    if(pendingHeroReroll)return;
+    if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
+    if (!item) return;
+
+    const distBetween = (a: Combatant, b: Combatant) =>
+      getPf2eDistanceFt3D(a.x, a.y, a.zFt, b.x, b.y, b.zFt);
+
+    // Offensive consumable (bomb or attack scroll)
+    if (item.damageFormula) {
+      const rangeLimit = item.autoHit ? 60 : 25;
+      const aliveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
+      const explicitTarget =
+        selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
+          ? selectedTarget
+          : null;
+      const target =
+        explicitTarget && distBetween(activeCombatant, explicitTarget) <= rangeLimit
+          ? explicitTarget
+          : aliveEnemies
+              .filter((e) => distBetween(activeCombatant, e) <= rangeLimit)
+              .sort((a, b) => distBetween(activeCombatant, a) - distBetween(activeCombatant, b))[0] ?? null;
+
+      if (!target) {
+        showResultBanner({
+          actorName: activeCombatant.name,
+          actionName: item.name,
+          headline: 'No Target in Range',
+          detail: `${item.name} requires an enemy within ${rangeLimit} ft.`,
+          tone: 'info',
+        });
+        return;
+      }
+
+      spendActions(activeCombatant.id, 1);
+      focusActionAndReturn(
+        [
+          { x: activeCombatant.x, y: activeCombatant.y },
+          { x: target.x, y: target.y },
+        ],
+        1050
+      );
+
+      const dType = item.damageType || 'force';
+      const elemCol = vfxColorForDamageType(dType);
+
+      spawnVfx(
+        {
+          kind: 'spell_bolt',
+          fromX: activeCombatant.x,
+          fromY: activeCombatant.y,
+          toX: target.x,
+          toY: target.y,
+          color: elemCol.primary,
+          secondaryColor: elemCol.secondary,
+        },
+        780
+      );
+
+      if (item.autoHit) {
+        const dmg = rollFormula(item.damageFormula).total;
+        applyDamageToCombatant(target.id, dmg, dType, false, item.name);
+        playSfx('hit');
+        showResultBanner({
+          actorName: activeCombatant.name,
+          actionName: item.name,
+          headline: `${item.name} Strikes ${target.name}`,
+          highlightValue: `${dmg} ${dType}`,
+          detail: `Automatic unerring hit (${item.damageFormula}) on ${target.name}.`,
+          tone: 'hit',
+        });
+        pushLog({
+          actorName: activeCombatant.name,
+          side: 'pc',
+          action: `Use ${item.name} (1◆)`,
+          detail: `Unerring bolts deal ${dmg} ${dType} damage to ${target.name}!`,
+        });
+      } else {
+        const nat = rollD20();
+        const baseBombBonus = Math.max(
+          activeCombatant.weapons.reduce((m, w) => Math.max(m, w.attackBonus), 5),
+          activeCombatant.level + 5
+        );
+        const bombProfile: WeaponAttack = {
+          id: `bomb-${item.id}`,
+          name: item.name,
+          group: 'other',
+          attackBonus: baseBombBonus,
+          damageDice: 1,
+          damageDie: 6,
+          damageBonus: 0,
+          damageType: dType,
+          propertyRunes: [],
+          traits: ['Alchemical', 'Bomb', 'Splash'],
+          isRanged: true,
+          rangeIncrementFt: 20,
+          reachFt: 5,
+          reload: 0,
+        };
+        const atkInfo = getEffectiveAttackBonus(activeCombatant, bombProfile, target);
+        const effAcInfo = getEffectiveAC(target, activeCombatant, combatants, tileMap);
+        const total = nat + atkInfo.bonus;
+        const deg = evaluateDegreeOfSuccess(nat, total, effAcInfo.ac);
+        const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
+        const isHit = deg === 'success' || deg === 'criticalSuccess';
+        const isCrit = deg === 'criticalSuccess';
+        const baseRoll = rollFormula(item.damageFormula).total;
+        const splash = item.splashDamage ?? 0;
+
+        setCombatants((prev) =>
+          prev.map((c) =>
+            c.id === activeCombatant.id ? { ...c, attacksThisTurn: c.attacksThisTurn + 1 } : c
+          )
+        );
+
+        if (isHit) {
+          const totalDmg = (isCrit ? baseRoll * 2 : baseRoll) + splash;
+          applyDamageToCombatant(target.id, totalDmg, dType, isCrit, item.name,{attackerId:activeCombatant.id,criticalAttack:isCrit});
+          setCombatants((prev) =>
+            prev.map((c) => {
+              if (c.id !== target.id) return c;
+              let nextConds = c.conditions;
+              if (item.persistentDamage) {
+                nextConds = addOrUpdateCondition(nextConds, {
+                  name: 'Persistent Damage',
+                  damageFormula: item.persistentDamage.formula,
+                  damageType: item.persistentDamage.type,
+                });
+              }
+              if (item.appliesConditionToTarget) {
+                nextConds = addOrUpdateCondition(nextConds, item.appliesConditionToTarget);
+              }
+              return { ...c, conditions: nextConds };
+            })
+          );
+          playSfx(isCrit ? 'crit' : 'hit');
+          showResultBanner({
+            actorName: activeCombatant.name,
+            actionName: item.name,
+            headline: `${isCrit ? 'Critical ' : ''}${item.name} Hits ${target.name}`,
+            highlightValue: `${totalDmg} ${dType}`,
+            detail: `Rolled ${total} (d20=${nat} ${formatMod(atkInfo.bonus)}).${
+              item.persistentDamage ? ` + ${item.persistentDamage.formula} persistent ${item.persistentDamage.type}.` : ''
+            }${item.appliesConditionToTarget ? ` Applied ${item.appliesConditionToTarget.name}.` : ''}${bombAcNote}`,
+            tone: isCrit ? 'crit' : 'hit',
+            degree: deg,
+          });
+          pushLog({
+            actorName: activeCombatant.name,
+            side: 'pc',
+            action: `Throw ${item.name} (1◆)`,
+            degree: deg,
+            rollSummary: `Roll ${total}`,
+            detail: `Deals ${totalDmg} ${dType} damage to ${target.name}${
+              item.persistentDamage ? ` + ${item.persistentDamage.formula} persistent ${item.persistentDamage.type}` : ''
+            }${item.appliesConditionToTarget ? ` & ${item.appliesConditionToTarget.name}` : ''}!${bombAcNote}`,
+          });
+        } else {
+          if (deg === 'failure' && splash > 0) {
+            applyDamageToCombatant(target.id, splash, dType, false, `${item.name} Splash`);
+          }
+          playSfx('miss');
+          showResultBanner({
+            actorName: activeCombatant.name,
+            actionName: item.name,
+            headline: `${item.name}: ${degreeLabel(deg)}`,
+            highlightValue: deg === 'failure' && splash > 0 ? `${splash} ${dType} Splash` : `Roll ${total}`,
+            detail:
+              deg === 'failure' && splash > 0
+                ? `Rolled ${total} — Splash still deals ${splash} ${dType} to ${target.name}.${bombAcNote}`
+                : `Rolled ${total} — Explodes wide of ${target.name}.${bombAcNote}`,
+            tone: 'miss',
+            degree: deg,
+          });
+          pushLog({
+            actorName: activeCombatant.name,
+            side: 'pc',
+            action: `Throw ${item.name} (1◆)`,
+            degree: deg,
+            rollSummary: `Roll ${total}`,
+            detail:
+              deg === 'failure' && splash > 0
+                ? `Misses direct hit, dealing ${splash} ${dType} splash damage to ${target.name}.${bombAcNote}`
+                : `Explodes wide of ${target.name}.${bombAcNote}`,
+          });
+        }
+      }
+    } else {
+      spendActions(activeCombatant.id, 1);
+      const effects: string[] = [];
+
+      if (item.healFormula) {
+        const amt = rollFormula(item.healFormula).total;
+        healCombatant(activeCombatant.id, amt);
+        effects.push(`Restored ${amt} HP`);
+      }
+
+      if (item.removesConditions && item.removesConditions.length > 0) {
+        setCombatants((prev) =>
+          prev.map((c) => {
+            if (c.id !== activeCombatant.id) return c;
+            let nextConds = c.conditions;
+            for (const condName of item.removesConditions!) {
+              nextConds = removeCondition(nextConds, condName);
+            }
+            return { ...c, conditions: nextConds };
+          })
+        );
+        effects.push(`Cleared ${item.removesConditions.join('/')}`);
+      }
+
+      if (item.appliesConditionToSelf) {
+        const cond = item.appliesConditionToSelf;
+        setCombatants((prev) =>
+          prev.map((c) =>
+            c.id === activeCombatant.id
+              ? {
+                  ...c,
+                  tempHp: item.category === 'talisman' ? Math.max(c.tempHp, 5) : c.tempHp,
+                  conditions: addOrUpdateCondition(c.conditions, cond),
+                }
+              : c
+          )
+        );
+        spawnFloat(activeCombatant.x, activeCombatant.y, cond.name, 'condition');
+        spawnVfx(
+          {
+            kind: 'buff_aura',
+            fromX: activeCombatant.x,
+            fromY: activeCombatant.y,
+            toX: activeCombatant.x,
+            toY: activeCombatant.y,
+            color: '#E5B85C',
+            secondaryColor: '#FEF3C7',
+          },
+          780
+        );
+        effects.push(`Gained ${cond.name}`);
+      }
+
+      if (item.partyBuffCondition) {
+        const cond = item.partyBuffCondition;
+        setCombatants((prev) =>
+          prev.map((c) =>
+            c.side === 'pc' && !c.defeated
+              ? { ...c, conditions: addOrUpdateCondition(c.conditions, cond) }
+              : c
+          )
+        );
+        spawnVfx(
+          {
+            kind: 'buff_aura',
+            fromX: activeCombatant.x,
+            fromY: activeCombatant.y,
+            toX: activeCombatant.x,
+            toY: activeCombatant.y,
+            color: '#E5B85C',
+            secondaryColor: '#FEF3C7',
+          },
+          900
+        );
+        effects.push(`Party gained ${cond.name}`);
+      }
+
+      playSfx('heal');
+      showResultBanner({
+        actorName: activeCombatant.name,
+        actionName: item.name,
+        headline: `${activeCombatant.name} Uses ${item.name}`,
+        highlightValue: effects[0] ?? 'Activated',
+        detail: effects.length > 0 ? effects.join(' · ') : item.effectNote || 'Consumable activated.',
+        tone: item.healFormula ? 'heal' : 'buff',
+      });
+      pushLog({
+        actorName: activeCombatant.name,
+        side: 'pc',
+        action: `Use ${item.name} (1◆)`,
+        detail: effects.length > 0 ? `${effects.join('; ')}.` : item.effectNote || 'Consumable activated.',
+      });
+    }
+
+    setCombatants((prev) =>
+      prev.map((c) =>
+        c.id === activeCombatant.id
+          ? {
+              ...c,
+              consumables: c.consumables?.map((ci) =>
+                ci.id === itemId ? { ...ci, usedThisSession: ci.usedThisSession + 1 } : ci
+              ),
+            }
+          : c
+      )
+    );
+    if (activeCombatant.sourceCharacterId) {
+      setConsumablesUsedByPc((prev) => ({
+        ...prev,
+        [activeCombatant.sourceCharacterId!]: [...(prev[activeCombatant.sourceCharacterId!] ?? []), item.name],
+      }));
+    }
+  }
