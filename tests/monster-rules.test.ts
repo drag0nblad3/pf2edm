@@ -807,3 +807,37 @@ assert.equal(hasReviewedOrcFerocity({...orc,abilities:[...orc.abilities!,...orc.
 assert.equal(hasReviewedOrcFerocity({...orc,abilities:orc.abilities!.map(a=>a.name==='Ferocity'?{...a,description:'altered'}:a)}),false);
 const nonlethalOrc=orcHit(orc,100,true);assert.equal(nonlethalOrc.currentHp,1);assert.equal(nonlethalOrc.reactionAvailable,false);assert.equal(nonlethalOrc.conditions.some(c=>c.name==='Unconscious'),false);
 console.log('Published Orc Scrapper Ferocity: exact source, damage trigger, reaction cost, Wounded cap, nonlethal and restore passed.');
+
+import {ORC_JAVELIN_ID,reviewedOrcJavelin,carriedThrowStockIssue} from '../src/lib/rules/integration/dockhandBottle';
+const javFight={...orcFight,gridWidth:40,gridHeight:2};
+const javActor={...initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!,x:0,y:0,zFt:0,actionsRemaining:3};
+const javTarget={...bottleTarget,x:6,y:0,zFt:0};
+const javGeometry={...bottleGeometry,encounter:javFight,strike:{...bottleGeometry.strike,encounter:javFight,turnOwnerId:javActor.id}};
+assert.equal(reviewedOrcJavelin(javActor)?.loaded,true);
+assert.equal(reviewedOrcJavelin({...javActor,monsterSaveRoot:undefined}),undefined);
+assert.equal(decideEnemyAction(javActor,[javActor,javTarget],javFight,javGeometry.tileMap,1).weapon?.id,ORC_JAVELIN_ID);
+let javSnapshot=initialCombatantSnapshot([javActor,javTarget]);
+for(let i=0;i<3;i++){
+ const g={...javGeometry,strike:{...javGeometry.strike,round:i+1}};
+ javSnapshot=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+ if(i>0){
+  assert.equal(decideEnemyAction(javSnapshot.state[0],javSnapshot.state,javFight,g.tileMap,i+1).type,'draw-bottle');
+  const draw=dispatchCombatAction(javSnapshot,dockhandBottleDrawRequest('jav-draw-'+i,javActor.id),0,g,{next:()=>0.5});
+  assert.ok(draw.route.route==='resolver'&&draw.route.result.status==='completed',JSON.stringify(draw.route));
+  assert.equal(draw.snapshot.state[0].actionsRemaining,2);javSnapshot=draw.snapshot;
+ }
+ const req=strikeRequest('jav-throw-'+i,javActor.id,javTarget.id,ORC_JAVELIN_ID);
+ const thrown=dispatchCombatAction(javSnapshot,req,javSnapshot.revision,g,{next:()=>0});
+ assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+ assert.equal(thrown.snapshot.state[0].actionsRemaining,i===0?2:1);
+ assert.equal(thrown.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(reviewedOrcJavelin(thrown.snapshot.state[0])?.loaded,false);
+ assert.equal(thrown.snapshot.state[1].currentHp,javTarget.currentHp);
+ assert.deepEqual(dispatchCombatAction(thrown.snapshot,req,javSnapshot.revision,g,{next:()=>0}).snapshot,thrown.snapshot);
+ javSnapshot=JSON.parse(JSON.stringify(thrown.snapshot));
+}
+assert.ok(carriedThrowStockIssue(javSnapshot.state[0],{encounterId:javFight.id,round:4},ORC_JAVELIN_ID));
+const javEmpty=initialCombatantSnapshot(javSnapshot.state.map(c=>c.id===javActor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c));
+assert.equal(dispatchCombatAction(javEmpty,dockhandBottleDrawRequest('jav-empty',javActor.id),0,{...javGeometry,strike:{...javGeometry.strike,round:4}},{next:()=>0}).snapshot.revision,0);
+assert.equal(reviewedOrcJavelin(initializeCombatants([],javFight,[]).find(c=>c.side==='enemy')!)?.loaded,true);
+console.log('Orc Scrapper Javelin: held start, native draw/throw, three misses, replay, exhaustion and fresh combat passed.');
