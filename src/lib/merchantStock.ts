@@ -28,7 +28,7 @@ export function merchantCatalog():readonly MerchantOffer[]{
   if(source&&source.ra!=='common'&&source.ra!=='uncommon')continue;
   seen.add(key(supply.name));if(alias)seen.add(key(alias));
   const priceGp=source?.pricePer===1&&source.priceGp!==undefined&&source.priceGp>0?source.priceGp:supply.priceGp;
-  result.push({kind:'supply',id:supply.catalogId,name:supply.name,level:source?.l??fallback,priceGp,pricePer:1,type:supply.category,rarity:source?.ra==='uncommon'?'uncommon':'common',description:supply.description,tags:[supply.shortTag,supply.tacticalTip,...source?.t??[]],supply:{...supply,priceGp,template:{...supply.template,priceGp}}});
+  result.push({kind:'supply',id:supply.catalogId,name:supply.name,level:source?.l??fallback,priceGp,pricePer:1,type:supply.category,rarity:source?.ra==='uncommon'?'uncommon':'common',description:supply.description,tags:[supply.shortTag,supply.tacticalTip,...(source?.t??[])],supply:{...supply,priceGp,template:{...supply.template,priceGp}}});
  }
  const records=searchEquipment().filter(e=>allowed.has(e.type)&&Number.isInteger(e.l)&&e.l>=0&&e.l<=20&&Number.isFinite(e.priceGp)&&e.priceGp!>0&&Number.isInteger(e.pricePer)&&e.pricePer>=1)
   .sort((a,b)=>Number(b.rm)-Number(a.rm)||a.id.localeCompare(b.id));
