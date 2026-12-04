@@ -137,6 +137,7 @@ import {
   removeCondition,
   tileKey,
   occupiedSquareKeys,
+  creatureDistanceFt, checkCreatureLine, occupiesSquare, canPlaceFootprint, creatureSizeRank, nearestLegalAnchor,
 } from '../lib/combatEngine';
 import {
   dcBoundToModBound,
@@ -286,7 +287,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   // A moving Bless aura is derived from current positions, not copied into lasting buffs.
   const combatants=useMemo(()=>storedCombatants.map(c=>{
     if(c.defeated)return c;
-    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,getPf2eDistanceFt3D(a.x,a.y,a.zFt,c.x,c.y,c.zFt),checkLineAndCover(a.x,a.y,c.x,c.y,tileMap).blocked);
+    const inAura=(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
     const bane=storedCombatants.find(a=>a.side==='pc'&&c.side==='enemy'&&!a.defeated&&a.conditions.some(k=>k.name==='Bane Aura'&&k.affectedIds?.includes(c.id)&&inAura(a,k.auraRadiusFt??10)));
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
     const aura=!hasCondition(c,'Blessed')&&storedCombatants.find(a=>a.side==='pc'&&!a.defeated&&a.conditions.some(k=>k.name==='Bless Aura'&&inAura(a,k.auraRadiusFt??15)));
@@ -731,8 +732,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .filter((c) => c.side === 'enemy' && !c.defeated)
           .sort(
             (a, b) =>
-              getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, a.x, a.y, a.zFt) -
-              getPf2eDistanceFt3D(turnOwner.x, turnOwner.y, turnOwner.zFt, b.x, b.y, b.zFt)
+              creatureDistanceFt(turnOwner,a) -
+              creatureDistanceFt(turnOwner,b)
           )[0];
         if (nearestEnemy) setSelectedTargetId(nearestEnemy.id);
       }
@@ -798,7 +799,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (activeCombatant.actionsRemaining < cost) return;
 
     if (typeof obj.x === 'number' && typeof obj.y === 'number') {
-      const dist = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, obj.x, obj.y, 0);
+      const dist = creatureDistanceFt(activeCombatant,{x:obj.x,y:obj.y,zFt:0});
       if (dist > (obj.rangeFt ?? 10)) return;
     }
 
@@ -906,7 +907,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     phase: LegacyTriggerPhase,
     strikeTarget: Combatant = actor
   ) => {
-    const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,tileMap).blocked);
+    const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkCreatureLine(r,p,tileMap).blocked);
     for(const {reactor:r,weapon:melee} of reactors){
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
@@ -1298,8 +1299,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
             c.id !== target.id &&
             c.id !== attacker.id &&
             !c.defeated &&
-            Math.max(Math.abs(c.x - target.x), Math.abs(c.y - target.y)) === 1 &&
-            getPf2eDistanceFt3D(attacker.x, attacker.y, attacker.zFt, c.x, c.y, c.zFt) <= reach &&
+            creatureDistanceFt(c,target) === 5 &&
+            creatureDistanceFt(attacker,c) <= reach &&
             c.side !== attacker.side &&
             getEffectiveAC(c, attacker, combatants, tileMap).ac < total
         );
@@ -1326,7 +1327,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
       for(const c of combatants){
         if(c.side!=='pc'||c.id===target.id||!canOfferReaction(c)||cannotAct(c)||!c.hasChampionsReaction)continue;
-        if(!championReactionInRange(getPf2eDistanceFt3D(c.x,c.y,c.zFt,target.x,target.y,target.zFt),getPf2eDistanceFt3D(c.x,c.y,c.zFt,attacker.x,attacker.y,attacker.zFt),checkLineAndCover(c.x,c.y,target.x,target.y,tileMap).blocked,checkLineAndCover(c.x,c.y,attacker.x,attacker.y,tileMap).blocked))continue;
+        if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
         choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — Champion reaction'});
       }
       if(choices.length){
@@ -1440,7 +1441,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     // Interactive Spell Target Selection on the Flip-Mat!
     if (pendingSpellCast && activeCombatant) {
-      const occupant = combatants.find((c) => !c.defeated && c.x === x && c.y === y);
+      const occupant = combatants.find((c) => !c.defeated && occupiesSquare(c,x,y));
       if (spellTargetingInfo.mode === 'tile') {
         executeSpellCast(pendingSpellCast.spell, pendingSpellCast.actionCost, occupant ?? null, { x, y });
         return;
@@ -1452,7 +1453,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const occupant = combatants.find((c) => !c.defeated && c.x === x && c.y === y);
+    const occupant = combatants.find((c) => !c.defeated && occupiesSquare(c,x,y));
     if (occupant && moveMode === 'none') {
       setSelectedTargetId(occupant.id);
       setInspectedTile(null);
@@ -1519,7 +1520,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const spellAtk = sc?.attackBonus ?? activeCombatant.level + 6;
     const lowerSpellName = spell.name.toLowerCase();
     if(lowerSpellName==='heal animal'&&(cost===3||!chosenTarget||!(chosenTarget.companionKind==='animal_companion'||chosenTarget.traits?.includes('animal'))))return;
-    if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=spell.rangeFt&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked))return;
+    if(lowerSpellName.includes('eidolon')&&!combatants.some(c=>c.masterCombatantId===turnOwner?.id&&c.companionKind==='eidolon'&&!c.defeated&&creatureDistanceFt(activeCombatant,c)<=spell.rangeFt&&!checkCreatureLine(activeCombatant,c,tileMap).blocked))return;
     if(lowerSpellName==='shield'&&hasCondition(activeCombatant,'Shield Spell Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Shield cannot be cast for 10 minutes after blocking.'});return;}
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
@@ -1837,7 +1838,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const area=!lay&&cost===3;
       const die=!harm&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='healing hands')?'d10':'d8';
       const base=rollFormula(lay?`${rank}d6`:`${rank}${die}`).total;
-      const targets=area?combatants.filter(c=>!c.defeated&&getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=30&&!checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked):chosenTarget?[chosenTarget]:[];
+      const targets=area?combatants.filter(c=>!c.defeated&&creatureDistanceFt(activeCombatant,c)<=30&&!checkCreatureLine(activeCombatant,c,tileMap).blocked):chosenTarget?[chosenTarget]:[];
       const notes:string[]=[];
       for(const target of targets){
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
@@ -2125,7 +2126,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           const dx=Math.sign(x-activeCombatant.x),dy=Math.sign(y-activeCombatant.y);
           for(let i=0;i<(deg==='criticalSuccess'?2:1);i++){
             const nx=x+dx,ny=y+dy;
-            if(nx<0||ny<0||nx>=encounter.gridWidth||ny>=encounter.gridHeight||tileMap.get(tileKey(nx,ny))?.terrain==='wall'||combatants.some(c=>c.id!==primaryTarget.id&&!c.defeated&&c.x===nx&&c.y===ny))break;
+            if(!canPlaceFootprint({...primaryTarget,x:nx,y:ny},encounter,tileMap,combatants))break;
             x=nx;y=ny;
           }
           if(x!==primaryTarget.x||y!==primaryTarget.y){
@@ -2408,8 +2409,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         .filter((c) => c.side !== activeCombatant.side && !c.defeated)
         .sort(
           (a, b) =>
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+            creatureDistanceFt(activeCombatant,a) -
+            creatureDistanceFt(activeCombatant,b)
         )[0];
       const escapeDc = grappler
         ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
@@ -2491,8 +2492,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               .filter((c) => c.side === 'pc' && c.id !== activeCombatant.id && !c.defeated && !hasCondition(c, 'Dying'))
               .sort(
                 (a, b) =>
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-                  getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+                  creatureDistanceFt(activeCombatant,a) -
+                  creatureDistanceFt(activeCombatant,b)
               )[0];
       if (!chosenAlly) {
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Aid', detail: 'No standing ally available to Aid.' });
@@ -2541,10 +2542,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         )
       : undefined;
 
-    const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
+    const distFt = creatureDistanceFt(activeCombatant,target);
     const meleeReachFt = traitWeapon
       ? traitWeapon.reachFt
-      : 5;
+      : activeCombatant.size==='Tiny'?0:5;
     const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
     if (distFt > maxSkillDistFt) {
       pushLog({
@@ -2558,6 +2559,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
 
     const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
     if(isAttackManeuver&&activeCombatant.finisherUsed)return;
+    if(isAttackManeuver){
+      const titan=activeCombatant.feats?.some(f=>f.name.toLowerCase()==='titan wrestler');
+      const maxDifference=titan?((activeCombatant.skillRanks?.athletics??0)>=4?3:2):1;
+      if(creatureSizeRank(target.size)-creatureSizeRank(activeCombatant.size)>maxDifference){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Target is too large for this maneuver.'});return;}
+      if(checkCreatureLine(activeCombatant,target,tileMap).blocked)return;
+    }
     if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     const isFlurryTarget =
       activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
@@ -2677,10 +2684,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         for (let s = 1; s <= steps; s++) {
           const nx = target.x + dx * s;
           const ny = target.y + dy * s;
-          if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) break;
-          const tile = tileMap.get(tileKey(nx, ny));
-          if (tile?.terrain === 'wall') break;
-          if (combatants.some((c) => !c.defeated && c.id !== target.id && c.x === nx && c.y === ny)) break;
+          if(!canPlaceFootprint({...target,x:nx,y:ny},encounter,tileMap,combatants))break;
           destX = nx;
           destY = ny;
         }
@@ -3036,7 +3040,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         // Retributive Strike: Strike the foe if it's within reach.
         if ((cause.includes('justice') || cause === '') && foe && !foe.defeated) {
           const melee = reactor.weapons.find((w) => !w.isRanged&&weaponReady(reactor,w));
-          if (melee && getPf2eDistanceFt3D(reactor.x, reactor.y, reactor.zFt, foe.x, foe.y, foe.zFt) <= melee.reachFt) {
+          if (melee && creatureDistanceFt(reactor,foe) <= melee.reachFt) {
             window.setTimeout(() => {
               executeStrike(reactor, foe, melee, { actionCost: 0, mapIncrement: 0, mapOverride: 0, labelOverride: 'Retributive Strike' });
             }, 0);
@@ -3127,8 +3131,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           .filter((c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying'))
           .sort(
             (a, b) =>
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-              getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
+              creatureDistanceFt(activeCombatant,a) -
+              creatureDistanceFt(activeCombatant,b)
           )[0];
         const escapeDc = grappler ? 10 + (grappler.skills.athletics ?? grappler.level + 5) : 16;
         const mapPen = computeMAP(activeCombatant.attacksThisTurn, ['Agile']);
@@ -3240,7 +3244,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         if(target){
           const kind=decision.followup;
           const weapon=activeCombatant.weapons.find(w=>w.id===activeCombatant.lastStrikeHit?.weaponId);
-          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,target.x,target.y,target.zFt)>weapon.reachFt||checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked){handleEndTurn();return;}
+          if(!weapon||followupAbility(activeCombatant,target,weapon)!==kind||creatureDistanceFt(activeCombatant,target)>weapon.reachFt||checkCreatureLine(activeCombatant,target,tileMap).blocked){handleEndTurn();return;}
           const nat=rollD20();const total=nat+getEffectiveSkill(activeCombatant,'athletics');
           const dc=10+getEffectiveSave(target,kind==='grab'?'fortitude':'reflex');
           const deg=evaluateDegreeOfSuccess(nat,total,dc);
@@ -3856,14 +3860,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               const targetSummary = getCombatantConditionSummary(selectedTarget, targetFlanked);
               const distFt =
                 activeCombatant && activeCombatant.id !== selectedTarget.id
-                  ? getPf2eDistanceFt3D(
-                      activeCombatant.x,
-                      activeCombatant.y,
-                      activeCombatant.zFt,
-                      selectedTarget.x,
-                      selectedTarget.y,
-                      selectedTarget.zFt
-                    )
+                  ? creatureDistanceFt(activeCombatant,selectedTarget)
                   : undefined;
               const targetLp = longPressProps(() =>
                 buildCombatantInspect(selectedTarget, targetFlanked, distFt)

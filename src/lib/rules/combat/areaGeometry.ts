@@ -1,5 +1,5 @@
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, sizeSquares, nearestLegalAnchor } from './gridGeometry';
+import { tileKey, sizeSquares, nearestLegalAnchor, footprintWidth } from './gridGeometry';
 export { sizeSquares, occupiedSquareKeys } from './gridGeometry';
 import { isWall, checkLineAndCover } from './visibility';
 
@@ -81,10 +81,11 @@ export function getConeCells(
   lengthFt: number,
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   if (aimX >= originX && aimX < originX + n && aimY >= originY && aimY < originY + n) return cells;
   const { px, py } = directionalOrigin(originX, originY, n, aimX, aimY);
   const aimAngle = Math.atan2(aimY + 0.5 - (originY + n / 2), aimX + 0.5 - (originX + n / 2));
@@ -101,7 +102,7 @@ export function getConeCells(
       let angleDiff = Math.abs(cellAngle - snapped);
       if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
       if (angleDiff > halfSpreadRad) continue;
-      if (tileMap && checkLineAndCover(originX, originY, x, y, tileMap).blocked) continue;
+      if(tileMap&&checkLineAndCover(Math.min(Math.max(x,originX),originX+n-1),Math.min(Math.max(y,originY),originY+n-1),x,y,tileMap).blocked)continue;
       cells.add(tileKey(x, y));
     }
   }
@@ -116,10 +117,11 @@ export function getLineCells(
   maxRangeFt: number,
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   if(bx>=ax&&bx<ax+n&&by>=ay&&by<ay+n)return cells;
   const { px, py, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
   // The direction and origin must use the same octant, even for off-axis aims.
@@ -143,10 +145,11 @@ export function getEmanationCells(
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
   includeOrigin = true,
-  casterSize?: string
+  casterSize?: string,
+  spaceSquares?: number
 ): Set<string> {
   const cells = new Set<string>();
-  const n = sizeSquares(casterSize);
+  const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
   const rSq = Math.ceil(radiusFt / 5);
   for (let y = Math.max(0, originY - rSq); y <= Math.min(encounter.gridHeight - 1, originY + n - 1 + rSq); y++) {
     for (let x = Math.max(0, originX - rSq); x <= Math.min(encounter.gridWidth - 1, originX + n - 1 + rSq); x++) {

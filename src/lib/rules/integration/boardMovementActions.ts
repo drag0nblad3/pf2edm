@@ -1,7 +1,7 @@
 import type { Combatant, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { guidanceBonus, consumeGuidance, stylishBonus, panacheAfterBravado } from '../../playerRules';
-import { resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
+import { occupiedSquareKeys, resolveCombatSkillCheck, getEffectiveSave, addOrUpdateCondition, getTileElevationFt, tileKey } from '../../combatEngine';
 import { rollD20, evaluateDegreeOfSuccess, calculateFallingDamage, getLevelDC, rollFormula, degreeLabel } from '../../pf2eRules';
 import { playSfx } from '../../sfx';
 import type { ActionRequest } from '../core/contracts';
@@ -195,7 +195,7 @@ export function executeBoardMovement({ activeCombatant, moveMode, canPay, pushLo
     playSfx('move');
 
     // Check Arcane Sigil Hazard
-    const destTile = tileMap.get(tileKey(x, y));
+    const destTile = occupiedSquareKeys({...activeCombatant,x,y}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
     if (destTile?.terrain === 'hazard') {
       const saveMod = getEffectiveSave(movedActor, 'reflex');
       const nat = rollD20();

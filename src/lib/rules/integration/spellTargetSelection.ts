@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
 import {getPf2eDistanceFt3D} from '../../combatEngine';
 import {validateSpellPoint} from './spellTargeting';
@@ -36,7 +37,7 @@ export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:
    if(matches.length!==1||!target||target.defeated||target.id===caster.id||(caster.side==='enemy'?target.side==='enemy':target.side!=='enemy'))return {ok:false,reason:'invalid-target'};
    const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
    if(!point.ok)return {ok:false,reason:point.reason};
-   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>getPf2eDistanceFt3D(t.x,t.y,t.zFt,target.x,target.y,target.zFt)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
+   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>creatureDistanceFt(t,target)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
    targets.push(target);
  }
  return {ok:true,targets};
