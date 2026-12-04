@@ -68,6 +68,8 @@ import {
   takeDailyRest,
   takeShortRest,
   treatWoundsCooldown,
+  wardMedicCapacity,
+  treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
@@ -1652,6 +1654,11 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               const bestMedic = [...party]
                 .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const wardMedic = [...party].filter(a=>wardMedicCapacity(a)>1)
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
+              const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
+                ((partyHp[p.id]??p.maxHp)<p.maxHp||(partyConditions[p.id]??[]).some(c=>c.name==='Wounded')))
+                .slice(0,wardMedicCapacity(wardMedic)-1) : [];
               const bestCrafter = [...party]
                 .filter((a) => (a.skills?.crafting?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.crafting?.modifier ?? 0) - (a.skills?.crafting?.modifier ?? 0))[0];
@@ -1743,7 +1750,14 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         ? `Treated · again in ${formatDuration(cooldown)}`
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
-                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min)`}
+                        : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && wardMedic && wardOthers.length>0 && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(wardMedic,pc,wardOthers)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Ward Medic ({wardMedic.name}): {pc.name}, {wardOthers.map(p=>p.name).join(', ')} · 10 min
                     </button>
                   )}
                 </div>

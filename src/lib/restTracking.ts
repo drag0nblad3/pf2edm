@@ -22,8 +22,10 @@ export interface RestClock {
   /** Minutes since the last daily preparations (or session start). */
   minutesSinceDailyPrep: number;
   shortRestsToday: number;
-  /** When each PC last received Treat Wounds (they're immune for 1 hour after). */
+  /** When each PC last began Treat Wounds (legacy saves stored completion time). */
   treatWoundsAt: Record<string, number>;
+  /** Absolute expiry for new treatments, independent of which medic next attempts treatment. */
+  treatWoundsUntil?: Record<string, number>;
   log: RestLogEntry[];
 }
 
@@ -65,22 +67,42 @@ export function takeShortRest(clock: RestClock, text: string): RestClock {
   return withLog({ ...next, shortRestsToday: next.shortRestsToday + 1 }, 'short', text);
 }
 
-export function logTreatWounds(clock: RestClock, patientId: string, text: string): RestClock {
-  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: clock.totalMinutes } }, 'treat', text);
+type MedicinePractitioner=Pick<CharacterSheet,'skills'|'feats'>;
+function hasMedicineFeat(medic:MedicinePractitioner,name:string):boolean {
+  return (medic.feats??[]).some(f=>normalizeRulesName(f.name)===name);
+}
+export function treatWoundsImmunityMinutes(medic:MedicinePractitioner):number {
+  return (medic.skills?.medicine?.profRank??0)>=4&&hasMedicineFeat(medic,'continual recovery')?10:60;
+}
+export function wardMedicCapacity(medic:MedicinePractitioner):number {
+  const rank=medic.skills?.medicine?.profRank??0;
+  if(rank<2)return 0;
+  if(rank<4||!hasMedicineFeat(medic,'ward medic'))return 1;
+  return rank>=8?8:rank>=6?4:2;
+}
+/** Validate all selected targets before rolling or spending the single activity. */
+export function canTreatWoundsTargets(clock:RestClock,medic:MedicinePractitioner,patientIds:readonly string[]):boolean {
+  return patientIds.length>0&&patientIds.length<=wardMedicCapacity(medic)&&
+    new Set(patientIds).size===patientIds.length&&patientIds.every(id=>!!id&&treatWoundsCooldown(clock,id)===0);
+}
+export function logTreatWounds(clock: RestClock, patientId: string, text: string, startedAt=clock.totalMinutes, immunityMinutes=60): RestClock {
+  if(!Number.isSafeInteger(startedAt)||startedAt<0||startedAt>clock.totalMinutes||![10,60].includes(immunityMinutes))throw new RangeError('Invalid Treat Wounds timing');
+  return withLog({ ...clock, treatWoundsAt: { ...clock.treatWoundsAt, [patientId]: startedAt },
+    treatWoundsUntil:{...clock.treatWoundsUntil,[patientId]:startedAt+immunityMinutes} }, 'treat', text);
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
 export function treatWoundsCooldown(clock: RestClock, patientId: string): number {
   const at = clock.treatWoundsAt[patientId];
   if (at === undefined) return 0;
-  return Math.max(0, at + 60 - clock.totalMinutes);
+  return Math.max(0, (clock.treatWoundsUntil?.[patientId] ?? at + 60) - clock.totalMinutes);
 }
 
 /** 8 hours of rest, then daily preparations: a new day begins. */
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, treatWoundsUntil: {} },
     'daily',
     text
   );

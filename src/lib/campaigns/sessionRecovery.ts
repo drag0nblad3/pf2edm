@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { CharacterSheet, ConditionInstance, DailyResources, SessionNode, SpellcasterProfile } from '../../types/pf2e';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
-import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, treatWoundsCooldown, type RestClock } from '../restTracking';
+import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, evaluateDegreeOfSuccess, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { familiarFocusAvailable, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
@@ -120,51 +120,59 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet) => {
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, additionalPatients: CharacterSheet[] = []) => {
     if (!shortRestCheck.allowed) return;
-    if (treatWoundsCooldown(restClock, patient.id) > 0) return;
-    const rank = medic.skills?.medicine?.profRank ?? 0;
-    if (rank < 2) return; // Treat Wounds requires being trained in Medicine.
-    const mod = medic.skills?.medicine?.modifier ?? 0;
-    // DC tiers by proficiency: trained 15, expert 20 (+10 HP), master 30 (+30), legendary 40 (+50).
+    // Resolve the current party records rather than trusting stale UI objects.
+    const practitioner=party.find(p=>p.id===medic.id);
+    const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
+    if(!practitioner||patients.some(p=>!p))return;
+    const targets=patients.filter((p):p is CharacterSheet=>!!p);
+    if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id)))return;
+    const rank = practitioner.skills?.medicine?.profRank ?? 0;
+    const mod = practitioner.skills?.medicine?.modifier ?? 0;
     const tier = chooseMedicineTier(mod, rank);
+    // One Treat Wounds activity/check; roll the healing or damage for each patient.
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat + mod, tier.dc);
-    let heal = 0;
-    if (deg === 'criticalSuccess') heal = rollFormula('4d8').total + tier.bonus;
-    else if (deg === 'success') heal = rollFormula('2d8').total + tier.bonus;
-    else if (deg === 'criticalFailure') heal = -rollFormula('1d8').total;
-
-    setPartyHp((prev) => ({
-      ...prev,
-      [patient.id]: Math.max(0, Math.min(patient.maxHp, (prev[patient.id] ?? patient.maxHp) + heal)),
-    }));
-    // A successful Treat Wounds also removes the wounded condition.
-    if (deg === 'success' || deg === 'criticalSuccess') {
-      setPartyConditions((prev) => ({ ...prev, [patient.id]: (prev[patient.id] ?? []).filter((c) => c.name !== 'Wounded') }));
-    }
-    // Other party members Refocus / gather vials in parallel during the same 10-minute window!
-    const parallelNotes = runParallel10MinRecovery(medic.id);
-    playSfx(heal > 0 ? 'heal' : 'miss');
-    const line = `${medic.name} Treat Wounds on ${patient.name} (Medicine ${nat + mod} vs DC ${tier.dc} → ${degreeLabel(deg)}): ${heal >= 0 ? `+${heal}` : heal} HP${
-      deg === 'success' || deg === 'criticalSuccess' ? ', wounded removed' : ''
-    }. ${patient.name} immune 1 h.${parallelNotes.length ? ` Meanwhile: ${parallelNotes.join('; ')}.` : ''}`;
-    setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
-    // Treat Wounds takes 10 minutes; the patient is then immune to it for 1 hour.
-    const wasFatigued = isFatiguedFromAwakeTime(restClock);
-    const nextClock = logTreatWounds(takeShortRest(restClock, `${medic.name} spends 10 minutes treating ${patient.name}.`), patient.id, line);
+    const results=targets.map(patient=>{
+      let heal=0;
+      if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
+      else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
+      else if(deg==='criticalFailure')heal=-rollFormula('1d8').total;
+      return {patient,heal};
+    });
+    const success=deg==='success'||deg==='criticalSuccess';
+    setPartyHp(prev=>{
+      const next={...prev};
+      for(const {patient,heal} of results)next[patient.id]=Math.max(0,Math.min(patient.maxHp,(prev[patient.id]??patient.maxHp)+heal));
+      return next;
+    });
+    if(success)setPartyConditions(prev=>{
+      const next={...prev};
+      for(const {patient} of results)next[patient.id]=(prev[patient.id]??[]).filter(c=>c.name!=='Wounded');
+      return next;
+    });
+    const parallelNotes=runParallel10MinRecovery(practitioner.id);
+    playSfx(success?'heal':'miss');
+    const immunity=treatWoundsImmunityMinutes(practitioner);
+    const names=targets.map(p=>p.name).join(', ');
+    const line=practitioner.name+' Treat Wounds'+(targets.length>1?' (Ward Medic)':'')+' on '+names+
+      ' (Medicine '+(nat+mod)+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): '+
+      results.map(({patient,heal})=>patient.name+' '+(heal>=0?'+':'')+heal+' HP').join('; ')+
+      (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
+      (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
+    setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
+    const wasFatigued=isFatiguedFromAwakeTime(restClock);
+    let nextClock=takeShortRest(restClock,practitioner.name+' spends 10 minutes treating '+names+'.');
+    for(const {patient} of results)nextClock=logTreatWounds(nextClock,patient.id,line,restClock.totalMinutes,immunity);
     setRestClock(nextClock);
-    if (!wasFatigued && isFatiguedFromAwakeTime(nextClock)) {
-      setPartyConditions((prev) =>
-        Object.fromEntries(
-          party.map((p) => {
-            const cur = prev[p.id] ?? [];
-            return [p.id, cur.some((c) => c.name === 'Fatigued') ? cur : [...cur, { name: 'Fatigued' }]];
-          })
-        )
-      );
+    if(!wasFatigued&&isFatiguedFromAwakeTime(nextClock)){
+      setPartyConditions(prev=>Object.fromEntries(party.map(p=>{
+        const cur=prev[p.id]??[];
+        return [p.id,cur.some(c=>c.name==='Fatigued')?cur:[...cur,{name:'Fatigued'}]];
+      })));
     }
-    setRecoveryLog((prev) => [line, ...prev.slice(0, 12)]);
+    setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
   };
 
   /** Repair (10 minutes, Crafting): restores HP to a damaged shield. */
