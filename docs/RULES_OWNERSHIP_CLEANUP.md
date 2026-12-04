@@ -1,0 +1,5 @@
+# Rules ownership cleanup
+The live combatant condition list remains the sole persisted condition owner; shared condition queries accept it directly. A canonical catalog derives the public type and adjudication choices. Generic effect scheduler applications retain their richer source metadata where required.
+Medicine, Repair, frightened decay, turn advancement and Strike lethality are shared engine rules rather than screen formulas. Ordinary Strike intent travels through transaction choices, pending check/damage and replay; special activities retain existing fallback handling. Nonlethal defeat uses unconsciousness rather than Dying for fresh knockouts. Mixed paired attacks are nonlethal only when all hits are nonlethal.
+Loot exact matches are reference-only, not purchased equipment or proof of ownership. Authored enemies receive reference-only links for unique name/level matches, without granting published mechanical authority or changing stats. Bespoke and ambiguous records remain custom.
+Character-sheet and inspection status distinguish automation from resolved text. Historical agent progress reports may move to archive; active contracts remain in docs.

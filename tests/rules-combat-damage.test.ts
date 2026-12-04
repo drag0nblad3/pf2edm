@@ -111,3 +111,17 @@ assert.deepEqual(strikeLethality({traits:['Nonlethal']},false),{nonlethal:false,
 import { resolveMedicineRecovery, resolveRepair } from '../src/lib/rules/resolution/recovery';
 assert.equal(resolveMedicineRecovery(10,{dc:15,bonus:0},s=>s).hp,32);
 assert.equal(resolveRepair(10,2,s=>s).delta,20);
+
+import {conditionValue,effectiveConditions,conditionRestrictions} from '../src/lib/rules/effects/conditions';
+const liveConditions:ConditionInstance[]=[{name:'Frightened',value:1},{name:'Frightened',value:2},{name:'Off-Guard',vsId:'observer'},{name:'Grabbed'}];
+assert.equal(conditionValue(liveConditions,'frightened'),2);
+assert.ok(effectiveConditions(liveConditions).has('immobilized'));
+assert.equal(conditionValue(liveConditions,'off-guard'),0);
+assert.equal(conditionValue(liveConditions,'off-guard','observer'),1);
+assert.ok(conditionRestrictions(liveConditions,{id:'stride',traits:['move']}).length);
+import {planTurnAdvance,applyTurnAdvance} from '../src/lib/rules/combat/turnAdvance';
+const frightenedEnemy={...owner,side:'enemy' as const,conditions:[{name:'Frightened' as const,value:2}]};
+const turnState=[frightenedEnemy,base];
+const turnPlan=planTurnAdvance(turnState,0)!;
+assert.equal(turnPlan.nextActor.id,base.id);
+assert.equal(applyTurnAdvance(turnState,turnPlan,new Set([owner.id]),new Set())[0].conditions.find(c=>c.name==='Frightened')?.value,1);

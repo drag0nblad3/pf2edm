@@ -17,8 +17,7 @@ export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' 
 }
 
 export function getConditionValue(c: Combatant, name: ConditionName): number {
-  const found = c.conditions.find((cond) => cond.name === name);
-  return found?.value ?? (found ? 1 : 0);
+  return Math.max(0,...c.conditions.filter(cond=>cond.name===name).map(cond=>cond.value??1));
 }
 
 export function addOrUpdateCondition(
@@ -109,4 +108,9 @@ export function cannotAct(c: Combatant): boolean {
     hasCondition(c, 'Paralyzed') ||
     hasCondition(c, 'Petrified')
   );
+}
+
+/** A single decay rule for every side; never use max-stacking to reduce a value. */
+export function lowerFrightened(conditions:ConditionInstance[]):ConditionInstance[]{
+ return conditions.flatMap(c=>c.name!=='Frightened'?[c]:(c.value??1)>1?[{...c,value:(c.value??1)-1}]:[]);
 }

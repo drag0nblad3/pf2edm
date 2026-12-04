@@ -1,3 +1,5 @@
+import type { ConditionInstance } from '../../../types/pf2e';
+import { conditionKey } from './conditionCatalog';
 import type { EffectDuration } from './durations';
 
 /** Local payload (not a replacement for Agent A's shared transaction contracts).
@@ -28,11 +30,13 @@ export function addCondition(effects: readonly ConditionEffect[], incoming: Cond
   return incoming.value === 0 ? [...effects] : [...effects, incoming];
 }
 
-export function conditionSources(effects: readonly ConditionEffect[], name: string, againstActorId?: string): ConditionEffect[] {
-  return effects.filter(e => e.name === name && (e.againstActorId === undefined || e.againstActorId === againstActorId));
+export type ConditionView = ConditionEffect | ConditionInstance;
+const observer = (e:ConditionView) => 'duration' in e ? e.againstActorId : e.vsId;
+export function conditionSources<T extends ConditionView>(effects: readonly T[], name: string, againstActorId?: string): T[] {
+  return effects.filter(e => conditionKey(e.name) === conditionKey(name) && (observer(e) === undefined || observer(e) === againstActorId));
 }
 
-export function conditionValue(effects: readonly ConditionEffect[], name: string, againstActorId?: string): number {
+export function conditionValue(effects: readonly ConditionView[], name: string, againstActorId?: string): number {
   return Math.max(0, ...conditionSources(effects, name, againstActorId).map(e => e.value ?? 1));
 }
 
@@ -63,8 +67,8 @@ export function decayFrightened(effects: readonly ConditionEffect[]): ConditionE
 }
 
 /** Conditions inherited without storing duplicate condition instances. */
-export function effectiveConditions(effects: readonly ConditionEffect[], againstActorId?: string): Set<string> {
-  const names = new Set(effects.filter(e => e.againstActorId === undefined || e.againstActorId === againstActorId).map(e => e.name));
+export function effectiveConditions(effects: readonly ConditionView[], againstActorId?: string): Set<string> {
+  const names = new Set(effects.filter(e => observer(e) === undefined || observer(e) === againstActorId).map(e => conditionKey(e.name)));
   if (names.has('restrained')) { names.delete('grabbed'); names.add('immobilized'); names.add('off-guard'); }
   if (names.has('grabbed')) { names.add('immobilized'); names.add('off-guard'); }
   if (names.has('dying')) names.add('unconscious');
@@ -91,7 +95,7 @@ export interface ConditionCheck {
 export interface ConditionModifier { source: string; type: 'status' | 'circumstance'; value: number }
 
 /** Return candidates, not a stacked total. Agent C owns numerical stacking. */
-export function conditionModifiers(effects: readonly ConditionEffect[], check: ConditionCheck): ConditionModifier[] {
+export function conditionModifiers(effects: readonly ConditionView[], check: ConditionCheck): ConditionModifier[] {
   const out: ConditionModifier[] = [];
   const names = effectiveConditions(effects, check.againstActorId);
   const add = (source: string, value: number, type: ConditionModifier['type'] = 'status') => {
@@ -127,7 +131,7 @@ export interface ConditionAction {
 export interface ConditionRestriction { condition: string; reason: string }
 
 /** Definite restrictions only; discretionary GM permissions remain explicit. */
-export function conditionRestrictions(effects: readonly ConditionEffect[], action: ConditionAction): ConditionRestriction[] {
+export function conditionRestrictions(effects: readonly ConditionView[], action: ConditionAction): ConditionRestriction[] {
   const names = effectiveConditions(effects);
   const out: ConditionRestriction[] = [];
   const block = (condition: string, reason: string) => out.push({ condition, reason });
@@ -142,7 +146,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   return out;
 }
 
-export function stupefiedSpellFlatCheckDC(effects: readonly ConditionEffect[]): number | null {
+export function stupefiedSpellFlatCheckDC(effects: readonly ConditionView[]): number | null {
   const v = conditionValue(effects, 'stupefied');
   return v > 0 ? 5 + v : null;
 }

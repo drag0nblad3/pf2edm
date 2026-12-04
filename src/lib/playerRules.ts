@@ -15,9 +15,7 @@ export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devised
 export function canDualWield(w:WeaponAttack):boolean{
  return !w.isRanged&&weaponHands(w)===1&&!w.traits.some(t=>/unarmed/i.test(t));
 }
-export function lowerFrightened(conditions:ConditionInstance[]):ConditionInstance[]{
- return conditions.flatMap(c=>c.name!=='Frightened'?[c]:(c.value??1)>1?[{...c,value:(c.value??1)-1}]:[]);
-}
+export { lowerFrightened } from './rules/combat/conditionState';
 export function guidanceBonus(conditions:ConditionInstance[],existingStatusBonus=0):number{
  return conditions.some(c=>c.name==='Guidance')&&conditions.some(c=>c.name==='Guidance Armed')?Math.max(0,1-existingStatusBonus):0;
 }

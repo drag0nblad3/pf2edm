@@ -1,3 +1,5 @@
+import { ADJUDICATION_CONDITIONS } from '../lib/rules/effects/conditionCatalog';
+import { planTurnAdvance, applyTurnAdvance } from '../lib/rules/combat/turnAdvance';
 import { strikeLethality, nativeNonlethal } from '../lib/rules/combat/nonlethal';
 import { resolveMedicineRecovery } from '../lib/rules/resolution/recovery';
 import { weaponGripTraits } from '../lib/playerRules';
@@ -4878,33 +4880,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const unsustainedIds = new Set(unsustainedSummons.map((s) => s.id));
     const endingUnitIds = new Set(endingUnits.map((u) => u.id));
 
-    // Advance to next non-defeated PRIMARY combatant (Minions/Companions/Eidolons never get separate turns!)
-    let nextIdx = turnIndex;
-    let wrapped = false;
-    for (let step = 1; step <= combatants.length; step++) {
-      const candidateIdx = (turnIndex + step) % combatants.length;
-      if (candidateIdx <= turnIndex) wrapped = true;
-      const cand = combatants[candidateIdx];
-      if (!cand.defeated && !cand.masterCombatantId) {
-        nextIdx = candidateIdx;
-        break;
-      }
-    }
-
-    if (wrapped) setRound((r) => r + 1);
-
-    const nextActor = combatants[nextIdx];
-    if (!nextActor) return;
-    // Regain actions: 3 (+1 quickened), minus stunned (which overrides slowed) or slowed.
-    const slowed = getConditionValue(nextActor, 'Slowed');
-    const stunned = getConditionValue(nextActor, 'Stunned');
-    const quickened = hasCondition(nextActor, 'Quickened') ? 1 : 0;
-    const regain = 3 + quickened;
-    const helpless = cannotAct(nextActor);
-    const lostToStun = Math.min(regain, stunned);
-    const playerPool=playerTurnActions(stunned,slowed,!!quickened,helpless);
-    const baseActions = nextActor.side==='pc'?playerPool.regular:helpless ? 0 : Math.max(0, regain - Math.max(lostToStun, stunned > 0 ? 0 : slowed));
-    const nextLinkedIds = combatants.filter((c) => c.masterCombatantId === nextActor.id).map((c) => c.id);
+    const turnPlan=planTurnAdvance(combatants,turnIndex);
+    if(!turnPlan)return;
+    const {nextIdx,wrapped,nextActor,helpless}=turnPlan;
+    if(wrapped)setRound(r=>r+1);
 
     if (!helpless) {
       const behaviour = (['Confused', 'Controlled', 'Fleeing', 'Fascinated'] as ConditionName[]).filter((n) =>
@@ -4930,82 +4909,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       }
     }
 
-    setCombatants((prev) => {
-      const mapped = prev.map((c, idx) => {
-        let updated = c;
-
-        // Expire unsustained summons
-        if (unsustainedIds.has(c.id)) {
-          updated = { ...updated, currentHp: 0, defeated: true, actionsRemaining: 0 };
-        }
-
-        // Frightened decreases by 1 at end of turn
-        if (endingUnitIds.has(c.id)) {
-          const fr = getConditionValue(updated, 'Frightened');
-          if (fr > 0) {
-            const nextCond = updated.side==='pc'?lowerFrightened(updated.conditions):fr===1?removeCondition(updated.conditions,'Frightened'):addOrUpdateCondition(updated.conditions,{name:'Frightened',value:fr-1});
-            updated = { ...updated, conditions: nextCond };
-          }
-        }
-
-        // Start of nextActor's turn
-        if (idx === nextIdx) {
-          let conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
-          if (stunned > 0) {
-            const left = stunned - lostToStun;
-            conds = left > 0 ? addOrUpdateCondition(removeCondition(conds, 'Stunned'), { name: 'Stunned', value: left }) : removeCondition(conds, 'Stunned');
-          }
-          return {
-            ...updated,
-            actionsRemaining: baseActions,
-            quickenedAction:updated.side==='pc'&&playerPool.quickened,
-            reactionAvailable: !updated.innateSlow && !helpless && !hasCondition(updated, 'Confused'),
-            attacksThisTurn: 0,
-            weaponAttemptsThisTurn: [],
-            flourishUsed:false,
-            finisherUsed:false,
-            devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
-            lastStrikeHit:undefined,
-            targetsAttackedThisTurn: [],
-            // A prepared Aid that wasn't used lapses when your next turn starts.
-            preparedAidForId: undefined,
-            escapeLockedThisTurn: false,
-            actTogetherUsedThisTurn: false,
-            tandemBonusAction: false,
-            conditions: conds,
-          };
-        }
-
-        // Start of turn reset for nextActor's linked Companions, Eidolon & Summons
-        if (updated.masterCombatantId === nextActor.id && !updated.defeated) {
-          return {
-            ...updated,
-            actionsRemaining: 0,
-            attacksThisTurn: 0,
-            weaponAttemptsThisTurn: [],
-            reactionAvailable: !cannotAct(updated),
-            commandedThisTurn: false,
-            matureFreeActionUsed: false,
-            supportBenefitActive: false,
-            sustainedThisTurn: false,
-            tandemBonusAction: false,
-            conditions: removeCondition(removeCondition(updated.conditions, 'Boosted'), 'Shield Raised'),
-          };
-        }
-
-        return updated;
-      });
-      // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(mapped, [...endingUnitIds], 'end');
-      const startTick = tickConditionDurations(endTick.combatants, [nextActor.id, ...nextLinkedIds], 'start');
-      return startTick.combatants.map(c=>{
-        if(c.side!=='pc')return c;
-        if(endingUnitIds.has(c.id))c={...c,quickTemperAvailable:false};
-        const before=prev.find(p=>p.id===c.id);
-        const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
-        return {...c,tempHp:ended&&c.rageTempHp?0:c.tempHp,rageTempHp:ended?false:c.rageTempHp,rageTempCooldown:ended?10:endingUnitIds.has(c.id)?Math.max(0,(c.rageTempCooldown??0)-1):c.rageTempCooldown};
-      });
-    });
+    setCombatants(prev=>applyTurnAdvance(prev,turnPlan,endingUnitIds,unsustainedIds));
     setTurnIndex(nextIdx);
   };
 
@@ -7170,12 +7074,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                             className="px-2.5 py-1.5 min-h-[36px] rounded bg-[#11141B] border border-white/15 text-[#F3F4F6]"
                           >
                             <option value="">No Condition</option>
-                            <option value="Off-Guard">Off-Guard</option>
-                            <option value="Prone">Prone</option>
-                            <option value="Frightened">Frightened 1</option>
-                            <option value="Slowed">Slowed 1</option>
-                            <option value="Dazzled">Dazzled</option>
-                            <option value="Concealed">Concealed</option>
+                            {ADJUDICATION_CONDITIONS.map(name=><option key={name} value={name}>{name}</option>)}
                           </select>
                         </div>
                         <button

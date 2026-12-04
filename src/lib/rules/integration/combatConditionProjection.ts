@@ -21,11 +21,11 @@ export function projectCombatConditions(actor:Pick<Combatant,'conditions'>):Cond
  * Conditions with an observer-specific scope must not become global. */
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
  if(actor.defeated)return [{condition:'defeated',reason:'Cannot act'}];
- return conditionRestrictions(projectCombatConditions(actor),action);
+ return conditionRestrictions(actor.conditions,action);
 }
 
 /** Authoritative condition option domain, not user-supplied toggle state.
  * Scope to the observer only when the consumer has an actual opponent. */
 export function combatConditionOptions(actor:ConditionOwner,againstActorId?:string):string[]{
- return [...effectiveConditions(projectCombatConditions(actor),againstActorId)].sort().map(name=>'self:condition:'+name);
+ return [...effectiveConditions(actor.conditions,againstActorId)].sort().map(name=>'self:condition:'+name);
 }

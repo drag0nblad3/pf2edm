@@ -1,7 +1,6 @@
 import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
 import { stackModifiers, type NumericModifier } from '../resolution/modifiers';
-import { projectCombatConditions } from './combatConditionProjection';
 
 /** Legacy selectors are explicit adapters, not extra condition rule tables.
  * For unknown attack attributes the prior mode-based assumption is retained.
@@ -26,7 +25,7 @@ const profiles = {
 export type CombatPenaltyTag=keyof typeof profiles;
 type Owner=Pick<Combatant,'conditions'>;
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string):NumericModifier[]{
- const effects=projectCombatConditions(actor);
+ const effects=actor.conditions;
  const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId};
  const candidates:NumericModifier[]=conditionModifiers(effects,profile);
  // Existing spell/aura projection is separate from core conditions.
@@ -40,7 +39,7 @@ export function combatStatusPenalty(actor:Owner,tag:CombatPenaltyTag,attribute?:
  return Math.max(0,-stackModifiers(combatConditionCandidates(actor,tag,attribute).filter(m=>m.type==='status'&&m.value<0)).total);
 }
 export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-fear'):NumericModifier[]{
- const names=effectiveConditions(projectCombatConditions(actor));
+ const names=effectiveConditions(actor.conditions);
  const result:NumericModifier[]=[];
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
