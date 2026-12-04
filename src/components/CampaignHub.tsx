@@ -36,7 +36,7 @@ import {
 } from '../lib/handoffPacket';
 import { countSessionTokenReadiness } from '../lib/sessionPrep';
 import { ASSET_IMAGES, NPC_PORTRAITS } from '../data/initialCampaign';
-import { OutfitterSupplyItem } from '../data/outfitterCatalog';
+import type { MerchantOffer } from '../lib/merchantStock';
 import {
   EarnIncomeResult,
   formatGpAmount,
@@ -83,7 +83,7 @@ interface CampaignHubProps {
   onEarnIncome: (pcId: string, skill: SkillKey, taskLevel: number, days: number) => EarnIncomeResult | null;
   onRecordDowntimeProject: (pcId: string, kind: DowntimeProject, days: number, description: string) => boolean;
   onLevelUpCharacter: (pcId: string) => void;
-  onBuyLodgeSupply: (item: OutfitterSupplyItem, targetPcId: string) => void;
+  onBuyLodgeSupply: (item: MerchantOffer, targetPcId: string) => void;
   onSellVaultItem: (itemId: string) => void;
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
