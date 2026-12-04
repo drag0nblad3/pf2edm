@@ -24,9 +24,9 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
   const cell=cells.get(tileKey(x,y));
   if(!cell)return {route:'rejected',reason:'Destination is not reachable'};
   if(actor.mountedRiderId||hasCondition(actor,'Flying')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused'))
-    return {route:'legacy',reason:'Special movement requires legacy handling'};
+    return {route:mode==='fly'?'rejected':'legacy',reason:'Special movement requires legacy handling'};
   if(cell.dropFt||cell.path.slice(1).some(k=>tileMap.get(k)?.terrain==='hazard'))
-    return {route:'legacy',reason:'Path requires falling or hazard handling'};
+    return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires falling or hazard handling'};
   const mobility=mode==='stride'&&cell.cost<=actor.speedFt/2&&actor.feats?.some(f=>f.name.toLowerCase()==='mobility');
   if(mode!=='step'&&!mobility){
     for(const key of cell.path.slice(0,-1)){
@@ -34,7 +34,7 @@ export function planGroundMovement(state:readonly Combatant[],actorId:string,mod
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkLineAndCover(r.x,r.y,point.x,point.y,tileMap).blocked);
       if(candidates.length){
-        if(!geometry.strike)return {route:'legacy',reason:'Path requires reaction handling'};
+        if(!geometry.strike)return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
           return {route:mode==='fly'?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
