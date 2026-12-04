@@ -256,6 +256,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   if (lvl>=3&&cls.name==='Barbarian') addFeat('Furious Footfalls','Feature',3);
   if (lvl>=3&&cls.name==='Rogue') addFeat('Deny Advantage','Feature',3);
+  if (lvl>=3&&cls.name==='Investigator') addFeat('Keen Recollection','Feature',3);
   if (directShieldGrant) addFeat('Shield Block','Feature',1);
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');

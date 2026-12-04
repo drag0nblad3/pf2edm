@@ -175,3 +175,24 @@ assert.equal(scout.firstRoundActive,true);
 assert.equal(scout.firstTurnStarted,true);
 assert.equal(JSON.parse(JSON.stringify(scout)).initiativeStatistic,'stealth');
 console.log('Surprise Attack: initiative provenance, first-turn window and Deny Advantage interaction regressions passed.');
+
+ 
+// Keen Recollection: exact untrained skill rank and base; actual creature
+// Recall Knowledge option includes the replacement proficiency.
+import {getRecallSkillOptions,keenRecollectionBonus} from '../src/lib/rules/combat/recallKnowledge';
+import {getEffectiveSkill} from '../src/lib/rules/combat/statistics';
+const investigator2=speedActor('Investigator',2),investigator3=speedActor('Investigator',3);
+assert.equal(investigator2.sheet.feats.some(f=>f.name==='Keen Recollection'),false);
+assert.equal(investigator3.sheet.feats.some(f=>f.name==='Keen Recollection'),true);
+const subject:Combatant={...left,name:'Recall fixture',subtitle:'Creature',recallKnowledgeSkills:['arcana']};
+const scholar:Combatant={...investigator3.actor,conditions:[],skills:{...investigator3.actor.skills,arcana:2},skillRanks:{...investigator3.actor.skillRanks,arcana:0},playerAttributes:{...investigator3.sheet.attributes,int:2}};
+const recallArcana=(c:Combatant)=>getRecallSkillOptions(c,subject).find(o=>o.id==='skill:arcana')?.modifier;
+assert.equal(keenRecollectionBonus(scholar,'arcana'),3);
+assert.equal(recallArcana(scholar),5);
+assert.equal(getEffectiveSkill(scholar,'arcana'),2);
+assert.equal(recallArcana({...scholar,level:2}),2);
+assert.equal(recallArcana({...scholar,className:'Rogue'}),2);
+assert.equal(recallArcana({...scholar,skillRanks:{arcana:2}}),2);
+assert.equal(recallArcana({...scholar,skillRanks:undefined}),2);
+assert.equal(recallArcana({...scholar,skills:{arcana:5}}),5);
+console.log('Keen Recollection: native acquisition and scoped untrained Recall Knowledge regressions passed.');
