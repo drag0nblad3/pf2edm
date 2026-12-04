@@ -19,8 +19,9 @@ import {
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile } from './pf2eClassProgression';
+import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { auditGeneralFeatSlots } from './generalFeatSlots';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
@@ -71,6 +72,7 @@ export interface ClassOption {
 }
 
 export interface WeaponCatalogItem {
+  category: WeaponProficiencyCategory;
   id: string;
   name: string;
   group: WeaponGroup;
@@ -642,20 +644,20 @@ export const BUILDER_CLASSES: ClassOption[] = [
 ];
 
 export const WEAPON_CATALOG: WeaponCatalogItem[] = [
-  { id: 'longsword', name: 'Longsword', group: 'sword', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 1 },
-  { id: 'greatsword', name: 'Greatsword', group: 'sword', die: 12, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 2 },
-  { id: 'rapier', name: 'Rapier', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Deadly d8', 'Disarm', 'Finesse'], hands: 1 },
-  { id: 'scimitar', name: 'Scimitar', group: 'sword', die: 6, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Forceful', 'Sweep'], hands: 1 },
-  { id: 'shortsword', name: 'Shortsword', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Versatile S'], hands: 1 },
-  { id: 'halberd', name: 'Halberd', group: 'polearm', die: 10, damageType: 'piercing', isRanged: false, reachFt: 10, reload: 0, traits: ['Reach', 'Versatile S'], hands: 2 },
-  { id: 'battleaxe', name: 'Battle Axe', group: 'axe', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Sweep'], hands: 1 },
-  { id: 'warhammer', name: 'Warhammer', group: 'hammer', die: 8, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Shove'], hands: 1 },
-  { id: 'dagger', name: 'Dagger', group: 'knife', die: 4, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Thrown 10 ft', 'Versatile S'], hands: 1 },
-  { id: 'staff', name: 'Staff', group: 'club', die: 4, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Two-Hand d8'], hands: 1 },
-  { id: 'fist', name: 'Unarmed Strike', group: 'brawling', die: 6, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Unarmed'], hands: 1 },
-  { id: 'shortbow', name: 'Shortbow', group: 'bow', die: 6, damageType: 'piercing', isRanged: true, rangeIncrementFt: 60, reachFt: 5, reload: 0, traits: ['Deadly d10'], hands: 2 },
-  { id: 'longbow', name: 'Longbow', group: 'bow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 100, reachFt: 5, reload: 0, traits: ['Deadly d10', 'Volley 30 ft'], hands: 2 },
-  { id: 'crossbow', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
+  { id: 'longsword', category: 'martial', name: 'Longsword', group: 'sword', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 1 },
+  { id: 'greatsword', category: 'martial', name: 'Greatsword', group: 'sword', die: 12, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 2 },
+  { id: 'rapier', category: 'martial', name: 'Rapier', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Deadly d8', 'Disarm', 'Finesse'], hands: 1 },
+  { id: 'scimitar', category: 'martial', name: 'Scimitar', group: 'sword', die: 6, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Forceful', 'Sweep'], hands: 1 },
+  { id: 'shortsword', category: 'martial', name: 'Shortsword', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Versatile S'], hands: 1 },
+  { id: 'halberd', category: 'martial', name: 'Halberd', group: 'polearm', die: 10, damageType: 'piercing', isRanged: false, reachFt: 10, reload: 0, traits: ['Reach', 'Versatile S'], hands: 2 },
+  { id: 'battleaxe', category: 'martial', name: 'Battle Axe', group: 'axe', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Sweep'], hands: 1 },
+  { id: 'warhammer', category: 'martial', name: 'Warhammer', group: 'hammer', die: 8, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Shove'], hands: 1 },
+  { id: 'dagger', category: 'simple', name: 'Dagger', group: 'knife', die: 4, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Thrown 10 ft', 'Versatile S'], hands: 1 },
+  { id: 'staff', category: 'simple', name: 'Staff', group: 'club', die: 4, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Two-Hand d8'], hands: 1 },
+  { id: 'fist', category: 'unarmed', name: 'Unarmed Strike', group: 'brawling', die: 6, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Unarmed'], hands: 1 },
+  { id: 'shortbow', category: 'martial', name: 'Shortbow', group: 'bow', die: 6, damageType: 'piercing', isRanged: true, rangeIncrementFt: 60, reachFt: 5, reload: 0, traits: ['Deadly d10'], hands: 2 },
+  { id: 'longbow', category: 'martial', name: 'Longbow', group: 'bow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 100, reachFt: 5, reload: 0, traits: ['Deadly d10', 'Volley 30 ft'], hands: 2 },
+  { id: 'crossbow', category: 'simple', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
 ];
 
 export const ARMOR_CATALOG: ArmorCatalogItem[] = [
@@ -730,8 +732,12 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Explicit archive source selections occupying an actual general-feat slot. */
+  reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
+  /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
+  fighterWeaponGroup?: WeaponGroup;
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -860,6 +866,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
     }).filter(name => !subclassFeatGrants(cls.name, cls.subclasses[0]).some(g => canonicalFeatName(g) === canonicalFeatName(name)))
       .slice(0, Math.min(2, classFeatSlots({className:cls.name,subclassName:cls.subclasses[0],ancestryName:anc.name,level,selectedFeats:[]}).filter(s => s.restriction !== 'impulse').length)),
+    fighterWeaponGroup: cls.name === 'Fighter' ? 'sword' : undefined,
     primaryWeaponId: cls.defaultWeaponId,
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
@@ -912,6 +919,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
+  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
@@ -920,7 +929,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = slotAudit.assigned.get(index);
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if(kind==='general'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -942,7 +952,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
-  const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
+  const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
+    ? draft.fighterWeaponGroup : undefined;
   const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
   const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
   const perception = mods.wis + lvl + percProf;
@@ -975,15 +986,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const specLevel = prog.weaponSpecLevels[0];
-  const greaterSpec = prog.weaponSpecLevels[1];
-  const specBase = weaponProf >= 8 ? 4 : weaponProf >= 6 ? 3 : 2;
-  const weaponSpecBonus = specLevel && lvl >= specLevel ? (greaterSpec && lvl >= greaterSpec ? specBase * 2 : specBase) : 0;
   const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
+    const weaponProf = getClassWeaponRank(cls.name, lvl, item.category, item.group, fighterWeaponGroup, draft.subclassName);
+    const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
     const isThrown = item.traits.some((t) => /^thrown/i.test(t));
@@ -1004,7 +1013,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       id: `wpn-b-${item.id}`,
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
       group: item.group,
-      attackBonus: atkAttr + lvl + weaponProf + wpnPotency,
+      attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
@@ -1177,6 +1186,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
+    generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
     xp: 0,
     faction: draft.faction,

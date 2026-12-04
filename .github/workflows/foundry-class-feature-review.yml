@@ -7,11 +7,21 @@ on:
       - 'src/data/compendium/feats.json'
       - 'scripts/foundry-class-feature-review-pins.json'
       - 'tests/foundry-class-feature-handoff.test.mjs'
+      - 'tests/automatic-integration-general-handoff.test.mjs'
+      - 'tests/automatic-integration-pilot-registry.test.mjs'
+      - 'src/lib/rules/integration/reviewedGeneralPilotRegistry.ts'
+      - 'src/lib/rules/integration/reviewedPilotCharacter.ts'
+      - 'src/lib/rules/integration/reviewedGeneralAcquisition.ts'
+      - 'src/lib/generalFeatSlots.ts'
+      - 'scripts/build-general-pilot-packet.mjs'
       - 'data/pf2e-source/**'
       - '.github/workflows/foundry-class-feature-review.yml'
   push:
     branches:
       - integration/agent-b-class-feature-handoff
+      - integration/reviewed-general-feat-handoff
+      - integration/reviewed-general-acquisition-baseline
+      - main
 permissions:
   contents: read
 jobs:
@@ -26,3 +36,26 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/foundry-class-feature-handoff.test.mjs
+
+  pilot-packet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/unified.json"
+      - run: node scripts/build-general-pilot-packet.mjs --out "$RUNNER_TEMP/general-pilot.json"
+      - run: bun tests/automatic-integration-general-handoff.test.mjs "$RUNNER_TEMP/general-pilot.json" "$RUNNER_TEMP/unified.json"
+      - run: bun tests/automatic-integration-pilot-registry.test.mjs "$RUNNER_TEMP/general-pilot.json"
+      - run: bun run lint
+      - uses: actions/upload-artifact@v4
+        with:
+          name: general-pilot-review-packet
+          path: ${{ runner.temp }}/general-pilot.json
+          if-no-files-found: error

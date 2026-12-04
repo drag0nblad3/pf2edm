@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
   BUILDER_ANCESTRIES,
@@ -35,6 +36,7 @@ import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -116,6 +118,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
+  const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -284,6 +287,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
@@ -779,6 +783,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   })}
                 </div>
 
+                <div className="space-y-2 rounded-md border border-white/10 p-2">
+                  <p className="text-xs text-[#B4BAC6]">General feat slots: {generalAudit.used} / {generalAudit.slots.length} assigned</p>
+                  {generalAudit.slots.map(slot => (
+                    <label key={slot.label} className="block text-xs text-[#B4BAC6]">
+                      {slot.label} — exact reviewed source (optional)
+                      <select value={draft.reviewedGeneralChoices?.find(p=>p.slotLabel===slot.label)?.documentId??''}
+                        onChange={e=>{const id=e.target.value;setDraft(prev=>({...prev,reviewedGeneralChoices:[...(prev.reviewedGeneralChoices??[]).filter(p=>p.slotLabel!==slot.label),...(id?[{slotLabel:slot.label,documentId:id}]:[])]}));}}
+                        className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                        <option value="">Ordinary general pick / empty</option>
+                        {REVIEWED_GENERAL_FEATS.filter(f=>f.level<=slot.level).map(f=><option key={f.documentId} value={f.documentId}>{f.name} — Player Core</option>)}
+                      </select>
+                    </label>
+                  ))}
+                  {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
+                </div>
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
@@ -905,6 +924,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
             <div className="space-y-4">
+              {draft.className === 'Fighter' && draft.level >= 5 && (
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>
+                  <select id="fighter-weapon-group" value={draft.fighterWeaponGroup ?? ''}
+                    onChange={(e) => { const group = e.target.value; if (isFighterWeaponGroup(group)) setDraft(prev => ({...prev, fighterWeaponGroup: group})); }}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a group</option>
+                    {FIGHTER_WEAPON_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
+                  </select>
+                  <p className="text-xs text-[#B4BAC6] mt-1">Applies to this group only, even when your equipped weapon changes.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
@@ -915,7 +946,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''})
+                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -930,7 +961,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <option value="">None</option>
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType})
+                        {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
