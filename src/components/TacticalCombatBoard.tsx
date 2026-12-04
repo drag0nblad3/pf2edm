@@ -38,7 +38,7 @@ import {npcCombatInventory} from '../lib/rules/integration/npcCombatInventory';
 import {projectBattlefieldTiles,HEFT_CRATE} from '../lib/rules/integration/battlefieldObjects';
 import {heftCrateRequest} from '../lib/rules/integration/dockhandHeftCrate';
 import {GUARD_CROSSBOW_ID,GUARD_RELOAD,guardReloadRequest} from '../lib/rules/integration/guardWeapons';
-import {DOCKHAND_BOTTLE_ID,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
+import {isReviewedThrownWeaponId,dockhandBottleDrawRequest} from '../lib/rules/integration/dockhandBottle';
 import {dockhandSwigRequest} from '../lib/rules/integration/dockhandSwig';
 import {combatLightsForState,wispFeedRequest,wispGoDarkRequest,isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock,wispDarkState} from '../lib/rules/integration/wispVisibility';
@@ -666,7 +666,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         playSfx('click');pushLog({actorName:actor.name,side:actor.side,action:'Reload (1◆)',detail:'Reloaded Crossbow with a carried bolt.'});
       }
       else if(receipt.request.actionId==='creature:dockhand-draw-bottle'){
-        pushLog({actorName:actor.name,side:actor.side,action:'Draw Bottle (1◆)',detail:'Draws a carried empty bottle.'});
+        const weaponId=receipt.changes.find(c=>c.type==='dockhand.bottle-draw')?.data.weaponId;
+        const label=actor.weapons.find(w=>w.id===weaponId)?.name??'Bottle';
+        pushLog({actorName:actor.name,side:actor.side,action:'Draw '+label+' (1◆)',detail:'Draws one carried '+label.toLowerCase()+'.'});
       }
       else if(receipt.request.actionId==='creature:wisp-go-dark'){
         pushLog({actorName:actor.name,side:actor.side,action:'Go Dark (1◆)',detail:wispDarkState(actor)?'Glow extinguished; Wisp is invisible.':'Glow reignited.'});
@@ -1019,7 +1021,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }
 
     // Finite-inventory Bottle must not fall back to an untracked legacy Strike.
-    if(weapon.id===DOCKHAND_BOTTLE_ID||weapon.id===GUARD_CROSSBOW_ID)return false;
+    if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)return false;
     // Pause ordinary enemy Strikes before spending actions or rolling. A reaction is a player decision, not an automatic tax.
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});

@@ -7,6 +7,7 @@ import {validateAbilityResourceState,type AbilityFrequency} from './abilityResou
 export const npcCombatStock={
  bottle:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'lh7skf3SdSowZIzD',name:'Empty bottles',quantity:3,weaponId:'NQR9pSqVCQqJO0b7'},
  whiskey:{parentId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',itemId:'z1TGYF24OzHmgdjp',name:'Whiskey',quantity:1},
+ javelin:{parentId:'pathfinder-monster-core:YReM6QbqwUz3UTP7',itemId:'4efOifXa4TffTvDf',name:'Javelins',quantity:3,weaponId:'TS7iVUZNmP0Szdfh'},
  bolt:{parentId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',itemId:'IHyqTYfxD95yGZQe',name:'Crossbow bolts',quantity:10,weaponId:'G5iBcxxzOecJApLi'},
 } as const;
 type StockId=keyof typeof npcCombatStock;
