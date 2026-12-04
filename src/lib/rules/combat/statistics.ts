@@ -107,6 +107,11 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  const degree:DegreeOfSuccess=result.automaticCriticalFailure?'criticalFailure':evaluateDegreeOfSuccess(natural,rollTotal,dc);
  return {...result,natural,rollTotal,dc,degree};
 }
+/** Hunt Prey: target-scoped circumstance bonus for Seek only, not initiative or passive DC. */
+export function resolveSeekPerception(c:Combatant,targetId:string){
+ const hunting=c.side==='pc'&&c.className?.trim().toLowerCase()==='ranger'&&c.huntedPreyId===targetId;
+ return resolveCombatPerceptionCheck(c,{hearingBased:true,againstActorId:targetId},hunting?[{source:'Hunt Prey',type:'circumstance',value:2}]:[]);
+}
 /** Passive Perception DC is not a sensory check. Check-only conditions
  * (deafened, blinded, fascinated) do not reduce it. */
 export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
@@ -331,7 +336,9 @@ export function getEffectiveAttackBonus(
     const rangeIncrement=strikeRangeIncrement(attacker,weapon);
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
-      if(increments)candidates.push({source:'Range',type:'untyped',value:-2*increments});
+      // Hunt Prey (actions:JYi4MnsdFu618hPm) waives the second increment only.
+      const huntedSecond=attacker.side==='pc'&&attacker.className?.trim().toLowerCase()==='ranger'&&attacker.huntedPreyId===target.id&&increments===1;
+      if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
     }
     const volley=weapon.traits.map(t=>t.trim().toLowerCase().match(/^volley[ -]?(\d+)$/)).find(Boolean);
     if(volley&&dist<=Number(volley[1]))candidates.push({source:'Volley',type:'untyped',value:-2});
