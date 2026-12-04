@@ -353,7 +353,7 @@ assert.equal(replayShock.state[1].currentHp,86);
 assert.equal(isReviewedWispShock(replayShock.state[0],replayShock.state[0].weapons[0]),true);
 
 import {wispGoDarkRequest,wispGoDarkIssue} from '../src/lib/rules/integration/wispAbilities';
-import {wispDarkState,wispUnseenFor,locateDarkWisp,wispVisibilityIssue} from '../src/lib/rules/integration/wispVisibility';
+import {wispDarkState,wispUnseenFor,locateDarkWisp,wispVisibilityIssue,settleWispSeek} from '../src/lib/rules/integration/wispVisibility';
 const darkActor={...flyingWisp,actionsRemaining:3};
 const darkTarget={...durableShockTarget,x:1};
 const darkObserver={...durableShockTarget,id:'far-observer',x:8,conditions:[{name:'Blinded' as const}]};
@@ -373,7 +373,9 @@ assert.ok(darkAttack.route.route==='resolver'&&darkAttack.route.result.status===
 const revealedWisp=darkAttack.snapshot.state[0];
 assert.equal(wispDarkState(revealedWisp)?.value,2);
 assert.equal(wispUnseenFor(revealedWisp,darkObserver),'hidden');
-const darkMove=dispatchCombatAction(darkAttack.snapshot,moveRequest('dark-fly',darkActor.id,'fly',2,0),darkAttack.snapshot.revision,flightGeometry,{next:()=>0});
+const darkMoveEncounter={...flightEncounter,gridHeight:2};
+const darkMoveGeometry={...flightGeometry,encounter:darkMoveEncounter,strike:{...flightGeometry.strike,encounter:darkMoveEncounter}};
+const darkMove=dispatchCombatAction(darkAttack.snapshot,moveRequest('dark-fly',darkActor.id,'fly',0,1),darkAttack.snapshot.revision,darkMoveGeometry,{next:()=>0});
 assert.ok(darkMove.route.route==='resolver'&&darkMove.route.result.status==='completed',JSON.stringify(darkMove.route));
 assert.equal(wispUnseenFor(darkMove.snapshot.state[0],darkObserver),'undetected');
 assert.equal(wispUnseenFor(darkMove.snapshot.state[0],darkTarget),'undetected');
@@ -390,3 +392,10 @@ assert.equal(wispVisibilityIssue(darkWisp,new Set([darkWisp.id,darkTarget.id,dar
 assert.ok(wispVisibilityIssue({...darkWisp,monsterSaveRoot:undefined},new Set([darkWisp.id,darkTarget.id])));
 assert.equal(wispUnseenFor(JSON.parse(JSON.stringify(revealedWisp)),darkObserver),'hidden');
 console.log('Source-owned Go Dark, observer location, Shock reveal, Fly transition, reignition and restore passed.');
+
+for(const degree of ['success','criticalSuccess'] as const){
+ const sought={...darkWisp,conditions:settleWispSeek(darkWisp,darkObserver.id,degree)};
+ assert.equal(wispUnseenFor(sought,darkObserver),'hidden');
+ assert.equal(reviewedWispLights([sought]).length,0,'Seek does not restore glow');
+}
+for(const degree of ['failure','criticalFailure'] as const)assert.equal(settleWispSeek(darkWisp,darkObserver.id,degree),darkWisp.conditions);
