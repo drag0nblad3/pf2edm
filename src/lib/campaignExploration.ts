@@ -1,4 +1,5 @@
 import {assuranceResult} from './rules/exploration/medicineFeats';
+import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene } from '../types/pf2e';
@@ -8,7 +9,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
   const checks: ExplorationCheck[] = [];
   for (const actor of actors) {
-    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: actor.skills?.[hotspot.skill]?.modifier ?? 0, dc: hotspot.dc });
+    if (hotspot.skill && hotspot.dc !== undefined) checks.push({ actor, label: hotspot.skill, modifier: explorationSkillModifier(actor,hotspot.skill), dc: hotspot.dc });
     if (hotspot.alternateLore) for (const lore of actor.lores ?? []) {
       if (lore.profRank > 0 && hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier, dc: hotspot.alternateLore.dc });
     }

@@ -66,3 +66,15 @@ assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternate
 assert.equal(resolveExplorationAssurance({...loreHotspot,isSecret:true,alternateLore:{names:['Sailing'],dc:100}},[expert,loreActor],'auto')?.actor.id,'expert');
 assert.equal(resolveExplorationAssurance({...loreHotspot,alternateLore:{names:['Warfare'],dc:13}},[loreActor],'auto'),undefined);
 console.log('Specific Lore Assurance and secret-check candidate independence passed.');
+
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const improviser={...a,level:3,attributes:{int:2},skills:{arcana:{modifier:2,profRank:0}},feats:[classifyImportedFeat('Untrained Improvisation','General',3)]} as unknown as CharacterSheet;
+assert.equal(explorationSkillModifier(improviser,'arcana'),3);
+assert.equal(resolveExplorationCheck(h,[improviser],'a')?.modifier,3);
+assert.equal(explorationSkillModifier({...improviser,level:5},'arcana'),6);
+assert.equal(explorationSkillModifier({...improviser,level:7},'arcana'),9);
+assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skills,arcana:{modifier:3,profRank:0}}},'arcana'),3);
+assert.equal(explorationSkillModifier({...improviser,skills:{...improviser.skills,arcana:{modifier:7,profRank:2}}},'arcana'),7);
+assert.equal(improviser.skills.arcana.profRank,0);
+console.log('Exploration Untrained Improvisation check-only proficiency passed.');
