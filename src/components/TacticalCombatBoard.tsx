@@ -17,6 +17,7 @@ import {expectedEidolonWeaponLinks,refreshEidolonWeaponLinks} from '../lib/rules
 import {expectedEidolonArmor} from '../lib/rules/imports/eidolonEquipment';
 import { expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../lib/rules/imports/wornItemModifiers';
 import { followupAbility } from '../lib/monsterRules';
+import { settleDyingRecovery } from '../lib/rules/integration/dyingState';
 import {strikeDamageSource} from '../lib/rules/integration/strikeDamageSource';
 import type { DamageSourceContext } from '../lib/rules/imports/monsterDamageDefenses';
 import { expectedMonsterSaveRoots } from '../lib/rules/imports/monsterSaveModifiers';
@@ -5041,26 +5042,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     const dc = playerRecoveryDC(dyingVal,activeCombatant.feats?.some(f=>f.name.toLowerCase()==='toughness')??false);
     const nat = rollD20();
     const deg = evaluateDegreeOfSuccess(nat, nat, dc);
-    const deathAt = Math.max(1, 4 - getConditionValue(activeCombatant, 'Doomed'));
-    let newDying = dyingVal;
-    if (deg === 'criticalSuccess') newDying = Math.max(0, dyingVal - 2);
-    else if (deg === 'success') newDying = Math.max(0, dyingVal - 1);
-    else if (deg === 'failure') newDying = Math.min(deathAt, dyingVal + 1);
-    else newDying = Math.min(deathAt, dyingVal + 2);
-
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id !== activeCombatant.id) return c;
-        const nextCond =
-          newDying === 0
-            ? addOrUpdateCondition(removeCondition(c.conditions, 'Dying'), {
-                name: 'Wounded',
-                value: getConditionValue(c, 'Wounded') + 1,
-              })
-            : addOrUpdateCondition(c.conditions, { name: 'Dying', value: newDying });
-        return { ...c, conditions: nextCond, defeated: newDying >= deathAt };
-      })
-    );
+    const newDying=settleDyingRecovery(activeCombatant,deg).value;
+    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?settleDyingRecovery(c,deg).actor:c));
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',

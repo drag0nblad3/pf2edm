@@ -1,3 +1,4 @@
+import {dyingAfterDamage} from './dyingState';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
@@ -74,19 +75,14 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         // Eidolon unmanifests when shared HP hits 0
         defeated = true;
       } else {
-        const wasDying = hasCondition(c, 'Dying');
-        const wounded = getConditionValue(c, 'Wounded');
-        const currentDying = getConditionValue(c, 'Dying');
-        // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
-        const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-        const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
+        const dying=dyingAfterDamage(c,isCrit);
+        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
         nextActions = 0;
-        if (newDying >= deathAt) {
+        if (dying.dead) {
           defeated = true;
-        } else if (!wasDying && !c.masterCombatantId) {
+        } else if (!dying.wasDying && !c.masterCombatantId) {
           newlyDyingPcId = c.id;
           newlyDyingPcName = c.name;
         }
