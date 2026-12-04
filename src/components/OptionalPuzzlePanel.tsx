@@ -26,6 +26,7 @@ interface OptionalPuzzlePanelProps {
   sessionFlags: string[];
   solved: boolean;
   onSolve: (payload: OptionalPuzzleSolvePayload) => void;
+  onBypassAttempt: (revealedHint: boolean) => void;
 }
 
 export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
@@ -34,15 +35,18 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
   sessionFlags,
   solved,
   onSolve,
+  onBypassAttempt,
 }) => {
   const [open, setOpen] = useState(false);
   const [selections, setSelections] = useState<Record<string, string>>(() =>
     Object.fromEntries(puzzle.dials.map((d) => [d.id, d.options[0] ?? ''])),
   );
   const [attemptsLeft, setAttemptsLeft] = useState(puzzle.maxAttempts ?? 3);
-  const [bypassRolled, setBypassRolled] = useState(false);
+  const [localBypassRolled, setBypassRolled] = useState(false);
+  const bypassRolled = localBypassRolled || sessionFlags.includes('puzzle-bypass-attempt:' + puzzle.id);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [revealedHint, setRevealedHint] = useState<string | undefined>();
+  const [localHint, setRevealedHint] = useState<string | undefined>();
+  const revealedHint = localHint ?? (sessionFlags.includes('puzzle-bypass-hint:' + puzzle.id) ? puzzle.failureHint : undefined);
 
   const unlockedClues = useMemo(
     () => (puzzle.clueFlags ?? []).filter((c) => sessionFlags.includes(c.flag)),
@@ -104,6 +108,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
     const total = nat + bestBypass.bonus;
     const deg = evaluateDegreeOfSuccess(nat, total, puzzle.bypassDc);
     const outcome = bypassOutcome(deg, puzzle.failureHint);
+    onBypassAttempt(!!outcome.hint);
     if (outcome.solved) {
       playSfx('victory');
       const msg = `${bestBypass.pc.name} rolled ${puzzle.bypassSkill.toUpperCase()} ${total} vs DC ${puzzle.bypassDc} (${degreeLabel(deg)}): ${puzzle.solveNarration}`;
@@ -158,8 +163,8 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
         )}
       </button>
 
-      {open && (
-        <div className="px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-3">
+      {
+        <div hidden={!open} className="px-3.5 pb-3.5 pt-1 border-t border-white/10 space-y-3">
           <p className="text-xs text-[#D1D5DB] leading-relaxed">{puzzle.prompt}</p>
 
           {unlockedClues.length > 0 && (
@@ -250,7 +255,7 @@ export const OptionalPuzzlePanel: React.FC<OptionalPuzzlePanelProps> = ({
             </div>
           )}
         </div>
-      )}
+      }
     </div>
   );
 };
