@@ -1,3 +1,4 @@
+import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,spendDockhandBottle} from './dockhandBottle';
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {combatLightsForState,isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
@@ -41,6 +42,7 @@ export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false):string[]{
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(w.id===DOCKHAND_BOTTLE_ID&&(mode!=='ordinary'||reviewedDockhandBottle(a)?.loaded!==true||bottleStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Drawn Bottle or carried stock unavailable'];
  const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary');
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&geometry.turnOwnerId!==(a.companionKind==='eidolon'?a.masterCombatantId:a.id))return ['Not the acting turn'];
@@ -90,7 +92,13 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange)
    if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
    return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
  }
- if(change.type==='strike.consume'){
+ if(change.type==='strike.bottle-throw'){
+    const actor=state.find(c=>c.id===change.entityId);
+    if(!actor||typeof d.encounterId!=='string'||typeof d.round!=='number')throw Error('Invalid Bottle throw');
+    const next=spendDockhandBottle(actor,{encounterId:d.encounterId,round:d.round});
+    return state.map(c=>c.id===actor.id?next:c);
+  }
+  if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...c,
      conditions:(c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),
      devisedRoll:d.devised===true?null:c.devisedRoll,devisedTargetId:d.devised===true?undefined:c.devisedTargetId,aidBonus:undefined,
@@ -178,6 +186,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  };
  if(mode==='reaction'){if(!options.reactionPaid)append('strike.reaction',attacker.id,{});}
  else if(!options.deferMap)append('strike.debit',attacker.id,{cost:0,map:1,kind:'strike'});
+ if(weaponId===DOCKHAND_BOTTLE_ID)append('strike.bottle-throw',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  append('strike.consume',attacker.id,{devised:devisedForTarget(attacker,targetId)!==undefined,weaponId,reload:weapon.reload>0});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  const sure=hasCondition(attacker,'Sure Strike');

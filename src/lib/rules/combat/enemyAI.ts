@@ -1,6 +1,7 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
 import {wispDarkState} from '../integration/wispVisibility';
@@ -26,7 +27,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -129,7 +130,7 @@ export function decideEnemyAction(
 
   const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt);
   const meleeWeapon = meleeWeapons[0];
-  const rangedWeapon = enemy.weapons.find((w) => w.isRanged);
+  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID);
   const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
   const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
 
@@ -180,6 +181,16 @@ export function decideEnemyAction(
       const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
       const target = flankedTarget ?? inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
       return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
+    }
+  }
+
+  const bottle=reviewedDockhandBottle(enemy);
+  if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants)){
+    const clock={encounterId:encounter.id,round};
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=30&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target&&!bottleStockIssue(enemy,clock)){
+      if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
+      if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
     }
   }
 
