@@ -18,7 +18,7 @@ import {
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
 import { getClassProgressionProfile, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
 import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
 import { auditGeneralFeatSlots } from './generalFeatSlots';
@@ -1017,6 +1017,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       group: item.group,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
+      striking:wpnDice===2?1:0,
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
@@ -1117,7 +1118,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
     if (draft.companionKind === 'eidolon') {
-      companions.push(createEidolon(draft.companionSubtype, lvl, maxHp, draft.companionName));
+      // The class choice is authoritative; the companion form cannot select a second eidolon type.
+      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
+      if(eidolon) companions.push(eidolon);
     } else if (draft.companionKind === 'familiar') {
       companions.push(createFamiliar(lvl, ac, draft.companionName || 'Pip'));
     } else {
@@ -1200,6 +1203,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     currentHp: maxHp,
     tempHp: 0,
     ac,
+    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
     speedFt: anc.speedFt + (hasFleet ? 5 : 0),
     perception,
     classDC,

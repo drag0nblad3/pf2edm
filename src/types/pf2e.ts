@@ -409,6 +409,8 @@ export interface CompanionProfile {
   isMount?: boolean;
   supportBenefit?: string;
   supportEffectKey?: SupportEffectKey;
+  /** Known native factory contribution already included in eidolon AC. Not owner authority. */
+  eidolonArmorBase?: {version:'native-eidolon-ac-v1';includedPotency:0|1|2|3};
   maxHp: number;
   ac: number;
   speedFt: number;
@@ -494,6 +496,10 @@ export interface CharacterSheet {
   equipment: string[];
   /** Confirmed worn item source IDs; invested is an explicit daily choice. */
   wornItemRules?: {sourceId:string;invested:boolean}[];
+  /** Explicit invested held weapon for the native Summoner eidolon. */
+  eidolonInvestedWeaponId?:string;
+  /** Explicit confirmation of one owned, worn and invested handwraps inventory entry. */
+  eidolonInvestedHandwraps?:string;
   /** Only rebuilt non-item skill and Perception bases are eligible initially. */
   passiveItemBase?: 'pathbuilder-skill-perception-v1';
   /** Save base reconstructed from attribute, proficiency and explicit resilient rune only. */
@@ -792,6 +798,8 @@ export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }
 /** Independent encounter-start acquisition projection, not a claim from a saved rule ID. */
 export interface WornSaveAcquisition {
   actorId:string;
+  /** Present only for shared Summoner resilient rune ownership. */
+  companionId?:string;
   characterId:string;
   revision:string;
   resilient:0|1|2|3;
@@ -799,7 +807,8 @@ export interface WornSaveAcquisition {
 }
 /** Verified encounter projection: source identities and the exact item subtotal
  * already included in each projected skill statistic. */
-export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>> }
+export interface EidolonWeaponLink {characterId:string;companionId:string;weaponId:string;handwraps?:string;potency:0|1|2|3;striking:0|1|2|3;attacks:{id:string;attackBonus:number;damageDice:number}[]}
+export interface WornSkillState { sourceIds:string[]; included:Partial<Record<SkillKey|'perception',number>>; sharedOwner?:{characterId:string;companionId:string;revision:string} }
 
 /** Encounter placement-derived proof, distinct from embedded ability IDs. */
 export interface MonsterSaveRoot {
@@ -840,6 +849,7 @@ export interface Combatant {
   wornSaveState?: WornSaveState;
   wornSaveAcquisition?: WornSaveAcquisition;
   wornSkillState?: WornSkillState;
+  eidolonWeaponLink?: EidolonWeaponLink;
   skills: Partial<Record<SkillKey, number>>;
   lores?: Array<{ name: string; modifier: number }>;
   weapons: WeaponAttack[];
