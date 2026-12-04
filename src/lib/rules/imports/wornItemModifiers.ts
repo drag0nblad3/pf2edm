@@ -3,6 +3,7 @@ import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
 import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
@@ -43,6 +44,25 @@ export function activeWornItems(pc:WornOwner){
  }
  return {active,issues};
 }
+/** Existing valid worn items retain priority when restoring an older save.
+ * Count only reviewed active records; unsupported investments stay manual.
+ * A confirmed linked source may reserve one additional investment and glove slot. */
+export function reviewedInvestmentUsage(pc:CharacterSheet){
+ const {active}=activeWornItems(pc);
+ const count=active.filter(i=>i.invested).length;
+ const source=confirmedEidolonInvestment(pc);
+ const issues:string[]=[];
+ if((pc.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps)&&!source)issues.push('Invalid linked investment selection');
+ if(source&&count>=10)issues.push('Investment limit: linked eidolon source');
+ if(source?.slot&&active.some(i=>i.usage===source.slot))issues.push('Conflicting worn slot: linked handwraps');
+ const eidolonActive=!!source&&!issues.length;
+ return {count:count+Number(eidolonActive),limit:10,eidolonActive,issues};
+}
+export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps',id:string|undefined):CharacterSheet{
+ const next={...pc,eidolonInvestedWeaponId:kind==='weapon'?id:undefined,eidolonInvestedHandwraps:kind==='handwraps'?id:undefined};
+ if(!id)return next;
+ return reviewedInvestmentUsage(next).eidolonActive?next:pc;
+}
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector):NumericModifier[]{
  return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector).map(m=>({source:item.id+'/rule:'+m.index,type:'item' as const,value:m.value})));
 }
@@ -68,7 +88,9 @@ export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean
  const catalogById=new Map(catalog.map(x=>[x.id,x]));
  const retained=previous.filter(x=>{const other=catalogById.get(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
  if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
- return {...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
+ const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
+ if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
+ return next;
 }
 
 /** Store only verified active source IDs and the explicitly included rune
