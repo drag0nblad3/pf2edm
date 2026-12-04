@@ -45,7 +45,11 @@ for(const r of expected){
   scan(rule,[]);
   if(rule.key==='GrantItem'&&!Object.hasOwn(rule,'uuid'))ref(['uuid']);
  }
- for(const rel of archive.additionalReferencePaths??[])if(rel.sourceId===r.id)edges.add(r.id+'/relationship:'+JSON.stringify(rel.path));
+ // Reconstruct non-rule references directly from raw feat records. The
+ // archive exposes sourceRelationships, not additionalReferencePaths.
+ const relation=(at,value)=>{if(typeof value==='string'&&value.startsWith('Compendium.'))edges.add(r.id+'/relationship:'+JSON.stringify(at));};
+ relation(['system','selfEffect','uuid'],r.system.selfEffect?.uuid);
+ if(Array.isArray(r.system.subfeatures?.suppressedFeatures))r.system.subfeatures.suppressedFeatures.forEach((value,i)=>relation(['system','subfeatures','suppressedFeatures',i],value));
  assert.deepEqual([...entry.dependencyIds].sort(),[...edges].sort(),r.id+' dependency inventory');
  assert.equal(entry.occurrences.length,rules.length);
  let shaped=0;
