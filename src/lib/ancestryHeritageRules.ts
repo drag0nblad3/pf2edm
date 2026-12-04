@@ -162,3 +162,14 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
  if(hasActorHeritage(actor,'Dwarf','Death Warden Dwarf')&&observed.has('void'))return 'criticalSuccess';
  return degree;
 }
+
+/** Charhide changes only persistent fire recovery, not ordinary saves or
+ * recovery checks of other damage types. */
+export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
+ return type==='fire'&&hasActorHeritage(actor,'Goblin','Charhide Goblin')?10:15;
+}
+/** Nine Lives removes the dying-value addend, while the existing Toughness
+ * adjustment is preserved. Death-threshold authorization is independent. */
+export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughness:boolean):number{
+ return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness);
+}

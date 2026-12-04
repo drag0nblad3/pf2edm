@@ -186,3 +186,15 @@ const deathWarden=heritageActor('Dwarf','Death Warden Dwarf');
 const voidDC=resolveEffectSave(deathWarden,'fortitude',['void']).total+10;
 assert.equal(resolveRolledEffectSave(deathWarden,'fortitude',10,voidDC,['void']).degree,'criticalSuccess');
 assert.equal(resolveRolledEffectSave({...deathWarden,playerAncestry:'Human'},'fortitude',10,voidDC,['void']).degree,'success');
+
+import {heritagePersistentRecoveryDC,heritageRecoveryCheckDC} from '../src/lib/ancestryHeritageRules';
+import {planPersistentDamageTicks} from '../src/lib/rules/integration/persistentDamage';
+const charhide=heritageActor('Goblin','Charhide Goblin');
+const nineLives=heritageActor('Catfolk','Nine Lives Catfolk');
+assert.equal(heritageRecoveryCheckDC(nineLives,3,false),10);
+assert.equal(heritageRecoveryCheckDC(nineLives,3,true),9);
+assert.equal(heritageRecoveryCheckDC(charhide,3,false),13);
+const burns:import('../src/types/pf2e').ConditionInstance[]=[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}];
+const charhideTicks=planPersistentDamageTicks(burns,sides=>sides===20?10:4,type=>heritagePersistentRecoveryDC(charhide,type));
+assert.deepEqual(charhideTicks.map(t=>[t.type,t.recovery.dc,t.recovery.success]),[['fire',10,true],['bleed',15,false]]);
+assert.equal(heritagePersistentRecoveryDC({...charhide,playerAncestry:'Human'},'fire'),15);
