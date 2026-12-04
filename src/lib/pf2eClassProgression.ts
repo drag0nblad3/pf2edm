@@ -1,6 +1,13 @@
 import { ProficiencyRank, WeaponGroup } from '../types/pf2e';
 export { getMaxWeaponPotencyAtLevel, getMaxStrikingDiceAtLevel, getMaxArmorPotencyAtLevel, getMaxResilientBonusAtLevel, PF2E_EXPECTED_WEALTH_GP, getExpectedWealthGp, estimatePathbuilderGearValueGp } from './rules/progression/gearEconomics';
 
+/** Monk Powerful Fist, progression edge iqbky, class-features:SB8UJ8rZmvbcBweJ.
+ * Applies to a constructed baseline fist, not other unarmed attacks or
+ * explicit imported damage dice. */
+export function getClassFistDie(className:string):4|6{
+  return className.trim().toLowerCase()==='monk'?6:4;
+}
+
 export interface ClassProgressionProfile {
   weaponBumpLevels: number[];
   armorBumpLevels: number[];
