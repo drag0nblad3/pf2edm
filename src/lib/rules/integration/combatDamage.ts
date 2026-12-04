@@ -1,3 +1,5 @@
+import {dyingAfterDamage} from './dyingState';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type { Combatant, DamagePacket, DamageComponent } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition, cannotAct } from '../../combatEngine';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
@@ -8,7 +10,7 @@ import { resolveFlatCheck, type DieRoller } from '../resolution/checks';
 
 export interface CombatDamageInput {
  targetId:string;rawDamage:number;damageType:string;isCrit?:boolean;
- extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean};
+ extra?:{precision?:number;attackerId?:string;physicalAttack?:boolean;packets?:DamagePacket[];persistent?:DamageComponent[];magical?:boolean;blockHardness?:number;criticalAttack?:boolean;nonlethal?:boolean;damageSource?:DamageSourceContext};
 }
 export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
@@ -29,8 +31,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
       : prev.find((x) => x.masterCombatantId === target.id && x.companionKind === 'eidolon')?.id;
 
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
+ // Explicit single-source nonlethal damage; never infer it from damage type.
+ const nonlethal=extra?.nonlethal===true;
+ if(nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   const exploit=extra?.physicalAttack&&source?.exploitedVulnerability?.targetId===target.id?source.exploitedVulnerability:undefined;
-  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit);
+  const result = resolveDamagePackets(target, extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}],exploit,extra?.damageSource);
   // Only the trusted Strike settlement sets blockHardness after a selected
   // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
@@ -67,25 +72,27 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
     }
 
     if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
-      if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
+      if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
+        nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
+        nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+        nextActions=0;
+        // Enemy defeat ends encounter participation; unconscious is retained
+        // explicitly so a nonlethal takedown is distinguishable from death.
+        if(c.side==='enemy')defeated=true;
+      } else if (c.side === 'enemy' || c.isSummoned || c.companionKind === 'familiar') {
         defeated = true;
       } else if (c.companionKind === 'eidolon') {
         // Eidolon unmanifests when shared HP hits 0
         defeated = true;
       } else {
-        const wasDying = hasCondition(c, 'Dying');
-        const wounded = getConditionValue(c, 'Wounded');
-        const currentDying = getConditionValue(c, 'Dying');
-        // Knocked out: dying 1 (2 on a crit) + wounded. Already dying: +1 (+2 on a crit); wounded isn't added again.
-        const newDying = wasDying ? currentDying + (isCrit ? 2 : 1) : (isCrit ? 2 : 1) + wounded;
-        const deathAt = Math.max(1, 4 - getConditionValue(c, 'Doomed'));
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: Math.min(deathAt, newDying) });
+        const dying=dyingAfterDamage(c,isCrit);
+        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
         nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
         nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
         nextActions = 0;
-        if (newDying >= deathAt) {
+        if (dying.dead) {
           defeated = true;
-        } else if (!wasDying && !c.masterCombatantId) {
+        } else if (!dying.wasDying && !c.masterCombatantId) {
           newlyDyingPcId = c.id;
           newlyDyingPcName = c.name;
         }
@@ -142,8 +149,11 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
         const knownResistances = [...intel.knownResistances];
         for (const r of triggeredResistances) {
           const idx = knownResistances.findIndex((kr) => kr.type.toLowerCase() === r.type.toLowerCase());
-          if (idx >= 0) knownResistances[idx] = { type: r.type, value: r.value, exact: true };
-          else knownResistances.push({ type: r.type, value: r.value, exact: true });
+          // A contextual reduction is observed mitigation, not proof of the nominal resistance.
+          const exact=!('conditionalSource' in result);
+          if (idx >= 0) {
+            if(exact||!knownResistances[idx].exact)knownResistances[idx]={type:r.type,value:exact?r.value:Math.max(r.value,knownResistances[idx].value??0),exact};
+          } else knownResistances.push({type:r.type,value:r.value,exact});
         }
         const knownImmunities = Array.from(new Set([...intel.knownImmunities, ...triggeredImmunities]));
         return {

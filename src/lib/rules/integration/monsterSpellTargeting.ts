@@ -1,5 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {getPf2eDistanceFt3D,hasCondition} from '../../combatEngine';
+import {creatureDistanceFt,hasCondition} from '../../combatEngine';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,type SpellArea} from './spellTargeting';
 import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from './spellTargetSelection';
 import {isImmuneToSpell,validateSpellImmunity} from './spellImmunity';
@@ -16,7 +16,7 @@ export function planMonsterSpellTargets(caster:Combatant,spell:SpellEntry,actors
  const pureDamage=!!spell.damageType&&!spell.conditionApplied&&!spell.saveOutcomes&&!spell.persistentDamage&&(!spell.damageComponents?.length||spell.damageComponents.every(p=>p.type===spell.damageType));
  const damageImmune=(a:Combatant)=>pureDamage&&(a.immunities?.includes(spell.damageType!)||a.voidHealing&&spell.damageType==='void');
  const eligible=(a:Combatant)=>!damageImmune(a)&&hostile(a)&&!a.defeated&&!hasCondition(a,'Dying')&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
- const distance=(a:Combatant)=>getPf2eDistanceFt3D(caster.x,caster.y,caster.zFt,a.x,a.y,a.zFt);
+ const distance=(a:Combatant)=>creatureDistanceFt(caster,a);
  const enemies=actors.filter(eligible).sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id));
  const shape=spellAreaShape(spell);
  if(shape){

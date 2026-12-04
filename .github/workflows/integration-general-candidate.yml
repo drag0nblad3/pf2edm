@@ -1,0 +1,35 @@
+name: Agent D general acquisition candidate review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'tests/integration-general-acquisition-candidate.test.mjs'
+      - '.github/workflows/integration-general-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: fffd7089aa4f703d4607752724ee26b110a24000
+          path: general-candidate
+          persist-credentials: false
+      - name: Independent exact archive acquisition and checkpoint
+        run: |
+          test "$(git -C general-candidate rev-parse HEAD)" = "fffd7089aa4f703d4607752724ee26b110a24000"
+          cp tests/integration-general-acquisition-candidate.test.mjs tests/integration-checkpoint-authority.ts general-candidate/tests/
+          cd general-candidate
+          NODE_OPTIONS=--max-old-space-size=6144 node scripts/foundry-unified-compiler.mjs --out "$RUNNER_TEMP/general-unified.json"
+          bun tests/integration-general-acquisition-candidate.test.mjs "$RUNNER_TEMP/general-unified.json"
+      - name: Reproduce candidate regression
+        working-directory: general-candidate
+        run: bun tests/integration-general-feat-acquisition.test.ts

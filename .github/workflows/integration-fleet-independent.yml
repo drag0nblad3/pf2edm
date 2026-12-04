@@ -1,0 +1,40 @@
+name: Agent D independent Fleet acquisition audit
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'tests/integration-fleet-independent.test.mjs'
+      - '.github/workflows/integration-fleet-independent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 0b4b07a2e70043eb9d95ff92aea34ab129fc1a87
+          path: fleet-candidate
+          persist-credentials: false
+      - name: Independent source and ownership audit
+        run: |
+          test "$(git -C fleet-candidate rev-parse HEAD)" = "0b4b07a2e70043eb9d95ff92aea34ab129fc1a87"
+          cp tests/integration-fleet-independent.test.mjs fleet-candidate/tests/
+          cd fleet-candidate
+          set -o pipefail
+          bun tests/integration-fleet-independent.test.mjs | tee "$RUNNER_TEMP/fleet-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: fleet-independent-evidence
+          path: ${{ runner.temp }}/fleet-evidence.json
+          if-no-files-found: error

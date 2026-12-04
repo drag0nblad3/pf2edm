@@ -1,0 +1,298 @@
+import { enemyAbilityIssue, enemyMendingTargets } from './enemyAbilityLimits';
+import { meleeReachFt } from './sizeEffects';
+import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
+import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
+import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
+import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
+import {hasReviewedPackScent,reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
+import {countAlliesWithMeleeReach} from '../integration/meleeReach';
+import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
+import type {GroundGeometry} from '../integration/groundMovement';
+import {chooseAstralBlink} from '../integration/astralBlink';
+import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
+import type {CrateThrow} from '../integration/battlefieldObjects';
+import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
+import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
+import {dockhandSwigIssue} from '../integration/dockhandSwig';
+import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
+import {wispDarkState} from '../integration/wispVisibility';
+import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
+import {
+  CharacterSheet,
+  Combatant,
+  CombatEncounterData,
+  ConditionInstance,
+  ConditionName,
+  DarknessZone,
+  EnemyStatblock,
+  GridTile,
+  LightLevel,
+  MapLightSource,
+  WeaponAttack,
+} from '../../../types/pf2e';
+import { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './conditionState';
+import { isWall, isLightBlocker, checkLineAndCover, computeSquareLightLevel, getTargetVisibilityState } from './visibility';
+import { computeReachableCells,reviewedFlySpeed,reviewedHorizontalFlightCells } from './reachability';
+import { combatActionRestrictions } from '../integration/combatConditionProjection';
+import { isFlankedBy } from './statistics';
+
+export interface EnemyDecision {
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  followup?: 'grab'|'knockdown';
+  moveMode?:'stride'|'crawl';
+  targetId?: string;
+  destX?: number;
+  destY?: number;
+  weapon?: WeaponAttack;
+  abilityIndex?: number;
+  followupWeaponId?:string;
+  commandMode?:BosunCommandMode;
+  crateThrow?:CrateThrow;
+  pounce?:PounceSelection;
+}
+
+/**
+ * Tactical Enemy AI adapted for 24x30 Flip-Mat distances & 2.5-ft elevation
+ */
+export function decideEnemyAction(
+  enemy: Combatant,
+  allCombatants: Combatant[],
+  encounter: CombatEncounterData,
+  tileMap: Map<string, GridTile>,
+  round?:number,
+  lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[],nativeGeometry?:GroundGeometry
+): EnemyDecision {
+  // Legacy AI can otherwise choose a Strike or special action despite a
+  // hard condition restriction. This AI has no mental-only action choices.
+  if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
+      combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
+
+  // Restrained creatures cannot attack or move — must Escape first!
+  if (hasCondition(enemy, 'Restrained')) {
+    return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape' };
+  }
+
+  if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
+    if(canStandInFootprint(enemy,allCombatants))return { type: 'stand' };
+    const choices=[...computeReachableCells(enemy,encounter,tileMap,allCombatants,'crawl').keys()].map(k=>k.split(',').map(Number));
+    const dest=choices.find(([x,y])=>canStandInFootprint({...enemy,x,y},allCombatants));
+    if(dest)return {type:'move',moveMode:'crawl',destX:dest[0],destY:dest[1]};
+    return {type:'end'};
+  }
+
+  // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
+  // (A weakened grip, value 1, ends on its own at the start of this turn, so no action is spent on it.)
+  if (getConditionValue(enemy, 'Disarmed') >= 2 && enemy.actionsRemaining >= 1) {
+    return { type: 'regrip' };
+  }
+
+  const liveParty = allCombatants.filter(
+    (c) => c.side === 'pc' && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
+  );
+  const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
+  if(livePcs.length===0&&liveParty.length&&hasReviewedPackScent(enemy)&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
+  if (livePcs.length === 0) return { type: 'end' };
+  if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
+
+  // If Grabbed/Immobilized and ranged skirmisher (or no foe in melee reach), attempt Escape!
+  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
+    const meleeWep = enemy.weapons.find((w) => !w.isRanged);
+    const hasMeleeTarget =
+      meleeWep &&
+      livePcs.some(
+        (pc) => creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWep)
+      );
+    if (!hasMeleeTarget || enemy.tactics === 'ranged_skirmisher') {
+      if (!enemy.escapeLockedThisTurn) return { type: 'escape' };
+    }
+  }
+
+  const sortedByDist = [...livePcs].sort(
+    (a, b) =>
+      creatureDistanceFt(enemy,a) -
+      creatureDistanceFt(enemy,b)
+  );
+  const nearestPc = sortedByDist[0];
+  const distToNearest = creatureDistanceFt(enemy,nearestPc);
+
+  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
+  const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
+  if(lastTarget&&lastWeapon&&creatureDistanceFt(enemy,lastTarget)<=meleeReachFt(enemy,lastWeapon)&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
+    const followup=followupAbility(enemy,lastTarget,lastWeapon);
+    if(followup&&(!reviewedWolfJaws(enemy,lastWeapon)||!nativeGeometry||nativeGeometry.strike&&!wolfKnockdownIssue(allCombatants,enemy.id,lastTarget.id,nativeGeometry.strike)))return {type:'followup',targetId:lastTarget.id,followup};
+  }
+  // Authored construct mending is a tactical priority only when enough HP is missing.
+  for(const [i,ab] of (enemy.abilities??[]).entries()) {
+    if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
+    const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
+    if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
+  }
+  // Use special AoE / debuff ability if sufficient actions available and in range
+  if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
+    for (let i = 0; i < enemy.abilities.length; i++) {
+      const ab = enemy.abilities[i];
+      if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
+        if(ab.type==='spell'&&ab.spell&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)){
+          const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
+          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
+        }
+        if (ab.type === 'aoe' && distToNearest <= (ab.rangeFt ?? 25) && !enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)) {
+          return { type: 'ability', abilityIndex: i, targetId: nearestPc.id };
+        }
+        if (ab.type === 'debuff') {
+          const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=(ab.rangeFt??30)&&!hasCondition(pc,ab.conditionApplied?.name??'Frightened')&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,pc.id));
+          if(target)return {type:'ability',abilityIndex:i,targetId:target.id};
+        }
+      }
+    }
+  }
+
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapon = meleeWeapons[0];
+  const rangedWeapon = enemy.weapons.find((w) => w.isRanged&&w.id!==DOCKHAND_BOTTLE_ID&&w.id!==GUARD_CROSSBOW_ID);
+  const rangedNeedsReload = Boolean(rangedWeapon && rangedWeapon.reload > 0 && rangedWeapon.loaded === false);
+  const rangedMaxRangeFt = rangedWeapon ? (rangedWeapon.rangeIncrementFt ?? 60) * 6 : 0;
+
+  // Ranged skirmisher / caster prefers shooting from high ground or range (and reloading crossbows!)
+  if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
+    const losTarget = sortedByDist.find((pc) => {
+      const d = creatureDistanceFt(enemy,pc);
+      return (
+        d <= Math.min(rangedMaxRangeFt, (rangedWeapon.rangeIncrementFt ?? 60) * 2) &&
+        !checkCreatureLine(enemy,pc,tileMap).blocked
+      );
+    });
+    if (losTarget) {
+      if (rangedNeedsReload) {
+        if (enemy.actionsRemaining >= rangedWeapon.reload) {
+          return { type: 'reload', weapon: rangedWeapon };
+        }
+      } else if (enemy.attacksThisTurn < 2) {
+        return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
+      }
+    }
+  }
+
+  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap);
+  if(crateThrow)return {type:'heft-crate',crateThrow};
+  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'swig'};
+  const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
+  if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
+  const pike=reviewedBosunPike(enemy);
+  if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
+    const fist=reviewedBosunFist(enemy);
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=pike.reachFt&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target){
+      // Prefer reposition against a flanked target; otherwise follow up with
+      // the exact fist if supported. Board performs authoritative preflight.
+      const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
+      if(shift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
+      if(fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
+      if(shift)return {type:'pike',targetId:target.id,weapon:pike};
+    }
+  }
+
+  const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
+  if(pounce)return {type:'astral-pounce',pounce};
+
+  // Melee strike if within reach
+  for (const meleeWeapon of meleeWeapons) {
+    const inReach = sortedByDist.filter(
+      (pc) =>
+        creatureDistanceFt(enemy,pc) <= meleeReachFt(enemy,meleeWeapon) && !checkCreatureLine(enemy,pc,tileMap).blocked
+    );
+    if (inReach.length > 0 && enemy.attacksThisTurn < 2) {
+      const flankedTarget = inReach.find((pc) => isFlankedBy(pc, enemy, allCombatants));
+      const packed=reviewedPackAttack(enemy)?inReach.filter(pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2):[];
+      const target = packed.find(pc=>isFlankedBy(pc,enemy,allCombatants))??packed.sort((a,b)=>a.currentHp-b.currentHp)[0]??flankedTarget??inReach.sort((a, b) => a.currentHp - b.currentHp)[0];
+      return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
+    }
+  }
+
+  const crossbow=reviewedGuardCrossbow(enemy);
+  if(crossbow&&round!==undefined&&enemy.attacksThisTurn<2&&!npcRangedThreat(enemy,allCombatants,tileMap)){
+    const clock={encounterId:encounter.id,round};
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=crossbow.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target&&!guardBoltIssue(enemy,clock)){
+      if(crossbow.loaded===true)return {type:'strike',targetId:target.id,weapon:crossbow};
+      if(!guardReloadIssue(enemy,allCombatants,clock,tileMap))return {type:'reload',weapon:crossbow};
+    }
+  }
+  const bottle=reviewedDockhandBottle(enemy);
+  if(bottle&&round!==undefined&&enemy.attacksThisTurn<2&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
+    const clock={encounterId:encounter.id,round};
+    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=30&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    if(target&&!bottleStockIssue(enemy,clock)){
+      if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
+      if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+    }
+  }
+
+  // Reload ranged weapon even if repositioning or preparing for next round
+  if (rangedWeapon && rangedNeedsReload && enemy.actionsRemaining >= rangedWeapon.reload) {
+    return { type: 'reload', weapon: rangedWeapon };
+  }
+
+  // Move to close distance (or set up a flank on the 24x30 Flip-Mat!)
+  const flight=reviewedFlySpeed(enemy)!==undefined;
+  const reachable = flight?reviewedHorizontalFlightCells(enemy,encounter,tileMap,allCombatants):computeReachableCells(enemy, encounter, tileMap, allCombatants, 'stride');
+  const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
+  if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
+  if (reachable.size > 0) {
+    let bestCell: { x: number; y: number; score: number } | null = null;
+    const reach = meleeReachFt(enemy,meleeWeapon);
+
+    for (const [k] of reachable.entries()) {
+      const [cx, cy] = k.split(',').map(Number);
+      const cz = getTileElevationFt(cx, cy, tileMap);
+      const d = creatureDistanceFt({...enemy,x:cx,y:cy,zFt:cz},nearestPc);
+
+      let score = -d;
+      if (enemy.tactics === 'ranged_skirmisher' && rangedWeapon) {
+        const hasLos = !checkCreatureLine({...enemy,x:cx,y:cy,zFt:cz},nearestPc,tileMap).blocked;
+        score = (hasLos ? 40 : -30) + cz * 2 - Math.abs(d - 30);
+      } else {
+        if (d <= reach) {
+          score += 50;
+          const virtualEnemy = { ...enemy, x: cx, y: cy, zFt: cz };
+          if (isFlankedBy(nearestPc, virtualEnemy, allCombatants)) {
+            score += 35;
+          }
+        }
+      }
+
+      if (!bestCell || score > bestCell.score) {
+        bestCell = { x: cx, y: cy, score };
+      }
+    }
+
+    if (bestCell) {
+      const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
+      const currentScore =
+        enemy.tactics === 'ranged_skirmisher' && rangedWeapon
+          ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - 30)
+          : -distToNearest + (distToNearest <= reach ? 50 : 0);
+      if (bestCell.score > currentScore + 2) {
+        return { type: flight?'fly':'move', destX: bestCell.x, destY: bestCell.y };
+      }
+    }
+  }
+
+  // Fallback ranged attack if stuck on balcony or out of melee (validating reload & max range!)
+  if (rangedWeapon && !rangedNeedsReload && enemy.attacksThisTurn < 2) {
+    const losTarget = sortedByDist.find(
+      (pc) =>
+        creatureDistanceFt(enemy,pc) <= rangedMaxRangeFt &&
+        !checkCreatureLine(enemy,pc,tileMap).blocked
+    );
+    if (losTarget) {
+      return { type: 'strike', targetId: losTarget.id, weapon: rangedWeapon };
+    }
+  }
+
+  return { type: 'end' };
+}

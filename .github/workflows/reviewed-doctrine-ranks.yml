@@ -1,0 +1,21 @@
+name: Reviewed doctrine proficiency
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'tests/integration-doctrine-ranks.test.ts'
+      - '.github/workflows/reviewed-doctrine-ranks.yml'
+  push:
+    branches: [main, integration/agent-a-doctrine-ranks]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  doctrine-ranks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-doctrine-ranks.test.ts

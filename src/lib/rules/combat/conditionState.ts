@@ -1,0 +1,119 @@
+import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
+import { wispUnseenFor } from '../integration/wispVisibility';
+import { mergePersistentCondition } from '../integration/persistentDamage';
+import { tickLiveCompiledEffects } from '../integration/liveCompiledEffects';
+import { advanceDuration } from '../effects/durations';
+import { advanceScopedEffects } from '../effects/sourceScopedEffects';
+import { restoreExpiredSize, type SizeGeometry } from './sizeEffects';
+
+export function hasCondition(c: Combatant, name: ConditionName): boolean {
+  return c.conditions.some((cond) => cond.name === name);
+}
+
+/** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
+export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
+  const wisp=wispUnseenFor(c,observer);
+  if(wisp)return wisp;
+  const applies = (name: ConditionName) => c.conditions.some((k) => k.name === name && (!k.vsId || k.vsId === observer.id));
+  if (applies('Undetected')) return 'undetected';
+  if (applies('Hidden')) return 'hidden';
+  return null;
+}
+
+export function getConditionValue(c: Combatant, name: ConditionName): number {
+  const found = c.conditions.find((cond) => cond.name === name);
+  return found?.value ?? (found ? 1 : 0);
+}
+
+export function addOrUpdateCondition(
+  conditions: ConditionInstance[],
+  incoming: ConditionInstance,
+  hasBravery = false
+): ConditionInstance[] {
+  if(incoming.name==='Persistent Damage')return mergePersistentCondition(conditions,incoming);
+  let effectiveValue = incoming.value;
+  // Bravery: whenever you gain Frightened, reduce its value by 1.
+  if (incoming.name === 'Frightened' && hasBravery && typeof effectiveValue === 'number') {
+    effectiveValue = Math.max(0, effectiveValue - 1);
+    if (effectiveValue === 0) return conditions;
+  }
+
+  // Off-Guard against one creature (Feint) is tracked per creature.
+  const sameSlot = (c: ConditionInstance) =>
+    c.name === incoming.name &&
+    (c.vsId ?? '') === (incoming.vsId ?? '');
+
+  const existing = conditions.find(sameSlot);
+  const next = conditions.filter((c) => !sameSlot(c));
+  if (existing && typeof existing.value === 'number' && typeof effectiveValue === 'number') {
+    next.push({
+      ...incoming,
+      value: Math.max(existing.value, effectiveValue),
+    });
+  } else {
+    next.push({ ...incoming, value: effectiveValue });
+  }
+  return next;
+}
+
+export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
+  return conditions.filter((c) => c.name !== name);
+}
+
+/**
+ * Counts down condition durations for the turn that is starting or ending.
+ * A condition counts down on the turn of `expiresOnId` (default: its owner) at `expiresAt`
+ * (default: end of turn), and is removed when it reaches 0.
+ */
+export function tickConditionDurations(
+  combatants: Combatant[],
+  turnOwnerIds: string[],
+  phase: 'start' | 'end',
+  sizeGeometry?:SizeGeometry
+): { combatants: Combatant[]; expired: Array<{ combatantId: string; name: ConditionName }> } {
+  const owners = new Set(turnOwnerIds);
+  const expired: Array<{ combatantId: string; name: ConditionName }> = [];
+  const next = combatants.map((c) => {
+    let changed = false;
+    const conds: ConditionInstance[] = [];
+    for (const cond of c.conditions) {
+      if (typeof cond.durationRounds !== 'number') {
+        conds.push(cond);
+        continue;
+      }
+      const clockId = cond.expiresOnId ?? c.id;
+      const at = cond.expiresAt ?? 'end';
+      if (!owners.has(clockId) || at !== phase) {
+        conds.push(cond);
+        continue;
+      }
+      changed = true;
+      const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
+        { kind: 'turn', actorId: clockId, boundary: phase });
+      if (!remaining) expired.push({ combatantId: c.id, name: cond.name });
+      else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
+      else throw Error('Unexpected turn duration');
+    }
+    let scoped=c.sourceScopedEffects;
+    if(scoped?.length){
+      for(const actorId of owners)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId,boundary:phase}).active;
+      changed=true;
+    }
+    const updated=changed ? { ...c, conditions: conds, ...(scoped===undefined?{}:{sourceScopedEffects:scoped}) } : c;
+    return tickLiveCompiledEffects(updated,turnOwnerIds,phase);
+  });
+  const restored=[...next];
+  for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
+  return { combatants: restored, expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
+}
+
+/** True when the creature can't act (for flanking, reactions and turns). */
+export function cannotAct(c: Combatant): boolean {
+  return (
+    c.defeated ||
+    hasCondition(c, 'Dying') ||
+    hasCondition(c, 'Unconscious') ||
+    hasCondition(c, 'Paralyzed') ||
+    hasCondition(c, 'Petrified')
+  );
+}

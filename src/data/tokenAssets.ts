@@ -54,6 +54,15 @@ import tokenOrcBruteFullbody from '../assets/images/token_orc_brute_179626646231
 import tokenGiantSpiderFullbody from '../assets/images/token_giant_spider_1796266464191.jpg';
 import tokenArcaneElementalFullbody from '../assets/images/token_arcane_elemental_1796266465035.jpg';
 import tokenFeyStalkerFullbody from '../assets/images/token_fey_stalker_1796266467227.jpg';
+import tokenKoboldScoutFullbody from '../assets/images/token_kobold_scout_1796308503657.jpg';
+import tokenDireWolfFullbody from '../assets/images/token_dire_wolf_1796308506503.jpg';
+import tokenZombieShamblerFullbody from '../assets/images/token_zombie_shambler_1796308505434.jpg';
+import tokenTideArcanistFullbody from '../assets/images/token_tide_arcanist_1796328884273.jpg';
+import tokenCoralAutomatonFullbody from '../assets/images/token_coral_automaton_1796328885577.jpg';
+import tokenHarmonicArchitectFullbody from '../assets/images/token_harmonic_architect_1796331120105.jpg';
+import tokenKelpieFullbody from '../assets/images/token_kelpie_1796395072286.jpg';
+import tokenBrineSharkFullbody from '../assets/images/token_brine_shark_1796395073534.jpg';
+import tokenWillOWispFullbody from '../assets/images/token_will_o_wisp_1796395073817.jpg';
 
 import tokenDroogamiFullbody from '../assets/images/token_droogami_fullbody.jpg';
 import tokenEmberwingFullbody from '../assets/images/token_emberwing_fullbody.jpg';
@@ -70,6 +79,20 @@ import npcCalisroBenarry from '../assets/images/npc_calisro_benarry_179620980618
 import npcStellaFane from '../assets/images/npc_stella_fane_1796261763643.jpg';
 import npcNordenBalentiir from '../assets/images/npc_norden_balentiir_1796261764646.jpg';
 import npcDecemvirateEnvoy from '../assets/images/npc_decemvirate_envoy_1796262645294.jpg';
+import npcWatchClerkSela from '../assets/images/npc_watch_clerk_sela_1796322955199.jpg';
+import npcFreightClerkMarek from '../assets/images/npc_freight_clerk_marek_1796322955478.jpg';
+import npcReliefNera from '../assets/images/npc_relief_nera_1796322958814.jpg';
+import npcWardenTorren from '../assets/images/npc_warden_torren_1796322957318.jpg';
+import npcEscadarCommander from '../assets/images/npc_escadar_commander_1796328885029.jpg';
+import npcDwarvenArtificer from '../assets/images/npc_dwarven_artificer_1796331120471.jpg';
+import npcNexianEnvoy from '../assets/images/npc_nexian_envoy_1796331119910.jpg';
+import npcQuartermasterBreena from '../assets/images/npc_quartermaster_breena_1796333236298.jpg';
+import npcBargePilotOren from '../assets/images/npc_barge_pilot_oren_1796333239431.jpg';
+import npcCaravanHalrik from '../assets/images/npc_caravan_halrik_1796333239677.jpg';
+import npcTrackerYsra from '../assets/images/npc_tracker_ysra_1796333241270.jpg';
+import npcOysterBaron from '../assets/images/npc_oyster_baron_1796334962934.jpg';
+import npcShipwreckCartographer from '../assets/images/npc_shipwreck_cartographer_1796334964179.jpg';
+import npcEscadarWatchCaptain from '../assets/images/npc_escadar_watch_captain_1796334965003.jpg';
 
 import precipiceTownhouseMap from '../assets/images/precipice_townhouse_battlemap_1796209796770.jpg';
 import precipiceAlleyMap from '../assets/images/precipice_alley_battlemap_1796210396048.jpg';
@@ -89,6 +112,25 @@ import clockworkLibraryMap from '../assets/images/clockwork_library_battlemap_17
 import azlantChoirMap from '../assets/images/azlant_choir_battlemap_1796210128535.jpg';
 import mazeOpenRoadMap from '../assets/images/maze_open_road_battlemap_1796262651034.jpg';
 import starstoneNexusMap from '../assets/images/starstone_nexus_battlemap_1796261768116.jpg';
+import tavernCommonroomMap from '../assets/images/tavern_commonroom_battlemap_1796308500786.jpg';
+import forestCampMap from '../assets/images/forest_camp_battlemap_1796308502092.jpg';
+import goblinCaveMap from '../assets/images/goblin_cave_battlemap_1796308502838.jpg';
+import puddlesBondedYardMap from '../assets/images/puddles_bonded_yard_battlemap_1796322952559.jpg';
+import cairnlandsWolfGullyMap from '../assets/images/cairnlands_wolf_gully_battlemap_1796322953028.jpg';
+import otariReefMap from '../assets/images/otari_reef_battlemap_1796328878022.jpg';
+import diobelDocksMap from '../assets/images/diobel_docks_battlemap_1796328878933.jpg';
+import escadarSemaphoreMap from '../assets/images/escadar_semaphore_battlemap_1796328882090.jpg';
+import alkenstarGunworksMap from '../assets/images/alkenstar_gunworks_battlemap_1796331114226.jpg';
+import pharaohObservatoryMap from '../assets/images/pharaoh_observatory_battlemap_1796331114556.jpg';
+import pillarsSunMap from '../assets/images/pillars_sun_battlemap_1796331116423.jpg';
+import cairnlandsWagonCampMap from '../assets/images/cairnlands_wagon_camp_battlemap_1796333244009.jpg';
+import absalomFloodedCellarMap from '../assets/images/absalom_flooded_cellar_battlemap_1796333243890.jpg';
+import salvageBrigDeckMap from '../assets/images/salvage_brig_deck_battlemap_1796334956676.jpg';
+import fogfenMarshMap from '../assets/images/fogfen_marsh_battlemap_1796334958448.jpg';
+import arodenVaultMap from '../assets/images/aroden_vault_battlemap_1796334961007.jpg';
+import alkenstarLedgerVaultMap from '../assets/images/alkenstar_ledger_vault_1796395068107.jpg';
+import bonekeepRaiderCampMap from '../assets/images/bonekeep_raider_camp_1796395070157.jpg';
+import cairnlandsWatchfortBreachMap from '../assets/images/cairnlands_watchfort_breach_1796395071126.jpg';
 
 export const FULLBODY_TOKEN_ASSETS = {
   // All 14 Iconic Pregens
@@ -148,6 +190,15 @@ export const FULLBODY_TOKEN_ASSETS = {
   giantSpider: tokenGiantSpiderFullbody,
   arcaneElemental: tokenArcaneElementalFullbody,
   feyStalker: tokenFeyStalkerFullbody,
+  koboldScout: tokenKoboldScoutFullbody,
+  direWolf: tokenDireWolfFullbody,
+  zombieShambler: tokenZombieShamblerFullbody,
+  tideArcanist: tokenTideArcanistFullbody,
+  coralAutomaton: tokenCoralAutomatonFullbody,
+  harmonicArchitect: tokenHarmonicArchitectFullbody,
+  kelpie: tokenKelpieFullbody,
+  brineShark: tokenBrineSharkFullbody,
+  willOWisp: tokenWillOWispFullbody,
   // Companions, Eidolons & Familiars
   droogami: tokenDroogamiFullbody,
   emberwing: tokenEmberwingFullbody,
@@ -166,6 +217,20 @@ export const NPC_GENERATED_PORTRAITS = {
   stellaFane: npcStellaFane,
   nordenBalentiir: npcNordenBalentiir,
   decemvirateEnvoy: npcDecemvirateEnvoy,
+  watchClerkSela: npcWatchClerkSela,
+  freightClerkMarek: npcFreightClerkMarek,
+  reliefNera: npcReliefNera,
+  wardenTorren: npcWardenTorren,
+  escadarCommander: npcEscadarCommander,
+  dwarvenArtificer: npcDwarvenArtificer,
+  nexianEnvoy: npcNexianEnvoy,
+  quartermasterBreena: npcQuartermasterBreena,
+  bargePilotOren: npcBargePilotOren,
+  caravanHalrik: npcCaravanHalrik,
+  trackerYsra: npcTrackerYsra,
+  oysterBaron: npcOysterBaron,
+  shipwreckCartographer: npcShipwreckCartographer,
+  escadarWatchCaptain: npcEscadarWatchCaptain,
 };
 
 export const FUTURE_SESSION_BATTLEMAPS = {
@@ -187,6 +252,25 @@ export const FUTURE_SESSION_BATTLEMAPS = {
   azlantChoirMap,
   mazeOpenRoadMap,
   starstoneNexusMap,
+  tavernCommonroomMap,
+  forestCampMap,
+  goblinCaveMap,
+  puddlesBondedYardMap,
+  cairnlandsWolfGullyMap,
+  otariReefMap,
+  diobelDocksMap,
+  escadarSemaphoreMap,
+  alkenstarGunworksMap,
+  pharaohObservatoryMap,
+  pillarsSunMap,
+  cairnlandsWagonCampMap,
+  absalomFloodedCellarMap,
+  salvageBrigDeckMap,
+  fogfenMarshMap,
+  arodenVaultMap,
+  alkenstarLedgerVaultMap,
+  bonekeepRaiderCampMap,
+  cairnlandsWatchfortBreachMap,
 };
 
 export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: string; key: string }> = {
@@ -194,17 +278,17 @@ export const CHAPTER_BATTLEMAP_PREVIEWS: Record<number, { url: string; label: st
   3: { url: puddlesTransferMap, label: 'Puddles Aspis Transfer House', key: 'puddles_transfer' },
   4: { url: cairnlandsWatchroadMap, label: 'Northern Cairnlands Watch-Road', key: 'cairnlands_watchroad' },
   5: { url: diobelCoveMap, label: 'Diobel Smuggler Cove & Salvage Brig', key: 'diobel_cove' },
-  6: { url: escadarFortressMap, label: 'Otari Reef & Coastal Watch-Cove', key: 'escadar_fortress' },
+  6: { url: otariReefMap, label: 'Otari Reef & Tide-Locked Sea Cave', key: 'otari_reef' },
   7: { url: arodenBeaconMap, label: 'Sunken Beacon of Aroden’s Arch', key: 'aroden_beacon' },
-  8: { url: escadarFortressMap, label: 'Escadar Naval Semaphore Fortress', key: 'escadar_fortress' },
-  9: { url: alkenstarRailMap, label: 'Alkenstar Foundry Rail Trestle', key: 'alkenstar_rail' },
+  8: { url: escadarSemaphoreMap, label: 'Escadar Naval Semaphore Tower Deck', key: 'escadar_semaphore' },
+  9: { url: alkenstarGunworksMap, label: 'Alkenstar Gunworks Foundry Floor', key: 'alkenstar_gunworks' },
   10: { url: alkenstarRailMap, label: 'Smogstack Express Canyon Bridge', key: 'alkenstar_rail' },
   11: { url: manaWastesCanyonMap, label: 'Canyon of the Silent Sun Rift', key: 'mana_wastes_canyon' },
   12: { url: alkenstarGalaMap, label: 'Alkenstar Sky-Bazaar Brass Auction Hall', key: 'alkenstar_gala' },
   13: { url: sothisSpireMap, label: 'Sothis Resonance Spire Courtyard', key: 'sothis_spire' },
   14: { url: watiTombMap, label: 'Wati Acoustic Scarab Tomb', key: 'wati_tomb' },
-  15: { url: sothisSpireMap, label: 'Osirian Harmonic Observatory', key: 'sothis_spire' },
-  16: { url: manaWastesCanyonMap, label: 'Pillars of the Sun Signal Canyon', key: 'mana_wastes_canyon' },
+  15: { url: pharaohObservatoryMap, label: 'Parched Dunes Pharaoh’s Mirror Observatory', key: 'pharaoh_observatory' },
+  16: { url: pillarsSunMap, label: 'Pillars of the Sun Signal Summit', key: 'pillars_sun' },
   17: { url: expeditionShipMap, label: 'Arcadian Ocean Expedition Ship Deck', key: 'expedition_ship' },
   18: { url: clockworkLibraryMap, label: 'Clockwork Library of Talmandor’s Wake', key: 'clockwork_library' },
   19: { url: azlantChoirMap, label: 'Citadel of the Glass Choir', key: 'azlant_choir' },
@@ -229,6 +313,9 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('precipice_alley') || h.includes('alley') || h.includes('fountain') || h.includes('plaza') || h.includes('street')) {
     return precipiceAlleyMap;
   }
+  if (h.includes('flooded_cellar') || h.includes('flooded cellar') || h.includes('cellar') || h.includes('undercroft') || h.includes('basement')) {
+    return absalomFloodedCellarMap;
+  }
   if (h.includes('precipice') || h.includes('townhouse') || h.includes('lantern')) return precipiceTownhouseMap;
   if (h.includes('clockwork_library') || h.includes('library') || h.includes('talmandor') || h.includes('orrery') || h.includes('rotunda')) {
     return clockworkLibraryMap;
@@ -236,20 +323,51 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
   if (h.includes('clockwork_quarter') || h.includes('clockwork') || h.includes('workshop') || h.includes('foundry') || h.includes('gearshop')) {
     return clockworkQuarterMap;
   }
+  if (h.includes('ledger_vault') || h.includes('ledger vault') || h.includes('alkenstar_ledger_vault')) return alkenstarLedgerVaultMap;
+  if (h.includes('bonded_yard') || h.includes('bonded yard') || h.includes('lockup')) return puddlesBondedYardMap;
   if (h.includes('transfer') || h.includes('ledger') || h.includes('warehouse')) return puddlesTransferMap;
+  if (h.includes('bonekeep_raider') || h.includes('raider_camp') || h.includes('raider camp')) return bonekeepRaiderCampMap;
+  if (h.includes('watchfort_breach') || h.includes('watch-fort') || h.includes('watchfort') || h.includes('demolitionist')) return cairnlandsWatchfortBreachMap;
+  if (h.includes('wagon_camp') || h.includes('wagon circle') || h.includes('milepost') || h.includes('caravan_camp') || h.includes('caravan camp')) {
+    return cairnlandsWagonCampMap;
+  }
+  if (h.includes('wolf_gully') || h.includes('wolf gully') || h.includes('shale gully')) return cairnlandsWolfGullyMap;
   if (h.includes('watchroad') || h.includes('watch-road') || h.includes('wolves') || h.includes('survey')) return cairnlandsWatchroadMap;
-  if (h.includes('escadar') || h.includes('semaphore') || h.includes('fortress') || h.includes('harbor_fort') || h.includes('otari') || h.includes('reef')) {
+  if (h.includes('fogfen') || h.includes('salt_marsh') || h.includes('marsh') || h.includes('bog') || h.includes('boardwalk')) {
+    return fogfenMarshMap;
+  }
+  if (h.includes('otari_reef') || h.includes('otari') || h.includes('reef') || h.includes('sea_cave') || h.includes('cartographer')) {
+    return otariReefMap;
+  }
+  if (h.includes('escadar_semaphore') || h.includes('semaphore') || h.includes('signal_tower') || h.includes('signal_deck') || h.includes('heliograph')) {
+    return escadarSemaphoreMap;
+  }
+  if (h.includes('escadar') || h.includes('fortress') || h.includes('harbor_fort')) {
     return escadarFortressMap;
   }
+  if (h.includes('salvage_brig') || h.includes('gilded_barnacle') || h.includes('brig_deck') || h.includes('boarding_deck')) {
+    return salvageBrigDeckMap;
+  }
+  if (h.includes('diobel_docks') || h.includes('oyster') || h.includes('diobel_harbor') || h.includes('wharf')) return diobelDocksMap;
   if (h.includes('diobel') || h.includes('cove') || h.includes('brig') || h.includes('smuggler')) return diobelCoveMap;
+  if (h.includes('aroden_vault') || h.includes('relay_vault') || h.includes('submerged_vault')) return arodenVaultMap;
   if (h.includes('aroden') || h.includes('beacon') || h.includes('arch') || h.includes('sunken_tower')) return arodenBeaconMap;
   if (h.includes('alkenstar_gala') || h.includes('gala') || h.includes('auction') || h.includes('bazaar') || h.includes('embassy') || h.includes('quantium')) {
     return alkenstarGalaMap;
   }
-  if (h.includes('mana_wastes') || h.includes('canyon') || h.includes('silent_sun') || h.includes('badlands') || h.includes('pillars') || h.includes('rift')) {
+  if (h.includes('alkenstar_gunworks') || h.includes('gunworks') || h.includes('foundry_floor') || h.includes('smelting')) {
+    return alkenstarGunworksMap;
+  }
+  if (h.includes('pillars_sun') || h.includes('pillars') || h.includes('signal_peak') || h.includes('sun_summit')) {
+    return pillarsSunMap;
+  }
+  if (h.includes('mana_wastes') || h.includes('canyon') || h.includes('silent_sun') || h.includes('badlands') || h.includes('rift')) {
     return manaWastesCanyonMap;
   }
-  if (h.includes('alkenstar') || h.includes('rail') || h.includes('smogstack') || h.includes('train') || h.includes('gunworks')) return alkenstarRailMap;
+  if (h.includes('alkenstar') || h.includes('rail') || h.includes('smogstack') || h.includes('train')) return alkenstarRailMap;
+  if (h.includes('pharaoh_observatory') || h.includes('observatory') || h.includes('parched_dunes') || h.includes('mirror')) {
+    return pharaohObservatoryMap;
+  }
   if (h.includes('sothis') || h.includes('obelisk') || h.includes('spire') || h.includes('pharaoh') || h.includes('osirion')) return sothisSpireMap;
   if (h.includes('wati') || h.includes('scarab') || h.includes('tomb') || h.includes('necropolis')) return watiTombMap;
   if (h.includes('expedition_ship') || h.includes('ship') || h.includes('voyage') || h.includes('caravel') || h.includes('vessel') || h.includes('arcadian')) {
@@ -262,6 +380,42 @@ export function resolveBattlemapAsset(hint?: string, sessionNumber?: number): st
     return starstoneNexusMap;
   }
   if (h.includes('azlant') || h.includes('choir') || h.includes('citadel') || h.includes('abyssal') || h.includes('glass')) return azlantChoirMap;
+  if (
+    h.includes('tavern_commonroom') ||
+    h.includes('tavern') ||
+    h.includes('taproom') ||
+    h.includes('commonroom') ||
+    h.includes('alehouse') ||
+    /\binn\b/.test(h) ||
+    /\bpub\b/.test(h)
+  ) {
+    return tavernCommonroomMap;
+  }
+  if (
+    h.includes('forest_camp') ||
+    h.includes('forest') ||
+    h.includes('woodland') ||
+    h.includes('woods') ||
+    h.includes('clearing') ||
+    h.includes('glade') ||
+    h.includes('grove') ||
+    h.includes('campsite') ||
+    /\bcamp\b/.test(h)
+  ) {
+    return forestCampMap;
+  }
+  if (
+    h.includes('goblin_cave') ||
+    h.includes('grotto') ||
+    h.includes('cavern') ||
+    /\bcave(s)?\b/.test(h) ||
+    h.includes('kobold') ||
+    h.includes('goblin_lair') ||
+    h.includes('lair') ||
+    /\bmine(s)?\b/.test(h)
+  ) {
+    return goblinCaveMap;
+  }
   if (typeof sessionNumber === 'number' && CHAPTER_BATTLEMAP_PREVIEWS[sessionNumber]) {
     return CHAPTER_BATTLEMAP_PREVIEWS[sessionNumber].url;
   }
@@ -332,6 +486,44 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('stella') || hay.includes('fane')) return npcStellaFane;
   if (hay.includes('norden') || hay.includes('balentiir')) return npcNordenBalentiir;
   if (hay.includes('decemvirate') || hay.includes('three deans')) return npcDecemvirateEnvoy;
+  if (hay.includes('sela marr') || hay.includes('watch-clerk') || hay.includes('watch clerk')) return npcWatchClerkSela;
+  if (hay.includes('marek pell') || hay.includes('freed-clerk') || hay.includes('freight clerk')) return npcFreightClerkMarek;
+  if (hay.includes('nera voss') || hay.includes('relief-coordinator') || hay.includes('relief coordinator')) return npcReliefNera;
+  if (hay.includes('warden torren') || hay.includes('road-warden') || hay.includes('road warden')) return npcWardenTorren;
+  if (
+    hay.includes('escadar watch') ||
+    hay.includes('signal lieutenant') ||
+    hay.includes('harbor lieutenant') ||
+    hay.includes('escadar lieutenant')
+  ) {
+    return npcEscadarWatchCaptain;
+  }
+  if (
+    hay.includes('escadar') ||
+    hay.includes('signal commander') ||
+    hay.includes('signal officer') ||
+    hay.includes('semaphore officer') ||
+    hay.includes('double-agent') ||
+    hay.includes('double agent')
+  ) {
+    return npcEscadarCommander;
+  }
+  if (hay.includes('oyster baron') || hay.includes('oyster-baron') || hay.includes('diobel factor') || hay.includes('harbor factor')) {
+    return npcOysterBaron;
+  }
+  if (hay.includes('shipwreck cartographer') || hay.includes('survey captain') || hay.includes('hydrographer') || hay.includes('pathfinder cartographer')) {
+    return npcShipwreckCartographer;
+  }
+  if (hay.includes('dwarven artificer') || hay.includes('dwarf artificer') || hay.includes('smogstack artificer')) {
+    return npcDwarvenArtificer;
+  }
+  if (hay.includes('nexian envoy') || hay.includes('nexian scholar') || hay.includes('quantium')) {
+    return npcNexianEnvoy;
+  }
+  if (hay.includes('breena') || hay.includes('inf-s3-breena')) return npcQuartermasterBreena;
+  if (hay.includes('barge-pilot oren') || hay.includes('barge pilot oren') || hay.includes('inf-s3-oren')) return npcBargePilotOren;
+  if (hay.includes('halrik') || hay.includes('inf-s4-halrik')) return npcCaravanHalrik;
+  if (hay.includes('ysra') || hay.includes('inf-s4-ysra')) return npcTrackerYsra;
 
   // Distinct Encounter Enemies (most specific first)
   if (
@@ -391,9 +583,15 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenSmogAlchemistFullbody;
   }
   if (
+    hay.includes('harmonic architect') ||
+    hay.includes('chief architect') ||
+    hay.includes('cabal architect')
+  ) {
+    return tokenHarmonicArchitectFullbody;
+  }
+  if (
     hay.includes('split-astrolabe') ||
     hay.includes('cabal') ||
-    hay.includes('harmonic architect') ||
     hay.includes('syndicate commander')
   ) {
     return tokenCabalOverseerFullbody;
@@ -410,6 +608,17 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('arbiter')
   ) {
     return tokenAxiomiteHeraldFullbody;
+  }
+  if (
+    hay.includes('coral automaton') ||
+    hay.includes('coral clockwork') ||
+    hay.includes('sunken clockwork') ||
+    hay.includes('beacon guardian') ||
+    hay.includes('tidal construct') ||
+    hay.includes('submerged construct') ||
+    hay.includes('aroden guardian')
+  ) {
+    return tokenCoralAutomatonFullbody;
   }
   if (
     hay.includes('clockwork enforcer') ||
@@ -454,6 +663,15 @@ export function resolveGeneratedTokenUrl(input: {
     hay.includes('desert mage')
   ) {
     return tokenOsirianCultistFullbody;
+  }
+  if (hay.includes('kelpie')) {
+    return tokenKelpieFullbody;
+  }
+  if (hay.includes('will-o') || hay.includes('will o') || /\bwisp\b/.test(hay)) {
+    return tokenWillOWispFullbody;
+  }
+  if (hay.includes('brine shark') || /\bshark(s)?\b/.test(hay)) {
+    return tokenBrineSharkFullbody;
   }
   if (
     hay.includes('brine predator') ||
@@ -556,11 +774,19 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenFeyStalkerFullbody;
   }
   if (
-    hay.includes('goblin') ||
     hay.includes('kobold') ||
+    hay.includes('xulgath') ||
+    hay.includes('troglodyte') ||
+    hay.includes('lizardfolk') ||
+    hay.includes('iruxi') ||
+    hay.includes('scalekin')
+  ) {
+    return tokenKoboldScoutFullbody;
+  }
+  if (
+    hay.includes('goblin') ||
     hay.includes('gremlin') ||
     hay.includes('mitflit') ||
-    hay.includes('xulgath') ||
     hay.includes('boggard')
   ) {
     return tokenGoblinRaiderFullbody;
@@ -598,14 +824,24 @@ export function resolveGeneratedTokenUrl(input: {
     return tokenGiantRatFullbody;
   }
   if (
+    hay.includes('zombie') ||
+    hay.includes('ghoul') ||
+    hay.includes('ghast') ||
+    hay.includes('wight') ||
+    hay.includes('draugr') ||
+    hay.includes('revenant') ||
+    hay.includes('corpse') ||
+    hay.includes('plaguebearer')
+  ) {
+    return tokenZombieShamblerFullbody;
+  }
+  if (
     hay.includes('specter') ||
     hay.includes('wraith') ||
     hay.includes('ghost') ||
     hay.includes('haunt') ||
     hay.includes('shadow') ||
     hay.includes('undead') ||
-    hay.includes('zombie') ||
-    hay.includes('ghoul') ||
     hay.includes('lich') ||
     hay.includes('vampire') ||
     hay.includes('phantom') ||
@@ -642,8 +878,34 @@ export function resolveGeneratedTokenUrl(input: {
   if (hay.includes('clockwork') || hay.includes('automaton') || hay.includes('construct')) {
     return tokenClockworkWardenFullbody;
   }
-  if (hay.includes('mastiff') || hay.includes('hound') || hay.includes('dog') || hay.includes('wolf')) {
+  if (
+    hay.includes('wolf') ||
+    hay.includes('wolves') ||
+    hay.includes('warg') ||
+    hay.includes('worg') ||
+    hay.includes('hyena') ||
+    hay.includes('jackal') ||
+    hay.includes('boar') ||
+    /\bbear(s)?\b/.test(hay) ||
+    hay.includes('panther') ||
+    hay.includes('cougar') ||
+    hay.includes('tiger')
+  ) {
+    return tokenDireWolfFullbody;
+  }
+  if (hay.includes('mastiff') || hay.includes('hound') || hay.includes('dog')) {
     return tokenGuardMastiffFullbody;
+  }
+  if (
+    hay.includes('tide arcanist') ||
+    hay.includes('tide-arcanist') ||
+    hay.includes('brine mage') ||
+    hay.includes('sea mage') ||
+    hay.includes('storm mage') ||
+    hay.includes('hydromancer') ||
+    hay.includes('tide caster')
+  ) {
+    return tokenTideArcanistFullbody;
   }
   if (hay.includes('arcanist') || hay.includes('mage') || hay.includes('wizard') || hay.includes('cultist')) {
     return tokenAspisArcanistFullbody;

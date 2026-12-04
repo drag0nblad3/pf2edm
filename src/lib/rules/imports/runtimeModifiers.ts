@@ -40,14 +40,21 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
    if(!records.length)continue;
    if(records.length!==1){issue('ambiguous-source',feat.id,'Ambiguous exact feat source: '+feat.name);continue;}
    const r=records[0];
+   // An unrelated active feat (including a native reaction with no rule
+   // elements) is not an unresolved activation for this statistic. Use
+   // the same occurrence/selector scope as the translation loop below.
+   const appliesToBinding=(raw:Record<string,unknown>,index:number)=>{
+     if(binding.ruleIds&&!binding.ruleIds.has(r.id+'/rule:'+index))return false;
+     const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
+     return rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector);
+   };
+   if(!r.system.rules.some(appliesToBinding))continue;
    if(uniqueSources.has(r.id)||seenGrants.has(feat.id))continue;
    uniqueSources.add(r.id);seenGrants.add(feat.id);
    if(feat.actions!==undefined&&feat.actions!=='passive'){issue('activation-unknown',r.id,'Not a passive acquired feat');continue;}
    if(r.publication.license!=='ORC'&&r.publication.license!=='OGL'){issue('source-license',r.id,'Source is not open licensed');continue;}
    for(const [index,raw] of r.system.rules.entries()){
-     if(binding.ruleIds&&!binding.ruleIds.has(r.id+'/rule:'+index))continue;
-     const rawSelector=Array.isArray(raw.selector)?raw.selector:[raw.selector];
-     if(!rawSelector.some(s=>typeof s==='string'&&selected.get(s)===binding.selector))continue;
+     if(!appliesToBinding(raw,index))continue;
      const translated=translateRule(r,raw,index,{selectors:selected,options:binding.options,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
@@ -73,6 +80,17 @@ export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBindin
  * feat modifiers are not already included. All existing circumstance
  * candidates participate in the same stacking calculation. */
 export type InitiativeStatistic='perception'|'stealth';
+/** Read-only native encounter initialization observation. Not a persisted
+ * acquisition proof or a second roll executor. The base is the actual
+ * exploration-adjusted statistic before separate initiative modifiers. */
+export interface NativeInitiativeObservation {
+ readonly characterId:string;
+ readonly combatantId:string;
+ readonly statistic:InitiativeStatistic;
+ readonly die:number;
+ readonly total:number;
+ readonly result:ReturnType<typeof resolveInitiativeModifier>;
+}
 const initiativeCatalog:FeatRuleCatalog={...catalog,records:[...new Map([...catalog.records,...contextualCatalog.records].map(r=>[r.id,r])).values()]};
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
  // Both Foundry spellings describe the base statistic used for initiative.

@@ -1,0 +1,5 @@
+# Landed initiative pilot independent review
+
+At D 0e17823, combined CI 47228332632 and build 47228332693 passed. Restricted candidate 04f0eb5e at run 47228324974: 36 positive curriculum resource checks, 83 rejection checks, 18 reloads; legacy Font 26 positive, 25 negative, 21 reloads. Current main remains c69ab60c, including #143 and #146. New D test independently derives both registry source fingerprints and the initiative raw occurrence hash from the archive and exercises the actual landed trusted creation port across 18 classes and levels 1–5, four initiative contexts per build, persisted-sheet native fallback and invalid heritage-slot rejection. No production caller or persistent acquisition authority claimed. This is not general legal-build certification. Fresh CI pending.
+
+The progression probe comparator now distinguishes transfer inputs from independent RAW oracle values. Both versions must independently pass exact projection equality; changed expected transfer values are recorded separately, while fixed source rank/HP oracles and source identities remain strict. A transfer change is not a mechanic repair or coverage promotion.

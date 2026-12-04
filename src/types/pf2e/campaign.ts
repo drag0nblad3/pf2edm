@@ -1,0 +1,182 @@
+import type { PfsFaction } from './core';
+import type { ConsumableItem, CharacterSheet } from './characters';
+import type { StoryChoiceRecord, CharacterNote, ForeshadowingSeed, SessionModule } from './narrative';
+
+export interface PerCharacterSessionDelta {
+  characterId: string;
+  characterName: string;
+  previousLevel: number;
+  newLevel: number;
+  leveledUp: boolean;
+  xpGained: number;
+  goldGained: number;
+  lootClaimed: string[];
+  consumablesUsed: string[];
+  reputationChange: string;
+  newNpcTies: string[];
+}
+
+export interface KnownNpcRecord {
+  id: string;
+  name: string;
+  role: string;
+  faction: string;
+  attitude: 'Hostile' | 'Unfriendly' | 'Indifferent' | 'Friendly' | 'Helpful';
+  summary: string;
+  portraitUrl?: string;
+  recognizedCharacters: Record<string, string>;
+}
+
+export interface CompletedSessionRecord {
+  /** Local playtest data; optional for older completed chronicles. */
+  trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
+  sessionId: string;
+  sessionNumber: number;
+  title: string;
+  completedAt: string;
+  partyIds: string[];
+  partyNames: string[];
+  visitedNodes: string[];
+  skippedLeads: string[];
+  flagsEarned: string[];
+  noticedSeeds: string[];
+  missedSeeds: string[];
+  adjudicationNotes: string[];
+  chronicleSummary: string;
+  perCharacterDeltas: PerCharacterSessionDelta[];
+  storyChoices?: StoryChoiceRecord[];
+  reflectionQuestion?: string;
+}
+
+export interface CampaignChapterSlot {
+  chapterNumber: number;
+  sessionNumber: number;
+  title: string;
+  chapterKind?: 'main' | 'side';
+  sideStoryTag?: string;
+  levelRange: { min: number; max: number };
+  region: string;
+  ventureCaptain: string;
+  premise: string;
+  continuityHooks: string[];
+  linkedSessionId?: string;
+}
+
+export interface CampaignActPlan {
+  actNumber: number;
+  title: string;
+  levelBand: string;
+  region: string;
+  summary: string;
+  chapters: CampaignChapterSlot[];
+}
+
+export interface CampaignVaultItem {
+  equipmentSourceId?: string;
+  id: string;
+  name: string;
+  gpValue: number;
+  description: string;
+  originSession: number;
+  assignedToPcId?: string;
+  sold?: boolean;
+  isConsumable?: boolean;
+}
+
+export interface DowntimeActivityRecord {
+  id: string;
+  timestamp: string;
+  afterSessionNumber: number;
+  characterId: string;
+  characterName: string;
+  activityType: 'earn_income' | 'level_up' | 'lodge_purchase' | 'vault_sale' | 'rune_transfer' | 'downtime_project';
+  daysSpent?: number;
+  summary: string;
+  goldDeltaGp?: number;
+}
+
+export interface WorldFlagMetadata {
+  flag: string;
+  title: string;
+  category: 'alliance' | 'faction' | 'intel' | 'combat' | 'relic';
+  summary: string;
+  rippleEffect: string;
+  npcUpdates?: Array<{
+    npcId: string;
+    newAttitude?: KnownNpcRecord['attitude'];
+    note?: string;
+    addNpcIfMissing?: Omit<KnownNpcRecord, 'recognizedCharacters'>;
+  }>;
+}
+
+export interface SessionValidationReport {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  stats: {
+    nodeCount: number;
+    reachableNodes: number;
+    combatCount: number;
+    challengeCount: number;
+    debriefFound: boolean;
+    estimatedXp: number;
+  };
+}
+
+export interface SessionCompletionExtras {
+  remainingGoldGp: number;
+  debriefGoldAwardPerPc: number;
+  lootFound: Array<{
+    equipmentSourceId?: string;
+    id: string;
+    name: string;
+    gpValue: number;
+    description: string;
+    assignedToPcId: string;
+  }>;
+  purchasedConsumablesByPc: Record<string, ConsumableItem[]>;
+  consumablesUsedByPc: Record<string, string[]>;
+  storyChoices?: StoryChoiceRecord[];
+  characterNotes?: CharacterNote[];
+}
+
+export interface CampaignState {
+  id: string;
+  /** Content pack identity; absent on legacy Starstone Echoes saves. */
+  campaignDefinitionId?: string;
+  campaignTitle: string;
+  arcTitle: string;
+  currentAct: number;
+  lodgeName: string;
+  ventureCaptain: string;
+  overarchingPlot: string;
+  worldFlags: string[];
+  foreshadowingLedger: ForeshadowingSeed[];
+  factionReputation: Record<PfsFaction, number>;
+  knownNpcs: KnownNpcRecord[];
+  roster: CharacterSheet[];
+  /** Separate native-builder acquisition journals. */
+  reviewedGeneralAcquisitions?: import('../../lib/rules/integration/campaignGeneralAcquisitions').CampaignGeneralAcquisition[];
+  restrictedSpellJournal?: import('../../lib/rules/integration/restrictedSpellJournal').RestrictedSpellJournal;
+  activePartyIds: string[]; // Strictly 4 characters required for mission launch
+  sessions: SessionModule[];
+  completedSessions: CompletedSessionRecord[];
+  activeSessionId: string | null;
+  treasuryGp?: number;
+  vaultItems?: CampaignVaultItem[];
+  downtimeLog?: DowntimeActivityRecord[];
+  campaignArc?: CampaignActPlan[];
+  /** Every role-play decision the party has made, oldest first */
+  choiceLog?: StoryChoiceRecord[];
+  /** Reflection answers, downtime moments and choice notes per character */
+  characterNotes?: CharacterNote[];
+  partyName?: string;
+  lastPlayedAt?: string;
+  /** Optional PF2e variant rules chosen when the campaign was started. */
+  variantRules?: CampaignVariantRules;
+}
+
+export interface CampaignVariantRules {
+  /** Free Archetype (GM Core): an extra archetype feat at every even level, starting at 2nd. */
+  freeArchetype?: boolean;
+}

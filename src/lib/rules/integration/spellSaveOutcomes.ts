@@ -1,4 +1,5 @@
 import type {Combatant,ConditionInstance,DamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition} from '../../../types/pf2e';
+import {explicitConditionImmunity} from './creatureImmunity';
 import {addOrUpdateCondition} from '../../combatEngine';
 import {scaleBasicPackets} from '../../spellEffects';
 import {scaleDamage} from '../resolution/damage';
@@ -38,12 +39,13 @@ export function validateSpellSaveOutcomes(spell:Pick<SpellEntry,'saveOutcomes'|'
  const table:unknown=spell.saveOutcomes;
  if(table===undefined)return;
  if(!['fortitude','reflex','will'].includes(spell.saveType??'')||spell.isSpellAttack)return 'Outcome table requires a saving-throw spell';
- if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d])))return 'Invalid or incomplete four-degree spell outcome table';
+ const issue=validateExplicitSaveOutcomes(table,1);
+ if(issue)return issue;
  if(casterLevel!==undefined){const rank=effectiveSpellRank(spell,casterLevel);if(!positive(rank)||rank>10)return 'Invalid effective cast rank';}
 }
 interface Context {casterId:string;casterLevel:number;targetId:string}
-interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
-function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Context):ConditionInstance{
+export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInstance[];persistent:DamageComponent[];explicit:boolean}
+function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,...condition}=def;
  return {...condition,...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
@@ -51,6 +53,25 @@ function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:
 function scalePackets(packets:readonly DamagePacket[],multiplier:SpellSaveOutcome['damageMultiplier']):DamagePacket[]{
  const scale=(v:number)=>scaleDamage(v,multiplier);
  return packets.map(p=>({...p,amount:scale(p.amount),...(p.precision===undefined?{}:{precision:scale(p.precision)})})).filter(p=>p.amount>0);
+}
+/** Shared bounded table contract. A missing scale rank is allowed for
+ * non-spell activities only when no branch uses rank-dependent values.
+ * Validate every branch before payment, not merely the rolled degree. */
+export function validateExplicitSaveOutcomes(table:unknown,rank?:number):string|undefined{
+ if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d])))return 'Invalid or incomplete four-degree spell outcome table';
+ if(rank!==undefined&&(!positive(rank)||rank>10))return 'Invalid effective cast rank';
+ if(rank===undefined&&degrees.some(d=>(table[d] as SpellSaveOutcome).conditions.some(c=>c.valuePerRank!==undefined)))return 'Explicit scale rank required';
+}
+/** Same defender-oriented outcome grammar for spells and reviewed monster
+ * or class abilities. Caller owns targeting, check, payment and immunity. */
+export function resolveExplicitSaveOutcome(table:unknown,degree:DegreeOfSuccess,basePackets:readonly DamagePacket[],context:{originId:string;targetId:string;rank?:number}):OutcomeResult{
+ const issue=validateExplicitSaveOutcomes(table,context.rank);
+ if(issue)throw Error(issue);
+ if(!degrees.includes(degree)||!context.originId||!context.targetId)throw Error('Invalid outcome context');
+ const outcome=(table as Record<DegreeOfSuccess,SpellSaveOutcome>)[degree];
+ return {explicit:true,packets:scalePackets(basePackets,outcome.damageMultiplier),
+   conditions:outcome.conditions.map(c=>materializeCondition(c,context.rank??1,{casterId:context.originId,targetId:context.targetId})),
+   persistent:(outcome.persistent??[]).map(p=>({...p}))};
 }
 /** Compatibility adapter for already-audited legacy fields. Keep legacy
  * special-name handling here only; new content uses explicit tables. */
@@ -77,12 +98,7 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  const invalid=validateSpellSaveOutcomes(spell,context.casterLevel);
  if(invalid)throw Error(invalid);
  const rank=effectiveSpellRank(spell,context.casterLevel);
- if(spell.saveOutcomes){
-   const outcome=spell.saveOutcomes[degree];
-   return {explicit:true,packets:scalePackets(basePackets,outcome.damageMultiplier),
-     conditions:outcome.conditions.map(c=>materializeCondition(c,rank,context)),
-     persistent:(outcome.persistent??[]).map(p=>({...p}))};
- }
+ if(spell.saveOutcomes)return resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank});
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
    conditions:legacyConditions(spell,degree,rank,context),
    persistent:degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[]};
@@ -91,5 +107,5 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
  * once to the target. Source-grouped condition lifetimes remain future work. */
 export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[]):Combatant{
  if(!conditions.length)return target;
- return {...target,conditions:conditions.reduce((active,condition)=>addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
+ return {...target,conditions:conditions.reduce((active,condition)=>explicitConditionImmunity(target,condition)?active:addOrUpdateCondition(active,condition,target.hasBravery),target.conditions)};
 }

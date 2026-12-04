@@ -31,6 +31,9 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
    if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
    if(debit.cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
+   // Grab/Knockdown require the immediately preceding successful Strike.
+   // A new action invalidates it before that action's outcome is known.
+   if(debit.cost>0&&c.side==='enemy'&&c.lastStrikeHit)next={...next,lastStrikeHit:undefined};
   }
   if(c.id===debit.ownerId&&debit.regularCost>0)next={...next,actionsRemaining:next.actionsRemaining-debit.regularCost};
   if(debit.addAttacks>0&&debit.mapIds.includes(c.id))next={...next,attacksThisTurn:next.attacksThisTurn+debit.addAttacks};

@@ -18,695 +18,28 @@ import {
 } from '../types/pf2e';
 import { ALL_SKILLS } from './pf2eRules';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
-import { createAnimalCompanion, createEidolon, createFamiliar } from './pf2eCompanions';
-import { getClassProgressionProfile } from './pf2eClassProgression';
-import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants } from './classFeatSlots';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar } from './pf2eCompanions';
+import { getClassProgressionProfile, getReviewedEarlyClericRanks, getClassWeaponRank, getWeaponSpecializationBonus, isFighterWeaponGroup, type WeaponProficiencyCategory } from './pf2eClassProgression';
+import { auditClassFeatSlots, classFeatSlots, subclassFeatGrants, reviewedDoctrineShieldGrant } from './classFeatSlots';
+import { classGrantsShieldBlock } from './rules/imports/actionGrants';
+import { auditGeneralFeatSlots } from './generalFeatSlots';
+import { observeBuilderLandSpeed, type NativeBuilderLandSpeedObservation } from './rules/integration/reviewedDerivedSpeed';
+import { applyClassSpellRules } from './spellcasting';
 import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 
-export interface AncestryOption {
-  name: string;
-  hp: number;
-  speedFt: number;
-  vision: VisionType;
-  fixedBoosts: AttributeKey[];
-  flaw?: AttributeKey;
-  freeBoosts: number;
-  heritages: Array<{ name: string; visionOverride?: VisionType; hpBonus?: number; note: string }>;
-}
-
-export interface BackgroundOption {
-  name: string;
-  boostOptions: AttributeKey[]; // Pick 1 from this list + 1 Free
-  trainedSkill: SkillKey;
-  loreName: string;
-  bonusFeat: string;
-  summary: string;
-}
-
-export interface ClassOption {
-  name: string;
-  hpPerLevel: number;
-  keyAbilities: AttributeKey[];
-  subclasses: string[];
-  perceptionRank: ProficiencyRank;
-  saves: Record<SaveKey, ProficiencyRank>;
-  weaponProfLvl1: ProficiencyRank;
-  armorProfLvl1: ProficiencyRank;
-  baseTrainedSkills: number;
-  autoSkills: SkillKey[];
-  tradition?: 'arcane' | 'divine' | 'occult' | 'primal';
-  castingType?: 'prepared' | 'spontaneous';
-  isBoundedCaster?: boolean;
-  defaultFocusSpells?: string[];
-  autoFeats: string[];
-  recommendedFeats: string[];
-  defaultWeaponId: string;
-  defaultSecondaryWeaponId?: string;
-  defaultArmorId: string;
-  defaultShieldId: string;
-  defaultCompanionKind?: CompanionKind;
-  portraitColor: string;
-  roleSummary: string;
-}
-
-export interface WeaponCatalogItem {
-  id: string;
-  name: string;
-  group: WeaponGroup;
-  die: number;
-  damageType: string;
-  isRanged: boolean;
-  rangeIncrementFt?: number;
-  reachFt: number;
-  reload: number;
-  traits: string[];
-  hands: 1 | 2;
-}
-
-export interface ArmorCatalogItem {
-  id: string;
-  name: string;
-  category: 'unarmored' | 'light' | 'medium' | 'heavy';
-  acBonus: number;
-  dexCap: number;
-}
-
-export interface ShieldCatalogItem {
-  id: string;
-  name: string;
-  acBonus: number;
-  hardness: number;
-  maxHp: number;
-}
-
-export const BUILDER_ANCESTRIES: AncestryOption[] = [
-  {
-    name: 'Human',
-    hp: 8,
-    speedFt: 25,
-    vision: 'normal',
-    fixedBoosts: [],
-    freeBoosts: 2,
-    heritages: [
-      { name: 'Versatile Human', note: 'Gain a bonus 1st-level General Feat.' },
-      { name: 'Skilled Human', note: 'Become Trained in one extra skill.' },
-      { name: 'Aiuvarin (Half-Elf)', visionOverride: 'low-light', note: 'Low-Light Vision and Elf ancestry access.' },
-      { name: 'Dromaar (Half-Orc)', visionOverride: 'low-light', note: 'Low-Light Vision and Orc ancestry access.' },
-    ],
-  },
-  {
-    name: 'Elf',
-    hp: 6,
-    speedFt: 30,
-    vision: 'low-light',
-    fixedBoosts: ['dex', 'int'],
-    flaw: 'con',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Cavern Elf', visionOverride: 'darkvision', note: 'Upgrade vision to full Darkvision.' },
-      { name: 'Woodland Elf', note: 'Stride smoothly through forest terrain & Climb.' },
-      { name: 'Seer Elf', note: 'Innate Detect Magic cantrip and +1 to Identify Magic.' },
-      { name: 'Whisper Elf', note: 'Keen hearing (+2 to Seek hidden creatures).' },
-    ],
-  },
-  {
-    name: 'Dwarf',
-    hp: 10,
-    speedFt: 20,
-    vision: 'darkvision',
-    fixedBoosts: ['con', 'wis'],
-    flaw: 'cha',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Rock Dwarf', note: '+2 circumstance bonus vs Shove and Trip.' },
-      { name: 'Strong-Blooded Dwarf', note: 'Poison resistance and faster poison recovery.' },
-      { name: 'Forge Dwarf', note: 'Fire resistance equal to half your level.' },
-      { name: 'Ancient-Blooded Dwarf', note: 'Reaction to gain +1 vs magical saving throws.' },
-    ],
-  },
-  {
-    name: 'Gnome',
-    hp: 8,
-    speedFt: 25,
-    vision: 'low-light',
-    fixedBoosts: ['con', 'cha'],
-    flaw: 'str',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Fey-Touched Gnome', note: 'Gain an innate Primal cantrip.' },
-      { name: 'Umbral Gnome', visionOverride: 'darkvision', note: 'Upgrade vision to full Darkvision.' },
-      { name: 'Sensate Gnome', note: 'Imprecise scent 30 ft and +2 to Seek hidden foes.' },
-      { name: 'Wellspring Gnome', note: 'Gain an innate Arcane, Divine, or Occult cantrip.' },
-    ],
-  },
-  {
-    name: 'Goblin',
-    hp: 6,
-    speedFt: 25,
-    vision: 'darkvision',
-    fixedBoosts: ['dex', 'cha'],
-    flaw: 'wis',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Unbreakable Goblin', hpBonus: 4, note: '10 Ancestry HP and halved falling damage.' },
-      { name: 'Charhide Goblin', note: 'Fire resistance and easier fire persistent recovery.' },
-      { name: 'Razortooth Goblin', note: '1d6 Finesse Jaws unarmed Strike.' },
-      { name: 'Snow Goblin', note: 'Cold resistance equal to half your level.' },
-    ],
-  },
-  {
-    name: 'Halfling',
-    hp: 6,
-    speedFt: 25,
-    vision: 'normal',
-    fixedBoosts: ['dex', 'wis'],
-    flaw: 'str',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Gutsy Halfling', note: 'Upgrade successes against emotion/fear effects to critical successes.' },
-      { name: 'Twilight Halfling', visionOverride: 'low-light', note: 'Low-Light Vision.' },
-      { name: 'Hillock Halfling', note: 'Recover extra HP during 10-minute Treat Wounds.' },
-      { name: 'Wildwood Halfling', note: 'Ignore difficult terrain from foliage and undergrowth.' },
-    ],
-  },
-  {
-    name: 'Leshy',
-    hp: 8,
-    speedFt: 25,
-    vision: 'low-light',
-    fixedBoosts: ['con', 'wis'],
-    flaw: 'int',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Leaf Leshy', note: 'Take zero falling damage as you glide softly down.' },
-      { name: 'Fungus Leshy', visionOverride: 'darkvision', note: 'Darkvision adapted to subterranean vaults.' },
-      { name: 'Vine Leshy', note: 'Climb without needing free hands.' },
-      { name: 'Cactus Leshy', note: '1d6 Finesse Spine unarmed attack.' },
-    ],
-  },
-  {
-    name: 'Orc',
-    hp: 10,
-    speedFt: 25,
-    vision: 'darkvision',
-    fixedBoosts: [],
-    freeBoosts: 2,
-    heritages: [
-      { name: 'Hold-Scarred Orc', hpBonus: 2, note: '12 Ancestry HP and Diehard feat.' },
-      { name: 'Battle-Ready Orc', note: 'Trained in Intimidation and Intimidating Glare.' },
-      { name: 'Badlands Orc', note: 'Ignore harsh heat and Hustle twice as long.' },
-      { name: 'Rainfall Orc', note: 'Swim proficiency and +1 vs disease.' },
-    ],
-  },
-  {
-    name: 'Catfolk',
-    hp: 8,
-    speedFt: 25,
-    vision: 'low-light',
-    fixedBoosts: ['dex', 'cha'],
-    flaw: 'wis',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Hunting Catfolk', note: 'Imprecise scent 30 ft and Track bonus.' },
-      { name: 'Clawed Catfolk', note: '1d6 Agile Finesse Claw unarmed attacks.' },
-      { name: 'Liminal Catfolk', note: 'Innate Detect Magic and +1 vs occult effects.' },
-      { name: 'Nine Lives Catfolk', note: 'Die at Dying 5 instead of Dying 4.' },
-    ],
-  },
-  {
-    name: 'Kobold',
-    hp: 6,
-    speedFt: 25,
-    vision: 'darkvision',
-    fixedBoosts: ['dex', 'cha'],
-    flaw: 'con',
-    freeBoosts: 1,
-    heritages: [
-      { name: 'Dragonscaled Kobold', note: 'Energy resistance matching your draconic exemplar.' },
-      { name: 'Spellscale Kobold', note: 'Innate Arcane cantrip.' },
-      { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
-      { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
-    ],
-  },
-];
-
-export const BUILDER_BACKGROUNDS: BackgroundOption[] = [
-  { name: 'Pathfinder Hopeful', boostOptions: ['str', 'dex', 'con', 'int', 'wis', 'cha'], trainedSkill: 'society', loreName: 'Pathfinder Society Lore', bonusFeat: 'Additional Lore', summary: 'Trained at the Grand Lodge for field expeditions.' },
-  { name: 'Field Medic', boostOptions: ['con', 'wis'], trainedSkill: 'medicine', loreName: 'Warfare Lore', bonusFeat: 'Battle Medicine', summary: 'Veteran healer skilled at patching wounds mid-fight.' },
-  { name: 'Warrior', boostOptions: ['str', 'con'], trainedSkill: 'intimidation', loreName: 'Warfare Lore', bonusFeat: 'Intimidating Glare', summary: 'Hardened frontline fighter who commands the field.' },
-  { name: 'Scholar', boostOptions: ['int', 'wis'], trainedSkill: 'arcana', loreName: 'Academia Lore', bonusFeat: 'Assurance', summary: 'Archivist and researcher of ancient Golarion lore.' },
-  { name: 'Scout', boostOptions: ['dex', 'wis'], trainedSkill: 'survival', loreName: 'Terrain Lore', bonusFeat: 'Forager', summary: 'Wilderness tracker and expedition pathfinder.' },
-  { name: 'Acolyte', boostOptions: ['int', 'wis'], trainedSkill: 'religion', loreName: 'Scribing Lore', bonusFeat: 'Student of the Canon', summary: 'Devoted keeper of temple rites and divine texts.' },
-  { name: 'Criminal', boostOptions: ['dex', 'int'], trainedSkill: 'stealth', loreName: 'Underworld Lore', bonusFeat: 'Experienced Smuggler', summary: 'Sharp-eyed infiltrator familiar with back-alley plots.' },
-  { name: 'Acrobat', boostOptions: ['str', 'dex'], trainedSkill: 'acrobatics', loreName: 'Circus Lore', bonusFeat: 'Cat Fall', summary: 'Agile performer comfortable on ledges and rooftops.' },
-  { name: 'Noble', boostOptions: ['int', 'cha'], trainedSkill: 'society', loreName: 'Heraldry Lore', bonusFeat: 'Courtly Graces', summary: 'Well-connected diplomat versed in Absalom politics.' },
-  { name: 'Animal Whisperer', boostOptions: ['wis', 'cha'], trainedSkill: 'nature', loreName: 'Plains Lore', bonusFeat: 'Train Animal', summary: 'Natural bond with beasts and loyal companions.' },
-  { name: 'Entertainer', boostOptions: ['dex', 'cha'], trainedSkill: 'performance', loreName: 'Theater Lore', bonusFeat: 'Fascinating Performance', summary: 'Charismatic storyteller who sways crowds.' },
-  { name: 'Herbalist', boostOptions: ['con', 'wis'], trainedSkill: 'nature', loreName: 'Herbalism Lore', bonusFeat: 'Natural Medicine', summary: 'Forager of poultices, remedies, and botanical cures.' },
-];
-
-export const BUILDER_CLASSES: ClassOption[] = [
-  {
-    name: 'Fighter',
-    hpPerLevel: 10,
-    keyAbilities: ['str', 'dex'],
-    subclasses: ['Weapon Master', 'Sword & Board', 'Two-Handed Striker', 'Archer'],
-    perceptionRank: 4,
-    saves: { fortitude: 4, reflex: 4, will: 2 },
-    weaponProfLvl1: 4,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['athletics'],
-    autoFeats: ['Reactive Strike', 'Shield Block', 'Bravery'],
-    recommendedFeats: ['Sudden Charge', 'Vicious Swing', 'Double Slice', 'Slam Down', 'Intimidating Strike', 'Toughness'],
-    defaultWeaponId: 'longsword',
-    defaultSecondaryWeaponId: 'shortbow',
-    defaultArmorId: 'breastplate',
-    defaultShieldId: 'steel_shield',
-    portraitColor: '#C96D5A',
-    roleSummary: 'Expert weapon accuracy (+2 over other martials) and Reactive Strike control.',
-  },
-  {
-    name: 'Cleric',
-    hpPerLevel: 8,
-    keyAbilities: ['wis'],
-    subclasses: ['Warpriest', 'Cloistered Cleric'],
-    perceptionRank: 2,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['religion', 'medicine'],
-    tradition: 'divine',
-    castingType: 'prepared',
-    defaultFocusSpells: ['Fire Ray'],
-    autoFeats: ['Shield Block'],
-    recommendedFeats: ['Healing Hands', 'Battle Medicine', 'Reach Spell', 'Toughness', 'Familiar'],
-    defaultWeaponId: 'scimitar',
-    defaultArmorId: 'breastplate',
-    defaultShieldId: 'steel_shield',
-    portraitColor: '#D8AD5C',
-    roleSummary: 'Divine prepared spellcaster with Healing Font and strong Will saves.',
-  },
-  {
-    name: 'Rogue',
-    hpPerLevel: 8,
-    keyAbilities: ['dex', 'str', 'cha', 'int'],
-    subclasses: ['Thief Racket', 'Ruffian Racket', 'Scoundrel Racket', 'Mastermind Racket'],
-    perceptionRank: 4,
-    saves: { fortitude: 2, reflex: 4, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 7,
-    autoSkills: ['stealth', 'thievery', 'acrobatics'],
-    autoFeats: ['Surprise Attack'],
-    recommendedFeats: ['Nimble Dodge', 'Tumble Behind', 'Mobility', 'Gang Up', 'Quick Draw', 'Cat Fall'],
-    defaultWeaponId: 'rapier',
-    defaultSecondaryWeaponId: 'shortbow',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'none',
-    portraitColor: '#69B387',
-    roleSummary: 'Skill master with Sneak Attack precision damage against Off-Guard foes.',
-  },
-  {
-    name: 'Wizard',
-    hpPerLevel: 6,
-    keyAbilities: ['int'],
-    subclasses: ['School of Battle Magic', 'School of Ars Grammatica', 'School of Unified Magical Theory'],
-    perceptionRank: 2,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['arcana'],
-    tradition: 'arcane',
-    castingType: 'prepared',
-    defaultFocusSpells: ['Force Bolt'],
-    autoFeats: [],
-    recommendedFeats: ['Reach Spell', 'Familiar', 'Toughness', 'Battle Medicine'],
-    defaultWeaponId: 'staff',
-    defaultArmorId: 'explorers_clothing',
-    defaultShieldId: 'none',
-    portraitColor: '#6D8FD4',
-    roleSummary: 'Arcane prepared caster with unmatched AoE, utility, and Summon versatility.',
-  },
-  {
-    name: 'Ranger',
-    hpPerLevel: 10,
-    keyAbilities: ['dex', 'str'],
-    subclasses: ['Precision Edge', 'Flurry Edge', 'Outwit Edge'],
-    perceptionRank: 4,
-    saves: { fortitude: 4, reflex: 4, will: 2 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 4,
-    autoSkills: ['nature', 'survival'],
-    autoFeats: ['Hunt Prey'],
-    recommendedFeats: ['Hunted Shot', 'Animal Companion', 'Mature Animal Companion', 'Quick Draw', 'Twin Takedown', 'Toughness'],
-    defaultWeaponId: 'longbow',
-    defaultSecondaryWeaponId: 'shortsword',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'none',
-    portraitColor: '#8B9A62',
-    roleSummary: 'Relentless hunter with Hunt Prey, multi-shot volleys, or loyal Animal Companion.',
-  },
-  {
-    name: 'Barbarian',
-    hpPerLevel: 12,
-    keyAbilities: ['str'],
-    subclasses: ['Fury Instinct', 'Dragon Instinct', 'Giant Instinct', 'Spirit Instinct'],
-    perceptionRank: 4,
-    saves: { fortitude: 4, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['athletics'],
-    autoFeats: ['Rage'],
-    recommendedFeats: ['Sudden Charge', 'Vicious Swing', 'Intimidating Glare', 'Toughness', 'Cat Fall'],
-    defaultWeaponId: 'greatsword',
-    defaultArmorId: 'hide',
-    defaultShieldId: 'none',
-    portraitColor: '#C4594B',
-    roleSummary: '12 HP/level bruiser with Remastered Free-Action Rage and massive melee damage.',
-  },
-  {
-    name: 'Bard',
-    hpPerLevel: 8,
-    keyAbilities: ['cha'],
-    subclasses: ['Maestro Muse', 'Polymath Muse', 'Warrior Muse', 'Enigma Muse'],
-    perceptionRank: 4,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 4,
-    autoSkills: ['occultism', 'performance'],
-    tradition: 'occult',
-    castingType: 'spontaneous',
-    defaultFocusSpells: ['Courageous Anthem'],
-    autoFeats: [],
-    recommendedFeats: ['Reach Spell', 'Familiar', 'Battle Medicine', 'Toughness', 'Intimidating Glare'],
-    defaultWeaponId: 'rapier',
-    defaultSecondaryWeaponId: 'shortbow',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'none',
-    portraitColor: '#B57BC7',
-    roleSummary: 'Occult spontaneous caster elevating the whole party with Courageous Anthem.',
-  },
-  {
-    name: 'Champion',
-    hpPerLevel: 10,
-    keyAbilities: ['str', 'dex'],
-    subclasses: ['Justice Cause', 'Redemption Cause', 'Liberation Cause'],
-    perceptionRank: 2,
-    saves: { fortitude: 4, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['religion', 'athletics'],
-    defaultFocusSpells: ['Lay on Hands'],
-    autoFeats: ['Shield Block', 'Retributive Strike'],
-    recommendedFeats: ['Cavalier Dedication', 'Sudden Charge', 'Battle Medicine', 'Toughness'],
-    defaultWeaponId: 'longsword',
-    defaultArmorId: 'half_plate',
-    defaultShieldId: 'steel_shield',
-    portraitColor: '#E0B85A',
-    roleSummary: 'Heavy-armor defender with Champion’s Reaction damage reduction and Lay on Hands.',
-  },
-  {
-    name: 'Druid',
-    hpPerLevel: 8,
-    keyAbilities: ['wis'],
-    subclasses: ['Animal Order', 'Storm Order', 'Leaf Order', 'Untamed Order'],
-    perceptionRank: 2,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['nature'],
-    tradition: 'primal',
-    castingType: 'prepared',
-    autoFeats: ['Shield Block'],
-    recommendedFeats: ['Animal Companion', 'Mature Animal Companion', 'Reach Spell', 'Battle Medicine', 'Familiar'],
-    defaultWeaponId: 'staff',
-    defaultArmorId: 'hide',
-    defaultShieldId: 'wooden_shield',
-    portraitColor: '#5B9E74',
-    roleSummary: 'Primal prepared caster commanding nature magic, healing, and Animal Companions.',
-  },
-  {
-    name: 'Monk',
-    hpPerLevel: 10,
-    keyAbilities: ['dex', 'str'],
-    subclasses: ['Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance'],
-    perceptionRank: 2,
-    saves: { fortitude: 4, reflex: 4, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 4,
-    baseTrainedSkills: 4,
-    autoSkills: ['acrobatics', 'athletics'],
-    autoFeats: ['Flurry of Blows'],
-    recommendedFeats: ['Mobility', 'Cat Fall', 'Toughness', 'Battle Medicine'],
-    defaultWeaponId: 'fist',
-    defaultArmorId: 'unarmored',
-    defaultShieldId: 'none',
-    portraitColor: '#5DA6A8',
-    roleSummary: 'Unarmored Expert AC, all Expert saves, and 1-action Flurry of Blows.',
-  },
-  {
-    name: 'Sorcerer',
-    hpPerLevel: 6,
-    keyAbilities: ['cha'],
-    subclasses: ['Draconic (Arcane)', 'Angelic (Divine)', 'Elemental (Primal)', 'Aberrant (Occult)'],
-    perceptionRank: 2,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['intimidation'],
-    tradition: 'arcane',
-    castingType: 'spontaneous',
-    autoFeats: [],
-    recommendedFeats: ['Reach Spell', 'Familiar', 'Toughness', 'Intimidating Glare'],
-    defaultWeaponId: 'staff',
-    defaultArmorId: 'explorers_clothing',
-    defaultShieldId: 'none',
-    portraitColor: '#C97B55',
-    roleSummary: 'Flexible spontaneous spellcaster with deep slot pools and bloodline magic.',
-  },
-  {
-    name: 'Summoner',
-    hpPerLevel: 10,
-    keyAbilities: ['cha'],
-    subclasses: ['Dragon Eidolon', 'Beast Eidolon', 'Angel Eidolon', 'Devotion Phantom', 'Construct Eidolon'],
-    perceptionRank: 2,
-    saves: { fortitude: 4, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['arcana', 'intimidation'],
-    tradition: 'arcane',
-    castingType: 'spontaneous',
-    isBoundedCaster: true,
-    defaultFocusSpells: ['Boost Eidolon', 'Reinforce Eidolon'],
-    autoFeats: ['Act Together'],
-    recommendedFeats: ['Reach Spell', 'Battle Medicine', 'Toughness'],
-    defaultWeaponId: 'dagger',
-    defaultArmorId: 'explorers_clothing',
-    defaultShieldId: 'none',
-    defaultCompanionKind: 'eidolon',
-    portraitColor: '#9A78C8',
-    roleSummary: 'Fights in tandem with a bonded Eidolon sharing HP, MAP, and Act Together.',
-  },
-  {
-    name: 'Magus',
-    hpPerLevel: 8,
-    keyAbilities: ['str', 'dex'],
-    subclasses: ['Inexorable Iron', 'Sparkling Targe', 'Laughing Shadow', 'Starlit Span'],
-    perceptionRank: 2,
-    saves: { fortitude: 4, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 2,
-    autoSkills: ['arcana', 'athletics'],
-    tradition: 'arcane',
-    castingType: 'prepared',
-    isBoundedCaster: true,
-    autoFeats: ['Spellstrike'],
-    recommendedFeats: ['Sudden Charge', 'Shield Block', 'Reach Spell', 'Toughness'],
-    defaultWeaponId: 'longsword',
-    defaultArmorId: 'breastplate',
-    defaultShieldId: 'none',
-    portraitColor: '#5B84B8',
-    roleSummary: 'Arcane sword-and-spell striker channeling spells directly through Spellstrike.',
-  },
-  {
-    name: 'Swashbuckler',
-    hpPerLevel: 10,
-    keyAbilities: ['dex'],
-    subclasses: ['Braggart', 'Fencer', 'Gymnast', 'Wit'],
-    perceptionRank: 4,
-    saves: { fortitude: 2, reflex: 4, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 4,
-    autoSkills: ['acrobatics'],
-    autoFeats: ['Confident Finisher'],
-    recommendedFeats: ['Nimble Dodge', 'Tumble Behind', 'Mobility', 'Intimidating Glare'],
-    defaultWeaponId: 'rapier',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'buckler',
-    portraitColor: '#D1788C',
-    roleSummary: 'Daring skirmisher dealing precision Finisher damage even on failed rolls.',
-  },
-  {
-    name: 'Investigator',
-    hpPerLevel: 8,
-    keyAbilities: ['int'],
-    subclasses: ['Empiricism', 'Forensic Medicine', 'Alchemical Sciences', 'Interrogation'],
-    perceptionRank: 4,
-    saves: { fortitude: 2, reflex: 4, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 5,
-    autoSkills: ['society', 'medicine'],
-    autoFeats: ['Devise a Stratagem'],
-    recommendedFeats: ['Battle Medicine', 'Quick Draw', 'Cat Fall', 'Toughness'],
-    defaultWeaponId: 'rapier',
-    defaultSecondaryWeaponId: 'shortbow',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'none',
-    portraitColor: '#7A99A8',
-    roleSummary: 'Master detective who pre-rolls attacks with Devise a Stratagem.',
-  },
-  {
-    name: 'Thaumaturge',
-    hpPerLevel: 8,
-    keyAbilities: ['cha'],
-    subclasses: ['Weapon Implement', 'Amulet Implement', 'Lantern Implement', 'Tome Implement'],
-    perceptionRank: 4,
-    saves: { fortitude: 4, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['arcana', 'occultism', 'religion', 'nature'],
-    autoFeats: ['Exploit Vulnerability'],
-    recommendedFeats: ['Toughness', 'Shield Block', 'Intimidating Glare', 'Battle Medicine'],
-    defaultWeaponId: 'longsword',
-    defaultArmorId: 'breastplate',
-    defaultShieldId: 'none',
-    portraitColor: '#BA8550',
-    roleSummary: 'Occult monster-hunter triggering custom weaknesses via Exploit Vulnerability.',
-  },
-  {
-    name: 'Witch',
-    hpPerLevel: 6,
-    keyAbilities: ['int'],
-    subclasses: ['Silence in Snow (Primal)', 'Spinner of Threads (Occult)', 'Faith’s Flamekeeper (Divine)', 'Starless Shadow (Occult)'],
-    perceptionRank: 2,
-    saves: { fortitude: 2, reflex: 2, will: 4 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['occultism'],
-    tradition: 'occult',
-    castingType: 'prepared',
-    autoFeats: ['Familiar'],
-    recommendedFeats: ['Reach Spell', 'Battle Medicine', 'Toughness'],
-    defaultWeaponId: 'staff',
-    defaultArmorId: 'explorers_clothing',
-    defaultShieldId: 'none',
-    defaultCompanionKind: 'familiar',
-    portraitColor: '#786BA8',
-    roleSummary: 'Patron-bound prepared caster accompanied by a magical Familiar minion.',
-  },
-  {
-    name: 'Kineticist',
-    hpPerLevel: 8,
-    keyAbilities: ['con'],
-    subclasses: ['Fire Gate', 'Earth Gate', 'Air Gate', 'Water Gate', 'Wood Gate', 'Metal Gate'],
-    perceptionRank: 2,
-    saves: { fortitude: 4, reflex: 4, will: 2 },
-    weaponProfLvl1: 2,
-    armorProfLvl1: 2,
-    baseTrainedSkills: 3,
-    autoSkills: ['nature'],
-    autoFeats: ['Elemental Blast'],
-    recommendedFeats: ['Toughness', 'Cat Fall', 'Battle Medicine'],
-    defaultWeaponId: 'dagger',
-    defaultArmorId: 'studded_leather',
-    defaultShieldId: 'none',
-    portraitColor: '#4E9DA6',
-    roleSummary: 'CON-based elemental channeler unleashing unlimited Elemental Blasts.',
-  },
-];
-
-export const WEAPON_CATALOG: WeaponCatalogItem[] = [
-  { id: 'longsword', name: 'Longsword', group: 'sword', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 1 },
-  { id: 'greatsword', name: 'Greatsword', group: 'sword', die: 12, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Versatile P'], hands: 2 },
-  { id: 'rapier', name: 'Rapier', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Deadly d8', 'Disarm', 'Finesse'], hands: 1 },
-  { id: 'scimitar', name: 'Scimitar', group: 'sword', die: 6, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Forceful', 'Sweep'], hands: 1 },
-  { id: 'shortsword', name: 'Shortsword', group: 'sword', die: 6, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Versatile S'], hands: 1 },
-  { id: 'halberd', name: 'Halberd', group: 'polearm', die: 10, damageType: 'piercing', isRanged: false, reachFt: 10, reload: 0, traits: ['Reach', 'Versatile S'], hands: 2 },
-  { id: 'battleaxe', name: 'Battle Axe', group: 'axe', die: 8, damageType: 'slashing', isRanged: false, reachFt: 5, reload: 0, traits: ['Sweep'], hands: 1 },
-  { id: 'warhammer', name: 'Warhammer', group: 'hammer', die: 8, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Shove'], hands: 1 },
-  { id: 'dagger', name: 'Dagger', group: 'knife', die: 4, damageType: 'piercing', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Thrown 10 ft', 'Versatile S'], hands: 1 },
-  { id: 'staff', name: 'Staff', group: 'club', die: 4, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Two-Hand d8'], hands: 1 },
-  { id: 'fist', name: 'Unarmed Strike', group: 'brawling', die: 6, damageType: 'bludgeoning', isRanged: false, reachFt: 5, reload: 0, traits: ['Agile', 'Finesse', 'Unarmed'], hands: 1 },
-  { id: 'shortbow', name: 'Shortbow', group: 'bow', die: 6, damageType: 'piercing', isRanged: true, rangeIncrementFt: 60, reachFt: 5, reload: 0, traits: ['Deadly d10'], hands: 2 },
-  { id: 'longbow', name: 'Longbow', group: 'bow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 100, reachFt: 5, reload: 0, traits: ['Deadly d10', 'Volley 30 ft'], hands: 2 },
-  { id: 'crossbow', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
-];
-
-export const ARMOR_CATALOG: ArmorCatalogItem[] = [
-  { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
-  { id: 'explorers_clothing', name: "Explorer's Clothing", category: 'unarmored', acBonus: 0, dexCap: 5 },
-  { id: 'leather', name: 'Leather Armor', category: 'light', acBonus: 1, dexCap: 4 },
-  { id: 'studded_leather', name: 'Studded Leather', category: 'light', acBonus: 2, dexCap: 3 },
-  { id: 'chain_shirt', name: 'Chain Shirt', category: 'light', acBonus: 2, dexCap: 3 },
-  { id: 'hide', name: 'Hide Armor', category: 'medium', acBonus: 3, dexCap: 2 },
-  { id: 'breastplate', name: 'Breastplate', category: 'medium', acBonus: 4, dexCap: 1 },
-  { id: 'half_plate', name: 'Half Plate', category: 'heavy', acBonus: 5, dexCap: 1 },
-  { id: 'full_plate', name: 'Full Plate', category: 'heavy', acBonus: 6, dexCap: 0 },
-];
-
-export const SHIELD_CATALOG: ShieldCatalogItem[] = [
-  { id: 'none', name: 'No Shield', acBonus: 0, hardness: 0, maxHp: 0 },
-  { id: 'buckler', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
-  { id: 'wooden_shield', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
-  { id: 'steel_shield', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
-  { id: 'tower_shield', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
-];
-
-export const SPELL_POOL_BY_TRADITION: Record<
-  'arcane' | 'divine' | 'occult' | 'primal',
-  { cantrips: string[]; rank1: string[]; rank2: string[]; rank3: string[] }
-> = {
-  arcane: {
-    cantrips: ['Electric Arc', 'Ignition', 'Telekinetic Projectile', 'Needle Darts', 'Frostbite', 'Caustic Blast', 'Light', 'Shield'],
-    rank1: ['Force Barrage', 'Breathe Fire', 'Fear', 'Grease', 'Sure Strike', 'Runic Weapon', 'Summon Construct', 'Summon Animal'],
-    rank2: ['Darkness', 'Acid Grip', 'Hydraulic Push', 'Summon Elemental', 'Summon Construct'],
-    rank3: ['Fireball', 'Lightning Bolt', 'Haste', 'Slow', 'Summon Elemental'],
-  },
-  divine: {
-    cantrips: ['Vitality Lash', 'Void Warp', 'Needle Darts', 'Daze', 'Guidance', 'Light', 'Shield'],
-    rank1: ['Heal', 'Harm', 'Bless', 'Fear', 'Command', 'Runic Weapon', 'Summon Undead'],
-    rank2: ['Darkness', 'Heal', 'Sound Burst', 'Summon Undead'],
-    rank3: ['Heal', 'Harm', 'Heroism', 'Fireball'],
-  },
-  occult: {
-    cantrips: ['Telekinetic Projectile', 'Needle Darts', 'Daze', 'Void Warp', 'Guidance', 'Light', 'Shield'],
-    rank1: ['Soothe', 'Force Barrage', 'Fear', 'Command', 'Bless', 'Sure Strike', 'Summon Fey'],
-    rank2: ['Darkness', 'Soothe', 'Summon Fey', 'Invisibility'],
-    rank3: ['Slow', 'Haste', 'Soothe', 'Vampiric Feast'],
-  },
-  primal: {
-    cantrips: ['Electric Arc', 'Ignition', 'Frostbite', 'Caustic Blast', 'Vitality Lash', 'Guidance', 'Light', 'Shield'],
-    rank1: ['Heal', 'Breathe Fire', 'Hydraulic Push', 'Grease', 'Fear', 'Summon Animal', 'Summon Fey'],
-    rank2: ['Heal', 'Summon Elemental', 'Summon Animal', 'Darkness'],
-    rank3: ['Fireball', 'Lightning Bolt', 'Haste', 'Slow', 'Heal', 'Summon Elemental'],
-  },
-};
+import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
+export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
+import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
+export { BUILDER_ANCESTRIES };
+import { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
+export { BUILDER_BACKGROUNDS };
+import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
+export { BUILDER_CLASSES };
+import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+export { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG };
+import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
+export { SPELL_POOL_BY_TRADITION };
 
 export interface CharacterBuilderDraft {
   name: string;
@@ -730,8 +63,12 @@ export interface CharacterBuilderDraft {
   freeBoostsLvl20?: AttributeKey[];
   trainedSkills: SkillKey[];
   selectedFeats: string[];
+  /** Explicit archive source selections occupying an actual general-feat slot. */
+  reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];
   /** Feats taken with Free Archetype slots, in slot order (2nd, 4th, 6th ... level). */
   freeArchetypeFeats?: string[];
+  /** Explicit Fighter Weapon Mastery selection, independent of equipped weapon. */
+  fighterWeaponGroup?: WeaponGroup;
   primaryWeaponId: string;
   secondaryWeaponId: string;
   armorId: string;
@@ -860,6 +197,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
       return feat && featKind(feat) === 'class' && feat.l <= level && feat.t.includes(cls.name.toLowerCase()) && !feat.pre;
     }).filter(name => !subclassFeatGrants(cls.name, cls.subclasses[0]).some(g => canonicalFeatName(g) === canonicalFeatName(name)))
       .slice(0, Math.min(2, classFeatSlots({className:cls.name,subclassName:cls.subclasses[0],ancestryName:anc.name,level,selectedFeats:[]}).filter(s => s.restriction !== 'impulse').length)),
+    fighterWeaponGroup: cls.name === 'Fighter' ? 'sword' : undefined,
     primaryWeaponId: cls.defaultWeaponId,
     secondaryWeaponId: cls.defaultSecondaryWeaponId ?? '',
     armorId: cls.defaultArmorId,
@@ -880,7 +218,8 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
   };
 }
 
-export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): CharacterSheet {
+export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
+  onLandSpeed?: (observation: NativeBuilderLandSpeedObservation)=>void): CharacterSheet {
   const lvl = Math.max(1, Math.min(20, draft.level));
   const prog = getClassProgressionProfile(draft.className);
   // Proficiency rank at this level: the starting rank plus one step for each class-feature bump reached.
@@ -904,14 +243,20 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     seen.add(key);
     feats.push({...classifyImportedFeat(name, category, level), ...(slot ? {slot} : {})});
   };
+  const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
+  const doctrineShieldGrant = reviewedDoctrineShieldGrant(draft.className,draft.subclassName,lvl);
   for (const name of cls.autoFeats) {
-    if (cls.name === 'Cleric' && name === 'Shield Block' && !draft.subclassName.toLowerCase().includes('warpriest')) continue;
+    if (name === 'Shield Block') continue;
     const featureLevel = name === 'Bravery' ? 3 : 1;
     if (featureLevel <= lvl) addFeat(name, 'Feature', featureLevel);
   }
+  if (directShieldGrant) addFeat('Shield Block','Feature',1);
+  if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) addFeat(name, 'Feature', 1, 'Subclass grant');
   addFeat(bg.bonusFeat, 'Skill', 1);
   const slotAudit = auditClassFeatSlots(draft);
+  const generalAudit = auditGeneralFeatSlots(draft,feats.map(f=>f.name));
+  for(const choice of generalAudit.exact) addFeat(choice.source.name,'General',choice.slot.level,choice.slot.label);
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
@@ -920,7 +265,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
     const category: ImportedFeat['category'] = kind === 'class' ? 'Class' : kind === 'ancestry' ? 'Ancestry' : kind === 'skill' ? 'Skill' : kind === 'general' ? 'General' : kind === 'archetype' ? 'Archetype' : 'Feature';
-    const assigned = slotAudit.assigned.get(index);
+    const assigned = kind==='general' ? generalAudit.assigned.get(index) : slotAudit.assigned.get(index);
+    if(kind==='general'&&!assigned)continue;
     addFeat(name, category, assigned?.level ?? hit.l, assigned?.label);
   }
   // Free Archetype variant rule: slot N is gained at level 2N.
@@ -942,13 +288,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const maxHp = Math.max(10, ancHp + (cls.hpPerLevel + mods.con) * lvl + (hasToughness ? lvl : 0));
 
   // Proficiencies scaled cleanly by level
-  const weaponProf = rankAt(cls.weaponProfLvl1 as ProficiencyRank, prog.weaponBumpLevels);
-  const armorProf = rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
+    ? draft.fighterWeaponGroup : undefined;
+  const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
   const percProf = rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels);
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels),
+    fortitude: mods.con + lvl + (doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
     reflex: mods.dex + lvl + rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels),
     will: mods.wis + lvl + rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels),
   };
@@ -956,7 +303,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   // Armor & AC
   const armor = ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
   const armorPotency = lvl >= 5 ? 1 : 0;
-  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + lvl + armorProf + armorPotency;
+  const armorProf = doctrineRanks?.armor[armor.category] ?? rankAt(cls.armorProfLvl1 as ProficiencyRank, prog.armorBumpLevels);
+  const ac = 10 + Math.min(mods.dex, armor.dexCap) + armor.acBonus + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
@@ -975,15 +323,13 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const wpnPotency = lvl >= 10 ? 2 : lvl >= 2 ? 1 : 0;
   const wpnDice = lvl >= 4 ? 2 : 1;
   // Weapon specialization: +2 at expert, +3 master, +4 legendary (doubled at greater specialization).
-  const specLevel = prog.weaponSpecLevels[0];
-  const greaterSpec = prog.weaponSpecLevels[1];
-  const specBase = weaponProf >= 8 ? 4 : weaponProf >= 6 ? 3 : 2;
-  const weaponSpecBonus = specLevel && lvl >= specLevel ? (greaterSpec && lvl >= greaterSpec ? specBase * 2 : specBase) : 0;
   const isThief = cls.name === 'Rogue' && draft.subclassName.toLowerCase().includes('thief');
 
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item) return null;
+    const weaponProf = getClassWeaponRank(cls.name, lvl, item.category, item.group, fighterWeaponGroup, draft.subclassName);
+    const weaponSpecBonus = getWeaponSpecializationBonus(cls.name, lvl, weaponProf);
     const isFinesse = item.traits.some((t) => t.toLowerCase().includes('finesse'));
     const atkAttr = item.isRanged ? mods.dex : isFinesse ? Math.max(mods.str, mods.dex) : mods.str;
     const isThrown = item.traits.some((t) => /^thrown/i.test(t));
@@ -1004,8 +350,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       id: `wpn-b-${item.id}`,
       name: `${wpnPotency > 0 ? `+${wpnPotency} ` : ''}${wpnDice > 1 ? 'Striking ' : ''}${item.name}`,
       group: item.group,
-      attackBonus: atkAttr + lvl + weaponProf + wpnPotency,
+      attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
+      striking:wpnDice===2?1:0,
+      damageSourceInventory:{materials:[],propertyRunesKnown:true},
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
@@ -1106,7 +454,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
   const companions: CompanionProfile[] = [];
   if (draft.attachCompanion) {
     if (draft.companionKind === 'eidolon') {
-      companions.push(createEidolon(draft.companionSubtype, lvl, maxHp, draft.companionName));
+      // The class choice is authoritative; the companion form cannot select a second eidolon type.
+      const eidolon=acquireNativeEidolon(draft.className,draft.subclassName,lvl,maxHp,companions,draft.companionName);
+      if(eidolon) companions.push(eidolon);
     } else if (draft.companionKind === 'familiar') {
       companions.push(createFamiliar(lvl, ac, draft.companionName || 'Pip'));
     } else {
@@ -1167,7 +517,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     ...(cls.name === 'Summoner' ? ['Act Together', 'Share Senses'] : []),
   ];
 
-  return {
+  const sheet: CharacterSheet = applyClassSpellRules({
     id: `pc-b-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     source: 'builder',
     lastUpdatedAt: new Date().toISOString(),
@@ -1177,6 +527,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     background: bg.name,
     className: cls.name,
     subclass: draft.subclassName,
+    fighterWeaponGroup: lvl >= 5 ? fighterWeaponGroup : undefined,
+    generalFeatSourceChoices: generalAudit.exact.map(({slot,source})=>({slotLabel:slot.label,documentId:source.documentId,revision:source.revision})),
     level: lvl,
     xp: 0,
     faction: draft.faction,
@@ -1187,6 +539,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     currentHp: maxHp,
     tempHp: 0,
     ac,
+    armorPotency: cls.name === 'Summoner' ? armorPotency : undefined,
     speedFt: anc.speedFt + (hasFleet ? 5 : 0),
     perception,
     classDC,
@@ -1207,7 +560,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     consumables,
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
-    hasShieldBlock: Boolean(shield) && (cls.name === 'Fighter' || cls.name === 'Champion' || featLower.has('shield block')),
+    hasShieldBlock: directShieldGrant || featLower.has('shield block'),
     hasNimbleDodge: featLower.has('nimble dodge'),
     hasChampionsReaction: cls.name === 'Champion',
     hasBattleMedicine: featLower.has('battle medicine'),
@@ -1227,5 +580,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
     personalHooks: draft.personalHooks.trim(),
     portraitColor: cls.portraitColor,
     sessionsPlayed: [],
-  };
+  });
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,anc.speedFt,feats,sheet.speedFt));
+  return sheet;
 }

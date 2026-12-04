@@ -1,7 +1,17 @@
-import type { Combatant, CombatLogEntry, MapLightSource, DarknessZone } from '../../../types/pf2e';
+import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
+import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, WornSkillState, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import { validateEvents, validateRevision } from '../core/transactions';
+import {eidolonWeaponLinkIssue} from '../imports/eidolonWeaponLink';
+import {eidolonArmorAuthorityIssue,type EidolonArmorAuthority} from '../imports/eidolonEquipment';
+import {sharedEidolonSkillIssue} from '../imports/wornItemModifiers';
+import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
+import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {wispVisibilityIssue} from './wispVisibility';
+import {validateAbilityResourceState} from './abilityResources';
+import {npcCombatStockIssue} from './npcCombatInventory';
+import {restrictedSpellCheckpointIssue,type RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import { RecordedRandom,SeededRandom } from '../core/transactionSupport';
 
 export const ENCOUNTER_CHECKPOINT_VERSION=1;
@@ -18,7 +28,7 @@ export type CheckpointLoad={status:'empty'}|{status:'loaded';value:EncounterChec
 const integer=(x:unknown,min=0):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min;
 const object=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const string=(x:unknown):x is string=>typeof x==='string'&&x.length>0;
-function checkState(value:unknown):asserts value is Combatant[]{
+function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority):asserts value is Combatant[]{
  if(!Array.isArray(value)||!value.length)throw Error('Missing combatants');
  const ids=new Set<string>();
  for(const c of value){
@@ -27,30 +37,101 @@ function checkState(value:unknown):asserts value is Combatant[]{
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    ids.add(c.id);
  }
+ for(const [id,profiles] of expectedRestrictedSpells??[]){
+   if(profiles.size&&!ids.has(id))throw Error('Restricted spell acquisition owner missing from encounter');
+ }
+ if(expectedArmor){const issue=eidolonArmorAuthorityIssue(value as Combatant[],expectedArmor);if(issue)throw Error(issue);}
+ // An authoritative linked source must not silently disappear from a save.
+ // Check the expected inventory in both committed and pending states.
+ for(const [id,proof] of expectedWornAcquisitions??[]){
+   if(proof.companionId&&!value.some(c=>c.id===id&&c.wornSaveAcquisition!==undefined))
+     throw Error('Missing expected linked save acquisition');
+ }
+ for(const [id] of expectedSharedSkills??[]){
+   if(!value.some(c=>c.id===id&&c.wornSkillState?.sharedOwner!==undefined))
+     throw Error('Missing expected linked skill acquisition');
+ }
+ for(const [id] of expectedEidolonWeapons??[]){
+   if(!value.some(c=>c.id===id&&c.eidolonWeaponLink!==undefined))
+     throw Error('Missing expected linked weapon acquisition');
+ }
  for(const c of value){
+   const sharedOwnerIds=[c.wornSaveAcquisition?.companionId?c.wornSaveAcquisition.characterId:undefined,
+     c.wornSkillState?.sharedOwner?.characterId,c.eidolonWeaponLink?.characterId].filter(id=>id!==undefined);
+   // Identity strings alone do not prove a master is actually in the encounter.
+   // Validate against the full committed/working actor graph before accepting any linked claim.
+   for(const ownerId of sharedOwnerIds){
+     if(!string(ownerId)||c.masterCombatantId!=='comb-pc-'+ownerId||
+       !value.some(owner=>owner.id===c.masterCombatantId&&owner.side==='pc'&&
+         owner.sourceCharacterId===ownerId&&!owner.masterCombatantId))
+       throw Error('Missing or invalid linked equipment master');
+   }
+   if(c.monsterSaveRoot!==undefined){
+     if(!expectedMonsterRoots)throw Error('Monster save root requires authoritative encounter placement');
+     const issue=monsterSaveOwnershipIssue(c,expectedMonsterRoots);if(issue)throw Error(issue);
+   }
+   if(c.wornSaveAcquisition!==undefined){
+     if(!expectedWornAcquisitions)throw Error('Worn save acquisition requires authoritative character sheet');
+     const issue=wornSaveOwnershipIssue(c,expectedWornAcquisitions);if(issue)throw Error(issue);
+   }
+   if(c.wornSkillState?.sharedOwner!==undefined||(c.companionKind==='eidolon'&&c.wornSkillState!==undefined)){
+     if(!expectedSharedSkills)throw Error('Shared skill ownership requires authoritative character sheet');
+     const issue=sharedEidolonSkillIssue(c,expectedSharedSkills);if(issue)throw Error(issue);
+   }
+   if(c.eidolonWeaponLink!==undefined){
+     if(!expectedEidolonWeapons)throw Error('Eidolon weapon link requires authoritative character sheet');
+     const issue=eidolonWeaponLinkIssue(value as Combatant[],c as Combatant,expectedEidolonWeapons);if(issue)throw Error(issue);
+   }
+   const restrictedIssue=restrictedSpellCheckpointIssue(c,expectedRestrictedSpells);if(restrictedIssue)throw Error(restrictedIssue);
+   const wispIssue=wispVisibilityIssue(c as Combatant,ids);if(wispIssue)throw Error(wispIssue);
+   if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){const issue=validateLiveCompiledEffects(c.compiledEffects,c.id,ids);if(issue)throw Error(issue);}
  }
 }
 /** Versioned, JSON-only checkpoint. Do not initialize a new encounter from an
  * unreadable or mismatched pending action: that silently loses the decision. */
-export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterCheckpoint{
+export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData):EncounterCheckpoint{
  const value=JSON.parse(raw) as EncounterCheckpoint;
  if(!object(value)||value.version!==ENCOUNTER_CHECKPOINT_VERSION||value.identity!==identity)throw Error('Encounter checkpoint version or identity differs');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- validateRevision(s.revision);checkState(s.state);
+ validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells);
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
     !Array.isArray(value.logs)||!object(value.consumablesUsedByPc)||!Array.isArray(value.adjudicationNotes)||!['active','victory','defeat'].includes(value.outcome))throw Error('Malformed encounter metadata');
+ for(const c of s.state){const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
  const ids=new Set<string>();let prior=0;
  for(const r of s.receipts){
    if(!r.request||!string(r.request.id)||ids.has(r.request.id)||!integer(r.revision,1)||r.revision<=prior||r.revision>s.revision||
       !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
    validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
  }
+ if(s.receipts.some(r=>r.request.actionId===HEFT_CRATE||r.changes.some((c:import('../core/contracts').StateChange)=>c.type===CRATE_TERRAIN_CHANGE))){
+   if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
+   projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
+ }
  const p=s.pending;
  if(p){
-   checkState(p.workingState);
+   if(p.request?.actionId===HEFT_CRATE||p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE))throw Error('Unsupported pending crate terrain');
+   checkState(p.workingState,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells);
+   for(const c of p.workingState){const stockIssue=npcCombatStockIssue(c,expectedBattlefield?.id,value.round);if(stockIssue)throw Error(stockIssue);}
+   // No current pending action grants or changes an encounter creature root.
+   // Reject a stamp appearing/disappearing between committed and working state.
+   for(const working of p.workingState){
+     const committed=s.state.find(c=>c.id===working.id);
+     if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
+       (!committed||Boolean(working.monsterSaveRoot)!==Boolean(committed.monsterSaveRoot)))
+       throw Error('Monster save root changed during pending transaction');
+     if((working.eidolonWeaponLink||committed?.eidolonWeaponLink)&&
+       (!committed||Boolean(working.eidolonWeaponLink)!==Boolean(committed.eidolonWeaponLink)))
+       throw Error('Eidolon weapon link changed during pending transaction');
+     if((working.wornSkillState?.sharedOwner||committed?.wornSkillState?.sharedOwner)&&
+       (!committed||Boolean(working.wornSkillState?.sharedOwner)!==Boolean(committed.wornSkillState?.sharedOwner)))
+       throw Error('Shared skill ownership changed during pending transaction');
+     if((working.wornSaveAcquisition||committed?.wornSaveAcquisition)&&
+       (!committed||Boolean(working.wornSaveAcquisition)!==Boolean(committed.wornSaveAcquisition)))
+       throw Error('Worn save acquisition changed during pending transaction');
+   }
    if(p.rulesetVersion!==COMBAT_RULESET_VERSION||!p.request||!string(p.request.id)||ids.has(p.request.id)||!string(p.windowId)||
       !Array.isArray(p.choices)||!p.choices.length||!Array.isArray(p.decisions)||p.decisions.some(d=>d.windowId===p.windowId)||
       !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
@@ -59,15 +140,15 @@ export function decodeEncounterCheckpoint(raw:string,identity:string):EncounterC
  }
  return value;
 }
-export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string):CheckpointLoad{
- try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity)};}
+export function loadEncounterCheckpoint(storage:CheckpointStorage,key:string,identity:string,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData):CheckpointLoad{
+ try{const raw=storage.getItem(key);return raw===null?{status:'empty'}:{status:'loaded',value:decodeEncounterCheckpoint(raw,identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield)};}
  catch(e){return {status:'invalid',reason:e instanceof Error?e.message:String(e)};}
 }
-export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint){
+export function saveEncounterCheckpoint(storage:CheckpointStorage,key:string,value:EncounterCheckpoint,expectedMonsterRoots?:ReadonlyMap<string,MonsterSaveRoot>,expectedWornAcquisitions?:ReadonlyMap<string,WornSaveAcquisition>,expectedSharedSkills?:ReadonlyMap<string,WornSkillState>,expectedEidolonWeapons?:ReadonlyMap<string,EidolonWeaponLink>,expectedArmor?:ReadonlyMap<string,EidolonArmorAuthority>,expectedRestrictedSpells?:RestrictedSpellAuthority,expectedBattlefield?:CombatEncounterData){
  // Serialize the complete transaction, including recorded RNG, exactly once.
  // No receipt truncation: old request IDs are still replay protection.
  const raw=JSON.stringify(value);
- decodeEncounterCheckpoint(raw,value.identity);
+ decodeEncounterCheckpoint(raw,value.identity,expectedMonsterRoots,expectedWornAcquisitions,expectedSharedSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedBattlefield);
  storage.setItem(key,raw);
 }
 export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){

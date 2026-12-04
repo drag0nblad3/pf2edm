@@ -1,0 +1,47 @@
+name: Reviewed action baseline regression
+on:
+  push:
+    branches: [main, integration/reviewed-action-baseline]
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/pf2eRulesCompendium.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-source-evidence.test.ts'
+      - '.github/workflows/reviewed-action-baseline.yml'
+  pull_request:
+    paths:
+      - 'src/lib/rules/**'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/lib/pf2eRulesCompendium.ts'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-source-evidence.test.ts'
+      - '.github/workflows/reviewed-action-baseline.yml'
+permissions:
+  contents: read
+jobs:
+  action-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Native action and checkpoint regression
+        run: |
+          bun tests/rules-atomic-strike.test.ts
+          bun tests/rules-combat-damage.test.ts
+          bun tests/rules-effects-lifecycle.test.ts
+          bun tests/rules-foundry-compiled-effects.test.ts
+          bun tests/automatic-integration-checkpoint.test.mjs
+          bun tests/integration-monster-ownership-review.test.mjs
+          bun tests/integration-worn-ownership-review.test.mjs
+      - name: Independent exact-source casting and ownership evidence
+        run: |
+          bun tests/integration-source-evidence.test.ts "$RUNNER_TEMP/source-evidence.json"
+          node -e 'const e=require(process.argv[1]); if(e.blockedScopes.some(x=>x.scope==="published-direct-save-spell-transaction")||e.observations.some(x=>x.code.startsWith("monster-")||x.code.startsWith("worn-"))) throw Error("Published casting or ownership regression"); console.log("No blocked reviewed direct-save rank routes or known ownership gaps.")' "$RUNNER_TEMP/source-evidence.json"
+      - run: bun run lint
+      - run: bun run build

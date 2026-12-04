@@ -1,4 +1,11 @@
-import type {Combatant,EnemyAbility,SaveKey} from '../../../types/pf2e';
+import {hasReviewedMonsterDamageDefense} from './monsterDamageDefenses';
+import {isPackAnimalRoot} from '../integration/packAnimals';
+import {bosunRootId} from '../integration/bosunPike';
+import {streetWatcherRootId} from '../integration/keenEyes';
+import {guardRootId} from '../integration/guardWeapons';
+import {dockhandRootId} from '../integration/dockhandSwig';
+import {wispRootId} from '../integration/wispSpellImmunity';
+import type {Combatant,CombatEncounterData,EnemyAbility,EnemyStatblock,MonsterSaveRoot,SaveKey} from '../../../types/pf2e';
 import type {RuleContext,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -12,6 +19,50 @@ for(const r of catalog.records){
  const list=byParent.get(r.parentId)??[];
  list.push(r);byParent.set(r.parentId,list);
 }
+/** Derive the acquired root from the authoritative encounter placement,
+ * never from an ability or a saved combatant's asserted source. */
+export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],worldFlags:readonly string[]=[],flagEffects:CombatEncounterData['flagEffects']=[]):ReadonlyMap<string,MonsterSaveRoot>{
+ const roots=new Map<string,MonsterSaveRoot>();
+ const flags=new Set(worldFlags);
+ enemies.forEach((enemy,index)=>{
+  if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
+  if(!enemy.compendiumId||(!byParent.has(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&enemy.compendiumId!==streetWatcherRootId&&enemy.compendiumId!==wispRootId&&!isPackAnimalRoot(enemy.compendiumId))||!enemy.id)return;
+  const actorId=`comb-en-${enemy.id}-${index}`;
+  const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
+  roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
+ });
+ return roots;
+}
+type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>;
+function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
+ const root=actor.monsterSaveRoot;
+ if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!byParent.has(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&root.parentId!==streetWatcherRootId&&root.parentId!==wispRootId&&!isPackAnimalRoot(root.parentId))||
+   (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
+ return root;
+}
+/** Saved provenance is a claim, not authority. Independently compare against
+ * the current encounter definition on checkpoint restore. Old saves with no
+ * root are safe/inert; no retrofit from their embedded ability IDs. */
+export function monsterSaveOwnershipIssue(actor:MonsterOwner,expected?:ReadonlyMap<string,MonsterSaveRoot>):string|undefined{
+ if(actor.monsterSaveRoot===undefined)return;
+ const root=currentRoot(actor);
+ if(!root)return 'Invalid or stale monster save root';
+ if(expected){
+  const trusted=expected.get(actor.id);
+  if(!trusted||trusted.parentId!==root.parentId||trusted.revision!==root.revision||
+    trusted.placementId!==root.placementId||trusted.actorId!==root.actorId||trusted.resistanceSuppressed!==root.resistanceSuppressed)return 'Monster save root differs from encounter placement';
+ }
+ if(!Array.isArray(actor.abilities))return 'Missing monster ability inventory';
+ const ids=new Set<string>();
+ for(const ability of actor.abilities){
+  if(!ability||typeof ability!=='object')return 'Invalid monster ability';
+  const id=ability.publishedSaveSourceId;
+  if(id===undefined)continue;
+  if(ids.has(id)||byId.get(id)?.parentId!==root.parentId)return 'Foreign or duplicate monster save source';
+  ids.add(id);
+ }
+}
 /** Exact archived occurrence crosswalk for new compendium instances only.
  * Duplicate or unverified names never grant a source identity. */
 export function publishedMonsterSaveSource(parentId:string,ability:{name:string;action:string;actions:number|null;text:string;slug?:string}):string|undefined{
@@ -22,8 +73,9 @@ export function publishedMonsterSaveSource(parentId:string,ability:{name:string;
 /** Content binding to the existing effect-trait and typed modifier stages.
  * An old save or a custom monster with no archived occurrence is unchanged.
  * Never infer magical/tradition/origin context from a creature or damage type. */
-export function monsterEffectSaveModifiers(actor:Pick<Combatant,'id'|'side'|'abilities'>,save:SaveKey,traits?:readonly string[]):NumericModifier[]{
- if(actor.side!=='enemy'||traits===undefined)return [];
+export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,traits?:readonly string[]):NumericModifier[]{
+ const root=currentRoot(actor);
+ if(!root||traits===undefined||monsterSaveOwnershipIssue(actor))return [];
  const scope=effectTraitScope(traits,catalog.domain);
  const candidates:NumericModifier[]=[];
  for(const ability of actor.abilities??[]){
@@ -31,7 +83,7 @@ export function monsterEffectSaveModifiers(actor:Pick<Combatant,'id'|'side'|'abi
   if(!id||ability.type!=='passive'||ability.actions!=='free')continue;
   if((actor.abilities??[]).filter(a=>a.publishedSaveSourceId===id).length!==1)continue;
   const r=byId.get(id);
-  if(!r||r.name!==ability.name||ability.description!=='Published rule (manual unless separately automated): '+r.name)continue;
+  if(!r||r.parentId!==root.parentId||r.name!==ability.name||ability.description!=='Published rule (manual unless separately automated): '+r.name)continue;
   const rule=r.rule;
   if(rule.selector!=='saving-throw'&&rule.selector!==save)continue;
   if(rule.type!=='status'&&rule.type!=='circumstance')continue;

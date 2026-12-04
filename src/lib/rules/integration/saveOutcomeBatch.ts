@@ -1,0 +1,50 @@
+import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
+import type {DieRoller} from '../resolution/checks';
+
+export interface SaveBatchRecipient { readonly id:string; readonly coverBonus:number }
+export type SaveBatchCheck<C,S>={kind:'resolved';check:C}|{kind:'skipped';detail:S};
+export type SaveBatchEntry<C,S,T>=
+ | {kind:'skipped';recipient:SaveBatchRecipient;detail:S}
+ | {kind:'resolved';recipient:SaveBatchRecipient;check:C;basePackets:DamagePacket[];recoveryDice:number[];settlement:T};
+export interface SaveBatchPorts<C extends {degree:DegreeOfSuccess},S,T extends {state:Combatant[]}> {
+ /** Check against the paid pre-effect snapshot, never previously settled targets.
+  * Owning resolver supplies actual save DC, visibility, immunity and roll context. */
+ check(snapshot:readonly Combatant[],origin:Combatant,target:Combatant,recipient:SaveBatchRecipient,roll:DieRoller):SaveBatchCheck<C,S>;
+ /** Once per batch, lazily, after the first eligible save. */
+ rollDamage(roll:DieRoller):DamagePacket[];
+ /** Pure post-reaction transition of the transaction working state. Any hidden
+  * intel, temporary immunity, and outcome-specific rules belong to this port. */
+ settle(working:readonly Combatant[],recipient:SaveBatchRecipient,check:C,basePackets:DamagePacket[],roll:DieRoller):T;
+}
+const degrees=new Set(['criticalSuccess','success','failure','criticalFailure']);
+const copyPackets=(packets:readonly DamagePacket[]):DamagePacket[]=>structuredClone([...packets]);
+/** Composition inside native ActionResolver, not a new transaction or payment
+ * owner. All target IDs and cover candidates are checked before any roll.
+ * The plan must originate from native geometry and reviewed target eligibility.
+ * Callbacks must be pure except for the injected random source; no live
+ * publication or reaction continuation occurs here. */
+export function composeSaveBatch<C extends {degree:DegreeOfSuccess},S,T extends {state:Combatant[]}>(snapshot:readonly Combatant[],originId:string,recipients:readonly SaveBatchRecipient[],ports:SaveBatchPorts<C,S,T>,roll:DieRoller){
+ const actors=new Map(snapshot.map(a=>[a.id,a]));
+ const origin=actors.get(originId);
+ if(actors.size!==snapshot.length||!origin||origin.defeated)throw Error('Invalid save batch origin');
+ if(new Set(recipients.map(r=>r.id)).size!==recipients.length||recipients.some(r=>!actors.has(r.id)||actors.get(r.id)!.defeated||![0,2,4].includes(r.coverBonus)))throw Error('Invalid save batch recipients');
+ const entries:SaveBatchEntry<C,S,T>[]=[];
+ let working=[...snapshot],base:DamagePacket[]|undefined;
+ for(const recipient of recipients){
+   const target=actors.get(recipient.id)!;
+   const result=ports.check(snapshot,origin,target,recipient,roll);
+   if(result.kind==='skipped'){entries.push({kind:'skipped',recipient,detail:result.detail});continue;}
+   if(!degrees.has(result.check.degree))throw Error('Invalid resolved save degree');
+   if(base===undefined)base=copyPackets(ports.rollDamage(roll));
+   const recoveryDice:number[]=[];
+   const settlement=ports.settle(working,recipient,result.check,copyPackets(base),sides=>{
+     const n=roll(sides);
+     if(!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid settlement die');
+     recoveryDice.push(n);return n;
+   });
+   if(settlement.state.length!==snapshot.length||new Set(settlement.state.map(a=>a.id)).size!==snapshot.length||settlement.state.some(a=>!actors.has(a.id)))throw Error('Invalid save batch settlement identities');
+   working=settlement.state;
+   entries.push({kind:'resolved',recipient,check:result.check,basePackets:copyPackets(base),recoveryDice,settlement});
+ }
+ return {state:working,entries,basePackets:base===undefined?undefined:copyPackets(base)};
+}

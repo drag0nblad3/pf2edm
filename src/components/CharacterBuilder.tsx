@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -17,6 +17,7 @@ import {
   SkillKey,
 } from '../types/pf2e';
 import { ALL_SKILLS, formatMod } from '../lib/pf2eRules';
+import { FIGHTER_WEAPON_GROUPS, isFighterWeaponGroup, getClassWeaponRank } from '../lib/pf2eClassProgression';
 import {
   ARMOR_CATALOG,
   BUILDER_ANCESTRIES,
@@ -35,6 +36,7 @@ import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions
 import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
+import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -51,8 +53,16 @@ const QUICK_GENERAL_FEATS = ['Battle Medicine', 'Toughness', 'Fleet', 'Cat Fall'
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
 
+import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
+import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+import {RestrictedSpellSelectionPanel} from './RestrictedSpellSelectionPanel';
+import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
+import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
+
 interface CharacterBuilderProps {
-  onCreate: (char: CharacterSheet) => void;
+  onCreate: (char: CharacterSheet, approvals?:readonly ReviewedFeatAcquisition[]) => void;
+  onCreateRestricted?: (draft:CharacterBuilderDraft,pick:RestrictedSpellSelection)=>string|undefined;
+  restrictedCreationPending?:boolean;
   onCancel: () => void;
   /** Campaign uses the Free Archetype variant rule. */
   freeArchetype?: boolean;
@@ -86,9 +96,12 @@ const STEPS: Array<{ id: BuilderStep; label: string }> = [
   { id: 5, label: '5. Review' },
 ];
 
-export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCancel, freeArchetype = false }) => {
+export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, onCreateRestricted, restrictedCreationPending=false, onCancel, freeArchetype = false }) => {
   const [step, setStep] = useState<BuilderStep>(1);
   const [draft, setDraft] = useState<CharacterBuilderDraft>(() => createRecommendedDraft('Fighter', 2));
+  const [restrictedSelection,setRestrictedSelection]=useState<RestrictedSpellSelectionToken>();
+  const restrictedScope=restrictedSpellSelectionScope(draft);
+  useEffect(()=>{setRestrictedSelection(undefined);},[restrictedScope]);
   const [customFeatInput, setCustomFeatInput] = useState('');
   const [faInput, setFaInput] = useState('');
   const [faError, setFaError] = useState<string | null>(null);
@@ -116,6 +129,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
+  const generalAudit = useMemo(() => auditGeneralFeatSlots(draft,livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -284,6 +298,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     // Recheck selections after level, skill, ancestry or prerequisite changes.
     for (const name of draft.selectedFeats) {
       const hit = lookupCompendiumFeat(name);
@@ -299,8 +314,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       }
     }
     setFeatError(null);
-    const built = buildCharacterSheetFromDraft(draft);
-    onCreate(built);
+    if(restrictedCreationPending)return;
+    if(restrictedSelection){
+      const pick=resolveRestrictedSpellSelection(draft,restrictedSelection);
+      if(!pick||!onCreateRestricted){setFeatError('Restricted selection is stale or unavailable. Confirm it again.');setStep(4);return;}
+      const issue=onCreateRestricted(draft,pick);
+      if(issue)setFeatError(issue);
+      return;
+    }
+    if(draft.reviewedGeneralChoices?.length){
+      const built=buildReviewedPilotCharacter(draft);
+      if(!built.ok){setFeatError('Reviewed general feat acquisition failed: '+built.reason);return;}
+      onCreate(built.sheet,built.approvals);
+      return;
+    }
+    onCreate(buildCharacterSheetFromDraft(draft));
   };
 
   return (
@@ -779,6 +807,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   })}
                 </div>
 
+                <div className="space-y-2 rounded-md border border-white/10 p-2">
+                  <p className="text-xs text-[#B4BAC6]">General feat slots: {generalAudit.used} / {generalAudit.slots.length} assigned</p>
+                  {generalAudit.slots.map(slot => (
+                    <label key={slot.label} className="block text-xs text-[#B4BAC6]">
+                      {slot.label} — exact reviewed source (optional)
+                      <select value={draft.reviewedGeneralChoices?.find(p=>p.slotLabel===slot.label)?.documentId??''}
+                        onChange={e=>{const id=e.target.value;setDraft(prev=>({...prev,reviewedGeneralChoices:[...(prev.reviewedGeneralChoices??[]).filter(p=>p.slotLabel!==slot.label),...(id?[{slotLabel:slot.label,documentId:id}]:[])]}));}}
+                        className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                        <option value="">Ordinary general pick / empty</option>
+                        {REVIEWED_GENERAL_FEATS.filter(f=>f.level<=slot.level).map(f=><option key={f.documentId} value={f.documentId}>{f.name} — Player Core</option>)}
+                      </select>
+                    </label>
+                  ))}
+                  {generalAudit.unmatched.length>0&&<p role="alert" className="text-xs text-[#E5B85C]">No eligible general feat slot for: {generalAudit.unmatched.join(', ')}.</p>}
+                </div>
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
                 {slotAudit.unmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible class feat slot for: {slotAudit.unmatched.join(', ')}. Remove excess picks or verify an additional GM-approved grant.</p>}
                 {featError && <p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
@@ -905,6 +948,18 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           {/* STEP 4: Weapons, Armor, Shield & Spells */}
           {step === 4 && (
             <div className="space-y-4">
+              {draft.className === 'Fighter' && draft.level >= 5 && (
+                <div>
+                  <label className="block text-xs font-medium text-[#B4BAC6] mb-1" htmlFor="fighter-weapon-group">Fighter Weapon Mastery — choose one group</label>
+                  <select id="fighter-weapon-group" value={draft.fighterWeaponGroup ?? ''}
+                    onChange={(e) => { const group = e.target.value; if (isFighterWeaponGroup(group)) setDraft(prev => ({...prev, fighterWeaponGroup: group})); }}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]">
+                    <option value="" disabled>Choose a group</option>
+                    {FIGHTER_WEAPON_GROUPS.map(group => <option key={group} value={group}>{group}</option>)}
+                  </select>
+                  <p className="text-xs text-[#B4BAC6] mt-1">Applies to this group only, even when your equipped weapon changes.</p>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#B4BAC6] mb-1">Primary Weapon</label>
@@ -915,7 +970,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   >
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''})
+                        {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -930,7 +985,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                     <option value="">None</option>
                     {WEAPON_CATALOG.map((w) => (
                       <option key={w.id} value={w.id}>
-                        {w.name} (1d{w.die} {w.damageType})
+                        {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
                     ))}
                   </select>
@@ -965,6 +1020,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 </div>
               </div>
 
+              {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={setRestrictedSelection} disabled={restrictedCreationPending}/>}
               {/* Tradition Spell Picker (if spellcaster) */}
               {tradition && selectedClass.castingType && (
                 <div className="pt-3 border-t border-white/10 space-y-3">
@@ -1068,7 +1124,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                           companionKind: k,
                           companionSubtype:
                             k === 'eidolon'
-                              ? EIDOLON_PRESETS[0].subtype
+                              ? prev.subclassName
                               : k === 'animal_companion'
                               ? ANIMAL_COMPANION_PRESETS[0].subtype
                               : 'Familiar',
@@ -1077,13 +1133,14 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                       className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                     >
                       <option value="animal_companion">Animal Companion</option>
-                      <option value="eidolon">Summoner Eidolon</option>
+                      <option value="eidolon" disabled={draft.className !== 'Summoner'}>Summoner Eidolon</option>
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
                     {draft.companionKind !== 'familiar' && (
                       <select
-                        value={draft.companionSubtype}
+                        value={draft.companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
+                        disabled={draft.companionKind === 'eidolon'}
                         onChange={(e) => {
                           const sub = e.target.value;
                           const preset = ANIMAL_COMPANION_PRESETS.find((p) => p.subtype === sub);
@@ -1157,6 +1214,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
           )}
 
           {/* Step Navigation Footer */}
+          {step!==3&&featError&&<p role="alert" className="text-xs text-[#E26A66]">{featError}</p>}
           <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1181,6 +1239,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
               <button
                 type="button"
                 onClick={handleFinish}
+                disabled={restrictedCreationPending}
                 className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-md bg-[#62C38E] hover:bg-[#74D49F] text-[#11141B] text-sm font-semibold"
               >
                 <UserCheck className="w-4 h-4" />

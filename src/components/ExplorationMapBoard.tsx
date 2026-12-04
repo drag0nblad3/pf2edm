@@ -1002,6 +1002,8 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                         </div>
                       )}
                     </div>
+                  ) : activeHotspot.squeeze ? (
+                    <p className="text-xs text-[#E5B85C]">Use the Tight passages panel to choose a Pathfinder and resolve Squeeze.</p>
                   ) : (
                     <button
                       type="button"

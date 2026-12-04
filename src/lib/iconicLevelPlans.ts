@@ -1,0 +1,81 @@
+import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey, SpellEntry } from '../types/pf2e';
+import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
+import { listCompendiumFeats, listCompendiumSpells, normalizeRulesName } from './pf2eRulesCompendium';
+import { canonicalFeatName, checkFeatEligibility, contextFromCharacter, featKind } from './rulesFilter';
+
+export const ICONIC_LEVEL_CAP = 20;
+import type { IconicPlan } from '../data/characterBuilder/iconics/types';
+import { ICONIC_PLANS, spellPreferences } from '../data/characterBuilder/iconics';
+export { ICONIC_PLANS };
+
+
+
+export function getIconicPlan(pc: CharacterSheet): IconicPlan | undefined {
+  return pc.source === 'iconic' && !pc.pathbuilderBlueprint ? ICONIC_PLANS[pc.id] : undefined;
+}
+
+type Slot = 'class' | 'skill' | 'general' | 'ancestry';
+export function iconicSlots(pc: CharacterSheet, level: number): Slot[] {
+  if (level < 3 || level > ICONIC_LEVEL_CAP) return [];
+  const slots: Slot[] = [];
+  if (level % 2 === 0) slots.push('class');
+  if (level % 2 === 0 || /^(rogue|investigator)$/i.test(pc.className)) slots.push('skill');
+  if ([3,7,11,15,19].includes(level)) slots.push('general');
+  if ([5,9,13,17].includes(level)) slots.push('ancestry');
+  return slots;
+}
+const categories: Record<Slot, ImportedFeat['category']> = {
+  class: 'Class', skill: 'Skill', general: 'General', ancestry: 'Ancestry',
+};
+/** Select a real compendium entry only after its slot, access and prerequisites
+ * pass the existing builder checks. Never auto-select a repeated or ambiguous feat. */
+export function applyIconicFeatPlan(pc: CharacterSheet): { character: CharacterSheet; highlights: string[] } {
+  const plan = getIconicPlan(pc);
+  if (!plan) return { character: pc, highlights: [] };
+  let character = pc;
+  const highlights: string[] = [];
+  const priorities = new Map(plan.preferred.map((name, i) => [normalizeRulesName(name), i]));
+  const general = ['Toughness','Fleet','Diehard','Incredible Initiative','Fast Recovery','Breath Control','Feather Step'];
+  const generalOrder = new Map(general.map((name, i) => [normalizeRulesName(name), i]));
+  for (const slot of iconicSlots(pc, pc.level)) {
+    const ctx = contextFromCharacter(character);
+    const candidates = listCompendiumFeats(f => {
+      if (f.l > pc.level || (f.ra && f.ra !== 'common') || featKind(f) !== slot) return false;
+      if (slot === 'class' && !f.t.includes(pc.className.toLowerCase())) return false;
+      if (slot === 'ancestry' && !f.t.includes(pc.ancestry.toLowerCase())) return false;
+      if ([...ctx.owned].some(n => canonicalFeatName(n) === canonicalFeatName(f.n))) return false;
+      // Choices needing extra selections (e.g. Assurance, Adapted Cantrip) are not fabricated.
+      if (/\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)/i.test(f.d)) return false;
+      return checkFeatEligibility(f, ctx, { slotLevel: pc.level }).status === 'ok';
+    }).sort((a,b) => {
+      const priority = (n: string) => priorities.get(normalizeRulesName(n)) ?? (slot === 'general' ? 100 + (generalOrder.get(normalizeRulesName(n)) ?? 100) : 200);
+      return priority(a.n) - priority(b.n) || b.rm - a.rm || b.l - a.l || a.n.localeCompare(b.n, 'en');
+    });
+    const picked = candidates[0];
+    if (!picked) {
+      highlights.push(`Unfilled ${slot} feat slot — choose manually`);
+      continue;
+    }
+    const feat = classifyImportedFeat(picked.n, categories[slot], pc.level);
+    character = { ...character, feats: [...character.feats, feat] };
+    // Existing native level-up accounts for Toughness on subsequent levels.
+    // Account for its retroactive HP when acquired here, without reapplying it later.
+    if (normalizeRulesName(feat.name) === 'toughness') {
+      character = { ...character, maxHp: character.maxHp + pc.level, currentHp: character.currentHp + pc.level };
+    }
+    highlights.push(`${categories[slot]} feat: ${feat.name}`);
+  }
+  return { character, highlights };
+}
+
+
+/** Prefer thematic spells, then legal common spells of the exact unlocked rank.
+ * A heightened lower-rank spell is a fallback, never an off-tradition invention. */
+export function iconicRankSpells(pc: CharacterSheet, tradition: SpellEntry['tradition'], rank: number, level: number, count: number, existing: readonly SpellEntry[]): SpellEntry[] {
+  const owned = new Set(existing.filter(s => s.rank === rank).map(s => normalizeRulesName(s.name)));
+  const names = spellPreferences[pc.id] ?? [];
+  const priority = new Map(names.map((n,i) => [normalizeRulesName(n),i]));
+  return listCompendiumSpells(s => s.r > 0 && s.r <= rank && !s.fo && (!s.ra || s.ra === 'common') && s.tr.includes(tradition) && !owned.has(normalizeRulesName(s.n)))
+    .sort((a,b) => Number(b.r === rank)-Number(a.r === rank) || (priority.get(normalizeRulesName(a.n)) ?? 100) - (priority.get(normalizeRulesName(b.n)) ?? 100) || b.rm-a.rm || Number(!!b.dm)-Number(!!a.dm) || a.n.localeCompare(b.n,'en'))
+    .slice(0, Math.max(0,count)).map(s => resolveSpellEntry(s.n,rank,tradition,level));
+}
