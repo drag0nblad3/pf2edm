@@ -171,3 +171,19 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   const unknown = { ...original, campaignDefinitionId: 'another-story' };
   assert.deepEqual(starstoneSessionNpcTies(unknown, 1, ['valsin_impressed']), []);
 }
+
+// Camera constraints and authored presentation remain independent of combat resolution.
+{
+  const { clampTacticalPan } = await import('../src/components/useTacticalCamera');
+  assert.deepEqual(clampTacticalPan(-500, 100, 20, 30, 20, 300, 200), { x: -300, y: 0 });
+  assert.deepEqual(clampTacticalPan(90, -90, 20, 5, 5, 300, 200), { x: 100, y: 50 });
+  const { canAccessSessionOutfitter, resolveCampaignNpcPortrait } = await import('../src/lib/campaigns/sessionPresentation');
+  const { NPC_PORTRAITS } = await import('../src/data/campaigns/starstone/assets');
+  const portraitId = Object.keys(NPC_PORTRAITS)[0];
+  assert.equal(resolveCampaignNpcPortrait(custom, portraitId), null);
+  assert.equal(resolveCampaignNpcPortrait(original, portraitId), original.knownNpcs.find(n => n.id === portraitId)?.portraitUrl ?? NPC_PORTRAITS[portraitId]);
+  const authoredNode = pack1.nodes['node-arrival-absalom'];
+  assert.ok(authoredNode);
+  assert.equal(canAccessSessionOutfitter(original, 1, authoredNode), true);
+  assert.equal(canAccessSessionOutfitter(custom, 1, authoredNode), false);
+}
