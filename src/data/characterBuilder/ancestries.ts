@@ -137,7 +137,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
       { name: 'Hunting Catfolk', note: 'Imprecise scent 30 ft and Track bonus.' },
       { name: 'Winter Catfolk', note: 'Cold resistance equal to half level (minimum 1); environmental cold protection is manual.' },
       { name: 'Clawed Catfolk', note: '1d6 Agile Finesse Claw unarmed attacks.' },
-      { name: 'Liminal Catfolk', note: 'Innate Detect Magic and +1 vs occult effects.' },
+      { name: 'Liminal Catfolk', note: 'Occult innate Detect Magic; bonus to Recall Knowledge about extraplanar creatures is manual.' },
       { name: 'Nine Lives Catfolk', note: 'Grants Diehard; fixed recovery DC and death threshold still manual.' },
     ],
   },
@@ -151,7 +151,7 @@ export const BUILDER_ANCESTRIES: AncestryOption[] = [
     freeBoosts: 1,
     heritages: [
       { name: 'Dragonscaled Kobold', hpBonus: 4, note: '10 ancestry HP; conditional bonus against dragon breath, sleep and paralysis is manual.' },
-      { name: 'Spellscale Kobold', note: 'Innate Arcane cantrip.' },
+      { name: 'Spellhorn Kobold', note: 'Choose a common arcane innate cantrip.' },
       { name: 'Caveclimber Kobold', note: '+1 to Athletics checks to Climb.' },
       { name: 'Strongjaw Kobold', note: '1d6 Finesse Jaws unarmed Strike.' },
     ],

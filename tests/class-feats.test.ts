@@ -144,3 +144,19 @@ for(const [ancestryName,heritageName,weaponName,type] of [['Goblin','Razortooth 
  assert.equal(w.attackHands,0);assert.ok(w.traits.includes('unarmed'));assert.ok(!sheet.equipment.includes(weaponName));
 }
 console.log('Heritage HP, fixed grants and natural Strike regressions passed.');
+
+import { resolveHeritageMagic } from '../src/lib/ancestryHeritageRules';
+import { buildCastOptions } from '../src/lib/spellcasting';
+assert.equal(resolveHeritageMagic('Gnome','Fey-Touched Gnome').complete,false);
+assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'primal',cantrip:'Detect Magic'}).complete,false);
+assert.equal(resolveHeritageMagic('Gnome','Wellspring Gnome',{tradition:'arcane',cantrip:'Fireball'}).complete,false);
+const seer=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Seer Elf',selectedFeats:[]});
+const innate=seer.spellcasters.find(s=>s.castingType==='innate')!;
+assert.equal(innate.ability,'cha');assert.equal(innate.attackBonus,3+2+seer.attributes.cha);assert.deepEqual(innate.slotsMax,{});
+const cast=buildCastOptions(seer).find(o=>o.spell.name==='Detect Magic')!;
+assert.equal(cast.remaining,Infinity);assert.equal(cast.spell.rank,2);assert.ok(cast.spell.isInnate);
+const spellhorn=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Electric Arc'},selectedFeats:[]});
+assert.ok(buildCastOptions(spellhorn).some(o=>o.spell.name==='Electric Arc'&&o.usable));
+const invalidMagic=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Kobold',heritageName:'Spellhorn Kobold',heritageMagic:{cantrip:'Fireball'},selectedFeats:[]});
+assert.equal(invalidMagic.spellcasters.some(s=>s.castingType==='innate'),false);
+console.log('Heritage innate spell choice and cast option regressions passed.');
