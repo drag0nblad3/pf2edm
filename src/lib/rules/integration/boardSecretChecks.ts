@@ -1,8 +1,9 @@
-import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel, type RecallSkillOption } from '../../enemyIntel';
-import { addOrUpdateCondition, hasCondition, removeCondition } from '../../combatEngine';
-import { rollSecretCheck, formatSecretRollText } from '../../pf2eRules';
+import { addOrUpdateCondition, hasCondition, removeCondition, getEffectiveSkill, getEffectivePerception, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
+import { rollSecretCheck, formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
+import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
 import { playSfx } from '../../sfx';
 
 interface BoardSecretContext {
@@ -10,6 +11,7 @@ interface BoardSecretContext {
   activeActionsRemaining: number;
   recallModalTargetId: string | null;
   combatants: Combatant[];
+  tileMap: Map<string,GridTile>;
   setRecallModalTargetId: (id: string | null) => void;
   spendActions: (id: string, cost: number) => void;
   setCombatants: (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -20,7 +22,7 @@ interface BoardSecretContext {
 }
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
-export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget }: BoardSecretContext) {
+export function createBoardSecretChecks({ activeCombatant, activeActionsRemaining, recallModalTargetId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget }: BoardSecretContext) {
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
@@ -119,26 +121,36 @@ export function createBoardSecretChecks({ activeCombatant, activeActionsRemainin
     }
 
     if (kind === 'seek') {
-      const hiddenFoes = combatants.filter((c) => c.side === 'enemy' && !c.defeated && hasCondition(c, 'Hidden'));
+      // The board does not yet expose freeform Seek area selection. For
+      // reviewed invisibility, use a GM-selected 15-ft radius around the seeker
+      // (30-ft diameter) with clear line. Preserve other legacy Hide handling.
+      const hiddenFoes = combatants.filter(c=>{
+        if(c.side!=='enemy'||c.defeated)return false;
+        if(wispDarkState(c))return wispUnseenFor(c,activeCombatant)==='undetected'&&
+          getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=15&&
+          !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked;
+        return hasCondition(c,'Hidden');
+      });
       let revealed = 0;
       const seekRolls: string[] = [];
+      // RAW: one secret Perception roll, separately compared to each DC.
+      const natural=rollD20(),modifier=getEffectivePerception(activeCombatant),total=natural+modifier;
       for (const foe of hiddenFoes) {
-        const stealthDC = 10 + (foe.skills.stealth ?? 5);
-        const seekRoll = rollSecretCheck(activeCombatant.perception, stealthDC);
-        const { degree } = seekRoll;
-        seekRolls.push(`${foe.name}: ${formatSecretRollText(seekRoll)}`);
+        const dark=!!wispDarkState(foe);
+        const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
+        const degree=evaluateDegreeOfSuccess(natural,total,dc);
+        seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);
         if (degree === 'success' || degree === 'criticalSuccess') {
           revealed++;
-          setCombatants((prev) =>
-            prev.map((c) => (c.id === foe.id ? { ...c, conditions: removeCondition(c.conditions, 'Hidden') } : c))
-          );
+          setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:dark?
+            settleWispSeek(c,activeCombatant.id,degree):removeCondition(c.conditions,'Hidden')}:c));
         }
       }
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Seek (Secret)',
-        detail: revealed > 0 ? `Spotted ${revealed} hidden foe(s) in the shadows!` : 'You scan the chamber carefully; nothing new reveals itself.',
+        detail: revealed > 0 ? `Located ${revealed} foe(s); invisible creatures remain hidden.` : 'You scan the chamber carefully; nothing new reveals itself.',
         isSecret: true,
         gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
       });

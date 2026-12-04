@@ -230,6 +230,7 @@ export function initializeEncounterWithExploration(
       } else if (hasSpell('light')) {
         extraLightSources.push({
           id: `exp-light-${pc.id}`,
+          magical: true,
           label: `${pc.name}’s Light`,
           x: spawn.x,
           y: spawn.y,

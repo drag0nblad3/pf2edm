@@ -1,3 +1,4 @@
+import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleSource,RuleEvent} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -49,7 +50,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }else return 'Unsupported effect target';
   if(spell.traits.some(t=>['attack','flourish','finisher','stance'].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance','Sure Strike'].includes(c.name)))return 'Unsupported caster condition';
-  if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return 'Hidden target not migrated';
+  if(caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction requires manual resolution';
   const issue=liveCompiledEffectIssue(definition);
   if(issue)return issue;
@@ -84,7 +85,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const {caster,target}=getActors(state),events:RuleEvent[]=[];
    if(spellEffectImmunity(target!,spell).length)return {changes:[],events:[event('immune',{immune:true})],trace:[]};
    if(caster!.id!==target!.id){
-    const visibility=getTargetVisibilityState(caster!,target!,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
+    const visibility=getTargetVisibilityState(caster!,target!,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
      events.push(event('target-flat',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));

@@ -6,6 +6,23 @@ import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 import { isWall } from './visibility';
 
+import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
+
+/** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
+ * and fly Speed 50. Only acquired, source-verified actors receive it. */
+export function reviewedFlySpeed(actor:Combatant):number|undefined{
+  return hasReviewedWispImmunity(actor)?50:undefined;
+}
+/** This first flight slice uses the board's existing tile-elevation model.
+ * Restrict it to horizontal moves at ground elevation; no invented ascent,
+ * hover, falling, or vertical occupancy semantics. */
+export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[]):Map<string,ReachableCell>{
+  const speed=reviewedFlySpeed(actor);
+  if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
+    actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
+  return computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,true);
+}
+
 /**
  * Dijkstra reachability supporting:
  * - 2.5-ft granular elevation deltas!
@@ -23,16 +40,18 @@ export function computeReachableCells(
   tileMap: Map<string, GridTile>,
   allCombatants: Combatant[],
   mode: 'stride' | 'step' | 'tumble' | 'climb' | 'fly' | 'crawl' = 'stride',
-  customSpeedFt?: number
+  customSpeedFt?: number,
+  horizontalFlightOnly=false
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
+  if(reviewedFlySpeed(actor)!==undefined&&mode!=='fly')return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const isFlying = mode !== 'crawl' && (mode === 'fly' || hasCondition(actor, 'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const baseSpeed = customSpeedFt ?? actor.speedFt;
-  const speed = adjustedSpeed(baseSpeed, (actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0)
+  const speed = adjustedSpeed(baseSpeed, Math.max(actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeedBonus(actor.level):0,hasCondition(actor,'Bosun Command Speed')?10:0)
     - (hasCondition(actor,'Encumbered')?10:0) - getConditionValue(actor,'Chilling Spray'));
   if(speed===0&&mode!=='crawl')return new Map();
   // Blinded: all normal terrain is difficult terrain.
@@ -94,6 +113,7 @@ export function computeReachableCells(
       const enemyIdAtNext=enemyIds[0];
       const tiles=entered.map(k=>tileMap.get(k));
       const nextElev=getTileElevationFt(nx,ny,tileMap);
+      if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
       const deltaZ=nextElev-currElev;
       const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
       const up=Math.max(deltaZ,...deltas),down=Math.min(deltaZ,...deltas);
