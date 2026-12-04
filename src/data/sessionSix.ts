@@ -882,7 +882,7 @@ export const INITIAL_SESSION_SIX: SessionModule = {
         id: 'puz-s6-echo-vault',
         title: "Racing the Rising Tide: The Echo-Vault",
         subtitle: 'Optional Non-Blocking Puzzle · Tide-Locked Sea Cave',
-        prompt: "The coral coffer lies beyond the dry ledge. Plan a round trip from the ledge to the cache and back within eight tide units. Each passage has a travel cost and a latest safe arrival. It can be traversed in either direction only if you arrive by that limit. Retrieving the cache costs no additional time. Choose a route, undo freely, and test it once back at the ledge.",
+        prompt: "The coral coffer lies beyond the dry ledge. Plan a round trip from the ledge to the cache and back within eight tide units. Each passage has a travel cost and a latest safe arrival. It can be traversed in either direction only if you arrive by that limit. Retrieving the cache costs no additional time. Choose a route, undo freely, and test it once back at the ledge. A naturalist may predict the surge and work out a safe crossing from the local tidal behavior.",
         clueFlags: [
           { flag: 's6_wisp_pattern_read', hint: "The marsh reading warns against the exposed drift-light passage; it closes after tide unit 4." },
           { flag: 's6_coral_gear_found', hint: "The recovered keel gear reveals a short maintenance tunnel between the wreck and the cache." },
@@ -890,7 +890,7 @@ export const INITIAL_SESSION_SIX: SessionModule = {
         ],
         dials: [], // Legacy field retained for save/import compatibility.
         mechanic: {"kind":"route","start":"ledge","cache":"cache","budget":8,"places":[{"id":"ledge","label":"Dry ledge"},{"id":"arch","label":"North Surge Arch"},{"id":"wreck","label":"Wrecked keel"},{"id":"lights","label":"Drift-light passage"},{"id":"cache","label":"Coral cache"}],"passages":[{"from":"ledge","to":"arch","cost":2,"closesAt":8},{"from":"arch","to":"wreck","cost":1,"closesAt":8},{"from":"wreck","to":"cache","cost":1,"closesAt":8},{"from":"ledge","to":"lights","cost":1,"closesAt":4},{"from":"lights","to":"cache","cost":3,"closesAt":4},{"from":"arch","to":"cache","cost":4,"closesAt":8}]},
-        bypassSkill: 'thievery',
+        bypassSkill: 'nature',
         bypassDc: 27,
         failureHint: "The drift-light shortcut closes too early for the return journey. Look for an open route through the wreck.",
         setsFlagOnSolve: 's6_echo_vault_opened',

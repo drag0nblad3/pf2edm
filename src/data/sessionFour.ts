@@ -1632,7 +1632,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
         id: 'puz-s4-triangulation-cairn',
         title: "The Forgotten Surveyor: Bonekeep Bearings",
         subtitle: 'Optional Non-Blocking Secret · Bonekeep Ridge Mile-Marker',
-        prompt: "A brass survey plate beside the cairn depicts a five-by-five local grid. The dead-drop lies where three forward sight-lines intersect. Select a square, then test the location. North is toward the top; diagonals advance one square on each axis.",
+        prompt: "A brass survey plate beside the cairn depicts a five-by-five local grid. The dead-drop lies where three forward sight-lines intersect. Select a square, then test the location. North is toward the top; diagonals advance one square on each axis. A character versed in historic surveying conventions may reconstruct the surveyor’s bearings from the plate.",
         clueFlags: [
           { flag: 's4_ring_mapped', hint: "The ring survey notes add a local bearing: from the ruined tower, sight due east." },
           { flag: 's4_diobel_manifest_confirmed', hint: "The westbound courier’s margin note identifies the milestone sight-line: due north." },
@@ -1640,7 +1640,7 @@ export const INITIAL_SESSION_FOUR: SessionModule = {
         ],
         dials: [], // Legacy field retained for save/import compatibility.
         mechanic: {"kind":"triangulation","size":5,"bearings":[{"name":"Ruined tower","x":0,"y":1,"dx":1,"dy":0,"flag":"s4_ring_mapped","direction":"E"},{"name":"Milestone","x":3,"y":4,"dx":0,"dy":-1,"flag":"s4_diobel_manifest_confirmed","direction":"N"},{"name":"Ridge cairn","x":0,"y":4,"dx":1,"dy":-1,"flag":"s4_traps_bypassed","direction":"NE"}]},
-        bypassSkill: 'thievery',
+        bypassSkill: 'society',
         bypassDc: 24,
         failureHint: "The ruined tower’s sight-line runs due east.",
         setsFlagOnSolve: 's4_triangulation_cache_opened',

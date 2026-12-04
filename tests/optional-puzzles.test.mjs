@@ -36,3 +36,7 @@ test('all six bypass checks are Very Hard or harder, and only failure gives a hi
  assert.deepEqual(bypassOutcome('failure','clue'),{solved:false,hint:'clue'});
  assert.deepEqual(bypassOutcome('criticalFailure','clue'),{solved:false,hint:undefined});
 });
+
+test('each session uses a distinct thematic bypass skill',()=>{
+ assert.deepEqual(puzzles.map(p=>p.match(/bypassSkill:\s*'([a-z]+)'/)[1]),['occultism','performance','crafting','society','thievery','nature']);
+});
