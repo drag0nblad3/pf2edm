@@ -1,5 +1,5 @@
 import { meleeReachFt } from './sizeEffects';
-import { creatureDistanceFt } from './gridGeometry';
+import { creatureDistanceFt, canStandInFootprint } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import { publishedMonsterFeatures, followupAbility } from '../../monsterRules';
@@ -25,6 +25,7 @@ import { isFlankedBy } from './statistics';
 export interface EnemyDecision {
   type: 'stand' | 'escape' | 'regrip' | 'move' | 'strike' | 'reload' | 'ability' | 'followup' | 'end';
   followup?: 'grab'|'knockdown';
+  moveMode?:'stride'|'crawl';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -49,7 +50,11 @@ export function decideEnemyAction(
   }
 
   if (hasCondition(enemy, 'Prone') && !hasCondition(enemy, 'Grabbed') && !hasCondition(enemy, 'Immobilized')) {
-    return { type: 'stand' };
+    if(canStandInFootprint(enemy,allCombatants))return { type: 'stand' };
+    const choices=[...computeReachableCells(enemy,encounter,tileMap,allCombatants,'crawl').keys()].map(k=>k.split(',').map(Number));
+    const dest=choices.find(([x,y])=>canStandInFootprint({...enemy,x,y},allCombatants));
+    if(dest)return {type:'move',moveMode:'crawl',destX:dest[0],destY:dest[1]};
+    return {type:'end'};
   }
 
   // A crit Disarm knocked the weapon to the ground: spend 1◆ Interact to pick it up before striking.
