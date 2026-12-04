@@ -352,6 +352,8 @@ export interface Combatant {
   hasCatFall: boolean;
   hasBravery: boolean;
   battleMedicineUsedOn: string[];
+  /** One-hour immunity by patient combat id, separate from daily immunity. */
+  battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';

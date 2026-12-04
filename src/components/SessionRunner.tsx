@@ -71,6 +71,7 @@ import {
   wardMedicCapacity,
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
+import { battleMedicineEncounterRounds, settleBattleMedicineClock } from '../lib/restTracking';
 import { assuranceResult, canUseRiskySurgery } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
@@ -2908,6 +2909,7 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                 heroPoints: partyHeroPoints[p.id] ?? 1,
                 persistentConditions: partyConditions[p.id] ?? [],
                 battleMedicineImmuneFrom: battleMedicineImmunity[p.id] ?? [],
+                battleMedicineImmuneUntilRound: battleMedicineEncounterRounds(restClock,p.id),
                 shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
               };
             })}
@@ -2979,7 +2981,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                   setLootFound((prev) => [...prev, ...newDrops]);
                 }
               }
-              advanceClockWithFatigue(10, `Combat: ${currentNode.encounter.title} (10 min).`);
+              advanceClockWithFatigue(Math.max(10,Math.ceil(payload.rounds/10)), `Combat: ${currentNode.encounter.title}.`);
+               if(payload.battleMedicineTimedExpiryRounds)setRestClock(clock=>settleBattleMedicineClock(clock,restClock.totalMinutes,payload.battleMedicineTimedExpiryRounds!));
               navigateToNode(currentNode.nextNodeId);
               const nextNode = session.nodes[currentNode.nextNodeId];
               const nextRules = nextNode ? resolveNodeRestRules(nextNode) : null;

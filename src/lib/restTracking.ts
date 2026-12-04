@@ -26,6 +26,8 @@ export interface RestClock {
   treatWoundsAt: Record<string, number>;
   /** Absolute expiry for new treatments, independent of which medic next attempts treatment. */
   treatWoundsUntil?: Record<string, number>;
+  /** Patient → medic → absolute six-second tick of one-hour Battle Medicine expiry. */
+  battleMedicineUntilTick?: Record<string, Record<string, number>>;
   log: RestLogEntry[];
 }
 
@@ -102,7 +104,7 @@ export function treatWoundsCooldown(clock: RestClock, patientId: string): number
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, treatWoundsUntil: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, shortRestsToday: 0, treatWoundsAt: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {} },
     'daily',
     text
   );
@@ -309,4 +311,25 @@ export function familiarAbilityCountFor(pc: CharacterSheet): number {
 export function setDailyChoiceFeat(feats: ImportedFeat[], choiceId: string, feat: ImportedFeat | null): ImportedFeat[] {
   const rest = feats.filter((f) => f.dailyChoice !== choiceId);
   return feat ? [...rest, { ...feat, dailyChoice: choiceId }] : rest;
+}
+
+/** Expired entries are omitted, never restarted by entering a new battle. */
+export function battleMedicineEncounterRounds(clock:RestClock,patientId:string):Record<string,number>{
+ const start=clock.totalMinutes*10;
+ return Object.fromEntries(Object.entries(clock.battleMedicineUntilTick?.[patientId]??{})
+  .filter(([,tick])=>Number.isSafeInteger(tick)&&tick>start)
+  .map(([medic,tick])=>[medic,tick-start+1]));
+}
+/** Preserve the actual use round, not the encounter's finish time. */
+export function settleBattleMedicineClock(clock:RestClock,encounterStartMinute:number,expiries:Record<string,Record<string,number>>):RestClock{
+ const start=encounterStartMinute*10,now=clock.totalMinutes*10;
+ if(!Number.isSafeInteger(start)||start<0||start>now)throw Error('Invalid encounter start');
+ const result={...clock.battleMedicineUntilTick};
+ for(const [patient,medics] of Object.entries(expiries)){
+  result[patient]=Object.fromEntries(Object.entries(medics).flatMap(([medic,round])=>{
+   const tick=start+round-1;
+   return Number.isSafeInteger(round)&&round>0&&tick>now?[[medic,tick] as const]:[];
+  }));
+ }
+ return {...clock,battleMedicineUntilTick:result};
 }
