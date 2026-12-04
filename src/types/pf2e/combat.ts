@@ -73,6 +73,7 @@ export type ConditionName =
   | 'Baned'
   | 'Bosun Command Attack'
   | 'Bosun Command Speed'
+  | 'Dockhand Swig'
   | 'Reinforced';
 
 export interface ConditionInstance {
