@@ -128,3 +128,35 @@ test('Ward Medic capacity is rank-gated and rejects duplicate or immune patients
   assert.equal(treatWoundsCooldown(result,'a'),50);
   assert.equal(treatWoundsCooldown(result,'b'),50);
 });
+
+import {assuranceResult,canUseRiskySurgery,godlessHealingBonus,treatWoundsDegree} from '../src/lib/rules/exploration/medicineFeats';
+test('Assurance is skill-specific, uses proficiency only and no natural die adjustment',()=>{
+ const owner={feats:[{name:'Assurance',extra:'Medicine'}]};
+ assert.equal(assuranceResult(owner,'medicine',3,4),17);
+ assert.equal(assuranceResult(owner,'medicine',3,0),undefined);
+ assert.equal(assuranceResult(owner,'athletics',3,4),undefined);
+ assert.equal(assuranceResult({feats:[{name:'Assurance'}]},'medicine',3,4),undefined);
+ assert.equal(assuranceResult({feats:[{name:'Assurance (Medicine)'}]},'medicine',3,2),15);
+ assert.deepEqual(treatWoundsDegree('assurance',99,15,undefined,15),{total:15,degree:'success'});
+ assert.deepEqual(treatWoundsDegree('assurance',-99,20,undefined,15),{total:15,degree:'failure'});
+ assert.throws(()=>treatWoundsDegree('assurance',0,15),/Missing Assurance/);
+});
+test('Risky Surgery upgrades only success and requires an explicit owned feat and safe adapter HP',()=>{
+ const owner={feats:[{name:'Risky Surgery'}]};
+ assert.equal(canUseRiskySurgery(owner,2,9),true);
+ assert.equal(canUseRiskySurgery(owner,2,8),false);
+ assert.equal(canUseRiskySurgery(owner,0,20),false);
+ assert.equal(canUseRiskySurgery({feats:[]},4,20),false);
+ assert.deepEqual(treatWoundsDegree('risky-surgery',5,15,8),{total:15,degree:'criticalSuccess'});
+ assert.deepEqual(treatWoundsDegree('risky-surgery',5,15,7),{total:14,degree:'failure'});
+ assert.deepEqual(treatWoundsDegree('risky-surgery',12,15,1),{total:15,degree:'failure'});
+ assert.deepEqual(treatWoundsDegree('normal',5,15,10),{total:15,degree:'success'});
+});
+test('Godless Healing adds five on successful treatment only, owned by the patient',()=>{
+ const owner={feats:[{name:'Godless Healing'}]};
+ assert.equal(godlessHealingBonus(owner,'success'),5);
+ assert.equal(godlessHealingBonus(owner,'criticalSuccess'),5);
+ assert.equal(godlessHealingBonus(owner,'failure'),0);
+ assert.equal(godlessHealingBonus(owner,'criticalFailure'),0);
+ assert.equal(godlessHealingBonus({feats:[]},'success'),0);
+});

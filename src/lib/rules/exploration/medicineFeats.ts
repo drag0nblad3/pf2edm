@@ -1,0 +1,43 @@
+import type {DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
+import {evaluateCheckDegree} from '../resolution/checks';
+type FeatOwner={feats?:readonly Pick<ImportedFeat,'name'|'extra'>[]};
+const normalize=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,' ');
+export function ownsMedicineFeat(owner:FeatOwner,name:string):boolean{
+ return !!owner.feats?.some(f=>normalize(f.name)===normalize(name));
+}
+/** Never infer a chosen skill from an unparameterized feat. Pathbuilder stores
+ * its choice separately; explicit parenthetical names are also supported. */
+export function hasSkillAssurance(owner:FeatOwner,skill:SkillKey):boolean{
+ return !!owner.feats?.some(f=>{
+  const name=normalize(f.name),extra=normalize(f.extra??'');
+  return (name==='assurance'&&extra===skill)||(name==='assurance ('+skill+')'&&(!extra||extra===skill));
+ });
+}
+export function assuranceResult(owner:FeatOwner,skill:SkillKey,level:number,rank:number):number|undefined{
+ if(!Number.isSafeInteger(level)||level<1||level>20||![2,4,6,8].includes(rank)||!hasSkillAssurance(owner,skill))return undefined;
+ return 10+level+rank;
+}
+export function godlessHealingBonus(patient:FeatOwner,degree:DegreeOfSuccess):number{
+ return (degree==='success'||degree==='criticalSuccess')&&ownsMedicineFeat(patient,'godless healing')?5:0;
+}
+export type TreatWoundsMode='normal'|'assurance'|'risky-surgery';
+/** The current session HP state cannot represent a surgery-induced dying
+ * transition. Restrict this adapter to a single patient who cannot drop to 0
+ * from the maximum surgery damage. The check rule itself has no HP minimum. */
+export function canUseRiskySurgery(owner:FeatOwner,rank:number,hp:number):boolean{
+ return rank>=2&&hp>8&&ownsMedicineFeat(owner,'risky surgery');
+}
+export function treatWoundsDegree(mode:TreatWoundsMode,baseModifier:number,dc:number,natural?:number,fixedTotal?:number){
+ if(mode==='assurance'){
+  if(!Number.isSafeInteger(fixedTotal))throw Error('Missing Assurance result');
+  const total=fixedTotal!;
+  // Assurance has no natural roll and ignores other modifiers.
+  const degree=evaluateCheckDegree(10,total,dc);
+  return {total,degree};
+ }
+ if(!Number.isSafeInteger(natural)||natural!<1||natural!>20)throw Error('Missing Medicine roll');
+ const total=natural!+baseModifier+(mode==='risky-surgery'?2:0);
+ const raw=evaluateCheckDegree(natural!,total,dc);
+ const degree=mode==='risky-surgery'&&raw==='success'?'criticalSuccess':raw;
+ return {total,degree};
+}

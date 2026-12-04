@@ -71,6 +71,7 @@ import {
   wardMedicCapacity,
   treatWoundsImmunityMinutes,
 } from '../lib/restTracking';
+import { assuranceResult, canUseRiskySurgery } from '../lib/rules/exploration/medicineFeats';
 import { buildCastOptions, refreshSlots, slotSummary } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility, type SqueezeProgress } from '../lib/rules/exploration/squeeze';
@@ -1654,6 +1655,10 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               const bestMedic = [...party]
                 .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const assuranceMedic=[...party].filter(a=>assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)!==undefined)
+                .sort((a,b)=>(assuranceResult(b,'medicine',b.level,b.skills?.medicine?.profRank??0)??0)-(assuranceResult(a,'medicine',a.level,a.skills?.medicine?.profRank??0)??0))[0];
+              const surgeryMedic=[...party].filter(a=>canUseRiskySurgery(a,a.skills?.medicine?.profRank??0,hp))
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
               const continualMedic = [...party].filter(a=>treatWoundsImmunityMinutes(a)===10)
                 .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
               const wardMedic = [...party].filter(a=>wardMedicCapacity(a)>1)
@@ -1753,6 +1758,20 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
                         : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(assuranceMedic,pc,[],'assurance')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Assurance ({assuranceMedic.name}, fixed {assuranceResult(assuranceMedic,'medicine',assuranceMedic.level,assuranceMedic.skills?.medicine?.profRank??0)}) · 10 min
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && surgeryMedic && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(surgeryMedic,pc,[],'risky-surgery')}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#A84B4B]/20 text-[#F1AAAA] font-medium disabled:opacity-45">
+                      Risky Surgery ({surgeryMedic.name}) · takes 1d8 damage first
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && continualMedic && continualMedic.id!==bestMedic?.id && (
