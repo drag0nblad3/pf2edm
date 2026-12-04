@@ -1109,7 +1109,7 @@ export function parsePathbuilderJson(
   if (classLower === 'summoner' && !explicitEidolonPet && !companions.some((c) => c.kind === 'eidolon')) {
     const eidSub = specials.find((s) => s.toLowerCase().includes('eidolon'));
     const eidolon=acquireNativeEidolon(className,eidSub ?? 'Dragon Eidolon',level,maxHp,companions);
-    if(eidolon) companions.push(eidolon);
+    if(eidolon) companions.push(eidSub ? eidolon : {...eidolon,eidolonArmorBase:undefined});
     if(!eidSub) report.warnings.push('Eidolon subtype not supplied; legacy Dragon preset is a placeholder, not a confirmed selection.');
     else if(!eidolon) report.warnings.push('Unrecognized eidolon subtype '+eidSub+'; review manually.');
   }
