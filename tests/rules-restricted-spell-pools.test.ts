@@ -500,3 +500,21 @@ assert.equal(mergedSession.party[0].spellcasters[0].slotsUsed[1],1);
 assert.equal(mergedSession.party[0].spellcasters[1],unrelated);
 assert.equal(mergeRestrictedSpellSettlement(mergedSession.party,[finalActor],sessionAuth.authority).ok,false);
 assert.equal(mergeRestrictedSpellSettlement([], [finalActor],sessionAuth.authority).ok,false);
+
+import {REVIEWED_GENERAL_PILOT_SOURCES,FLEET_PILOT_SOURCE} from '../src/lib/rules/integration/reviewedGeneralPilotRegistry';
+// Current main supports the third reviewed general printing. Preserve its
+// native observation on the same newly materialized restricted owner.
+const fleetCombinedDraft={...combinedDraft,reviewedGeneralChoices:[
+ {slotLabel:'Versatile Human',documentId:FLEET_PILOT_SOURCE.documentId},
+ {slotLabel:'General Feat 3',documentId:initiativeDoc}]};
+const codeSources=REVIEWED_GENERAL_PILOT_SOURCES.map(({documentId,revision,fingerprint})=>({documentId,revision,fingerprint}));
+const fleetCombined=stageCombinedRestrictedRosterMember(campaign,fleetCombinedDraft,pickJournal,a=>a,codeSources);
+assert.ok(fleetCombined.ok);
+assert.equal(fleetCombined.generalApprovals.length,2);
+assert.ok(fleetCombined.generalApprovals.every(a=>a.ownerId===fleetCombined.character.id));
+assert.equal(fleetCombined.landSpeedObservation?.characterId,fleetCombined.character.id);
+assert.equal(fleetCombined.landSpeedObservation?.total,fleetCombined.character.speedFt);
+assert.equal(fleetCombined.landSpeedObservation?.total,(fleetCombined.landSpeedObservation?.unmodified??0)+5);
+assert.equal(collectStampedFeatSources(fleetCombined.character,fleetCombined.generalApprovals).sources.length,2);
+assert.ok(validateRestrictedSpellCampaign(fleetCombined.state).ok);
+assert.equal(stageCombinedRestrictedRosterMember(campaign,fleetCombinedDraft,pickJournal,a=>a,codeSources.filter(s=>s.documentId!==FLEET_PILOT_SOURCE.documentId)).ok,false);
