@@ -95,3 +95,32 @@ const opaque=initializeCombatants([{...monk.sheet,source:'pathbuilder'}],speedEn
 assert.ok(opaque);
 reaches(opaque,0);
 console.log('Level 3 native class land-Speed acquisition, movement and status stacking regressions passed.');
+
+ 
+// Mystic Strikes: actual acquired class level and selected weapon facts;
+// no potency or striking rune is fabricated by the class feature.
+import {strikeDamageSource,mysticStrikeIsMagical} from '../src/lib/rules/integration/strikeDamageSource';
+import {resolveReviewedMonsterDamage,monsterDamageRevision} from '../src/lib/rules/imports/monsterDamageDefenses';
+import type {WeaponAttack} from '../src/types/pf2e';
+const monk2=speedActor('Monk',2,'unarmored');
+const monk3=speedActor('Monk',3,'unarmored');
+assert.equal(monk2.sheet.feats.some(f=>f.name==='Mystic Strikes'),false);
+assert.equal(monk3.sheet.feats.some(f=>f.name==='Mystic Strikes'),true);
+const fist=monk3.actor.weapons.find(w=>w.traits.some(t=>t.toLowerCase()==='unarmed'));
+assert.ok(fist);
+const plain:WeaponAttack={...fist,potency:0,striking:0,propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true}};
+assert.equal(strikeDamageSource(monk2.actor,plain,{magicalLight:false})?.magical,false);
+assert.equal(strikeDamageSource(monk3.actor,plain,{magicalLight:false})?.magical,true);
+assert.equal(strikeDamageSource({...monk3.actor,className:'Fighter'},plain,{magicalLight:false})?.magical,false);
+assert.equal(strikeDamageSource(monk3.actor,{...plain,traits:['agile','finesse'],group:'brawling'},{magicalLight:false})?.magical,false);
+const monkWeapon={...plain,traits:['monk'],group:'sword' as const};
+assert.equal(mysticStrikeIsMagical(monk3.actor,monkWeapon),false);
+const monastic={...monk3.actor,feats:[...(monk3.actor.feats??[]),{id:'monastic-test',name:'Monastic Weaponry',category:'Class' as const,level:1,actions:'passive' as const,summary:'fixture',ruleStatus:'custom' as const}]};
+assert.equal(mysticStrikeIsMagical(monastic,monkWeapon),true);
+assert.equal(strikeDamageSource(monk3.actor,plain,{mixed:true}),undefined);
+assert.equal(strikeDamageSource(monk3.actor,{...plain,isRanged:true}),undefined);
+const shadow={id:'shadow',side:'enemy' as const,sourceEnemyId:'shadow-placement',monsterSaveRoot:{parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',actorId:'shadow',placementId:'shadow-placement',revision:monsterDamageRevision},weaknesses:[],resistances:[],immunities:[],hasPrecisionImmunity:false,voidHealing:false} as unknown as Combatant;
+const packets=[{type:'bludgeoning',amount:20}];
+assert.equal(resolveReviewedMonsterDamage(shadow,packets,strikeDamageSource(monk2.actor,plain,{magicalLight:false}))?.total,10);
+assert.equal(resolveReviewedMonsterDamage(shadow,packets,strikeDamageSource(monk3.actor,plain,{magicalLight:false}))?.total,15);
+console.log('Mystic Strikes: acquisition, actual weapon scope and Shadow damage mitigation regressions passed.');
