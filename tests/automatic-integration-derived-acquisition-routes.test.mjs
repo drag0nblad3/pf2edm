@@ -9,7 +9,7 @@ import {auditClassFeatSlots} from '../src/lib/classFeatSlots';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const digest=x=>createHash('sha256').update(JSON.stringify(canonical(x))).digest('hex');
-const {acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites}=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const {acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites,derivedPolicy}=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const observations=builderAncestryRouteObservations(ancestryAccess,BUILDER_ANCESTRIES);
 assert.equal(observations.summary.inputRoots,ancestryAccess.summary.inputRoots);
 const byId=new Map(acquisition.records.map(r=>[r.id,r]));
@@ -114,6 +114,15 @@ console.log('First dedication history fixtures '+JSON.stringify({historyCases,hi
 // numeric facts into this layer. Only the independent fixture review can
 // supply exact source authority; builder name matching alone cannot.
 import {applyReviewedFeatAcquisitions,collectStampedFeatSources,featSelectionKey} from '../src/lib/rules/integration/persistedFeatSources';
+import {bindReviewedDerivedRoots} from '../src/lib/rules/core/reviewedDerivedRoots';
+import {projectOwnedDerived} from '../src/lib/rules/core/ownedDerivedAlterations';
+const rankDrafts=new Map(derivedPolicy.rankFloors.records.filter(r=>r.status==='rank-floor-composition-shadow-draft').map(r=>[r.id,r]));
+const rankBase=sheet=>({...Object.fromEntries(Object.entries(sheet.skills).map(([k,v])=>['rank:'+k,v.profRank])),
+ 'rank:perception':sheet.perception-sheet.attributes.wis-sheet.level,
+ 'rank:fortitude':sheet.saves.fortitude-sheet.attributes.con-sheet.level,
+ 'rank:reflex':sheet.saves.reflex-sheet.attributes.dex-sheet.level,
+ 'rank:will':sheet.saves.will-sheet.attributes.wis-sheet.level});
+let projectionCases=0,projectionChanged=0,projectionNegatives=0;
 let builderHistoryCases=0,builderStampCases=0,builderRejections=0;
 for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-prerequisite-fixture-review')){
  const d=createRecommendedDraft(r.name==='Necromancer Dedication'?'Wizard':'Fighter',2);
@@ -160,9 +169,47 @@ for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-pre
  const stamped=collectStampedFeatSources(saved,[...preApprovals,approval]);assert.equal(stamped.issues.length,0);
  assert.equal(stamped.sources.filter(x=>x.acquisition.documentId===r.id&&x.fingerprint===r.source.fingerprint).length,1);
  builderStampCases++;
+ // The same actual builder selection and serialized acquisition are consumed
+ // by the existing projector, rather than inventing a second dummy feat.
+ const draft=rankDrafts.get(r.id);
+ assert.ok(draft,r.name);
+ assert.equal(draft.fingerprint,r.source.fingerprint);
+ assert.equal(draft.archiveFingerprint,r.source.archiveFingerprint);
+ assert.deepEqual(draft.inventory,byId.get(r.id).inventory);
+ assert.equal(draft.scenarios.length,1);
+ const scenario=draft.scenarios[0];assert.deepEqual(scenario.selection,[]);
+ const root={source:draft.source,revision:draft.revision,fingerprint:draft.fingerprint,
+  reviewId:'fixture-only:historical:'+r.id,inventory:draft.inventory,
+  rows:draft.rows.map(row=>({id:row.id,rawFingerprint:row.rawFingerprint,evidence:'Historical native builder fixture; not production ownership review',
+   ...(row.disposition==='disabled'?{disposition:'disabled'}:{disposition:'disjoint',binding:row.binding})}))};
+ assert.ok(draft.rows.every(row=>row.disposition==='disabled'||row.binding));
+ const own=stamped.sources.filter(x=>x.acquisition.documentId===r.id);
+ const bound=bindReviewedDerivedRoots(saved.id,own,[],[root]);
+ assert.deepEqual(bound.issues,[],r.name);
+ const scope={context:{actorId:saved.id,targetIds:[],source:root.source,actionId:'fixture:historical-derived',traits:{},options:[],facts:{}},selectors:[],knownOptions:[],completeTraits:[]};
+ const values=rankBase(pre),expected={...values};
+ for(const s of scenario.slots){assert.ok([0,2,4,6,8].includes(values[s.slot]),s.slot);expected[s.slot]=Math.max(values[s.slot],s.floor);}
+ const snapshot={ownerId:saved.id,phase:'applyAEs',provenance:'fresh-native',values};
+ const projected=projectOwnedDerived(snapshot,scope,bound.rows);
+ assert.deepEqual(projected.issues,[],r.name);assert.deepEqual(projected.values,expected);
+ assert.deepEqual(snapshot.values,rankBase(pre));assert.equal(projected.trace.length,bound.rows.length);
+ projectionCases++;if(digest(values)!==digest(expected))projectionChanged++;
+ // A missing selection must not produce any mechanics. A baked or unknown
+ // base must fail atomically instead of granting the feat twice.
+ const removed=collectStampedFeatSources({...saved,feats:saved.feats.filter(f=>f.name!==r.name)},[...preApprovals,approval]);
+ assert.equal(removed.sources.filter(x=>x.acquisition.documentId===r.id).length,0);projectionNegatives++;
+ for(const provenance of ['baked','unknown']){
+  const reject=projectOwnedDerived({...snapshot,provenance},scope,bound.rows);
+  assert.ok(reject.issues.length);assert.deepEqual(reject.values,values);assert.deepEqual(reject.trace,[]);projectionNegatives++;
+ }
+ const foreign=bindReviewedDerivedRoots('foreign',own,[],[root]);
+ assert.ok(foreign.issues.length);assert.deepEqual(foreign.rows,[]);projectionNegatives++;
  for(const approvals of [preApprovals,[...preApprovals,{...approval,ownerId:'foreign'}],[...preApprovals,{...approval,fingerprint:'0'.repeat(64)}]]){
   const rejected=collectStampedFeatSources(saved,approvals);assert.ok(rejected.issues.length);assert.equal(rejected.sources.length,0);builderRejections++;
  }
 }
 assert.equal(builderHistoryCases,dedicationPrerequisites.summary.boundedPrerequisiteRoots);
 console.log('Native builder historical acquisition fixtures '+JSON.stringify({builderHistoryCases,builderStampCases,builderRejections,authority:'fixture-only-not-legal-acquisition'}));
+
+assert.equal(projectionCases,builderHistoryCases);
+console.log('Historical dedication derived projection '+JSON.stringify({projectionCases,projectionChanged,projectionNegatives,authority:'fixture-only-no-production-overlap-review'}));

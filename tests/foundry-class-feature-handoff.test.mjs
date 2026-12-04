@@ -147,7 +147,7 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  assert.equal(archetypeRoutes.summary.exactPrintingRoots,archetypeRoutes.summary.inputRoots);
  assert.ok(archetypeRoutes.records.every(x=>x.requires.includes('dedication-lock-and-acquisition-history')));
  // CI passes the path to a temporary fixture artifact to a native Bun test.
- if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites}),{flag:'wx'});
+ if(process.env.DERIVED_ACQUISITION_REVIEW_OUT)fs.writeFileSync(process.env.DERIVED_ACQUISITION_REVIEW_OUT,JSON.stringify({acquisition,ancestryAccess,archetypeRoutes,dedicationPrerequisites,derivedPolicy:policy}),{flag:'wx'});
  console.log('Derived archetype route review '+JSON.stringify({summary:archetypeRoutes.summary,records:archetypeRoutes.records.map(x=>({id:x.id,name:x.name,level:x.level,dedication:x.dedication,skill:x.skill,prerequisites:x.prerequisites}))}));
  assert.equal(ancestryAccess.summary.inputRoots,acquisition.records.filter(x=>x.route==='ancestry-or-heritage-slot').length);
  assert.ok(ancestryAccess.summary.directAncestryDrafts>0);
