@@ -1015,6 +1015,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft): Char
       group: item.group,
       attackBonus: atkAttr + (weaponProf > 0 ? lvl + weaponProf : 0) + wpnPotency,
       potency:wpnPotency,
+      striking:wpnDice===2?1:0,
       attackAttribute:item.isRanged||isFinesse&&mods.dex>mods.str?'dex':'str',
       handsRequired:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.group==='bow'?1:item.hands,
       attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
