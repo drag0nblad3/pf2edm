@@ -26,3 +26,7 @@ The reachability search retains diagonal parity and the identity of the Tumble T
 The real campaign placement audit verified 30 authored/standalone encounters, 78 configurations of conditional enemy rosters and four-/six-character parties, and 632 combatant placements (16 larger-creature enemy placements). No tested enemy required relocation. This is a spawn audit, not a complete battle playthrough.
 
 The reconciled campaign abilities also use footprint-aware range for bosun commands, guard reaction threats, wisp feeding, mending and Wolf Knockdown. Pike-and-Strike reposition uses full-footprint swept terrain and collision validation, with the existing same-level restrictions.
+
+## Starstone size variants
+
+Four authored encounter variants intentionally differ in size from their previous stats: Cairn Clockwork Warden (Session 1) and Drowned Cellar-Shadow (Session 2) are Large; Old Saltjaw (Session 6) and Aroden’s Arch Clockwork Golem (Session 7) are Huge. A creature reference may specify a size override without modifying its published compendium record. Levels, templates, weapons/reach, abilities, HP and encounter XP remain unchanged. The existing placement audit now requires all four specific sizes, widths and unrelocated anchors, and counts Huge placements separately. These larger spaces can affect actual encounter tactics; no balance change beyond size is intended.
