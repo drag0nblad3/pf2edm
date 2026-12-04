@@ -38,6 +38,7 @@ import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '.
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
 
 const SPELL_PICK_ROWS = [
@@ -130,7 +131,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const livePreview = useMemo(() => buildCharacterSheetFromDraft(draft), [draft]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   const slotAudit = useMemo(() => auditClassFeatSlots(draft), [draft]);
-  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:ALL_SKILLS.filter(s=>(livePreview.skills[s.key]?.profRank??0)>=2).map(s=>s.key)},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview]);
+  const generalAudit = useMemo(() => auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...selectedClass.autoSkills,selectedBackground.trainedSkill,...draft.trainedSkills])),trainedLores:[selectedBackground.loreName],intelligence:liveMods.int},livePreview.feats.filter(f=>f.category==='Feature'||f.category==='Skill'&&!f.slot).map(f=>f.name)),[draft,livePreview,selectedClass,selectedBackground,liveMods]);
 
   const requiredAncestryFree = draft.useAlternateAncestryBoosts ? 2 : selectedAncestry.freeBoosts;
   const maxExtraTrainedSkills = Math.max(
@@ -213,9 +214,21 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
     if (!hit) return null; // homebrew and unknown choices remain explicit manual choices
     if(canonicalFeatName(name)==='assurance'){
       const skill=assuranceSkill(name);
-      if(!skill)return 'Choose a trained skill in the Assurance selector.';
-      if((builderCtx.skills[skill]??0)<2)return 'Assurance requires training in '+skill+'.';
-      if(draft.selectedFeats.some(f=>generalSkillFeatIdentity(f)===generalSkillFeatIdentity(name)))return 'Assurance already selected for '+skill+'.';
+      const lore=loreAssuranceChoice(name);
+      if(!skill&&!lore)return 'Choose a trained skill in the Assurance selector.';
+      if(skill&&(!draft.trainedSkills.includes(skill)&&!selectedClass.autoSkills.includes(skill)&&selectedBackground.trainedSkill!==skill)||lore&&lore!==loreIdentity(selectedBackground.loreName))return 'Assurance requires an independently trained skill or background Lore.';
+      if(draft.selectedFeats.some(f=>generalSkillFeatIdentity(f)===generalSkillFeatIdentity(name)))return 'Assurance already selected for '+(skill??lore)+'.';
+    }
+    if(canonicalFeatName(name)==='additional lore'){
+      const lore=additionalLoreChoice(name);
+      if(!lore)return 'Enter Additional Lore (specific field) using the custom feat field.';
+      if(lore===loreIdentity(selectedBackground.loreName)||draft.selectedFeats.some(f=>additionalLoreChoice(f)===lore))return 'Choose a new Lore field.';
+    }
+    if(canonicalFeatName(name)==='skill training'){
+      const skill=skillTrainingChoice(name);
+      if(!skill)return 'Choose an untrained skill in the Skill Training selector.';
+      if(liveMods.int<1||(builderCtx.skills[skill]??0)>0)return 'Skill Training requires Intelligence +1 and an untrained skill.';
+      if(draft.selectedFeats.some(f=>skillTrainingChoice(f)===skill))return 'Skill already selected.';
     }
     const eligibility = checkFeatEligibility(hit, builderCtx);
     return eligibility.status === 'blocked' ? eligibility.reasons.join('; ') : null;
@@ -834,9 +847,16 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                   <select value="" onChange={e=>{if(e.target.value)handleAddCustomFeat('Assurance ('+e.target.value+')');}}
                     className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
                     <option value="">Select a skill</option>
-                    {ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)>=2&&!draft.selectedFeats.some(f=>assuranceSkill(f)===s.key)).map(s=><option key={s.key} value={s.label}>{s.label}</option>)}
+                    {ALL_SKILLS.filter(s=>(draft.trainedSkills.includes(s.key)||lockedSkills.has(s.key))&&!draft.selectedFeats.some(f=>assuranceSkill(f)===s.key)).map(s=><option key={s.key} value={s.label}>{s.label}</option>)}
+                    {!draft.selectedFeats.some(f=>loreAssuranceChoice(f)===loreIdentity(selectedBackground.loreName))&&<option value={loreIdentity(selectedBackground.loreName)+' Lore'}>{selectedBackground.loreName}</option>}
                   </select>
                 </label>
+                <label className="block text-xs text-[#B4BAC6]">Skill Training — choose an untrained skill (Intelligence +1)
+                  <select value="" disabled={liveMods.int<1} onChange={e=>{if(e.target.value)handleAddCustomFeat('Skill Training ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Select a skill</option>{ALL_SKILLS.filter(s=>(builderCtx.skills[s.key]??0)===0).map(s=><option key={s.key} value={s.label}>{s.label}</option>)}
+                  </select>
+                </label>
+                <p className="text-[11px] text-[#9CA3AF]">For Additional Lore, enter a specific field using the custom feat field (e.g. Additional Lore (Sailing)).</p>
                 <p className="text-[11px] text-[#9CA3AF]">Skill feat slots: {generalAudit.skillUsed} / {generalAudit.skillSlots.length} assigned (background grant separate).</p>
                 {generalAudit.skillUnmatched.length > 0 && <p role="alert" className="text-xs text-[#E5B85C]">No eligible skill or general feat slot for: {generalAudit.skillUnmatched.join(', ')}. Restricted bonus slots require a known associated skill.</p>}
                 <p className="text-[11px] text-[#9CA3AF]">Class feat slots: {slotAudit.used} / {slotAudit.slots.length} assigned (including modeled bonus slots).</p>
