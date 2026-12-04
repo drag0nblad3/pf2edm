@@ -1,0 +1,35 @@
+name: Passive batch compiler review
+on:
+  pull_request:
+    paths:
+      - 'scripts/build-passive-batch.mjs'
+      - 'scripts/foundry-*.mjs'
+      - 'tests/automatic-integration-passive-batch.test.mjs'
+      - 'src/lib/rules/**'
+      - 'src/data/compendium/runtime-*.json'
+      - 'data/pf2e-source/**'
+      - '.github/workflows/passive-batch-compiler.yml'
+  push:
+    branches: [main,integration/passive-batch-compiler]
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node scripts/build-passive-batch.mjs --out "$RUNNER_TEMP/passive-batch.json"
+      - run: bun tests/automatic-integration-passive-batch.test.mjs "$RUNNER_TEMP/passive-batch.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passive-batch-review
+          path: ${{ runner.temp }}/passive-batch.json
+          if-no-files-found: error
