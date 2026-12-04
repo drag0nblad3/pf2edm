@@ -1,3 +1,4 @@
+import {planEscape,applyEscape,planManeuver,prepareManeuverCheck,commitManeuverPreparation,maneuverConditionOutcome,applyManeuverOutcome} from '../lib/rules/combat/tacticalSkills';
 import {planPreparedAid,consumePreparedAid} from '../lib/rules/integration/combatReactions';
 import {planForcedMoveAway,applyForcedMove} from '../lib/rules/combat/reachability';
 import {planObjectiveAttempt,applyObjectiveAttempt} from '../lib/rules/combat/encounterFlow';
@@ -3806,33 +3807,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         });
         return;
       }
-      const holdCond = activeCombatant.conditions.find(
-        (k) => (k.name === 'Grabbed' || k.name === 'Restrained' || k.name === 'Immobilized') && k.sourceId
-      );
-      const sourceGrappler = holdCond ? combatants.find((c) => c.id === holdCond.sourceId && !c.defeated) : undefined;
-      const grappler = sourceGrappler ?? combatants
-        .filter((c) => c.side !== activeCombatant.side && !c.defeated)
-        .sort(
-          (a, b) =>
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, a.x, a.y, a.zFt) -
-            getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, b.x, b.y, b.zFt)
-        )[0];
-      const escapeDc = grappler
-        ? 10 + (grappler.skills.athletics ?? grappler.level + 6)
-        : 15 + activeCombatant.level;
-
-      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
-      const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
-      const bestBase = Math.max(ath, acr);
-      const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
-      // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
-      const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
-      const mod = bestBase + mapPen;
+      const {escapeDc,mod,mapPen,skillName,degreeOf:escapeDegreeOf}=planEscape(activeCombatant,combatants);
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
-      const escapeDegreeOf = (n: number) =>
-        inheritedActionCheckDegree(escapee,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
       runChecksWithHeroPoints([{ pc: escapee, label: 'Escape', dc: escapeDc, nat: rollD20(), totalOf: (n) => n + mod, degreeOf: escapeDegreeOf, apply: (nat) => {
       const activeCombatant = escapee;
       const total = nat + mod;
@@ -3840,29 +3818,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      if (succeeded) {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: removeCondition(
-                    removeCondition(removeCondition(c.conditions, 'Grabbed'), 'Restrained'),
-                    'Immobilized'
-                  ),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, deg === 'criticalSuccess' ? 'ESCAPED!' : 'BROKE FREE', 'heal');
-      } else if (deg === 'criticalFailure') {
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, escapeLockedThisTurn: true } : c))
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'PINNED!', 'miss');
-      } else {
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'STILL HELD', 'miss');
-      }
+      setCombatants(prev=>applyEscape(prev,activeCombatant.id,deg));
+      if(succeeded)spawnFloat(activeCombatant.x,activeCombatant.y,deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE','heal');
+      else if(deg==='criticalFailure')spawnFloat(activeCombatant.x,activeCombatant.y,'PINNED!','miss');
+      else spawnFloat(activeCombatant.x,activeCombatant.y,'STILL HELD','miss');
 
       showResultBanner({
         actorName: activeCombatant.name,
@@ -3938,20 +3897,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    // Weapon maneuver trait synergy (Trip / Shove / Grapple / Disarm) -> reach + Agile MAP!
-    const maneuverTraitName =
-      kind === 'trip' ? 'trip' : kind === 'shove' ? 'shove' : kind === 'grapple' ? 'grapple' : kind === 'disarm' ? 'disarm' : '';
-    const traitWeapon = maneuverTraitName
-      ? activeCombatant.weapons.find(
-          (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
-        )
-      : undefined;
-
-    const distFt = getPf2eDistanceFt3D(activeCombatant.x, activeCombatant.y, activeCombatant.zFt, target.x, target.y, target.zFt);
-    const meleeReachFt = traitWeapon
-      ? traitWeapon.reachFt
-      : 5;
-    const maxSkillDistFt = kind === 'demoralize' ? 30 : meleeReachFt;
+    const maneuverPlan=planManeuver(activeCombatant,target,kind);
+    const {traitWeapon,distFt,maxSkillDistFt,isAttackManeuver,mapPenalty,maneuverSkill}=maneuverPlan;
     if (distFt > maxSkillDistFt) {
       pushLog({
         actorName: activeCombatant.name,
@@ -3962,66 +3909,16 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       return;
     }
 
-    const isAttackManeuver = kind === 'trip' || kind === 'shove' || kind === 'grapple' || kind === 'disarm';
-    if(isAttackManeuver&&activeCombatant.finisherUsed)return;
-    if(isAttackManeuver&&!traitWeapon&&availableHands(activeCombatant)<1){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
-    const isFlurryTarget =
-      activeCombatant.rangerEdge === 'flurry' && activeCombatant.huntedPreyId === target.id;
-    const mapPenalty = isAttackManeuver
-      ? computeMAP(activeCombatant.attacksThisTurn, traitWeapon?.traits ?? [], isFlurryTarget)
-      : 0;
-    const maneuverSkill: SkillKey =
-      kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
+    if(maneuverPlan.blocked)return;
+    if(maneuverPlan.needsHand){pushLog({actorName:activeCombatant.name,side:'pc',action:kind,detail:'Requires a free hand or a weapon with the matching maneuver trait.'});return;}
     const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
-    // Demoralize without a shared language: -4 circumstance penalty (RAW).
-    const noSharedLanguage =
-      !activeCombatant.feats?.some(f=>f.name.toLowerCase()==='intimidating glare')&&kind === 'demoralize' && Array.isArray(target.languages) && target.languages.length > 0 &&
-      !target.languages.some((l) => (activeCombatant.languages ?? ['Common']).map((x) => x.toLowerCase()).includes(l.toLowerCase()));
-    // A creature already Disarmed (weakened grip) is easier to Disarm again: +2 circumstance.
-    const disarmBonus = kind === 'disarm' && getConditionValue(target, 'Disarmed') === 1 ? 2 : 0;
+    const maneuverCheck=prepareManeuverCheck(activeCombatant,target,maneuverPlan,aidCircBonus);
+    const {skillMap,effectiveMod,noSharedLanguage}=maneuverCheck;
 
     spendActions(activeCombatant.id, 1, isAttackManeuver ? 1 : 0);
 
-    // Consume Aided bonus & track Demoralize immunity
-    setCombatants((prev) =>
-      prev.map((c) => {
-        if (c.id !== activeCombatant.id) return c;
-        return {
-          ...c,
-          // Using an attack or manipulate action ends Take Cover's benefit only when attacking.
-          conditions: isAttackManeuver ? removeCondition(c.conditions, 'Taking Cover') : c.conditions,
-          demoralizedTargetIds:
-            kind === 'demoralize'
-              ? Array.from(new Set([...(c.demoralizedTargetIds ?? []), target.id]))
-              : c.demoralizedTargetIds,
-        };
-      })
-    );
-
-    const skillMap = {
-      demoralize: { dc: 10 + getEffectiveSave(target, 'will'), stat: 'will' as const, label: 'Demoralize' },
-      trip: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Trip' },
-      shove: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Shove' },
-      grapple: { dc: 10 + getEffectiveSave(target, 'fortitude'), stat: 'fortitude' as const, label: 'Grapple' },
-      disarm: { dc: 10 + getEffectiveSave(target, 'reflex'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: 'Feint' },
-    }[kind];
-
-    const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
-    const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
-    const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
-    const effectiveMod = resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
-      ...(weaponItem?[weaponItem]:[]),
-      {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
-      {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
-      {source:'aid',type:'circumstance',value:aidCircBonus},
-      {source:'stylish',type:'circumstance',value:bravado?stylishBonus(activeCombatant.level):0},
-      {source:'skill-stratagem',type:'circumstance',value:skillStratagem?1:0},
-      {source:'disarm-grip',type:'circumstance',value:disarmBonus},
-      {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
-    ]).total;
-    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+    setCombatants(prev=>commitManeuverPreparation(prev,activeCombatant.id,target.id,maneuverPlan));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     runChecksWithHeroPoints([{
@@ -4037,7 +3934,6 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (!activeCombatant || !target || !skillMap) return;
     const total = nat + effectiveMod;
     const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
-    if(bravado||skillStratagem)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:bravado?panacheAfterBravado(c.conditions,deg,c.id):c.conditions,devisedRoll:skillStratagem?null:c.devisedRoll}:c));
     const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
@@ -4055,47 +3951,24 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       740
     );
 
-    let extraNote = '';
-    let appliedLabel = '';
-    if (succeeded) {
-      if (kind === 'demoralize') {
-        const val = deg === 'criticalSuccess' ? 2 : 1;
-        appliedLabel = `FRIGHTENED ${val}`;
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: val }, c.hasBravery) } : c))
-        );
-      } else if (kind === 'trip') {
-        appliedLabel = 'PRONE';
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-        );
-        if (deg === 'criticalSuccess') {
-          const tripDmg = rollDie(6);
-          applyDamageToCombatant(target.id, tripDmg, 'bludgeoning', false, 'Trip');
-          extraNote = ` Critical Trip dealt ${tripDmg} bludgeoning damage!`;
-        }
-      } else if (kind === 'shove') {
-        const dx = Math.sign(target.x - activeCombatant.x);
-        const dy = Math.sign(target.y - activeCombatant.y);
-        const steps = deg === 'criticalSuccess' ? 2 : 1;
-        let destX = target.x;
-        let destY = target.y;
-        for (let s = 1; s <= steps; s++) {
-          const nx = target.x + dx * s;
-          const ny = target.y + dy * s;
-          if (nx < 0 || ny < 0 || nx >= encounter.gridWidth || ny >= encounter.gridHeight) break;
-          const tile = tileMap.get(tileKey(nx, ny));
-          if (tile?.terrain === 'wall') break;
-          if (combatants.some((c) => !c.defeated && c.id !== target.id && c.x === nx && c.y === ny)) break;
-          destX = nx;
-          destY = ny;
-        }
+    const outcome=maneuverConditionOutcome(kind,deg,activeCombatant,target);
+    setCombatants(prev=>applyManeuverOutcome(prev,activeCombatant.id,target.id,deg,maneuverCheck,outcome));
+    let extraNote=outcome.note,appliedLabel=outcome.label;
+    if(outcome.tripDamage){
+      const tripDmg=rollDie(6);
+      applyDamageToCombatant(target.id,tripDmg,'bludgeoning',false,'Trip');
+      extraNote=` Critical Trip dealt ${tripDmg} bludgeoning damage!`;
+    }
+    if(outcome.shoveSquares){
+      const steps=outcome.shoveSquares;
+      const displacement=planForcedMoveAway(combatants,target.id,activeCombatant.x,activeCombatant.y,steps,tileMap,encounter);
+      const destX=displacement?.x??target.x,destY=displacement?.y??target.y;
         if (destX !== target.x || destY !== target.y) {
           const prevZ = target.zFt;
-          const nz = getTileElevationFt(destX, destY, tileMap);
+          const nz = displacement!.zFt;
           triggerUnitSlide([target.id], target.x, target.y, destX, destY, target.side);
           setCombatants((prev) =>
-            prev.map((c) => (c.id === target.id ? { ...c, x: destX, y: destY, zFt: nz } : c))
+            applyForcedMove(prev,displacement!)
           );
           appliedLabel = `SHOVED ${steps * 5}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
@@ -4128,131 +4001,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         } else {
           extraNote = ' Blocked from moving further back.';
         }
-      } else if (kind === 'grapple') {
-        const cond: ConditionName = deg === 'criticalSuccess' ? 'Restrained' : 'Grabbed';
-        appliedLabel = cond.toUpperCase();
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  // Until the end of the grappler's next turn (or until the grappler moves or Escape succeeds).
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: cond,
-                    durationRounds: 2,
-                    expiresOnId: activeCombatant.id,
-                    expiresAt: 'end',
-                    sourceId: activeCombatant.id,
-                  }),
-                }
-              : c
-          )
-        );
-      } else if (kind === 'disarm') {
-        appliedLabel = deg === 'criticalSuccess' ? 'WEAPON DROPPED' : 'DISARMED (-2)';
-        setCombatants((prev) =>
-          prev.map((c) => {
-            if (c.id !== target.id) return c;
-            const withoutOld = removeCondition(c.conditions, 'Disarmed');
-            return {
-              ...c,
-              conditions: addOrUpdateCondition(
-                withoutOld,
-                deg === 'criticalSuccess'
-                  ? { name: 'Disarmed', value: 2 }
-                  : { name: 'Disarmed', value: 1, durationRounds: 1, expiresOnId: target.id, expiresAt: 'start' }
-              ),
-            };
-          })
-        );
-        extraNote =
-          deg === 'criticalSuccess'
-            ? ' The weapon falls to the ground (it must be picked up with an Interact before it can Strike again).'
-            : ' Weakened grip: -2 circumstance to attacks with that weapon until the start of its turn (and +2 to further Disarms).'
-      } else if (kind === 'feint') {
-        appliedLabel = 'OFF-GUARD';
-        // Success: off-guard against your next melee attack this turn. Crit: against your melee attacks until the end of your next turn.
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Off-Guard',
-                    vsId: activeCombatant.id,
-                    consumeOnAttack: deg !== 'criticalSuccess',
-                    durationRounds: deg === 'criticalSuccess' ? 2 : 1,
-                    expiresOnId: activeCombatant.id,
-                    expiresAt: 'end',
-                  }),
-                }
-              : c
-          )
-        );
-      }
-      if (appliedLabel) spawnFloat(target.x, target.y, appliedLabel, 'condition');
-    } else if (deg === 'criticalFailure') {
-      // PF2e Remastered RAW Critical Failure penalties!
-      if (kind === 'trip' || kind === 'shove') {
-        setCombatants((prev) =>
-          prev.map((c) => (c.id === activeCombatant.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c))
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'FELL PRONE!', 'miss');
-        extraNote = ` Critical Failure: ${activeCombatant.name} loses balance and falls Prone!`;
-      } else if (kind === 'grapple') {
-        // The target can grab you (or knock you prone); the app has it grab you until the end of its next turn.
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Grabbed',
-                    durationRounds: 1,
-                    expiresOnId: target.id,
-                    expiresAt: 'end',
-                    sourceId: target.id,
-                  }),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'GRABBED!', 'miss');
-        extraNote = ` Critical Failure: ${target.name} turns the hold around and grabs ${activeCombatant.name}!`;
-      } else if (kind === 'disarm') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'OFF-GUARD!', 'miss');
-        extraNote = ` Critical Failure: ${activeCombatant.name} overextends and is off-guard until the start of their next turn!`;
-      } else if (kind === 'feint') {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === activeCombatant.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Off-Guard',
-                    vsId: target.id,
-                    durationRounds: 2,
-                    expiresAt: 'end',
-                  }),
-                }
-              : c
-          )
-        );
-        spawnFloat(activeCombatant.x, activeCombatant.y, 'OFF-GUARD!', 'miss');
-        extraNote = ` Critical Failure: ${activeCombatant.name} is off-guard against ${target.name}'s melee attacks until the end of their next turn!`;
-      } else {
-        spawnFloat(target.x, target.y, 'RESISTED', 'miss');
-      }
-    } else {
-      spawnFloat(target.x, target.y, 'RESISTED', 'miss');
     }
+    if(appliedLabel)spawnFloat(target.x,target.y,appliedLabel,'condition');
+    if(outcome.actorLabel)spawnFloat(activeCombatant.x,activeCombatant.y,outcome.actorLabel,'miss');
+    else if(!succeeded)spawnFloat(target.x,target.y,'RESISTED','miss');
 
     const modNotes: string[] = [];
     if (mapPenalty !== 0) modNotes.push(`MAP ${mapPenalty}`);
