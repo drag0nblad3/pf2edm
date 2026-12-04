@@ -187,3 +187,19 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.equal(canAccessSessionOutfitter(original, 1, authoredNode), true);
   assert.equal(canAccessSessionOutfitter(custom, 1, authoredNode), false);
 }
+
+// The read-only preview and legacy movement helpers must not require a mounted board.
+{
+  const { buildSpellTargetingPreview, buildReachableMovementPreview } = await import('../src/lib/rules/integration/combatTargetingPreview');
+  const { isBoardWallTile, planLegacyForcedMove } = await import('../src/lib/rules/combat/legacyBoardMovement');
+  const encounter = { gridWidth: 5, gridHeight: 5 } as import('../src/types/pf2e').CombatEncounterData;
+  const tileMap = new Map<string, import('../src/types/pf2e').GridTile>();
+  const empty = { encounter, tileMap, combatants: [], activeCombatant: undefined };
+  assert.equal(buildSpellTargetingPreview({ ...empty, pendingSpellCast: null, reachSpellActive: false, spellHoverTile: null }).mode, 'none');
+  assert.equal(buildReachableMovementPreview({ ...empty, moveMode: 'none', chargeDraft: null }).size, 0);
+  assert.equal(isBoardWallTile(-1, 0, encounter, tileMap), true);
+  assert.equal(isBoardWallTile(4, 4, encounter, tileMap), false);
+  const target = { id: 'target', x: 2, y: 2 } as import('../src/types/pf2e').Combatant;
+  assert.deepEqual(planLegacyForcedMove(target, 1, 2, 5, [target], encounter, tileMap), { x: 4, y: 2, zFt: 0 });
+  assert.equal(planLegacyForcedMove(target, 2, 2, 5, [target], encounter, tileMap), null);
+}
