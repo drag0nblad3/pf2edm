@@ -53,3 +53,32 @@ const wall=buildTileMap([{x:2,y:1,terrain:'wall'}]);
 assert.notEqual(decideEnemyAction(longEnemy,[longEnemy,farVictim],encounter,wall).type,'followup','blocked line of effect prevents follow-up');
 assert.notEqual(decideEnemyAction(ready,[ready,{...victim,x:4}],encounter,buildTileMap([])).type,'followup','out of reach prevents follow-up');
 console.log('Monster immediate-Strike follow-up, debit and geometry regressions passed.');
+
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from '../src/lib/rules/integration/creatureImmunity';
+import {spellEffectImmunity} from '../src/lib/rules/integration/spellDisruption';
+import {applySpellOutcomeConditions} from '../src/lib/rules/integration/spellSaveOutcomes';
+for(const name of ['Shadow','Brine Shark','Living Waterfall','Mist Stalker']){
+ const actor={...ready,...enemy(name),conditions:[]} as unknown as Combatant;
+ assert.deepEqual(spellEffectImmunity(actor,{id:'poison-effect',traits:['poison']}),['poison'],name);
+ assert.deepEqual(spellEffectImmunity(actor,{id:'poison-name-only'}),[],name+' unknown trait');
+ assert.deepEqual(spellEffectImmunity(actor,{id:'unrelated',traits:['fire']}),[],name+' damage resistance is not effect immunity');
+ assert.equal(explicitConditionImmunity(actor,{name:'Paralyzed'}),'paralyzed',name);
+ assert.equal(explicitConditionImmunity(actor,{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}),'bleed',name);
+ const result=applySpellOutcomeConditions(actor,[{name:'Paralyzed'},{name:'Clumsy',value:1}]);
+ assert.deepEqual(result.conditions,[{name:'Clumsy',value:1}],name);
+ assert.deepEqual(actor.conditions,[],name+' immutable input');
+ const restored=JSON.parse(JSON.stringify(actor)) as Combatant;
+ assert.equal(explicitConditionImmunity(restored,{name:'Paralyzed'}),'paralyzed',name+' JSON restore');
+ if(name==='Shadow'){
+  assert.deepEqual(explicitEffectTraitImmunities(actor,['death','disease','poison']),['poison','disease','death-effects']);
+  assert.equal(explicitConditionImmunity(actor,{name:'Unconscious'}),'unconscious');
+ }else{
+  assert.deepEqual(explicitEffectTraitImmunities(actor,['sleep']),['sleep']);
+  assert.equal(explicitConditionImmunity(actor,{name:'Unconscious'}),undefined,'sleep immunity is not unconditional unconscious immunity');
+ }
+}
+assert.deepEqual(explicitEffectTraitImmunities({immunities:['mental','poison']},['mental','poison','poison']),['mental','poison']);
+assert.deepEqual(explicitEffectTraitImmunities({immunities:['disease']},undefined),[]);
+assert.equal(explicitConditionImmunity({immunities:['poison']},{name:'Sickened',value:2}),undefined,'condition does not prove poison origin');
+assert.equal(explicitConditionImmunity({immunities:['mental']},{name:'Frightened',value:1}),undefined,'condition does not prove mental origin');
+console.log('Exact creature condition and trait immunities passed.');
