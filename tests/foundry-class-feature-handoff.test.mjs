@@ -1,3 +1,4 @@
+import {reviewFirstDedicationRequest,firstDedicationFixtureRequest} from '../scripts/foundry-dedication-history-review.mjs';
 import {buildDerivedAcquisitionReview,acquisitionPolicyKind,buildDerivedAncestryAccessReview,ancestryAccessCandidates,builderAncestryRouteObservations,buildDerivedArchetypeRouteReview,buildDerivedDedicationPrerequisiteReview,dedicationPrerequisiteShape} from '../scripts/foundry-derived-acquisition-review.mjs';
 import {buildItemConsumerReview,indexTagPredicateConsumers,tagOptionToken,describeDescriptionShape} from '../scripts/foundry-passive-item-consumer-review.mjs';
 import {buildTraitMutationReview} from '../scripts/foundry-passive-trait-mutation-review.mjs';
@@ -129,6 +130,14 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const ancestryAccess=buildDerivedAncestryAccessReview(root,a,r,acquisition);
  const archetypeRoutes=buildDerivedArchetypeRouteReview(acquisition);
  const dedicationPrerequisites=buildDerivedDedicationPrerequisiteReview(root,a,r,passiveCompact,archetypeRoutes);
+ let historyCandidates=0,historyRejected=0;
+ for(const record of dedicationPrerequisites.records){
+  const request=firstDedicationFixtureRequest(record),result=reviewFirstDedicationRequest(record,request);
+  if(record.status==='bounded-prerequisite-fixture-review'){assert.equal(result.status,'first-dedication-history-fixture-candidate',record.name);historyCandidates++;}
+  else {assert.equal(result.status,'blocked-history-review');historyRejected++;}
+  assert.equal(result.readiness.runtimeBound,false);
+ }
+ console.log('First dedication historical evidence '+JSON.stringify({historyCandidates,historyRejected,authority:'fixture-only'}));
  assert.equal(dedicationPrerequisites.summary.inputRoots,archetypeRoutes.summary.inputRoots);
  assert.ok(dedicationPrerequisites.summary.boundedPrerequisiteRoots>0);
  assert.ok(dedicationPrerequisites.summary.unresolvedRoots>0);
