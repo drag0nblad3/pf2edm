@@ -351,6 +351,8 @@ export interface Combatant {
   hasGangUp: boolean;
   hasCatFall: boolean;
   hasBravery: boolean;
+  /** Native encounter-start proof, checked against the source sheet on checkpoint load. */
+  diehardAcquisition?: DiehardAcquisition;
   battleMedicineUsedOn: string[];
   /** One-hour immunity by patient combat id, separate from daily immunity. */
   battleMedicineUntilRound?: Record<string, number>;
@@ -595,3 +597,5 @@ export interface PendingHeroReroll {
   /** Called when the player keeps the first roll (deferred checks resolve only after this choice). */
   onKeep?: () => void;
 }
+
+export interface DiehardAcquisition {characterId:string;featId:string;slotLabel:string}
