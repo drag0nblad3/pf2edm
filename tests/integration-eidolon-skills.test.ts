@@ -36,6 +36,7 @@ for(const preset of EIDOLON_PRESETS){
     assert.equal(check.total,baseValue+Math.max(tier,included)+1);
    }
   }
+  assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors.map(c=>c.id===id?{...c,wornSkillState:undefined}:c))),'shared-skills',new Map(),expectedWornSaveAcquisitions([sheet]),expected),/Missing expected linked skill acquisition/);
   const removed={...sheet,equipment:[]};
   assert.equal(expectedSharedEidolonSkills([removed]).has(id),false);
   assert.throws(()=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actors)),'shared-skills',new Map(),expectedWornSaveAcquisitions([removed]),expectedSharedEidolonSkills([removed])),/differs from character sheet/);
