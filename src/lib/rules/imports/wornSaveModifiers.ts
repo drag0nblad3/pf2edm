@@ -11,7 +11,7 @@ import raw from '../../../data/compendium/runtime-worn-save-rules.json';
 const domain=['fear','emotion','mental','light','visual','detection','revelation','scrying','illusion'];
 const byId=new Map(raw.records.map(r=>[r.id,r]));
 
-type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'wornSaveState'|'wornSaveAcquisition'>;
+type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>;
 function sourceSet(ids:unknown):string[]|undefined{
  if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!byId.has(id)))return;
  return [...new Set(ids as string[])].sort();
@@ -24,14 +24,18 @@ export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap
  const proof=actor.wornSaveAcquisition,state=actor.wornSaveState;
  if(proof===undefined)return;
  const ids=sourceSet(proof?.sourceIds),projected=sourceSet(state?.sourceIds);
- if(!proof||actor.side!=='pc'||proof.actorId!==actor.id||!actor.sourceCharacterId||
-   proof.characterId!==actor.sourceCharacterId||proof.revision!==raw.revision||
+ const linked=proof?.companionId!==undefined;
+ const ownerMatches=linked
+   ? typeof proof.companionId==='string'&&!!proof.companionId&&!!proof.characterId&&actor.companionKind==='eidolon'&&
+     actor.id==='comb-comp-'+proof.companionId&&actor.masterCombatantId==='comb-pc-'+proof.characterId&&ids?.length===0
+   : !!actor.sourceCharacterId&&proof?.characterId===actor.sourceCharacterId&&!actor.masterCombatantId;
+ if(!proof||actor.side!=='pc'||proof.actorId!==actor.id||!ownerMatches||proof.revision!==raw.revision||
    explicitRuneTier(proof.resilient)===undefined||proof.resilient!==state?.resilient||
    !ids||ids.length!==proof.sourceIds.length||!projected||!same(ids,projected))return 'Invalid or stale worn save acquisition';
  if(expected){
   const trusted=expected.get(actor.id),trustedIds=sourceSet(trusted?.sourceIds);
   if(!trusted||trusted.actorId!==proof.actorId||trusted.characterId!==proof.characterId||
-    trusted.revision!==proof.revision||trusted.resilient!==proof.resilient||!trustedIds||!same(ids,trustedIds))
+    trusted.companionId!==proof.companionId||trusted.revision!==proof.revision||trusted.resilient!==proof.resilient||!trustedIds||!same(ids,trustedIds))
    return 'Worn save acquisition differs from character sheet';
  }
 }

@@ -1,0 +1,28 @@
+name: Reviewed eidolon weapons
+on:
+  pull_request:
+    paths:
+      - 'src/lib/rules/imports/eidolonWeaponLink.ts'
+      - 'src/lib/rules/integration/equipmentActions.ts'
+      - 'src/lib/rules/integration/encounterCheckpoint.ts'
+      - 'src/lib/combatEngine.ts'
+      - 'src/components/TacticalCombatBoard.tsx'
+      - 'src/components/RosterManager.tsx'
+      - 'src/types/pf2e.ts'
+      - 'tests/integration-eidolon-weapons.test.ts'
+      - '.github/workflows/reviewed-eidolon-weapons.yml'
+  push:
+    branches: [main, integration/agent-a-eidolon-weapons]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linked-weapons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-eidolon-weapons.test.ts
+      - run: bun tests/integration-eidolon-skills.test.ts
+      - run: bun tests/integration-eidolon-resilient.test.ts

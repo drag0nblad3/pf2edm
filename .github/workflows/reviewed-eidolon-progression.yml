@@ -1,0 +1,23 @@
+name: Reviewed eidolon progression
+on:
+  pull_request:
+    paths:
+      - 'src/lib/pf2eCompanions.ts'
+      - 'src/lib/pf2eBuilderData.ts'
+      - 'src/lib/pf2eClassProgression.ts'
+      - 'src/lib/pathbuilderParser.ts'
+      - 'tests/integration-eidolon-progression.test.ts'
+      - '.github/workflows/reviewed-eidolon-progression.yml'
+  push:
+    branches: [main, integration/agent-a-eidolon-progression]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eidolon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun tests/integration-eidolon-progression.test.ts
