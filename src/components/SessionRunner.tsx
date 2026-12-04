@@ -1654,6 +1654,8 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
               const bestMedic = [...party]
                 .filter((a) => (a.skills?.medicine?.profRank ?? 0) >= 2)
                 .sort((a, b) => (b.skills?.medicine?.modifier ?? 0) - (a.skills?.medicine?.modifier ?? 0))[0];
+              const continualMedic = [...party].filter(a=>treatWoundsImmunityMinutes(a)===10)
+                .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
               const wardMedic = [...party].filter(a=>wardMedicCapacity(a)>1)
                 .sort((a,b)=>(b.skills?.medicine?.modifier??0)-(a.skills?.medicine?.modifier??0))[0];
               const wardOthers = wardMedic ? party.filter(p=>p.id!==pc.id&&treatWoundsCooldown(restClock,p.id)===0&&
@@ -1751,6 +1753,13 @@ const SessionRunnerReady: React.FC<SessionRunnerProps & {
                         : !shortRestCheck.allowed
                         ? 'No recovery window left'
                         : `Treat (${bestMedic.name} ${formatMod(bestMedic.skills?.medicine?.modifier ?? 0)}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
+                    </button>
+                  )}
+                  {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && continualMedic && continualMedic.id!==bestMedic?.id && (
+                    <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
+                      onClick={()=>handleTreatWounds(continualMedic,pc)}
+                      className="w-full py-1.5 min-h-[34px] rounded bg-[#D4A24C]/20 text-[#E5B85C] font-medium disabled:opacity-45">
+                      Continual Recovery ({continualMedic.name} {formatMod(continualMedic.skills?.medicine?.modifier??0)}, 10 min)
                     </button>
                   )}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && wardMedic && wardOthers.length>0 && (
