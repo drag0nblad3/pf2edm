@@ -1636,7 +1636,7 @@ export const INITIAL_FORESHADOWING_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_ONE: SessionModule = {
   id: 'session-01-confirmation-absalom',
-  schemaVersion: 18,
+  schemaVersion: 19,
   sessionNumber: 1,
   advancementXp: 500,
   downtimeDays: 4,
@@ -3688,7 +3688,8 @@ export const INITIAL_SESSION_ONE: SessionModule = {
           },
         ],
         bypassSkill: 'occultism',
-        bypassDc: 16,
+        bypassDc: 21,
+        failureHint: "The outer ring bears the Split Brass Astrolabe.",
         setsFlagOnSolve: 's1_star_dial_solved',
         lootReward: {
           name: 'Aeon Stone (Dull Gray, Etched Azlanti Relic)',

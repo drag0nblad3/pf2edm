@@ -747,7 +747,7 @@ const S5_SEEDS: ForeshadowingSeed[] = [
 
 export const INITIAL_SESSION_FIVE: SessionModule = {
   id: 'session-05-shadows-over-diobel',
-  schemaVersion: 4,
+  schemaVersion: 5,
   sessionNumber: 5,
   title: 'Shadows Over Diobel',
   subtitle: 'Act II, Chapter 1 · Maritime Intrigue, Smuggler Coves & Naval Boarding (Level 5 → 6)',
@@ -1608,47 +1608,27 @@ export const INITIAL_SESSION_FIVE: SessionModule = {
       ],
       optionalPuzzle: {
         id: 'puz-s5-tide-bell',
-        title: 'Secret Cache: Smuggler Tide-Bell Lockbox',
+        title: "Semaphore Cipher: Smuggler Tide-Bell Lockbox",
         subtitle: 'Optional Non-Blocking Puzzle · Sea-Stack Cove Alcove',
-        prompt:
-          'Wedged inside a salt-crusted sea-stack niche sits a watertight brass courier box fitted with three shutter-coded combination dials. Align the dials from Diobel’s wharf clues—or crack the brass tumblers directly—to claim a pearl-merchant’s hidden stash.',
+        prompt: "The courier box carries an encoded four-letter password. A scratched alphabet strip explains that every plaintext letter moved forward by the same number of positions (wrapping Z to A). Move each ciphertext letter backward by the key, then enter the resulting word.",
         clueFlags: [
-          { flag: 's5_semaphore_code', hint: 'Won at the Barnacle & Bell dice table: “Two green, pause, one amber.”' },
-          { flag: 's5_prism_attuned', hint: 'Your harbor compass reading clocked the prism’s discharge at every 12 seconds.' },
-          { flag: 's5_baron_writ', hint: 'Lady Marissa Varn’s pearl-house vault honors Gozreh and Abadar.' },
+          { flag: 's5_semaphore_code', hint: "The Barnacle & Bell signal-mate explains the shutter key: two green and one amber, counted as three flashes." },
+          { flag: 's5_prism_attuned', hint: "The prism’s twelve-second pulse confirms the signal counts flashes, not elapsed seconds." },
+          { flag: 's5_baron_writ', hint: "The pearl-house shrine keeper confirms the decrypted password names a place where sailors shelter." },
         ],
-        dials: [
-          {
-            id: 'dial-s5-1',
-            label: 'Dial I · Cove Semaphore Shutter Code',
-            options: ['Two Green, One Amber', 'Three Red, Two Blue', 'One White, Three Green'],
-            correctOption: 'Two Green, One Amber',
-          },
-          {
-            id: 'dial-s5-2',
-            label: 'Dial II · Cracked Prism Sonic Pulse Interval',
-            options: ['Every 6 Seconds', 'Every 12 Seconds', 'Every 30 Seconds'],
-            correctOption: 'Every 12 Seconds',
-          },
-          {
-            id: 'dial-s5-3',
-            label: 'Dial III · Patron Deities of Diobel’s Pearl-Houses',
-            options: ['Gozreh & Abadar', 'Norgorber & Urgathoa', 'Cayden & Desna'],
-            correctOption: 'Gozreh & Abadar',
-          },
-        ],
+        dials: [], // Legacy field retained for save/import compatibility.
+        mechanic: {"kind":"cipher","ciphertext":"SRUW","shift":3},
         bypassSkill: 'thievery',
-        bypassDc: 21,
+        bypassDc: 25,
+        failureHint: "The key is a small backward shift; the colored shutter flashes determine its size.",
         setsFlagOnSolve: 's5_tide_bell_vault_opened',
         lootReward: {
           name: 'Diobel Pearl-Merchant Cipher Lockbox (40 gp)',
           gpValue: 40,
           description: 'Black-pearl trade chits and a waxed scroll of Haste hidden for emergencies.',
         },
-        solveNarration:
-          'The three brass tumblers align with a crisp sea-bell chime! Inside rest pearl trade chits and a waxed scroll of Haste—extra edge before boarding the brig.',
-        failNarration:
-          'The brass catch clicks shut unharmed. Check your semaphore notes, prism rhythm, and pearl-house shrine lore—or try Thievery.',
+        solveNarration: "The decoded semaphore password releases the watertight catch, revealing pearl trade chits and a waxed scroll of Haste.",
+        failNarration: 'The secret remains closed. The mission can continue.',
       },
       nextNodeId: 'node-s5-cove-picket',
       nextLabel: 'Advance Through the Anchorage Channel Toward the Brig',
