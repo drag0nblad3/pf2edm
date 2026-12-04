@@ -1,4 +1,5 @@
 import { advanceSkills } from './skillAdvancement';
+import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells } from './iconicLevelPlans';
 import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
@@ -293,6 +294,11 @@ function getUnlockedSpellsForRank(tradition: SpellEntry['tradition'], rank: numb
 function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; preview: LevelUpPreview } {
   const fromLevel = pc.level;
   const toLevel = pc.level + 1;
+  if (fromLevel >= ICONIC_LEVEL_CAP) {
+    const highlights = ['Maximum level reached'];
+    return { updated: { ...pc, pendingLevelUp: false }, preview: { fromLevel, toLevel: fromLevel, hpGain: 0, newMaxHp: pc.maxHp, newAc: pc.ac, newPerception: pc.perception, newClassDc: pc.classDC, proficiencyNote: highlights[0], highlights } };
+  }
+  const iconicPlan = getIconicPlan(pc);
 
   // If this character has a higher-level Pathbuilder blueprint (e.g. a Level 20 build),
   // advance them straight from their planned Pathbuilder build for exact feats, boosts & spells!
@@ -357,7 +363,20 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   };
   const attrDeltas: Record<AttributeKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
 
-  if (toLevel % 5 === 0) {
+  const iconicPartialBoosts = new Set(pc.iconicPartialBoosts ?? []);
+  if (iconicPlan && toLevel % 5 === 0) {
+    for (const key of iconicPlan.boosts) {
+      if (baseAttrs[key] >= 4 && !iconicPartialBoosts.has(key)) {
+        iconicPartialBoosts.add(key);
+        highlights.push(`Partial ${key.toUpperCase()} boost`);
+      } else {
+        iconicPartialBoosts.delete(key);
+        baseAttrs[key]++;
+        attrDeltas[key] = 1;
+        highlights.push(`Ability boost (+1 ${key.toUpperCase()})`);
+      }
+    }
+  } else if (toLevel % 5 === 0) {
     const priorityOrder: AttributeKey[] = Array.from(
       new Set<AttributeKey>([
         pc.keyAbility,
@@ -446,7 +465,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   const shouldGrantSkillIncrease =
     profile.skillIncreaseEveryLevel ? toLevel >= 2 : toLevel >= 3 && toLevel % 2 === 1;
   const { skills: updatedSkills, promotedSkill: promotedSkillKey, increase } = advanceSkills(
-    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease,
+    pc.skills, pc.keyAbility, fromLevel, toLevel, attrDeltas, shouldGrantSkillIncrease, iconicPlan?.skills,
   );
   if (promotedSkillKey) {
     const rankName = ({ 0: 'Untrained', 2: 'Trained', 4: 'Expert', 6: 'Master', 8: 'Legendary' })[updatedSkills[promotedSkillKey].profRank];
@@ -495,7 +514,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
   }
 
   // 8. Spellcasters: Spell Attack/DC, Auto-Heightened Cantrips, New Spell Ranks & Slots!
-  const highestUnlockedRank = Math.min(10, Math.ceil(toLevel / 2));
+  const highestUnlockedRank = Math.min(iconicPlan && profile.isBoundedCaster ? 9 : 10, Math.ceil(toLevel / 2));
   let unlockedSpellRankNote: string | null = null;
   const updatedSpellcasters = pc.spellcasters.map((sc) => {
     const castAttrDelta = attrDeltas[sc.ability] ?? 0;
@@ -511,7 +530,10 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
       nextSlotsMax[sc.batterySlotRank] = Math.max(0, (nextSlotsMax[sc.batterySlotRank] ?? 0) - 1);
     }
 
-    if (profile.isFullCaster) {
+    if (iconicPlan && profile.isFullCaster && highestUnlockedRank === 10) {
+      nextSlotsMax[10] = 1;
+      if (toLevel === 19) { nextSlotsUsed[10] = 0; unlockedSpellRankNote = 'Rank 10 Spell Unlocked'; }
+    } else if (profile.isFullCaster) {
       const cap = 3 + profile.extraSlotsPerRank;
       if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
         // Odd level: unlock new spell rank with 2 (or 3) slots
@@ -525,7 +547,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
           nextSlotsMax[highestUnlockedRank] = prevSlots + 1;
         }
       }
-    } else if (profile.isBoundedCaster && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+    } else if (profile.isBoundedCaster && toLevel % 2 === 1 && highestUnlockedRank >= 2 && (!iconicPlan || toLevel < 19)) {
       // Bounded caster shifts to top two spell ranks
       const newMax: Record<number, number> = {
         [highestUnlockedRank - 1]: 2,
@@ -544,7 +566,17 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     );
 
     // Add curated signature spells when unlocking a new spell rank on odd levels
-    if (toLevel % 2 === 1 && highestUnlockedRank >= 2) {
+    if (iconicPlan && (profile.isFullCaster || profile.isBoundedCaster) && sc.castingType !== 'innate') {
+      const rank = highestUnlockedRank;
+      const normalSlots = nextSlotsMax[rank] ?? 0;
+      const knownAtRank = heightenedSpells.filter(sp => sp.rank === rank).length;
+      const shouldAdd = toLevel >= 3 && (toLevel % 2 === 1 || sc.castingType === 'spontaneous');
+      if (shouldAdd && normalSlots > knownAtRank) {
+        const added = iconicRankSpells(pc, sc.tradition, rank, toLevel, normalSlots - knownAtRank, heightenedSpells);
+        heightenedSpells.push(...added);
+        if (added.length) highlights.push(`New spells: ${added.map(sp => sp.name).join(', ')}`);
+      }
+    } else if (!iconicPlan && toLevel % 2 === 1 && highestUnlockedRank >= 2) {
       const existingNames = new Set(heightenedSpells.map((s) => `${s.rank}:${s.name.toLowerCase()}`));
       const newlyUnlocked = getUnlockedSpellsForRank(sc.tradition, highestUnlockedRank, toLevel);
       for (const sp of newlyUnlocked) {
@@ -597,6 +629,7 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     xp: nextXp,
     pendingLevelUp: nextXp >= 1000,
     attributes: baseAttrs,
+    ...(iconicPlan ? { iconicPartialBoosts: [...iconicPartialBoosts] } : {}),
     maxHp: newMaxHp,
     currentHp: newMaxHp,
     ac: newAc,
@@ -613,16 +646,18 @@ function computeLevelUpDelta(pc: CharacterSheet): { updated: CharacterSheet; pre
     focusPointsCurrent: pc.focusPointsMax,
     companions: updatedCompanions,
   };
-  const updated = applyFamiliarAbilities(applyClassSpellRules(leveled));
+  const planned = applyIconicFeatPlan(leveled);
+  highlights.push(...planned.highlights);
+  const updated = applyFamiliarAbilities(applyClassSpellRules(planned.character));
 
   const preview: LevelUpPreview = {
     fromLevel,
     toLevel,
-    hpGain,
-    newMaxHp,
-    newAc,
-    newPerception,
-    newClassDc,
+    hpGain: updated.maxHp - pc.maxHp,
+    newMaxHp: updated.maxHp,
+    newAc: updated.ac,
+    newPerception: updated.perception,
+    newClassDc: updated.classDC,
     proficiencyNote:
       highlights.length > 0
         ? highlights.join(' · ')
