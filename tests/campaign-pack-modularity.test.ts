@@ -203,3 +203,20 @@ assert.notEqual(rosterDirect()[0],rosterDirect()[0]);
   assert.deepEqual(planLegacyForcedMove(target, 1, 2, 5, [target], encounter, tileMap), { x: 4, y: 2, zFt: 0 });
   assert.equal(planLegacyForcedMove(target, 2, 2, 5, [target], encounter, tileMap), null);
 }
+
+// A declined Hero Point reroll applies the original check exactly once.
+{
+  const { createBoardCheckActions } = await import('../src/lib/rules/integration/boardCheckActions');
+  const pc = { id: 'hero', name: 'Hero', side: 'pc', heroPoints: 1 } as import('../src/types/pf2e').Combatant;
+  const prompts: import('../src/types/pf2e').PendingHeroReroll[] = [];
+  const results: number[] = [];
+  let finished = 0;
+  const actions = createBoardCheckActions({ combatants: [pc], setCombatants: () => {}, pushLog: () => {}, setPendingHeroReroll: p => { if (p) prompts.push(p); } });
+  actions.runChecksWithHeroPoints([{ pc, label: 'Check', dc: 15, nat: 4, totalOf: nat => nat + 3, degreeOf: () => 'failure', apply: nat => { results.push(nat); } }], () => { finished++; });
+  assert.equal(prompts.length, 1);
+  assert.deepEqual(results, []);
+  prompts[0].onKeep();
+  prompts[0].onKeep();
+  assert.deepEqual(results, [4]);
+  assert.equal(finished, 1);
+}
