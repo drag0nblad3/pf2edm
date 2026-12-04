@@ -1,6 +1,8 @@
 import {planMonsterSpellTargets} from '../integration/monsterSpellTargeting';
 import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist} from '../integration/bosunPike';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
+import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
+import type {CrateThrow} from '../integration/battlefieldObjects';
 import {DOCKHAND_BOTTLE_ID,reviewedDockhandBottle,bottleStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
 import {wispFeedIssue,wispGoDarkIssue} from '../integration/wispAbilities';
@@ -27,7 +29,7 @@ import { combatActionRestrictions } from '../integration/combatConditionProjecti
 import { isFlankedBy } from './statistics';
 
 export interface EnemyDecision {
-  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'feed' | 'go-dark' | 'end';
+  type: 'stand' | 'escape' | 'regrip' | 'move' | 'fly' | 'strike' | 'reload' | 'ability' | 'followup' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'feed' | 'go-dark' | 'end';
   followup?: 'grab'|'knockdown';
   targetId?: string;
   destX?: number;
@@ -36,6 +38,7 @@ export interface EnemyDecision {
   abilityIndex?: number;
   followupWeaponId?:string;
   commandMode?:BosunCommandMode;
+  crateThrow?:CrateThrow;
 }
 
 /**
@@ -154,6 +157,8 @@ export function decideEnemyAction(
     }
   }
 
+  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap);
+  if(crateThrow)return {type:'heft-crate',crateThrow};
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'swig'};
   const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
