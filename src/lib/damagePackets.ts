@@ -1,4 +1,4 @@
-import {resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
+import {hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
 export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
 export function canonicalDamageType(type:string):string {
@@ -51,7 +51,8 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   total+=amount;
   if(amount>0)mitigatedPackets.push({type:p.type,amount});
  }
- return {total,weaknesses,resistances,immunities,mitigatedPackets};
+ const conditionalReview=target.monsterSaveRoot&&hasReviewedMonsterDamageDefense(target.monsterSaveRoot.parentId)?'Conditional defense context or compatibility route unresolved':undefined;
+ return {total,weaknesses,resistances,immunities,mitigatedPackets,...(conditionalReview?{conditionalReview}:{})};
 }
 /** Reduces one damage event without applying separate HP/dying transitions. */
 export function reduceDamagePackets(packets:readonly DamagePacket[], reduction:number, physicalOnly=false):DamagePacket[]{
