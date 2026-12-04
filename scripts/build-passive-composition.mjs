@@ -11,6 +11,7 @@ import {analyzePassiveGaps} from './foundry-passive-gap-review.mjs';
 import {buildCheckOperation} from './foundry-passive-check-review.mjs';
 import {itemOperation,itemGapCensus} from './foundry-passive-item-review.mjs';
 import {strikeOperation,optionCensus} from './foundry-passive-strike-review.mjs';
+import {defenseOperation,defenseGapCensus} from './foundry-passive-defense-review.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const canonical=x=>Array.isArray(x)?x.map(canonical):obj(x)?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,canonical(x[k])])):x;
@@ -124,6 +125,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
    if(!operation)operation=buildCheckOperation(doc,row,report.revision);
    if(!operation)operation=itemOperation(doc,row,items.get(id));
    if(!operation)operation=strikeOperation(doc,row,report.revision);
+   if(!operation)operation=defenseOperation(doc,row,report.revision);
    if(!operation){const code=old.code??'unsupported-family:'+row.key;b.add(code);operation={kind:'blocked',code}}
    operations.push({id:row.id,rawFingerprint:row.rawFingerprint,key:row.key,...operation});
   }
@@ -157,7 +159,7 @@ export function buildCompositionBatch(root,archive,report,compact,baseline){
  return {schemaVersion:1,revision:report.revision,scope:'operation shape composition only; no lifecycle, phase, actual choice, acquisition or activation approval',
   summary:{passiveRoots:records.length,localShapeCompleteRoots:records.filter(r=>!r.localBlockers.length).length,closureShapeCandidates:candidates.length,additionalShapeCandidates:added.length,
    blockedRoots:records.length-candidates.length,reachableDocuments:nodes.size,checkShapeCandidates:candidates.filter(r=>r.closure.documentIds.some(id=>nodes.get(id).operations.some(o=>o.kind==='degree'||o.kind==='note'||o.scope==='effect-save'))).length,operationFamilies:rank(families),closureBlockers:rank(reasons),runtimeBound:0,executable:0,verified:0},
-  itemGaps,optionGaps,records,nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id))};
+  itemGaps,optionGaps,defenseGaps:defenseGapCensus(records,nodes,rowsBy),records,nodes:[...nodes.values()].sort((a,b)=>cmp(a.id,b.id))};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const args=process.argv.slice(2);if(args.length!==2||args[0]!=='--out')throw Error('Usage: node scripts/build-passive-composition.mjs --out /tmp/passive-composition.json');
@@ -167,5 +169,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  const compact=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
  const baseline=buildPassiveBatch(root,archive,report,compact),gaps=analyzePassiveGaps(baseline),composition=buildCompositionBatch(root,archive,report,compact,baseline);
  fs.writeFileSync(out,JSON.stringify({baseline,gaps,composition},null,2)+'\n',{flag:'wx'});
- console.log(JSON.stringify({revision:composition.revision,summary:composition.summary,priority:gaps.priority.slice(0,12),itemPropertyPriorities:composition.itemGaps.properties.slice(0,20),optionDomains:composition.optionGaps.domains,optionProducerDrafts:composition.optionGaps.drafts.length,additional:composition.records.filter(r=>r.status==='complete-operation-shape-candidate'&&r.baselineStatus==='blocked').map(r=>({id:r.id,name:r.name,level:r.level}))}));
+ console.log(JSON.stringify({revision:composition.revision,summary:composition.summary,priority:gaps.priority.slice(0,12),itemPropertyPriorities:composition.itemGaps.properties.slice(0,20),optionDomains:composition.optionGaps.domains,optionProducerDrafts:composition.optionGaps.drafts.length,defensePriorities:composition.defenseGaps,additional:composition.records.filter(r=>r.status==='complete-operation-shape-candidate'&&r.baselineStatus==='blocked').map(r=>({id:r.id,name:r.name,level:r.level}))}));
 }

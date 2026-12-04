@@ -13,7 +13,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {buildReviewedRestrictedSpellCharacter,expectedReviewedRestrictedSpells,type RestrictedSpellSelection} from '../src/lib/rules/integration/reviewedRestrictedSpellAcquisition';
 import {validateRestrictedSpellCampaign,createRestrictedSpellRosterMember,stageCombinedRestrictedRosterMember,replaceRestrictedSpellRosterMember,removeRestrictedSpellRosterMember,type RestrictedSpellCampaignState} from '../src/lib/rules/integration/restrictedSpellJournal';
-import {restrictedSpellSessionAuthority,validateRestrictedSpellSettlement} from '../src/lib/rules/integration/restrictedSpellSession';
+import {restrictedSpellSessionAuthority,validateRestrictedSpellSettlement,restoreRestrictedSessionCasters,mergeRestrictedSpellSettlement} from '../src/lib/rules/integration/restrictedSpellSession';
 import type {RestrictedSpellAuthority} from '../src/lib/rules/integration/restrictedSpellAuthority';
 import type {CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -475,3 +475,28 @@ assert.ok(sessionCast.ok&&sessionCast.resources.spellcasters);
 const settled=validateRestrictedSpellSettlement([{...sessionActor,spellcasters:sessionCast.resources.spellcasters}],sessionAuth.authority);
 assert.ok(settled.ok);
 assert.equal(settled.spellcastersByPc[member.id][0].slotsUsed[1],1);
+
+// Restore the actual saved daily state, not a fresh roster preparation. An
+// omitted or shifted candidate on resume must not refund slots.
+const sessionSaved={[member.id]:JSON.parse(JSON.stringify(sessionCast.resources.spellcasters))};
+const resumed=restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],sessionSaved,'resume');
+assert.ok(resumed.ok);
+assert.equal(resumed.party[0].spellcasters[0].slotsUsed[1],1);
+assert.equal(resumed.party[0].spellcasters[0].curriculum?.cantripName,dailyProfile.curriculum?.cantripName);
+assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{},'resume').ok,false);
+assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],undefined,'resume').ok,false);
+assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],sessionSaved,'new-session').ok,false);
+assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[member.id]:[{...dailyProfile,spellDC:999}]},'resume').ok,false);
+assert.equal(restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],{[member.id]:[dailyProfile,dailyProfile]},'resume').ok,false);
+const freshSession=restoreRestrictedSessionCasters(sessionCampaign,[sessionWizard],undefined,'new-session');
+assert.ok(freshSession.ok);
+assert.equal(freshSession.party[0].spellcasters[0].slotsUsed[1],0);
+const unrelated=legacyRoster.spellcasters[0]??{...dailyProfile,curriculum:undefined,preparedSlots:undefined};
+const sessionWithOther={...sessionParty[0],spellcasters:[dailyProfile,unrelated]};
+const finalActor={...sessionActor,spellcasters:[sessionCast.resources.spellcasters[0],{...unrelated,spellDC:999}]};
+const mergedSession=mergeRestrictedSpellSettlement([sessionWithOther],[finalActor],sessionAuth.authority);
+assert.ok(mergedSession.ok);
+assert.equal(mergedSession.party[0].spellcasters[0].slotsUsed[1],1);
+assert.equal(mergedSession.party[0].spellcasters[1],unrelated);
+assert.equal(mergeRestrictedSpellSettlement(mergedSession.party,[finalActor],sessionAuth.authority).ok,false);
+assert.equal(mergeRestrictedSpellSettlement([], [finalActor],sessionAuth.authority).ok,false);
