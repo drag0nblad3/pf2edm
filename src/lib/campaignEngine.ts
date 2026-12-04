@@ -3,7 +3,6 @@ import { applyIconicFeatPlan, getIconicPlan, ICONIC_LEVEL_CAP, iconicRankSpells 
 import { validateBackupCampaign } from './deviceBackup';
 import {
   AttributeKey,
-  CampaignActPlan,
   CampaignState,
   CampaignVaultItem,
   CharacterSheet,
@@ -18,7 +17,7 @@ import {
   SkillKey,
   SpellEntry,
 } from '../types/pf2e';
-import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeCampaignRoadmap } from '../data/campaigns/definitions';
+import { campaignDefinition, campaignRoadmap, campaignFlagMetadata, synchronizeCampaignRoadmap, STARSTONE_CAMPAIGN_ID } from '../data/campaigns/definitions';
 import { matchLootToConsumable } from '../data/outfitterCatalog';
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../data/tokenAssets';
 import { resolveSpellEntry } from './pf2eCompendium';
@@ -69,7 +68,7 @@ export function migrateCampaignState(raw: CampaignState): CampaignState {
       pendingLevelUp: pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp ?? pc.xp >= 1000),
     };
 
-    if (basePc.source === 'iconic' && basePc.level === 1) {
+    if (campaignDefinition(raw.campaignDefinitionId).id === STARSTONE_CAMPAIGN_ID && basePc.source === 'iconic' && basePc.level === 1) {
       const upgraded = applyPf2eLevelUp(applyClassSpellRules(basePc));
       return {
         ...upgraded,

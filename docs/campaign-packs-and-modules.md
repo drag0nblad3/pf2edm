@@ -6,6 +6,7 @@ Campaign save-slot IDs identify playthroughs; `campaignDefinitionId` identifies 
 - `src/data/campaigns/definitions.ts`: metadata, roadmap, world-flag registry and isolation helpers.
 - `src/data/campaigns/factory.ts`: initial state construction; register a new pack initializer here before adding a selectable pack.
 - `src/data/campaigns/starstone/`: Starstone roadmap and flags; remaining authored session and NPC files can migrate incrementally behind compatibility exports.
+- `src/lib/campaigns/saveMigration.ts`: save-slot upgrades and isolation, independent of React.
 - `src/data/characterBuilder/`: independent authored ancestry, background, class, gear and spell-pool data.
 - `src/lib/rules/combat/gridGeometry.ts`: shared geometry, re-exported by the existing combat engine.
 - `src/lib/rules/`: preserve existing runtime context, imports, effects, resolution, composition and compiler contracts.
