@@ -1,4 +1,8 @@
-import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
+import {tileKey,getPf2eDistanceFt} from '../combat/gridGeometry';
+import {checkLineAndCover} from '../combat/visibility';
+import {isReviewedWispShock} from './wispAbilities';
+import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
@@ -6,8 +10,9 @@ const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsil
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>,weapon:WeaponAttack,options:{mixed?:boolean;magicalLight?:boolean}={}):DamageSourceContext|undefined{
  if(options.mixed||weapon.isRanged)return;
+ if(isReviewedWispShock(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const ghostTouch=runes.includes('ghost-touch')?true:inventory?.propertyRunesKnown===true?false:undefined;
@@ -19,4 +24,36 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>,weapon:
  const knownMaterials=Array.isArray(closed)&&closed.every(m=>typeof m==='string'&&materials.has(m))?[...new Set(closed)]:undefined;
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined)return;
  return {...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+}
+
+/** Monster Core Shadow: a melee attack made by a creature in magical
+ * illumination is treated as magical against this exact reviewed creature.
+ * This is a defender-scoped fact, not a general weapon trait. The existing
+ * map represents held equipment at its bearer; unlocated objects, unknown
+ * ambient provenance and complex/mixed damage stay conservative. */
+export function shadowStrikeLight(
+ attacker:Pick<Combatant,'x'|'y'>,
+ target:Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>,
+ combatants:readonly Pick<Combatant,'id'|'x'|'y'>[],
+ encounter:CombatEncounterData,tileMap:Map<string,GridTile>,
+ lightSources:readonly MapLightSource[],darknessZones:readonly DarknessZone[]
+):boolean|undefined{
+ const root=target.monsterSaveRoot;
+ if(target.side!=='enemy'||root?.parentId!=='pathfinder-monster-core:VotlWUsFKdOrHWF6'||root.revision!==monsterDamageRevision||
+    root.actorId!==target.id||root.placementId!==target.sourceEnemyId)return;
+ // The existing darkness-zone renderer suppresses all localized illumination.
+ // Do not assert magical/nonmagical status when effects overlap.
+ if(darknessZones.some(d=>getPf2eDistanceFt(d.x,d.y,attacker.x,attacker.y)<=d.radiusFt))return;
+ for(const light of lightSources){
+  if(light.magical!==true)continue;
+  const bearer=light.attachedToCombatantId?combatants.find(c=>c.id===light.attachedToCombatantId):undefined;
+  if(light.attachedToCombatantId&&!bearer)continue;
+  const origin=bearer??light;
+  if(getPf2eDistanceFt(origin.x,origin.y,attacker.x,attacker.y)<=light.dimRadiusFt&&
+     !checkLineAndCover(origin.x,origin.y,attacker.x,attacker.y,tileMap,true).blocked)return true;
+ }
+ // Only a closed dark map with no localized sources establishes a definite
+ // negative for a modeled held melee weapon. Never infer from labels/brightness.
+ if(!lightSources.length&&!darknessZones.length&&encounter.ambientLight==='dark'&&
+    (tileMap.get(tileKey(attacker.x,attacker.y))?.lightOverride??'dark')==='dark')return false;
 }

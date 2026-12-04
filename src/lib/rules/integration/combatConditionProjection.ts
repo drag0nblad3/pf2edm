@@ -8,13 +8,17 @@ type ActingOwner = Pick<Combatant,'conditions'|'defeated'>;
  * synthetic IDs are local to this projection, not durable effect identities.
  * Never use these projected durations to expire or mutate live conditions. */
 export function projectCombatConditions(actor:Pick<Combatant,'conditions'>):ConditionEffect[]{
- return actor.conditions.map((c,index)=>({
+ const projected:ConditionEffect[]=actor.conditions.map((c,index)=>({
    id:'legacy:'+index,sourceId:c.sourceId??'legacy',
    name:c.name.trim().toLowerCase().replace(/\s+/g,'-'),
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
  }));
+ // The source effect makes the recipient off-guard for its entire clock.
+ // Do not create a second independently expiring Off-Guard condition.
+ for(const [index,c] of actor.conditions.entries())if(c.name==='Dockhand Swig')projected.push({id:'legacy:'+index+':swig-off-guard',sourceId:'dockhand-swig',name:'off-guard',duration:{kind:'until-removed'}});
+ return projected;
 }
 
 /** The same inherited restrictions govern preview, execution, and resume.

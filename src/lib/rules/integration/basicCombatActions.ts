@@ -3,6 +3,18 @@ import { RUNNING_RELOAD, runningReloadDefinition, createRunningReloadHandler } f
 import { QUICK_DRAW, quickDrawDefinition, createQuickDrawHandler } from './quickDraw';
 import { equipmentActionIds, equipmentActionDefinitions, createEquipmentHandler, applyEquipmentChange, type EquipmentActionId, type EquipmentSelection } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
+import {BOSUN_COMMAND,bosunCommandDefinition,createBosunCommandHandler,applyBosunCommandChange} from './bosunCommand';
+import {PACK_SEEK,packSeekDefinition,createPackSeekHandler,applyPackSeekChange} from './packAnimalSeek';
+import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,createWolfKnockdownHandler,applyWolfKnockdownChange} from './packAnimals';
+import {ASTRAL_POUNCE,astralPounceDefinition,createAstralPounceHandler} from './astralPounce';
+import {ASTRAL_BLINK,astralBlinkDefinition,createAstralBlinkHandler,applyAstralBlinkChange} from './astralBlink';
+import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,projectBattlefieldTiles} from './battlefieldObjects';
+import {heftCrateDefinition,createHeftCrateHandler,applyHeftCrateChange} from './dockhandHeftCrate';
+import {GUARD_RELOAD,guardReloadDefinition,createGuardReloadHandler,applyGuardReload} from './guardWeapons';
+import {DOCKHAND_DRAW_BOTTLE,dockhandBottleDrawDefinition,createDockhandBottleDrawHandler,applyDockhandBottleDraw} from './dockhandBottle';
+import {DOCKHAND_SWIG,dockhandSwigDefinition,createDockhandSwigHandler,applyDockhandSwigChange} from './dockhandSwig';
+import {WISP_FEED,wispFeedDefinition,createWispFeedHandler,applyWispFeedChange,wispGoDarkDefinition,createWispGoDarkHandler,applyWispGoDarkChange} from './wispAbilities';
+import {WISP_DARK,afterWispMove} from './wispVisibility';
 import { pairedActivityIds,pairedActionId,pairedActivityDefinition,createPairedActivityHandler,type PairedActivityId } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import { createStrikeWindows, beginStrikePhase, resumeStrikePhase, defensiveCandidates, applyDefensiveReaction } from './strikeWindows';
@@ -11,9 +23,10 @@ import { planCombatActionDebit } from './combatActionDebit';
 import type { RandomSource, ReactionDecision, RuleEvent, ReactionChoice } from '../core/contracts';
 import { createMovementWindowHandler, type MovementPoint } from './movementWindows';
 import { getTileElevationFt, tileKey } from '../../combatEngine';
+import { reviewedFlySpeed } from '../combat/reachability';
 import { reactiveStrikeCandidates } from './legacyReactiveStrike';
 import { checkLineAndCover } from '../../combatEngine';
-import { planGroundMovement, type GroundGeometry, type GroundMoveMode } from './groundMovement';
+import { planGroundMovement, type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './groundMovement';
 import { updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { getPf2eDistanceFt3D } from '../../combatEngine';
 import type { Combatant } from '../../../types/pf2e';
@@ -33,7 +46,8 @@ import { createLegacyAdapter } from './legacyAdapter';
 export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
-export const STEP='basic:step', STRIDE='basic:stride';
+export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly';
+const movementMode=(id:string):BoardMoveMode=>id===STEP?'step':id===FLY?'fly':'stride';
 const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -50,7 +64,7 @@ registry.registerAction({
   target: {min:0,max:0,kind:'self'},
   effects: [{id:'stand:benefit',type:'condition.stand',data:{}}],
 });
-for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride']] as const){
+for(const [id,name] of [[STEP,'Step'],[STRIDE,'Stride'],[FLY,'Fly']] as const){
   registry.registerAction({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'move'}]},
     costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
     effects:[{id:id+':movement',type:'ground.move',data:{}}]});
@@ -63,6 +77,17 @@ for(const definition of equipmentActionDefinitions)registry.registerAction(defin
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(bosunCommandDefinition);
+registry.registerAction(dockhandSwigDefinition);
+registry.registerAction(dockhandBottleDrawDefinition);
+registry.registerAction(guardReloadDefinition);
+registry.registerAction(heftCrateDefinition);
+registry.registerAction(astralBlinkDefinition);
+registry.registerAction(astralPounceDefinition);
+registry.registerAction(wolfKnockdownDefinition);
+registry.registerAction(packSeekDefinition);
+registry.registerAction(wispFeedDefinition);
+registry.registerAction(wispGoDarkDefinition);
 const issue = (code: string, message: string): RuleIssue => ({ code, ruleId: RAISE_SHIELD, message, source });
 const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
 
@@ -111,13 +136,23 @@ function actionIssues(state:readonly Combatant[],actionId:string,id:string):Rule
 }
 function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] {
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
+  if(change.type==='pack.seek')return applyPackSeekChange(state,change);
+  if(change.type==='wolf.knockdown')return applyWolfKnockdownChange(state,change);
+  if(change.type==='stalker.blink')return applyAstralBlinkChange(state,change);
+  if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
+  if(change.type==='wisp.feed')return applyWispFeedChange(state,change);
+  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
+  if(change.type==='guard.crossbow-reload')return applyGuardReload(state,change);
+  if(change.type==='dockhand.bottle-draw')return applyDockhandBottleDraw(state,change);
+  if(change.type==='dockhand.swig')return applyDockhandSwigChange(state,change);
+  if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type==='equipment.change')return applyEquipmentChange(state,change);
   if(change.type.startsWith('strike.'))return applyStrikeChange(state,change);
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
-    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,conditions:removeCondition(c.conditions,'Taking Cover')}:
+    const moved=state.map(c=>c.id===actor.id?{...c,x,y,zFt,conditions:afterWispMove(c,removeCondition(c.conditions,'Taking Cover'))}:
       {...c,conditions:c.conditions.filter(k=>!((k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===actor.id))});
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
@@ -131,7 +166,7 @@ function mutate(state: Readonly<Combatant[]>, change: StateChange): Combatant[] 
         if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 0 || amount > c.actionsRemaining) throw Error('Invalid action debit');
         return { ...c, actionsRemaining: amount };
       }
-      case 'action.spent': return { ...c, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false };
+      case 'action.spent': return { ...c, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN?{lastStrikeHit:undefined}:{}) };
       case 'condition.stand': return {...c,conditions:removeCondition(removeCondition(c.conditions,'Prone'),'Taking Cover')};
       case 'shield.raise': return { ...c, conditions: addOrUpdateCondition(c.conditions,
         { name: 'Shield Raised', durationRounds: 1, expiresOnId: c.id, expiresAt: 'start' }) };
@@ -167,7 +202,7 @@ const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createQuickDrawHandler(geometry,mutate));
 const strikeWindows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
-if(geometry?.strike)localEffects.register(createPairedActivityHandler(geometry.strike));
+if(geometry?.strike){localEffects.register(createPackSeekHandler(geometry.strike));localEffects.register(createWolfKnockdownHandler(geometry.strike));localEffects.register(createPairedActivityHandler(geometry.strike));localEffects.register(createBosunCommandHandler(geometry.strike));localEffects.register(createDockhandSwigHandler(geometry.strike));localEffects.register(createDockhandBottleDrawHandler(geometry.strike));localEffects.register(createGuardReloadHandler(geometry.strike));localEffects.register(createHeftCrateHandler(geometry.strike));localEffects.register(createAstralBlinkHandler(geometry.strike));localEffects.register(createWispFeedHandler(geometry.strike));localEffects.register(createWispGoDarkHandler(geometry.strike));}
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -215,7 +250,10 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
   position:(state,id)=>actorFor(state,id),
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry||combatActionRestrictions(actor,{id:invocation.action.definition.id===STEP?'step':'stride',traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||geometry.strike?.turnOwnerId!==actor.id||
+      actor.zFt!==next.zFt||actor.mountedOnId||actor.mountedRiderId||
+      actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     const tile=geometry.tileMap.get(tileKey(next.x,next.y));
     if(tile?.terrain==='wall'||tile?.terrain==='hazard')return false;
     // Passing through friendly spaces is legal; ending there was rejected by path preflight.
@@ -248,16 +286,35 @@ const movementHandler=createMovementWindowHandler<Combatant[]>({
 localEffects.register(movementHandler);
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 const ordinary=effects.ports(mutate),movement=localEffects.ports(mutate);
-const isMovement=(action:PreparedAction)=>action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
+const isMovement=(action:PreparedAction)=>action.definition.id===PACK_SEEK||action.definition.id===WOLF_KNOCKDOWN||action.definition.id===ASTRAL_POUNCE||action.definition.id===ASTRAL_BLINK||action.definition.id===GUARD_RELOAD||action.definition.id===HEFT_CRATE||action.definition.id===DOCKHAND_DRAW_BOTTLE||action.definition.id===WISP_DARK||action.definition.id===WISP_FEED||action.definition.id===DOCKHAND_SWIG||action.definition.id===BOSUN_COMMAND||action.definition.id===SUDDEN_CHARGE||action.definition.id===RUNNING_RELOAD||action.definition.id===QUICK_DRAW||equipmentActionIds.some(id=>id===action.definition.id)||action.definition.id===STEP||action.definition.id===STRIDE||action.definition.id===FLY||action.definition.id===STRIKE||pairedActivityIds.some(id=>pairedActionId(id)===action.definition.id);
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r)=>{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+    if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+    if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
+    if(d.id===BOSUN_COMMAND){
+      if(r.choices?.mode==='attack'||r.choices?.mode==='speed')facts['command.mode']=r.choices.mode;
+      const speaker=actorFor(state,r.actorId);
+      if(speaker){
+        // This reviewed spoken action uses the actual speaker's native
+        // incapacity/language inventory. Deafened affects disruption, not production.
+        facts['trait.canProduceRequiredSound']=!cannotAct(speaker)&&!!speaker.languages?.length;
+        facts['trait.raging']=hasCondition(speaker,'Raging');
+      }
+    }
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
+    }
+    if(d.id===ASTRAL_POUNCE){
+      for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(r.choices?.firstMode==='blink'||r.choices?.firstMode==='stride')facts['activity.firstMode']=r.choices.firstMode;
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===SUDDEN_CHARGE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
@@ -282,10 +339,10 @@ const ports: ResolverPorts<Combatant[]> = {
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.inEncounter']=true;
     }
-    if(d.id===STEP||d.id===STRIDE){
+    if(d.id===STEP||d.id===STRIDE||d.id===FLY){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
-        const plan=planGroundMovement(state,r.actorId,d.id===STEP?'step':'stride',x,y,geometry);
+        const plan=planGroundMovement(state,r.actorId,movementMode(d.id),x,y,geometry);
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
           'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions});
@@ -326,7 +383,7 @@ const ports: ResolverPorts<Combatant[]> = {
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);
 }
 const resolver=createResolver();
-const ownership = new Map([[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
+const ownership = new Map([[PACK_SEEK,'resolver' as const],[WOLF_KNOCKDOWN,'resolver' as const],[ASTRAL_POUNCE,'resolver' as const],[ASTRAL_BLINK,'resolver' as const],[GUARD_RELOAD,'resolver' as const],[HEFT_CRATE,'resolver' as const],[DOCKHAND_DRAW_BOTTLE,'resolver' as const],[WISP_DARK,'resolver' as const],[WISP_FEED,'resolver' as const],[DOCKHAND_SWIG,'resolver' as const],[BOSUN_COMMAND,'resolver' as const],[SUDDEN_CHARGE,'resolver' as const],[RUNNING_RELOAD,'resolver' as const],[QUICK_DRAW,'resolver' as const],[RAISE_SHIELD, 'resolver' as const],[STAND,'resolver' as const],[STEP,'resolver' as const],[STRIDE,'resolver' as const],[FLY,'resolver' as const],[STRIKE,'resolver' as const],...pairedActivityIds.map(id=>[pairedActionId(id),'resolver' as const] as const),...equipmentActionIds.map(id=>[id,'resolver' as const] as const)]);
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function shieldRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: RAISE_SHIELD, targetIds: [] };
@@ -334,15 +391,19 @@ export function shieldRequest(id: string, actorId: string): ActionRequest {
 export function standRequest(id:string,actorId:string):ActionRequest{
   return {id,actorId,actionId:STAND,targetIds:[]};
 }
-export function moveRequest(id:string,actorId:string,mode:GroundMoveMode,x:number,y:number):ActionRequest{
-  return {id,actorId,actionId:mode==='step'?STEP:STRIDE,targetIds:[],choices:{x,y}};
+export function moveRequest(id:string,actorId:string,mode:BoardMoveMode,x:number,y:number):ActionRequest{
+  return {id,actorId,actionId:mode==='step'?STEP:mode==='fly'?FLY:STRIDE,targetIds:[],choices:{x,y}};
+}
+function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
+ const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
+ return {...g,tileMap,...(g.strike?{strike:{...g.strike,tileMap}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
-  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometry):resolver, ownership).preview(request);
+  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry)):resolver, ownership).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
   const store = new MemoryRuleSnapshotStore(snapshot);
-  const result = createLegacyAdapter(store, geometry?createResolver(geometry):resolver, ownership).dispatch(request, expectedRevision, random);
+  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry)):resolver, ownership).dispatch(request, expectedRevision, random);
   return result.route === 'resolver' && result.result.status === 'completed' ? store.read() : snapshot;
 }
 
@@ -353,12 +414,12 @@ export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometry),ownership).dispatch(request,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry)),ownership).dispatch(request,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometry),ownership).resume(decision,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry)),ownership).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 
