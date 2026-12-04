@@ -1,0 +1,45 @@
+name: Agent D passive batch candidate review
+on:
+  push:
+    branches: [integration/agent-d-verification]
+    paths:
+      - 'scripts/integration-passive-batch-review.mjs'
+      - '.github/workflows/integration-passive-batch-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 193fbfa78a772c053a09c1b7f223d7b528b6f912
+          path: passive-candidate
+          persist-credentials: false
+      - name: Generate exact candidate packet
+        run: |
+          test "$(git -C passive-candidate rev-parse HEAD)" = "193fbfa78a772c053a09c1b7f223d7b528b6f912"
+          cd passive-candidate
+          node scripts/build-passive-batch.mjs --out "$RUNNER_TEMP/passive-batch.json"
+      - name: Independent source and blocker census
+        run: node scripts/integration-passive-batch-review.mjs "$RUNNER_TEMP/passive-batch.json" 193fbfa78a772c053a09c1b7f223d7b528b6f912 "$RUNNER_TEMP/passive-independent.json"
+      - name: Reproduce candidate runtime shape fixtures
+        working-directory: passive-candidate
+        run: bun tests/automatic-integration-passive-batch.test.mjs "$RUNNER_TEMP/passive-batch.json"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: independent-passive-batch-review
+          path: |
+            ${{ runner.temp }}/passive-independent.json
+            ${{ runner.temp }}/passive-batch.json
+          if-no-files-found: error
