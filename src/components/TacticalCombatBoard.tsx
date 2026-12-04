@@ -1,3 +1,4 @@
+import { footprintCenter } from '../lib/rules/combat/gridGeometry';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan, meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
 import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
@@ -2689,8 +2690,9 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           extraNote = ` Critical Trip dealt ${tripDmg} bludgeoning damage!`;
         }
       } else if (kind === 'shove') {
-        const dx = Math.sign(target.x - activeCombatant.x);
-        const dy = Math.sign(target.y - activeCombatant.y);
+        const fromCenter=footprintCenter(activeCombatant),toCenter=footprintCenter(target);
+        const dx = Math.sign(toCenter.x-fromCenter.x);
+        const dy = Math.sign(toCenter.y-fromCenter.y);
         const steps = deg === 'criticalSuccess' ? 2 : 1;
         let destX = target.x;
         let destY = target.y;
@@ -2708,7 +2710,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
           setCombatants((prev) =>
             prev.map((c) => (c.id === target.id ? { ...c, x: destX, y: destY, zFt: nz } : c))
           );
-          appliedLabel = `SHOVED ${steps * 5}FT`;
+          appliedLabel = `SHOVED ${Math.max(Math.abs(destX-target.x),Math.abs(destY-target.y))*5}FT`;
           extraNote = ` Pushed back to (${destX}, ${destY})!`;
 
           // Check Shove into Elevation Drop or Hazard!
@@ -2723,7 +2725,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
               extraNote += ` Dropped ${dropFt} ft (${fallDmg} fall dmg & Prone)!`;
             }
           }
-          const destTile = tileMap.get(tileKey(destX, destY));
+          const destTile = occupiedSquareKeys({...target,x:destX,y:destY}).map(k=>tileMap.get(k)).find(t=>t?.terrain==='hazard');
           if (destTile?.terrain === 'hazard') {
             // Unstatted hazard tiles use a simple hazard of the encounter's level: level-based DC (GM Core).
             const hazDc = destTile.hazardDC ?? getLevelDC(encounterLevel);

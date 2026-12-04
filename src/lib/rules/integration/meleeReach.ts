@@ -1,3 +1,4 @@
+import { meleeReachFt } from '../combat/sizeEffects';
 import { creatureDistanceFt } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, GridTile } from '../../../types/pf2e';
@@ -18,7 +19,7 @@ export function countAlliesWithMeleeReach(
         (ally.side === 'enemy') !== (owner.side === 'enemy') ||
         cannotAct(ally)) continue;
     const distance = creatureDistanceFt(ally,target);
-    if (!ally.weapons.some(w => !w.isRanged && weaponReady(ally, w) && distance <= w.reachFt)) continue;
+    if (!ally.weapons.some(w => !w.isRanged && weaponReady(ally, w) && distance <= meleeReachFt(ally,w))) continue;
     if (checkCreatureLine(ally,target,tileMap).blocked) continue;
     qualifying.add(ally.id);
   }

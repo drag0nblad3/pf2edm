@@ -1,3 +1,5 @@
+import { meleeReachFt } from './sizeEffects';
+import { footprintCenter, footprintWidth, creatureSizeRank } from './gridGeometry';
 import { creatureDistanceFt, occupiedSquareKeys, oppositeSides } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../integration/liveCompiledEffects';
@@ -136,7 +138,7 @@ export function applySaveFeatures(
  * PF2e Flanking: Opposite sides / reach flanking + Rogue Gang Up support!
  */
 function tinyHasReach(c: Combatant): boolean {
-  return c.weapons.some((w) => !w.isRanged && (w.reachFt >= 10 || w.traits.some((t) => /^reach/i.test(t))));
+  return c.weapons.some((w) => !w.isRanged && meleeReachFt(c,w)>0);
 }
 
 export function isFlankedBy(
@@ -160,7 +162,7 @@ export function isFlankedBy(
   if(cannotAct(attacker)||hasCondition(attacker,'Restrained'))return false;
   const attackerMelee = attacker.weapons.filter(w=>!w.isRanged);
   if(!attackerMelee.length)return false;
-  const attackerReach = Math.max(...attackerMelee.map(w=>w.reachFt));
+  const attackerReach = Math.max(...attackerMelee.map(w=>meleeReachFt(attacker,w)));
   if (creatureDistanceFt(attacker,target) > attackerReach) {
     return false;
   }
@@ -168,14 +170,14 @@ export function isFlankedBy(
   // Gang Up: any ally threatening the target in melee grants Off-Guard to attacker!
   if (attacker.hasGangUp) {
     return allies.some((ally) => {
-      const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt));
+      const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
       return creatureDistanceFt(ally,target) <= allyReach;
     });
   }
 
 
   return allies.some((ally) => {
-    const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>w.reachFt));
+    const allyReach = Math.max(0,...ally.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(ally,w)));
     if (creatureDistanceFt(ally,target) > allyReach) {
       return false;
     }
@@ -183,33 +185,27 @@ export function isFlankedBy(
   });
 }
 
-/** Creatures standing between attacker and target give lesser cover (+1). */
-function creatureBetween(attacker: Combatant, target: Combatant, all: Combatant[]): boolean {
-  const occupied = new Set(
-    all.filter((c) => !c.defeated && c.id !== attacker.id && c.id !== target.id).flatMap(occupiedSquareKeys)
-  );
-  if (occupied.size === 0) return false;
-  let x0 = attacker.x;
-  let y0 = attacker.y;
-  const dx = Math.abs(target.x - attacker.x);
-  const dy = Math.abs(target.y - attacker.y);
-  const sx = attacker.x < target.x ? 1 : -1;
-  const sy = attacker.y < target.y ? 1 : -1;
-  let err = dx - dy;
-  while (!(x0 === target.x && y0 === target.y)) {
-    const e2 = 2 * err;
-    if (e2 > -dy) {
-      err -= dy;
-      x0 += sx;
+/** Cover by intervening creatures uses the center-to-center line through
+ * their spaces. A creature two or more size categories larger than both
+ * participants grants standard cover instead of lesser cover. */
+export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:readonly Combatant[]):number {
+  const a=footprintCenter(attacker),b=footprintCenter(target);
+  let cover=0;
+  for(const c of all){
+    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
+    if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
+    const n=footprintWidth(c);
+    let lo=0,hi=1;
+    for(const [start,delta,min,max] of [[a.x,b.x-a.x,c.x,c.x+n],[a.y,b.y-a.y,c.y,c.y+n]]){
+      if(Math.abs(delta)<1e-9){if(start<=min||start>=max){lo=1;hi=0;}continue;}
+      const t1=(min-start)/delta,t2=(max-start)/delta;
+      lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
     }
-    if (e2 < dx) {
-      err += dx;
-      y0 += sy;
-    }
-    if (x0 === target.x && y0 === target.y) break;
-    if (occupied.has(tileKey(x0, y0))) return true;
+    if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
+    const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
+    cover=Math.max(cover,rank-largest>=2?2:1);
   }
-  return false;
+  return cover;
 }
 
 /** Is the target off-guard against this attacker? */
@@ -254,7 +250,7 @@ export function getEffectiveAC(
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
-    if (coverBonus === 0 && creatureBetween(attacker, target, allCombatants)) coverBonus = 1;
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants));
   }
   if (hasCondition(target, 'Taking Cover')) {
     if (coverBonus >= 2) coverBonus = 4;
