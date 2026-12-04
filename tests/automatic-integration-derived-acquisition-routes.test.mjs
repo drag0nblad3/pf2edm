@@ -79,3 +79,33 @@ const goblin={...ctxBase,level:5,ancestry:'Goblin',heritage:'Snow Goblin',owned:
 assert.equal(checkFeatEligibility(vf,goblin,{slotLevel:4}).status,'blocked');
 assert.equal(checkFeatEligibility(vf,{...goblin,ancestry:'Human',heritage:'Versatile Human'},{slotLevel:5}).status,'blocked');
 console.log('Native dedication prerequisite fixtures '+JSON.stringify({eligibleCases,negativeCases,opaqueCases,vandalSource:vandal.source,vandalPrinting:vandal.printing,authority:'fixture-only-no-legal-acquisition'}));
+
+import {reviewFirstDedicationRequest,firstDedicationFixtureRequest} from '../scripts/foundry-dedication-history-review.mjs';
+let historyCases=0,historyNegative=0;
+for(const r of dedicationPrerequisites.records.filter(r=>r.status==='bounded-prerequisite-fixture-review')){
+ const req=firstDedicationFixtureRequest(r),result=reviewFirstDedicationRequest(r,req);
+ assert.equal(result.status,'first-dedication-history-fixture-candidate');historyCases++;
+ const mutations=[
+  x=>{x.source={...x.source,fingerprint:'0'.repeat(64)}},
+  x=>{x.before.ownerId='other'},
+  x=>{x.before.sequence=x.sequence},
+  x=>{x.before.complete=false},
+  x=>{x.before.provenance='current-sheet'},
+  x=>{x.before.variant='free-archetype'},
+  x=>{x.slot.kind='free-archetype'},
+  x=>{x.slot.restriction='class'},
+  x=>{x.before.usedSlotIds=[x.slot.slotId]},
+  x=>{x.slot.level=1},
+  x=>{x.before.access={status:'unknown'}},
+  x=>{x.before.owned.push({source:r.source,compactFingerprint:r.printing.compactFingerprint,acquisitionId:'duplicate',sequence:0,dedication:true})}
+ ];
+ for(const c of r.clauses){
+  const q=c.shape;
+  if(q.kind==='skill-rank-all')for(const k of q.skills){mutations.push(x=>{delete x.before.skills[k]});mutations.push(x=>{x.before.skills[k]=q.minRank-2});}
+  if(q.kind==='attribute-minimum'){mutations.push(x=>{delete x.before.attributes[q.attribute]});mutations.push(x=>{x.before.attributes[q.attribute]=q.minimum-1});}
+  if(q.kind==='exact-feat-printing-required'){mutations.push(x=>{x.before.owned=[]});mutations.push(x=>{x.before.owned[0].source={...x.before.owned[0].source,fingerprint:'0'.repeat(64)}});}
+ }
+ for(const mutate of mutations){const x=JSON.parse(JSON.stringify(req));mutate(x);const y=reviewFirstDedicationRequest(r,x);assert.equal(y.status,'blocked-history-review',r.name);assert.ok(y.issues.length);assert.equal(y.readiness.runtimeBound,false);historyNegative++;}
+ const restored=JSON.parse(JSON.stringify(req));assert.deepEqual(reviewFirstDedicationRequest(r,restored),result);
+}
+console.log('First dedication history fixtures '+JSON.stringify({historyCases,historyNegative,authority:'fixture-only-no-legal-acquisition'}));
