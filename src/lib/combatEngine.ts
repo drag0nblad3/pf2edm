@@ -1,5 +1,5 @@
 // Stable combat API. Domain modules implement the rules.
-export { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D, creatureDistanceFt, footprintCells, footprintWidth, occupiesSquare, footprintsOverlap, canPlaceFootprint, footprintFits, nearestLegalAnchor, normalizeCreatureSize, creatureSizeRank, oppositeSides } from './rules/combat/gridGeometry';
+export { tileKey, buildTileMap, getTileElevationFt, getPf2eDistanceFt, getPf2eDistanceFt3D, creatureDistanceFt, footprintCells, footprintWidth, occupiesSquare, footprintsOverlap, canPlaceFootprint, footprintFits, nearestLegalAnchor, normalizeCreatureSize, creatureSizeRank, oppositeSides, sizeAllowsTransit, canShareFootprint } from './rules/combat/gridGeometry';
 export { hasCondition, unseenStateFor, getConditionValue, addOrUpdateCondition, removeCondition, tickConditionDurations, cannotAct } from './rules/combat/conditionState';
 export { isWall, isLightBlocker, checkLineAndCover, checkCreatureLine, computeSquareLightLevel, getTargetVisibilityState } from './rules/combat/visibility';
 export { computeReachableCells } from './rules/combat/reachability';

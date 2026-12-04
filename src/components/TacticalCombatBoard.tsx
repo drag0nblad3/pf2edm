@@ -4533,6 +4533,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                       key={c.id}
                       combatant={c}
                       tilePx={tilePx}
+                      tinySlot={c.size==='Tiny'?Math.max(0,combatants.filter(t=>!t.defeated&&t.size==='Tiny'&&t.x===c.x&&t.y===c.y&&!t.mountedOnId).findIndex(t=>t.id===c.id)):0}
                       isActive={isActive}
                       isTarget={isTarget}
                       flanked={flanked}

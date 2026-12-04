@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, oppositeSides, nearestLegalAnchor, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
+import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, oppositeSides, nearestLegalAnchor, normalizeCreatureSize, sizeAllowsTransit, canShareFootprint } from '../src/lib/rules/combat/gridGeometry';
 import { checkCreatureLine } from '../src/lib/rules/combat/visibility';
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
 import { getEmanationCells } from '../src/lib/rules/combat/areaGeometry';
@@ -46,3 +46,17 @@ assert.equal(area.has('5,4'),false);
 const giant=actor('giant',1,1,'Gargantuan');
 assert.equal(occupiedSquareKeys(giant).length,16);
 console.log('Creature footprint geometry, movement, placement and area tests passed');
+
+const tiny=actor('tiny',5,5,'Tiny'), garg=actor('garg',6,6,'Gargantuan','enemy');
+assert.equal(sizeAllowsTransit(tiny,large),true);
+assert.equal(sizeAllowsTransit(actor('medium',0,0),garg),true);
+assert.equal(sizeAllowsTransit(actor('medium',0,0),huge),false);
+assert.equal(canPlaceFootprint({...tiny,x:4,y:4},encounter,tiles,[large]),true);
+assert.equal(canShareFootprint({...tiny,x:4,y:4},Array.from({length:4},(_,i)=>actor('t'+i,4,4,'Tiny'))),false);
+const tinyReach=computeReachableCells({...tiny,x:2,y:3},encounter,tiles,[large]);
+assert.equal(tinyReach.has('3,3'),true);
+const tall=actor('tall',3,3,'Gargantuan','enemy');
+const runner={...actor('runner',2,4),speedFt:30};
+const running=computeReachableCells(runner,encounter,new Map(),[runner,tall]);
+assert.equal(running.has('3,4'),false);
+assert.equal(running.get('7,4')?.cost,25);
