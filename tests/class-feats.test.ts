@@ -222,7 +222,7 @@ assert.equal(leveledElfWizard.weapons.find(w=>w.id===elfRapier.id)!.attackBonus,
 console.log('Native ancestry familiarity regressions passed.');
 
 import {resolveAncestrySkillChoices} from '../src/lib/ancestryFeatEffects';
-const skilledDraft={...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',selectedFeats:['Natural Skill'],heritageSkillChoice:'arcana' as const,naturalSkillChoices:['occultism','society'] as import('../src/types/pf2e').SkillKey[],trainedSkills:[]};
+const skilledDraft={...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Skilled Human',backgroundName:'Warrior',selectedFeats:['Natural Skill'],heritageSkillChoice:'arcana' as const,naturalSkillChoices:['occultism','society'] as import('../src/types/pf2e').SkillKey[],trainedSkills:[]};
 const skilledHuman=buildCharacterSheetFromDraft(skilledDraft);
 assert.equal(skilledHuman.skills.arcana.profRank,2);
 assert.equal(skilledHuman.skills.occultism.profRank,2);
