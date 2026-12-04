@@ -1,3 +1,4 @@
+import {buildItemSetReview,classifyLiteralItemSet,setMembershipFixture} from '../scripts/foundry-passive-item-set-review.mjs';
 import {itemFixtureCases,itemCandidateIdsFromComposition,buildIsolatedItemPolicyReview} from '../scripts/foundry-passive-item-policy-review.mjs';
 import {buildPassiveBatch} from '../scripts/build-passive-batch.mjs';
 import {buildCompositionBatch} from '../scripts/build-passive-composition.mjs';
@@ -96,6 +97,12 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  const passiveCompact=JSON.parse(fs.readFileSync(new URL('../src/data/compendium/feats.json',import.meta.url),'utf8'));
  const baseline=buildPassiveBatch(root,a,r,passiveCompact);
  const composition=buildCompositionBatch(root,a,r,passiveCompact,baseline);
+ const itemSets=buildItemSetReview(a,r,composition);
+ assert.ok(itemSets.summary.occurrences>0);
+ assert.equal(itemSets.summary.runtimeBound,0);
+ assert.equal(itemSets.summary.executable,0);
+ assert.equal(itemSets.summary.verified,0);
+ console.log('Item set source review '+JSON.stringify(itemSets.summary));
  const policy=buildDerivedPolicyFromComposition(a,r,composition);
  assert.equal(policy.summary.inputRoots,composition.summary.additionalShapeCandidates);
  assert.ok(policy.summary.inputRoots>=39);
@@ -103,7 +110,8 @@ test('pinned class feature handoff on actual licensed archive',()=>{
  // Reuse the unified item review candidates on the merged archive; #160
  // item operations are not yet landed on this branch.
  const itemIds=new Set(r.itemReview.filter(e=>e.candidates.length).map(e=>e.id));
- const itemCandidates=baseline.records.filter(x=>itemIds.has(x.id)).map(x=>x.id);
+ const itemCandidates=itemCandidateIdsFromComposition(composition);
+ assert.ok(itemCandidates.every(id=>itemIds.has(id)));
  const itemPolicy=buildIsolatedItemPolicyReview(a,r,itemCandidates);
  assert.equal(itemPolicy.summary.inputRoots,itemCandidates.length);
  assert.ok(itemPolicy.records.every(x=>!x.readiness.runtimeBound&&!x.readiness.executable&&!x.readiness.verified));
@@ -352,4 +360,20 @@ test('isolated item fixtures retain typed bounds and distinguish rejection from 
  assert.equal(itemFixtureCases('runes-potency','weapon','upgrade',2).find(x=>x.base===3).expected,3);
  const packet={schemaVersion:1,summary:{runtimeBound:0,executable:0,verified:0},records:[{id:'a'},{id:'b'}],nodes:[{id:'a',operations:[{kind:'item'}]},{id:'b',operations:[{kind:'grant'}]},{id:'c',operations:[{kind:'item'}]}]};
  assert.deepEqual(itemCandidateIdsFromComposition(packet),['a']);
+});
+
+test('literal item sets preserve conditional selection and reject unknown set semantics',()=>{
+ const raw={key:'ItemAlteration',property:'traits',itemType:'weapon',mode:'add',value:'agile',predicate:['item:trait:unarmed']};
+ const row={raw,syntax:{predicate:{status:'syntax-only',requiredOptions:['item:trait:unarmed']}}};
+ const shape=classifyLiteralItemSet(row);
+ assert.equal(shape.status,'literal-item-set-source-review');
+ assert.deepEqual(shape.selection.predicate.requiredOptions,['item:trait:unarmed']);
+ assert.equal(shape.selection.fromEquipment,null);
+ assert.equal(classifyLiteralItemSet({...row,raw:{...raw,value:['agile']}}).status,'blocked');
+ assert.equal(classifyLiteralItemSet({...row,raw:{...raw,itemId:'{item|flags.system.rulesSelections.weapon}'}}).status,'blocked');
+ assert.equal(classifyLiteralItemSet({...row,raw:{...raw,property:'description'}}).status,'out-of-scope');
+ assert.deepEqual(setMembershipFixture(['agile'],'add','agile'),['agile']);
+ assert.deepEqual(setMembershipFixture(['agile','finesse'],'remove','agile'),['finesse']);
+ assert.deepEqual(setMembershipFixture([],'remove','agile'),[]);
+ assert.equal(setMembershipFixture(['agile','agile'],'add','finesse'),null);
 });
