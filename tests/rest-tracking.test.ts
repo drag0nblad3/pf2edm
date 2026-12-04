@@ -199,3 +199,14 @@ test('Timed Battle Medicine immunity survives save and encounters without restar
  assert.deepEqual(battleMedicineEncounterRounds(advanceMinutes(next,41),'patient'),{});
  assert.deepEqual(battleMedicineEncounterRounds(takeDailyRest(next,'rest'),'patient'),{});
 });
+
+import {resolveSkillAssurance} from '../src/lib/rules/exploration/medicineFeats';
+test('combat Assurance uses only chosen proficiency; fixed check has no natural roll or reroll field',()=>{
+ const actor={level:3,skillRanks:{athletics:4,acrobatics:2},feats:[{name:'Assurance (Athletics)'}]};
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',17),{total:17,degree:'success'});
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',27),{total:17,degree:'criticalFailure'});
+ assert.deepEqual(resolveSkillAssurance(actor,'athletics',7),{total:17,degree:'criticalSuccess'});
+ assert.equal(resolveSkillAssurance(actor,'acrobatics',15),undefined);
+ assert.equal(resolveSkillAssurance({...actor,skillRanks:{athletics:0}},'athletics',15),undefined);
+ assert.equal(resolveSkillAssurance(actor,'athletics',NaN),undefined);
+});

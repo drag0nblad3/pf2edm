@@ -205,7 +205,7 @@ import type {PlayerActionKind,BlastElement} from '../lib/playerRules';
 import { resolveContextualFeatCheck } from '../lib/rules/imports/runtimeModifiers';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
 import { inheritedActionCheckDegree,receivedAidBonus,waivesAidFailurePenalty } from '../lib/rules/imports/inheritedCheckEffects';
-import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
+import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
 import {eligibleSpellstrike,devisedForTarget,canDualWield,lowerFrightened,guidanceBonus,consumeGuidance,effectiveRunicWeapon,runicWeaponEligible,playerTurnActions,playerActionPayment,combineStrikePackets,baneAffected,withinSpellAura,medicineChoices,investigatorWeapon,strategicDice,stratagemAttributeDelta,swashbucklerPrecision,panacheAfterBravado,styleBravado,rangerPrecisionDice,vulnerabilityChoices,knownKineticElements,blastElements,blastDamageDice,playerRecoveryDC,stylishBonus,rageDamageProfile,activeSkillStratagem,canOfferReaction,championReactionInRange,weaponHands,weaponHeld,weaponReady,availableHands,equipWeapon,equipShield,canReloadWeapon} from '../lib/playerRules';
 import { CastOption, buildCastOptions, heightenSpell, slotSummary } from '../lib/spellcasting';
 import {planCastResources,planCastExecution,type CastSelection} from '../lib/rules/integration/spellCastResources';
@@ -320,7 +320,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
   turnIndexRef.current = turnIndex;
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-  const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string}|null>(null);
+  const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
   const [moveMode, setMoveMode] = useState<BoardMoveMode>('none');
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
@@ -2382,10 +2382,13 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
    */
   const handleTacticalSkill = (
     kind: 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
-    repositionKey?:string
+    repositionKey?:string,
+    assuranceSkill?:SkillKey
   ) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
+    if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,activeCombatant.skillRanks?.[assuranceSkill]??0)===undefined))return;
+    if(assuranceSkill&&!(kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
     // Restrained PCs may only attempt Escape!
     if (hasCondition(activeCombatant, 'Restrained') && kind !== 'escape') {
@@ -2496,7 +2499,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
       const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
       const bestBase = Math.max(ath, acr);
-      const skillName = ath >= acr ? 'Athletics' : 'Acrobatics';
+      const escapeSkill=assuranceSkill??(ath>=acr?'athletics':'acrobatics');
+      const skillName = escapeSkill==='athletics' ? 'Athletics' : 'Acrobatics';
+      const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,assuranceSkill,escapeDc):undefined;
+      if(assuranceSkill&&!fixed)return;
       // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
       const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
       const mod = bestBase + mapPen;
@@ -2504,11 +2510,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
       const escapeDegreeOf = (n: number) =>
-        inheritedActionCheckDegree(escapee,'escape',ath>=acr?'athletics':'acrobatics',evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
-      runChecksWithHeroPoints([{ pc: escapee, label: 'Escape', dc: escapeDc, nat: rollD20(), totalOf: (n) => n + mod, degreeOf: escapeDegreeOf, apply: (nat) => {
+        inheritedActionCheckDegree(escapee,'escape',escapeSkill,fixed?.degree??evaluateDegreeOfSuccess(n,n + mod,escapeDc)).degree;
+      if(fixed)finishEscape(10);
+      else runChecksWithHeroPoints([{pc:escapee,label:'Escape',dc:escapeDc,nat:rollD20(),totalOf:n=>n+mod,degreeOf:escapeDegreeOf,apply:finishEscape}]);
+      function finishEscape(nat:number){
       const activeCombatant = escapee;
-      const total = nat + mod;
+      const total = fixed?.total??nat + mod;
       const deg = escapeDegreeOf(nat);
+      const rollDetail=fixed?'Assurance '+total:`rolled ${total} (d20=${nat} ${formatMod(mod)}${mapPen ? `, MAP ${mapPen}` : ''})`;
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
@@ -2541,7 +2550,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actionName: 'Escape',
         headline: succeeded ? `${activeCombatant.name} Escaped!` : 'Escape Failed',
         highlightValue: succeeded ? 'FREE' : `Roll ${total}`,
-        detail: `${skillName} ${total} (d20=${nat} ${formatMod(mod)}${mapPen ? `, MAP ${mapPen}` : ''}) → ${degreeLabel(deg)}${
+        detail: `${skillName} ${rollDetail} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' (Cannot Escape again this turn!)' : ''
         }.`,
         tone: succeeded ? 'buff' : 'miss',
@@ -2551,12 +2560,12 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
         actorName: activeCombatant.name,
         side: 'pc',
         action: 'Escape (1◆)',
-        detail: `${skillName} rolled ${total} (d20=${nat} ${formatMod(mod)}) → ${degreeLabel(deg)}${
+        detail: `${skillName} ${rollDetail} → ${degreeLabel(deg)}${
           deg === 'criticalFailure' ? ' — locked out of Escape for the rest of this turn!' : '.'
         }`,
         degree: deg,
       });
-      } }]);
+      }
       return;
     }
 
@@ -2645,8 +2654,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     let repositionPath:ReturnType<typeof repositionOptions>[number]|undefined;
     if(kind==='reposition'){
       if(!canPay(activeCombatant,1)||checkpointBlocked||pendingReaction||resolverPending||pilotBusyRef.current)return;
-      if(!repositionKey){setRepositionDraft({actorId:activeCombatant.id,targetId:target.id});setMoveMode('none');return;}
-      if(repositionDraft?.actorId!==activeCombatant.id||repositionDraft.targetId!==target.id)return;
+      if(!repositionKey){setRepositionDraft({actorId:activeCombatant.id,targetId:target.id,assuranceSkill});setMoveMode('none');return;}
+      if(repositionDraft?.actorId!==activeCombatant.id||repositionDraft.targetId!==target.id||repositionDraft.assuranceSkill!==assuranceSkill)return;
       repositionPath=repositionOptions(activeCombatant,target,maneuverReachFt,10,combatants,encounter,tileMap).find(p=>tileKey(p.x,p.y)===repositionKey);
       if(!repositionPath)return;
       setRepositionDraft(null);
@@ -2658,7 +2667,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       : 0;
     const maneuverSkill: SkillKey =
       kind === 'demoralize' ? 'intimidation' : kind === 'feint' ? 'deception' : 'athletics';
-    const aidRes = resolvePreparedAid(activeCombatant, maneuverSkill);
+    const aidRes = assuranceSkill?{value:0,aiderName:undefined}:resolvePreparedAid(activeCombatant, maneuverSkill);
     const aidCircBonus = aidRes.value;
     // Demoralize without a shared language: -4 circumstance penalty (RAW).
     const noSharedLanguage =
@@ -2696,9 +2705,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }[kind];
 
     const bravado=activeCombatant.className?.toLowerCase()==='swashbuckler'&&styleBravado([activeCombatant.playerSubclass,...(activeCombatant.playerSpecials??[])].join(' '),kind);
-    const skillStratagem=activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
+    const skillStratagem=!assuranceSkill&&activeSkillStratagem(activeCombatant,target.id)&&['demoralize','feint'].includes(kind);
     const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
-    const effectiveMod = resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
+    const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
+    const effectiveMod = fixed?0:resolveCombatSkillCheck(activeCombatant,maneuverSkill,[
       ...(weaponItem?[weaponItem]:[]),
       {source:'multiple-attack-penalty',type:'untyped',value:mapPenalty},
       {source:'language',type:'circumstance',value:noSharedLanguage?-4:0},
@@ -2708,10 +2718,11 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
     ]).total;
-    setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
+    if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
-    runChecksWithHeroPoints([{
+    if(fixed)finishManeuver(10);
+    else runChecksWithHeroPoints([{
       pc: maneuverActor,
       label: `${skillMap.label} vs ${target.name}`,
       dc: skillMap.dc,
@@ -2722,10 +2733,10 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     }]);
     function finishManeuver(nat: number) {
     if (!activeCombatant || !target || !skillMap) return;
-    const total = nat + effectiveMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, skillMap.dc);
+    const total = fixed?.total??nat + effectiveMod;
+    const deg = fixed?.degree??evaluateDegreeOfSuccess(nat, total, skillMap.dc);
     if(bravado||skillStratagem)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:bravado?panacheAfterBravado(c.conditions,deg,c.id):c.conditions,devisedRoll:skillStratagem?null:c.devisedRoll}:c));
-    const statDeducedNote = recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
+    const statDeducedNote = fixed?'':recordEnemySaveOrPercDeduction(target, skillMap.stat, nat, total, deg, skillMap.dc);
     const succeeded = deg === 'success' || deg === 'criticalSuccess';
     playSfx(succeeded ? 'hit' : 'miss');
     focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 880);
@@ -2952,13 +2963,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
     if (aidCircBonus !== 0) modNotes.push(`${aidCircBonus > 0 ? '+' : ''}${aidCircBonus} Aid (${aidRes.aiderName})`);
     if (noSharedLanguage) modNotes.push('-4 no shared language');
     const modDetail = modNotes.length > 0 ? `, ${modNotes.join(', ')}` : '';
+    const rollDetail=fixed?`Assurance ${total}`:`Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail})`;
 
     showResultBanner({
       actorName: activeCombatant.name,
       actionName: skillMap.label,
       headline: succeeded ? `${skillMap.label} Succeeded on ${target.name}` : `${skillMap.label} ${deg === 'criticalFailure' ? 'Critically Failed!' : 'Failed'}`,
       highlightValue: appliedLabel || `Roll ${total}`,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
+      detail: `${rollDetail} → ${degreeLabel(deg)}.${extraNote}${statDeducedNote}`,
       tone: succeeded ? 'debuff' : 'miss',
       degree: deg,
     });
@@ -2966,7 +2978,7 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
       actorName: activeCombatant.name,
       side: 'pc',
       action: skillMap.label,
-      detail: `Rolled ${total} (d20=${nat} ${formatMod(effectiveMod)}${modDetail}) → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
+      detail: `${rollDetail} → ${degreeLabel(deg)} on ${target.name}.${extraNote}${statDeducedNote}`,
       degree: deg,
     });
     }
@@ -4214,8 +4226,8 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                 const weapon=activeCombatant.weapons.find(w=>!w.isRanged&&weaponReady(activeCombatant,w)&&w.traits.some(t=>t.toLowerCase()==='reposition'));
                 const choices=repositionOptions(activeCombatant,selectedTarget,meleeReachFt(activeCombatant,weapon),10,combatants,encounter,tileMap);
                 return <div className="pointer-events-auto w-full max-w-[460px] rounded-lg bg-[#1D1810]/95 border border-[#D4A24C]/70 px-3 py-2 text-xs text-[#F3F4F6]">
-                  <div className="flex justify-between items-center"><strong>Reposition {selectedTarget.name}: choose destination</strong><button type="button" onClick={()=>setRepositionDraft(null)} className="px-2 py-1">Cancel</button></div>
-                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">{choices.map(p=><button key={tileKey(p.x,p.y)} type="button" onClick={()=>handleTacticalSkill('reposition',tileKey(p.x,p.y))} className="px-2 py-1 rounded border border-[#D4A24C]/70">({p.x+1}, {p.y+1}) · {p.distanceFt} ft</button>)}{!choices.length&&<span>No legal destinations within reach.</span>}</div>
+                  <div className="flex justify-between items-center"><strong>Reposition {selectedTarget.name}{repositionDraft.assuranceSkill?' (Assurance)':''}: choose destination</strong><button type="button" onClick={()=>setRepositionDraft(null)} className="px-2 py-1">Cancel</button></div>
+                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">{choices.map(p=><button key={tileKey(p.x,p.y)} type="button" onClick={()=>handleTacticalSkill('reposition',tileKey(p.x,p.y),repositionDraft.assuranceSkill)} className="px-2 py-1 rounded border border-[#D4A24C]/70">({p.x+1}, {p.y+1}) · {p.distanceFt} ft</button>)}{!choices.length&&<span>No legal destinations within reach.</span>}</div>
                 </div>;})()}
               {/* Pending Hero Point Reroll */}
               {pendingHeroReroll && (
@@ -5607,6 +5619,14 @@ export const TacticalCombatBoard: React.FC<TacticalCombatBoardProps> = ({
                                 );
                               })}
                             </div>
+
+                            {(['athletics','acrobatics','deception','intimidation'] as const).map(skill=>{
+                              const total=assuranceResult(activeCombatant,skill,activeCombatant.level,activeCombatant.skillRanks?.[skill]??0);
+                              if(total===undefined)return null;
+                              const held=hasCondition(activeCombatant,'Grabbed')||hasCondition(activeCombatant,'Restrained')||hasCondition(activeCombatant,'Immobilized');
+                              const kinds=skill==='athletics'?(['trip','shove','reposition','grapple','disarm',...(held?['escape' as const]:[])] as const):skill==='acrobatics'?(held?['escape' as const]:[]):skill==='deception'?['feint' as const]:['demoralize' as const];
+                              return kinds.length>0?<div key={skill} className="space-y-1"><div className="text-[10px] text-[#E5B85C] font-semibold">Assurance · {skill} {total}</div><div className="grid grid-cols-2 gap-1">{kinds.map(kind=><button key={kind} type="button" disabled={!canPay(activeCombatant,1)||(kind==='escape'?activeCombatant.escapeLockedThisTurn:!selectedTarget||selectedTarget.defeated||kind!=='reposition'&&selectedTarget.side!=='enemy'||hasCondition(activeCombatant,'Restrained')||kind==='demoralize'&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill(kind,undefined,skill)} className="px-2 py-1.5 min-h-[34px] rounded border border-[#D4A24C]/45 text-xs text-[#E5B85C] capitalize disabled:opacity-40">{kind} · {total}</button>)}</div></div>:null;
+                            })}
 
                             {/* Consumables */}
                             {activeCombatant.consumables && activeCombatant.consumables.some((i) => i.quantity > i.usedThisSession) && (

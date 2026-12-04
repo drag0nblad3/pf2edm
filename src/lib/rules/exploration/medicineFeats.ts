@@ -62,3 +62,11 @@ export function recordBattleMedicineImmunity(medic:MedicineImmunityOwner,patient
  }
  return {battleMedicineUsedOn,battleMedicineUntilRound};
 }
+
+/** Fixed skill checks never roll a die; 10 is only a neutral degree evaluator
+ * argument, not an actual natural result or eligible fortune reroll. */
+export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:Partial<Record<SkillKey,number>>},skill:SkillKey,dc:number){
+ const total=assuranceResult(owner,skill,owner.level,owner.skillRanks?.[skill]??0);
+ if(total===undefined||!Number.isSafeInteger(dc))return undefined;
+ return {total,degree:evaluateCheckDegree(10,total,dc)};
+}
