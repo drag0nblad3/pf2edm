@@ -5,6 +5,7 @@ import {buildReviewedRestrictedSpellCharacter,buildCombinedReviewedSpellCharacte
  type RestrictedSpellApproval,type RestrictedSpellReviewPort,type RestrictedSpellSelection} from './reviewedRestrictedSpellAcquisition';
 import type {RestrictedSpellAuthority} from './restrictedSpellAuthority';
 import type {ReviewedFeatAcquisition,ReviewedFeatSource} from './persistedFeatSources';
+import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 
 /** Separate campaign-owned record, never a field on a character or blueprint.
  * The offline campaign store is the trust boundary, not a cryptographic log.
@@ -84,11 +85,11 @@ function commitRestrictedCreation<T extends RestrictedSpellCampaignState>(state:
  * before publishing the returned state; no shared application wiring here. */
 export function stageCombinedRestrictedRosterMember<T extends RestrictedSpellCampaignState>(state:T,
  draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]):
- Failure|{ok:true;state:T;character:CharacterSheet;generalApprovals:readonly ReviewedFeatAcquisition[]}{
+ Failure|{ok:true;state:T;character:CharacterSheet;generalApprovals:readonly ReviewedFeatAcquisition[];landSpeedObservation?:NativeBuilderLandSpeedObservation}{
  const current=validateRestrictedSpellCampaign(state);if(!current.ok)return current;
  const created=buildCombinedReviewedSpellCharacter(draft,pick,review,reviewedGeneral);if(!created.ok)return created;
  const staged=commitRestrictedCreation(state,current.journal,created.sheet,created.approval);
- return staged.ok?{...staged,generalApprovals:created.generalApprovals}:staged;
+ return staged.ok?{...staged,generalApprovals:created.generalApprovals,landSpeedObservation:created.landSpeedObservation}:staged;
 }
 /** Ordinary edits, level-up and reslices retain the journal; changed school,
  * deity, owner or caster identity requires a new explicit review route.

@@ -3,6 +3,7 @@ import {buildCharacterSheetFromDraft,type CharacterBuilderDraft} from '../../pf2
 import {ensurePreparedSlots} from '../../spellcasting';
 import {buildReviewedGeneralCharacter} from './reviewedGeneralAcquisition';
 import type {ReviewedFeatSource} from './persistedFeatSources';
+import type {NativeBuilderLandSpeedObservation} from './reviewedDerivedSpeed';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {installReviewedCurriculum} from './curriculumResources';
 import {bindReviewedFontChoice,fontChoiceEligible} from './fontChoice';
@@ -72,11 +73,12 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
  * both journals atomically, or discard this result. */
 export function buildCombinedReviewedSpellCharacter(draft:CharacterBuilderDraft,pick:RestrictedSpellSelection,
  review:RestrictedSpellReviewPort,reviewedGeneral:readonly ReviewedFeatSource[]){
- const general=buildReviewedGeneralCharacter(draft,reviewedGeneral);
+ let landSpeedObservation:NativeBuilderLandSpeedObservation|undefined;
+ const general=buildReviewedGeneralCharacter(draft,reviewedGeneral,o=>{landSpeedObservation=o;});
  if(!general.ok)return {ok:false as const,reason:'general:'+general.reason};
  const restricted=bindNewRestrictedSpellCharacter(general.sheet,draft,pick,review);
  if(!restricted.ok)return restricted;
- return {...restricted,generalApprovals:general.approvals};
+ return {...restricted,generalApprovals:general.approvals,landSpeedObservation};
 }
 /** Construct checkpoint expectations from separately retained approvals and
  * current campaign sheets. Not a journal or a way to approve saved hints.
