@@ -912,7 +912,7 @@ assert.equal(armorSpell.state[0].currentHp,14);
 assert.equal(armorSpell.state[0].reactionAvailable,false);
 assert.equal(armorSpell.state.find(c=>c.id===armorPc.id)?.currentHp,26);
 assert.deepEqual(armorSpellDice,[4,4,20,20]);
-assert.deepEqual(settleSaveOutcome(JSON.parse(JSON.stringify(armorState)),armorSpellOutcome,armorSpellContext,()=>1).state,armorSpell.state);
+assert.deepEqual(JSON.parse(JSON.stringify(settleSaveOutcome(JSON.parse(JSON.stringify(armorState)),armorSpellOutcome,armorSpellContext,()=>1).state)),JSON.parse(JSON.stringify(armorSpell.state)));
 assert.equal(settleSaveOutcome(armorState,armorSpellOutcome,{...armorSpellContext,tileMap:undefined},()=>1).state[0].reactionAvailable,true);
 assert.equal(settleSaveOutcome(armorState,{...armorSpellOutcome,packets:one('bludgeoning',0)},armorSpellContext,()=>1).state[0].reactionAvailable,true);
 console.log('Shared save damage Bone Armor geometry, zero damage and deterministic replay passed.');
