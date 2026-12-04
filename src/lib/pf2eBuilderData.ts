@@ -29,7 +29,7 @@ import { canonicalFeatName, featKind } from './rulesFilter';
 
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, resolveAncestrySkillChoices, mergeAncestryLores, resolveGeneralTraining, ancestryFeatInnateCasters, type AncestryMagicChoices } from './ancestryFeatEffects';
 import { fixedHeritageFeats, fixedHeritageSkills, heritageAncestryHp, heritageNaturalWeapons, heritageInnateCaster, type HeritageMagicChoice } from './ancestryHeritageRules';
-import { auditAncestryFeatSlots, ancestryStartingLanguages, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
+import { auditAncestryFeatSlots, ancestryLanguagePlan, resolveAncestryVision, validAncestryBoosts } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
 import type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
@@ -55,6 +55,7 @@ export interface CharacterBuilderDraft {
   generalTrainingChoice?: string;
   heritageSkillChoice?: SkillKey;
   naturalSkillChoices?: SkillKey[];
+  additionalLanguages?: string[];
   useAlternateAncestryBoosts: boolean;
   ancestryFreeBoosts: AttributeKey[];
   backgroundName: string;
@@ -584,7 +585,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    languages: ancestryStartingLanguages(anc.name),
+    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages).languages,
     equipment,
     consumables,
     companions,

@@ -167,3 +167,34 @@ const attributes=new Set<AttributeKey>(['str','dex','con','int','wis','cha']);
 export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly AttributeKey[],count:number):AttributeKey[]{
   return [...new Set(picks)].filter(k=>attributes.has(k)&&!fixed.includes(k)).slice(0,count);
 }
+
+/** Reviewed additional-language lists from the ten native builder ancestries
+ * in ancestries-001.jsonl. Other languages require independent access. */
+const ancestryExtraLanguages:Record<string,readonly string[]>={
+ dwarf:['Gnomish','Goblin','Jotun','Orcish','Petran','Sakvroth'],
+ elf:['Draconic','Empyrean','Fey','Gnomish','Goblin','Kholo','Orcish'],
+ gnome:['Draconic','Dwarven','Elven','Goblin','Jotun','Orcish'],
+ goblin:['Draconic','Dwarven','Gnomish','Halfling','Kholo','Orcish'],
+ halfling:['Dwarven','Elven','Gnomish','Goblin'],
+ leshy:['Draconic','Elven','Gnomish','Goblin','Halfling','Sakvroth'],
+ orc:['Goblin','Jotun','Petran','Sakvroth'],
+ catfolk:['Draconic','Elven','Fey','Gnomish','Goblin','Halfling','Iruxi','Jotun'],
+ kobold:['Aklo','Diabolic','Draconic','Dwarven','Empyrean','Fey','Gnomish','Petran'],
+ human:[],
+};
+// Conservative common-language pool; regional/campaign access is not invented.
+const commonLanguages=['Common','Draconic','Dwarven','Elven','Fey','Gnomish','Goblin','Halfling','Jotun','Orcish','Sakvroth'];
+export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[]){
+ const identity=ancestryIdentity(ancestry),base=ancestryStartingLanguages(ancestry);
+ const extra=identity==='human'?1:0,nomadic=identity==='halfling'&&ancestryIdentity(heritage)==='nomadic halfling'?2:0;
+ const maximum=Math.max(0,Math.floor(Number.isFinite(int)?int:0))+extra+nomadic;
+ const optionPool=identity==='human'||nomadic?[...commonLanguages,...(ancestryExtraLanguages[identity]??[])]:ancestryExtraLanguages[identity]??[];
+ const options=[...new Set(optionPool)].filter(n=>!base.some(b=>key(b)===key(n))).sort();
+ const selected:string[]=[];
+ for(const choice of choices){
+  if(selected.length>=maximum)break;
+  const option=options.find(o=>key(o)===key(choice));
+  if(option&&!selected.includes(option))selected.push(option);
+ }
+ return {base,options,maximum,selected,languages:[...base,...selected],complete:selected.length===Math.min(maximum,options.length)};
+}

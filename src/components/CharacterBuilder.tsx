@@ -37,7 +37,7 @@ import { CompendiumFeat, lookupCompendiumFeat, normalizeRulesName } from '../lib
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from '../lib/rulesFilter';
 import { ancestryTrainingPlan, resolveAncestrySkillChoices, hasNativeAncestryFeat, ancestryMagicFeats, ancestryFeatCantripOptions, generalTrainingOptions } from '../lib/ancestryFeatEffects';
 import { fixedHeritageSkills, fixedHeritageFeats, heritageMagicSpec, heritageCantripOptions, resolveHeritageMagic } from '../lib/ancestryHeritageRules';
-import { auditAncestryFeatSlots, validAncestryBoosts } from '../lib/ancestryFeatSlots';
+import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan } from '../lib/ancestryFeatSlots';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
 import { auditGeneralFeatSlots, REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import { FeatBrowser, SpellBrowser } from './RulesBrowser';
@@ -135,6 +135,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   const ancestryAudit = useMemo(() => auditAncestryFeatSlots(draft,[...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon')),[draft,generalAudit]);
   const slotAudit = useMemo(() => auditClassFeatSlots({...draft,selectedFeats:draft.selectedFeats.map((name,i)=>lookupCompendiumFeat(name)?.c==='ancestry'&&!ancestryAudit.assigned.has(i)?'':name)}), [draft,ancestryAudit]);
 
+  const languagePlan=ancestryLanguagePlan(draft.ancestryName,draft.heritageName,liveMods.int,draft.additionalLanguages);
   const heritageMagic=heritageMagicSpec(draft.ancestryName,draft.heritageName);
   const heritageTradition=heritageMagic?.traditions.length===1?heritageMagic.traditions[0]:draft.heritageMagic?.tradition;
   const heritageCantrips=useMemo(()=>heritageTradition?heritageCantripOptions(heritageTradition):[],[heritageTradition]);
@@ -163,6 +164,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       generalTrainingChoice: prev.generalTrainingChoice,
       heritageSkillChoice: prev.heritageSkillChoice,
       naturalSkillChoices: prev.naturalSkillChoices,
+      additionalLanguages: prev.additionalLanguages,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
       ancestryFreeBoosts: prev.ancestryFreeBoosts,
       physicalDescription: prev.physicalDescription,
@@ -186,6 +188,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
       generalTrainingChoice: undefined,
       heritageSkillChoice: undefined,
       naturalSkillChoices: undefined,
+      additionalLanguages: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
   };
@@ -314,6 +317,7 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
   };
 
   const handleFinish = () => {
+    if(!languagePlan.complete){setFeatError('Choose additional starting languages.');setStep(1);return;}
     if(!ancestrySkills.complete){setFeatError('Choose all distinct ancestry-granted skills.');setStep(3);return;}
     if(generalTrainingActive&&!livePreview.feats.some(f=>f.slot==='General Training grant')){setFeatError('Choose an eligible General Training bonus feat.');setStep(3);return;}
     if(activeAncestryMagic.some(n=>!livePreview.spellcasters.some(sc=>sc.name===n+' (Innate)'))){setFeatError('Choose an eligible ancestry feat cantrip.');setStep(3);return;}
@@ -503,6 +507,17 @@ export const CharacterBuilder: React.FC<CharacterBuilderProps> = ({ onCreate, on
                 <p className="text-[11px] text-[#9CA3AF] mt-1">
                   {selectedBackground.summary} Grants Trained in {selectedBackground.trainedSkill}, {selectedBackground.loreName}, and {selectedBackground.bonusFeat}.
                 </p>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#E5B85C]">Languages — {languagePlan.selected.length}/{Math.min(languagePlan.maximum,languagePlan.options.length)} extra choices</p>
+                <p className="text-[11px] text-[#9CA3AF]">Starting: {languagePlan.base.join(', ')}. Choices follow the current Intelligence modifier and available ancestry language list.</p>
+                <div className="flex flex-wrap gap-1">{languagePlan.options.map(n=>{
+                  const active=languagePlan.selected.includes(n);
+                  return <button type="button" key={n} disabled={!active&&languagePlan.selected.length>=languagePlan.maximum}
+                    onClick={()=>setDraft(prev=>({...prev,additionalLanguages:active?languagePlan.selected.filter(l=>l!==n):[...languagePlan.selected,n]}))}
+                    className={`px-2 py-2 border rounded text-xs ${active?'bg-[#62C38E]/15 border-[#62C38E]/40':'bg-[#11141B] border-white/10'}`}>{n}</button>;
+                })}</div>
               </div>
 
               {/* Story Identity Fields (woven into campaign dialogues & recaps) */}

@@ -233,3 +233,14 @@ const badNatural=resolveAncestrySkillChoices('Human','Skilled Human',new Set(['a
 assert.equal(badNatural.complete,false);assert.deepEqual(badNatural.naturalChoices,['society']);
 assert.equal(resolveAncestrySkillChoices('Human','Skilled Human',new Set(),skilledHuman.feats,skilledDraft).complete,true);
 console.log('Explicit ancestry skill grant choices passed.');
+
+import {ancestryLanguagePlan} from '../src/lib/ancestryFeatSlots';
+assert.deepEqual(ancestryLanguagePlan('Elf','Cavern Elf',2,['elven','orcish','draconic','Draconic','goblin']).languages,['Common','Elven','Orcish','Draconic']);
+assert.equal(ancestryLanguagePlan('Human','Versatile Human',0).maximum,1);
+assert.equal(ancestryLanguagePlan('Halfling','Nomadic Halfling',1).maximum,3);
+assert.equal(ancestryLanguagePlan('Elf','Nomadic Halfling',1).maximum,1);
+assert.equal(ancestryLanguagePlan('Dwarf','Forge Dwarf',-1).maximum,0);
+const linguist=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:[],additionalLanguages:['Draconic','Fey','Gnomish','Orcish']});
+assert.ok(linguist.languages.includes('Draconic'));
+assert.equal(new Set(linguist.languages).size,linguist.languages.length);
+console.log('Additional ancestry language selection passed.');
